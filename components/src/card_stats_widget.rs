@@ -107,6 +107,7 @@ pub fn CardStatsFolds(
         CardStatsList {
             stats,
             leads,
+            rank: card.scryfall_data.edhrec_rank,
             folded,
             on_retry: move |()| {
                 if let Some(id) = oracle_id {
@@ -117,12 +118,13 @@ pub fn CardStatsFolds(
     }
 }
 
-/// The stats widgets over `stats`, `leads` when the card can lead a Commander deck, with the
-/// folds `folded` holds shut, or [`stats::LOAD_FAILED`] with Retry, which calls `on_retry`.
+/// The stats widgets over `stats`, `leads` when the card can lead a Commander deck, Decks ending
+/// with the card's EDHREC `rank` when it has one, with the folds `folded` holds shut, or [`stats::LOAD_FAILED`] with Retry, which calls `on_retry`.
 #[component]
 pub fn CardStatsList(
     stats: CardStats,
     leads: bool,
+    #[props(default)] rank: Option<i32>,
     folded: Signal<HashSet<String>>,
     on_retry: EventHandler<()>,
 ) -> Element {
@@ -136,7 +138,7 @@ pub fn CardStatsList(
         CardStats::Loading => None,
     };
     rsx! {
-        for widget in stats::widgets(loaded.as_ref(), leads) {
+        for widget in stats::widgets(loaded.as_ref(), leads, rank) {
             CardStatsWidget { key: "{widget.title}", widget, folded }
         }
     }

@@ -1,5 +1,6 @@
 //! The card screen's numbers, as widgets: Decks, Swipes and, for a card that can lead a
-//! Commander deck, As a commander. Each is a table whose first column names its rows and whose
+//! Commander deck, As a commander. Decks ends with the card's EDHREC rank when Scryfall gives it
+//! one. Each is a table whose first column names its rows and whose
 //! other columns hold one figure each, so a widget's column labels fit its rows.
 //!
 //! The figures come from the card's stats route ([`HttpCardStats`]), which sends counts; the
@@ -53,17 +54,32 @@ pub const AS_COMMANDER: &str = "As a commander";
 /// The line in the widgets' place when the card's stats failed to load.
 pub const LOAD_FAILED: &str = "Couldn't load the card's stats";
 
+/// The label of the row that holds the card's EDHREC rank.
+pub const EDHREC_RANK: &str = "EDHREC rank";
+
 /// The widgets for a card, `leads` when it can lead a Commander deck, over its `stats`, or every
-/// figure [`Cell::Loading`] while they haven't arrived.
+/// figure [`Cell::Loading`] while they haven't arrived. `rank` is the card's EDHREC rank, which
+/// ends Decks as `#1,234`; a card without one has no such row.
 #[must_use]
-pub fn widgets(stats: Option<&HttpCardStats>, leads: bool) -> Vec<Widget> {
+pub fn widgets(stats: Option<&HttpCardStats>, leads: bool, rank: Option<i32>) -> Vec<Widget> {
+    let rank = rank.and_then(|r| u64::try_from(r).ok()).map(|r| {
+        let cell = if stats.is_some() {
+            Cell::Figure(format!("#{}", number::with_separators(r)))
+        } else {
+            Cell::Loading
+        };
+        row(EDHREC_RANK, vec![cell])
+    });
     let decks = Widget {
         title: DECKS,
         heads: &["Stat", "Decks"],
-        rows: vec![
+        rows: [
             row("In decks", vec![count(stats, |s| s.in_decks)]),
             row("MVP in decks", vec![count(stats, |s| s.mvp_decks)]),
-        ],
+        ]
+        .into_iter()
+        .chain(rank)
+        .collect(),
     };
     let swipes = stats.map(|s| s.swipes.unwrap_or_default());
     let swipe = |label, kind: fn(&HttpCardSwipes) -> (u64, u64)| {
@@ -179,7 +195,7 @@ mod tests {
     #[test]
     fn a_card_that_can_lead_adds_as_a_commander_after_decks_and_swipes() {
         let titles = |leads| -> Vec<&str> {
-            widgets(Some(&example()), leads)
+            widgets(Some(&example()), leads, None)
                 .iter()
                 .map(|w| w.title)
                 .collect()
@@ -190,7 +206,7 @@ mod tests {
 
     #[test]
     fn the_deals_lead_the_swipes_and_every_row_names_the_count_in_its_count_column() {
-        let w = widgets(Some(&example()), true);
+        let w = widgets(Some(&example()), true, Some(1_234));
         let shape = |title: &str| -> (Vec<&str>, Vec<&str>) {
             let Some(widget) = w.iter().find(|w| w.title == title) else {
                 panic!("no widget {title}");
@@ -218,7 +234,7 @@ mod tests {
     #[test]
     fn each_row_has_a_cell_for_every_column_after_its_label() {
         for stats in [None, Some(example()), Some(HttpCardStats::default())] {
-            for widget in widgets(stats.as_ref(), true) {
+            for widget in widgets(stats.as_ref(), true, Some(1_234)) {
                 for row in &widget.rows {
                     assert_eq!(
                         row.cells.len().saturating_add(1),
@@ -234,7 +250,7 @@ mod tests {
 
     #[test]
     fn before_the_stats_arrive_every_figure_is_loading_and_none_is_made_up() {
-        for widget in widgets(None, true) {
+        for widget in widgets(None, true, Some(1_234)) {
             for row in &widget.rows {
                 assert_eq!(row.cells.first(), Some(&Cell::Loading), "{}", row.label);
                 assert!(
@@ -250,7 +266,7 @@ mod tests {
 
     #[test]
     fn swipe_rates_are_shares_of_the_deals_and_remove_a_share_of_the_adds() {
-        let w = widgets(Some(&example()), true);
+        let w = widgets(Some(&example()), true, Some(1_234));
         assert_eq!(cells(&w, "In decks"), [figure("2")]);
         assert_eq!(cells(&w, "MVP in decks"), [figure("1")]);
         assert_eq!(cells(&w, "Add"), [figure("30"), figure("60%")]);
@@ -263,7 +279,7 @@ mod tests {
 
     #[test]
     fn a_card_nobody_has_swiped_or_picked_shows_zero_and_no_rate() {
-        let w = widgets(Some(&example()), true);
+        let w = widgets(Some(&example()), true, Some(1_234));
         assert_eq!(cells(&w, "Picks"), [figure("0"), Cell::Blank]);
         let untouched = HttpCardStats {
             in_decks: Some(0),
@@ -271,7 +287,7 @@ mod tests {
             decks_led: Some(0),
             ..HttpCardStats::default()
         };
-        let w = widgets(Some(&untouched), true);
+        let w = widgets(Some(&untouched), true, Some(1_234));
         assert_eq!(cells(&w, "Add"), [figure("0"), Cell::Blank]);
         assert_eq!(cells(&w, "Dealt"), [figure("0"), Cell::Blank]);
         assert_eq!(cells(&w, "In decks"), [figure("0")]);
@@ -293,7 +309,7 @@ mod tests {
             }),
             ..example()
         };
-        let w = widgets(Some(&stats), true);
+        let w = widgets(Some(&stats), true, Some(1_234));
         assert_eq!(cells(&w, "Add"), [figure("1,240"), figure("72%")]);
         assert_eq!(cells(&w, "Skip"), [figure("310"), figure("18%")]);
         assert_eq!(
@@ -316,8 +332,27 @@ mod tests {
 
     #[test]
     fn a_count_an_older_server_leaves_out_is_blank_not_zero() {
-        let w = widgets(Some(&HttpCardStats::default()), true);
+        let w = widgets(Some(&HttpCardStats::default()), true, Some(1_234));
         assert_eq!(cells(&w, "In decks"), [Cell::Blank]);
         assert_eq!(cells(&w, "Decks led"), [Cell::Blank, Cell::Blank]);
+    }
+
+    #[test]
+    fn decks_ends_with_the_edhrec_rank_and_a_card_without_one_has_no_row() {
+        let labels = |rank| -> Vec<&str> {
+            let w = widgets(Some(&example()), false, rank);
+            w.first()
+                .map_or_else(Vec::new, |d| d.rows.iter().map(|r| r.label).collect())
+        };
+        assert_eq!(labels(Some(7)), ["In decks", "MVP in decks", EDHREC_RANK]);
+        assert_eq!(labels(None), ["In decks", "MVP in decks"]);
+        let w = widgets(Some(&example()), true, Some(1_234));
+        assert_eq!(cells(&w, EDHREC_RANK), [figure("#1,234")]);
+        let w = widgets(None, true, Some(1_234));
+        assert_eq!(
+            cells(&w, EDHREC_RANK),
+            [Cell::Loading],
+            "the rank ghosts with the rest of the table while it loads"
+        );
     }
 }
