@@ -63,6 +63,7 @@ pub const RELEASES: &[Release] = &[
             "On the web, every panel lifts on hover the same way, a panel inside another lifts alone, and no hovered border gets cut off",
             "Two new Oracle tags have descriptions",
             "A new account's Activity numbers settle on zero instead of loading forever",
+            "A card's stats show its EDHREC rank",
         ],
     },
     Release {
