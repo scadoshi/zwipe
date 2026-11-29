@@ -91,12 +91,14 @@ pub struct FilterDraft {
 }
 
 impl FilterDraft {
-    /// The draft over `filter`.
+    /// The draft over `filter`. A saved owned-only flag opens off, in the draft and in what it is
+    /// compared with, so a flag the sheet can't show is never applied back or reported as an edit.
     #[must_use]
     pub fn new(filter: &CardQueryBuilder, config: SheetConfig) -> Self {
+        let shown = crate::screens::card_filter::without_owned(filter);
         Self {
-            draft: filter.clone(),
-            snapshot: filter.clone(),
+            draft: shown.clone(),
+            snapshot: shown,
             config,
             modes: Modes::default(),
         }
@@ -292,6 +294,18 @@ mod tests {
             validate,
             ..SheetConfig::default()
         }
+    }
+
+    #[test]
+    fn a_saved_owned_flag_opens_off_and_is_no_edit() {
+        let mut saved = CardQueryBuilder::default();
+        saved.set_owned_only(true);
+        let draft = FilterDraft::new(&saved, search(false));
+        assert!(!draft.draft.owned_only(), "the draft has it off");
+        assert!(
+            draft.unchanged(),
+            "and that is not an edit to apply or warn about"
+        );
     }
 
     #[test]

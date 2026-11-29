@@ -9,6 +9,7 @@
 use components::{BackArrow, Decode, InfoButton, NavBar, use_overlay_back};
 use dioxus::prelude::*;
 use zwipe_core::domain::logo;
+use zwipe_ui::screens::collection_import;
 
 use crate::inbound::app::EscBack;
 use crate::inbound::cards::card_search::NavSearch;
@@ -107,8 +108,9 @@ fn nav_hint(page: Memo<Option<PageTitle>>) -> Option<Callback<()>> {
 }
 
 /// The nav for a signed-in user over the matched screen: the app's menu at
-/// every width. A wide window shows Decks, Playstyle, Activity, Commanders
-/// and Guides as pills, the current one lit, then the footer's
+/// every width, with Collection after Guides, a web-only screen. A wide
+/// window shows Decks, Playstyle, Activity, Commanders, Guides and Collection
+/// as pills, the current one lit, then the footer's
 /// icons, the screen's `?` and Log out in the bar, with the mark the way
 /// Home. Below the
 /// breakpoint the same list folds behind the hamburger over the footer row.
@@ -144,8 +146,9 @@ pub fn Shell() -> Element {
                                 NavLink { to: route_of(section), label: label_of(section), current: current == Some(section), open }
                             }
                         }
-                        li {
+                        li { class: "web-nav-pair",
                             NavLink { to: Route::Guides {}, label: GUIDES, current: is_guides(&route), open }
+                            NavLink { to: Route::Collection {}, label: collection_import::TITLE, current: route == Route::Collection {}, open }
                         }
                     },
                     trailing: rsx! {

@@ -12,6 +12,8 @@ pub mod activity;
 pub mod auth;
 /// The card page and the card search's results page.
 pub mod card;
+/// The user's collection: importing an export, the list, and Export to the share sheet.
+pub mod collection;
 /// Appearance and card settings (theme, app icon, Universes Beyond).
 pub mod config;
 /// Deck builder and card management screens.

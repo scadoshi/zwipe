@@ -9,6 +9,7 @@ mod tests;
 
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::user::hints::OneTimeHint;
+use zwipe_core::http::contracts::collection::HttpCollectionSummary;
 
 use crate::filter::draft::{ApplyOutcome, FilterDraft, SheetConfig};
 use crate::filter::picker::{PickerField, Sources};
@@ -27,6 +28,24 @@ pub const APPLY: &str = "Apply";
 
 /// The button that stages the host's default filter.
 pub const RESET: &str = "Reset";
+
+/// Whether the user has a collection, so the From chip offers Collection: only once the server
+/// has answered the collection summary, and only when the collection holds something. `None` (no
+/// reply yet, a failed one, or an older server without the route) never offers it, so a new
+/// client never asks for owned cards an older server would ignore.
+#[must_use]
+pub fn offers_owned(summary: Option<&HttpCollectionSummary>) -> bool {
+    summary.is_some_and(|summary| summary.printings > 0)
+}
+
+/// `filter` with its owned-only flag off. Owned cards are a swipe screen's From Collection, never
+/// a filter, so a flag a filter saved earlier never narrows a search or a sheet's draft.
+#[must_use]
+pub fn without_owned(filter: &CardQueryBuilder) -> CardQueryBuilder {
+    let mut sent = filter.clone();
+    sent.set_owned_only(false);
+    sent
+}
 
 /// The warning raised when a list the pickers search failed to load.
 pub const LISTS_FAILED: &str = "Filter lists didn't load, trying again";

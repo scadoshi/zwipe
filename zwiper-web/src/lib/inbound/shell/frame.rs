@@ -78,6 +78,7 @@ fn is_open(route: &Route) -> bool {
         | Route::Activity {}
         | Route::DeckList {}
         | Route::CommanderMaybeboard {}
+        | Route::Collection {}
         | Route::Playstyle {}
         | Route::CreateDeck {}
         | Route::EditDeck { .. }

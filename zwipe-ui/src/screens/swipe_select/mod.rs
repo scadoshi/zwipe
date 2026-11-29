@@ -822,7 +822,8 @@ impl State {
         if !self.from {
             return Vec::new();
         }
-        let to = self.source.toggled();
+        // The app's overlay offers Search and Maybe; Collection is the web's alone here.
+        let to = self.source.next(/* has_collection */ false);
         let leaving = std::mem::replace(
             &mut self.filter,
             self.parked.remove(&to).unwrap_or_default(),
@@ -847,7 +848,7 @@ impl State {
 
     /// The search for `mode` from `offset`: the filter with the mode's constraint, no tokens and one page. No sort is pinned, so a sortless filter gets the server's popularity order.
     fn query(&self, mode: &Mode, offset: u32) -> Option<CardQuery> {
-        let mut builder = self.filter.clone();
+        let mut builder = crate::screens::card_filter::without_owned(&self.filter);
         mode.apply(&mut builder);
         builder.set_is_token(false);
         builder.set_limit(PAGE_SIZE);

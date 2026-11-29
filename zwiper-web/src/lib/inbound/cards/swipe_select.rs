@@ -40,7 +40,7 @@ use components::swipe_stack::{
 };
 use components::{
     BackArrow, CardDetailsPanelSkeleton, CardGhost, Chip, DockEye, DockFilter, LoadFailed,
-    MeldSource, PageHeader, PrintingsFace, Surface, TOAST_QUICK, open_on_shown_face,
+    MeldSource, PageHeader, PrintingsFace, Surface, TOAST_NORMAL, TOAST_QUICK, open_on_shown_face,
     spawn_write_in_order, turn_face, use_details_eye, use_mounted, use_overlay_back,
 };
 use dioxus::prelude::*;
@@ -60,7 +60,8 @@ use zwipe_ui::filter;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Generation;
 use zwipe_ui::hint::{Role, SwipeSelectMode};
-use zwipe_ui::screens::add_cards::{self, Source};
+use zwipe_ui::pile_source::{COLLECTION_NOTHING, Source};
+use zwipe_ui::screens::add_cards;
 use zwipe_ui::screens::swipe_select::{LOAD_FAILED, empty_pile_line, filter_lit};
 use zwipe_ui::stack::{CardStack, Direction, NO_CARDS_LEFT, StackAction};
 use zwipe_ui::telemetry::vocabulary::component;
@@ -78,6 +79,7 @@ use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, SwipeSelectHint, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, SELECT_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::{use_global_keys, use_offer_shortcuts};
+use crate::inbound::collection::{CollectionCache, use_offers_owned};
 use crate::inbound::screens::deck::cards::{SwipeDetailsPanel, SwipeStats};
 use crate::inbound::screens::playstyle::SuggestionReasons;
 use crate::inbound::shell::{WebFooter, use_overlay_nav};
@@ -223,16 +225,26 @@ fn dealt_ids(stack: &CardStack<SelectSwipe>, host: &HashSet<Uuid>) -> Vec<Uuid> 
         .collect()
 }
 
-/// One page of `door`'s merged ranking under `filter`, leaving out `dealt`: `Ok(None)` once the
-/// session has dealt as many as the server reads, and `Err(())` when the request failed (logged
-/// quietly; the pile just stops growing).
+/// `filter` as `source` deals it from the merged ranking: narrowed to owned commanders on
+/// Collection.
+fn source_filter(source: Source, filter: &CardQueryBuilder) -> CardQueryBuilder {
+    let mut dealt = filter.clone();
+    dealt.set_owned_only(source.owned_only());
+    dealt
+}
+
+/// One page of `door`'s merged ranking for `source` under `filter`, leaving out `dealt`:
+/// `Ok(None)` once the session has dealt as many as the server reads, and `Err(())` when the
+/// request failed (logged quietly; the pile just stops growing).
 async fn deal_page(
     authed: Authed,
     door: Door,
+    source: Source,
     filter: &CardQueryBuilder,
     dealt: Vec<Uuid>,
 ) -> Result<Option<Vec<HttpCommanderSuggestion>>, ()> {
-    let Some(request) = deal::next_page(door, filter, &dealt, PAGE_SIZE) else {
+    let filter = source_filter(source, filter);
+    let Some(request) = deal::next_page(door, &filter, &dealt, PAGE_SIZE) else {
         return Ok(None);
     };
     authed
@@ -395,6 +407,10 @@ pub fn SwipeSelect(
     let mut source = use_signal(Source::default);
     let maybe_door = from_door(mode, starts_deck);
     let on_maybe_now = move || maybe_door.is_some() && *source.peek() == Source::Maybeboard;
+    let offers_owned = use_offers_owned();
+    let collection: CollectionCache = use_context();
+    // Set when Collection, with no filter of the user's, dealt nothing.
+    let mut ran_dry = use_signal(|| false);
     // Each source's filter, parked while another is picked.
     let mut parked: Signal<HashMap<Source, CardQueryBuilder>> = use_signal(HashMap::new);
     let pile = Pile {
@@ -491,10 +507,11 @@ pub fn SwipeSelect(
             return;
         }
         if let Some(door) = mode.door() {
+            let at = *source.peek();
             spawn(async move {
                 let dealt = dealt_ids(&stack.peek(), &excluded_now());
                 let applied = user_filter.peek().clone();
-                let reply = deal_page(authed, door, &applied, dealt).await;
+                let reply = deal_page(authed, door, at, &applied, dealt).await;
                 if loads.peek().is_current(ticket) {
                     land_deal(&pile, reply, /* first */ false);
                     if *exhausted.peek()
@@ -514,8 +531,8 @@ pub fn SwipeSelect(
         spawn(async move {
             for _ in 0..EXCLUDED_PAGE_RETRIES {
                 let at = *offset.peek();
-                let Some(filter) = page_query(mode, &user_filter.peek(), commander.as_ref(), at)
-                else {
+                let sent = user_filter.peek().clone();
+                let Some(filter) = page_query(mode, &sent, commander.as_ref(), at) else {
                     break;
                 };
                 if session.peek().is_some() {
@@ -633,20 +650,25 @@ pub fn SwipeSelect(
         }
         if let Some(door) = mode.door() {
             loading.set(true);
+            let at = *source.peek();
             spawn(async move {
                 let applied = user_filter.peek().clone();
                 let dealt = dealt_ids(&CardStack::default(), &excluded_now());
-                let reply = deal_page(authed, door, &applied, dealt).await;
+                let reply = deal_page(authed, door, at, &applied, dealt).await;
                 if !loads.peek().is_current(ticket) {
                     return;
                 }
                 loading.set(false);
+                let dealt_none = matches!(&reply, Ok(Some(page)) if page.is_empty());
+                if dealt_none && at.ran_dry(&applied, 0) {
+                    ran_dry.set(true);
+                }
                 land_deal(&pile, reply, /* first */ true);
             });
             return;
         }
-        let Some(filter) = page_query(mode, &user_filter.peek(), commander_for_deal.as_ref(), 0)
-        else {
+        let sent = user_filter.peek().clone();
+        let Some(filter) = page_query(mode, &sent, commander_for_deal.as_ref(), 0) else {
             return;
         };
         if session.peek().is_some() {
@@ -683,10 +705,12 @@ pub fn SwipeSelect(
         });
     });
 
-    // The From chip: parks this source's filter, takes the other's, and deals again.
-    let next_source = use_callback(move |()| {
+    // The From chip: parks this source's filter, takes the next one's, and deals again.
+    let mut pick_source = move |to: Source| {
         let from = *source.peek();
-        let to = from.toggled();
+        if from == to {
+            return;
+        }
         let leaving = user_filter.peek().clone();
         parked.write().insert(from, leaving);
         let entering = parked.peek().get(&to).cloned().unwrap_or_default();
@@ -695,6 +719,27 @@ pub fn SwipeSelect(
         source.set(to);
         let next = refreshes.peek().wrapping_add(1);
         refreshes.set(next);
+    };
+    let next_source = use_callback(move |()| {
+        let to = source.peek().next(*offers_owned.peek());
+        pick_source(to);
+    });
+    // A collection gone while From is on Collection: back to Search, saying so.
+    use_effect(move || {
+        if !offers_owned() && *source.peek() == Source::Collection {
+            pick_source(Source::Search);
+            toast.info(
+                COLLECTION_NOTHING.to_owned(),
+                ToastOptions::default().duration(TOAST_NORMAL),
+            );
+        }
+    });
+    // Collection with nothing to deal: the summary asked for again, in case the collection is gone.
+    use_effect(move || {
+        if ran_dry() {
+            ran_dry.set(false);
+            collection.refresh(authed);
+        }
     });
 
     let hint_mode = overlay_mode(mode, starts_deck);
@@ -1457,6 +1502,33 @@ mod tests {
             SwipeMode::Commanders(Door::DeckCreation(Format::Oathbreaker)).noun(),
             "oathbreaker"
         );
+    }
+
+    #[test]
+    fn only_collection_deals_owned_commanders_and_an_owned_flag_alone_builds() {
+        let mut filter = CardQueryBuilder::new();
+        filter.set_owned_only(true);
+        assert!(
+            !source_filter(Source::Search, &filter).owned_only(),
+            "Search drops a stray owned flag"
+        );
+        let owned = source_filter(Source::Collection, &CardQueryBuilder::new());
+        assert!(owned.owned_only());
+        let page = deal::next_page(Door::Suggested, &owned, &[], PAGE_SIZE).unwrap();
+        assert!(
+            page.filter.is_some_and(|q| q.owned_only()),
+            "Collection with no other filter still reaches the server narrowed"
+        );
+    }
+
+    #[test]
+    fn collection_deals_in_the_door_s_format_as_search_does() {
+        let owned = source_filter(Source::Collection, &CardQueryBuilder::new());
+        let door = Door::DeckCreation(Format::Brawl);
+        let collection = deal::next_page(door, &owned, &[], PAGE_SIZE).unwrap();
+        let search = deal::next_page(door, &CardQueryBuilder::new(), &[], PAGE_SIZE).unwrap();
+        assert_eq!(collection.format, Some(Format::Brawl));
+        assert_eq!(collection.format, search.format);
     }
 
     #[test]

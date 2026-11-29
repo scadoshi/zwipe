@@ -1365,7 +1365,10 @@ fn the_copy_matches_the_app() {
     assert_eq!(FROM, "From");
     assert_eq!(SYNERGY, "Synergy");
     assert_eq!([BACK, FILTER, REFRESH], ["Back", "Filter", "Refresh"]);
-    assert_eq!(Source::ALL.map(Source::label), ["Search", "Maybe"]);
+    assert_eq!(
+        Source::ALL.map(Source::label),
+        ["Search", "Maybe", "Collection"]
+    );
     assert_eq!(PRINTING_SWAPPED, "Printing swapped");
     assert_eq!(
         [
@@ -1426,12 +1429,6 @@ fn the_copy_matches_the_app() {
         "That's every synergy pick. Showing cards like your deck"
     );
     assert_eq!((QUICK, NORMAL), (crate::toast::QUICK, crate::toast::NORMAL));
-}
-
-#[test]
-fn the_source_toggle_flips_between_the_two() {
-    assert_eq!(Source::Search.toggled(), Source::Maybeboard);
-    assert_eq!(Source::Maybeboard.toggled(), Source::Search);
 }
 
 #[test]
@@ -1634,4 +1631,262 @@ fn undoing_a_promote_that_then_fails_sends_nothing() {
         "the card never moved, so nothing moves it back: {failed:?}"
     );
     assert_eq!(top(&state).as_deref(), Some("Maybe"));
+}
+
+/// The query of the search among `effects`.
+fn search_query_of(effects: &[Effect]) -> Option<CardQuery> {
+    effects.iter().find_map(|e| {
+        if let Effect::Search { query, .. } = e {
+            Some(query.clone())
+        } else {
+            None
+        }
+    })
+}
+
+#[test]
+fn search_never_sends_owned_only_even_from_a_saved_filter() {
+    let built = commander_deck(&["Sol Ring"]);
+    let mut saved = CardQueryBuilder::default();
+    saved.set_name_contains("sol").set_owned_only(true);
+    let mut state = State::new();
+    let effects = state.update(Action::Load {
+        deck_id: built.deck_profile.id,
+        filter: Some(saved.clone()),
+        parked: None,
+    });
+    let _ = state.update(Action::DeckLoaded {
+        ticket: ticket_of(&effects),
+        deck: Box::new(built),
+    });
+    let _ = state.update(Action::OffersOwned(true));
+    let effects = state.update(Action::Filter(saved));
+    let query = search_query_of(&effects).expect("the search");
+    assert!(
+        !query.owned_only(),
+        "Collection is From's job now: Search never narrows to owned cards"
+    );
+}
+
+/// A deck loaded on Add with a collection, then From moved to Collection with nothing
+/// remembered, and the client handing back the filter the model set, as it does on a rerun.
+fn on_collection() -> (State, Vec<Effect>) {
+    let built = commander_deck(&["Sol Ring"]);
+    let (mut state, _) = with_deck(&built);
+    let _ = state.update(Action::OffersOwned(true));
+    let effects = state.update(Action::PickSource {
+        source: Source::Collection,
+        remembered: None,
+    });
+    let set = effects
+        .iter()
+        .find_map(|e| {
+            if let Effect::SetFilter(filter) = e {
+                Some(filter.clone())
+            } else {
+                None
+            }
+        })
+        .expect("the entering filter");
+    assert!(set.is_empty(), "Collection starts with no filter: {set:?}");
+    let effects = state.update(Action::Filter(set));
+    (state, effects)
+}
+
+#[test]
+fn from_collection_deals_owned_cards_with_no_filter_needed() {
+    let (state, effects) = on_collection();
+    assert_eq!(state.source(), Source::Collection);
+    let query = search_query_of(&effects).expect("Collection searches from an empty filter");
+    assert!(query.owned_only(), "narrowed to owned cards");
+    assert!(
+        !effects
+            .iter()
+            .any(|e| matches!(e, Effect::Toast(t) if t.text == TRY_A_FILTER)),
+        "owned alone narrows it, so no filter is asked for: {effects:?}"
+    );
+}
+
+#[test]
+fn collection_falls_back_to_search_when_the_collection_goes() {
+    let (mut state, _) = on_collection();
+    let effects = state.update(Action::OffersOwned(false));
+    assert_eq!(state.source(), Source::Search);
+    assert!(
+        effects.iter().any(|e| matches!(e, Effect::Rerun)),
+        "Search deals again: {effects:?}"
+    );
+}
+
+#[test]
+fn collection_swipes_as_search_does() {
+    let (state, _) = on_collection();
+    assert!(
+        !state.validates_apply(),
+        "an empty filter applies on Collection"
+    );
+    assert!(
+        state.sheet_deck_format().is_some(),
+        "the deck's format bounds it, as on Search"
+    );
+    assert!(!state.shows_synergy(), "Synergy stays Search's");
+}
+
+#[test]
+fn the_summary_landing_never_re_deals_a_pile_with_no_collection_filter() {
+    let built = commander_deck(&["Sol Ring"]);
+    let (mut state, _) = with_deck(&built);
+    assert!(!has_search(&state.update(Action::OffersOwned(true))));
+}
+
+#[test]
+fn a_collection_pile_never_parks_as_search_s() {
+    let (mut state, effects) = on_collection();
+    let ticket = ticket_of(&effects);
+    let _ = state.update(Action::Searched {
+        ticket,
+        page: page(vec![card("Sol Ring")]),
+    });
+    shown(&mut state);
+    assert_eq!(state.parked(), None, "on Collection");
+    let _ = state.update(Action::PickSource {
+        source: Source::Maybeboard,
+        remembered: None,
+    });
+    assert_eq!(state.parked(), None, "nor after leaving it for Maybe");
+}
+
+#[test]
+fn from_collection_keeps_the_deck_s_format_and_commander_colors() {
+    let (state, effects) = on_collection();
+    let colors = state
+        .context()
+        .colors
+        .expect("a commander deck checks color identity");
+    let query = search_query_of(&effects).expect("Collection searches from an empty filter");
+    assert_eq!(
+        query.criteria().legalities_contains_any(),
+        Some(["commander".to_owned()].as_slice()),
+        "only cards legal in the deck's format"
+    );
+    assert_eq!(
+        query.criteria().color_identity_within(),
+        Some(&colors),
+        "only cards inside the commander's colors"
+    );
+    assert!(query.owned_only());
+}
+
+#[test]
+fn a_collection_filter_narrows_within_the_deck_s_limits() {
+    let (mut state, _) = on_collection();
+    let colors = state
+        .context()
+        .colors
+        .expect("a commander deck checks color identity");
+    let mut asked = CardQueryBuilder::default();
+    asked
+        .set_name_contains("bolt")
+        .set_legalities_contains_any(vec!["modern".to_owned()]);
+    let effects = state.update(Action::Filter(asked));
+    let query = search_query_of(&effects).expect("the search");
+    assert_eq!(
+        query.criteria().name_contains(),
+        Some("bolt"),
+        "the user's filter rides on top"
+    );
+    assert_eq!(
+        query.criteria().legalities_contains_any(),
+        Some(["commander".to_owned()].as_slice()),
+        "a picked format never lifts the deck's"
+    );
+    assert_eq!(query.criteria().color_identity_within(), Some(&colors));
+}
+
+#[test]
+fn an_empty_collection_deal_with_no_filter_says_every_card_is_dealt_and_asks_again() {
+    let (mut state, effects) = on_collection();
+    let effects = state.update(Action::Searched {
+        ticket: ticket_of(&effects),
+        page: page(Vec::new()),
+    });
+    assert_eq!(state.source(), Source::Collection, "{effects:?}");
+    assert_eq!(
+        state.ghost_note(),
+        Some(COLLECTION_DONE),
+        "not 'No cards match'"
+    );
+    assert_eq!(state.ghost_detail(), Some(COLLECTION_DONE_DETAIL));
+    assert!(
+        effects.contains(&Effect::CollectionStale),
+        "the summary is asked for again, in case the collection is gone"
+    );
+}
+
+#[test]
+fn a_collection_found_gone_while_on_collection_switches_to_search_and_says_so() {
+    let (mut state, _) = on_collection();
+    let effects = state.update(Action::OffersOwned(false));
+    assert_eq!(state.source(), Source::Search);
+    assert!(effects.contains(&Effect::Rerun), "Search deals at once");
+    assert!(
+        toasts(&effects)
+            .iter()
+            .any(|t| t.text == crate::pile_source::COLLECTION_NOTHING),
+        "{effects:?}"
+    );
+}
+
+#[test]
+fn an_empty_collection_deal_under_a_filter_stays_on_collection() {
+    let (mut state, _) = on_collection();
+    let mut narrowed = CardQueryBuilder::default();
+    narrowed.set_name_contains("bolt");
+    let effects = state.update(Action::Filter(narrowed));
+    let effects = state.update(Action::Searched {
+        ticket: ticket_of(&effects),
+        page: page(Vec::new()),
+    });
+    assert_eq!(
+        state.source(),
+        Source::Collection,
+        "the filter is why: {effects:?}"
+    );
+    assert_eq!(state.ghost_note(), Some(NO_CARDS_MATCH));
+    assert!(!effects.contains(&Effect::CollectionStale));
+}
+
+#[test]
+fn a_spent_search_pile_says_no_cards_left_on_the_ghost() {
+    let mut state = serving(&[card("A")]);
+    let effects = state.update(Action::Swipe(Direction::Left));
+    let _ = state.update(Action::Searched {
+        ticket: ticket_of(&effects[1..]),
+        page: page(Vec::new()),
+    });
+    assert_eq!(state.pile(), Pile::End);
+    assert_eq!(
+        state.ghost_note(),
+        Some(NO_CARDS_LEFT),
+        "the end ghost says why, not a blank card that reads as loading"
+    );
+    assert_eq!(state.ghost_detail(), None);
+}
+
+#[test]
+fn a_spent_collection_pile_with_no_filter_says_every_card_is_dealt() {
+    let (mut state, effects) = on_collection();
+    let _ = state.update(Action::Searched {
+        ticket: ticket_of(&effects),
+        page: page(vec![card("Counterspell")]),
+    });
+    shown(&mut state);
+    let effects = state.update(Action::Swipe(Direction::Left));
+    let _ = state.update(Action::Searched {
+        ticket: ticket_of(&effects[1..]),
+        page: page(Vec::new()),
+    });
+    assert_eq!(state.pile(), Pile::End);
+    assert_eq!(state.ghost_note(), Some(COLLECTION_DONE));
+    assert_eq!(state.ghost_detail(), Some(COLLECTION_DONE_DETAIL));
 }

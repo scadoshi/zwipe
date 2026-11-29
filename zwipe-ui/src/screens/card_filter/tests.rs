@@ -552,3 +552,37 @@ fn the_copy_matches_the_app() {
     assert_eq!(RESET, "Reset");
     assert_eq!(LISTS_FAILED, "Filter lists didn't load, trying again");
 }
+
+#[test]
+fn collection_is_offered_only_after_a_summary_with_something_in_it() {
+    use zwipe_core::http::contracts::collection::HttpCollectionSummary;
+    assert!(
+        !offers_owned(None),
+        "no reply yet, a failure, or an older server with no summary route"
+    );
+    let empty = HttpCollectionSummary {
+        cards: 0,
+        printings: 0,
+    };
+    assert!(!offers_owned(Some(&empty)), "an empty collection");
+    let some = HttpCollectionSummary {
+        cards: 1,
+        printings: 1,
+    };
+    assert!(offers_owned(Some(&some)));
+}
+
+#[test]
+fn a_saved_owned_flag_never_reaches_the_server() {
+    let mut saved = CardQueryBuilder::default();
+    saved
+        .set_name_contains("elf".to_owned())
+        .set_owned_only(true);
+    let sent = without_owned(&saved);
+    assert!(!sent.owned_only(), "dropped");
+    assert_eq!(
+        sent.name_contains(),
+        Some("elf"),
+        "and nothing else changes"
+    );
+}

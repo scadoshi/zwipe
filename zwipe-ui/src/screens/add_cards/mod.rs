@@ -24,6 +24,7 @@ use crate::add::{self, AddDeck};
 use crate::deck_signals::{self, Crossing, Level};
 use crate::filter::{self, AddContext};
 use crate::generation::{Generation, Ticket};
+use crate::pile_source::Holdings;
 use crate::stack::{
     AddAction, CARDS_WARNING_THRESHOLD, CardStack, Direction, MAX_CARDS_IN_STACK, MaybeboardAction,
     NO_CARDS_LEFT, NO_CARDS_MATCH, STACK_WARNING_EVERY, StackAction,
@@ -111,6 +112,13 @@ pub const STACK_LIMIT_NEAR: &str =
 /// The toast when Search has nothing to serve without a filter.
 pub const TRY_A_FILTER: &str = "Try a filter to start swiping";
 
+/// The ghost's note when Collection, with no filter of the user's, has nothing left to deal.
+pub const COLLECTION_DONE: &str = "That's every card from your collection for this deck";
+
+/// The line under [`COLLECTION_DONE`].
+pub const COLLECTION_DONE_DETAIL: &str =
+    "It deals owned cards that fit this deck and weren't skipped this week";
+
 /// The toast when the Synergy toggle turns synergy on.
 pub const SYNERGY_ON: &str = "Synergy on";
 
@@ -147,38 +155,7 @@ pub enum Destination {
     DeckList,
 }
 
-/// Which pile the screen swipes.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Source {
-    /// The deck-aware card search, the pick on entry.
-    #[default]
-    Search,
-    /// The deck's maybeboard.
-    Maybeboard,
-}
-
-impl Source {
-    /// The chips in the order they draw.
-    pub const ALL: [Self; 2] = [Self::Search, Self::Maybeboard];
-
-    /// The chip's words.
-    #[must_use]
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Search => "Search",
-            Self::Maybeboard => "Maybe",
-        }
-    }
-
-    /// The other source: what a tap on the one-chip source toggle switches to.
-    #[must_use]
-    pub fn toggled(self) -> Self {
-        match self {
-            Self::Search => Self::Maybeboard,
-            Self::Maybeboard => Self::Search,
-        }
-    }
-}
+pub use crate::pile_source::Source;
 
 /// What the pile area draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -232,6 +209,9 @@ impl UndoClaim {
 /// What a user does on Add cards, and each reply the client hands back.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
+    /// Whether the user has a collection, as the collection summary says, so From offers
+    /// Collection. Losing it while on Collection falls back to Search.
+    OffersOwned(bool),
     /// Opens the screen for `deck_id`, offering the hint once per visit. `filter` is the Search filter the client remembered for this deck, and `parked` the stack it parked here last, which resumes when its filter still matches.
     Load {
         /// The deck being built.
@@ -448,6 +428,9 @@ pub enum Effect {
     SetFilter(CardQueryBuilder),
     /// Bumps the client's filter counter, which resets the sheet's sections; the client answers with [`Action::Filter`] holding its filter.
     Rerun,
+    /// What the client keeps of the collection summary may be out of date: it asks for it again
+    /// and answers with [`Action::OffersOwned`].
+    CollectionStale,
     /// Remembers `filter` for `source` on this deck.
     ParkFilter {
         /// The source the filter belongs to.
@@ -501,6 +484,7 @@ fn toast_line(effect: &Effect) -> Option<Line<'_>> {
         | Effect::StopEnter(_)
         | Effect::SetFilter(_)
         | Effect::Rerun
+        | Effect::CollectionStale
         | Effect::ParkFilter { .. }
         | Effect::EaseImages
         | Effect::PileEnd { .. }
@@ -632,6 +616,9 @@ pub struct State {
     waiting: Vec<(Ticket, Pending)>,
     generation: Generation,
     hint: HintOffer,
+    /// Whether the user has a collection; until a summary says so, Collection is neither offered
+    /// nor sent.
+    holdings: Holdings,
 }
 
 impl State {
@@ -650,6 +637,22 @@ impl State {
         let ran_out_by = matches!(action, Action::Swipe(_) | Action::Searched { .. });
         let before = self.pile();
         let mut effects = match action {
+            Action::OffersOwned(offered) => {
+                let holdings = Holdings::from_has_collection(offered);
+                if holdings == self.holdings {
+                    return Vec::new();
+                }
+                self.holdings = holdings;
+                if !offered && self.source == Source::Collection {
+                    let mut effects = self.pick_source(Source::Search, None);
+                    effects.push(Effect::Toast(Toast::normal(
+                        ToastKind::Info,
+                        crate::pile_source::COLLECTION_NOTHING,
+                    )));
+                    return effects;
+                }
+                Vec::new()
+            }
             Action::Load {
                 deck_id,
                 filter,
@@ -693,7 +696,7 @@ impl State {
             Action::Undo => {
                 self.revealing = None;
                 match self.source {
-                    Source::Search => self.undo_search(),
+                    Source::Search | Source::Collection => self.undo_search(),
                     Source::Maybeboard => self.undo_maybeboard(),
                 }
             }
@@ -714,7 +717,7 @@ impl State {
         effects.extend(self.announce_related());
         let after = self.pile();
         let ran_out = match self.source {
-            Source::Search => before != Pile::End && after == Pile::End,
+            Source::Search | Source::Collection => before != Pile::End && after == Pile::End,
             Source::Maybeboard => before == Pile::Cards && after == Pile::Empty,
         };
         if ran_out_by && ran_out {
@@ -798,10 +801,27 @@ impl State {
     }
 
     /// Starts a new stack from the top with the live filter, the swiped cards kept behind it for undo. On Search, once the deck is in, a filter Add would not serve asks for one instead.
+    /// The search filter as it goes to the server: normalized, and on Collection held to the
+    /// deck's limits and narrowed to owned cards while the user has a collection. Search never
+    /// narrows to owned cards.
+    fn sent(&self) -> CardQueryBuilder {
+        let mut sent = add::normalized(&self.filter);
+        if self.source == Source::Collection {
+            self.context().apply_deck_limits(&mut sent);
+        }
+        sent.set_owned_only(self.source.owned_only() && self.holdings.has_collection());
+        sent
+    }
+
     fn fresh_search(&mut self) -> Vec<Effect> {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
         };
+        if self.source == Source::Collection && self.deck.is_none() {
+            // Collection holds to the deck's limits, so it waits for the deck; the deck's reply
+            // runs the search.
+            return Vec::new();
+        }
         let ticket = self.generation.next_ticket();
         self.epoch = Some(ticket);
         self.revealing = None;
@@ -823,7 +843,7 @@ impl State {
             )));
             return effects;
         }
-        let Ok(query) = add::normalized(&self.filter).build() else {
+        let Ok(query) = self.sent().build() else {
             // Nothing to search on, as with no deck format and no filter:
             // once the deck is in, say so on the ghost and in a toast rather
             // than leave a blank ghost.
@@ -884,12 +904,18 @@ impl State {
                         synergy,
                     });
                 }
+                let dealt = served.len();
                 self.stack.replace_ahead(served);
                 // The ghost stays over the new pile until its top card is on screen.
                 self.revealing = self.stack.current().map(|_| ticket);
                 self.last_search = Some(*snapshot);
                 self.run.searching = false;
                 effects.extend(warned);
+                // The ghost says every card is dealt, and the summary is asked for again: a
+                // collection that is gone hands the pile to Search.
+                if self.source.ran_dry(&self.filter, dealt) {
+                    effects.push(Effect::CollectionStale);
+                }
                 effects
             }
             Some(Pending::Page { epoch, synergy }) => {
@@ -1178,7 +1204,7 @@ impl State {
     fn reset_filter(&self, mut draft: CardQueryBuilder) -> Vec<Effect> {
         let reset = match self.source {
             Source::Search => self.context().reset_search(&mut draft),
-            Source::Maybeboard => filter::reset_maybeboard(&mut draft),
+            Source::Maybeboard | Source::Collection => filter::reset_maybeboard(&mut draft),
         };
         match reset {
             Ok(()) => vec![
@@ -1197,7 +1223,7 @@ impl State {
         let leaving = std::mem::take(&mut self.filter);
         self.filter = match source {
             Source::Search => remembered.unwrap_or_else(|| self.context().fresh_search()),
-            Source::Maybeboard => remembered.unwrap_or_default(),
+            Source::Maybeboard | Source::Collection => remembered.unwrap_or_default(),
         };
         let effects = vec![
             Effect::ParkFilter {
@@ -1208,6 +1234,10 @@ impl State {
             Effect::StopEnter(Source::Maybeboard),
             Effect::Rerun,
         ];
+        if self.source == Source::Collection {
+            // Collection's pile isn't Search's: leave nothing of it to park.
+            self.last_search = None;
+        }
         self.source = source;
         self.maybeboard.rewind();
         effects
@@ -1236,9 +1266,9 @@ impl State {
     /// Commits the top card's exit to `side`.
     fn swipe(&mut self, side: Direction) -> Vec<Effect> {
         match (self.source, side) {
-            (Source::Search, Direction::Left) => self.skip(),
-            (Source::Search, Direction::Right) => self.add(Board::Deck),
-            (Source::Search, Direction::Up) => self.add(Board::Maybeboard),
+            (Source::Search | Source::Collection, Direction::Left) => self.skip(),
+            (Source::Search | Source::Collection, Direction::Right) => self.add(Board::Deck),
+            (Source::Search | Source::Collection, Direction::Up) => self.add(Board::Maybeboard),
             (Source::Maybeboard, Direction::Left) => {
                 if self.maybeboard.current_wrapping().is_none() {
                     return Vec::new();
@@ -1386,14 +1416,14 @@ impl State {
         if self.run.loading_more {
             return Vec::new();
         }
-        let normalized = add::normalized(&self.filter);
-        let Ok(query) = normalized.build() else {
+        let sent = self.sent();
+        let Ok(query) = sent.build() else {
             return Vec::new();
         };
         self.run.loading_more = true;
         let ticket = self.wait(Pending::Page {
             epoch,
-            synergy: normalized.synergy(),
+            synergy: sent.synergy(),
         });
         vec![Effect::LoadMore {
             ticket,
@@ -1578,7 +1608,7 @@ impl State {
     /// Whether the pile shows [`LOAD_FAILED`] with a Retry in place of its ghost: Search's search from the top failed, or the deck never came and nothing is on show.
     #[must_use]
     pub fn load_failed(&self) -> bool {
-        self.source == Source::Search
+        self.source.searches()
             && !self.stack.has_served()
             && !self.run.searching
             && (self.failed.search || (self.failed.deck && self.deck.is_none()))
@@ -1593,7 +1623,7 @@ impl State {
             let ticket = self.wait(Pending::Maybeboard);
             return vec![Effect::RefreshMaybeboard { ticket, deck_id }];
         }
-        let Ok(query) = add::normalized(&self.filter).build() else {
+        let Ok(query) = self.sent().build() else {
             return vec![quick(ToastKind::Warning, FILTER_EMPTY)];
         };
         let ticket = self.wait(Pending::Search {
@@ -1710,31 +1740,51 @@ impl State {
     #[must_use]
     pub fn sheet_deck_format(&self) -> Option<Format> {
         match self.source {
-            Source::Search => self.deck_format(),
+            Source::Search | Source::Collection => self.deck_format(),
             Source::Maybeboard => None,
         }
     }
 
-    /// The note the ghost card carries: [`TRY_A_FILTER`] when the deck is in and the filter gives
-    /// Search nothing to serve, so the ghost never reads as loading; [`NO_CARDS_MATCH`] when a
-    /// search came back empty or a maybeboard holds cards none of which match. `None` while cards
-    /// show, while a search runs and for an empty maybeboard.
+    /// The note the ghost card carries, so it never reads as loading: [`TRY_A_FILTER`] when the
+    /// deck is in and the filter gives Search nothing to serve; [`NO_CARDS_MATCH`] when a search
+    /// came back empty or a maybeboard holds cards none of which match; once a dealt pile is spent,
+    /// [`NO_CARDS_LEFT`]. Collection with no filter of the user's says [`COLLECTION_DONE`] in place
+    /// of either. `None` while cards show, while a search runs and for an empty maybeboard.
     #[must_use]
     pub fn ghost_note(&self) -> Option<&'static str> {
-        if self.pile() != Pile::Empty {
-            return None;
+        match self.pile() {
+            Pile::End if self.source.ran_dry(&self.filter, 0) => return Some(COLLECTION_DONE),
+            Pile::End => return Some(NO_CARDS_LEFT),
+            Pile::Empty => {}
+            Pile::Cards | Pile::Loading => return None,
         }
         if self.source == Source::Search && self.ask == Ask::Filter {
             return Some(TRY_A_FILTER);
         }
+        if self.source == Source::Collection
+            && self.last_search.is_some()
+            && self.source.ran_dry(&self.filter, 0)
+        {
+            return Some(COLLECTION_DONE);
+        }
         let matched_none = match self.source {
-            Source::Search => self.last_search.is_some(),
+            Source::Search | Source::Collection => self.last_search.is_some(),
             Source::Maybeboard => {
                 !self.filter.is_empty()
                     && self.deck.as_ref().is_some_and(|d| !d.maybeboard.is_empty())
             }
         };
         matched_none.then_some(NO_CARDS_MATCH)
+    }
+
+    /// The line under [`Self::ghost_note`]: [`COLLECTION_DONE_DETAIL`] under
+    /// [`COLLECTION_DONE`], else [`Self::ghost_synergy_note`].
+    #[must_use]
+    pub fn ghost_detail(&self) -> Option<&'static str> {
+        if self.ghost_note() == Some(COLLECTION_DONE) {
+            return Some(COLLECTION_DONE_DETAIL);
+        }
+        self.ghost_synergy_note()
     }
 
     /// The line under [`Self::ghost_note`] after an empty search with Synergy on, from
@@ -1754,19 +1804,20 @@ impl State {
     /// What the pile area draws.
     #[must_use]
     pub fn pile(&self) -> Pile {
+        let searches = self.source.searches();
         match self.source {
-            Source::Search if self.revealing.is_some() => Pile::Loading,
-            Source::Search if self.stack.current().is_some() => Pile::Cards,
-            Source::Search if self.stack.has_served() => {
+            _ if searches && self.revealing.is_some() => Pile::Loading,
+            _ if searches && self.stack.current().is_some() => Pile::Cards,
+            _ if searches && self.stack.has_served() => {
                 if self.run.loading_more {
                     Pile::Loading
                 } else {
                     Pile::End
                 }
             }
-            Source::Search if self.run.searching => Pile::Loading,
+            _ if searches && self.run.searching => Pile::Loading,
             Source::Maybeboard if !self.maybeboard.is_empty() => Pile::Cards,
-            Source::Search | Source::Maybeboard => Pile::Empty,
+            Source::Search | Source::Maybeboard | Source::Collection => Pile::Empty,
         }
     }
 
@@ -1774,7 +1825,7 @@ impl State {
     #[must_use]
     pub fn window(&self) -> &[Card] {
         match self.source {
-            Source::Search => self.stack.window(),
+            Source::Search | Source::Collection => self.stack.window(),
             Source::Maybeboard => self.maybeboard.window(),
         }
     }
@@ -1783,7 +1834,7 @@ impl State {
     #[must_use]
     pub fn current(&self) -> Option<&Card> {
         match self.source {
-            Source::Search => self.printing_card(),
+            Source::Search | Source::Collection => self.printing_card(),
             Source::Maybeboard => self.maybeboard.current_wrapping(),
         }
     }
@@ -1800,9 +1851,13 @@ impl State {
         self.revealing
     }
 
-    /// The Search stack to park on leave: a served stack with the filter that produced it.
+    /// The Search stack to park on leave: a served stack with the filter that produced it. A
+    /// Collection pile never parks, since a visit opens on Search.
     #[must_use]
     pub fn parked(&self) -> Option<ParkedStack> {
+        if self.source == Source::Collection {
+            return None;
+        }
         let filter = self.last_search.clone()?;
         if !self.stack.has_served() {
             return None;

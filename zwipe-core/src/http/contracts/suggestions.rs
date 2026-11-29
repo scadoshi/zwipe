@@ -253,7 +253,8 @@ pub const MAX_DEAL_EXCLUDE: usize = 500;
 pub struct HttpCommanderDeal {
     /// The card filter sheet's query, narrowing the candidates; every commander when absent. A
     /// sort it sets orders the page, as the card search orders one; with none, the ranking is the
-    /// order.
+    /// order. Its `owned_only` keeps the commanders in the user's collection, as the card search
+    /// does: the swipe's From toggle set to Collection.
     #[serde(default)]
     pub filter: Option<CardQuery>,
     /// The format whose commander rules a candidate meets; Commander when absent.

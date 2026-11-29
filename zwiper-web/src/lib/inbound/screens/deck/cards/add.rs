@@ -66,6 +66,7 @@ use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
+use crate::inbound::collection::{CollectionCache, use_offers_owned};
 use crate::inbound::root_signal::use_signal_for_root_tasks;
 use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::shell::ScreenFrame;
@@ -76,39 +77,33 @@ use crate::outbound::timer;
 /// undoes the last swipe, as in the app.
 const BACK_PULL_PX: f64 = 60.0;
 
-/// What Add swipes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum AddSource {
-    /// Search results from the server.
-    Search,
-    /// The deck's own maybeboard.
-    Maybeboard,
+/// What Add swipes: the From chip's source, shared with the app.
+type AddSource = add_cards::Source;
+
+/// The filter store scope each source remembers its filter under.
+fn scope(source: AddSource) -> FilterScope {
+    match source {
+        AddSource::Search => FilterScope::AddSearch,
+        AddSource::Maybeboard => FilterScope::AddMaybeboard,
+        AddSource::Collection => FilterScope::AddCollection,
+    }
 }
 
-impl AddSource {
-    /// The other source, for the From chip.
-    fn toggled(self) -> Self {
-        match self {
-            Self::Search => Self::Maybeboard,
-            Self::Maybeboard => Self::Search,
-        }
+/// `filter` as `source`'s search sends it: normalized, and on Collection held to the deck's
+/// limits in `context` and narrowed to owned cards while the user has a collection (`offered`).
+/// Search never narrows to owned cards.
+fn sent(
+    source: AddSource,
+    filter: &CardQueryBuilder,
+    offered: bool,
+    context: &AddContext,
+) -> CardQueryBuilder {
+    let mut sent = normalized(filter);
+    if source == AddSource::Collection {
+        context.apply_deck_limits(&mut sent);
     }
-
-    /// The source's name on the From chip, the app's.
-    fn label(self) -> &'static str {
-        match self {
-            Self::Search => add_cards::Source::Search.label(),
-            Self::Maybeboard => add_cards::Source::Maybeboard.label(),
-        }
-    }
-
-    /// The filter store scope each source remembers its filter under.
-    fn scope(self) -> FilterScope {
-        match self {
-            Self::Search => FilterScope::AddSearch,
-            Self::Maybeboard => FilterScope::AddMaybeboard,
-        }
-    }
+    sent.set_owned_only(source.owned_only() && offered);
+    sent
 }
 
 /// The swipe directions every Add stack takes.
@@ -119,6 +114,10 @@ const ALL_SWIPES: [Swipe; 4] = [Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Dow
 pub fn AddDeckCard(deck_id: Uuid) -> Element {
     telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::CardAdd));
     let toast = use_toast();
+    let offers_owned = use_offers_owned();
+    let collection: CollectionCache = use_context();
+    // Set when Collection, with no filter of the user's, dealt nothing.
+    let mut ran_dry = use_signal(|| false);
     let confirm = use_swipe_confirm();
     // An undo's write runs in the root and lands even after the screen goes;
     // what it then shows on the screen waits on this.
@@ -197,10 +196,13 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         let (Ok(at), Ok(applied)) = (source.try_peek(), filter.try_peek()) else {
             return;
         };
-        filters.write().park(at.scope(), deck_id, applied.clone());
+        filters.write().park(scope(*at), deck_id, applied.clone());
         let parked_filter = last_search.peek().clone();
         let was_exhausted = exhausted.try_peek().is_ok_and(|e| *e);
+        // Only Search's stack parks: a visit opens on Search, so a Collection pile never
+        // comes back as Search's.
         if let Some(parked_filter) = parked_filter
+            && *at != AddSource::Collection
             && stack.peek().has_served()
         {
             let (cards, index, history) = stack.peek().park_state();
@@ -260,20 +262,22 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
     use_back_online(retry);
 
     // The search: on mount, resuming a parked stack when its filter still
-    // stands, and on every bump while the source is Search.
+    // stands, and on every bump while the source searches (Search or Collection).
     use_effect(move || {
         let _bumped = counter();
-        if *source.peek() != AddSource::Search {
+        let at = *source.peek();
+        if !at.searches() {
             return;
         }
         revealing.set(None);
-        let builder = normalized(&filter.peek());
+        let offered = *offers_owned.peek();
+        let builder = sent(at, &filter.peek(), offered, &context());
         let first = *first_run.peek();
         if first {
             first_run.set(false);
             let parked = stacks.write().take(deck_id);
             if let Some(parked) = parked
-                && normalized(&parked.filter) == builder
+                && sent(at, &parked.filter, offered, &context()) == builder
                 && !parked.cards.is_empty()
             {
                 exhausted.set(parked.exhausted);
@@ -293,7 +297,8 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         last_search.set(None);
         exhausted.set(false);
         needs_filter.set(false);
-        if deck.peek().is_some() && !context().serves(&filter.peek()) {
+        // Search needs a filter of its own; owned alone narrows Collection.
+        if at == AddSource::Search && deck.peek().is_some() && !context().serves(&filter.peek()) {
             needs_filter.set(true);
             toast.warning(
                 add_cards::TRY_A_FILTER.to_string(),
@@ -342,6 +347,9 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
             related.set(related_ids(&page));
             related_announced.set(false);
             let served: Vec<Card> = page.cards.into_iter().filter(|c| !holds(c)).collect();
+            if at.ran_dry(&snapshot, served.len()) {
+                ran_dry.set(true);
+            }
             // An empty reply needs no toast: the ghost card says No cards
             // match.
             if served.is_empty() {
@@ -399,10 +407,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         let Some(top) = top else {
             return;
         };
-        if *source.peek() == AddSource::Search
-            && !*related_announced.peek()
-            && related.peek().contains(&top)
-        {
+        if source.peek().searches() && !*related_announced.peek() && related.peek().contains(&top) {
             related_announced.set(true);
             usage
                 .peek()
@@ -425,7 +430,13 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         if *loading_more.peek() {
             return;
         }
-        let Ok(query) = normalized(&filter.peek()).build() else {
+        let Ok(query) = sent(
+            *source.peek(),
+            &filter.peek(),
+            *offers_owned.peek(),
+            &context(),
+        )
+        .build() else {
             return;
         };
         loading_more.set(true);
@@ -769,7 +780,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
     });
 
     let undo_now = use_callback(move |()| match *source.peek() {
-        AddSource::Search => undo_search.call(()),
+        AddSource::Search | AddSource::Collection => undo_search.call(()),
         AddSource::Maybeboard => undo_maybeboard.call(()),
     });
 
@@ -913,19 +924,43 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         }
         filters
             .write()
-            .park(from.scope(), deck_id, filter.peek().clone());
-        let remembered = filters.peek().restore(to.scope(), deck_id);
+            .park(scope(from), deck_id, filter.peek().clone());
+        let remembered = filters.peek().restore(scope(to), deck_id);
         let next = match (to, remembered) {
             (_, Some(remembered)) => remembered,
-            (AddSource::Maybeboard, None) => CardQueryBuilder::default(),
+            (AddSource::Maybeboard | AddSource::Collection, None) => CardQueryBuilder::default(),
             (AddSource::Search, None) => context().fresh_search(),
         };
         filter.set(next);
         revealing.set(None);
+        if from == AddSource::Collection {
+            // Collection's pile isn't Search's: leave nothing of it to park.
+            last_search.set(None);
+        }
         source.set(to);
         mb_stack.write().rewind();
         bump();
     };
+
+    // Collection with nothing to deal: the summary asked for again, in case the collection is gone.
+    use_effect(move || {
+        if ran_dry() {
+            ran_dry.set(false);
+            collection.refresh(authed);
+        }
+    });
+
+    // A collection gone while From is on Collection: back to Search, saying so.
+    use_effect(move || {
+        if !offers_owned() && *source.peek() == AddSource::Collection {
+            let mut back = switch_source;
+            back(AddSource::Search);
+            toast.info(
+                zwipe_ui::pile_source::COLLECTION_NOTHING.to_owned(),
+                ToastOptions::default().duration(TOAST_NORMAL),
+            );
+        }
+    });
 
     let refresh = use_callback(move |()| {
         let quick = ToastOptions::default().duration(TOAST_QUICK);
@@ -956,7 +991,13 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
             fetch_context.call(());
             return;
         }
-        let Ok(query) = normalized(&filter.peek()).build() else {
+        let Ok(query) = sent(
+            *source.peek(),
+            &filter.peek(),
+            *offers_owned.peek(),
+            &context(),
+        )
+        .build() else {
             toast.warning("Filter is empty".to_string(), quick);
             return;
         };
@@ -990,6 +1031,9 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
             related.set(related_ids(&page));
             related_announced.set(false);
             let served: Vec<Card> = page.cards.into_iter().filter(|c| !holds(c)).collect();
+            if source.peek().ran_dry(&snapshot, served.len()) {
+                ran_dry.set(true);
+            }
             stack.write().replace(served);
             revealing.set(stack.peek().current().is_some().then_some(ticket));
             last_search.set(Some(snapshot));
@@ -1017,23 +1061,29 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
     let at = source();
     // While the ghost holds a new pile, no card is described.
     let current: Option<Card> = match at {
-        AddSource::Search => stack.read().current().filter(|_| reveal.is_none()).cloned(),
+        AddSource::Search | AddSource::Collection => {
+            stack.read().current().filter(|_| reveal.is_none()).cloned()
+        }
         AddSource::Maybeboard => mb_stack.read().current_wrapping().cloned(),
     };
     let next: Option<Card> = match at {
-        AddSource::Search => stack.read().next().filter(|_| reveal.is_none()).cloned(),
+        AddSource::Search | AddSource::Collection => {
+            stack.read().next().filter(|_| reveal.is_none()).cloned()
+        }
         AddSource::Maybeboard => mb_stack.read().next_wrapping().cloned(),
     };
     let has_current = current.is_some();
     let can_undo = match at {
-        AddSource::Search => stack.read().has_history(),
+        AddSource::Search | AddSource::Collection => stack.read().has_history(),
         AddSource::Maybeboard => mb_stack.read().has_history(),
     };
     use_swipe_keys_or_undo(
         control,
         ALL_SWIPES.to_vec(),
         Callback::new(move |()| match *source.peek() {
-            AddSource::Search => stack.peek().current().is_some() && revealing.peek().is_none(),
+            AddSource::Search | AddSource::Collection => {
+                stack.peek().current().is_some() && revealing.peek().is_none()
+            }
             AddSource::Maybeboard => mb_stack.peek().current_wrapping().is_some(),
         }),
         undo_now,
@@ -1042,7 +1092,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
     // Synergy on or off, from its dock button or `s`: only on Search, and
     // only for a deck with a commander, where the button shows.
     let toggle_synergy = use_callback(move |()| {
-        let shown = *source.peek() == AddSource::Search
+        let shown = source.peek().searches()
             && deck
                 .peek()
                 .as_ref()
@@ -1073,7 +1123,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         Callback::new(move |key: String| {
             match shortcuts::swipe_screen_shortcut(&key) {
                 Some(Shortcut::Printings) => {
-                    if *source.peek() == AddSource::Search
+                    if source.peek().searches()
                         && revealing.peek().is_none()
                         && let Some(card) = stack.peek().current()
                     {
@@ -1081,7 +1131,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                     }
                 }
                 Some(Shortcut::SendTo) => {
-                    if *source.peek() == AddSource::Search
+                    if source.peek().searches()
                         && revealing.peek().is_none()
                         && let (Some(send_to), Some(card)) =
                             (send_to, stack.peek().current().cloned())
@@ -1092,7 +1142,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                 Some(Shortcut::Details) => {
                     // As the eye button, which is off while no card shows.
                     let has_card = match *source.peek() {
-                        AddSource::Search => {
+                        AddSource::Search | AddSource::Collection => {
                             stack.peek().current().is_some() && revealing.peek().is_none()
                         }
                         AddSource::Maybeboard => mb_stack.peek().current_wrapping().is_some(),
@@ -1103,7 +1153,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                 }
                 Some(Shortcut::Flip) => {
                     let card = match *source.peek() {
-                        AddSource::Search => stack
+                        AddSource::Search | AddSource::Collection => stack
                             .peek()
                             .current()
                             .filter(|_| revealing.peek().is_none())
@@ -1141,10 +1191,10 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         validate: at == AddSource::Search,
         reset: match at {
             AddSource::Search => ResetRule::AddSearch(ctx.clone()),
-            AddSource::Maybeboard => ResetRule::AddMaybeboard,
+            AddSource::Maybeboard | AddSource::Collection => ResetRule::AddMaybeboard,
         },
         deck_format: match at {
-            AddSource::Search => ctx.format,
+            AddSource::Search | AddSource::Collection => ctx.format,
             AddSource::Maybeboard => None,
         },
         ..SheetConfig::default()
@@ -1155,7 +1205,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         bump();
     };
     let (window, entering, end_of_pile) = match at {
-        AddSource::Search => {
+        AddSource::Search | AddSource::Collection => {
             let s = stack.read();
             (
                 s.window().to_vec(),
@@ -1175,9 +1225,16 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         AddSource::Search if needs_filter() && !stack.read().has_served() => {
             Some(add_cards::TRY_A_FILTER)
         }
-        AddSource::Search => {
-            (!loading_cards() && last_search.read().is_some() && !stack.read().has_served())
-                .then_some(NO_CARDS_MATCH)
+        AddSource::Search | AddSource::Collection => {
+            let dealt_none =
+                !loading_cards() && last_search.read().is_some() && !stack.read().has_served();
+            // Collection with no filter of the user's has dealt every owned card it can.
+            let every_card = dealt_none && at.ran_dry(&filter.read(), 0);
+            if every_card {
+                Some(add_cards::COLLECTION_DONE)
+            } else {
+                dealt_none.then_some(NO_CARDS_MATCH)
+            }
         }
         AddSource::Maybeboard => {
             let has_maybe = deck
@@ -1188,13 +1245,24 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                 .then_some(NO_CARDS_MATCH)
         }
     };
+    // On the ghost past a spent pile, so it never reads as loading: every card dealt on Collection
+    // with no filter of the user's, else no cards left.
+    let every_card_dealt = at.ran_dry(&filter.read(), 0);
+    let end_note = if every_card_dealt {
+        add_cards::COLLECTION_DONE
+    } else {
+        NO_CARDS_LEFT
+    };
+    let end_detail = every_card_dealt.then_some(add_cards::COLLECTION_DONE_DETAIL);
     // In place of the ghost, with a Retry, when the cards could not load.
-    let load_failed = at == AddSource::Search
+    let load_failed = at.searches()
         && !stack.read().has_served()
         && (search_failed() || (deck_failed() && deck.read().is_none()));
     // Under it, after an empty search with Synergy on, whether Synergy may
     // be the reason.
-    let ghost_detail = if at == AddSource::Search && ghost_note == Some(NO_CARDS_MATCH) {
+    let ghost_detail = if ghost_note == Some(add_cards::COLLECTION_DONE) {
+        Some(add_cards::COLLECTION_DONE_DETAIL)
+    } else if at.searches() && ghost_note == Some(NO_CARDS_MATCH) {
         let synergy = last_search
             .read()
             .as_ref()
@@ -1225,20 +1293,20 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                                     control,
                                     entering,
                                     on_entered: move |()| match *source.peek() {
-                                        AddSource::Search => stack.write().cancel_entering(),
+                                        AddSource::Search | AddSource::Collection => stack.write().cancel_entering(),
                                         AddSource::Maybeboard => mb_stack.write().cancel_entering(),
                                     },
                                     on_swipe: move |pair: (Swipe, Card)| {
                                         let (swipe, card) = &pair;
                                         usage.peek().record_swipe((*swipe).into());
                                         let at = *source.peek();
-                                        if at == AddSource::Search && *swipe != Swipe::Down {
+                                        if at.searches() && *swipe != Swipe::Down {
                                             usage
                                                 .peek()
                                                 .record_signal(deck_id, card.scryfall_data.oracle_id, (*swipe).into());
                                         }
                                         match at {
-                                            AddSource::Search => on_search_swipe(pair),
+                                            AddSource::Search | AddSource::Collection => on_search_swipe(pair),
                                             AddSource::Maybeboard => on_maybeboard_swipe(pair),
                                         }
                                     },
@@ -1272,10 +1340,10 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                                             undo_search.call(());
                                         }
                                     },
-                                    CardGhost {}
+                                    CardGhost { note: Some(end_note.to_owned()), detail: end_detail.map(str::to_owned) }
                                 }
                             }
-                        } else if at == AddSource::Search && loading_cards() {
+                        } else if at.searches() && loading_cards() {
                             CardGhost {}
                         } else if load_failed {
                             LoadFailed { message: add_cards::LOAD_FAILED, on_retry: retry }
@@ -1288,13 +1356,13 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                 SwipeDetails {
                     card: current.clone(),
                     faces,
-                    on_printings: (at == AddSource::Search).then(|| EventHandler::new(move |()| printing_open.set(true))),
+                    on_printings: (at.searches()).then(|| EventHandler::new(move |()| printing_open.set(true))),
                     loading: (end_of_pile && loading_more())
-                        || (at == AddSource::Search && (loading_cards() || reveal.is_some())),
+                        || (at.searches() && (loading_cards() || reveal.is_some())),
                 }
             }
             // The bottom row: From and the chip naming the current source on
-            // the left, a tap switching to the other; the action dock (synergy,
+            // the left, a tap moving to the next (Collection only with a collection); the action dock (synergy,
             // filter, refresh, card details) on the right. Back is the header's
             // arrow.
             div { class: "swipe-bottom-row",
@@ -1302,7 +1370,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                     span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
                     Chip {
                         selected: true,
-                        onclick: move |_| switch_source(at.toggled()),
+                        onclick: move |_| switch_source(at.next(offers_owned())),
                         "{at.label()}"
                     }
                 }
@@ -1350,7 +1418,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                 };
                 rsx! {
                     SheetFrame { wide: SheetWide::Modal,
-                        if at == AddSource::Search {
+                        if at.searches() {
                             CardDetailsSheet {
                                 open: show_details,
                                 card: card.clone(),
@@ -1369,7 +1437,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                     }
                 }
             }
-            if at == AddSource::Search {
+            if at.searches() {
                 PrintingSheet {
                     key: "{card.scryfall_data.id}",
                     card,
@@ -1420,9 +1488,50 @@ fn promote_next(moved: bool, outcome: AddOutcome) -> PromoteNext {
 
 #[cfg(test)]
 mod tests {
+    use zwipe_core::domain::card::scryfall_data::colors::Color;
+    use zwipe_core::domain::deck::Format;
     use zwipe_ui::stores::in_flight::InFlightAdds;
 
     use super::*;
+
+    /// A U/R Commander deck's context.
+    fn izzet() -> AddContext {
+        AddContext {
+            format: Some(Format::Commander),
+            colors: Some(vec![Color::Blue, Color::Red].into()),
+            has_commander: true,
+            lands_at_target: false,
+        }
+    }
+
+    #[test]
+    fn collection_sends_the_deck_s_limits_with_owned_and_search_keeps_its_own_filter() {
+        let context = izzet();
+        let collection = sent(
+            AddSource::Collection,
+            &CardQueryBuilder::default(),
+            true,
+            &context,
+        );
+        assert_eq!(
+            collection.legalities_contains_any(),
+            Some(["commander".to_owned()].as_slice())
+        );
+        assert_eq!(collection.color_identity_within(), context.colors.as_ref());
+        assert!(collection.owned_only());
+        let search = sent(
+            AddSource::Search,
+            &CardQueryBuilder::default(),
+            true,
+            &context,
+        );
+        assert_eq!(
+            search.legalities_contains_any(),
+            None,
+            "Search sends its filter as set"
+        );
+        assert!(!search.owned_only());
+    }
 
     #[test]
     fn a_promote_undone_while_out_moves_back_once_when_it_lands_and_never_logs() {

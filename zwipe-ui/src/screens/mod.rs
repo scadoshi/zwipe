@@ -10,6 +10,8 @@ pub mod card_filter;
 pub mod card_lookup;
 pub mod card_results;
 pub mod card_search;
+pub mod collection_import;
+pub mod collection_list;
 pub mod commander_maybeboard;
 pub mod config;
 pub mod deck_cards;

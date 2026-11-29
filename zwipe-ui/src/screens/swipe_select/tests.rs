@@ -1297,3 +1297,21 @@ fn a_failed_suggested_page_then_one_that_lands_ends_empty() {
         "a page that lands clears the failure"
     );
 }
+
+#[test]
+fn a_saved_owned_flag_never_filters_the_search() {
+    let mut saved = CardQueryBuilder::new();
+    saved.set_owned_only(true);
+    let mut state = State::new();
+    let effects = state.update(Action::Open {
+        mode: Some(Mode::Commander(Format::Commander)),
+        filter: saved,
+        deck_count: 0,
+        excluded: HashSet::new(),
+        from: false,
+    });
+    assert!(
+        !search_of(&effects).1.owned_only(),
+        "owned cards are From Collection, never a filter"
+    );
+}

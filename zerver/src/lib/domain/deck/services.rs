@@ -569,6 +569,7 @@ where
             mvp_card_roles: &mvp_card_roles,
             exclude_universes_beyond,
             universes_beyond_exception_set_names,
+            owner: Some(request.user_id),
             ..Default::default()
         };
         let mut cards = self
@@ -774,6 +775,14 @@ where
             && deck_count >= STAPLE_MIN_DECKS
         {
             profile.staples = self.fetch_staples(user_id).await?;
+        }
+        // A zero limit asks for the profile alone, so nothing is scored.
+        if limit == 0 {
+            return Ok(CommanderSuggestions {
+                suggestions: vec![],
+                deck_count,
+                profile,
+            });
         }
         let deck_profiles = deck_profiles_json(&decks, &profiles);
         let color_decks = color_decks(&decks);

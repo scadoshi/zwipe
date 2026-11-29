@@ -5,6 +5,8 @@ pub mod account;
 pub mod activity;
 pub mod auth;
 pub mod card;
+pub mod collection;
+pub mod collection_list;
 pub mod commanders;
 pub mod config;
 pub mod deck;

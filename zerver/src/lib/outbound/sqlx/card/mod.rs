@@ -263,9 +263,10 @@ fn commander_deal_query(
 
 /// The deal statement's opening CTEs, through `candidates`: the user's decks and saved
 /// commanders, the popularity scale, and every commander the filter and `commander`'s rules let
-/// through, less tokens, `signal.exclude` and the user's live dismissals. A sorted deal also leaves
-/// out the cards the card search drops for that sort, and carries each candidate's sort key and
-/// name. The `candidates` CTE is left open for [`push_deal_ranking`] to close.
+/// through, less tokens, `signal.exclude` and the user's live dismissals, and only those in the
+/// user's collection when the filter's `owned_only` is on. A sorted deal also leaves out the cards
+/// the card search drops for that sort, and carries each candidate's sort key and name. The
+/// `candidates` CTE is left open for [`push_deal_ranking`] to close.
 fn deal_candidates(
     deal: &CommanderDeal,
     signal: &DealSignal,
@@ -356,6 +357,13 @@ fn deal_candidates(
         sep.push("NOT (latest_cards.oracle_id = ANY(");
         sep.push_bind_unseparated(signal.exclude.clone());
         sep.push_unseparated("::uuid[]))");
+        // The filter's Owned chip (From set to Collection), as the card search applies it: a commander the user
+        // holds any printing of.
+        if deal.filter.as_ref().is_some_and(CardQuery::owned_only) {
+            sep.push("EXISTS (SELECT 1 FROM collection_cards owned WHERE owned.user_id = ");
+            sep.push_bind_unseparated(signal.user_id);
+            sep.push_unseparated(" AND owned.oracle_id = latest_cards.oracle_id)");
+        }
         sep.push("NOT EXISTS (SELECT 1 FROM user_commander_dismissals dis WHERE dis.user_id = ");
         sep.push_bind_unseparated(signal.user_id);
         sep.push_unseparated(
@@ -1699,6 +1707,7 @@ impl CardRepository for MyPostgres {
             mvp_card_roles,
             exclude_universes_beyond,
             universes_beyond_exception_set_names,
+            owner,
         } = context;
         // WHERE clauses read the predicate fields; LIMIT/OFFSET/ORDER BY read
         // the query config: the CardCriteria/CardQuery split, mirrored here.
@@ -1923,6 +1932,15 @@ impl CardRepository for MyPostgres {
                  AND dcs.suppressed_at > now() - make_interval(days => CASE dcs.source \
                  WHEN 'removal' THEN {REMOVAL_TTL_DAYS} ELSE {SKIP_TTL_DAYS} END))"
             ));
+        }
+
+        // "In my collection": a card the searching user holds any printing of, by
+        // oracle id (collection_cards_owned serves it as an index-only probe). With
+        // no owner the bound NULL matches nothing, so the flag never widens a search.
+        if request.owned_only() {
+            sep.push("EXISTS (SELECT 1 FROM collection_cards cc WHERE cc.user_id = ");
+            sep.push_bind_unseparated(owner);
+            sep.push_unseparated(" AND cc.oracle_id = latest_cards.oracle_id)");
         }
 
         // Synergy ON: constrain to the commander's synergy pool (membership).
@@ -2698,6 +2716,7 @@ impl CardRepository for MyPostgres {
                     commander_seed: Some(seed),
                     exclude_universes_beyond,
                     universes_beyond_exception_set_names,
+                    owner: Some(user_id),
                     ..Default::default()
                 },
             )

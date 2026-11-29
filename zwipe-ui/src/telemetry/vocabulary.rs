@@ -44,6 +44,7 @@ pub mod screen {
     pub const SUGGESTED_COMMANDERS: &str = "suggested_commanders";
     pub const ACTIVITY: &str = "activity";
     pub const CARD: &str = "card";
+    pub const COLLECTION: &str = "collection";
 }
 
 /// Typed screen identity: the same closed vocabulary as
@@ -76,6 +77,8 @@ pub enum Screen {
     Activity,
     /// The card screen, one card or the cards that share a name.
     Card,
+    /// The Collection screen, where a collection export is imported.
+    Collection,
 }
 
 /// `screens/auth/` members.
@@ -152,6 +155,7 @@ impl Screen {
             Self::SuggestedCommanders => screen::SUGGESTED_COMMANDERS,
             Self::Activity => screen::ACTIVITY,
             Self::Card => screen::CARD,
+            Self::Collection => screen::COLLECTION,
         }
     }
 }
@@ -207,6 +211,7 @@ mod tests {
             Screen::SuggestedCommanders,
             Screen::Activity,
             Screen::Card,
+            Screen::Collection,
         ];
         let mut mapped: Vec<&str> = variants.iter().map(|v| v.as_str()).collect();
         mapped.sort_unstable();
@@ -236,6 +241,7 @@ mod tests {
             screen::SUGGESTED_COMMANDERS,
             screen::ACTIVITY,
             screen::CARD,
+            screen::COLLECTION,
         ];
         constants.sort_unstable();
         assert_eq!(mapped, constants);

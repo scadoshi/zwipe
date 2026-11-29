@@ -34,6 +34,7 @@ use super::components::card_info::{CardDetailsSheet, CardSkeleton};
 use super::components::printing_sheet::PrintingSheet;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
+use crate::inbound::components::collection::{CollectionCache, use_offers_owned};
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::interactions::swipe::SwipeStack;
 use crate::inbound::components::interactions::swipe::config::SwipeConfig;
@@ -92,9 +93,18 @@ struct Driver {
     hint_open: Signal<bool>,
     /// The swipe confirmations chip's words.
     said: Said,
+    /// What the root keeps of the collection summary, asked for again when it may be stale.
+    collection: CollectionCache,
 }
 
 impl Driver {
+    /// Asks for the collection summary again, for the signed-in user.
+    fn refresh_collection(self) {
+        if let Some(signed_in) = self.session.peek().clone() {
+            self.collection.refresh(self.client, signed_in);
+        }
+    }
+
     /// Applies `action` to the model and performs what it returns.
     fn dispatch(self, action: Action) {
         let mut model = self.model;
@@ -186,6 +196,7 @@ impl Driver {
                 let current = *filter_reset_counter.peek();
                 filter_reset_counter.set(current.wrapping_add(1));
             }
+            Effect::CollectionStale => self.refresh_collection(),
             Effect::ParkFilter { source, filter } => {
                 filter_store.park(scope(source), deck_id, filter);
             }
@@ -391,7 +402,7 @@ impl Driver {
     /// The entrance signal for `pile`.
     fn entering(self, pile: Source) -> Signal<Option<Direction>> {
         match pile {
-            Source::Search => self.search_entering,
+            Source::Search | Source::Collection => self.search_entering,
             Source::Maybeboard => self.maybeboard_entering,
         }
     }
@@ -499,6 +510,7 @@ fn scope(source: Source) -> FilterScope {
     match source {
         Source::Search => FilterScope::AddSearch,
         Source::Maybeboard => FilterScope::AddMaybeboard,
+        Source::Collection => FilterScope::AddCollection,
     }
 }
 
@@ -608,6 +620,7 @@ pub fn Add(deck_id: Uuid) -> Element {
     let mut end_swipe_start: Signal<Option<(f64, f64)>> = use_signal(|| None);
 
     let usage_buffer: Signal<UsageBuffer> = use_context();
+    let offers_owned = use_offers_owned();
     let driver = Driver {
         mounted: use_mounted(),
         model: use_signal(State::new),
@@ -626,7 +639,10 @@ pub fn Add(deck_id: Uuid) -> Element {
         maybeboard_entering: use_signal(|| None),
         hint_open: use_signal(|| false),
         said: use_signal(|| None),
+        collection: use_context(),
     };
+    // From offers Collection only while the user has a collection.
+    use_effect(move || driver.dispatch(Action::OffersOwned(offers_owned())));
 
     // Load runs in the first render so the hint opens with the screen.
     use_hook(move || {
@@ -722,7 +738,7 @@ pub fn Add(deck_id: Uuid) -> Element {
             model.source(),
             model.pile(),
             model.ghost_note(),
-            model.ghost_synergy_note(),
+            model.ghost_detail(),
             model.load_failed(),
             model.window().to_vec(),
             model.current().cloned(),
@@ -811,7 +827,7 @@ pub fn Add(deck_id: Uuid) -> Element {
                                     let p = e.client_coordinates();
                                     end_pull((p.x, p.y), start);
                                 },
-                                CardSkeleton {}
+                                CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned) }
                             }
                         } else if load_failed {
                             LoadFailed { message: add_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
@@ -843,14 +859,14 @@ pub fn Add(deck_id: Uuid) -> Element {
             // The bottom row: the source chips on the left, the action dock
             // (synergy, filter, refresh, card details) on the right.
             div { class: "swipe-bottom-row",
-                // From, then one chip naming the current source; a tap switches
-                // to the other.
+                // From, then one chip naming the current source; a tap moves to the
+                // next, Collection only while the user has a collection.
                 div { class: "swipe-bottom-chips",
                     span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
                     Chip {
                         selected: true,
                         onclick: move |_| {
-                            let next = source.toggled();
+                            let next = source.next(offers_owned());
                             let remembered = filter_store.restore(scope(next), deck_id);
                             driver.dispatch(Action::PickSource { source: next, remembered });
                         },
