@@ -43,6 +43,25 @@ pub enum ImportCollectionError {
         /// Which cap.
         reason: InvalidCollectionTags,
     },
+    /// A pasted list with nothing on it.
+    #[error("the list is empty")]
+    ListEmpty,
+    /// A pasted list with no line that names a card.
+    #[error("the list has no cards in it")]
+    ListNoCards,
+    /// A pasted list, none of whose lines matched a card. A replace would empty the collection, so
+    /// nothing changes.
+    #[error("no line matched a card")]
+    ListNothingMatched,
+    /// More than [`MAX_ROWS`] card lines in a pasted list.
+    #[error("too many lines, the limit is {MAX_ROWS}")]
+    ListTooLong,
+    /// A pasted list's card name longer than [`MAX_CELL_CHARS`] characters.
+    #[error("line {line}: a card name is over {MAX_CELL_CHARS} characters")]
+    ListNameTooLong {
+        /// The line it is on, counting from 1.
+        line: u64,
+    },
     /// A `request_id` an import in the last day already used, sent with another file or mode.
     #[error("this import's id was already used for a different import")]
     RequestReused,

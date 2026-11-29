@@ -215,6 +215,7 @@ where
         scored: Vec<ScoredCommander>,
         color_decks: &HashMap<String, u32>,
         tag_roles: &HashMap<String, String>,
+        owner: Option<Uuid>,
     ) -> Result<Vec<CommanderSuggestion>, CommanderSuggestionsError> {
         let scored_oracle_ids: Vec<Uuid> = scored.iter().map(|s| s.oracle_id).collect();
         let mut cards_by_oracle: HashMap<Uuid, Card> = self
@@ -225,6 +226,19 @@ where
             .into_iter()
             .filter_map(|card| card.scryfall_data.oracle_id.map(|oid| (oid, card)))
             .collect();
+        // Dealt from the collection, each commander shows as the printing the user holds.
+        if let Some(owner) = owner {
+            let held = self
+                .card_repo
+                .fetch_owned_cards_by_oracle_ids(owner, &scored_oracle_ids)
+                .await
+                .map_err(|e| CommanderSuggestionsError::Database(e.into()))?;
+            for card in held {
+                if let Some(oracle) = card.scryfall_data.oracle_id {
+                    cards_by_oracle.insert(oracle, card);
+                }
+            }
+        }
 
         // Hydration is unordered, so the scored order is re-imposed here.
         Ok(scored
@@ -808,7 +822,7 @@ where
             commander_suggestions::cap_color_identities(scored, MAX_PER_COLOR_IDENTITY);
         scored.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
         let suggestions = self
-            .hydrate_suggestions(scored, &color_decks, &tag_roles)
+            .hydrate_suggestions(scored, &color_decks, &tag_roles, None)
             .await?;
 
         Ok(CommanderSuggestions {
@@ -864,8 +878,13 @@ where
             exclude,
         };
         let scored = self.card_repo.score_commander_deal(&deal, &signal).await?;
+        let owner = deal
+            .filter
+            .as_ref()
+            .is_some_and(CardQuery::owned_only)
+            .then_some(user_id);
         let suggestions = self
-            .hydrate_suggestions(scored, &color_decks(&decks), &tag_roles)
+            .hydrate_suggestions(scored, &color_decks(&decks), &tag_roles, owner)
             .await?;
         Ok(CommanderDealPage {
             suggestions,

@@ -610,3 +610,58 @@ async fn the_filter_s_owned_only_deals_the_user_s_collection_in_ranking_order(po
         "off by default"
     );
 }
+
+#[sqlx::test]
+async fn a_deal_from_the_collection_shows_the_printing_the_user_holds(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, user_id) = app.register("printholder").await;
+    app.verify_email(&user_id).await;
+    let oracle = Uuid::from_u128(0xc0de);
+    let first = commander("Held Twice", "W", 10).with_ids(Uuid::from_u128(0xa1), Some(oracle));
+    let second = commander("Held Twice", "W", 10).with_ids(Uuid::from_u128(0xa2), Some(oracle));
+    seed_cards(&pool, &[first.clone(), second.clone()]).await;
+    let served: Uuid = sqlx::query_scalar("SELECT id FROM latest_cards WHERE name = 'Held Twice'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let held = if served == first.id() {
+        &second
+    } else {
+        &first
+    };
+    sqlx::query(
+        "INSERT INTO collection_cards (user_id, scryfall_data_id, oracle_id, finish, quantity) \
+         VALUES ($1, $2, $3, 'nonfoil', 1)",
+    )
+    .bind(user_id.parse::<Uuid>().unwrap())
+    .bind(held.id())
+    .bind(oracle)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let mut owned_filter = CardQueryBuilder::default();
+    owned_filter.set_owned_only(true);
+    let owned_filter = serde_json::to_value(owned_filter.build().unwrap()).unwrap();
+    let ids = |page: &Value| -> Vec<String> {
+        page["suggestions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| {
+                s["card"]["scryfall_data"]["id"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect()
+    };
+    let owned = deal(&app, &token, json!({ "filter": owned_filter })).await;
+    assert_eq!(ids(&owned), [held.id().to_string()], "the held printing");
+    let every = deal(&app, &token, json!({})).await;
+    assert_eq!(
+        ids(&every),
+        [served.to_string()],
+        "off the collection, the default"
+    );
+}

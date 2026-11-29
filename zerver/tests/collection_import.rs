@@ -144,6 +144,7 @@ Sol Ring,C21,Commander 2021,263,normal,uncommon,1,1,{sol},,false,false,false,nea
         summary,
         json!({
             "source": "mana_box", "rows": 4, "added": 2, "updated": 0, "removed": 0, "cards": 4,
+            "capped": 0,
             "unmatched": [{ "line": 4, "name": "Forest", "set": "zzz", "reason": "ambiguous_name" }],
             "unmatched_total": 1,
         })

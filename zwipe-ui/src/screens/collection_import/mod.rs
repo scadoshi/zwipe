@@ -80,6 +80,9 @@ pub const NOT_MATCHED: &str = "Not matched";
 /// The toast for a file past the import's size cap; nothing is sent.
 pub const TOO_BIG: &str = "That file is too big to import";
 
+/// The toast for pasted text past the import's size cap; nothing is sent.
+pub const PASTE_TOO_BIG: &str = "That paste is too big to import";
+
 /// The toast for a file the browser couldn't read.
 pub const UNREADABLE: &str = "Couldn't read that file";
 
@@ -255,7 +258,10 @@ impl State {
                     self.file = None;
                 } else if body_bytes(&text) > MAX_BODY_BYTES {
                     self.file = None;
-                    return vec![Effect::Toast(Toast::normal(ToastKind::Error, TOO_BIG))];
+                    return vec![Effect::Toast(Toast::normal(
+                        ToastKind::Error,
+                        PASTE_TOO_BIG,
+                    ))];
                 } else if self.pasted() != text {
                     // The same text again is the same import, so a server that ran it answers
                     // it again.
@@ -418,13 +424,36 @@ fn body_bytes(text: &str) -> usize {
 /// didn't.
 #[must_use]
 pub fn outcome_toast(summary: &HttpCollectionImportSummary) -> Toast {
+    let (one, many) = match summary.source {
+        CollectionSource::List => ("line", "lines"),
+        CollectionSource::ManaBox | CollectionSource::Archidekt | CollectionSource::Unknown => {
+            ("row", "rows")
+        }
+    };
     match summary.unmatched_total {
         0 => Toast::quick(ToastKind::Success, "Collection imported"),
-        1 => Toast::normal(ToastKind::Info, "Imported; 1 row didn't match a card"),
+        1 => Toast::normal(
+            ToastKind::Info,
+            format!("Imported; 1 {one} didn't match a card"),
+        ),
         n => Toast::normal(
             ToastKind::Info,
-            format!("Imported; {n} rows didn't match a card"),
+            format!("Imported; {n} {many} didn't match a card"),
         ),
+    }
+}
+
+/// The line under the counts when the import held rows at the most a row holds: `2 cards were
+/// capped at 9,999 copies`. `None` when it held none.
+#[must_use]
+pub fn capped_note(summary: &HttpCollectionImportSummary) -> Option<String> {
+    let max = orangui_core::number::with_separators(
+        u64::try_from(zwipe_core::domain::collection::CollectionQuantity::MAX).unwrap_or(0),
+    );
+    match summary.capped {
+        0 => None,
+        1 => Some(format!("1 card was capped at {max} copies")),
+        n => Some(format!("{n} cards were capped at {max} copies")),
     }
 }
 

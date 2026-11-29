@@ -20,7 +20,8 @@ use zwipe_core::http::contracts::collection::HttpCollectionSummary;
 
 use crate::domain::collection::models::export_file::ExportLine;
 use crate::domain::collection::models::import::{
-    Applied, CollectionCard, ImportOutcome, ImportRequest, Lookups, NameMatch, Printing, Wanted,
+    Applied, CollectionCard, Finishes, ImportOutcome, ImportRequest, Lookups, NameMatch, Printing,
+    Wanted,
 };
 use crate::domain::collection::models::rows::{
     ExportFailure, SetRow, SetRowFailure, SortKey, StoredPage, StoredRow,
@@ -33,21 +34,25 @@ use crate::outbound::sqlx::postgres::Postgres;
 /// separator can't appear inside one.
 const TAG_SEPARATOR: char = '\u{1f}';
 
-/// A printing found by a key: the key's two parts, its id and its oracle id.
-type KeyedPrinting = (String, String, Uuid, Uuid);
+/// A printing found by a key: the key's two parts, its id, its oracle id and its finishes.
+type KeyedPrinting = (String, String, Uuid, Uuid, Vec<String>);
 
 /// The name-within-set and name-alone matches among `rows` (`(lowercased name, set, id, oracle
-/// id)`): one printing is a match, more is [`NameMatch::Many`].
+/// id, finishes)`): one printing is a match, more is [`NameMatch::Many`].
 fn name_matches(
-    rows: Vec<(String, String, Uuid, Uuid)>,
+    rows: Vec<KeyedPrinting>,
 ) -> (
     HashMap<(String, String), NameMatch>,
     HashMap<String, NameMatch>,
 ) {
     let mut by_name_set: HashMap<(String, String), NameMatch> = HashMap::new();
     let mut by_name: HashMap<String, NameMatch> = HashMap::new();
-    for (name, set, id, oracle_id) in rows {
-        let printing = Printing { id, oracle_id };
+    for (name, set, id, oracle_id, finishes) in rows {
+        let printing = Printing {
+            id,
+            oracle_id,
+            finishes: Finishes::of(&finishes),
+        };
         by_name
             .entry(name.clone())
             .and_modify(|held| *held = NameMatch::Many)
@@ -61,13 +66,17 @@ fn name_matches(
 }
 
 /// The default printings among `rows` (`(lowercased name, lowercased front face, id, oracle
-/// id)`), by full name and by front face, a full name never displaced by another card's front
-/// face, and the first row winning a tie.
-fn default_matches(rows: Vec<(String, String, Uuid, Uuid)>) -> HashMap<String, Printing> {
+/// id, finishes)`), by full name and by front face, a full name never displaced by another card's
+/// front face, and the first row winning a tie.
+fn default_matches(rows: Vec<KeyedPrinting>) -> HashMap<String, Printing> {
     let mut by_name: HashMap<String, Printing> = HashMap::new();
     let mut by_front: HashMap<String, Printing> = HashMap::new();
-    for (name, front, id, oracle_id) in rows {
-        let printing = Printing { id, oracle_id };
+    for (name, front, id, oracle_id, finishes) in rows {
+        let printing = Printing {
+            id,
+            oracle_id,
+            finishes: Finishes::of(&finishes),
+        };
         if front != name {
             by_front.entry(front).or_insert(printing);
         }
@@ -83,8 +92,8 @@ impl CollectionRepository for Postgres {
     async fn fetch_printings(&self, wanted: &Wanted) -> Result<Lookups, anyhow::Error> {
         let mut lookups = Lookups::default();
         if !wanted.ids.is_empty() {
-            let rows: Vec<(Uuid, Uuid)> = query_as(
-                "SELECT id, oracle_id FROM scryfall_data \
+            let rows: Vec<(Uuid, Uuid, Vec<String>)> = query_as(
+                "SELECT id, oracle_id, finishes FROM scryfall_data \
                  WHERE id = ANY($1) AND oracle_id IS NOT NULL",
             )
             .bind(&wanted.ids)
@@ -93,7 +102,17 @@ impl CollectionRepository for Postgres {
             .context("collection printings by id")?;
             lookups.by_id = rows
                 .into_iter()
-                .map(|(id, oracle_id)| (id, Printing { id, oracle_id }))
+                .map(|(id, oracle_id, finishes)| {
+                    let finishes = Finishes::of(&finishes);
+                    (
+                        id,
+                        Printing {
+                            id,
+                            oracle_id,
+                            finishes,
+                        },
+                    )
+                })
                 .collect();
         }
         if !wanted.set_numbers.is_empty() {
@@ -104,7 +123,7 @@ impl CollectionRepository for Postgres {
                 .unzip();
             let rows: Vec<KeyedPrinting> = query_as(
                 "SELECT DISTINCT ON (sd.set, sd.collector_number) \
-                     sd.set, sd.collector_number, sd.id, sd.oracle_id \
+                     sd.set, sd.collector_number, sd.id, sd.oracle_id, sd.finishes \
                  FROM scryfall_data sd \
                  JOIN UNNEST($1::text[], $2::text[]) AS w(set, number) \
                    ON sd.set = w.set AND sd.collector_number = w.number \
@@ -118,14 +137,24 @@ impl CollectionRepository for Postgres {
             .context("collection printings by set and number")?;
             lookups.by_set_number = rows
                 .into_iter()
-                .map(|(set, number, id, oracle_id)| ((set, number), Printing { id, oracle_id }))
+                .map(|(set, number, id, oracle_id, finishes)| {
+                    let finishes = Finishes::of(&finishes);
+                    (
+                        (set, number),
+                        Printing {
+                            id,
+                            oracle_id,
+                            finishes,
+                        },
+                    )
+                })
                 .collect();
         }
         if !wanted.names.is_empty() {
             // Every printing of the wanted names in one indexed lookup; the name-within-set and
             // name-alone matches are both counted from it.
-            let rows: Vec<(String, String, Uuid, Uuid)> = query_as(
-                "SELECT lower(name), set, id, oracle_id FROM scryfall_data \
+            let rows: Vec<KeyedPrinting> = query_as(
+                "SELECT lower(name), set, id, oracle_id, finishes FROM scryfall_data \
                  WHERE lower(name) = ANY($1) AND oracle_id IS NOT NULL",
             )
             .bind(&wanted.names)
@@ -151,14 +180,14 @@ impl CollectionRepository for Postgres {
                 })
                 .collect();
             let sql = format!(
-                "SELECT lower(name), lower(split_part(name, ' // ', 1)), id, oracle_id \
+                "SELECT lower(name), lower(split_part(name, ' // ', 1)), id, oracle_id, finishes \
                  FROM latest_cards \
                  WHERE (lower(name) = ANY($1) OR lower(split_part(name, ' // ', 1)) = ANY($1)) \
                    AND oracle_id IS NOT NULL AND {IMPORTABLE_PRINTING} \
                  ORDER BY name"
             );
             // Built from string constants only; every value is bound.
-            let rows: Vec<(String, String, Uuid, Uuid)> = query_as(AssertSqlSafe(sql))
+            let rows: Vec<KeyedPrinting> = query_as(AssertSqlSafe(sql))
                 .bind(&wanted_names)
                 .fetch_all(&self.pool)
                 .await
@@ -191,6 +220,31 @@ impl CollectionRepository for Postgres {
             tx.rollback().await.context("collection import rollback")?;
             return Ok(earlier);
         }
+        // Rows the import holds at the cap: its own copies past it, or on an add, those and the
+        // copies the collection holds already.
+        let held: Vec<i32> = if mode.is_replace() {
+            vec![0; cards.len()]
+        } else {
+            query_scalar(HELD_BEFORE)
+                .bind(user_id)
+                .bind(&arrays.ids)
+                .bind(&arrays.finishes)
+                .bind(&arrays.conditions)
+                .bind(&arrays.languages)
+                .fetch_all(&mut *tx)
+                .await
+                .context("collection import held copies")?
+        };
+        let max = u64::try_from(CollectionQuantity::MAX).unwrap_or(u64::MAX);
+        let capped = cards
+            .iter()
+            .zip(held.iter().chain(std::iter::repeat(&0)))
+            .filter(|(card, before)| {
+                card.asked
+                    .saturating_add(u64::try_from(**before).unwrap_or(0))
+                    > max
+            })
+            .count();
         let removed = if mode.is_replace() {
             query(REMOVE_MISSING)
                 .bind(user_id)
@@ -235,6 +289,7 @@ impl CollectionRepository for Postgres {
             updated: count(inserted.len().saturating_sub(added)),
             removed: u32::try_from(removed).unwrap_or(u32::MAX),
             cards: cards_after,
+            capped: count(capped),
         };
         if let Some(request) = request {
             record_import(&mut tx, user_id, request, applied).await?;
@@ -681,8 +736,8 @@ async fn earlier_import(
     .execute(&mut **tx)
     .await
     .context("collection import requests expire")?;
-    let earlier: Option<(Vec<u8>, i32, i32, i32, i64)> = query_as(
-        "SELECT body_sha256, added, updated, removed, cards \
+    let earlier: Option<(Vec<u8>, i32, i32, i32, i64, i32)> = query_as(
+        "SELECT body_sha256, added, updated, removed, cards, capped \
          FROM collection_import_requests WHERE user_id = $1 AND request_id = $2",
     )
     .bind(user_id)
@@ -690,18 +745,21 @@ async fn earlier_import(
     .fetch_optional(&mut **tx)
     .await
     .context("collection import request")?;
-    Ok(earlier.map(|(hash, added, updated, removed, cards)| {
-        if hash != request.body_sha256 {
-            return ImportOutcome::IdReused;
-        }
-        let count = |n: i32| u32::try_from(n).unwrap_or(0);
-        ImportOutcome::Repeated(Applied {
-            added: count(added),
-            updated: count(updated),
-            removed: count(removed),
-            cards,
-        })
-    }))
+    Ok(
+        earlier.map(|(hash, added, updated, removed, cards, capped)| {
+            if hash != request.body_sha256 {
+                return ImportOutcome::IdReused;
+            }
+            let count = |n: i32| u32::try_from(n).unwrap_or(0);
+            ImportOutcome::Repeated(Applied {
+                added: count(added),
+                updated: count(updated),
+                removed: count(removed),
+                cards,
+                capped: count(capped),
+            })
+        }),
+    )
 }
 
 /// Records what the import under `request` did, so the same import sent again answers it.
@@ -714,8 +772,8 @@ async fn record_import(
     let stored = |n: u32| i32::try_from(n).unwrap_or(i32::MAX);
     query(
         "INSERT INTO collection_import_requests \
-             (user_id, request_id, body_sha256, added, updated, removed, cards) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+             (user_id, request_id, body_sha256, added, updated, removed, cards, capped) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
     )
     .bind(user_id)
     .bind(request.id)
@@ -724,6 +782,7 @@ async fn record_import(
     .bind(stored(applied.updated))
     .bind(stored(applied.removed))
     .bind(applied.cards)
+    .bind(stored(applied.capped))
     .execute(&mut **tx)
     .await
     .context("collection import request record")?;
@@ -742,6 +801,16 @@ const REMOVE_MISSING: &str = "DELETE FROM collection_cards cc WHERE cc.user_id =
 /// the import's; an add sums copies (held at 9999), joins tags without regard to case (the row's
 /// first, held at 20), keeps a price already there and the earlier date added. Returns whether
 /// each row was new.
+/// The copies the collection holds already of each row an import writes, in the import's order,
+/// 0 for a row it doesn't hold.
+const HELD_BEFORE: &str = "SELECT COALESCE(cc.quantity, 0) \
+     FROM UNNEST($2::uuid[], $3::text[], $4::text[], $5::text[]) WITH ORDINALITY \
+         AS i(id, finish, condition, language, n) \
+     LEFT JOIN collection_cards cc ON cc.user_id = $1 AND cc.scryfall_data_id = i.id \
+         AND cc.finish = i.finish AND cc.condition IS NOT DISTINCT FROM i.condition \
+         AND cc.language IS NOT DISTINCT FROM i.language \
+     ORDER BY i.n";
+
 const WRITE: &str = "INSERT INTO collection_cards AS cc \
          (user_id, scryfall_data_id, oracle_id, finish, condition, language, quantity, \
           tags, purchase_price, purchase_currency, added_at) \

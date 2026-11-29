@@ -2328,6 +2328,45 @@ impl CardRepository for MyPostgres {
         Ok(card_profiles.sleeve(scryfall_data))
     }
 
+    async fn fetch_owned_cards_by_oracle_ids(
+        &self,
+        user_id: uuid::Uuid,
+        oracle_ids: &[uuid::Uuid],
+    ) -> Result<Vec<Card>, GetCardError> {
+        if oracle_ids.is_empty() {
+            return Ok(vec![]);
+        }
+        // One held printing per card: the most copies across its rows, then the last changed.
+        let db_rows: Vec<DatabaseScryfallData> = query_as(
+            "SELECT sd.* FROM scryfall_data sd JOIN ( \
+                 SELECT DISTINCT ON (oracle_id) scryfall_data_id FROM ( \
+                     SELECT oracle_id, scryfall_data_id, sum(quantity) AS copies, \
+                            max(updated_at) AS changed \
+                     FROM collection_cards \
+                     WHERE user_id = $1 AND oracle_id = ANY($2) \
+                     GROUP BY oracle_id, scryfall_data_id \
+                 ) held \
+                 ORDER BY oracle_id, copies DESC, changed DESC, scryfall_data_id \
+             ) owned ON owned.scryfall_data_id = sd.id",
+        )
+        .bind(user_id)
+        .bind(oracle_ids)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|e| GetScryfallDataError::Database(e.into()))?;
+        let scryfall_data: Vec<ScryfallData> = db_rows
+            .into_iter()
+            .map(ScryfallData::try_from)
+            .collect::<Result<_, _>>()
+            .map_err(GetScryfallDataError::Database)?;
+        if scryfall_data.is_empty() {
+            return Ok(vec![]);
+        }
+        let scryfall_data_ids: ScryfallDataIds = scryfall_data.as_slice().into();
+        let card_profiles = self.fetch_card_profiles(&scryfall_data_ids).await?;
+        Ok(card_profiles.sleeve(scryfall_data))
+    }
+
     async fn fetch_latest_cards_by_oracle_ids(
         &self,
         oracle_ids: &[uuid::Uuid],
@@ -2680,6 +2719,7 @@ impl CardRepository for MyPostgres {
     ) -> Result<Vec<Card>, SearchCardsError> {
         // Card-level wrapper: forward the deck-serve context straight through
         // (its callers never set a commander seed; that path is commander-select).
+        let owner = context.owner.filter(|_| request.owned_only());
         let scryfall_data = self
             .search_scryfall_data_deck_aware(request, context)
             .await?;
@@ -2689,7 +2729,16 @@ impl CardRepository for MyPostgres {
         let scryfall_data_ids: ScryfallDataIds = scryfall_data.as_slice().into();
         let card_profiles = self.fetch_card_profiles(&scryfall_data_ids).await?;
         let cards = card_profiles.sleeve(scryfall_data);
-        Ok(cards)
+        // Narrowed to the collection, each card is dealt as the printing the user holds.
+        match owner {
+            Some(owner) => self.as_owned(owner, cards).await.map_err(|e| match e {
+                GetCardError::GetScryfallDataError(e) => SearchCardsError::SearchScryfallDataError(
+                    SearchScryfallDataError::Database(e.into()),
+                ),
+                GetCardError::GetCardProfileError(e) => SearchCardsError::GetCardProfileError(e),
+            }),
+            None => Ok(cards),
+        }
     }
 
     /// First-class commander search: decks-helmed popularity ordering, banded +
@@ -3074,6 +3123,36 @@ impl CardRepository for MyPostgres {
         .fetch_all(&self.pool)
         .await?;
         Ok(ids)
+    }
+}
+
+impl crate::outbound::sqlx::postgres::Postgres {
+    /// `cards` with each one `owner`'s collection holds swapped for the printing it holds
+    /// ([`CardRepository::fetch_owned_cards_by_oracle_ids`]), in the same order.
+    async fn as_owned(
+        &self,
+        owner: uuid::Uuid,
+        cards: Vec<Card>,
+    ) -> Result<Vec<Card>, GetCardError> {
+        let oracle_ids: Vec<uuid::Uuid> = cards
+            .iter()
+            .filter_map(|c| c.scryfall_data.oracle_id)
+            .collect();
+        let mut held: HashMap<uuid::Uuid, Card> = self
+            .fetch_owned_cards_by_oracle_ids(owner, &oracle_ids)
+            .await?
+            .into_iter()
+            .filter_map(|c| c.scryfall_data.oracle_id.map(|oracle| (oracle, c)))
+            .collect();
+        Ok(cards
+            .into_iter()
+            .map(|card| {
+                card.scryfall_data
+                    .oracle_id
+                    .and_then(|oracle| held.remove(&oracle))
+                    .unwrap_or(card)
+            })
+            .collect())
     }
 }
 

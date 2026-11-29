@@ -10,6 +10,7 @@ CREATE TABLE collection_import_requests (
     updated INTEGER NOT NULL,
     removed INTEGER NOT NULL,
     cards BIGINT NOT NULL,
+    capped INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (user_id, request_id)
 );

@@ -83,6 +83,11 @@ pub struct HttpCollectionImportSummary {
     pub removed: u32,
     /// Copies in the collection afterwards.
     pub cards: i64,
+    /// Collection rows held at the most a row holds (9,999 copies), so some copies asked for
+    /// didn't go in: one row's copies past it, or on an add those and the collection's together.
+    /// 0 from a server that doesn't count them.
+    #[serde(default)]
+    pub capped: u32,
     /// The rows that didn't match a card, the first [`MAX_UNMATCHED_LISTED`](crate::domain::collection::limits::MAX_UNMATCHED_LISTED) of them.
     pub unmatched: Vec<UnmatchedRow>,
     /// How many rows didn't match, listed or not.

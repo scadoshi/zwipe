@@ -23,13 +23,55 @@ use zwipe_core::http::contracts::collection::{
 
 use crate::domain::collection::models::export::ExportRow;
 
-/// A printing a row matched: its id and its card's oracle id.
+/// A printing a row matched: its id, its card's oracle id, and the finishes it comes in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Printing {
     /// The printing's id (`scryfall_data.id`).
     pub id: Uuid,
     /// Its card's oracle id.
     pub oracle_id: Uuid,
+    /// The finishes Scryfall lists for it.
+    pub finishes: Finishes,
+}
+
+/// The finishes a printing comes in, as Scryfall lists them; none known when it lists none.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Finishes {
+    nonfoil: bool,
+    foil: bool,
+    etched: bool,
+}
+
+impl Finishes {
+    /// The finishes Scryfall's `names` list (`nonfoil`, `foil`, `etched`); others are ignored.
+    #[must_use]
+    pub fn of(names: &[String]) -> Self {
+        let has = |finish: &str| names.iter().any(|n| n == finish);
+        Self {
+            nonfoil: has("nonfoil"),
+            foil: has("foil"),
+            etched: has("etched"),
+        }
+    }
+
+    /// `wanted` when the printing comes in it, else the first finish it does come in (nonfoil,
+    /// then foil, then etched); `wanted` when none is known.
+    #[must_use]
+    pub fn fit(self, wanted: Finish) -> Finish {
+        let has = |finish: Finish| match finish {
+            Finish::Nonfoil => self.nonfoil,
+            Finish::Foil => self.foil,
+            Finish::Etched => self.etched,
+            Finish::Unknown => false,
+        };
+        if has(wanted) {
+            return wanted;
+        }
+        [Finish::Nonfoil, Finish::Foil, Finish::Etched]
+            .into_iter()
+            .find(|finish| has(*finish))
+            .unwrap_or(wanted)
+    }
 }
 
 /// What a name, or a name within a set, matched.
@@ -119,8 +161,11 @@ pub struct CollectionCard {
     pub condition: Option<CardCondition>,
     /// Its language.
     pub language: Option<CardLanguage>,
-    /// The copies.
+    /// The copies, held at the most a row holds.
     pub quantity: CollectionQuantity,
+    /// The copies the import asked for, before any hold: past [`CollectionQuantity::MAX`] the
+    /// row was capped.
+    pub asked: u64,
     /// Its tags.
     pub tags: CollectionTags,
     /// What it cost.
@@ -144,6 +189,7 @@ impl CollectionCard {
     /// stays, and the first price given stays.
     fn merge(&mut self, other: Self) {
         self.quantity = self.quantity.merged(other.quantity);
+        self.asked = self.asked.saturating_add(other.asked);
         let mut tags = self.tags.clone();
         for tag in other.tags.as_slice() {
             if tags.add(tag.clone()).is_err() {
@@ -190,13 +236,14 @@ impl Resolved {
 
 /// Matches each of `rows` against `lookups` and merges rows that land on one key.
 #[must_use]
-pub fn resolve(rows: Vec<ExportRow>, lookups: &Lookups) -> Resolved {
+pub fn resolve(rows: Vec<ExportRow>, lookups: &Lookups, source: CollectionSource) -> Resolved {
+    let list = source == CollectionSource::List;
     let mut resolved = Resolved::default();
     let mut index: HashMap<CardKey, usize> = HashMap::new();
     for row in rows {
         let found = match row.quantity {
             None => Err(UnmatchedReason::BadQuantity),
-            Some(quantity) => matched(&row, lookups).map(|printing| (printing, quantity)),
+            Some(quantity) => matched(&row, lookups, list).map(|printing| (printing, quantity)),
         };
         let (printing, quantity) = match found {
             Ok(found) => found,
@@ -205,12 +252,20 @@ pub fn resolve(rows: Vec<ExportRow>, lookups: &Lookups) -> Resolved {
                 continue;
             }
         };
+        // A pasted list's finish marker only names a finish the printing comes in; an export's
+        // finish is the app's own record and stands.
+        let finish = if list {
+            printing.finishes.fit(row.finish)
+        } else {
+            row.finish
+        };
         let card = CollectionCard {
             printing,
-            finish: row.finish,
+            finish,
             condition: row.condition,
             language: row.language,
             quantity,
+            asked: u64::try_from(i32::from(quantity)).unwrap_or(0),
             tags: row.tags,
             purchase_price: row.purchase_price,
             purchase_currency: row.purchase_currency,
@@ -228,7 +283,7 @@ pub fn resolve(rows: Vec<ExportRow>, lookups: &Lookups) -> Resolved {
 }
 
 /// The printing `row` matches, or why none does.
-fn matched(row: &ExportRow, lookups: &Lookups) -> Result<Printing, UnmatchedReason> {
+fn matched(row: &ExportRow, lookups: &Lookups, list: bool) -> Result<Printing, UnmatchedReason> {
     if let Some(found) = row.scryfall_id.and_then(|id| lookups.by_id.get(&id)) {
         return Ok(*found);
     }
@@ -248,6 +303,20 @@ fn matched(row: &ExportRow, lookups: &Lookups) -> Result<Printing, UnmatchedReas
         && let Some(NameMatch::One(found)) = lookups.by_name_set.get(&(name.clone(), set.clone()))
     {
         return Ok(*found);
+    }
+    // A list line that names a set means that printing, so one the catalog lacks isn't guessed.
+    if list && row.set_code.is_some() {
+        return Err(match &row.set_code {
+            Some(set)
+                if matches!(
+                    lookups.by_name_set.get(&(name, set.clone())),
+                    Some(NameMatch::Many)
+                ) =>
+            {
+                UnmatchedReason::AmbiguousName
+            }
+            Some(_) | None => UnmatchedReason::UnknownPrinting,
+        });
     }
     if let Some(found) = lookups.by_default.get(&name).or_else(|| {
         let front = entry_front_face(&name);
@@ -275,6 +344,9 @@ pub struct Applied {
     pub removed: u32,
     /// Copies in the collection afterwards.
     pub cards: i64,
+    /// Rows held at [`CollectionQuantity::MAX`] copies: the export's own copies of one row past
+    /// it, or, on an add, those and the collection's together.
+    pub capped: u32,
 }
 
 /// One import: who, how, and the export it read.
@@ -360,6 +432,7 @@ pub fn summary(
         updated: applied.updated,
         removed: applied.removed,
         cards: applied.cards,
+        capped: applied.capped,
         unmatched: resolved.unmatched,
         unmatched_total: resolved.unmatched_total,
     }
@@ -375,6 +448,7 @@ mod tests {
         Printing {
             id: Uuid::from_u128(n),
             oracle_id: Uuid::from_u128(n | 0x1000_0000),
+            finishes: Finishes::default(),
         }
     }
 
@@ -432,7 +506,11 @@ mod tests {
             name: Some("Lonely".into()),
             ..row(5)
         };
-        let resolved = resolve(vec![by_id, by_number, by_name_set, by_name], &lookups());
+        let resolved = resolve(
+            vec![by_id, by_number, by_name_set, by_name],
+            &lookups(),
+            CollectionSource::ManaBox,
+        );
         let got: Vec<Uuid> = resolved.cards.iter().map(|c| c.printing.id).collect();
         assert_eq!(got, [1, 2, 3, 4].map(Uuid::from_u128));
         assert_eq!(resolved.unmatched_total, 0);
@@ -454,7 +532,11 @@ mod tests {
             scryfall_id: Some(Uuid::from_u128(1)),
             ..row(5)
         };
-        let resolved = resolve(vec![ambiguous, unknown, nameless, bad], &lookups());
+        let resolved = resolve(
+            vec![ambiguous, unknown, nameless, bad],
+            &lookups(),
+            CollectionSource::ManaBox,
+        );
         assert_eq!(resolved.cards, []);
         let reasons: Vec<(u64, UnmatchedReason)> = resolved
             .unmatched
@@ -488,6 +570,7 @@ mod tests {
         let resolved = resolve(
             vec![tagged("trade", 2), tagged("Trade,deck", 9_998), foil],
             &lookups(),
+            CollectionSource::ManaBox,
         );
         let [nonfoil, foil] = resolved.cards.as_slice() else {
             panic!("{resolved:?}")
@@ -515,7 +598,7 @@ mod tests {
                 ..row(n + 2)
             })
             .collect();
-        let resolved = resolve(rows, &lookups());
+        let resolved = resolve(rows, &lookups(), CollectionSource::ManaBox);
         assert_eq!(resolved.unmatched.len(), MAX_UNMATCHED_LISTED);
         assert_eq!(resolved.unmatched_total, 300);
     }

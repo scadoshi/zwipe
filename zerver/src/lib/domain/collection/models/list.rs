@@ -18,21 +18,21 @@ use crate::domain::collection::models::export::{Export, ExportRow};
 ///
 /// # Errors
 ///
-/// Returns [`ImportCollectionError::Empty`] for text with nothing on it,
-/// [`ImportCollectionError::NoRows`] when no line names a card,
-/// [`ImportCollectionError::TooManyRows`] past [`MAX_ROWS`] card lines, and
-/// [`ImportCollectionError::CellTooLong`] for a line whose name passes [`MAX_CELL_CHARS`].
+/// Returns [`ImportCollectionError::ListEmpty`] for text with nothing on it,
+/// [`ImportCollectionError::ListNoCards`] when no line names a card,
+/// [`ImportCollectionError::ListTooLong`] past [`MAX_ROWS`] card lines, and
+/// [`ImportCollectionError::ListNameTooLong`] for a line whose name passes [`MAX_CELL_CHARS`].
 pub fn read(text: &str) -> Result<Export, ImportCollectionError> {
     if text.trim().is_empty() {
-        return Err(ImportCollectionError::Empty);
+        return Err(ImportCollectionError::ListEmpty);
     }
     let lines = parse_import_lines(text, Some(Board::Deck), MAX_ROWS)
-        .map_err(|_| ImportCollectionError::TooManyRows)?;
+        .map_err(|_| ImportCollectionError::ListTooLong)?;
     let mut rows = Vec::with_capacity(lines.len());
     for line in lines {
         let number = u64::try_from(line.line).unwrap_or(u64::MAX);
         if line.card_name.chars().count() > MAX_CELL_CHARS {
-            return Err(ImportCollectionError::CellTooLong { line: number });
+            return Err(ImportCollectionError::ListNameTooLong { line: number });
         }
         let name = strip_unseen(&line.card_name);
         if name.trim().is_empty() {
@@ -62,7 +62,7 @@ pub fn read(text: &str) -> Result<Export, ImportCollectionError> {
         });
     }
     if rows.is_empty() {
-        return Err(ImportCollectionError::NoRows);
+        return Err(ImportCollectionError::ListNoCards);
     }
     Ok(Export {
         source: CollectionSource::List,
@@ -160,8 +160,11 @@ mod tests {
 
     #[test]
     fn empty_text_and_text_with_no_card_are_turned_down() {
-        assert_eq!(read("  \n\t\n"), Err(ImportCollectionError::Empty));
-        assert_eq!(read("// just a note\n"), Err(ImportCollectionError::NoRows));
+        assert_eq!(read("  \n\t\n"), Err(ImportCollectionError::ListEmpty));
+        assert_eq!(
+            read("// just a note\n"),
+            Err(ImportCollectionError::ListNoCards)
+        );
     }
 
     #[test]
@@ -169,13 +172,13 @@ mod tests {
         let long = format!("1 Sol Ring\n2 {}", "a".repeat(MAX_CELL_CHARS + 1));
         assert_eq!(
             read(&long),
-            Err(ImportCollectionError::CellTooLong { line: 2 })
+            Err(ImportCollectionError::ListNameTooLong { line: 2 })
         );
     }
 
     #[test]
     fn more_lines_than_the_row_cap_turn_the_list_down() {
         let text = "1 Island\n".repeat(MAX_ROWS + 1);
-        assert_eq!(read(&text), Err(ImportCollectionError::TooManyRows));
+        assert_eq!(read(&text), Err(ImportCollectionError::ListTooLong));
     }
 }

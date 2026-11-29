@@ -50,9 +50,15 @@ impl<R: CollectionRepository> CollectionService for Service<R> {
             }
         };
         let lookups = self.repo.fetch_printings(&wanted).await?;
-        let resolved = import::resolve(rows, &lookups);
+        let resolved = import::resolve(rows, &lookups, source);
         if resolved.cards.is_empty() {
-            return Err(ImportCollectionError::NothingMatched.into());
+            return Err(match source {
+                CollectionSource::List => ImportCollectionError::ListNothingMatched,
+                CollectionSource::ManaBox
+                | CollectionSource::Archidekt
+                | CollectionSource::Unknown => ImportCollectionError::NothingMatched,
+            }
+            .into());
         }
         let applied = match self
             .repo

@@ -214,9 +214,11 @@ pub(crate) fn PrintingSheet(
                     }
                     if status == Status::Failed {
                         LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
-                    } else if matches!(status, Status::Loading | Status::Several) {
+                    } else if matches!(status, Status::Loading | Status::Several) || only_mine {
                         // The same flow is the ghost while the printings load
-                        // and then takes them, so the fan stays in place.
+                        // and then takes them, so the fan stays in place. Owned
+                        // keeps it even with one printing left, so the sheet holds
+                        // its size and the chip stays under the finger.
                         CoverFlow { printings: shown, index, loading: status == Status::Loading, face: shown_face }
 
                         // The printing in the middle as one row of chips.

@@ -2731,6 +2731,11 @@ body {
         padding: 0 0 var(--space-3);
     }
 
+    /* Import's explainer runs the column's width, as the panel under it does. */
+    .web-import > .import-controls > .import-hint {
+        align-self: stretch;
+    }
+
     .web-import > .import-scroll,
     .web-export > .import-scroll,
     .web-import-body.container-sm,
@@ -2835,6 +2840,11 @@ body {
         -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1rem);
         mask-image: linear-gradient(to bottom, transparent 0, #000 1rem);
     }
+}
+
+/* A finished import's summary scrolls into view clear of the floating dock. */
+.collection-summary {
+    scroll-margin-bottom: calc(var(--content-pad-bottom, 0px) + var(--space-4));
 }
 
 /* Collection's list under the import: the search row, then the list panel,

@@ -274,6 +274,15 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
         slug: &CardSlug,
     ) -> impl Future<Output = Result<Vec<Card>, GetCardError>> + Send;
 
+    /// The printings of `oracle_ids` that `user_id`'s collection holds, one per card: the one it
+    /// holds the most copies of, then the one it changed last. A card the collection lacks is
+    /// absent; row order is unspecified.
+    fn fetch_owned_cards_by_oracle_ids(
+        &self,
+        user_id: uuid::Uuid,
+        oracle_ids: &[uuid::Uuid],
+    ) -> impl Future<Output = Result<Vec<Card>, GetCardError>> + Send;
+
     /// Retrieves complete cards by oracle ids, at most one card per oracle,
     /// the preferred printing per `latest_cards`. Unknown ids are silently
     /// absent; row order is unspecified.

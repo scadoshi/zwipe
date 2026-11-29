@@ -48,6 +48,10 @@ const FILE_ID: &str = "collection-file";
 /// The paste field's id, which its label points at.
 const PASTE_ID: &str = "collection-paste";
 
+/// Brings the import's summary into view once it draws, clear of the floating dock (its
+/// `scroll-margin-bottom` keeps the dock's room under it).
+const SHOW_SUMMARY_JS: &str = "requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('collection-summary')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })));";
+
 /// The page script behind the File field: one hidden file input on the body, outside Dioxus's
 /// tree, opened by a tap on the field and emptied after each pick so the same file reads fresh.
 /// A file past `cap` bytes is turned down unread. Each mount points the script at its own channel.
@@ -171,6 +175,7 @@ impl Driver {
             }
             Effect::Toast(toast) => ui_toast::raise(self.toast, toast),
             Effect::CollectionChanged => {
+                document::eval(SHOW_SUMMARY_JS);
                 let CollectionCache(mut cache) = self.collection;
                 cache.set(None);
                 // The list only compares counts, so wrapping keeps it reading a change.
@@ -291,7 +296,7 @@ pub fn Collection() -> Element {
                             }
                         }
                         if let Some(summary) = summary {
-                            div { class: "form-panel",
+                            div { class: "form-panel collection-summary", id: "collection-summary",
                                 div { class: "settings-list-header",
                                     span { class: "settings-list-title", {collection_import::IMPORTED} }
                                 }
@@ -301,6 +306,9 @@ pub fn Collection() -> Element {
                                             span { class: "font-light", "{value}" }
                                             span { class: "font-light opacity-50", "{what}" }
                                         }
+                                    }
+                                    if let Some(note) = collection_import::capped_note(&summary) {
+                                        p { class: "text-muted text-sm", "{note}" }
                                     }
                                 }
                             }

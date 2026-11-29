@@ -223,3 +223,70 @@ async fn owned_only_needs_a_session(pool: sqlx::PgPool) {
         .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
+
+/// The printing of Sol Ring the card search doesn't serve.
+async fn unserved_sol<'w>(pool: &sqlx::PgPool, w: &'w World) -> &'w CardFixture {
+    let served: Uuid = sqlx::query_scalar("SELECT id FROM latest_cards WHERE name = 'Sol Ring'")
+        .fetch_one(pool)
+        .await
+        .unwrap();
+    if served == w.sol_a.id() {
+        &w.sol_b
+    } else {
+        &w.sol_a
+    }
+}
+
+/// Each card in a reply's list as `(name, printing id)`.
+fn printings(body: &Value) -> Vec<(String, String)> {
+    let list = body
+        .as_array()
+        .or_else(|| body["cards"].as_array())
+        .cloned()
+        .unwrap_or_default();
+    list.iter()
+        .map(|c| {
+            let data = &c["scryfall_data"];
+            (
+                data["name"].as_str().unwrap_or_default().to_owned(),
+                data["id"].as_str().unwrap_or_default().to_owned(),
+            )
+        })
+        .collect()
+}
+
+#[sqlx::test]
+async fn owned_only_deals_the_printing_the_user_holds(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let w = world(&pool).await;
+    let (token, uid) = app.register("holder").await;
+    let held = unserved_sol(&pool, &w).await;
+    own(&pool, &uid, held).await;
+    let (status, deck) = app
+        .post(
+            DECK_ROUTE,
+            json!({ "name": "Owned", "format": "commander" }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{deck}");
+    let route = search_deck_cards_route(deck["id"].as_str().unwrap().parse().unwrap());
+
+    let (status, body) = app
+        .post(&route, json!({ "owned_only": true }), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        printings(&body),
+        [("Sol Ring".to_owned(), held.id().to_string())],
+        "From Collection deals the held printing, not the default"
+    );
+    let (status, body) = app.post(&route, json!({}), Some(&token)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(
+        printings(&body)
+            .iter()
+            .all(|(name, id)| name != "Sol Ring" || *id != held.id().to_string()),
+        "without the flag the default printing deals: {body}"
+    );
+}

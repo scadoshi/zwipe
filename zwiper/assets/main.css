@@ -241,8 +241,14 @@ body {
     width: calc(100% - 2rem);
     max-width: 40rem;
     margin: var(--panel-gap) auto 0;
-    padding-bottom: var(--content-pad-bottom);
+    /* The room the import screens keep for the dock, past the home indicator. */
+    padding-bottom: calc(var(--content-pad-bottom, 0px) + var(--space-4) + env(safe-area-inset-bottom, 0px));
     box-sizing: border-box;
+}
+
+/* A finished import's summary scrolls into view clear of the dock. */
+.collection-summary {
+    scroll-margin-bottom: calc(var(--content-pad-bottom, 0px) + var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
 
 .collection-list > .card-group {
@@ -386,6 +392,11 @@ body {
    width. */
 .printing-sheet-body > .cover-flow {
     --flow-step-inset: var(--space-4);
+}
+
+/* Owned keeps the screen's gutter inside the body's full width. */
+.printing-sheet-body > .printing-only-mine {
+    padding-inline: var(--space-4);
 }
 
 /* =========================

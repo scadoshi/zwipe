@@ -11,6 +11,7 @@ fn summary(unmatched: Vec<UnmatchedRow>, total: u32) -> HttpCollectionImportSumm
         updated: 1,
         removed: 0,
         cards: 7,
+        capped: 0,
         unmatched,
         unmatched_total: total,
     }
@@ -408,8 +409,47 @@ fn a_paste_past_the_cap_is_turned_down() {
     let effects = state.update(Action::Paste("x".repeat(MAX_BODY_BYTES)));
     assert_eq!(
         effects,
-        [Effect::Toast(Toast::normal(ToastKind::Error, TOO_BIG))]
+        [Effect::Toast(Toast::normal(
+            ToastKind::Error,
+            PASTE_TOO_BIG
+        ))]
     );
     assert!(!state.can_submit());
     assert_eq!(state.pasted(), "");
+}
+
+#[test]
+fn a_capped_import_says_how_many_cards_were_held() {
+    let mut held = summary(Vec::new(), 0);
+    assert_eq!(capped_note(&held), None);
+    held.capped = 1;
+    assert_eq!(
+        capped_note(&held).as_deref(),
+        Some("1 card was capped at 9,999 copies")
+    );
+    held.capped = 3;
+    assert_eq!(
+        capped_note(&held).as_deref(),
+        Some("3 cards were capped at 9,999 copies")
+    );
+}
+
+#[test]
+fn a_list_s_toast_and_a_too_big_paste_speak_of_lines_and_pastes() {
+    let mut list = summary(Vec::new(), 3);
+    list.source = CollectionSource::List;
+    assert_eq!(
+        outcome_toast(&list).text,
+        "Imported; 3 lines didn't match a card"
+    );
+    let mut state = State::new();
+    let huge = "1 Island\n".repeat(MAX_BODY_BYTES / 4);
+    let effects = state.update(Action::Paste(huge));
+    assert_eq!(
+        effects,
+        [Effect::Toast(Toast::normal(
+            ToastKind::Error,
+            PASTE_TOO_BIG
+        ))]
+    );
 }
