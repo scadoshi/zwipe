@@ -1,7 +1,9 @@
-//! The collection service: matching an export's rows and writing them.
+//! The collection service: matching an export's or a pasted list's rows and writing them.
 
 use uuid::Uuid;
-use zwipe_core::domain::collection::{CollectionPageSize, CollectionSearch, ImportCollectionError};
+use zwipe_core::domain::collection::{
+    CollectionPageSize, CollectionSearch, CollectionSource, ImportCollectionError,
+};
 use zwipe_core::http::contracts::collection::{HttpCollectionImportSummary, HttpCollectionSummary};
 
 use crate::domain::collection::models::export_file;
@@ -39,7 +41,13 @@ impl<R: CollectionRepository> CollectionService for Service<R> {
             request,
         } = request;
         let rows_read = rows.len();
-        let lookups = self.repo.fetch_printings(&Wanted::of(&rows)).await?;
+        let wanted = match source {
+            CollectionSource::List => Wanted::of_list(&rows),
+            CollectionSource::ManaBox | CollectionSource::Archidekt | CollectionSource::Unknown => {
+                Wanted::of(&rows)
+            }
+        };
+        let lookups = self.repo.fetch_printings(&wanted).await?;
         let resolved = import::resolve(rows, &lookups);
         if resolved.cards.is_empty() {
             return Err(ImportCollectionError::NothingMatched.into());

@@ -103,6 +103,8 @@ pub const PLAYSTYLE_ROUTE: &str = "/api/deck/playstyle";
 
 /// Imports a collection export.
 pub const IMPORT_COLLECTION_ROUTE: &str = "/api/collection/import";
+/// Imports a plain card list, one `[qty] [card name]` per line, into the collection.
+pub const IMPORT_COLLECTION_LIST_ROUTE: &str = "/api/collection/import/list";
 /// How many cards and printings the caller's collection holds.
 pub const COLLECTION_SUMMARY_ROUTE: &str = "/api/collection/summary";
 /// One page of the caller's collection; [`collection_page_route`] adds the query.

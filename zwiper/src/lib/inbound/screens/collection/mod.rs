@@ -25,9 +25,9 @@ use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::collection::CollectionQuantity;
 use zwipe_core::domain::collection::limits::MAX_BODY_BYTES;
 use zwipe_core::domain::deck::ImportMode;
-use zwipe_core::http::contracts::collection::HttpImportCollection;
-use zwipe_core::http::endpoints::collection::ImportCollection;
-use zwipe_ui::screens::collection_import::{self, Action, Effect, State};
+use zwipe_core::http::contracts::collection::{HttpImportCollection, HttpImportCollectionList};
+use zwipe_core::http::endpoints::collection::{ImportCollection, ImportCollectionList};
+use zwipe_ui::screens::collection_import::{self, Action, Effect, State, TextFormat};
 
 use self::list::{CollectionList, StackOverlaysHost};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -126,22 +126,39 @@ impl Driver {
         match effect {
             Effect::ImportCollection {
                 ticket,
-                csv,
+                text,
+                format,
                 mode,
                 request_id,
             } => {
                 spawn(async move {
-                    let request = HttpImportCollection {
-                        csv,
-                        mode,
-                        request_id: Some(request_id),
+                    let request_id = Some(request_id);
+                    let reply = match format {
+                        TextFormat::Csv => {
+                            let request = HttpImportCollection {
+                                csv: text,
+                                mode,
+                                request_id,
+                            };
+                            self.authed
+                                .try_run("import_collection", |c, s| async move {
+                                    c.call(ImportCollection(request), Some(&s)).await
+                                })
+                                .await
+                        }
+                        TextFormat::List => {
+                            let request = HttpImportCollectionList {
+                                text,
+                                mode,
+                                request_id,
+                            };
+                            self.authed
+                                .try_run("import_collection_list", |c, s| async move {
+                                    c.call(ImportCollectionList(request), Some(&s)).await
+                                })
+                                .await
+                        }
                     };
-                    let reply = self
-                        .authed
-                        .try_run("import_collection", |c, s| async move {
-                            c.call(ImportCollection(request), Some(&s)).await
-                        })
-                        .await;
                     self.dispatch(match reply {
                         Ok(summary) => Action::Imported { ticket, summary },
                         Err(_) => Action::Failed { ticket },

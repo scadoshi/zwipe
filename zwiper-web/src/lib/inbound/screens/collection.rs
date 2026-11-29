@@ -12,9 +12,9 @@ use dioxus_primitives::toast::{Toasts, use_toast};
 use zwipe_core::domain::collection::CollectionQuantity;
 use zwipe_core::domain::collection::limits::MAX_BODY_BYTES;
 use zwipe_core::domain::deck::ImportMode;
-use zwipe_core::http::contracts::collection::HttpImportCollection;
-use zwipe_core::http::endpoints::collection::ImportCollection;
-use zwipe_ui::screens::collection_import::{self, Action, Effect, State};
+use zwipe_core::http::contracts::collection::{HttpImportCollection, HttpImportCollectionList};
+use zwipe_core::http::endpoints::collection::{ImportCollection, ImportCollectionList};
+use zwipe_ui::screens::collection_import::{self, Action, Effect, State, TextFormat};
 use zwipe_ui::telemetry::vocabulary::Screen;
 
 use crate::inbound::cards::card_row::{CardOverlaysHost, use_card_overlays};
@@ -29,6 +29,9 @@ use crate::inbound::telemetry;
 
 /// The file input's id, which both labels point at.
 const FILE_ID: &str = "collection-file";
+
+/// The paste field's id, which its label chip points at.
+const PASTE_ID: &str = "collection-paste";
 
 /// Empties the file input once its file is read, so picking the same file again fires a change
 /// and reads it fresh.
@@ -61,22 +64,39 @@ impl Driver {
         match effect {
             Effect::ImportCollection {
                 ticket,
-                csv,
+                text,
+                format,
                 mode,
                 request_id,
             } => {
                 spawn(async move {
-                    let request = HttpImportCollection {
-                        csv,
-                        mode,
-                        request_id: Some(request_id),
+                    let request_id = Some(request_id);
+                    let reply = match format {
+                        TextFormat::Csv => {
+                            let request = HttpImportCollection {
+                                csv: text,
+                                mode,
+                                request_id,
+                            };
+                            self.authed
+                                .try_run("import_collection", |c, s| async move {
+                                    c.call(ImportCollection(request), Some(&s)).await
+                                })
+                                .await
+                        }
+                        TextFormat::List => {
+                            let request = HttpImportCollectionList {
+                                text,
+                                mode,
+                                request_id,
+                            };
+                            self.authed
+                                .try_run("import_collection_list", |c, s| async move {
+                                    c.call(ImportCollectionList(request), Some(&s)).await
+                                })
+                                .await
+                        }
                     };
-                    let reply = self
-                        .authed
-                        .try_run("import_collection", |c, s| async move {
-                            c.call(ImportCollection(request), Some(&s)).await
-                        })
-                        .await;
                     self.dispatch(match reply {
                         Ok(summary) => Action::Imported { ticket, summary },
                         Err(_) => Action::Failed { ticket },
@@ -124,6 +144,7 @@ pub fn Collection() -> Element {
     let model = driver.model.read();
     let mode = model.mode();
     let file_name = model.file_name().map(str::to_owned);
+    let pasted = model.pasted().to_owned();
     let can_submit = model.can_submit();
     let submit_label = model.submit_label();
     let explainer = model.explainer();
@@ -179,6 +200,20 @@ pub fn Collection() -> Element {
                                     } else {
                                         label { class: "input input-compact input-placeholder input-tappable", r#for: FILE_ID, {collection_import::FILE_PLACEHOLDER} }
                                     }
+                                }
+                                div { class: "chip-row collection-paste",
+                                    label { class: "stat-chip stat-chip-p1 chip-row-label", r#for: PASTE_ID, {collection_import::PASTE} }
+                                }
+                                textarea {
+                                    id: PASTE_ID,
+                                    class: "input",
+                                    style: "width:100%;min-height:8rem;resize:vertical;",
+                                    placeholder: collection_import::PASTE_PLACEHOLDER,
+                                    value: "{pasted}",
+                                    autocapitalize: "none",
+                                    autocorrect: "off",
+                                    spellcheck: "false",
+                                    oninput: move |e| driver.dispatch(Action::Paste(e.value())),
                                 }
                                 p { class: "text-muted text-sm", {collection_import::SOURCES} }
                             }

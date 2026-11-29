@@ -14,18 +14,19 @@ use zwipe_core::domain::collection::{
 };
 use zwipe_core::http::contracts::collection::{
     CollectionCard, HttpCollectionExport, HttpCollectionImportSummary, HttpCollectionPage,
-    HttpCollectionSummary, HttpImportCollection, HttpSetCollectionCard, HttpSetCollectionCardReply,
+    HttpCollectionSummary, HttpImportCollection, HttpImportCollectionList, HttpSetCollectionCard,
+    HttpSetCollectionCardReply,
 };
 
 use crate::domain::card::ports::CardService;
 use crate::domain::card::requests::get_scryfall_data::ScryfallDataIds;
-use crate::domain::collection::models::export;
 use crate::domain::collection::models::import::{
     ImportCollection, ImportCollectionFailure, ImportRequest,
 };
 use crate::domain::collection::models::rows::{
     ExportFailure, SetRow, SetRowFailure, SortKey, StoredRow,
 };
+use crate::domain::collection::models::{export, list};
 use crate::domain::collection::ports::CollectionService;
 use crate::inbound::http::middleware::AuthenticatedUser;
 use crate::inbound::http::{ApiError, AppState, To500};
@@ -68,6 +69,44 @@ pub async fn import_collection(
     let (read, request) = tokio::task::spawn_blocking(move || {
         let request = request_id.map(|id| ImportRequest::new(id, mode, &csv));
         export::read(&csv).map(|read| (read, request))
+    })
+    .await
+    .map_err(To500::to_500)??;
+    let request = ImportCollection {
+        user_id: user.id,
+        mode,
+        source: read.source,
+        rows: read.rows,
+        request,
+    };
+    let summary = state.collection_service.import_collection(request).await?;
+    Ok((StatusCode::OK, Json(summary)))
+}
+
+/// Imports a pasted card list into the caller's collection, one `[qty] [card name]` per line. A
+/// name alone lands the card's default printing; a `(SET) number` after it names the printing. The
+/// list is read off the async runtime, and the write is one transaction, as an export's.
+///
+/// # Errors
+///
+/// Returns 413 for a body over [`MAX_BODY_BYTES`], 422 for a list the import can't take (with a
+/// message that says why), 429 past the per-account or per-address rate limit, 401 without a
+/// session, and 500 on a database failure. Every error leaves the collection as it was.
+///
+/// [`MAX_BODY_BYTES`]: zwipe_core::domain::collection::limits::MAX_BODY_BYTES
+pub async fn import_collection_list(
+    user: AuthenticatedUser,
+    State(state): State<AppState>,
+    Json(body): Json<HttpImportCollectionList>,
+) -> Result<(StatusCode, Json<HttpCollectionImportSummary>), ApiError> {
+    let HttpImportCollectionList {
+        text,
+        mode,
+        request_id,
+    } = body;
+    let (read, request) = tokio::task::spawn_blocking(move || {
+        let request = request_id.map(|id| ImportRequest::new(id, mode, &text));
+        list::read(&text).map(|read| (read, request))
     })
     .await
     .map_err(To500::to_500)??;

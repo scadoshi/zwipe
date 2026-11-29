@@ -1,7 +1,9 @@
 //! How an export's rows find their printings, merge, and what the import reports. Each row tries,
 //! first hit wins: its Scryfall id; its set code and collector number; its name within its set;
-//! its name alone, only when one printing has it. A row nothing matches is reported, never
-//! guessed. Rows that land on the same printing, finish, condition and language merge.
+//! for a pasted list, the card's default printing by name (or by a double-faced card's front
+//! face), since a list names cards, not printings; its name alone, only when one printing has it.
+//! A row nothing matches is reported, never guessed. Rows that land on the same printing, finish,
+//! condition and language merge.
 
 use std::collections::HashMap;
 
@@ -14,6 +16,7 @@ use zwipe_core::domain::collection::{
     ImportCollectionError, PurchaseCurrency, PurchasePrice,
 };
 use zwipe_core::domain::deck::ImportMode;
+use zwipe_core::domain::deck::requests::import_deck_cards::entry_front_face;
 use zwipe_core::http::contracts::collection::{
     HttpCollectionImportSummary, UnmatchedReason, UnmatchedRow,
 };
@@ -47,6 +50,8 @@ pub struct Wanted {
     pub set_numbers: Vec<(String, String)>,
     /// Names; the printings found for them answer both a name within a set and a name alone.
     pub names: Vec<String>,
+    /// Names whose card's default printing is wanted, a pasted list's; empty for an export.
+    pub defaults: Vec<String>,
 }
 
 impl Wanted {
@@ -71,6 +76,15 @@ impl Wanted {
         dedupe(&mut wanted.names);
         wanted
     }
+
+    /// Everything a pasted list's `rows` could match by: [`Wanted::of`], and each name's
+    /// default printing.
+    #[must_use]
+    pub fn of_list(rows: &[ExportRow]) -> Self {
+        let mut wanted = Self::of(rows);
+        wanted.defaults = wanted.names.clone();
+        wanted
+    }
 }
 
 fn dedupe<T: Ord>(list: &mut Vec<T>) {
@@ -89,6 +103,9 @@ pub struct Lookups {
     pub by_name_set: HashMap<(String, String), NameMatch>,
     /// By lowercased name.
     pub by_name: HashMap<String, NameMatch>,
+    /// The card's default printing by lowercased name, and by a double-faced card's lowercased
+    /// front face where no card has that name; filled only for [`Wanted::defaults`].
+    pub by_default: HashMap<String, Printing>,
 }
 
 /// One collection row to write: a printing in one finish, condition and language.
@@ -230,6 +247,14 @@ fn matched(row: &ExportRow, lookups: &Lookups) -> Result<Printing, UnmatchedReas
     if let Some(set) = &row.set_code
         && let Some(NameMatch::One(found)) = lookups.by_name_set.get(&(name.clone(), set.clone()))
     {
+        return Ok(*found);
+    }
+    if let Some(found) = lookups.by_default.get(&name).or_else(|| {
+        let front = entry_front_face(&name);
+        (!front.is_empty() && front != name)
+            .then(|| lookups.by_default.get(front))
+            .flatten()
+    }) {
         return Ok(*found);
     }
     match lookups.by_name.get(&name) {

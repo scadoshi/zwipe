@@ -28,6 +28,8 @@ pub struct TooManyImportLines;
 /// A parsed line from import text.
 #[derive(Debug, Clone)]
 pub struct ImportLine {
+    /// The line it was read from, counting from 1.
+    pub line: usize,
     /// Number of copies.
     pub quantity: i32,
     /// Card name (as entered by the user).
@@ -95,92 +97,20 @@ impl ImportDeckCards {
         board_override: Option<Board>,
         mode: ImportMode,
     ) -> Result<Self, TooManyImportLines> {
-        let mut current_board = board_override.unwrap_or(Board::Deck);
-        let mut lines = Vec::new();
-        let mut rejected = Vec::new();
-        let mut card_lines: usize = 0;
-
-        for (index, line) in text.lines().enumerate() {
-            let trimmed = line.trim();
-            if trimmed.is_empty() {
-                continue;
-            }
-
-            // MTGA marks its sideboard with a bare "Sideboard" line.
-            if trimmed.eq_ignore_ascii_case("sideboard") {
-                if board_override.is_none() {
-                    current_board = Board::Sideboard;
-                }
-                continue;
-            }
-
-            // Detect section headers: "// Sideboard", "// Maybeboard", "//Sideboard", etc.
-            // Skip header detection entirely when a board override is active.
-            if board_override.is_none() {
-                let header = trimmed.strip_prefix("//").map(|s| s.trim().to_lowercase());
-                if let Some(ref h) = header {
-                    match h.as_str() {
-                        "sideboard" => {
-                            current_board = Board::Sideboard;
-                            continue;
-                        }
-                        "maybeboard" => {
-                            current_board = Board::Maybeboard;
-                            continue;
-                        }
-                        "deck" => {
-                            current_board = Board::Deck;
-                            continue;
-                        }
-                        // Skip other comment headers like "// Commander"
-                        _ if !h.is_empty() => continue,
-                        _ => {}
-                    }
-                }
-            } else if trimmed.starts_with("//") {
-                // With override active, still skip comment lines
-                continue;
-            }
-
-            card_lines = card_lines.saturating_add(1);
-            if card_lines > MAX_IMPORT_LINES {
-                return Err(TooManyImportLines);
-            }
-
-            let (quantity, rest) = match trimmed.split_once(char::is_whitespace) {
-                Some((first, rest)) => {
-                    // Handle "4" or "4x" quantity prefix. A leading `+` is part
-                    // of the name ("+2 Mace"), though `i32` parsing accepts it.
-                    let stripped = first.strip_suffix('x').unwrap_or(first);
-                    match stripped.parse::<i32>() {
-                        Ok(qty) if !stripped.starts_with('+') => (qty, rest.trim()),
-                        _ => (1, trimmed),
-                    }
-                }
-                None => (1, trimmed),
-            };
-            let card_name = strip_trailing_metadata(rest);
-            let printing = named_printing(rest);
-            if card_name.is_empty() || quantity < 1 {
-                continue;
-            }
-            if quantity > MAX_IMPORT_LINE_QUANTITY {
-                let line_number = index.saturating_add(1);
-                rejected.push(UnresolvedCard {
-                    name: card_name,
-                    reason: format!(
-                        "line {line_number}: quantity is over the {MAX_IMPORT_LINE_QUANTITY} limit"
-                    ),
-                });
-                continue;
-            }
-            lines.push(ImportLine {
-                quantity,
-                card_name,
-                printing,
-                board: current_board,
-            });
-        }
+        let (rejected, lines): (Vec<ImportLine>, Vec<ImportLine>) =
+            parse_import_lines(text, board_override, MAX_IMPORT_LINES)?
+                .into_iter()
+                .partition(|line| line.quantity > MAX_IMPORT_LINE_QUANTITY);
+        let rejected = rejected
+            .into_iter()
+            .map(|line| UnresolvedCard {
+                name: line.card_name,
+                reason: format!(
+                    "line {}: quantity is over the {MAX_IMPORT_LINE_QUANTITY} limit",
+                    line.line
+                ),
+            })
+            .collect();
         Ok(Self {
             user_id,
             deck_id,
@@ -190,6 +120,102 @@ impl ImportDeckCards {
             mode,
         })
     }
+}
+
+/// Reads a plain card list, one `[qty] [card name]` per line, as deck import and the collection's
+/// pasted list both take it. The quantity defaults to 1 when the first word is not a number (`4`
+/// and `4x` both read as 4); a trailing `(SET) number` names a printing, and `[Tag]`s and `*F*`
+/// markers after the name are dropped. Empty lines, `//` comment lines and a bare `Sideboard`
+/// are skipped; without `board_override`, `// Sideboard`, `// Maybeboard`, `// Deck` and a bare
+/// `Sideboard` switch the board the lines after them land on. A line with a quantity under 1 is
+/// skipped; a quantity over any cap is the caller's to refuse.
+///
+/// # Errors
+///
+/// Returns [`TooManyImportLines`] once the text passes `max_lines` card lines. Blank lines and
+/// section headers don't count.
+pub fn parse_import_lines(
+    text: &str,
+    board_override: Option<Board>,
+    max_lines: usize,
+) -> Result<Vec<ImportLine>, TooManyImportLines> {
+    let mut current_board = board_override.unwrap_or(Board::Deck);
+    let mut lines = Vec::new();
+    let mut card_lines: usize = 0;
+
+    for (index, line) in text.lines().enumerate() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+
+        // MTGA marks its sideboard with a bare "Sideboard" line.
+        if trimmed.eq_ignore_ascii_case("sideboard") {
+            if board_override.is_none() {
+                current_board = Board::Sideboard;
+            }
+            continue;
+        }
+
+        // Detect section headers: "// Sideboard", "// Maybeboard", "//Sideboard", etc.
+        // Skip header detection entirely when a board override is active.
+        if board_override.is_none() {
+            let header = trimmed.strip_prefix("//").map(|s| s.trim().to_lowercase());
+            if let Some(ref h) = header {
+                match h.as_str() {
+                    "sideboard" => {
+                        current_board = Board::Sideboard;
+                        continue;
+                    }
+                    "maybeboard" => {
+                        current_board = Board::Maybeboard;
+                        continue;
+                    }
+                    "deck" => {
+                        current_board = Board::Deck;
+                        continue;
+                    }
+                    // Skip other comment headers like "// Commander"
+                    _ if !h.is_empty() => continue,
+                    _ => {}
+                }
+            }
+        } else if trimmed.starts_with("//") {
+            // With override active, still skip comment lines
+            continue;
+        }
+
+        card_lines = card_lines.saturating_add(1);
+        if card_lines > max_lines {
+            return Err(TooManyImportLines);
+        }
+
+        let (quantity, rest) = match trimmed.split_once(char::is_whitespace) {
+            Some((first, rest)) => {
+                // Handle "4" or "4x" quantity prefix. A leading `+` is part
+                // of the name ("+2 Mace"), though `i32` parsing accepts it.
+                let stripped = first.strip_suffix('x').unwrap_or(first);
+                match stripped.parse::<i32>() {
+                    Ok(qty) if !stripped.starts_with('+') => (qty, rest.trim()),
+                    _ => (1, trimmed),
+                }
+            }
+            None => (1, trimmed),
+        };
+        let card_name = strip_trailing_metadata(rest);
+        let printing = named_printing(rest);
+        if card_name.is_empty() || quantity < 1 {
+            continue;
+        }
+        lines.push(ImportLine {
+            line: index.saturating_add(1),
+            quantity,
+            card_name,
+            printing,
+            board: current_board,
+        });
+    }
+    Ok(lines)
 }
 
 /// Strips trailing metadata from a card name.

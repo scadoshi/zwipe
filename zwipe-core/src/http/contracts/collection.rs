@@ -29,6 +29,23 @@ pub struct HttpImportCollection {
     pub request_id: Option<Uuid>,
 }
 
+/// Imports a plain card list into the caller's collection: one `[qty] [card name]` per line, as
+/// deck import reads it, with an optional `(SET) number` after the name naming the printing. A name
+/// alone lands the card's default printing, since a collection owns a card whichever printing it
+/// holds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HttpImportCollectionList {
+    /// The list's text.
+    pub text: String,
+    /// `add` puts the list on top of the collection, summing copies of a printing it already
+    /// holds; `replace` makes the collection exactly the list.
+    pub mode: ImportMode,
+    /// The client's id for this import, as on [`HttpImportCollection`]: a server that ran an
+    /// import with it in the last day answers that result again and writes nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<Uuid>,
+}
+
 /// What the caller's collection holds. A client offers From Collection only when it holds
 /// something, and only a server with the owned filter answers this route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

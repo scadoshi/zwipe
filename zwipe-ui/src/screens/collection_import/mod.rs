@@ -1,9 +1,12 @@
-//! Collection: importing a ManaBox or Archidekt collection export, adding it to the collection or
-//! replacing the collection with it, then what landed and the rows that didn't.
+//! Collection: importing a ManaBox or Archidekt collection export, or a pasted card list, adding it
+//! to the collection or replacing the collection with it, then what landed and the rows that
+//! didn't.
 //!
 //! The client keeps a [`State`] while the screen is up. Reading the picked file stays in the
 //! client, which hands its name and text in on [`Action::PickFile`]; the model holds the Mode
-//! pick, the file, the import in flight and its summary. A replace asks first.
+//! pick, the file or pasted text, the import in flight and its summary. Pasted text is a list,
+//! one `[qty] [card name]` a line, unless its first line is an export's header row
+//! ([`TextFormat::of`]). A replace asks first.
 
 #[cfg(test)]
 mod tests;
@@ -36,18 +39,19 @@ pub const ACCEPT: &str = ".csv,text/csv";
 pub const PASTE: &str = "Paste";
 
 /// The paste field while it is empty.
-pub const PASTE_PLACEHOLDER: &str = "Or paste the export's CSV";
+pub const PASTE_PLACEHOLDER: &str =
+    "Or paste a list, one card a line (4 Sol Ring), or an export's CSV";
 
-/// The line under the chips: which exports the import takes.
-pub const SOURCES: &str = "Takes a collection export from ManaBox or Archidekt.";
+/// The line under the fields: what the import takes.
+pub const SOURCES: &str = "Takes a collection export from ManaBox or Archidekt, or a list of cards. A card named without its set goes in as its usual printing.";
 
 /// The explainer in [`ImportMode::Add`].
 pub const ADD_EXPLAINER: &str =
-    "Adds the export's cards to your collection. Copies of a card you already have add up.";
+    "Adds the cards to your collection. Copies of a card you already have add up.";
 
 /// The explainer in [`ImportMode::Replace`].
 pub const REPLACE_EXPLAINER: &str =
-    "Makes your collection exactly the export. Cards it doesn't list come out.";
+    "Makes your collection exactly what you import. Cards it doesn't list come out.";
 
 /// The submit in [`ImportMode::Add`].
 pub const IMPORT: &str = "Import";
@@ -65,7 +69,7 @@ pub const CANCEL: &str = "Cancel";
 pub const REPLACE_TITLE: &str = "Replace your collection?";
 
 /// The confirm dialog's line before a replace.
-pub const REPLACE_BODY: &str = "Every card in your collection comes out and the export's cards go in its place. You can't undo this.";
+pub const REPLACE_BODY: &str = "Every card in your collection comes out and the imported cards go in its place. You can't undo this.";
 
 /// The label over the import's counts.
 pub const IMPORTED: &str = "Imported";
@@ -78,6 +82,37 @@ pub const TOO_BIG: &str = "That file is too big to import";
 
 /// The toast for a file the browser couldn't read.
 pub const UNREADABLE: &str = "Couldn't read that file";
+
+/// What an import's text is, which decides the call that sends it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextFormat {
+    /// A ManaBox or Archidekt export, header row first.
+    Csv,
+    /// A plain card list, one `[qty] [card name]` a line.
+    List,
+}
+
+impl TextFormat {
+    /// What pasted `text` is: an export when its first line that holds anything is a header row
+    /// naming a quantity and a name between commas, as both apps' headers do; a list otherwise.
+    #[must_use]
+    pub fn of(text: &str) -> Self {
+        let header = text
+            .lines()
+            .map(|line| line.trim().trim_start_matches('\u{feff}').to_lowercase())
+            .find(|line| !line.is_empty())
+            .unwrap_or_default();
+        let cells: Vec<&str> = header
+            .split(',')
+            .map(|cell| cell.trim().trim_matches('"'))
+            .collect();
+        if cells.len() > 1 && cells.contains(&"quantity") && cells.contains(&"name") {
+            Self::Csv
+        } else {
+            Self::List
+        }
+    }
+}
 
 /// What a user does on Collection, and each reply the client hands back.
 #[derive(Debug, Clone)]
@@ -123,13 +158,15 @@ pub enum Action {
 /// What an action asks the client to do, in the order it should do it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
-    /// Imports the export; answers with [`Action::Imported`] or [`Action::Failed`] carrying
-    /// `ticket`.
+    /// Imports the export or the list; answers with [`Action::Imported`] or [`Action::Failed`]
+    /// carrying `ticket`.
     ImportCollection {
         /// The ticket to hand back.
         ticket: Ticket,
-        /// The file's text.
-        csv: String,
+        /// The file's or the paste's text.
+        text: String,
+        /// Whether `text` is an export or a list, which picks the call.
+        format: TextFormat,
         /// Whether the import adds or replaces.
         mode: ImportMode,
         /// The import's id, the same on every send of one pick in one mode, so a server that
@@ -152,6 +189,7 @@ struct Picked {
     /// The file's name; `None` for pasted text.
     name: Option<String>,
     text: String,
+    format: TextFormat,
     request_id: Uuid,
 }
 
@@ -208,6 +246,7 @@ impl State {
                 self.file = Some(Picked {
                     name: Some(name),
                     text,
+                    format: TextFormat::Csv,
                     request_id: Uuid::new_v4(),
                 });
             }
@@ -222,6 +261,7 @@ impl State {
                     // it again.
                     self.file = Some(Picked {
                         name: None,
+                        format: TextFormat::of(&text),
                         text,
                         request_id: Uuid::new_v4(),
                     });
@@ -270,11 +310,12 @@ impl State {
     /// Starts the import with the picked file.
     fn send(&mut self) -> Option<Effect> {
         let file = self.file.as_ref()?;
-        let (csv, request_id) = (file.text.clone(), file.request_id);
+        let (text, format, request_id) = (file.text.clone(), file.format, file.request_id);
         self.phase = Phase::Importing;
         Some(Effect::ImportCollection {
             ticket: self.tickets.next_ticket(),
-            csv,
+            text,
+            format,
             mode: self.mode,
             request_id,
         })
@@ -393,6 +434,7 @@ pub fn source_name(source: CollectionSource) -> &'static str {
     match source {
         CollectionSource::ManaBox => "ManaBox",
         CollectionSource::Archidekt => "Archidekt",
+        CollectionSource::List => "list",
         CollectionSource::Unknown => "export",
     }
 }
@@ -403,7 +445,14 @@ pub fn count_rows(summary: &HttpCollectionImportSummary) -> Vec<(String, String)
     vec![
         (
             summary.rows.to_string(),
-            format!("{} rows read", source_name(summary.source)),
+            match summary.source {
+                CollectionSource::List => "list lines read".to_owned(),
+                CollectionSource::ManaBox
+                | CollectionSource::Archidekt
+                | CollectionSource::Unknown => {
+                    format!("{} rows read", source_name(summary.source))
+                }
+            },
         ),
         (summary.added.to_string(), "added".to_owned()),
         (summary.updated.to_string(), "updated".to_owned()),

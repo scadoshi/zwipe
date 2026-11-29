@@ -45,12 +45,19 @@ fn an_add_sends_the_file_at_once() {
     picked(&mut state);
     assert_eq!(state.file_name(), Some("manabox.csv"));
     let effects = state.update(Action::Submit);
-    let Some(Effect::ImportCollection { csv, mode, .. }) = effects.first() else {
+    let Some(Effect::ImportCollection {
+        text, format, mode, ..
+    }) = effects.first()
+    else {
         panic!("{effects:?}")
     };
     assert_eq!(
-        (csv.as_str(), *mode),
-        ("Name,Set code,Quantity\nSol Ring,c21,1\n", ImportMode::Add)
+        (text.as_str(), *format, *mode),
+        (
+            "Name,Set code,Quantity\nSol Ring,c21,1\n",
+            TextFormat::Csv,
+            ImportMode::Add
+        )
     );
     assert!(state.importing());
     assert_eq!(state.submit_label(), IMPORTING);
@@ -305,10 +312,44 @@ fn pasted_text_sends_as_the_export_and_names_no_file() {
     assert_eq!(state.file_name(), None, "a paste is not a file");
     assert!(state.can_submit());
     let effects = state.update(Action::Submit);
-    let Some(Effect::ImportCollection { csv, .. }) = effects.first() else {
+    let Some(Effect::ImportCollection { text, format, .. }) = effects.first() else {
         panic!("{effects:?}")
     };
-    assert_eq!(csv, PASTED);
+    assert_eq!((text.as_str(), *format), (PASTED, TextFormat::Csv));
+}
+
+#[test]
+fn a_pasted_list_sends_as_a_list() {
+    let mut state = State::new();
+    let list = "4 Sol Ring\n1 Lightning Bolt (M10) 146\n";
+    let _ = state.update(Action::Paste(list.into()));
+    let effects = state.update(Action::Submit);
+    let Some(Effect::ImportCollection { text, format, .. }) = effects.first() else {
+        panic!("{effects:?}")
+    };
+    assert_eq!((text.as_str(), *format), (list, TextFormat::List));
+}
+
+#[test]
+fn only_a_header_row_with_a_quantity_and_a_name_reads_as_an_export() {
+    let exports = [
+        "Name,Set code,Set name,Collector number,Foil,Rarity,Quantity,ManaBox ID",
+        "\u{feff}Quantity,Name,Finish,Condition,Date Added",
+        "\n\n  \"Quantity\",\"Name\",\"Edition Code\"",
+    ];
+    for text in exports {
+        assert_eq!(TextFormat::of(text), TextFormat::Csv, "{text:?}");
+    }
+    let lists = [
+        "4 Sol Ring",
+        "1 Atraxa, Praetors' Voice",
+        "Quantity Name",
+        "1 Name, Quantity",
+        "",
+    ];
+    for text in lists {
+        assert_eq!(TextFormat::of(text), TextFormat::List, "{text:?}");
+    }
 }
 
 #[test]

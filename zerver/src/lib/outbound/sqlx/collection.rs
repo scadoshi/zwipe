@@ -15,6 +15,7 @@ use zwipe_core::domain::collection::{
     CollectionTag, CollectionTags, Finish, PurchaseCurrency, PurchasePrice,
 };
 use zwipe_core::domain::deck::ImportMode;
+use zwipe_core::domain::deck::requests::import_deck_cards::entry_front_face;
 use zwipe_core::http::contracts::collection::HttpCollectionSummary;
 
 use crate::domain::collection::models::export_file::ExportLine;
@@ -25,6 +26,7 @@ use crate::domain::collection::models::rows::{
     ExportFailure, SetRow, SetRowFailure, SortKey, StoredPage, StoredRow,
 };
 use crate::domain::collection::ports::CollectionRepository;
+use crate::outbound::sqlx::card::IMPORTABLE_PRINTING;
 use crate::outbound::sqlx::postgres::Postgres;
 
 /// Joins a row's tags for the bulk write. Tags never hold control characters, so the unit
@@ -56,6 +58,25 @@ fn name_matches(
             .or_insert(NameMatch::One(printing));
     }
     (by_name_set, by_name)
+}
+
+/// The default printings among `rows` (`(lowercased name, lowercased front face, id, oracle
+/// id)`), by full name and by front face, a full name never displaced by another card's front
+/// face, and the first row winning a tie.
+fn default_matches(rows: Vec<(String, String, Uuid, Uuid)>) -> HashMap<String, Printing> {
+    let mut by_name: HashMap<String, Printing> = HashMap::new();
+    let mut by_front: HashMap<String, Printing> = HashMap::new();
+    for (name, front, id, oracle_id) in rows {
+        let printing = Printing { id, oracle_id };
+        if front != name {
+            by_front.entry(front).or_insert(printing);
+        }
+        by_name.entry(name).or_insert(printing);
+    }
+    for (front, printing) in by_front {
+        by_name.entry(front).or_insert(printing);
+    }
+    by_name
 }
 
 impl CollectionRepository for Postgres {
@@ -114,6 +135,35 @@ impl CollectionRepository for Postgres {
             let (by_name_set, by_name) = name_matches(rows);
             lookups.by_name_set = by_name_set;
             lookups.by_name = by_name;
+        }
+        if !wanted.defaults.is_empty() {
+            // The card's default printing, as deck import lands a bare name: the view's pick,
+            // matched by full name or a double-faced card's front face, never a token, an Art
+            // Series card or a memorabilia printing. A full name wins over another card's front
+            // face, and the name order settles two cards sharing a front face.
+            let wanted_names: Vec<String> = wanted
+                .defaults
+                .iter()
+                .flat_map(|name| {
+                    let front = entry_front_face(name);
+                    let front = (!front.is_empty() && front != name).then(|| front.to_owned());
+                    std::iter::once(name.clone()).chain(front)
+                })
+                .collect();
+            let sql = format!(
+                "SELECT lower(name), lower(split_part(name, ' // ', 1)), id, oracle_id \
+                 FROM latest_cards \
+                 WHERE (lower(name) = ANY($1) OR lower(split_part(name, ' // ', 1)) = ANY($1)) \
+                   AND oracle_id IS NOT NULL AND {IMPORTABLE_PRINTING} \
+                 ORDER BY name"
+            );
+            // Built from string constants only; every value is bound.
+            let rows: Vec<(String, String, Uuid, Uuid)> = query_as(AssertSqlSafe(sql))
+                .bind(&wanted_names)
+                .fetch_all(&self.pool)
+                .await
+                .context("collection default printings by name")?;
+            lookups.by_default = default_matches(rows);
         }
         Ok(lookups)
     }

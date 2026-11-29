@@ -640,6 +640,14 @@ pub fn collection_routes(jwt_secret: JwtSecret, limits: &RateLimits) -> Router<A
                             .error_handler(unauthorized_on_missing_key),
                     ),
                 )
+                // A pasted list writes as an export does, so it shares the import's limits.
+                .route(
+                    "/import/list",
+                    post(collection::import_collection_list).layer(
+                        GovernorLayer::new(Arc::clone(&collection_import_user_config))
+                            .error_handler(unauthorized_on_missing_key),
+                    ),
+                )
                 // The export reads the whole collection, so it shares the import's limits.
                 .route(
                     "/export",

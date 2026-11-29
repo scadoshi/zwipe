@@ -648,7 +648,7 @@ const SELECT_SIGNAL_JOIN: &str = "LEFT JOIN (SELECT commander_oracle_id AS sel_o
 /// or a memorabilia printing (gold-bordered World Championship cards and the
 /// like). Unqualified columns, so it reads against `latest_cards` and
 /// `scryfall_data` alike.
-const IMPORTABLE_PRINTING: &str = "layout NOT IN ('art_series', 'token', 'double_faced_token', 'emblem') \
+pub(crate) const IMPORTABLE_PRINTING: &str = "layout NOT IN ('art_series', 'token', 'double_faced_token', 'emblem') \
      AND set_type NOT IN ('memorabilia', 'token')";
 
 /// The printing a search shows when its filters match a card by any of its

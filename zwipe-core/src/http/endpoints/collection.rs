@@ -8,12 +8,14 @@ use crate::domain::card::Card;
 use crate::domain::collection::{CollectionCursor, CollectionPageSize, CollectionSearch};
 use crate::http::contracts::collection::{
     HttpCollectionExport, HttpCollectionImportSummary, HttpCollectionPage, HttpCollectionSummary,
-    HttpImportCollection, HttpSetCollectionCard, HttpSetCollectionCardReply,
+    HttpImportCollection, HttpImportCollectionList, HttpSetCollectionCard,
+    HttpSetCollectionCardReply,
 };
 use crate::http::endpoint::{Endpoint, Method};
 use crate::http::paths::{
     COLLECTION_CARDS_ROUTE, COLLECTION_ROUTE, COLLECTION_SUMMARY_ROUTE, EXPORT_COLLECTION_ROUTE,
-    IMPORT_COLLECTION_ROUTE, collection_page_query, collection_printings_route,
+    IMPORT_COLLECTION_LIST_ROUTE, IMPORT_COLLECTION_ROUTE, collection_page_query,
+    collection_printings_route,
 };
 
 /// Import a collection export. Answers 200 with what landed; 413 past the body cap, 422 for a
@@ -26,6 +28,23 @@ impl Endpoint for ImportCollection {
     type Response = HttpCollectionImportSummary;
     fn path(&self) -> Cow<'static, str> {
         Cow::Borrowed(IMPORT_COLLECTION_ROUTE)
+    }
+    fn body(&self) -> Option<&Self::Request> {
+        Some(&self.0)
+    }
+}
+
+/// Import a plain card list, one `[qty] [card name]` per line, as deck import reads it. Answers as
+/// [`ImportCollection`] does: 200 with what landed; 413 past the body cap, 422 for a list it can't
+/// read, 429 past the rate limit.
+#[derive(Debug)]
+pub struct ImportCollectionList(pub HttpImportCollectionList);
+impl Endpoint for ImportCollectionList {
+    const METHOD: Method = Method::Post;
+    type Request = HttpImportCollectionList;
+    type Response = HttpCollectionImportSummary;
+    fn path(&self) -> Cow<'static, str> {
+        Cow::Borrowed(IMPORT_COLLECTION_LIST_ROUTE)
     }
     fn body(&self) -> Option<&Self::Request> {
         Some(&self.0)
