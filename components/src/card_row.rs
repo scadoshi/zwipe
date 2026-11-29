@@ -147,7 +147,13 @@ pub fn CardRow(
     let stats = stats && try_use_context::<crate::CardStatsSource>().is_some();
     let row_key = row_key.unwrap_or(card_id);
     let missing_ctx = try_use_context::<crate::MissingCopies>();
-    let missing = crate::missing_copies(&card);
+    // Only a row of the deck the user plays (the main board, or the command zone, which has no
+    // board) is missing copies; a maybeboard or sideboard row never is, even of a card the main
+    // board is short of.
+    let missing = match current_board {
+        Some(Board::Deck) | None => crate::missing_copies(&card),
+        Some(Board::Maybeboard | Board::Sideboard) => 0,
+    };
     let missing_card = card.clone();
     // A memo, so the other rows sharing `expanded_card` render again only
     // when their own open state flips.
@@ -489,6 +495,44 @@ mod tests {
             CardRow { card: card.clone(), qty: 1, expanded_card, row_key: Uuid::from_u128(1) }
             CardRow { card, qty: 2, expanded_card, row_key: open }
         }
+    }
+
+    /// The same card short on the main board, listed on the main board, the maybeboard, the
+    /// sideboard and in the command zone (no board).
+    fn one_card_on_every_board() -> Element {
+        let card: Card = serde_json::from_str(CARD_JSON).unwrap();
+        let oracle = card.scryfall_data.oracle_id.unwrap();
+        let short = use_signal(move || std::collections::HashMap::from([(oracle, 2_u32)]));
+        use_context_provider(|| crate::MissingCopies {
+            short: short.into(),
+            on_buy: Callback::new(|_: (Card, u32)| {}),
+        });
+        let expanded_card = use_signal(|| None);
+        rsx! {
+            for (i, board) in [Some(Board::Deck), Some(Board::Maybeboard), Some(Board::Sideboard), None].into_iter().enumerate() {
+                CardRow {
+                    key: "{i}",
+                    card: card.clone(),
+                    qty: 1,
+                    expanded_card,
+                    row_key: Uuid::from_u128(u128::try_from(i).unwrap()),
+                    current_board: board,
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn only_main_board_and_command_zone_rows_say_missing() {
+        let mut dom = VirtualDom::new(one_card_on_every_board);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert_eq!(
+            html.matches("card-row-missing").count(),
+            2,
+            "the main board's row and the command zone's, never the maybe or side row: {html}"
+        );
+        assert!(html.contains("Missing 2"), "{html}");
     }
 
     /// Rows of one printing (a foil and a nonfoil row in a collection) open and shut on their own
