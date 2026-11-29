@@ -13,3 +13,6 @@ CREATE TABLE collection_import_requests (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (user_id, request_id)
 );
+
+-- Analyzed so the first import plans from the table's real size.
+ANALYZE collection_import_requests;

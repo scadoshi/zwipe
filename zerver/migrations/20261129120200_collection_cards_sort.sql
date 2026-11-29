@@ -40,3 +40,7 @@ ALTER TABLE collection_cards
     ALTER COLUMN search_name SET NOT NULL;
 
 CREATE INDEX collection_cards_list ON collection_cards (user_id, card_name, set_code);
+
+-- Analyzed so the planner reads the table from its real size from the first search, not from
+-- its never-analyzed guess.
+ANALYZE collection_cards;
