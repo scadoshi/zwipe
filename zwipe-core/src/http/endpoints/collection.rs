@@ -13,9 +13,9 @@ use crate::http::contracts::collection::{
 };
 use crate::http::endpoint::{Endpoint, Method};
 use crate::http::paths::{
-    COLLECTION_CARDS_ROUTE, COLLECTION_ROUTE, COLLECTION_SUMMARY_ROUTE, EXPORT_COLLECTION_ROUTE,
-    IMPORT_COLLECTION_LIST_ROUTE, IMPORT_COLLECTION_ROUTE, collection_owned_route,
-    collection_page_query, collection_printings_route,
+    COLLECTION_CARDS_ROUTE, COLLECTION_OWNED_ROUTE, COLLECTION_ROUTE, COLLECTION_SUMMARY_ROUTE,
+    EXPORT_COLLECTION_ROUTE, IMPORT_COLLECTION_LIST_ROUTE, IMPORT_COLLECTION_ROUTE,
+    collection_owned_query, collection_page_query, collection_printings_route,
 };
 
 /// Import a collection export. Answers 200 with what landed; 413 past the body cap, 422 for a
@@ -60,7 +60,10 @@ impl Endpoint for GetDeckOwned {
     type Request = ();
     type Response = HttpDeckOwned;
     fn path(&self) -> Cow<'static, str> {
-        Cow::Owned(collection_owned_route(self.0))
+        Cow::Borrowed(COLLECTION_OWNED_ROUTE)
+    }
+    fn query(&self) -> Option<String> {
+        Some(collection_owned_query(self.0))
     }
 }
 
@@ -143,5 +146,19 @@ impl Endpoint for ExportCollection {
     type Response = HttpCollectionExport;
     fn path(&self) -> Cow<'static, str> {
         Cow::Borrowed(EXPORT_COLLECTION_ROUTE)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_owned_counts_send_the_deck_as_a_query_not_in_the_path() {
+        let deck_id = Uuid::from_u128(7);
+        let owned = GetDeckOwned(deck_id);
+        assert_eq!(owned.path(), "/api/collection/owned");
+        assert!(!owned.path().contains('?'), "a client encodes a path's ?");
+        assert_eq!(owned.query(), Some(format!("deck_id={deck_id}")));
     }
 }

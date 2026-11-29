@@ -355,8 +355,11 @@
     border-color: color-mix(in srgb, var(--palette-5) 35%, var(--tone-base, transparent));
 }
 
-/* A row's Missing N tag buys those copies: the stat tag, tappable. */
+/* A row's Missing N tag buys those copies: the stat tag, tappable. It sits above the row's own
+   touch tap box (the row is a button too), so a tap on it reaches it and not the row. */
 .card-row-missing {
+    position: relative;
+    z-index: 1;
     font: inherit;
     font-size: 0.7rem;
     cursor: pointer;
@@ -372,13 +375,18 @@
     }
 }
 
-/* The Collection row's cart chip: the cart icon before its words. */
+/* The Collection row's cart chip: the cart icon before its words, the words' height so the
+   chip lines up with its neighbors. */
 .collection-row-cart {
     display: inline-flex;
-    width: 1em;
-    height: 1em;
+    align-items: center;
     margin-right: var(--space-1);
-    vertical-align: -0.15em;
+    vertical-align: -0.1em;
+}
+
+.collection-row-cart > .action-dock-icon {
+    width: 0.9em;
+    height: 0.9em;
 }
 
 .card-row-colors {

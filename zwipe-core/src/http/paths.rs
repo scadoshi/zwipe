@@ -206,10 +206,20 @@ pub fn share_deck_route(deck_id: Uuid) -> String {
 
 /// The page of the caller's collection after the cursor `after` (from the start without one),
 /// `limit` rows long, of the rows whose card names hold `name` (every row when it is empty):
-/// [`COLLECTION_OWNED_ROUTE`] for the deck `deck_id`.
+/// [`COLLECTION_OWNED_ROUTE`]'s query for the deck `deck_id`, without the `?`.
+#[must_use]
+pub fn collection_owned_query(deck_id: Uuid) -> String {
+    format!("deck_id={deck_id}")
+}
+
+/// [`COLLECTION_OWNED_ROUTE`] for the deck `deck_id`, query and all, as a test or a log names it.
+/// A client sends the query apart ([`collection_owned_query`]), since a path's `?` is encoded.
 #[must_use]
 pub fn collection_owned_route(deck_id: Uuid) -> String {
-    format!("{COLLECTION_OWNED_ROUTE}?deck_id={deck_id}")
+    format!(
+        "{COLLECTION_OWNED_ROUTE}?{}",
+        collection_owned_query(deck_id)
+    )
 }
 
 /// [`COLLECTION_ROUTE`] with its query, the search percent-encoded.
