@@ -38,6 +38,34 @@ pub struct ImportLine {
     pub printing: Option<NamedPrinting>,
     /// Which board this card belongs to.
     pub board: Board,
+    /// The finish a `*F*` (foil) or `*E*` (etched) marker after the name gives, as Moxfield and
+    /// Archidekt write them; [`LineFinish::Plain`] without one.
+    pub finish: LineFinish,
+}
+
+/// The finish an import line's marker names.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum LineFinish {
+    /// No marker.
+    #[default]
+    Plain,
+    /// `*F*`.
+    Foil,
+    /// `*E*`.
+    Etched,
+}
+
+impl LineFinish {
+    /// The finish the first marker word in `rest` (the line after its quantity) names.
+    fn of(rest: &str) -> Self {
+        rest.split_whitespace()
+            .find_map(|word| match word {
+                "*F*" | "*f*" => Some(Self::Foil),
+                "*E*" | "*e*" => Some(Self::Etched),
+                _ => None,
+            })
+            .unwrap_or_default()
+    }
 }
 
 /// The printing an import line names after the card name, as Moxfield,
@@ -213,6 +241,7 @@ pub fn parse_import_lines(
             card_name,
             printing,
             board: current_board,
+            finish: LineFinish::of(rest),
         });
     }
     Ok(lines)
@@ -224,11 +253,16 @@ pub fn parse_import_lines(
 /// - Moxfield: `"Aether Hub"` (no metadata)
 /// - Archidekt: `"Aether Hub (drc) 145 [Land]"` → `"Aether Hub"`
 /// - Archidekt foil: `"Dr. Madison Li (pip) 531 *F* [Draw]"` → `"Dr. Madison Li"`
+/// - A finish marker with no printing: `"Sol Ring *F*"` → `"Sol Ring"`
 fn strip_trailing_metadata(s: &str) -> String {
     let name = s
         .split_once('(')
         .or_else(|| s.split_once('['))
         .map_or(s, |(name, _)| name);
+    let name = [" *F*", " *f*", " *E*", " *e*"]
+        .iter()
+        .find_map(|marker| name.split_once(marker).map(|(before, _)| before))
+        .unwrap_or(name);
     name.trim().to_string()
 }
 

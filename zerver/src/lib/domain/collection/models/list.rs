@@ -1,6 +1,6 @@
 //! Reading a pasted card list into the rows an export would give: one `[qty] [card name]` per line,
-//! read by the parser deck import uses, each line a nonfoil [`ExportRow`] with no condition,
-//! language, tags or price. A `(SET) number` after the name names the printing. Names lose their
+//! read by the parser deck import uses, each line an [`ExportRow`] with no condition, language,
+//! tags or price, nonfoil unless a `*F*` (foil) or `*E*` (etched) marker says otherwise. A `(SET) number` after the name names the printing. Names lose their
 //! control characters and bidi or zero-width marks, as an export's cells do, and a name past the
 //! cell cap or a list past the row cap turns the whole list down.
 
@@ -10,7 +10,7 @@ use zwipe_core::domain::collection::{
     strip_unseen,
 };
 use zwipe_core::domain::deck::Board;
-use zwipe_core::domain::deck::requests::import_deck_cards::parse_import_lines;
+use zwipe_core::domain::deck::requests::import_deck_cards::{LineFinish, parse_import_lines};
 
 use crate::domain::collection::models::export::{Export, ExportRow};
 
@@ -48,7 +48,11 @@ pub fn read(text: &str) -> Result<Export, ImportCollectionError> {
             set_code,
             collector_number,
             quantity: CollectionQuantity::try_from(line.quantity).ok(),
-            finish: Finish::Nonfoil,
+            finish: match line.finish {
+                LineFinish::Plain => Finish::Nonfoil,
+                LineFinish::Foil => Finish::Foil,
+                LineFinish::Etched => Finish::Etched,
+            },
             condition: None,
             language: None,
             tags: CollectionTags::default(),
@@ -125,6 +129,24 @@ mod tests {
             .map(|r| r.quantity.map(i32::from))
             .collect();
         assert_eq!(quantities, [None, Some(9_999)]);
+    }
+
+    #[test]
+    fn a_foil_or_etched_marker_sets_the_finish() {
+        let read = read("1 Sol Ring *F*\n1 Arcane Signet (CMM) 464 *E*\n1 Island").unwrap();
+        let got: Vec<(Option<&str>, Finish)> = read
+            .rows
+            .iter()
+            .map(|r| (r.name.as_deref(), r.finish))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                (Some("Sol Ring"), Finish::Foil),
+                (Some("Arcane Signet"), Finish::Etched),
+                (Some("Island"), Finish::Nonfoil),
+            ]
+        );
     }
 
     #[test]
