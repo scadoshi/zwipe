@@ -17,6 +17,8 @@
   { "route": "/api/collection/export", "path": "", "kind": "type", "reason": "new private route, collection export: main's 404 has no body", "approved_by": "composer" },
   { "route": "/api/collection/import/list", "path": "", "kind": "status", "reason": "new private route, collection list import (additive; main has no such route)", "approved_by": "composer" },
   { "route": "/api/collection/import/list", "path": "", "kind": "type", "reason": "new private route, collection list import: main's 404 has no body", "approved_by": "composer" },
+  { "route": "/api/collection/owned", "path": "", "kind": "status", "reason": "new private route, a deck's owned counts (additive; main has no such route)", "approved_by": "composer" },
+  { "route": "/api/collection/owned", "path": "", "kind": "type", "reason": "new private route, a deck's owned counts: main's 404 has no body", "approved_by": "composer" },
   { "route": "/api/commander/deal", "path": "", "kind": "status", "reason": "new signed-in route, the commander deal (additive; main has no such route)", "approved_by": "composer" },
   { "route": "/api/commander/deal", "path": "", "kind": "type", "reason": "new signed-in route, the commander deal: main's 404 has no body", "approved_by": "composer" },
   { "route": "/api/metrics/anonymous/search", "path": "", "kind": "status", "reason": "new public route, one signed-out zwipe.net card search counted into the public searches total (additive; main has no such route)", "approved_by": "composer" },
