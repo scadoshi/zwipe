@@ -3,10 +3,10 @@ use std::collections::{HashMap, HashSet};
 use ::components::featured_strip::FeaturedStrip;
 use components::icons::{self};
 use components::{
-    Button, ButtonVariant, CardGroup, CardsViewSwitch, Chip, DeckEditActions, DeckRowHost,
-    DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog, TailPlace,
-    Toasts, group_tail, use_group_buy, use_settle, use_stack_details, use_stack_details_sync,
-    use_toast,
+    Button, ButtonVariant, CardGroup, CardsViewSwitch, Chip, CollectionRow, DeckEditActions,
+    DeckRowHost, DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog,
+    MissingBuyDialog, MissingCopies, TailPlace, Toasts, group_tail, use_group_buy, use_missing_buy,
+    use_settle, use_stack_details, use_stack_details_sync, use_toast,
 };
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
@@ -22,9 +22,11 @@ use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::{self, Board, Deck};
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
+use zwipe_core::http::endpoints::collection::GetDeckOwned;
 use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck::copies;
 use zwipe_ui::deck_cards::keys::RowInfo;
+use zwipe_ui::deck_cards::missing::{Missing, Owned};
 use zwipe_ui::deck_cards::stacks::{
     CardsView, DEAL_DURATION, DEAL_STAGGER_CAP, DealCue, Reveal, deal_delay,
 };
@@ -46,6 +48,7 @@ use super::components::quick_add::QuickAdd;
 use super::components::undo_log::{UndoAction, UndoLog, UndoStore, take_newest_in};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
+use crate::inbound::components::collection::use_offers_owned;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
@@ -955,6 +958,46 @@ pub fn View(deck_id: Uuid) -> Element {
     // The owner's flags, which the rows, stacks and drawer mark and toggle.
     let flagged_ids = use_memo(move || driver.model.read().flagged_ids());
     use_context_provider(|| components::Flagged(flagged_ids.into()));
+    // The collection's copies of the deck's cards, asked for while the user has a collection and
+    // again whenever the deck's cards change; the rows' Missing tags read them on the main board.
+    let offers_owned = use_offers_owned();
+    let oracle_ids = use_memo(move || driver.model.read().oracle_ids());
+    use_effect(move || {
+        let has_collection = offers_owned();
+        let _ = oracle_ids.read();
+        if !has_collection {
+            driver.dispatch(Action::OwnedLoaded(None));
+            return;
+        }
+        let Some(signed_in) = session.peek().clone() else {
+            return;
+        };
+        spawn(async move {
+            let http = client.peek().clone();
+            match http.call(GetDeckOwned(deck_id), Some(&signed_in)).await {
+                Ok(reply) => driver.dispatch(Action::OwnedLoaded(Some(Owned::from(reply)))),
+                Err(e) => tracing::warn!("deck owned counts failed: {e}"),
+            }
+        });
+    });
+    let missing_buy = use_missing_buy();
+    let short = use_memo(move || {
+        let model = driver.model.read();
+        if model.board_on(Board::Deck) {
+            model
+                .missing()
+                .as_ref()
+                .map_or_else(HashMap::new, Missing::by_oracle)
+        } else {
+            HashMap::new()
+        }
+    });
+    use_context_provider(|| MissingCopies {
+        short: short.into(),
+        on_buy: Callback::new(move |(card, copies): (Card, u32)| {
+            missing_buy.offer_card(&card, copies);
+        }),
+    });
     let deck_total = use_memo(move || driver.model.read().deck_total());
     let card_limit = use_memo(move || {
         copies::card_limit(
@@ -1053,6 +1096,8 @@ pub fn View(deck_id: Uuid) -> Element {
     let side_enabled = model.board_enabled(Board::Sideboard);
     let show_tokens = model.show_tokens();
     let flagged_only = model.flagged_only();
+    let missing = model.missing();
+    let missing_only = model.missing_only();
     let flagged_count = flagged_ids.read().len();
     let show_command_zone = model.show_command_zone();
     let offers_command_zone = model.offers_command_zone();
@@ -1391,6 +1436,15 @@ pub fn View(deck_id: Uuid) -> Element {
                                 span { class: "sr-only", if all_collapsed { "Open every group" } else { "Shut every group" } }
                             }
                         }
+                        if let Some(missing) = missing {
+                            CollectionRow {
+                                copies: missing.copies(),
+                                price: missing.price(currency),
+                                only_missing: missing_only,
+                                on_toggle: move |()| driver.dispatch(Action::ToggleMissingOnly),
+                                on_buy: move |()| missing_buy.offer_all(&missing),
+                            }
+                        }
                     } else {
                         QuickAddSkeleton { label: deck_cards::QUICK_ADD }
                         ChipRowGhost {
@@ -1709,6 +1763,7 @@ pub fn View(deck_id: Uuid) -> Element {
             }
 
             GroupBuyDialog { group_buy }
+            MissingBuyDialog { missing_buy }
             // The sheet a stack card opens, and in either view a featured card.
             DeckStackDrawer {
                 rows: stack_rows,

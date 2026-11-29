@@ -356,7 +356,8 @@ pub fn FeaturedCard(
 /// order. The host holds every signal; `show_tokens`
 /// is `None` for a list with no tokens, `show_zone` is `None` for a deck
 /// with no command zone, `show_flagged` (the toggle and how many cards are
-/// flagged; grayed out with none) is `None` where the viewer isn't the owner, and `on_change` fires when a row
+/// flagged; grayed out with none) is `None` where the viewer isn't the owner, `collection` is the
+/// row under Show that says what the user's collection is missing ([`crate::CollectionRow`]), and `on_change` fires when a row
 /// changes what the list shows. With `on_fold_all` the Show row ends in the
 /// fold-all button, which shuts every group, or opens every group once
 /// `all_folded`. `art_disabled` grays out the Art chip and keeps its state,
@@ -369,6 +370,7 @@ pub fn DeckControls(
     #[props(default)] show_tokens: Option<Signal<bool>>,
     #[props(default)] show_zone: Option<Signal<bool>>,
     #[props(default)] show_flagged: Option<(Signal<bool>, usize)>,
+    #[props(default)] collection: Option<Element>,
     mut show_art: Signal<bool>,
     #[props(default)] art_disabled: bool,
     #[props(default)] on_change: Option<Callback<()>>,
@@ -450,6 +452,9 @@ pub fn DeckControls(
                     span { class: "sr-only", if all_folded { "Open every group" } else { "Shut every group" } }
                 }
             }
+        }
+        if let Some(collection) = collection {
+            {collection}
         }
     }
 }

@@ -1,5 +1,6 @@
 //! Port traits for collection operations.
 
+use std::collections::BTreeMap;
 use std::future::Future;
 
 use uuid::Uuid;
@@ -53,6 +54,15 @@ pub trait CollectionRepository: Clone + Send + Sync + 'static {
         oracle_id: Uuid,
     ) -> impl Future<Output = Result<Vec<Uuid>, anyhow::Error>> + Send;
 
+    /// How many copies of each card in the deck `deck_id` (its boards and its command zone)
+    /// `user_id`'s collection holds, by oracle id, every printing counted; `None` when the deck
+    /// isn't `user_id`'s.
+    fn fetch_deck_owned(
+        &self,
+        user_id: Uuid,
+        deck_id: Uuid,
+    ) -> impl Future<Output = Result<Option<BTreeMap<Uuid, u32>>, anyhow::Error>> + Send;
+
     /// Gives one row its copies, under the same per-user lock an import takes: inserts or
     /// changes it, or removes it at 0. Returns the row as stored, `None` once removed.
     fn set_row(
@@ -99,6 +109,15 @@ pub trait CollectionService: Clone + Send + Sync + 'static {
         user_id: Uuid,
         oracle_id: Uuid,
     ) -> impl Future<Output = Result<Vec<Uuid>, anyhow::Error>> + Send;
+
+    /// How many copies of each card in the deck `deck_id` (its boards and its command zone)
+    /// `user_id`'s collection holds, by oracle id, every printing counted; `None` when the deck
+    /// isn't `user_id`'s.
+    fn fetch_deck_owned(
+        &self,
+        user_id: Uuid,
+        deck_id: Uuid,
+    ) -> impl Future<Output = Result<Option<BTreeMap<Uuid, u32>>, anyhow::Error>> + Send;
 
     /// Gives one row its copies; see [`CollectionRepository::set_row`].
     fn set_row(

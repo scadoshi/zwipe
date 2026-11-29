@@ -146,6 +146,9 @@ pub fn CardRow(
     let card_id = card.scryfall_data.id;
     let stats = stats && try_use_context::<crate::CardStatsSource>().is_some();
     let row_key = row_key.unwrap_or(card_id);
+    let missing_ctx = try_use_context::<crate::MissingCopies>();
+    let missing = crate::missing_copies(&card);
+    let missing_card = card.clone();
     // A memo, so the other rows sharing `expanded_card` render again only
     // when their own open state flips.
     let is_expanded = use_memo(use_reactive!(|row_key| expanded_card() == Some(row_key)))();
@@ -372,6 +375,22 @@ pub fn CardRow(
                             span { class: "card-row-stat", "{pt_display}" }
                         } else if !loyalty_display.is_empty() {
                             span { class: "card-row-stat", "{loyalty_display}" }
+                        }
+                        // The copies the collection is short, where the deck page asks: a tap
+                        // buys them, and leaves the row as it is.
+                        if missing > 0 {
+                            button {
+                                r#type: "button",
+                                class: "card-row-stat card-row-missing",
+                                onclick: move |event: MouseEvent| {
+                                    event.stop_propagation();
+                                    if let Some(crate::MissingCopies { on_buy, .. }) = missing_ctx {
+                                        on_buy.call((missing_card.clone(), missing));
+                                    }
+                                },
+                                onkeydown: move |event: KeyboardEvent| event.stop_propagation(),
+                                {zwipe_ui::deck_cards::missing::missing_label(missing)}
+                            }
                         }
                     }
                 }

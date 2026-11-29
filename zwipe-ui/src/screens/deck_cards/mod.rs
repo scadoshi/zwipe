@@ -29,6 +29,7 @@ use crate::card::default_printing;
 use crate::deck::command_zone::Slot;
 use crate::deck::copies;
 use crate::deck_cards::keys::{RowInfo, RowKind};
+use crate::deck_cards::missing::{self, Missing, Owned};
 use crate::deck_cards::{self, Boards, Display, Logged, Write, Zone};
 use crate::deck_signals::{self, Crossing, Level};
 use crate::generation::{Generation, Ticket};
@@ -377,6 +378,11 @@ pub enum Action {
     ToggleCommandZone,
     /// Narrows the list to the flagged cards, or widens it back.
     ToggleFlaggedOnly,
+    /// Narrows the list to the cards the collection is missing, or widens it back.
+    ToggleMissingOnly,
+    /// The collection's copies of the deck's cards arrived; `None` when the user has no
+    /// collection, which hides the Collection row.
+    OwnedLoaded(Option<Owned>),
     /// Opens or collapses the section with this key.
     ToggleSection(String),
     /// The fold-all button: collapses every section under `keys`, or opens every one when `collapsed` is false.
@@ -797,12 +803,20 @@ struct AfterMove {
 }
 
 /// The Show chips' toggles: the tokens section, the command zone's pinned groups, and the list
-/// narrowed to the flagged cards.
+/// narrowed to the flagged cards; and the Collection row's, the list narrowed to the missing
+/// cards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Shown {
     tokens: bool,
     command_zone: bool,
+    narrowed: Narrowed,
+}
+
+/// The toggles that narrow the list: to the flagged cards, and to the missing ones.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct Narrowed {
     flagged_only: bool,
+    missing_only: bool,
 }
 
 impl Default for Shown {
@@ -810,7 +824,7 @@ impl Default for Shown {
         Self {
             tokens: false,
             command_zone: true,
-            flagged_only: false,
+            narrowed: Narrowed::default(),
         }
     }
 }
@@ -827,7 +841,12 @@ impl Shown {
     }
 
     fn toggle_flagged_only(&mut self) -> Vec<Effect> {
-        self.flagged_only = !self.flagged_only;
+        self.narrowed.flagged_only = !self.narrowed.flagged_only;
+        vec![Effect::Collapse, Effect::Refilter]
+    }
+
+    fn toggle_missing_only(&mut self) -> Vec<Effect> {
+        self.narrowed.missing_only = !self.narrowed.missing_only;
         vec![Effect::Collapse, Effect::Refilter]
     }
 }
@@ -846,6 +865,9 @@ pub struct State {
     /// The cards the filter sheet picks its values from, as the deck loaded.
     filter_cards: Vec<Card>,
     tokens: Option<Vec<Card>>,
+    /// The collection's copies of the deck's cards; `None` without a collection, or before
+    /// they arrive.
+    owned: Option<Owned>,
     filter: CardQueryBuilder,
     group_by: GroupByOption,
     boards: Boards,
@@ -924,6 +946,7 @@ impl Default for State {
             group_by: GroupByOption::CardType,
             boards: Boards::default(),
             shown: Shown::default(),
+            owned: None,
             collapsed: HashSet::new(),
             quick: QuickAdd::default(),
             bursts: Vec::new(),
@@ -964,10 +987,15 @@ impl State {
             self.hint = HintOffer::Offered;
             effects.push(Effect::OfferHint(OneTimeHint::DeckCards));
         }
-        if self.shown.flagged_only
+        if self.shown.narrowed.flagged_only
             && !deck_cards::flagged_only_stays(true, deck_cards::flagged_ids(&self.entries).len())
         {
-            self.shown.flagged_only = false;
+            self.shown.narrowed.flagged_only = false;
+            effects.splice(0..0, [Effect::Collapse, Effect::Refilter]);
+        }
+        // Only missing turns itself off once nothing is missing, so the deck shows again.
+        if self.shown.narrowed.missing_only && self.missing().is_none_or(|m| m.is_empty()) {
+            self.shown.narrowed.missing_only = false;
             effects.splice(0..0, [Effect::Collapse, Effect::Refilter]);
         }
         keep_one(&mut effects, toast_line);
@@ -1002,6 +1030,11 @@ impl State {
             Action::ToggleTokens => self.shown.toggle_tokens(),
             Action::ToggleCommandZone => self.shown.toggle_command_zone(),
             Action::ToggleFlaggedOnly => self.shown.toggle_flagged_only(),
+            Action::ToggleMissingOnly => self.shown.toggle_missing_only(),
+            Action::OwnedLoaded(owned) => {
+                self.owned = owned;
+                vec![Effect::Refilter]
+            }
             Action::ToggleSection(key) => {
                 if !self.collapsed.remove(&key) {
                     self.collapsed.insert(key);
@@ -2258,13 +2291,44 @@ impl State {
     /// Whether the tokens section shows: on, and the list not narrowed to the flagged cards.
     #[must_use]
     pub fn show_tokens(&self) -> bool {
-        self.shown.tokens && !self.shown.flagged_only
+        self.shown.tokens && !self.shown.narrowed.flagged_only
     }
 
     /// Whether the list is narrowed to the flagged cards.
     #[must_use]
     pub fn flagged_only(&self) -> bool {
-        self.shown.flagged_only
+        self.shown.narrowed.flagged_only
+    }
+
+    /// Whether the list is narrowed to the cards the collection is missing.
+    #[must_use]
+    pub fn missing_only(&self) -> bool {
+        self.shown.narrowed.missing_only
+    }
+
+    /// What the deck's main board and command zone are missing from the user's collection;
+    /// `None` without a collection, or before its counts arrive.
+    #[must_use]
+    pub fn missing(&self) -> Option<Missing> {
+        self.owned
+            .as_ref()
+            .map(|owned| Missing::of(&self.entries, &self.zone, owned))
+    }
+
+    /// The deck's cards' oracle ids, the command zone's included, sorted, each once: a change in
+    /// them asks for the collection's counts again.
+    #[must_use]
+    pub fn oracle_ids(&self) -> Vec<Uuid> {
+        let mut ids: Vec<Uuid> = self.entries.iter().map(|e| e.deck_card.oracle_id).collect();
+        ids.extend(
+            self.zone
+                .to_cards()
+                .iter()
+                .filter_map(|c| c.scryfall_data.oracle_id),
+        );
+        ids.sort_unstable();
+        ids.dedup();
+        ids
     }
 
     /// The flagged cards' printing ids.
@@ -2327,7 +2391,7 @@ impl State {
     fn token_stack(&self, live: &CardQueryBuilder) -> Option<StackGroup> {
         let tokens = self
             .tokens(live)
-            .filter(|t| self.shown.tokens && !self.shown.flagged_only && !t.is_empty())?;
+            .filter(|t| self.shown.tokens && !self.shown.narrowed.flagged_only && !t.is_empty())?;
         Some(StackGroup {
             key: TOKENS_KEY.to_owned(),
             title: tokens_title(tokens.len()),
@@ -2444,8 +2508,14 @@ impl State {
     /// The lists after the filter and group pass. The main board's groups and lands and the command zone follow the applied filter; the maybeboard and sideboard follow `live`, the client's filter as it stands. Narrowed to the flagged cards, the lists hold only those and the command zone is empty.
     #[must_use]
     pub fn display(&self, live: &CardQueryBuilder) -> Display {
-        let entries = deck_cards::shown_flagged(&self.entries, self.shown.flagged_only);
-        let zone = if self.shown.flagged_only {
+        let entries = deck_cards::shown_flagged(&self.entries, self.shown.narrowed.flagged_only);
+        let entries = match self.missing() {
+            Some(missing) if self.shown.narrowed.missing_only => {
+                missing::shown_missing(&entries, &missing, true)
+            }
+            Some(_) | None => entries,
+        };
+        let zone = if self.shown.narrowed.flagged_only {
             Zone::default()
         } else {
             self.zone.clone()

@@ -355,6 +355,32 @@
     border-color: color-mix(in srgb, var(--palette-5) 35%, var(--tone-base, transparent));
 }
 
+/* A row's Missing N tag buys those copies: the stat tag, tappable. */
+.card-row-missing {
+    font: inherit;
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+
+.card-row-missing:focus-visible {
+    border-color: var(--accent, currentColor);
+}
+
+@media (hover: hover) {
+    .card-row-missing:hover {
+        border-color: var(--accent, currentColor);
+    }
+}
+
+/* The Collection row's cart chip: the cart icon before its words. */
+.collection-row-cart {
+    display: inline-flex;
+    width: 1em;
+    height: 1em;
+    margin-right: var(--space-1);
+    vertical-align: -0.15em;
+}
+
 .card-row-colors {
     flex: 0 0 auto;
     display: inline-flex;

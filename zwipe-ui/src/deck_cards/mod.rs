@@ -22,6 +22,7 @@ pub mod columns;
 pub mod cursor;
 pub mod keys;
 pub mod listing;
+pub mod missing;
 pub mod stacks;
 
 /// The command zone's cards by slot.

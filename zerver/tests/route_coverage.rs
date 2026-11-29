@@ -16,9 +16,9 @@ use zwipe_core::http::endpoint::Method;
 use zwipe_core::http::paths::{
     COOKIE_LOGOUT_ROUTE, FEATURED_FLAVOR_ROUTE, FIXED_ROUTES, RECORD_ANONYMOUS_SEARCH_ROUTE,
     add_commander_maybeboard_card_route, card_route, card_stats_route,
-    clear_deck_suppressions_route, clone_deck_route, collection_printings_route,
-    create_deck_card_route, deck_profile_route, deck_route, deck_tokens_route,
-    delete_deck_card_route, delete_deck_route, import_archidekt_deck_route,
+    clear_deck_suppressions_route, clone_deck_route, collection_owned_route,
+    collection_printings_route, create_deck_card_route, deck_profile_route, deck_route,
+    deck_tokens_route, delete_deck_card_route, delete_deck_route, import_archidekt_deck_route,
     import_deck_cards_route, named_card_route, oracle_tag_examples_route, printings_route,
     remove_commander_maybeboard_card_route, search_deck_cards_route, share_deck_route,
     shared_deck_route, skip_deck_card_route, undismiss_commander_route, unskip_deck_card_route,
@@ -116,6 +116,7 @@ async fn every_id_carrying_route_matches_the_contract(pool: sqlx::PgPool) {
     let authed: Vec<(Method, String)> = vec![
         (Method::Get, deck_route(id)),
         (Method::Get, deck_tokens_route(id)),
+        (Method::Get, collection_owned_route(id)),
         (Method::Get, deck_profile_route(id)),
         (Method::Patch, update_deck_route(id)),
         (Method::Delete, delete_deck_route(id)),

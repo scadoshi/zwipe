@@ -2,6 +2,8 @@
 //! didn't; a set call gives one row its copies; the list reads the collection a page at a time;
 //! the export hands it back as a ManaBox file.
 
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -44,6 +46,16 @@ pub struct HttpImportCollectionList {
     /// import with it in the last day answers that result again and writes nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request_id: Option<Uuid>,
+}
+
+/// How many copies of a deck's cards the caller's collection holds: each card the collection has
+/// any printing of, by oracle id, with its copies summed over every printing, finish, condition
+/// and language. A card the collection lacks is left out, so the map is empty for an empty
+/// collection. The deck's command zone counts as its cards.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HttpDeckOwned {
+    /// Copies held, by the card's oracle id.
+    pub owned: BTreeMap<Uuid, u32>,
 }
 
 /// What the caller's collection holds. A client offers From Collection only when it holds

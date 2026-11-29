@@ -111,6 +111,9 @@ pub const COLLECTION_SUMMARY_ROUTE: &str = "/api/collection/summary";
 pub const COLLECTION_ROUTE: &str = "/api/collection";
 /// Gives one row of the caller's collection its copies.
 pub const COLLECTION_CARDS_ROUTE: &str = "/api/collection/cards";
+/// How many copies of a deck's cards the caller's collection holds; [`collection_owned_route`]
+/// adds the deck.
+pub const COLLECTION_OWNED_ROUTE: &str = "/api/collection/owned";
 /// The caller's collection as a ManaBox export.
 pub const EXPORT_COLLECTION_ROUTE: &str = "/api/collection/export";
 
@@ -203,6 +206,12 @@ pub fn share_deck_route(deck_id: Uuid) -> String {
 
 /// The page of the caller's collection after the cursor `after` (from the start without one),
 /// `limit` rows long, of the rows whose card names hold `name` (every row when it is empty):
+/// [`COLLECTION_OWNED_ROUTE`] for the deck `deck_id`.
+#[must_use]
+pub fn collection_owned_route(deck_id: Uuid) -> String {
+    format!("{COLLECTION_OWNED_ROUTE}?deck_id={deck_id}")
+}
+
 /// [`COLLECTION_ROUTE`] with its query, the search percent-encoded.
 #[must_use]
 pub fn collection_page_route(
@@ -433,6 +442,10 @@ mod tests {
             "/api/collection?name=Lim-D%C3%BBl%27s%20%26%20co&after=0a1b&limit=50"
         );
         assert_eq!(card_stats_route(a), format!("/api/card/{sa}/stats"));
+        assert_eq!(
+            collection_owned_route(b),
+            format!("/api/collection/owned?deck_id={sb}")
+        );
         let slug: OracleTagSlug = "spot-removal".parse().unwrap();
         assert_eq!(
             oracle_tag_examples_route(&slug),

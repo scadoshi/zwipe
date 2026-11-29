@@ -8,14 +8,14 @@ use crate::domain::card::Card;
 use crate::domain::collection::{CollectionCursor, CollectionPageSize, CollectionSearch};
 use crate::http::contracts::collection::{
     HttpCollectionExport, HttpCollectionImportSummary, HttpCollectionPage, HttpCollectionSummary,
-    HttpImportCollection, HttpImportCollectionList, HttpSetCollectionCard,
+    HttpDeckOwned, HttpImportCollection, HttpImportCollectionList, HttpSetCollectionCard,
     HttpSetCollectionCardReply,
 };
 use crate::http::endpoint::{Endpoint, Method};
 use crate::http::paths::{
     COLLECTION_CARDS_ROUTE, COLLECTION_ROUTE, COLLECTION_SUMMARY_ROUTE, EXPORT_COLLECTION_ROUTE,
-    IMPORT_COLLECTION_LIST_ROUTE, IMPORT_COLLECTION_ROUTE, collection_page_query,
-    collection_printings_route,
+    IMPORT_COLLECTION_LIST_ROUTE, IMPORT_COLLECTION_ROUTE, collection_owned_route,
+    collection_page_query, collection_printings_route,
 };
 
 /// Import a collection export. Answers 200 with what landed; 413 past the body cap, 422 for a
@@ -48,6 +48,19 @@ impl Endpoint for ImportCollectionList {
     }
     fn body(&self) -> Option<&Self::Request> {
         Some(&self.0)
+    }
+}
+
+/// How many copies of the deck's cards the caller's collection holds, by oracle id. 404 for a
+/// deck that isn't the caller's.
+#[derive(Debug)]
+pub struct GetDeckOwned(pub Uuid);
+impl Endpoint for GetDeckOwned {
+    const METHOD: Method = Method::Get;
+    type Request = ();
+    type Response = HttpDeckOwned;
+    fn path(&self) -> Cow<'static, str> {
+        Cow::Owned(collection_owned_route(self.0))
     }
 }
 

@@ -8,7 +8,7 @@
 //! remove, the filter and undo, then Edit, Clone and Share.
 
 use components::icons::{CloneIcon, DockIcon, EditIcon, MINUS, PLUS, ShareIcon, UNDO};
-use components::{DeckFacts, DeckRowHost, use_stack_details};
+use components::{CollectionRow, DeckFacts, DeckRowHost, MissingBuyDialog, use_stack_details};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -248,7 +248,30 @@ pub fn DeckWidePage(
         }
     };
 
+    let missing_buy = ed.missing_buy;
+    let missing_only = ed.missing_only;
+    let collection_row = ed.missing.read().as_ref().map(|missing| {
+        let copies = missing.copies();
+        let price = missing.price(cur);
+        let for_buy = missing.clone();
+        rsx! {
+            CollectionRow {
+                copies,
+                price,
+                only_missing: missing_only(),
+                on_toggle: move |()| {
+                    let mut missing_only = missing_only;
+                    missing_only.toggle();
+                    let mut selected = selected;
+                    selected.set(None);
+                },
+                on_buy: move |()| missing_buy.offer_all(&for_buy),
+            }
+        }
+    });
+
     rsx! {
+        MissingBuyDialog { missing_buy }
         DeckPageBody {
             loaded: loaded(),
             name,
@@ -261,6 +284,7 @@ pub fn DeckWidePage(
             show_tokens: tokens().is_some_and(|t| !t.is_empty()).then_some(show_tokens),
             show_zone: zone.read().offers_chip(format).then_some(show_zone),
             show_flagged: Some((ed.flagged_only, ed.flagged.read().len())),
+            collection: collection_row,
             show_art,
             boards,
             has_maybe,

@@ -100,6 +100,7 @@ mod media;
 mod media_frame;
 mod meld;
 mod menu_section;
+mod missing;
 mod more_ghost_rows;
 mod oracle_tag_examples;
 mod oracle_text;
@@ -208,6 +209,9 @@ pub use media::{
 pub use media_frame::{MediaFrame, MediaSize};
 pub use meld::{MeldFetch, MeldSource, MeldToggle, use_meld};
 pub use menu_section::MenuSection;
+pub use missing::{
+    CollectionRow, MissingBuy, MissingBuyDialog, MissingCopies, missing_copies, use_missing_buy,
+};
 pub use more_ghost_rows::MoreGhostRows;
 pub use oracle_tag_examples::{ExamplesPage, ExamplesSource, OracleTagExamples};
 pub use oracle_text::OracleText;

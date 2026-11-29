@@ -2792,3 +2792,86 @@ fn quick_add_searches_everything_never_only_the_collection() {
         "a typed name is an explicit lookup; From Collection only narrows the pile"
     );
 }
+
+/// Every card name `display` lists on the main board, its groups and its lands.
+fn main_names(display: &Display) -> Vec<String> {
+    let mut names: Vec<String> = display
+        .groups
+        .iter()
+        .flat_map(|g| g.cards.iter())
+        .chain(display.lands.iter())
+        .map(|c| c.scryfall_data.name.clone())
+        .collect();
+    names.sort();
+    names
+}
+
+/// The collection's copies: `copies` of the first card, none of the rest.
+fn owned_first(cards: &[Card], copies: u32) -> Owned {
+    let mut owned = std::collections::BTreeMap::new();
+    owned.insert(cards[0].scryfall_data.oracle_id.unwrap(), copies);
+    Owned::from(zwipe_core::http::contracts::collection::HttpDeckOwned { owned })
+}
+
+#[test]
+fn owned_counts_say_what_is_missing_and_only_missing_narrows_the_list() {
+    let (mut state, cards) = loaded();
+    assert!(
+        state.missing().is_none(),
+        "no collection, no Collection row"
+    );
+    let effects = state.update(Action::OwnedLoaded(Some(owned_first(&cards, 1))));
+    assert!(
+        matches!(effects.as_slice(), [Effect::Refilter]),
+        "{effects:?}"
+    );
+    let missing = state.missing().unwrap();
+    assert_eq!(
+        missing.short(id_oracle(&cards[0])),
+        0,
+        "the first card is owned"
+    );
+    assert!(missing.copies() > 0, "the rest are missing");
+
+    let everything = main_names(&state.display(&blank()));
+    let _ = state.update(Action::ToggleMissingOnly);
+    assert!(state.missing_only());
+    let narrowed = main_names(&state.display(&blank()));
+    let want: Vec<String> = everything
+        .iter()
+        .filter(|name| {
+            cards
+                .iter()
+                .find(|c| &c.scryfall_data.name == *name)
+                .is_some_and(|c| missing.short(id_oracle(c)) > 0)
+        })
+        .cloned()
+        .collect();
+    assert_eq!(narrowed, want, "only the main board's missing cards");
+    assert!(!narrowed.contains(&cards[0].scryfall_data.name));
+}
+
+#[test]
+fn only_missing_turns_itself_off_once_nothing_is_missing() {
+    let (mut state, cards) = loaded();
+    let _ = state.update(Action::OwnedLoaded(Some(owned_first(&cards, 1))));
+    let _ = state.update(Action::ToggleMissingOnly);
+    let mut owned = std::collections::BTreeMap::new();
+    for card in &cards {
+        owned.insert(card.scryfall_data.oracle_id.unwrap(), 4);
+    }
+    let _ = state.update(Action::OwnedLoaded(Some(Owned::from(
+        zwipe_core::http::contracts::collection::HttpDeckOwned { owned },
+    ))));
+    assert!(state.missing().is_some_and(|m| m.is_empty()));
+    assert!(
+        !state.missing_only(),
+        "with nothing missing the deck shows again"
+    );
+    let _ = state.update(Action::OwnedLoaded(None));
+    assert!(state.missing().is_none(), "a collection gone hides the row");
+}
+
+fn id_oracle(card: &Card) -> Uuid {
+    card.scryfall_data.oracle_id.unwrap()
+}

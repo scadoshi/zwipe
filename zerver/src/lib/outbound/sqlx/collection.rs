@@ -2,7 +2,7 @@
 //! transaction, giving one row its copies, and reading the rows a page at a time. Every value
 //! is bound; no export or search text reaches SQL text.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use anyhow::Context;
 use chrono::{DateTime, Utc};
@@ -395,6 +395,48 @@ impl CollectionRepository for Postgres {
             .map(export_line)
             .collect::<Result<_, _>>()
             .map_err(ExportFailure::Database)
+    }
+
+    async fn fetch_deck_owned(
+        &self,
+        user_id: Uuid,
+        deck_id: Uuid,
+    ) -> Result<Option<BTreeMap<Uuid, u32>>, anyhow::Error> {
+        let mine: bool =
+            query_scalar("SELECT EXISTS (SELECT 1 FROM decks WHERE id = $1 AND user_id = $2)")
+                .bind(deck_id)
+                .bind(user_id)
+                .fetch_one(&self.pool)
+                .await
+                .context("deck owned: the deck's owner")?;
+        if !mine {
+            return Ok(None);
+        }
+        // The deck's cards by oracle id, its boards and its command zone, each once; the
+        // collection's copies of each summed over every printing it holds.
+        let rows: Vec<(Uuid, i64)> = query_as(
+            "WITH wanted AS ( \
+                 SELECT oracle_id FROM deck_cards WHERE deck_id = $2 \
+                 UNION \
+                 SELECT sd.oracle_id FROM decks d \
+                 JOIN scryfall_data sd ON sd.id IN \
+                     (d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id) \
+                 WHERE d.id = $2 AND sd.oracle_id IS NOT NULL \
+             ) \
+             SELECT cc.oracle_id, sum(cc.quantity)::bigint FROM collection_cards cc \
+             WHERE cc.user_id = $1 AND cc.oracle_id IN (SELECT oracle_id FROM wanted) \
+             GROUP BY cc.oracle_id",
+        )
+        .bind(user_id)
+        .bind(deck_id)
+        .fetch_all(&self.pool)
+        .await
+        .context("deck owned")?;
+        Ok(Some(
+            rows.into_iter()
+                .map(|(oracle_id, copies)| (oracle_id, u32::try_from(copies).unwrap_or(u32::MAX)))
+                .collect(),
+        ))
     }
 
     async fn fetch_owned_printing_ids(

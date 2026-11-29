@@ -14,8 +14,8 @@ use zwipe_core::domain::collection::{
 };
 use zwipe_core::http::contracts::collection::{
     CollectionCard, HttpCollectionExport, HttpCollectionImportSummary, HttpCollectionPage,
-    HttpCollectionSummary, HttpImportCollection, HttpImportCollectionList, HttpSetCollectionCard,
-    HttpSetCollectionCardReply,
+    HttpCollectionSummary, HttpDeckOwned, HttpImportCollection, HttpImportCollectionList,
+    HttpSetCollectionCard, HttpSetCollectionCardReply,
 };
 
 use crate::domain::card::ports::CardService;
@@ -136,6 +136,35 @@ pub async fn collection_summary(
         .await
         .map_err(|e| e.to_500())?;
     Ok((StatusCode::OK, Json(summary)))
+}
+
+/// The deck the owned counts are for.
+#[derive(Debug, Deserialize)]
+pub struct DeckOwnedQuery {
+    /// The deck, which must be the caller's.
+    pub deck_id: Uuid,
+}
+
+/// How many copies of each of the caller's deck's cards (its boards and its command zone) the
+/// caller's collection holds, by oracle id, every printing counted. A card the collection lacks
+/// is left out.
+///
+/// # Errors
+///
+/// Returns 400 without a well-formed `deck_id`, 401 without a session, 404 for a deck that isn't
+/// the caller's, and 500 on a database failure.
+pub async fn deck_owned(
+    user: AuthenticatedUser,
+    State(state): State<AppState>,
+    Query(query): Query<DeckOwnedQuery>,
+) -> Result<(StatusCode, Json<HttpDeckOwned>), ApiError> {
+    let owned = state
+        .collection_service
+        .fetch_deck_owned(user.id, query.deck_id)
+        .await
+        .map_err(|e| e.to_500())?
+        .ok_or_else(|| ApiError::NotFound("deck not found".to_owned()))?;
+    Ok((StatusCode::OK, Json(HttpDeckOwned { owned })))
 }
 
 /// The printings of a card, by oracle id, that the caller's collection holds, each once, oldest

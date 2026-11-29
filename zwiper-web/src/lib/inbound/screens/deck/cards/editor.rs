@@ -10,8 +10,8 @@ use std::collections::{HashMap, HashSet};
 use chrono::{DateTime, Utc};
 use components::keys::{focus_by_id, use_undo_key};
 use components::{
-    DeckEditActions, DeckHoverKeys, DeckRowHost, TOAST_QUICK, spawn_write, use_deck_hover_keys,
-    use_mounted,
+    DeckEditActions, DeckHoverKeys, DeckRowHost, MissingBuy, MissingCopies, TOAST_QUICK,
+    spawn_write, use_deck_hover_keys, use_missing_buy, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -26,8 +26,10 @@ use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::deck_metrics::deck_price;
 use zwipe_core::domain::deck::{Board, Deck, DeckEntry, DeckProfile, Quantity};
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
+use zwipe_core::http::endpoints::collection::GetDeckOwned;
 use zwipe_ui::deck::copies;
 use zwipe_ui::deck::form::Slot;
+use zwipe_ui::deck_cards::missing::{self, Missing, Owned};
 use zwipe_ui::deck_cards::{self, Boards, Burst, Bursts, Write, Zone};
 use zwipe_ui::deck_signals::{Crossing, budget_crossing, land_count, land_crossing};
 use zwipe_ui::screens;
@@ -46,6 +48,7 @@ use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, CardKey, DeckAction, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
+use crate::inbound::collection::use_offers_owned;
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
 use crate::outbound::timer;
@@ -101,6 +104,13 @@ pub(crate) struct Editor {
     pub flagged_only: Signal<bool>,
     /// The flagged cards' printing ids.
     pub flagged: Memo<HashSet<Uuid>>,
+    /// What the deck is missing from the user's collection; `None` without a collection, or
+    /// before its counts arrive.
+    pub missing: Memo<Option<Missing>>,
+    /// Whether the list is narrowed to the missing cards.
+    pub missing_only: Signal<bool>,
+    /// The store dialog Buy missing and a row's Missing tag open.
+    pub missing_buy: MissingBuy,
     pub show_art: Signal<bool>,
     pub collapsed: Signal<HashSet<String>>,
     pub selected: Signal<Option<Uuid>>,
@@ -204,6 +214,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
     let show_tokens = use_signal(|| false);
     let show_zone = use_signal(|| true);
     let flagged_only = use_signal(|| false);
+    let missing_only = use_signal(|| false);
     let show_art = use_signal(|| true);
     use_context_provider(|| ShowRowArt(show_art));
     let collapsed: Signal<HashSet<String>> = use_signal(HashSet::new);
@@ -290,9 +301,84 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
     });
 
     // Narrowed to the flagged cards, the list holds only those, with no command zone.
+    // The collection's copies of the deck's cards, asked for while the user has a collection and
+    // again whenever the deck's cards change.
+    let offers_owned = use_offers_owned();
+    let mut owned: Signal<Option<Owned>> = use_signal(|| None);
+    let oracles = use_memo(move || {
+        let mut ids: Vec<Uuid> = entries
+            .read()
+            .iter()
+            .map(|e| e.deck_card.oracle_id)
+            .collect();
+        ids.extend(
+            zone.read()
+                .to_cards()
+                .iter()
+                .filter_map(|c| c.scryfall_data.oracle_id),
+        );
+        ids.sort_unstable();
+        ids.dedup();
+        ids
+    });
+    use_effect(move || {
+        let has_collection = offers_owned();
+        let _ = oracles.read();
+        if !has_collection {
+            owned.set(None);
+            return;
+        }
+        spawn(async move {
+            let fetched = authed
+                .run_quiet("deck_owned", |c, s| async move {
+                    c.call(GetDeckOwned(deck_id), Some(&s)).await
+                })
+                .await;
+            if let Some(reply) = fetched {
+                owned.set(Some(Owned::from(reply)));
+            }
+        });
+    });
+    let missing = use_memo(move || {
+        owned
+            .read()
+            .as_ref()
+            .map(|owned| Missing::of(&entries.read(), &zone.read(), owned))
+    });
+    // Only missing turns itself off once nothing is missing, so the deck shows again.
+    use_effect(move || {
+        let none_missing = missing.read().as_ref().is_none_or(Missing::is_empty);
+        if none_missing && *missing_only.peek() {
+            let mut missing_only = missing_only;
+            missing_only.set(false);
+        }
+    });
+    let missing_buy = use_missing_buy();
+    // The rows' Missing tags, on the main board only.
+    let short = use_memo(move || {
+        if boards.read().main {
+            missing
+                .read()
+                .as_ref()
+                .map_or_else(HashMap::new, Missing::by_oracle)
+        } else {
+            HashMap::new()
+        }
+    });
+    use_context_provider(|| MissingCopies {
+        short: short.into(),
+        on_buy: Callback::new(move |(card, copies): (Card, u32)| {
+            missing_buy.offer_card(&card, copies);
+        }),
+    });
+
     let display = use_memo(move || {
         let only = flagged_only();
         let shown = deck_cards::shown_flagged(&entries.read(), only);
+        let shown = match missing.read().as_ref() {
+            Some(missing) if missing_only() => missing::shown_missing(&shown, missing, true),
+            Some(_) | None => shown,
+        };
         let zone = if only {
             Zone::default()
         } else {
@@ -1198,6 +1284,9 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
         show_zone,
         flagged_only,
         flagged,
+        missing,
+        missing_only,
+        missing_buy,
         show_art,
         collapsed,
         selected,

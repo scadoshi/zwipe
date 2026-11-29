@@ -1,5 +1,7 @@
 //! The collection service: matching an export's or a pasted list's rows and writing them.
 
+use std::collections::BTreeMap;
+
 use uuid::Uuid;
 use zwipe_core::domain::collection::{
     CollectionPageSize, CollectionSearch, CollectionSource, ImportCollectionError,
@@ -65,6 +67,14 @@ impl<R: CollectionRepository> CollectionService for Service<R> {
 
     async fn fetch_summary(&self, user_id: Uuid) -> Result<HttpCollectionSummary, anyhow::Error> {
         self.repo.fetch_summary(user_id).await
+    }
+
+    async fn fetch_deck_owned(
+        &self,
+        user_id: Uuid,
+        deck_id: Uuid,
+    ) -> Result<Option<BTreeMap<Uuid, u32>>, anyhow::Error> {
+        self.repo.fetch_deck_owned(user_id, deck_id).await
     }
 
     async fn fetch_owned_printing_ids(

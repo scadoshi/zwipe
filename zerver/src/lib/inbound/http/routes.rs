@@ -436,6 +436,7 @@ pub fn private_routes(jwt_secret: JwtSecret, limits: &RateLimits) -> Router<AppS
                         .route("/", get(collection::collection_page))
                         .route("/cards", put(collection::set_collection_card))
                         .route("/summary", get(collection::collection_summary))
+                        .route("/owned", get(collection::deck_owned))
                         .route("/printings/{oracle_id}", get(collection::owned_printings)),
                 )
                 .nest(

@@ -89,6 +89,8 @@ pub(crate) fn DeckPageBody(
     show_art: Signal<bool>,
     // Show's Flagged chip and how many cards are flagged, where the page offers it.
     #[props(default)] show_flagged: Option<(Signal<bool>, usize)>,
+    // The Collection row under Show, where the user has a collection.
+    #[props(default)] collection: Option<Element>,
     // The Boards chips, and whether the maybeboard and sideboard have cards.
     mut boards: Signal<Boards>,
     has_maybe: bool,
@@ -349,6 +351,7 @@ pub(crate) fn DeckPageBody(
                 show_tokens,
                 show_zone,
                 show_flagged,
+                collection,
                 show_art,
                 art_disabled: view() == CardsView::Stacks,
                 all_folded,
