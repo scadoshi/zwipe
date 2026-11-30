@@ -14,7 +14,7 @@
 #                                 the binary, not Dioxus.toml)
 #   wry_activity.sh    missing -> UnsatisfiedLinkError in onCreate on every
 #                                 device: the stock activity calls tao 0.34's
-#                                 native names and the vendored tao is 0.37
+#                                 native names and our tao fork is 0.37
 #
 # The manifest bug survived five releases partly because this was a checklist.
 # Call this one script instead; add new patches here rather than to the docs.

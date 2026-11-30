@@ -11,7 +11,7 @@
 //! (`zcripts/android/back_handler.sh`) to dispatch a `zwipe:back` DOM event,
 //! the name this layout passes; from a root screen the bridge finishes the
 //! Activity. On iOS the layout hands over the WKWebView the edge swipe
-//! attaches to, and the vendored tao delivers the swipe while a list still
+//! attaches to, and our tao fork delivers the swipe while a list still
 //! glides. The web build keeps the browser's own back button.
 
 use std::ffi::c_void;

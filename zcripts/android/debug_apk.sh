@@ -4,7 +4,7 @@
 #
 # A bare `dx build --platform android` APK dies on launch with
 # UnsatisfiedLinkError (WryActivity.create): dx writes the stock activity and
-# the vendored tao needs wry_activity.sh. dx regenerates the Gradle project on
+# our tao 0.37 fork needs wry_activity.sh. dx regenerates the Gradle project on
 # every build, so the patches run after it each time.
 #
 # Prints the APK path on the last line. Needs JAVA_HOME and ANDROID_HOME set to
