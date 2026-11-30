@@ -64,6 +64,8 @@ pub const RELEASES: &[Release] = &[
             "Two new Oracle tags have descriptions",
             "A new account's Activity numbers settle on zero instead of loading forever",
             "A card's stats show its EDHREC rank",
+            "On the web, opening another MVP card while a card's details are open fades between the two",
+            "On the web, a card page's stats panels have the same border as its details",
         ],
     },
     Release {
