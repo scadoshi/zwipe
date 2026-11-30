@@ -1,6 +1,8 @@
 //! The card details crossfading when they show another card or another face.
 //!
-//! A click on a stack card or on a Flip or Meld button, or a key, copies
+//! A click on an element that opens a card's details (`data-swap="card"`:
+//! a stack card, a featured card, an unpriced card's chip) or on a Flip or
+//! Meld button, or a key, copies
 //! what the card details show as they show it: an open card details
 //! drawer's title bar and content, each open card row's art and detail, the
 //! thumbnail of the collapsed row under the pointer or the keyboard, a
@@ -286,7 +288,7 @@ const SWAP_JS: &str = r"
     const t = e.target instanceof Element ? e.target : null;
     if (!t) return;
     if (t.closest('[data-action=flip], [data-action=meld]')) capture('face');
-    else if (t.closest('.card-stack-card')) capture('card');
+    else if (t.closest('[data-swap=card]')) capture('card');
   }, true);
   // A held key swaps the card at once: its repeats capture nothing and drop what still fades.
   const drop = () => {
@@ -394,8 +396,8 @@ mod tests {
         assert!(
             SWAP_JS.contains(
                 "if (t.closest('[data-action=flip], [data-action=meld]')) capture('face');"
-            ) && SWAP_JS.contains("else if (t.closest('.card-stack-card')) capture('card');"),
-            "a flip or meld turns the face; a stack card shows another card"
+            ) && SWAP_JS.contains("else if (t.closest('[data-swap=card]')) capture('card');"),
+            "a flip or meld turns the face; a card opener (`data-swap=\"card\"`) shows another card"
         );
         assert!(
             SWAP_JS.contains("if (sheet && kind === 'face')")

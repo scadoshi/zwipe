@@ -133,6 +133,8 @@ pub fn CardStack(
                             button {
                                 r#type: "button",
                                 class: if revealed == Some(id) { "card-stack-card floatable floating" } else { "card-stack-card floatable" },
+                                // Opens the card's details: they crossfade from an open card's.
+                                "data-swap": "card",
                                 "aria-label": "{label}",
                                 onmouseenter: move |_| hover(id),
                                 onmouseleave: move |_| leave(id),

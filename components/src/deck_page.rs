@@ -303,6 +303,8 @@ pub fn FeaturedCard(
                     // a star that adds or takes the card here never slides the card's stack slot
                     // from up here.
                     "data-settle-key": "head-card:{id}",
+                    // Opens the card's details: they crossfade from an open card's.
+                    "data-swap": "card",
                     // A stop of the keyboard cursor, the row above the cards; Enter opens it as a
                     // click does.
                     tabindex: "0",
@@ -608,6 +610,26 @@ mod tests {
         assert!(
             crate::deck_cursor::HEAD_SELECTOR.contains(".deck-head-card-image[data-row]"),
             "the cursor stops on it"
+        );
+    }
+
+    #[test]
+    fn a_featured_card_marks_itself_as_opening_another_card() {
+        fn app() -> Element {
+            rsx! {
+                FeaturedCard { card: card("Atraxa"), role: "MVP".to_owned() }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (_, image) = html
+            .split_once(r#"class="deck-head-card-image"#)
+            .expect("the featured image");
+        let (image, _) = image.split_once('>').expect("its tag");
+        assert!(
+            image.contains(r#"data-swap="card""#),
+            "the details crossfade on its click: {image}"
         );
     }
 

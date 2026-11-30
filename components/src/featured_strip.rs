@@ -44,6 +44,8 @@ fn StripCard(
             // Named for the settle, so the strip's cards slide when a star adds or takes one.
             "data-settle-key": "featured-{card.scryfall_data.id}",
             "data-row": "{id}",
+            // Opens the card's details: they crossfade from an open card's.
+            "data-swap": "card",
             tabindex: "0",
             role: "button",
             "aria-label": "{name}",
@@ -224,5 +226,27 @@ mod tests {
         assert!(tag.contains("data-row="), "{tag}");
         assert!(tag.contains(r#"tabindex="0""#), "{tag}");
         assert!(tag.contains(r#"role="button""#), "{tag}");
+    }
+
+    #[test]
+    fn a_strip_card_marks_itself_as_opening_another_card() {
+        fn app() -> Element {
+            let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+            let card: Card = serde_json::from_str(json).expect("the fixture card parses");
+            rsx! {
+                StripCard { card, role: "MVP".to_owned(), on_tap: |_: Card| {} }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (_, tag) = html
+            .split_once(r#"class="deck-featured-card""#)
+            .expect("the strip card");
+        let (tag, _) = tag.split_once('>').expect("its tag");
+        assert!(
+            tag.contains(r#"data-swap="card""#),
+            "the details crossfade on its click: {tag}"
+        );
     }
 }

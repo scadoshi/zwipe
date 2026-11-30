@@ -86,7 +86,8 @@ fn UnpricedRow(cards: Vec<Card>, currency: PriceCurrency, on_open: EventHandler<
                 class: if shown() { "keyword-reveal open deck-unpriced-fold" } else { "keyword-reveal deck-unpriced-fold" },
                 inert: (!shown()).then_some("true"),
                 div { class: "keyword-reveal-inner",
-                    div { class: "chip-row deck-unpriced-chips",
+                    // Each chip opens its card's details: they crossfade from an open card's.
+                    div { class: "chip-row deck-unpriced-chips", "data-swap": "card",
                         for card in cards {
                             Chip {
                                 key: "{card.scryfall_data.id}",
