@@ -642,6 +642,13 @@
     background: transparent;
 }
 
+/* A sheet holding its new content closed for a frame before it slides in
+   (DrawerSheet) sits on a layer of its own, so the content is drawn before
+   the slide starts. */
+.sheet-form-drawer > .bottom-sheet.drawer-priming {
+    will-change: transform;
+}
+
 /* The drawer, as the one card, takes the panel's strong border at every
    width. */
 .sheet-form-drawer > .bottom-sheet.card-details-drawer {

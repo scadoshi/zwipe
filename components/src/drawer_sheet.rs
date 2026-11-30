@@ -78,7 +78,10 @@ fn drawer_pull(every_width: bool, wide: bool, edge: DrawerEdge) -> Pull {
 /// `on_close`; `on_hint`, when given, puts a `?` in the title bar's right
 /// corner. `class` joins the sheet's own classes. `children` mount while
 /// open and stay through the slide out after it closes, as the theme sheet
-/// keeps its rows, so the sheet never slides away empty; `dock`, when given, holds the dock's actions. With
+/// keeps its rows, so the sheet never slides away empty. Opening mounts them
+/// into the closed sheet, which takes the `drawer-priming` class, and slides
+/// it in once the page has painted a frame with them, so the slide starts
+/// laid out and drawn. `dock`, when given, holds the dock's actions. With
 /// `every_width` it is a drawer at every width: below the kit's breakpoint
 /// it floats in from the right, inset under the header, above the docks and
 /// from the right edge, over most of the window's width.
@@ -110,16 +113,36 @@ pub fn DrawerSheet(
     children: Element,
 ) -> Element {
     use_sheet_entry(open, &title, focus);
-    let shown = open();
     // Whether the content is mounted: from opening until the slide out ends.
     let mut content_up = use_signal(move || *open.peek());
+    // Whether it shows open. Opening mounts the content into the closed sheet first and shows it
+    // once the page has painted a frame with it, so the slide starts with its content laid out
+    // and drawn; closing shows it closed at once.
+    let mut showing = use_signal(move || *open.peek());
     use_effect(move || {
         if open() {
             content_up.set(true);
-        } else if *content_up.peek() {
-            close_after_slide(open, content_up);
+            if !*showing.peek() {
+                spawn(async move {
+                    let _ = document::eval(PAINTED_JS).join::<bool>().await;
+                    if *open.peek() {
+                        showing.set(true);
+                    }
+                });
+            }
+        } else {
+            showing.set(false);
+            if *content_up.peek() {
+                close_after_slide(open, content_up);
+            }
         }
     });
+    let shown = showing();
+    let priming = if open() && !shown {
+        " drawer-priming"
+    } else {
+        ""
+    };
     let reach = if every_width {
         "drawer-every-width"
     } else {
@@ -175,7 +198,7 @@ pub fn DrawerSheet(
                 onpointercancel: move |evt| drag.cancel(&evt),
             }
             div {
-                class: if shown { "bottom-sheet show sheet-pulls {reach}{side} {class}{pulled}" } else { "bottom-sheet {reach}{side}{jump} {class}" },
+                class: if shown { "bottom-sheet show sheet-pulls {reach}{side} {class}{pulled}" } else { "bottom-sheet {reach}{side}{jump}{priming} {class}" },
                 style: sheet_style,
                 "data-card": data_card,
                 role: "dialog",
@@ -235,6 +258,9 @@ pub fn DrawerSheet(
     }
 }
 
+/// Answers once the page has painted a frame after this runs: two animation frames.
+const PAINTED_JS: &str = "await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); return true;";
+
 /// Unmounts the content once the slide out has run, unless the sheet opened
 /// again meanwhile.
 #[cfg(target_arch = "wasm32")]
@@ -256,6 +282,31 @@ fn close_after_slide(_open: ReadSignal<bool>, mut content_up: Signal<bool>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The sheet's own source, for the open's order.
+    const SOURCE: &str = include_str!("drawer_sheet.rs");
+    /// The sheet's rules.
+    const FILTER_CSS: &str = include_str!("../assets/filter.css");
+
+    #[test]
+    fn a_sheet_slides_in_a_painted_frame_after_its_content_mounts() {
+        assert!(
+            PAINTED_JS.contains("requestAnimationFrame(() => requestAnimationFrame(done))"),
+            "{PAINTED_JS}"
+        );
+        assert!(
+            SOURCE.contains("let _ = document::eval(PAINTED_JS).join::<bool>().await;"),
+            "the open waits for the painted frame"
+        );
+        assert!(
+            SOURCE.contains("{jump}{priming} {class}"),
+            "the closed sheet holding new content is primed"
+        );
+        assert!(
+            FILTER_CSS.contains(".sheet-form-drawer > .bottom-sheet.drawer-priming {\n    will-change: transform;\n}"),
+            "a primed sheet is drawn on its own layer"
+        );
+    }
 
     #[test]
     fn a_drawer_pulls_toward_its_edge_at_every_width_and_a_bottom_sheet_down() {
