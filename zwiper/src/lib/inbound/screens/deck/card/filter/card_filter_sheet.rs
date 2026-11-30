@@ -175,6 +175,9 @@ pub(crate) fn CardFilterSheet(
         dictionary_open: otag_dict_open,
     };
 
+    // The sections, mounted until the slide out has run.
+    let held = components::use_content_held(open.into());
+
     // Opening takes the applied filter as the draft's start; any close but
     // Apply puts it back. The sheet stays mounted while closed, so this
     // follows `open` rather than the mount.
@@ -245,11 +248,12 @@ pub(crate) fn CardFilterSheet(
             hint: hint_open,
             closable: true,
 
-                // Mounted only while the sheet is open, so every section starts
-                // collapsed on reopen. The modal stays in the DOM (hidden via
-                // CSS) and Dioxus won't remount on a key change alone, so this
+                // Mounted from opening until the slide out has run, so every
+                // section starts collapsed on reopen while the sheet still
+                // leaves whole. The modal stays in the DOM (hidden via CSS)
+                // and Dioxus won't remount on a key change alone, so this
                 // conditional render is what actually resets the accordion.
-                if open() {
+                if held() {
                 Accordion {
                     id: "filter-accordion",
                     allow_multiple_open: false,

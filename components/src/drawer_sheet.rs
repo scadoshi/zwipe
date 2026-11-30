@@ -55,10 +55,6 @@ impl DrawerEdge {
 
 /// How long the sheet takes to slide out, in milliseconds: the kit's 0.3s
 /// sheet transform.
-#[cfg_attr(
-    not(target_arch = "wasm32"),
-    expect(dead_code, reason = "only the browser times the slide out")
-)]
 const CLOSE_MS: u32 = 300;
 
 /// The way the sheet pulls to close: a drawer, at every width (`every_width`) or on a `wide`
@@ -113,15 +109,13 @@ pub fn DrawerSheet(
     children: Element,
 ) -> Element {
     use_sheet_entry(open, &title, focus);
-    // Whether the content is mounted: from opening until the slide out ends.
-    let mut content_up = use_signal(move || *open.peek());
+    let content_up = use_content_held(open);
     // Whether it shows open. Opening mounts the content into the closed sheet first and shows it
     // once the page has painted a frame with it, so the slide starts with its content laid out
     // and drawn; closing shows it closed at once.
     let mut showing = use_signal(move || *open.peek());
     use_effect(move || {
         if open() {
-            content_up.set(true);
             if !*showing.peek() {
                 spawn(async move {
                     let _ = document::eval(PAINTED_JS).join::<bool>().await;
@@ -132,9 +126,6 @@ pub fn DrawerSheet(
             }
         } else {
             showing.set(false);
-            if *content_up.peek() {
-                close_after_slide(open, content_up);
-            }
         }
     });
     let shown = showing();
@@ -261,22 +252,36 @@ pub fn DrawerSheet(
 /// Answers once the page has painted a frame after this runs: two animation frames.
 const PAINTED_JS: &str = "await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); return true;";
 
+/// Whether a sheet's content is mounted: from `open` turning on until the sheet's slide out
+/// has run after it turns off, unless it opened again meanwhile, so the sheet leaves whole at the
+/// height it showed. A host whose content resets on each open mounts it on this instead of on
+/// `open`.
+#[must_use]
+pub fn use_content_held(open: ReadSignal<bool>) -> ReadSignal<bool> {
+    let mut held = use_signal(move || *open.peek());
+    use_effect(move || {
+        if open() {
+            held.set(true);
+        } else if *held.peek() {
+            close_after_slide(open, held);
+        }
+    });
+    held.into()
+}
+
+/// Answers once the sheet's slide out has run, on the page's own clock: [`CLOSE_MS`].
+const SLID_OUT_JS: &str = "await new Promise((done) => setTimeout(done, __MS__)); return true;";
+
 /// Unmounts the content once the slide out has run, unless the sheet opened
-/// again meanwhile.
-#[cfg(target_arch = "wasm32")]
+/// again meanwhile, so the sheet leaves whole at the height it showed.
 fn close_after_slide(open: ReadSignal<bool>, mut content_up: Signal<bool>) {
     spawn(async move {
-        gloo_timers::future::TimeoutFuture::new(CLOSE_MS).await;
+        let wait = SLID_OUT_JS.replace("__MS__", &CLOSE_MS.to_string());
+        let _ = document::eval(&wait).join::<bool>().await;
         if !*open.peek() {
             content_up.set(false);
         }
     });
-}
-
-/// Off the browser nothing is timed: the content drops at once.
-#[cfg(not(target_arch = "wasm32"))]
-fn close_after_slide(_open: ReadSignal<bool>, mut content_up: Signal<bool>) {
-    content_up.set(false);
 }
 
 #[cfg(test)]
@@ -287,6 +292,23 @@ mod tests {
     const SOURCE: &str = include_str!("drawer_sheet.rs");
     /// The sheet's rules.
     const FILTER_CSS: &str = include_str!("../assets/filter.css");
+
+    #[test]
+    fn a_sheet_keeps_its_content_until_the_slide_out_has_run_everywhere() {
+        assert!(
+            SLID_OUT_JS.contains("setTimeout(done, __MS__)"),
+            "{SLID_OUT_JS}"
+        );
+        assert_eq!(
+            SOURCE.matches(concat!("fn ", "close_after_slide(")).count(),
+            1,
+            "one slide out for the app and the browser alike"
+        );
+        assert!(
+            SOURCE.contains("let _ = document::eval(&wait).join::<bool>().await;"),
+            "the content drops only after the wait"
+        );
+    }
 
     #[test]
     fn a_sheet_slides_in_a_painted_frame_after_its_content_mounts() {
