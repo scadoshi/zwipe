@@ -1167,18 +1167,20 @@ i.ms.ms-cost.ms-gp {
     overflow-wrap: anywhere;
 }
 
-/* The cost's pips right after the name, on the title's line. */
+/* The cost's pips right after the name, centered in the title's line box,
+   which is centered on the name's capitals at any font size. */
 .card-details-panel .panel-title .card-details-cost,
 .card-details-drawer .sheet-title .card-details-cost {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    height: 1lh;
     margin: 0 0 0 var(--space-2);
     white-space: nowrap;
-    vertical-align: middle;
+    vertical-align: top;
 }
 
 .card-details-cost .ms {
     font-size: 0.8rem;
-    vertical-align: middle;
 }
 
 .card-details-panel {
