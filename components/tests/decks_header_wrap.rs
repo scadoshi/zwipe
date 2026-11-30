@@ -42,6 +42,9 @@ fn the_narrow_header_s_buttons_sit_in_the_flow_at_the_right() {
     )
     .unwrap();
     assert!(action.contains("position: static;"), "{action}");
-    assert!(action.contains("transform: none;"), "{action}");
+    assert!(
+        !action.contains("transform"),
+        "the wide rule has no transform to undo: {action}"
+    );
     assert!(action.contains("margin-left: auto;"), "{action}");
 }

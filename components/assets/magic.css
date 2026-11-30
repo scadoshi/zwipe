@@ -2448,11 +2448,14 @@ html.keyboard-up .web-dock-pair {
     margin: calc(-1 * var(--space-1)) 0;
 }
 
+/* Spans the header's height and centers its buttons there, with no transform: a
+   translate of half a 27px button puts their borders on a half pixel, which a
+   1x screen smears across two faint rows. */
 .home-panel-header-action {
     position: absolute;
     right: 1rem;
-    top: 50%;
-    transform: translateY(-50%);
+    top: 0;
+    bottom: 0;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
@@ -2577,7 +2580,6 @@ html.keyboard-up .web-dock-pair {
 
     .home-decks > .home-decks-header-create > .home-panel-header-action {
         position: static;
-        transform: none;
         margin-left: auto;
     }
 }
