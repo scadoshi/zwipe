@@ -66,6 +66,8 @@ pub const RELEASES: &[Release] = &[
             "A card's stats show its EDHREC rank",
             "On the web, opening another MVP card while a card's details are open fades between the two",
             "On the web, a card page's stats panels have the same border as its details",
+            "Panel borders show on the Material and Matte Black dark themes",
+            "A card name's mana cost sits level with the name",
         ],
     },
     Release {
