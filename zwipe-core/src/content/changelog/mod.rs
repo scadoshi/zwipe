@@ -68,6 +68,8 @@ pub const RELEASES: &[Release] = &[
             "On the web, a card page's stats panels have the same border as its details",
             "Panel borders show on the Material and Matte Black dark themes",
             "A card name's mana cost sits level with the name",
+            "Tapping a card in a stack opens it smoothly on phones",
+            "Drawers slide all the way in instead of appearing partway",
         ],
     },
     Release {
