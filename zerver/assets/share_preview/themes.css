@@ -3079,7 +3079,7 @@
     --text-muted: #616161;
     --text-subtle: #b0bec5;
     --border-primary: #3a3a3a;
-    --border-secondary: #1a1a1a;
+    --border-secondary: #333333;
     --border-muted: #2b2b2b;
     --color-error: #f07178;
     --color-money: #c3e88d;
@@ -4310,7 +4310,7 @@
     --text-muted: #808080;
     --text-subtle: #9a9a9a;
     --border-primary: #2e2e2e;
-    --border-secondary: #1c1c1c;
+    --border-secondary: #252525;
     --border-muted: #262626;
     --color-error: #b05a50;
     --color-money: #7e8f5a;

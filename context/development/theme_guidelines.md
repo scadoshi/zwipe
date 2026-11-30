@@ -42,8 +42,10 @@ All dark themes must hit these contrast ratios against `--bg-primary`. Ranges ar
 | `--text-muted` | **5.2x** | 4.5 -- 5.4x | WCAG AA |
 | `--text-subtle` | **7.0x** | 6.0 -- 7.5x | between AA and AAA |
 | `--border-primary` | **2.3x** | 2.1 -- 2.5x | aesthetic |
-| `--border-secondary` | **1.2x** | 1.1 -- 1.35x | aesthetic |
+| `--border-secondary` | **1.2x** | 1.1 -- 1.35x | 1.2x, on the far side of the background |
 | `--border-muted` | **1.6x** | 1.4 -- 1.8x | aesthetic |
+
+`--border-secondary` outlines the panels, rows and group headers, so its floor is about legibility, not taste: at least 1.2x against `--bg-primary`, and lighter than the background on a dark theme (darker on a light one). A soft border darker than its page, or at 1.1x, leaves a 1px edge that doesn't read even on a whole pixel and vanishes into the page's tile grid. Material dark sits at #333333 on #212121 (1.27x) and Matte Black dark at #252525 on #121212 (1.22x) for that reason. Kanagawa Dragon dark (1.21x) and Gruvbox dark (1.27x) mark the band that reads. Keep it below `--border-primary` so the strong border stays the stronger one.
 
 Accent contrast varies by theme personality (4x -- 13x range across themes). No strict target, but accents should be legible as text.
 
