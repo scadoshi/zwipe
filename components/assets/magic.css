@@ -1191,6 +1191,12 @@ i.ms.ms-cost.ms-gp {
     border-color: var(--border-primary);
 }
 
+/* The stats folds beside the card details take the same strong border, so
+   the panels side by side share one edge. */
+.web-swipe-stats > .deck-fold {
+    border-color: var(--border-primary);
+}
+
 .card-details-panel .card-details-oracle {
     margin-bottom: 0;
     font-size: 0.85rem;
