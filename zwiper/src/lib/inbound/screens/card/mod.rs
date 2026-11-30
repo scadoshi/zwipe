@@ -11,8 +11,8 @@ pub mod search;
 use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, EyeIcon, SEND, ShareIcon};
 use components::{
-    CardDetailsPanelSkeleton, CardResultsGrid, FlippableCardImage, LoadFailed, SendTo, Toasts,
-    use_toast,
+    CardDetailsPanelSkeleton, CardResultsGrid, FlippableCardImage, LoadFailed, SEND_TO_ACTION,
+    SendTo, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -206,6 +206,7 @@ fn CardScreen(open: Open) -> Element {
                     button {
                         class: "action-dock-btn",
                         "aria-label": "Send to",
+                        "data-action": SEND_TO_ACTION,
                         onclick: move |_| dispatch(Action::SendTo { signed_in: true }),
                         DockIcon { path: SEND }
                     }

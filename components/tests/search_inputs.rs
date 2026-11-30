@@ -41,15 +41,15 @@ fn a_picker_s_search_has_its_label_chip_on_its_left_on_one_line() {
 #[test]
 fn send_to_labels_its_boards_and_draws_no_search_heading() {
     let src = include_str!("../src/send_to.rs");
-    let boards = src
-        .split(r#"class: "chip-row send-to-boards""#)
+    let head = src
+        .split(r#"class: "send-to-head""#)
         .nth(1)
         .unwrap_or_default();
-    let label = boards.find(r#"span { class: "stat-chip stat-chip-p1 chip-row-label", {TITLE} }"#);
-    let chips = boards.find("for choice in BOARDS");
+    let label = head.find(r#"span { class: "stat-chip stat-chip-p1 chip-row-label", {TITLE} }"#);
+    let boards = head.find(r#"class: "chip-row send-to-boards""#);
     assert!(
-        label.is_some_and(|l| chips.is_some_and(|c| l < c)),
-        "the Send to chip leads the boards row"
+        label.is_some_and(|l| boards.is_some_and(|b| l < b)),
+        "the Send to label chip leads the boards row"
     );
     assert!(
         !src.contains("tag-search-label"),

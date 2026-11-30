@@ -1,20 +1,34 @@
 //! Send to: a card added to another of the user's decks, on the board the user picks, from
-//! wherever the card shows. The sheet leads with the boards as chips and lists the decks under
-//! them; a tap on a deck sends the card there.
+//! wherever the card shows. A small popup by the Send to button leads with the boards as chips
+//! and lists the decks under them, most recently changed first; a tap on a deck sends the card
+//! there.
+
+use std::cmp::Reverse;
 
 use uuid::Uuid;
 use zwipe_core::domain::deck::{Board, DeckCard, DeckProfile, Quantity};
 
 use crate::stores::undo::UndoAction;
 
-/// The sheet's title, and the label of the button that opens it.
+/// The popup's title, and the label of the button that opens it.
 pub const TITLE: &str = "Send to";
 
 /// The search field's placeholder.
 pub const SEARCH_PLACEHOLDER: &str = "Search decks";
 
-/// The list's line while the decks load.
+/// The list's name for a screen reader while the decks load, when it shows only ghost rows.
 pub const LOADING: &str = "Loading decks";
+
+/// The most decks the popup lists without a filter field. Past it the field shows.
+pub const FILTER_PAST: usize = 10;
+
+/// The ghost rows the popup draws while the decks load, before it has ever loaded them. Once it
+/// has, it draws as many as it listed last time, so its size holds as the decks arrive.
+pub const FIRST_GHOSTS: usize = 5;
+
+/// The most ghost rows drawn: more than the list shows before it scrolls, so a long list's
+/// ghosts fill the popup to the same scroll cap its decks do.
+pub const MOST_GHOSTS: usize = 12;
 
 /// The list's line when the user has no other deck.
 pub const NO_DECKS: &str = "No other decks yet";
@@ -145,6 +159,36 @@ impl From<&DeckProfile> for Target {
     }
 }
 
+/// The decks a card can go to, as `Target`s, most recently changed first. A deck that doesn't
+/// say when it changed, from a server that predates the field, comes after those that do, and
+/// decks that tie keep the order given.
+#[must_use]
+pub fn recent_first(decks: &[DeckProfile]) -> Vec<Target> {
+    let mut sorted: Vec<&DeckProfile> = decks.iter().collect();
+    sorted.sort_by_key(|deck| Reverse(deck.updated_at));
+    sorted.into_iter().map(Target::from).collect()
+}
+
+/// How many decks the popup lists for `decks` less `current`, the deck the user is on.
+#[must_use]
+pub fn listed(decks: &[Target], current: Option<Uuid>) -> usize {
+    decks.iter().filter(|deck| Some(deck.id) != current).count()
+}
+
+/// Whether the popup shows its filter field for `count` listed decks: only past
+/// [`FILTER_PAST`].
+#[must_use]
+pub const fn shows_filter(count: usize) -> bool {
+    count > FILTER_PAST
+}
+
+/// The ghost rows to draw while the decks load, given how many the popup `last` listed, if it
+/// has listed any: that many, up to [`MOST_GHOSTS`], and at least one; else [`FIRST_GHOSTS`].
+#[must_use]
+pub fn ghost_rows(last: Option<usize>) -> usize {
+    last.map_or(FIRST_GHOSTS, |last| last.clamp(1, MOST_GHOSTS))
+}
+
 /// The decks to list: every deck but `current`, the one the user is on, if any, whose name
 /// holds `query`, ignoring case and the space around it, in the order given.
 #[must_use]
@@ -171,7 +215,68 @@ pub fn target_on_enter(decks: &[Target], current: Option<Uuid>, typed: &str) -> 
 
 #[cfg(test)]
 mod tests {
+    use chrono::DateTime;
+
     use super::*;
+
+    fn profile(id: u128, name: &str, changed: Option<i64>) -> DeckProfile {
+        let mut deck = crate::test_support::deck_profile(name);
+        deck.id = Uuid::from_u128(id);
+        deck.updated_at = changed.and_then(|secs| DateTime::from_timestamp(secs, 0));
+        deck
+    }
+
+    #[test]
+    fn the_most_recently_changed_deck_comes_first() {
+        let decks = [
+            profile(1, "Old", Some(100)),
+            profile(2, "Undated", None),
+            profile(3, "New", Some(300)),
+            profile(4, "Middle", Some(200)),
+            profile(5, "Also undated", None),
+        ];
+        let names: Vec<String> = recent_first(&decks).into_iter().map(|t| t.name).collect();
+        assert_eq!(
+            names,
+            ["New", "Middle", "Old", "Undated", "Also undated"],
+            "newest first, undated last in the order given"
+        );
+    }
+
+    #[test]
+    fn the_filter_shows_only_past_ten_decks() {
+        assert!(!shows_filter(0));
+        assert!(!shows_filter(FILTER_PAST));
+        assert!(shows_filter(FILTER_PAST + 1));
+    }
+
+    #[test]
+    fn the_deck_the_user_is_on_is_not_counted() {
+        let decks = [
+            Target {
+                id: Uuid::from_u128(1),
+                name: "Here".to_owned(),
+            },
+            Target {
+                id: Uuid::from_u128(2),
+                name: "There".to_owned(),
+            },
+        ];
+        assert_eq!(listed(&decks, Some(Uuid::from_u128(1))), 1);
+        assert_eq!(listed(&decks, None), 2);
+    }
+
+    #[test]
+    fn ghosts_match_the_last_list_within_bounds() {
+        assert_eq!(ghost_rows(None), FIRST_GHOSTS, "before any load, a guess");
+        assert_eq!(ghost_rows(Some(3)), 3, "as many as listed last time");
+        assert_eq!(ghost_rows(Some(0)), 1, "an empty list still holds a line");
+        assert_eq!(
+            ghost_rows(Some(40)),
+            MOST_GHOSTS,
+            "a long list fills the cap"
+        );
+    }
 
     fn row(board: Board, copies: i32) -> DeckCard {
         DeckCard {

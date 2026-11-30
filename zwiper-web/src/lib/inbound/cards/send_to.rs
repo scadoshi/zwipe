@@ -1,9 +1,9 @@
-//! Send to on the web: the sheet above the signed-in screens. It loads the user's decks as it
-//! opens, leaves out the deck the page under it is on, and adds the card to the deck clicked,
-//! on the board picked, as a write that runs to its end even if the page goes first. A send from
-//! a deck's page goes on that deck's undo.
+//! Send to on the web: the popup above the signed-in screens. It loads the user's decks as it
+//! opens, most recently changed first, leaves out the deck the page under it is on, and adds the
+//! card to the deck clicked, on the board picked, as a write that runs to its end even if the
+//! page goes first. A send from a deck's page goes on that deck's undo.
 
-use components::{SendTo, SendToSheet, TOAST_NORMAL, TOAST_QUICK, spawn_write};
+use components::{SendTo, SendToPopup, TOAST_NORMAL, TOAST_QUICK, spawn_write};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use uuid::Uuid;
@@ -30,7 +30,7 @@ pub fn use_send_to() -> SendTo {
     use_context_provider(|| send_to)
 }
 
-/// The Send to sheet for `send_to`, beside the pages it serves.
+/// The Send to popup for `send_to`, beside the pages it serves.
 #[component]
 pub fn SendToHost(send_to: SendTo) -> Element {
     let SendTo { open, card, picked } = send_to;
@@ -52,12 +52,12 @@ pub fn SendToHost(send_to: SendTo) -> Element {
                 })
                 .await;
             if let Some(loaded) = loaded {
-                decks.set(Some(loaded.iter().map(Target::from).collect()));
+                decks.set(Some(send_to::recent_first(&loaded)));
             }
         });
     });
     rsx! {
-        SendToSheet {
+        SendToPopup {
             open,
             decks: decks(),
             current,

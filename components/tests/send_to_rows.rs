@@ -1,5 +1,5 @@
-//! Send to's boards row sits as far above its Search row as the Search row sits above the deck
-//! chips: one spacing token for both gaps.
+//! In the Send to popup the head (its label chip and boards) sits as far above the filter row as
+//! the filter row sits above the deck list: one spacing token for both gaps.
 
 const SCREENS: &str = include_str!("../assets/screens/screens-b.css");
 
@@ -19,20 +19,30 @@ fn value<'css>(declarations: &'css str, property: &str) -> Option<&'css str> {
         .map(|v| v.trim().trim_end_matches(';'))
 }
 
+/// The bottom of a `padding` shorthand: its third value, or its first when it has one value.
+fn bottom(padding: &str) -> Option<&str> {
+    let parts: Vec<&str> = padding.split_whitespace().collect();
+    match parts.as_slice() {
+        [all] => Some(all),
+        [vertical, _] => Some(vertical),
+        [_, _, bottom] | [_, _, bottom, _] => Some(bottom),
+        _ => None,
+    }
+}
+
 #[test]
-fn the_boards_row_clears_the_search_row_by_the_gap_above_the_chips() {
-    let grid = rule(SCREENS, ".tag-grid").unwrap_or_default();
-    let above_chips = value(grid, "padding")
-        .and_then(|padding| padding.split_whitespace().next())
-        .unwrap_or_default();
+fn the_head_clears_the_filter_by_the_gap_the_filter_clears_the_list() {
+    let head = rule(SCREENS, ".send-to-head").unwrap_or_default();
+    let filter = rule(SCREENS, ".send-to-filter").unwrap_or_default();
+    let below_head = value(head, "padding").and_then(bottom);
     assert_eq!(
-        above_chips, "var(--space-2)",
-        "the chips' top padding: {grid}"
+        below_head,
+        Some("var(--space-2)"),
+        "the head's gap below it: {head}"
     );
-    let boards = rule(SCREENS, ".tag-controls > .send-to-boards").unwrap_or_default();
     assert_eq!(
-        value(boards, "margin-bottom"),
-        Some(above_chips),
-        "the boards row's gap below it: {boards}"
+        value(filter, "padding").and_then(bottom),
+        below_head,
+        "the filter's gap below it: {filter}"
     );
 }

@@ -2683,10 +2683,120 @@ button {
     margin-bottom: 0;
 }
 
-/* Send to's boards row sits as far above its Search row as the Search row
-   sits above the deck chips. */
-.tag-controls > .send-to-boards {
-    margin-bottom: var(--space-2);
+/* ---- Send to (components::SendToPopup) ----
+   The kit's nav dropdown panel, set loose from a trigger: fixed in
+   the window, placed by its button (left, top or bottom from its script),
+   and capped to the room it has there. Its list scrolls inside it, so the
+   head and the filter stay put. It draws at its overlay place, over the
+   drawer it opened from, its click-away layer just under it. */
+.send-to-backdrop {
+    z-index: var(--overlay-z, 240);
+}
+
+.send-to-popup {
+    position: fixed;
+    right: auto;
+    margin-top: 0;
+    width: min(17rem, calc(100vw - 2 * var(--space-2)));
+    min-width: 0;
+    max-height: min(var(--send-to-room, 70vh), 26rem);
+    overflow: hidden;
+    z-index: calc(var(--overlay-z, 240) + 1);
+}
+
+/* Opening upward, it grows from its bottom edge and eases in from below. */
+.send-to-popup.send-to-up {
+    transform-origin: bottom center;
+}
+
+.send-to:not(.nav-dropdown-open) .send-to-popup.send-to-up {
+    transform: translateY(4px) scale(0.97);
+}
+
+.send-to-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-3) var(--space-2);
+}
+
+.send-to-head > .send-to-boards {
+    flex-wrap: nowrap;
+    margin: 0 0 0 auto;
+}
+
+.send-to-filter {
+    padding: 0 var(--space-3) var(--space-2);
+}
+
+.send-to-filter > .chip-row {
+    margin-bottom: 0;
+}
+
+.send-to-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--border-secondary);
+    padding: var(--space-3) var(--space-3) var(--space-1);
+}
+
+/* The decks run one chip to a line, so a ghost chip stands exactly where a
+   deck's will and the list's size holds as the decks arrive. */
+.send-to-list,
+.send-to-ghosts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.send-to-list > *,
+.send-to-list .chip {
+    flex-shrink: 0;
+}
+
+.send-to-list .chip {
+    line-height: 1.4;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+}
+
+/* Enter in the filter sends to this deck; it shows while the filter has
+   focus. */
+.send-to-popup:has(.send-to-filter input:focus) .enter-target > .chip {
+    border-color: var(--accent-secondary);
+}
+
+/* A ghost chip holds one line of chip text, so it is a deck chip's height. */
+.send-to-ghost {
+    display: inline-flex;
+    align-items: center;
+    pointer-events: none;
+    cursor: default;
+    box-shadow: none;
+}
+
+.send-to-ghost::before {
+    content: "\200b";
+}
+
+.send-to-ghost-bar {
+    display: block;
+    height: 0.6em;
+    width: 8rem;
+}
+
+.send-to-ghost:nth-child(3n + 2) > .send-to-ghost-bar {
+    width: 6rem;
+}
+
+.send-to-ghost:nth-child(3n) > .send-to-ghost-bar {
+    width: 10rem;
 }
 
 /* The count as a chip at the row's end. */

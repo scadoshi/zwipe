@@ -16,8 +16,8 @@ use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, SEND, ShareIcon};
 use components::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardResultsGrid, CardStatsFolds, DockEye,
-    FlippableCardImage, LoadFailed, STATS_COLUMN_PX, SendTo, SheetFrame, SheetWide, StatsPlace,
-    Surface, USER_PLUS, focus_card_search, use_details_eye, use_min_width, use_wide,
+    FlippableCardImage, LoadFailed, SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheetFrame, SheetWide,
+    StatsPlace, Surface, USER_PLUS, focus_card_search, use_details_eye, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -271,6 +271,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                         button {
                             class: "action-dock-btn",
                             "aria-label": "Send to",
+                            "data-action": SEND_TO_ACTION,
                             onclick: move |_| dispatch(Action::SendTo { signed_in: true }),
                             DockIcon { path: SEND }
                         }
