@@ -19,7 +19,8 @@
 //! what can have moved is measured again: the groups, the things outside
 //! any group, and the things inside the groups the change touched. Then:
 //! - one that moved more than [`JUMP_PX`] slides from where it showed to
-//!   where it is, each move added on top of any still running;
+//!   where it is, each move added on top of any still running, unless a tap
+//!   stack's push is easing it;
 //! - a new one fades in;
 //! - one that left fades out where it was, as a copy laid over the page.
 //!
@@ -188,6 +189,8 @@ const SETTLE_JS: &str = r"
       const dx = sameGroup ? old.x - cur.x : old.ax - cur.ax;
       const dy = sameGroup ? old.y - cur.y : old.ay - cur.ay;
       if (Math.hypot(dx, dy) < JUMP) continue;
+      // A tap stack's push eases its own cards and stacks.
+      if (cur.el.getAnimations().some((a) => a.id === 'stack-push')) continue;
       cur.el.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }], { ...timing, composite: 'add' });
     }
     // Only what was measured can have left: a thing in an untouched group

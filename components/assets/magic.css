@@ -3461,14 +3461,10 @@ footer.site-footer .site-footer-note {
     margin-top: calc(-680 / 488 * 87%);
 }
 
-/* In tap mode a reveal pushes the cards after it down in the layout, so the
-   tuck itself eases open and closed on the same curve, carrying the column
-   below along with it. */
-.card-stack.tap .card-stack-slot {
-    transition:
-        transform var(--card-stack-move) var(--card-stack-ease),
-        margin-top var(--card-stack-move) var(--card-stack-ease);
-}
+/* In tap mode a reveal pushes the cards after it down in the layout. The
+   tuck changes in one frame, and the cards and stacks it moved ease home
+   with `translate` on the same move and curve (CardStack's push), so the
+   page under a stack never lays out frame by frame. */
 
 .card-stack-slot.shifted {
     transform: translateY(87%);

@@ -117,6 +117,7 @@ mod send_to;
 pub mod settle;
 mod share_url;
 mod site_footer;
+mod stack_push;
 mod stacks_ghost;
 mod staple_decks_chip;
 pub mod swipe_stack;

@@ -48,7 +48,9 @@ pub struct StackCard {
 /// stops at the card, so a host's tap-off handler above the stack never
 /// sees it. A revealed card pushes the cards after it down in the layout
 /// ([`stacks::tucked_pushed`]), so the stack grows over the page below it
-/// instead of laying its cards over it. While `dealing` the cards
+/// instead of laying its cards over it. The layout changes in one frame, and
+/// what it moved eases home with `translate` (the stack push), a compositor
+/// move. While `dealing` the cards
 /// rise into their slots one after another, the top card first, each slot
 /// carrying its place in the stack for the stagger.
 #[component]
@@ -61,6 +63,7 @@ pub fn CardStack(
     on_select: EventHandler<Uuid>,
 ) -> Element {
     crate::count_render!("CardStack");
+    crate::stack_push::use_stack_push();
     let tap = on_hover.is_none();
     let at = revealed.and_then(|r| cards.iter().position(|c| c.card.scryfall_data.id == r));
     let (tucks, shifts) = if tap {
