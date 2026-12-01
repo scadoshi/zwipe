@@ -10,15 +10,9 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::Board;
-use zwipe_ui::send_to::{
-    self, BOARDS, LOADING, NO_DECKS, NO_MATCH, SEARCH_PLACEHOLDER, TITLE, Target,
-};
+use zwipe_ui::send_to::{self, BOARDS, LOADING, NO_DECKS, TITLE, Target};
 
-use crate::keys::focus_by_id;
-use crate::{
-    CardIconButton, Chip, PickerChoice, PickerSearch, use_overlay_back_action, use_picker_search,
-    use_pointer,
-};
+use crate::{CardIconButton, Chip, Panel, use_overlay_back_action};
 
 /// The open Send to: whether the popup is open, and the card it sends. Provided by the client
 /// above its signed-in screens.
@@ -54,9 +48,6 @@ impl SendTo {
 
 /// The board the next send goes to: the one last picked, kept for the session.
 static BOARD: GlobalSignal<Board> = Signal::global(|| Board::Deck);
-
-/// The search field's id.
-const SEARCH_ID: &str = "send-to-search";
 
 /// The button's `data-action`. Every button that opens Send to carries it, which is how the
 /// popup finds the button (and the dock around it) to open out of.
@@ -99,8 +90,7 @@ const ANCHOR_JS: &str = r#"if (!window.__zwipeSendToAnchor) { window.__zwipeSend
 /// when it opens downward. The source hides, and the popup grows out of its box while a copy of
 /// the source's face fades into the picker. `--send-to-room` caps its height to the room it has.
 /// It follows the source through scrolls and resizes, and [`CLOSE_JS`] runs it back. Run again
-/// while open, as when the filter shows up, it only places the popup. Reduced motion skips the
-/// growth.
+/// while open, it only places the popup. Reduced motion skips the growth.
 const OPEN_JS: &str = r#"(() => {
   const pop = document.getElementById('send-to-popup');
   if (!pop) return;
@@ -113,7 +103,7 @@ const OPEN_JS: &str = r#"(() => {
   const place = () => {
     if (!wrap.classList.contains('nav-dropdown-open')) return null;
     const vw = document.documentElement.clientWidth, vh = innerHeight;
-    const list = pop.querySelector('.send-to-list');
+    const list = pop.querySelector('.send-to-body > .panel-body');
     const natural = pop.offsetHeight + (list ? list.scrollHeight - list.clientHeight : 0);
     const w = pop.offsetWidth, src = S.source;
     let right, top = null, bottom = null, room, up = false, r = null;
@@ -157,7 +147,8 @@ const OPEN_JS: &str = r#"(() => {
 
 /// The morph both ways, installed once per page: `face` copies the source's buttons into the popup,
 /// and `morph` grows the popup out of the source's box (`open`) or shrinks it back in (`close`),
-/// holding the picker at its full size underneath so nothing reflows as it goes.
+/// holding the picker at its full size underneath so nothing reflows as it goes. The box's
+/// background and border go from the source's colors to the panel's on the way out, and back.
 const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morph) {
   const S = window.__zwipeSendTo || (window.__zwipeSendTo = {});
   const MS = 240, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
@@ -175,8 +166,11 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
   };
   S.morph = (pop, body, face, at, way) => {
     const r = at.r, shift = r.right - at.right;
-    const full = { width: pop.offsetWidth + 'px', height: pop.offsetHeight + 'px', transform: 'none' };
-    const small = { width: r.width + 'px', height: r.height + 'px', transform: 'translateX(' + shift + 'px)' };
+    const own = getComputedStyle(pop), theirs = S.source ? getComputedStyle(S.source) : own;
+    const clear = (c) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c);
+    const tint = (prop) => clear(theirs[prop]) ? own[prop] : theirs[prop];
+    const full = { width: pop.offsetWidth + 'px', height: pop.offsetHeight + 'px', transform: 'none', backgroundColor: own.backgroundColor, borderColor: own.borderTopColor };
+    const small = { width: r.width + 'px', height: r.height + 'px', transform: 'translateX(' + shift + 'px)', backgroundColor: tint('backgroundColor'), borderColor: tint('borderTopColor') };
     body.style.width = pop.clientWidth + 'px'; body.style.height = pop.clientHeight + 'px';
     pop.classList.add('send-to-morphing');
     const opening = way === 'open';
@@ -234,16 +228,15 @@ const RECORD_JS: &str = r"requestAnimationFrame(() => {
   S.listHeight = Math.round(list.scrollHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom));
 });";
 
-/// The Send to popup, open while `open`: a small panel on the action dock's surface that grows out
+/// The Send to popup, open while `open`: a small [`Panel`] on the panel background that grows out
 /// of what opened it (the dock, or the button) and runs back into it as it closes, with a
-/// click-away layer under it. One block, right-aligned to what opened it: its title as a label chip
-/// and the board chips (Main by default, then the last one picked), past [`send_to::FILTER_PAST`]
-/// decks a filter field, then `decks` (`None` while they load) less `current`, the deck the user is
-/// on, as chips that wrap centered, in the order given. While the decks load it draws ghost chips
-/// that hold the height the decks took last time, so its size doesn't jump as they arrive. Its
-/// decks scroll once it reaches the room it has. A tap on a deck calls `on_send` with it and the
-/// board; Enter in the filter sends to its first match, and Escape there closes the popup. It stays
-/// mounted while closed so it can run back in.
+/// click-away layer under it. Its head is a panel head: the close button (as Escape does), the
+/// [`TITLE`] and the board chips (Main by default, then the last one picked). Under the panel's
+/// rule come `decks` (`None` while they load) less `current`, the deck the user is on, as chips
+/// that wrap centered, in the order given. While the decks load it draws ghost chips that hold
+/// the height the decks took last time, so its size doesn't jump as they arrive. Its decks scroll
+/// once it reaches the room it has. A tap on a deck calls `on_send` with it and the board. It
+/// stays mounted while closed so it can run back in.
 #[component]
 pub fn SendToPopup(
     open: Signal<bool>,
@@ -251,9 +244,7 @@ pub fn SendToPopup(
     current: Option<Uuid>,
     on_send: EventHandler<(Target, Board)>,
 ) -> Element {
-    let query = use_picker_search(open.into());
     let mut board = BOARD.signal();
-    let pointer = use_pointer();
     let close = Callback::new(move |()| {
         let mut open = open;
         open.set(false);
@@ -274,37 +265,16 @@ pub fn SendToPopup(
             }
         }
     }));
-    let filter = send_to::shows_filter(listed.unwrap_or_else(|| LISTED().unwrap_or_default()));
-    use_effect(use_reactive!(|filter| {
+    use_effect(move || {
         if open() {
             document::eval(OPEN_JS);
-            if filter && *pointer.peek() {
-                focus_by_id(SEARCH_ID);
-            }
         } else {
             document::eval(CLOSE_JS);
         }
-    }));
+    });
     let shown = decks
         .as_deref()
-        .map(|decks| send_to::targets(decks, current, &query()));
-    // The list, its highlight and Enter all read the filter through the same rules.
-    let target_id = decks
-        .as_deref()
-        .and_then(|decks| send_to::target_on_enter(decks, current, &query()))
-        .map(|target| target.id);
-    // Enter sends to the first deck for the filter as typed, which can be ahead of the list.
-    let all_decks = decks.unwrap_or_default();
-    let send_target = move |typed: String| {
-        if let Some(target) = send_to::target_on_enter(&all_decks, current, &typed) {
-            on_send.call((target, board()));
-        }
-    };
-    let empty_line = if query().trim().is_empty() {
-        NO_DECKS
-    } else {
-        NO_MATCH
-    };
+        .map(|decks| send_to::targets(decks, current, ""));
     let ghosts = send_to::ghost_rows(LISTED());
     let z = layer().map(|z| format!("--overlay-z: {z};"));
     rsx! {
@@ -314,42 +284,34 @@ pub fn SendToPopup(
             }
             div {
                 id: POPUP_ID,
-                class: "nav-dropdown-content send-to-popup",
+                class: "send-to-popup",
                 role: "dialog",
                 "aria-label": TITLE,
                 "aria-hidden": if open() { "false" } else { "true" },
-                div { class: "send-to-body",
-                    div { class: "send-to-head",
-                        span { class: "stat-chip stat-chip-p1 chip-row-label", {TITLE} }
-                        div { class: "chip-row send-to-boards",
-                            for choice in BOARDS {
-                                Chip {
-                                    key: "{send_to::chip_label(choice)}",
-                                    selected: board() == choice,
-                                    onclick: move |_| board.set(choice),
-                                    {send_to::chip_label(choice)}
+                Panel {
+                    class: "send-to-body",
+                    title_bar: rsx! {
+                        div { class: "send-to-head",
+                            button {
+                                r#type: "button",
+                                class: "sheet-close send-to-close",
+                                "aria-label": "Close",
+                                onclick: move |_| close.call(()),
+                                "\u{00d7}"
+                            }
+                            h2 { class: "panel-title", {TITLE} }
+                            div { class: "chip-row send-to-boards",
+                                for choice in BOARDS {
+                                    Chip {
+                                        key: "{send_to::chip_label(choice)}",
+                                        selected: board() == choice,
+                                        onclick: move |_| board.set(choice),
+                                        {send_to::chip_label(choice)}
+                                    }
                                 }
                             }
                         }
-                    }
-                    if filter {
-                        div {
-                            class: "send-to-filter",
-                            // The page's own Escape only lets go of a field, so Escape here closes the
-                            // popup in one press.
-                            onkeydown: move |event: KeyboardEvent| {
-                                if event.key() == Key::Escape {
-                                    close.call(());
-                                }
-                            },
-                            PickerSearch {
-                                id: SEARCH_ID,
-                                placeholder: SEARCH_PLACEHOLDER,
-                                query,
-                                on_enter: send_target,
-                            }
-                        }
-                    }
+                    },
                     div { class: "send-to-list",
                         match shown {
                             None => rsx! {
@@ -362,19 +324,18 @@ pub fn SendToPopup(
                                 }
                             },
                             Some(shown) if shown.is_empty() => rsx! {
-                                span { class: "chip-unselected send-to-empty", {empty_line} }
+                                span { class: "chip-unselected send-to-empty", {NO_DECKS} }
                             },
                             Some(shown) => rsx! {
                                 {shown.into_iter().map(|target| {
                                     let id = target.id;
                                     let name = target.name.clone();
                                     rsx! {
-                                        PickerChoice { key: "{id}", target: target_id == Some(id),
-                                            Chip {
-                                                selected: false,
-                                                onclick: move |_| on_send.call((target.clone(), board())),
-                                                "{name}"
-                                            }
+                                        Chip {
+                                            key: "{id}",
+                                            selected: false,
+                                            onclick: move |_| on_send.call((target.clone(), board())),
+                                            "{name}"
                                         }
                                     }
                                 })}

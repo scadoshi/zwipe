@@ -1,6 +1,7 @@
-//! Send to is a small choice, so it opens as a popup by its button in the kit's nav dropdown
-//! look at every width, not as a drawer or a screen over the page. While the decks load it draws
-//! ghost chips in the deck chips' place, and its filter field shows only past ten decks.
+//! Send to is a small choice, so it opens as a small kit panel out of its button at every width,
+//! not as a drawer or a screen over the page: a panel head with a close button, the title and
+//! the boards, the panel's rule, then the decks as chips. While the decks load it draws ghost
+//! chips in the deck chips' place. It has no filter field, however many decks there are.
 
 use components::SendToPopup;
 use dioxus::dioxus_core::NoOpMutations;
@@ -30,39 +31,48 @@ fn decks(count: usize) -> Vec<Target> {
 }
 
 #[test]
-fn send_to_opens_as_a_popup_not_a_drawer() {
+fn send_to_opens_as_a_small_panel_not_a_drawer() {
     let html = render(|| {
         let open = use_signal(|| true);
         rsx! {
             SendToPopup { open, decks: Some(decks(3)), current: None, on_send: move |_| {} }
         }
     });
-    assert!(
-        html.contains("send-to nav-dropdown-open"),
-        "open in the dropdown's state: {html}"
-    );
-    assert!(
-        html.contains("nav-dropdown-content send-to-popup"),
-        "the dropdown's panel: {html}"
-    );
+    assert!(html.contains("send-to nav-dropdown-open"), "open: {html}");
     assert!(
         html.contains("nav-dropdown-backdrop"),
         "a click-away layer: {html}"
+    );
+    assert!(
+        html.contains(r#"class="panel-card send-to-body""#),
+        "a kit panel: {html}"
+    );
+    assert!(
+        html.contains(r#"class="panel-rule""#),
+        "the panel's rule: {html}"
     );
     assert!(!html.contains("bottom-sheet"), "no drawer: {html}");
     assert!(
         !html.contains("picker-screen"),
         "no screen over the page: {html}"
     );
-    assert_eq!(
-        html.matches("picker-choice").count(),
-        3,
-        "each deck a chip: {html}"
-    );
+    let head = html
+        .split(r#"class="send-to-head""#)
+        .nth(1)
+        .and_then(|rest| rest.split(r#"class="panel-rule""#).next())
+        .unwrap_or_default();
+    let close = head.find(r#"aria-label="Close""#);
+    let title = head.find(r#"<h2 class="panel-title">Send to</h2>"#);
+    let boards = head.find("send-to-boards");
     assert!(
-        html.contains(r#"<span class="stat-chip stat-chip-p1 chip-row-label">Send to</span>"#),
-        "the title is a label chip: {html}"
+        close.is_some_and(|c| title.is_some_and(|t| boards.is_some_and(|b| c < t && t < b))),
+        "the head runs close, title, boards: {head}"
     );
+    let body = html
+        .split(r#"class="panel-body""#)
+        .nth(1)
+        .unwrap_or_default();
+    assert_eq!(body.matches("Deck ").count(), 3, "each deck a chip: {body}");
 }
 
 #[test]
@@ -95,25 +105,19 @@ fn loading_draws_ghost_rows_in_place_of_the_decks() {
         zwipe_ui::send_to::FIRST_GHOSTS,
         "before any load, the first guess: {html}"
     );
-    assert!(!html.contains("picker-choice"), "{html}");
+    assert!(!html.contains("Deck "), "{html}");
 }
 
 #[test]
-fn the_filter_shows_only_past_ten_decks() {
-    let few = render(|| {
-        let open = use_signal(|| true);
-        rsx! {
-            SendToPopup { open, decks: Some(decks(FILTER_PAST)), current: None, on_send: move |_| {} }
-        }
-    });
-    assert!(!few.contains("send-to-search"), "{few}");
-    let many = render(|| {
+fn there_is_no_filter_however_many_decks() {
+    let html = render(|| {
         let open = use_signal(|| true);
         rsx! {
             SendToPopup { open, decks: Some(decks(FILTER_PAST + 5)), current: None, on_send: move |_| {} }
         }
     });
-    assert!(many.contains(r#"id="send-to-search""#), "{many}");
+    assert!(!html.contains("<input"), "{html}");
+    assert!(!html.contains("send-to-search"), "{html}");
 }
 
 #[test]

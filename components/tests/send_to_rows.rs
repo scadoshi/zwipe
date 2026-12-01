@@ -1,5 +1,5 @@
-//! In the Send to popup the head (its label chip and boards), the filter row and the deck list are
-//! one block: one spacing token between them and no rule across it.
+//! The Send to popup is the box of a kit panel: the panel's background, border and corner, so it
+//! reads as every other panel. Its decks wrap as chips, centered.
 
 const SCREENS: &str = include_str!("../assets/screens/screens-b.css");
 
@@ -19,37 +19,24 @@ fn value<'css>(declarations: &'css str, property: &str) -> Option<&'css str> {
         .map(|v| v.trim().trim_end_matches(';'))
 }
 
-/// The bottom of a `padding` shorthand: its third value, or its first when it has one value.
-fn bottom(padding: &str) -> Option<&str> {
-    let parts: Vec<&str> = padding.split_whitespace().collect();
-    match parts.as_slice() {
-        [all] => Some(all),
-        [vertical, _] => Some(vertical),
-        [_, _, bottom] | [_, _, bottom, _] => Some(bottom),
-        _ => None,
-    }
-}
-
 #[test]
-fn the_head_the_filter_and_the_decks_are_one_block() {
-    let body = rule(SCREENS, ".send-to-body").unwrap_or_default();
+fn the_popup_is_a_panel_s_box() {
+    let popup = rule(SCREENS, ".send-to-popup").unwrap_or_default();
     assert_eq!(
-        value(body, "gap"),
-        Some("var(--space-2)"),
-        "one gap: {body}"
+        value(popup, "background-color"),
+        Some("var(--bg-primary)"),
+        "{popup}"
     );
-    for selector in [".send-to-head", ".send-to-filter", ".send-to-list"] {
-        let declarations = rule(SCREENS, selector).unwrap_or_default();
-        let padding = value(declarations, "padding").unwrap_or_default();
-        assert!(
-            matches!(bottom(padding), Some("0" | "var(--space-1)")),
-            "{selector} leaves the spacing to the gap: {declarations}"
-        );
-        assert!(
-            value(declarations, "border-top").is_none(),
-            "no rule across the block at {selector}"
-        );
-    }
+    assert_eq!(
+        value(popup, "border"),
+        Some("1px solid var(--border-secondary)"),
+        "{popup}"
+    );
+    assert_eq!(
+        value(popup, "border-radius"),
+        Some("var(--panel-radius)"),
+        "{popup}"
+    );
 }
 
 #[test]

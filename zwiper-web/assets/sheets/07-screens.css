@@ -2684,34 +2684,33 @@ button {
 }
 
 /* ---- Send to (components::SendToPopup) ----
-   The kit's nav dropdown panel on the action dock's surface, set loose from
-   a trigger: fixed in the window, it takes the place of what opened it (the
-   dock, or the button) and grows out of it, its script sizing and moving it
-   both ways. It shows from when the script places it until it has run back
-   in, so the kit's fade and scale stay off. Head, filter and decks are one
-   block, the head's chips at the right edge and the decks wrapping centered
-   under it, and the decks scroll once the popup reaches the room it has. It draws at its overlay place, over
-   the drawer it opened from, its click-away layer just under it. */
+   A small kit Panel set loose in the window: it takes the place of what
+   opened it (the dock, or the button) and grows out of it, its script
+   sizing and moving it both ways and taking its background and border from
+   the source's to the panel's. The popup is the panel's box (its
+   background, border, corner and padding); the Panel inside is its head,
+   full-bleed rule and body. It shows from when the script places it until
+   it has run back in. The decks scroll under the rule once the popup
+   reaches the room it has. It draws at its overlay place, over the drawer
+   it opened from, its click-away layer just under it. */
 .send-to-backdrop {
     z-index: var(--overlay-z, 240);
 }
 
-.send-to-popup,
-.nav-dropdown-open .send-to-popup {
+.send-to-popup {
     position: fixed;
-    right: auto;
-    margin-top: 0;
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
-    width: min(17rem, calc(100vw - 2 * var(--space-2)));
-    min-width: 0;
-    max-height: min(var(--send-to-room, 70vh), 26rem);
+    width: min(21rem, calc(100vw - 2 * var(--space-2)));
+    max-height: min(var(--send-to-room, 70vh), 28rem);
     overflow: hidden;
-    background: var(--bg-raised);
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-secondary);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-md);
     z-index: calc(var(--overlay-z, 240) + 1);
     visibility: hidden;
-    opacity: 1;
-    transform: none;
-    transition: none;
 }
 
 .send-to-popup.send-to-placed {
@@ -2727,21 +2726,38 @@ button {
     visibility: hidden;
 }
 
-.send-to-body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    min-height: 0;
+/* The Panel inside keeps its padding, head, rule and body; the popup
+   around it is its box. */
+.send-to-popup > .send-to-body {
     flex: 1 1 auto;
+    min-height: 0;
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
 }
 
-/* Mid-morph the picker holds its full size, pinned to the corner the popup
+.send-to-body > .panel-head,
+.send-to-body > .panel-rule {
+    flex: none;
+}
+
+/* The decks scroll edge to edge under the rule, as a card's details panel
+   body does. */
+.send-to-body > .panel-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: calc(-1 * var(--space-4)) calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
+    padding: var(--space-4) var(--panel-pad) var(--panel-pad);
+}
+
+/* Mid-morph the panel holds its full size, pinned to the corner the popup
    grows from, and the popup's box uncovers it. */
 .send-to-morphing > .send-to-body {
     position: absolute;
     right: 0;
     top: 0;
-    padding: var(--space-2) 0;
     box-sizing: border-box;
 }
 
@@ -2750,7 +2766,7 @@ button {
     bottom: 0;
 }
 
-/* A copy of the source's buttons, fading out as the picker fades in. */
+/* A copy of the source's buttons, fading out as the panel fades in. */
 .send-to-face {
     position: absolute;
     right: -1px;
@@ -2773,30 +2789,26 @@ button {
     padding: 1px calc(var(--space-2) + 1px);
 }
 
+/* The head: the close button where a sheet's sits, the title, then the
+   boards at the row's end. */
 .send-to-head {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
     align-items: center;
     gap: var(--space-2);
-    padding: 0 var(--space-3);
+}
+
+.send-to-head > .send-to-close {
+    position: static;
+    transform: none;
+    flex: none;
 }
 
 .send-to-head > .send-to-boards {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    margin: 0;
+    flex-wrap: nowrap;
+    margin: 0 0 0 auto;
 }
 
-.send-to-filter {
-    padding: 0 var(--space-3);
-}
-
-.send-to-filter > .chip-row {
-    margin-bottom: 0;
-}
-
-/* The decks wrap as chips, centered under the head. */
+/* The decks wrap as chips, centered. */
 .send-to-list,
 .send-to-ghosts {
     display: flex;
@@ -2804,14 +2816,6 @@ button {
     justify-content: center;
     align-content: flex-start;
     gap: var(--space-2);
-}
-
-.send-to-list {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0 var(--space-3) var(--space-1);
 }
 
 .send-to-ghosts {
@@ -2825,13 +2829,6 @@ button {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    text-align: left;
-}
-
-/* Enter in the filter sends to this deck; it shows while the filter has
-   focus. */
-.send-to-popup:has(.send-to-filter input:focus) .enter-target > .chip {
-    border-color: var(--accent-secondary);
 }
 
 /* A ghost chip holds one line of chip text, so it is a deck chip's height.
