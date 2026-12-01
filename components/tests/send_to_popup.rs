@@ -101,11 +101,16 @@ fn loading_draws_ghost_rows_in_place_of_the_decks() {
     });
     assert!(html.contains(r#"aria-busy="true""#), "{html}");
     assert_eq!(
-        html.matches("chip send-to-ghost").count(),
+        html.matches("chip skeleton-bar skeleton-chip send-to-ghost")
+            .count(),
         zwipe_ui::send_to::FIRST_GHOSTS,
         "before any load, the first guess: {html}"
     );
     assert!(!html.contains("Deck "), "{html}");
+    assert!(
+        !html.contains("send-to-ghost-bar"),
+        "each ghost is an empty chip, nothing drawn inside: {html}"
+    );
 }
 
 #[test]

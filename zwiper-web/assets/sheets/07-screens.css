@@ -2851,11 +2851,15 @@ button {
     white-space: nowrap;
 }
 
-/* A ghost chip holds one line of chip text, so it is a deck chip's height.
-   The ghosts take the height the decks took last time. */
-.send-to-ghost {
-    display: inline-flex;
-    align-items: center;
+/* A ghost is the kit's chip skeleton, empty, in a deck chip's box: the
+   chip's own padding, border and line (an invisible zero-width character
+   holds the line), so it is a deck chip's height with nothing drawn in it.
+   The ghosts take the height the decks took last time, and their widths
+   vary as deck names do. */
+.send-to-list .send-to-ghost {
+    display: inline-block;
+    height: auto;
+    width: 6rem;
     pointer-events: none;
     cursor: default;
     box-shadow: none;
@@ -2865,18 +2869,12 @@ button {
     content: "\200b";
 }
 
-.send-to-ghost-bar {
-    display: block;
-    height: 0.6em;
-    width: 5rem;
+.send-to-list .send-to-ghost:nth-child(3n + 2) {
+    width: 4.5rem;
 }
 
-.send-to-ghost:nth-child(3n + 2) > .send-to-ghost-bar {
-    width: 3.5rem;
-}
-
-.send-to-ghost:nth-child(3n) > .send-to-ghost-bar {
-    width: 7rem;
+.send-to-list .send-to-ghost:nth-child(3n) {
+    width: 8.5rem;
 }
 
 /* The count as a chip at the row's end. */

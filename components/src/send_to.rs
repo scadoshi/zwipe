@@ -145,14 +145,17 @@ const OPEN_JS: &str = r#"(() => {
   S.morph(pop, body, face, at, 'open');
 })();"#;
 
-/// The morph both ways, installed once per page: `face` copies the source's buttons into the popup,
-/// and `morph` grows the popup out of the source's box (`open`) or shrinks it back in (`close`),
-/// holding the picker at its full size underneath so nothing reflows as it goes. The box's
-/// background, border and corner radius go from the source's to the panel's on the way out, and
-/// back, so the close ends on the source's own box and corner.
+/// The morph both ways, installed once per page. `face` copies the source's buttons into the
+/// popup. `morph` grows the popup out of the source's box (`open`) or shrinks it back in
+/// (`close`), holding the picker at its full size underneath so nothing reflows, with the box's
+/// background, border and corner radius going from the source's to the panel's and back, so the
+/// close ends on the source's own box and corner. `close` runs the popup back into its source and
+/// starts straight from the input (the close button, the click-away layer, a deck, or Escape),
+/// ahead of the app's state, so it moves on the next frame. A source off screen, or reduced
+/// motion, closes it at once.
 const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morph) {
   const S = window.__zwipeSendTo || (window.__zwipeSendTo = {});
-  const MS = 240, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
+  const MS = 240, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
   S.face = (pop, src, up) => {
     const face = document.createElement('div');
     face.className = 'send-to-face' + (up ? ' send-to-face-up' : '') + (src.classList.contains('action-dock') ? ' send-to-face-dock' : '');
@@ -173,6 +176,34 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
     void src.offsetWidth;
     src.style.transition = '';
   };
+  S.close = () => {
+    const pop = document.getElementById('send-to-popup');
+    if (!pop || !pop.classList.contains('send-to-placed') || pop.classList.contains('send-to-closing')) return;
+    if (S.end) S.end();
+    const src = S.source;
+    const shown = src && src.isConnected && (() => { const r = src.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; })();
+    if (!shown || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      pop.classList.remove('send-to-placed');
+      if (src) S.land(src);
+      return;
+    }
+    pop.classList.add('send-to-closing');
+    const vw = document.documentElement.clientWidth;
+    const up = pop.classList.contains('send-to-up');
+    const at = { r: src.getBoundingClientRect(), right: vw - parseFloat(pop.style.right || '0'), up };
+    const face = S.face(pop, src, up);
+    // Until its face has landed the source stays unseen but takes taps, so a tap on it mid-close
+    // reopens.
+    src.style.transition = 'none';
+    src.classList.add('send-to-landing');
+    src.classList.remove('send-to-source');
+    S.morph(pop, pop.querySelector('.send-to-body'), face, at, 'close');
+  };
+  // The close starts in the input's own event, ahead of the app's state catching up, so it moves
+  // on the next frame: the close button, the click-away layer, a deck (a send) and Escape.
+  const out = () => { const pop = document.getElementById('send-to-popup'); return pop && pop.classList.contains('send-to-placed') && !pop.classList.contains('send-to-closing'); };
+  document.addEventListener('click', (e) => { if (out() && e.target instanceof Element && e.target.closest('.send-to-close, .send-to-backdrop, .send-to-list .chip:not(.send-to-ghost)')) S.close(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && out()) S.close(); }, true);
   S.morph = (pop, body, face, at, way) => {
     const r = at.r, shift = r.right - at.right;
     const own = getComputedStyle(pop), theirs = S.source ? getComputedStyle(S.source) : own;
@@ -183,12 +214,14 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
     body.style.width = pop.clientWidth + 'px'; body.style.height = pop.clientHeight + 'px';
     pop.classList.add('send-to-morphing');
     const opening = way === 'open';
-    // One set of keyframes and one easing: the close plays the open backwards, so the source's
-    // face only fills in over the last stretch, as the box lands on it.
-    const timing = { duration: MS, easing: EASE, fill: 'forwards', direction: opening ? 'normal' : 'reverse' };
-    const box = pop.animate([small, full], { ...timing, fill: 'none' });
-    const show = body.animate([{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }], timing);
-    const hide = face.animate([{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }], timing);
+    // The open bursts out of the source. The close moves from its first frame and slows into the
+    // source, and its fades follow the box's progress (the easing is the effect's, so keyframe
+    // offsets are distances, not times): the panel fades over 40 to 90% of the way back and the
+    // source's face fills in over the last 35%, landing with the box.
+    const timing = { duration: MS, easing: opening ? EASE : CLOSE_EASE, fill: 'forwards' };
+    const box = pop.animate(opening ? [small, full] : [full, small], { ...timing, fill: 'none' });
+    const show = body.animate(opening ? [{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0, offset: 0.9 }, { opacity: 0 }], timing);
+    const hide = face.animate(opening ? [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.65 }, { opacity: 1 }], timing);
     let done = false;
     const end = () => {
       if (done) return; done = true;
@@ -204,34 +237,10 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
   };
 }";
 
-/// Runs the popup back into its source as it closes, the open played backwards: the panel shrinks
-/// into the source's box, fading out, and the source's face fills in over the last stretch. The
-/// source itself shows when the face lands. Nothing happens unless the popup is
-/// out; a source that has left the screen, or reduced motion, closes it at once.
-const CLOSE_JS: &str = r"(() => {
-  const pop = document.getElementById('send-to-popup');
-  const S = window.__zwipeSendTo;
-  if (!pop || !S || !pop.classList.contains('send-to-placed') || pop.classList.contains('send-to-closing')) return;
-  if (S.end) S.end();
-  const src = S.source;
-  const shown = src && src.isConnected && (() => { const r = src.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; })();
-  if (!shown || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    pop.classList.remove('send-to-placed');
-    if (src) S.land(src);
-    return;
-  }
-  pop.classList.add('send-to-closing');
-  const vw = document.documentElement.clientWidth;
-  const up = pop.classList.contains('send-to-up');
-  const at = { r: src.getBoundingClientRect(), right: vw - parseFloat(pop.style.right || '0'), up };
-  const face = S.face(pop, src, up);
-  // Until its face has landed the source stays unseen but takes taps, so a tap on it mid-close
-  // reopens.
-  src.style.transition = 'none';
-  src.classList.add('send-to-landing');
-  src.classList.remove('send-to-source');
-  S.morph(pop, pop.querySelector('.send-to-body'), face, at, 'close');
-})();";
+/// Runs the popup back into its source as the app closes it, unless the input already started
+/// that (see [`MORPH_JS`]). Nothing happens unless the popup is out.
+const CLOSE_JS: &str =
+    r"window.__zwipeSendTo && window.__zwipeSendTo.close && window.__zwipeSendTo.close();";
 
 /// Notes the deck list's height once the decks have loaded, so the next opening's ghost chips
 /// hold that height and the popup keeps its size as the decks arrive.
@@ -240,7 +249,7 @@ const RECORD_JS: &str = r"requestAnimationFrame(() => {
   if (!list || list.querySelector('.send-to-ghosts')) return;
   const s = getComputedStyle(list);
   const S = window.__zwipeSendTo || (window.__zwipeSendTo = {});
-  S.listHeight = Math.round(list.scrollHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom));
+  S.listHeight = list.getBoundingClientRect().height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
 });";
 
 /// The Send to popup, open while `open`: a small [`Panel`] on the panel background that grows out
@@ -332,9 +341,7 @@ pub fn SendToPopup(
                             None => rsx! {
                                 div { class: "send-to-ghosts", "aria-busy": "true", "aria-label": LOADING,
                                     for row in 0..ghosts {
-                                        span { key: "{row}", class: "chip send-to-ghost",
-                                            span { class: "skeleton-bar send-to-ghost-bar" }
-                                        }
+                                        span { key: "{row}", class: "chip skeleton-bar skeleton-chip send-to-ghost" }
                                     }
                                 }
                             },
