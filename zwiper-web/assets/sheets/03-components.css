@@ -943,13 +943,13 @@ a.nav-dropdown-item.active:visited {
 
 /* The theme sheets' search field, a theme row's size, over the themes in a
    bar that stays at the top of the sheet's scroll. The bar spans the sheet body's padding in
-   the body's own fill, so the themes pass under it; the first group's chip
-   sits under it as it would under the title bar. */
+   the sheet's own fill, which its body shows, so the themes pass under it; the first group's
+   chip sits under it as it would under the title bar. */
 .theme-search-bar {
     position: sticky;
     top: calc(-1 * var(--panel-pad));
     z-index: 1;
-    background-color: var(--bg-sink);
+    background-color: var(--bg-primary);
     margin: calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad)) 0;
     padding: var(--panel-pad) var(--panel-pad) var(--space-3);
 }
@@ -1757,12 +1757,6 @@ html:has(.bottom-sheet.show) body,
 .bottom-sheet:has(.sheet-dock) > .sheet-content > .flex-col {
     /* 5rem is the room for the dock, off the scale. */
     padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
-}
-
-/* A sheet's body sits a step into the sink under its title bar and its
-   dock, the way the folded menu's rows sit under the menu's bands. */
-:where(.sheet-content) {
-    background-color: var(--bg-sink);
 }
 
 /* The content column, for a host that loads no app sheet. */

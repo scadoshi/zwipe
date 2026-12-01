@@ -1,19 +1,29 @@
-//! A sheet's or drawer's body is the sheet's own panel color, not the kit's sunken body, so its
-//! title bar and body read as one panel split only by the rule under the title. What paints to
-//! match the body (the theme sheets' sticky search bar) takes the sheet's color too.
+//! A sheet's or drawer's body is the sheet's own panel color, as the kit draws it: nothing here
+//! paints `.sheet-content`, so its title bar and body read as one panel split only by the rule
+//! under the title.
 
-const SCREENS: &str = include_str!("../assets/screens/screens-a.css");
+const SHEETS: [(&str, &str); 3] = [
+    ("screens-a", include_str!("../assets/screens/screens-a.css")),
+    ("screens-b", include_str!("../assets/screens/screens-b.css")),
+    ("filter", include_str!("../assets/filter.css")),
+];
 
 #[test]
-fn a_sheet_s_body_is_the_sheet_s_own_color() {
-    assert!(
-        SCREENS.contains(".sheet-content {\n    background-color: transparent;\n}"),
-        "the body lets the sheet's color through"
-    );
-    assert!(
-        SCREENS.contains(
-            ".bottom-sheet .theme-search-bar {\n    background-color: var(--bg-primary);\n}"
-        ),
-        "the sticky search bar matches the body"
-    );
+fn no_sheet_body_takes_a_fill_of_its_own() {
+    for (name, sheet) in SHEETS {
+        for block in sheet.split('}') {
+            let Some((selector, body)) = block.split_once('{') else {
+                continue;
+            };
+            let paints = body.contains("background-color") || body.contains("background:");
+            for one in selector.rsplit(',').map(str::trim) {
+                let ends_on_body =
+                    one.ends_with(".sheet-content") || one.ends_with(".sheet-content)");
+                assert!(
+                    !(paints && ends_on_body),
+                    "{name}.css paints a sheet body: {one}"
+                );
+            }
+        }
+    }
 }
