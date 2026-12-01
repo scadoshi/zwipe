@@ -161,8 +161,9 @@ pub fn Search(q: String) -> Element {
         }
     };
 
-    // The grid draws its own heading, so the header leaves its title out, as the web's nav does.
-    let header = if status == Status::Several {
+    // The grid and its ghost draw their own heading, so the header leaves its title out, as the
+    // web's nav does.
+    let header = if matches!(status, Status::Several | Status::Loading) {
         String::new()
     } else {
         title

@@ -70,6 +70,7 @@ pub const RELEASES: &[Release] = &[
             "A card name's mana cost sits level with the name",
             "Tapping a card in a stack opens it smoothly on phones",
             "Drawers slide all the way in instead of appearing partway",
+            "A card search's results no longer flash their title in the header while they load",
         ],
     },
     Release {
