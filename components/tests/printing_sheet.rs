@@ -107,15 +107,15 @@ fn a_failed_fetch_offers_retry() {
 }
 
 #[test]
-fn the_header_names_the_card() {
+fn the_header_says_printings() {
     let html = render(|| open_sheet(true));
     assert!(
-        html.contains(r#"<span class="sheet-title">Research Assistant</span>"#),
-        "the card's name in the title bar: {html}"
+        html.contains(r#"<span class="sheet-title">Printings</span>"#),
+        "the title bar says Printings: {html}"
     );
     assert!(
-        !html.contains(r#"<span class="sheet-title">Printings</span>"#),
-        "{html}"
+        !html.contains(r#"<span class="sheet-title">Research Assistant</span>"#),
+        "the card's name is not the title: {html}"
     );
 }
 
