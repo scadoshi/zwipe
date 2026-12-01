@@ -53,11 +53,11 @@ fn the_head_the_filter_and_the_decks_are_one_block() {
 }
 
 #[test]
-fn the_decks_wrap_to_the_right_edge() {
+fn the_decks_wrap_centered() {
     let list = SCREENS
         .split_once(".send-to-list,\n.send-to-ghosts {")
         .and_then(|(_, rest)| rest.split_once('}'))
         .map_or("", |(body, _)| body);
     assert_eq!(value(list, "flex-wrap"), Some("wrap"), "{list}");
-    assert_eq!(value(list, "justify-content"), Some("flex-end"), "{list}");
+    assert_eq!(value(list, "justify-content"), Some("center"), "{list}");
 }

@@ -234,16 +234,16 @@ const RECORD_JS: &str = r"requestAnimationFrame(() => {
   S.listHeight = Math.round(list.scrollHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom));
 });";
 
-/// The Send to popup, open while `open`: a small panel on the action dock's surface that grows
-/// out of what opened it (the dock, or the button) and runs back into it as it closes, with a
-/// click-away layer under it. One block, right-aligned: its title as a label chip and the board
-/// chips (Main by default, then the last one picked), past [`send_to::FILTER_PAST`] decks a filter
-/// field, then `decks` (`None` while they load) less `current`, the deck the user is on, as chips
-/// that wrap, in the order given. While the decks load it draws ghost chips that hold the height
-/// the decks took last time, so its size doesn't jump as they arrive. Its decks scroll once it
-/// reaches the room it has. A tap on a deck calls `on_send` with it and the board; Enter in the
-/// filter sends to its first match, and Escape there closes the popup. It stays mounted while
-/// closed so it can run back in.
+/// The Send to popup, open while `open`: a small panel on the action dock's surface that grows out
+/// of what opened it (the dock, or the button) and runs back into it as it closes, with a
+/// click-away layer under it. One block, right-aligned to what opened it: its title as a label chip
+/// and the board chips (Main by default, then the last one picked), past [`send_to::FILTER_PAST`]
+/// decks a filter field, then `decks` (`None` while they load) less `current`, the deck the user is
+/// on, as chips that wrap centered, in the order given. While the decks load it draws ghost chips
+/// that hold the height the decks took last time, so its size doesn't jump as they arrive. Its
+/// decks scroll once it reaches the room it has. A tap on a deck calls `on_send` with it and the
+/// board; Enter in the filter sends to its first match, and Escape there closes the popup. It stays
+/// mounted while closed so it can run back in.
 #[component]
 pub fn SendToPopup(
     open: Signal<bool>,

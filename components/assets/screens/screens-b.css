@@ -572,8 +572,8 @@
    dock, or the button) and grows out of it, its script sizing and moving it
    both ways. It shows from when the script places it until it has run back
    in, so the kit's fade and scale stay off. Head, filter and decks are one
-   block, the chips wrapping to the right edge, and the decks scroll once
-   the popup reaches the room it has. It draws at its overlay place, over
+   block, the head's chips at the right edge and the decks wrapping centered
+   under it, and the decks scroll once the popup reaches the room it has. It draws at its overlay place, over
    the drawer it opened from, its click-away layer just under it. */
 .send-to-backdrop {
     z-index: var(--overlay-z, 240);
@@ -679,12 +679,12 @@
     margin-bottom: 0;
 }
 
-/* The decks wrap as chips, right-aligned like the head over them. */
+/* The decks wrap as chips, centered under the head. */
 .send-to-list,
 .send-to-ghosts {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: center;
     align-content: flex-start;
     gap: var(--space-2);
 }
