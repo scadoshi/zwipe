@@ -1,5 +1,5 @@
-//! In the Send to popup the head (its label chip and boards) sits as far above the filter row as
-//! the filter row sits above the deck list: one spacing token for both gaps.
+//! In the Send to popup the head (its label chip and boards), the filter row and the deck list are
+//! one block: one spacing token between them and no rule across it.
 
 const SCREENS: &str = include_str!("../assets/screens/screens-b.css");
 
@@ -31,18 +31,33 @@ fn bottom(padding: &str) -> Option<&str> {
 }
 
 #[test]
-fn the_head_clears_the_filter_by_the_gap_the_filter_clears_the_list() {
-    let head = rule(SCREENS, ".send-to-head").unwrap_or_default();
-    let filter = rule(SCREENS, ".send-to-filter").unwrap_or_default();
-    let below_head = value(head, "padding").and_then(bottom);
+fn the_head_the_filter_and_the_decks_are_one_block() {
+    let body = rule(SCREENS, ".send-to-body").unwrap_or_default();
     assert_eq!(
-        below_head,
+        value(body, "gap"),
         Some("var(--space-2)"),
-        "the head's gap below it: {head}"
+        "one gap: {body}"
     );
-    assert_eq!(
-        value(filter, "padding").and_then(bottom),
-        below_head,
-        "the filter's gap below it: {filter}"
-    );
+    for selector in [".send-to-head", ".send-to-filter", ".send-to-list"] {
+        let declarations = rule(SCREENS, selector).unwrap_or_default();
+        let padding = value(declarations, "padding").unwrap_or_default();
+        assert!(
+            matches!(bottom(padding), Some("0" | "var(--space-1)")),
+            "{selector} leaves the spacing to the gap: {declarations}"
+        );
+        assert!(
+            value(declarations, "border-top").is_none(),
+            "no rule across the block at {selector}"
+        );
+    }
+}
+
+#[test]
+fn the_decks_wrap_to_the_right_edge() {
+    let list = SCREENS
+        .split_once(".send-to-list,\n.send-to-ghosts {")
+        .and_then(|(_, rest)| rest.split_once('}'))
+        .map_or("", |(body, _)| body);
+    assert_eq!(value(list, "flex-wrap"), Some("wrap"), "{list}");
+    assert_eq!(value(list, "justify-content"), Some("flex-end"), "{list}");
 }
