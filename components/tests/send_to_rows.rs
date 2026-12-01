@@ -79,3 +79,13 @@ fn the_close_starts_from_the_input_and_the_source_shows_as_it_lands() {
     let landing = rule(SCREENS, ".send-to-landing").unwrap_or_default();
     assert_eq!(value(landing, "opacity"), Some("0"), "{landing}");
 }
+
+#[test]
+fn the_decks_wrap_the_same_whether_the_scrollbar_shows() {
+    let body = rule(SCREENS, ".send-to-body > .panel-body").unwrap_or_default();
+    assert_eq!(
+        value(body, "scrollbar-gutter"),
+        Some("stable both-edges"),
+        "the scrollbar's room is kept on both edges: {body}"
+    );
+}
