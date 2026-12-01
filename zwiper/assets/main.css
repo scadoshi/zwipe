@@ -124,7 +124,7 @@ body {
 /* Once the header is gone the status bar strip (its base rule is in
    components' screens/base.css) takes the header's rule. */
 .screen.header-collapsed:not(:has(> .app-nav .nav-panel-open))::before {
-    border-bottom-color: var(--border-secondary);
+    border-bottom-color: var(--border-primary);
 }
 
 /* The kit's NavBar as the app's header. A phone is always under the kit's
@@ -134,7 +134,7 @@ body {
 .app-nav .nav-wrapper {
     margin-bottom: 0;
     box-shadow: none;
-    border-bottom: 1px solid var(--border-secondary);
+    border-bottom: 1px solid var(--border-primary);
 }
 
 /* Both outer columns are one width, so the title centers on the screen
@@ -178,7 +178,7 @@ body {
 .app-nav .nav-panel-open {
     margin-top: 0;
     padding-bottom: 0;
-    border-bottom-color: var(--border-secondary);
+    border-bottom-color: var(--border-primary);
 }
 
 /* Every entry shows. The kit caps the links at three and a half rows for

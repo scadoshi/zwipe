@@ -1651,7 +1651,7 @@ html:has(.bottom-sheet.show) body,
         width: min(32rem, calc(100vw - 4rem));
         max-height: 85vh;
         border-radius: var(--panel-radius);
-        border: 1px solid var(--border-secondary);
+        border: 1px solid var(--border-primary);
         opacity: 0;
         transform: translate(-50%, calc(-50% + 0.5rem)) scale(0.98);
         transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
@@ -1678,7 +1678,7 @@ html:has(.bottom-sheet.show) body,
         width: min(24rem, calc(100vw - 2rem));
         max-height: none;
         border-radius: var(--panel-radius);
-        border: 1px solid var(--border-secondary);
+        border: 1px solid var(--border-primary);
         box-shadow: var(--shadow-lg);
         transform: translateX(calc(100% + 1rem));
     }

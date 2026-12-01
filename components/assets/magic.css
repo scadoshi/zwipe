@@ -4085,7 +4085,7 @@ nav:has(> .card-search-nav) > .nav-panel {
     justify-content: flex-start;
     padding: var(--panel-pad);
     background-color: var(--bg-primary);
-    border: 1px solid var(--border-muted);
+    border: 1px solid var(--border-primary);
     border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);
     opacity: 0;
@@ -4104,6 +4104,13 @@ nav:has(> .card-search-nav) > .nav-panel {
     transition:
         opacity 160ms ease-out,
         transform 160ms ease-out;
+}
+
+/* The dropdown opens over the page, so its edge and its unselected card
+   chips take the strong border, as the page's floating things do. The
+   chips elsewhere keep the kit's soft one. */
+.card-search-drop .chip-unselected {
+    border-color: var(--border-primary);
 }
 
 /* The links the grown box lies over fade while it has focus. */
