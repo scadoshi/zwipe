@@ -155,7 +155,7 @@ const OPEN_JS: &str = r#"(() => {
 /// motion, closes it at once.
 const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morph) {
   const S = window.__zwipeSendTo || (window.__zwipeSendTo = {});
-  const MS = 240, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+  const MS = 240, FRAME = 17, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
   S.face = (pop, src, up) => {
     const face = document.createElement('div');
     const dock = src.classList.contains('action-dock');
@@ -227,6 +227,21 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
     const show = body.animate(opening ? [{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }], timing);
     const hide = face.animate(opening ? [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], timing);
     let done = false;
+    // The close counts from the input's frame, not the next one, so the first frame drawn after
+    // the input already shows it moving. A frame that comes late moves it on by one frame's worth,
+    // not by the time it took, so a page slow to draw plays the whole close rather than skip ahead.
+    if (!opening) {
+      const all = [box, show, hide];
+      let last = document.timeline.currentTime;
+      all.forEach((a) => { a.startTime = last; });
+      const step = (t) => {
+        if (done) return;
+        if (t - last > 2 * FRAME) { const start = box.startTime + (t - last - FRAME); all.forEach((a) => { a.startTime = start; }); }
+        last = t;
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
     const end = () => {
       if (done) return; done = true;
       [box, show, hide].forEach((a) => a.cancel());
@@ -371,5 +386,45 @@ pub fn SendToPopup(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MORPH_JS;
+
+    /// The close's start: its three animations, the frame step and its first call.
+    fn close_start() -> Vec<&'static str> {
+        MORPH_JS
+            .lines()
+            .skip_while(|line| !line.contains("const all = [box, show, hide]"))
+            .take(12)
+            .collect()
+    }
+
+    fn has(start: &[&str], text: &str) -> bool {
+        start.iter().any(|line| line.contains(text))
+    }
+
+    #[test]
+    fn the_close_counts_from_the_input_frame() {
+        let start = close_start();
+        assert!(
+            has(&start, "let last = document.timeline.currentTime"),
+            "{start:?}"
+        );
+        assert!(has(&start, "a.startTime = last"), "{start:?}");
+    }
+
+    #[test]
+    fn a_late_frame_moves_the_close_by_one_frame() {
+        let start = close_start();
+        assert!(has(&start, "if (t - last > 2 * FRAME)"), "{start:?}");
+        assert!(
+            has(&start, "box.startTime + (t - last - FRAME)"),
+            "{start:?}"
+        );
+        assert!(has(&start, "if (done) return;"), "{start:?}");
+        assert!(MORPH_JS.contains("FRAME = 17"), "a frame at 60 Hz");
     }
 }
