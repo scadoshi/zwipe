@@ -148,7 +148,8 @@ const OPEN_JS: &str = r#"(() => {
 /// The morph both ways, installed once per page: `face` copies the source's buttons into the popup,
 /// and `morph` grows the popup out of the source's box (`open`) or shrinks it back in (`close`),
 /// holding the picker at its full size underneath so nothing reflows as it goes. The box's
-/// background and border go from the source's colors to the panel's on the way out, and back.
+/// background, border and corner radius go from the source's to the panel's on the way out, and
+/// back, so the close ends on the source's own box and corner.
 const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morph) {
   const S = window.__zwipeSendTo || (window.__zwipeSendTo = {});
   const MS = 240, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
@@ -169,8 +170,8 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
     const own = getComputedStyle(pop), theirs = S.source ? getComputedStyle(S.source) : own;
     const clear = (c) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c);
     const tint = (prop) => clear(theirs[prop]) ? own[prop] : theirs[prop];
-    const full = { width: pop.offsetWidth + 'px', height: pop.offsetHeight + 'px', transform: 'none', backgroundColor: own.backgroundColor, borderColor: own.borderTopColor };
-    const small = { width: r.width + 'px', height: r.height + 'px', transform: 'translateX(' + shift + 'px)', backgroundColor: tint('backgroundColor'), borderColor: tint('borderTopColor') };
+    const full = { width: pop.offsetWidth + 'px', height: pop.offsetHeight + 'px', transform: 'none', backgroundColor: own.backgroundColor, borderColor: own.borderTopColor, borderRadius: own.borderTopLeftRadius };
+    const small = { width: r.width + 'px', height: r.height + 'px', transform: 'translateX(' + shift + 'px)', backgroundColor: tint('backgroundColor'), borderColor: tint('borderTopColor'), borderRadius: theirs.borderTopLeftRadius };
     body.style.width = pop.clientWidth + 'px'; body.style.height = pop.clientHeight + 'px';
     pop.classList.add('send-to-morphing');
     const opening = way === 'open';

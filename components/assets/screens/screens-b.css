@@ -570,8 +570,9 @@
    A small kit Panel set loose in the window: it takes the place of what
    opened it (the dock, or the button) and grows out of it, its script
    sizing and moving it both ways and taking its background and border from
-   the source's to the panel's. The popup is the panel's box (its
-   background, border, corner and padding); the Panel inside is its head,
+   the source's to the panel's, corner radius included. The popup is the
+   panel's box (its background, the stronger border the card details panel
+   has, its corner and padding); the Panel inside is its head,
    full-bleed rule and body. It shows from when the script places it until
    it has run back in. The decks scroll under the rule once the popup
    reaches the room it has. It draws at its overlay place, over the drawer
@@ -589,7 +590,7 @@
     max-height: min(var(--send-to-room, 70vh), 28rem);
     overflow: hidden;
     background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
+    border: 1px solid var(--border-primary);
     border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);
     z-index: calc(var(--overlay-z, 240) + 1);
@@ -598,6 +599,13 @@
 
 .send-to-popup.send-to-placed {
     visibility: visible;
+}
+
+/* Hidden at once, chips and all: the kit's chips transition every
+   property, visibility too, which would keep them drawn for their 0.2s
+   after the popup hides. */
+.send-to-popup:not(.send-to-placed) * {
+    transition: none;
 }
 
 .send-to-popup.send-to-closing {

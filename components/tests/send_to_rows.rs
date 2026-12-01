@@ -1,5 +1,6 @@
-//! The Send to popup is the box of a kit panel: the panel's background, border and corner, so it
-//! reads as every other panel. Its decks wrap as chips, centered.
+//! The Send to popup is the box of a kit panel: the panel's background and corner with the stronger
+//! border the card details panel has, so it reads as the other panels. Once it isn't out, nothing
+//! in it transitions, so the kit's chips can't outlive its hiding. Its decks wrap as chips, centered.
 
 const SCREENS: &str = include_str!("../assets/screens/screens-b.css");
 
@@ -29,7 +30,7 @@ fn the_popup_is_a_panel_s_box() {
     );
     assert_eq!(
         value(popup, "border"),
-        Some("1px solid var(--border-secondary)"),
+        Some("1px solid var(--border-primary)"),
         "{popup}"
     );
     assert_eq!(
@@ -47,4 +48,10 @@ fn the_decks_wrap_centered() {
         .map_or("", |(body, _)| body);
     assert_eq!(value(list, "flex-wrap"), Some("wrap"), "{list}");
     assert_eq!(value(list, "justify-content"), Some("center"), "{list}");
+}
+
+#[test]
+fn nothing_in_a_hidden_popup_transitions() {
+    let hidden = rule(SCREENS, ".send-to-popup:not(.send-to-placed) *").unwrap_or_default();
+    assert_eq!(value(hidden, "transition"), Some("none"), "{hidden}");
 }
