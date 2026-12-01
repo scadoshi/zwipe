@@ -1790,7 +1790,7 @@ html:has(.bottom-sheet.show) body,
     position: relative;
     overflow: hidden;
     background: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
+    border: 1px solid var(--border-primary);
     border-radius: var(--panel-radius);
     /* 2.4rem on the right is the room for the close button, off the scale. */
     padding: var(--panel-pad) 2.4rem var(--panel-pad) var(--panel-pad);
