@@ -566,10 +566,214 @@
     margin-bottom: 0;
 }
 
-/* Send to's boards row sits as far above its Search row as the Search row
-   sits above the deck chips. */
-.tag-controls > .send-to-boards {
-    margin-bottom: var(--space-2);
+/* ---- Send to (components::SendToPopup) ----
+   A small kit Panel set loose in the window: it takes the place of what
+   opened it (the dock, or the button) and grows out of it, its script
+   sizing and moving it both ways and taking its background and border from
+   the source's to the panel's, corner radius included. The popup is the
+   panel's box (its background, the stronger border the card details panel
+   has, its corner and padding); the Panel inside is its head,
+   full-bleed rule and body. It shows from when the script places it until
+   it has run back in. The decks scroll under the rule once the popup
+   reaches the room it has. It draws at its overlay place, over the drawer
+   it opened from, its click-away layer just under it. */
+.send-to-backdrop {
+    z-index: var(--overlay-z, 240);
+}
+
+.send-to-popup {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(21rem, calc(100vw - 2 * var(--space-2)));
+    max-height: min(var(--send-to-room, 70vh), 28rem);
+    overflow: hidden;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-md);
+    z-index: calc(var(--overlay-z, 240) + 1);
+    visibility: hidden;
+}
+
+.send-to-popup.send-to-placed {
+    visibility: visible;
+}
+
+/* Hidden at once, chips and all: the kit's chips transition every
+   property, visibility too, which would keep them drawn for their 0.2s
+   after the popup hides. */
+.send-to-popup:not(.send-to-placed) * {
+    transition: none;
+}
+
+.send-to-popup.send-to-closing {
+    pointer-events: none;
+}
+
+/* What it opened out of stays hidden while it is out, and unseen while the
+   popup runs back into it, though a tap on it then reopens. */
+.send-to-source {
+    visibility: hidden;
+}
+
+.send-to-landing {
+    opacity: 0;
+    transition: none;
+}
+
+/* The Panel inside keeps its padding, head, rule and body; the popup
+   around it is its box. */
+.send-to-popup > .send-to-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.send-to-body > .panel-head,
+.send-to-body > .panel-rule {
+    flex: none;
+}
+
+/* The decks scroll edge to edge under the rule, as a card's details panel
+   body does. */
+.send-to-body > .panel-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: calc(-1 * var(--space-4)) calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
+    padding: var(--space-4) var(--panel-pad) var(--panel-pad);
+}
+
+/* Mid-morph the panel holds its full size, pinned to the corner the popup
+   grows from, and the popup's box uncovers it. */
+.send-to-morphing > .send-to-body {
+    position: absolute;
+    right: 0;
+    top: 0;
+    box-sizing: border-box;
+}
+
+.send-to-morphing.send-to-up > .send-to-body {
+    top: auto;
+    bottom: 0;
+}
+
+/* A copy of the source's buttons, fading out as the panel fades in. */
+.send-to-face {
+    position: absolute;
+    right: -1px;
+    top: -1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.send-to-face-up {
+    top: auto;
+    bottom: -1px;
+}
+
+/* A lone button's copy fills the box inside the popup's border, which is
+   the button's frame by the end: the copy keeps the button's size and
+   icon but draws no frame or fill of its own. */
+.send-to-face.send-to-face-fill {
+    inset: 0;
+}
+
+.send-to-popup .send-to-face-fill > * {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* The dock's own gap and padding, a pixel in for its border. */
+.send-to-face-dock {
+    gap: var(--space-1);
+    padding: 1px calc(var(--space-2) + 1px);
+}
+
+/* The head: the close button where a sheet's sits, the boards at the
+   row's end, and the title centered in the gap between them. */
+.send-to-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.send-to-head > .send-to-close {
+    position: static;
+    transform: none;
+    flex: none;
+}
+
+.send-to-head > .panel-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: center;
+}
+
+.send-to-head > .send-to-boards {
+    flex-wrap: nowrap;
+    margin: 0;
+}
+
+/* The decks wrap as chips, centered. */
+.send-to-list,
+.send-to-ghosts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: flex-start;
+    gap: var(--space-2);
+}
+
+.send-to-ghosts {
+    width: 100%;
+    overflow: hidden;
+}
+
+.send-to-list .chip {
+    line-height: 1.4;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* A ghost is the kit's chip skeleton, empty, in a deck chip's box: the
+   chip's own padding, border and line (an invisible zero-width character
+   holds the line), so it is a deck chip's height with nothing drawn in it.
+   The ghosts take the height the decks took last time, and their widths
+   vary as deck names do. */
+.send-to-list .send-to-ghost {
+    display: inline-block;
+    height: auto;
+    width: 6rem;
+    pointer-events: none;
+    cursor: default;
+    box-shadow: none;
+}
+
+.send-to-ghost::before {
+    content: "\200b";
+}
+
+.send-to-list .send-to-ghost:nth-child(3n + 2) {
+    width: 4.5rem;
+}
+
+.send-to-list .send-to-ghost:nth-child(3n) {
+    width: 8.5rem;
 }
 
 /* The count as a chip at the row's end. */

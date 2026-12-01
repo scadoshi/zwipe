@@ -1215,7 +1215,7 @@ body {
 /* The flow's frame is filled with the sheet body's own color, so nothing
    behind the sheet shows through the stage while a phone paints it. */
 .cover-flow-frame {
-    background-color: var(--bg-sink);
+    background-color: var(--bg-primary);
 }
 
 /* The body takes the arrow keys once clicked, with no focus ring. */

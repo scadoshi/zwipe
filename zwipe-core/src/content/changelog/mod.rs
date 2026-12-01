@@ -71,6 +71,9 @@ pub const RELEASES: &[Release] = &[
             "Tapping a card in a stack opens it smoothly on phones",
             "Drawers slide all the way in instead of appearing partway",
             "A card search's results no longer flash their title in the header while they load",
+            "Send to opens as a small panel out of its button, with your decks as chips, and closes back into it",
+            "A card's details show the image and Send to buttons together, ahead of Printings",
+            "Sheets and drawers are one color under their header",
         ],
     },
     Release {

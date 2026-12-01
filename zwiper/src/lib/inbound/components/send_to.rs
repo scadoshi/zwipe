@@ -1,9 +1,9 @@
-//! Send to in the app: the sheet above the signed-in screens. It loads the user's decks as it
-//! opens, leaves out the deck the screen under it is on, and adds the card to the deck tapped,
-//! on the board picked, as a task of the sheet's host, so the write runs to its end even if the
-//! screen goes first. A send from a deck's screen goes on that deck's undo.
+//! Send to in the app: the popup above the signed-in screens. It loads the user's decks as it
+//! opens, most recently changed first, leaves out the deck the screen under it is on, and adds
+//! the card to the deck tapped, on the board picked, as a task of the popup's host, so the write
+//! runs to its end even if the screen goes first. A send from a deck's screen goes on that deck's undo.
 
-use components::{SendTo, SendToSheet, TOAST_NORMAL, TOAST_QUICK, ToastOptions, use_toast};
+use components::{SendTo, SendToPopup, TOAST_NORMAL, TOAST_QUICK, ToastOptions, use_toast};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_client::ClientError;
@@ -30,7 +30,7 @@ pub(crate) fn use_send_to() -> SendTo {
     use_context_provider(|| send_to)
 }
 
-/// The Send to sheet for `send_to`, beside the screens it serves.
+/// The Send to popup for `send_to`, beside the screens it serves.
 #[component]
 pub(crate) fn SendToHost(send_to: SendTo) -> Element {
     let SendTo { open, card, picked } = send_to;
@@ -55,12 +55,12 @@ pub(crate) fn SendToHost(send_to: SendTo) -> Element {
                 )
                 .await;
             if let Some(loaded) = loaded {
-                decks.set(Some(loaded.iter().map(Target::from).collect()));
+                decks.set(Some(send_to::recent_first(&loaded)));
             }
         });
     });
     rsx! {
-        SendToSheet {
+        SendToPopup {
             open,
             decks: decks(),
             current,

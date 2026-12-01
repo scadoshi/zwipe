@@ -37,22 +37,3 @@ fn a_picker_s_search_has_its_label_chip_on_its_left_on_one_line() {
         "{html}"
     );
 }
-
-#[test]
-fn send_to_labels_its_boards_and_draws_no_search_heading() {
-    let src = include_str!("../src/send_to.rs");
-    let boards = src
-        .split(r#"class: "chip-row send-to-boards""#)
-        .nth(1)
-        .unwrap_or_default();
-    let label = boards.find(r#"span { class: "stat-chip stat-chip-p1 chip-row-label", {TITLE} }"#);
-    let chips = boards.find("for choice in BOARDS");
-    assert!(
-        label.is_some_and(|l| chips.is_some_and(|c| l < c)),
-        "the Send to chip leads the boards row"
-    );
-    assert!(
-        !src.contains("tag-search-label"),
-        "the field's own row carries its label"
-    );
-}

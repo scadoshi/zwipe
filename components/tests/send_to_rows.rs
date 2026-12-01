@@ -1,5 +1,6 @@
-//! Send to's boards row sits as far above its Search row as the Search row sits above the deck
-//! chips: one spacing token for both gaps.
+//! The Send to popup is the box of a kit panel: the panel's background and corner with the stronger
+//! border the card details panel has, so it reads as the other panels. Once it isn't out, nothing
+//! in it transitions, so the kit's chips can't outlive its hiding. Its decks wrap as chips, centered.
 
 const SCREENS: &str = include_str!("../assets/screens/screens-b.css");
 
@@ -20,19 +21,61 @@ fn value<'css>(declarations: &'css str, property: &str) -> Option<&'css str> {
 }
 
 #[test]
-fn the_boards_row_clears_the_search_row_by_the_gap_above_the_chips() {
-    let grid = rule(SCREENS, ".tag-grid").unwrap_or_default();
-    let above_chips = value(grid, "padding")
-        .and_then(|padding| padding.split_whitespace().next())
+fn the_popup_is_a_panel_s_box() {
+    let popup = rule(SCREENS, ".send-to-popup").unwrap_or_default();
+    assert_eq!(
+        value(popup, "background-color"),
+        Some("var(--bg-primary)"),
+        "{popup}"
+    );
+    assert_eq!(
+        value(popup, "border"),
+        Some("1px solid var(--border-primary)"),
+        "{popup}"
+    );
+    assert_eq!(
+        value(popup, "border-radius"),
+        Some("var(--panel-radius)"),
+        "{popup}"
+    );
+}
+
+#[test]
+fn the_decks_wrap_centered() {
+    let list = SCREENS
+        .split_once(".send-to-list,\n.send-to-ghosts {")
+        .and_then(|(_, rest)| rest.split_once('}'))
+        .map_or("", |(body, _)| body);
+    assert_eq!(value(list, "flex-wrap"), Some("wrap"), "{list}");
+    assert_eq!(value(list, "justify-content"), Some("center"), "{list}");
+}
+
+#[test]
+fn nothing_in_a_hidden_popup_transitions() {
+    let hidden = rule(SCREENS, ".send-to-popup:not(.send-to-placed) *").unwrap_or_default();
+    assert_eq!(value(hidden, "transition"), Some("none"), "{hidden}");
+}
+
+#[test]
+fn the_close_starts_from_the_input_and_the_source_shows_as_it_lands() {
+    let src = include_str!("../src/send_to.rs");
+    let morph = src
+        .split("const MORPH_JS")
+        .nth(1)
+        .and_then(|rest| rest.split("\";").next())
         .unwrap_or_default();
-    assert_eq!(
-        above_chips, "var(--space-2)",
-        "the chips' top padding: {grid}"
+    assert!(
+        morph.contains("addEventListener('click'") && morph.contains("addEventListener('keydown'"),
+        "the close starts in the input's own event: {morph}"
     );
-    let boards = rule(SCREENS, ".tag-controls > .send-to-boards").unwrap_or_default();
-    assert_eq!(
-        value(boards, "margin-bottom"),
-        Some(above_chips),
-        "the boards row's gap below it: {boards}"
+    assert!(
+        morph.contains("easing: opening ? EASE : CLOSE_EASE"),
+        "the close has an easing that moves from its first frame: {morph}"
     );
+    assert!(
+        morph.contains("classList.add('send-to-landing')"),
+        "the source stays unseen while the popup runs back: {morph}"
+    );
+    let landing = rule(SCREENS, ".send-to-landing").unwrap_or_default();
+    assert_eq!(value(landing, "opacity"), Some("0"), "{landing}");
 }
