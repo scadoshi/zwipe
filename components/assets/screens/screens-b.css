@@ -640,10 +640,14 @@
 }
 
 /* The decks scroll edge to edge under the rule, as a card's details panel
-   body does. */
+   body does. The scrollbar's room is kept on both edges whether it shows
+   or not, so the decks wrap the same either way and stay centered: a
+   scrollbar that took its room from the chips would wrap them onto a
+   row more, which would keep the body scrolling once it had room again. */
 .send-to-body > .panel-body {
     min-height: 0;
     overflow-y: auto;
+    scrollbar-gutter: stable both-edges;
     overscroll-behavior: contain;
     margin: calc(-1 * var(--space-4)) calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
     padding: var(--space-4) var(--panel-pad) var(--panel-pad);

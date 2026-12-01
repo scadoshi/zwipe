@@ -484,8 +484,8 @@ body {
    takes the medium shadow and the accent border, and rises 3px. The
    .web-main prefix outranks the kit's `transition: border-color`, and an
    entrance animation fills backwards only, so its end transform lets go
-   of the lift. A panel in a sheet, a dialog, a screen over the page or a
-   docked details panel holds still. One holding card rows, a sheet, a
+   of the lift. A panel in a sheet, a dialog, a screen over the page, a
+   docked details panel or the Send to popup holds still. One holding card rows, a sheet, a
    picker screen, a preview, a dock, a heatmap (its floating tip) or a grid
    backdrop takes the shadow and border but does not rise: a transform
    makes the panel the containing block of the fixed overlays inside it.
@@ -509,7 +509,7 @@ body {
         animation-fill-mode: backwards;
     }
 
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details) *),
+    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .send-to-popup) *),
     .web-shell :is(.web-swipe-details, .web-examples-details) > .card-details-panel:hover,
     .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold:hover {
         box-shadow: var(--shadow-md);
@@ -518,7 +518,7 @@ body {
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details) *):not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, .heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group):hover)),
+    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .send-to-popup) *):not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, .heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group):hover)),
     .web-shell :is(.web-swipe-details, .web-examples-details) > .card-details-panel:hover:not(:has(.deck-fold:hover)),
     .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold:hover {
         transform: translateY(-3px);
