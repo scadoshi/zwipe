@@ -171,7 +171,7 @@ pub(crate) fn PrintingSheet(
         div { class: "sheet-over app-printing-sheet",
             BottomSheet {
                 open,
-                title: card.scryfall_data.name,
+                title: model::TITLE,
                 closable: true,
                 on_dismiss: move |()| driver.dispatch(Action::Dismiss { at: current_idx }),
 

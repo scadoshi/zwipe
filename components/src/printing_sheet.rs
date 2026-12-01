@@ -291,7 +291,7 @@ pub fn PrintingSheet(
         div { class: "web-sheet web-sheet-modal web-printing-sheet sheet-over",
             BottomSheet {
                 open,
-                title: name,
+                title: model::TITLE,
                 closable: true,
                 on_dismiss: move |()| leave.call(()),
                 div {
@@ -376,7 +376,7 @@ pub fn PrintingSheet(
 /// Flip or Meld button sits left of `Select`.
 #[component]
 fn CoverFlowSheet(
-    // The card's name, the sheet's title.
+    // The card's name, which the screen reader label carries.
     name: String,
     open: Signal<bool>,
     printings: Vec<Card>,
@@ -427,7 +427,7 @@ fn CoverFlowSheet(
                             onclick: move |_| on_leave.call(()),
                             "\u{00d7}"
                         }
-                        span { class: "sheet-title", "{name}" }
+                        span { class: "sheet-title", {model::TITLE} }
                     }
                     div {
                         class: "sheet-content web-flow-body",

@@ -12,7 +12,7 @@ use zwipe_core::domain::card::scryfall_data::ImageSize;
 use crate::generation::{Generation, Ticket};
 use crate::toast::{Toast, ToastKind};
 
-/// The sheet's name. Its title bar shows the card's name; a screen reader hears [`label`].
+/// The sheet's name and its title bar's text. Where the sheet names itself to a screen reader, it says [`label`], which adds the card.
 pub const TITLE: &str = "Printings";
 
 /// What a screen reader calls the sheet open on the card named `card_name`.

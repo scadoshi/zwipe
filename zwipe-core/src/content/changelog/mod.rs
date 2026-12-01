@@ -75,6 +75,7 @@ pub const RELEASES: &[Release] = &[
             "A card's details show the image and Send to buttons together, ahead of Printings",
             "Sheets and drawers are one color under their header",
             "On the web, Send to's decks stay put when the list has a scrollbar or you hover them",
+            "The printing picker is titled Printings",
         ],
     },
     Release {
