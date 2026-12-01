@@ -158,13 +158,16 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
   const MS = 240, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
   S.face = (pop, src, up) => {
     const face = document.createElement('div');
-    face.className = 'send-to-face' + (up ? ' send-to-face-up' : '') + (src.classList.contains('action-dock') ? ' send-to-face-dock' : '');
+    const dock = src.classList.contains('action-dock');
+    face.className = 'send-to-face' + (up ? ' send-to-face-up' : '') + (dock ? ' send-to-face-dock' : ' send-to-face-fill');
     face.setAttribute('aria-hidden', 'true');
-    face.innerHTML = src.classList.contains('action-dock') ? src.innerHTML : src.outerHTML;
+    face.innerHTML = dock ? src.innerHTML : src.outerHTML;
     face.querySelectorAll('[data-action], [id]').forEach((e) => { e.removeAttribute('data-action'); e.removeAttribute('id'); });
     face.querySelectorAll('.send-to-source, .send-to-landing').forEach((e) => e.classList.remove('send-to-source', 'send-to-landing'));
-    const r = src.getBoundingClientRect();
-    face.style.width = r.width + 'px'; face.style.height = r.height + 'px';
+    // A dock's buttons have no frame of their own, so the copy sits in the corner at the dock's
+    // size. A lone button's frame is the popup's own border by the end, so its copy is only
+    // what's inside it, filling the box with its icon centered.
+    if (dock) { const r = src.getBoundingClientRect(); face.style.width = r.width + 'px'; face.style.height = r.height + 'px'; }
     pop.appendChild(face);
     return face;
   };
@@ -216,12 +219,13 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
     const opening = way === 'open';
     // The open bursts out of the source. The close moves from its first frame and slows into the
     // source, and its fades follow the box's progress (the easing is the effect's, so keyframe
-    // offsets are distances, not times): the panel fades over 40 to 90% of the way back and the
-    // source's face fills in over the last 35%, landing with the box.
+    // offsets are distances, not times): the panel's contents fade over the first 55% of the way
+    // back, leaving its outline to shrink onto the source's frame, and the source's face fills in
+    // over the last 10%, landing with the box.
     const timing = { duration: MS, easing: opening ? EASE : CLOSE_EASE, fill: 'forwards' };
     const box = pop.animate(opening ? [small, full] : [full, small], { ...timing, fill: 'none' });
-    const show = body.animate(opening ? [{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0, offset: 0.9 }, { opacity: 0 }], timing);
-    const hide = face.animate(opening ? [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.65 }, { opacity: 1 }], timing);
+    const show = body.animate(opening ? [{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }], timing);
+    const hide = face.animate(opening ? [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], timing);
     let done = false;
     const end = () => {
       if (done) return; done = true;

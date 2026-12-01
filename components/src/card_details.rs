@@ -570,11 +570,11 @@ pub fn CardDetailsPanel(
                             if let (true, Some(handler)) = (show_image, on_image) {
                                 ImageButton { on_click: handler }
                             }
-                            if let Some(handler) = on_printings {
-                                FootButton { label: "Printings", action: data_action::PRINTINGS, on_click: handler }
-                            }
                             if send_to {
                                 crate::SendToButton { card: card.clone() }
+                            }
+                            if let Some(handler) = on_printings {
+                                FootButton { label: "Printings", action: data_action::PRINTINGS, on_click: handler }
                             }
                         }
                     }

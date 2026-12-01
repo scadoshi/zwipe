@@ -658,6 +658,19 @@
     gap: var(--space-3);
 }
 
+/* A sheet's or drawer's body is the sheet's own panel color, not the kit's
+   sunken body, so its title bar and body read as one panel split only by
+   the full-bleed rule under the title, as every other panel does. */
+.sheet-content {
+    background-color: transparent;
+}
+
+/* The theme sheets' sticky search bar keeps an opaque fill for the themes
+   to pass under: the body's color, now the sheet's. */
+.bottom-sheet .theme-search-bar {
+    background-color: var(--bg-primary);
+}
+
 .sheet-content .btn {
     margin-bottom: 0;
 }

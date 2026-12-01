@@ -680,6 +680,22 @@
     bottom: -1px;
 }
 
+/* A lone button's copy fills the box inside the popup's border, which is
+   the button's frame by the end: the copy keeps the button's size and
+   icon but draws no frame or fill of its own. */
+.send-to-face.send-to-face-fill {
+    inset: 0;
+}
+
+.send-to-popup .send-to-face-fill > * {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
 /* The dock's own gap and padding, a pixel in for its border. */
 .send-to-face-dock {
     gap: var(--space-1);

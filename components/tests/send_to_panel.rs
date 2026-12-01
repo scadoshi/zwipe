@@ -52,3 +52,21 @@ fn a_page_without_send_to_shows_none() {
     let html = render(|| rsx! { CardDetailsPanel { card: card() } });
     assert!(!html.contains(r#"data-action="send-to""#), "{html}");
 }
+
+#[test]
+fn send_to_sits_with_the_icons_ahead_of_printings() {
+    let html = render(|| {
+        use_context_provider(|| SendTo {
+            open: Signal::new(false),
+            card: Signal::new(None),
+            picked: Signal::new(false),
+        });
+        rsx! { CardDetailsPanel { card: card(), on_printings: move |()| {} } }
+    });
+    let send = html.find(r#"data-action="send-to""#);
+    let printings = html.find(">Printings<");
+    assert!(
+        send.is_some_and(|s| printings.is_some_and(|p| s < p)),
+        "the paper plane comes before Printings: {html}"
+    );
+}
