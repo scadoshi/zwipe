@@ -831,7 +831,7 @@ body {
 
     .web-app-nav .nav-wrapper {
         box-shadow: none;
-        border-bottom: 1px solid var(--border-secondary);
+        border-bottom: 1px solid var(--border-primary);
     }
 
     /* Both outer columns are one width, so the title centers on the screen
@@ -867,7 +867,7 @@ body {
     .web-app-nav .nav-panel-open {
         margin-top: 0;
         padding-bottom: 0;
-        border-bottom-color: var(--border-secondary);
+        border-bottom-color: var(--border-primary);
     }
 
     /* Every entry shows; the kit caps the list for zite's longer menu. */
@@ -1517,7 +1517,7 @@ body {
         width: auto;
         height: auto;
         transform: translateZ(0);
-        border: 1px solid var(--border-secondary);
+        border: 1px solid var(--border-primary);
         border-radius: var(--panel-radius);
         overflow: hidden;
         box-shadow: 0 0 0 100vmax var(--bg-overlay), var(--shadow-lg);

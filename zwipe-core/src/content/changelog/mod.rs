@@ -76,6 +76,7 @@ pub const RELEASES: &[Release] = &[
             "Sheets and drawers are one color under their header",
             "On the web, Send to's decks stay put when the list has a scrollbar or you hover them",
             "The printing picker is titled Printings",
+            "Dialogs, sheets, the card search dropdown, the nav bar and the update notice have stronger borders",
         ],
     },
     Release {

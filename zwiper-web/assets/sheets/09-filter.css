@@ -48,7 +48,7 @@
         height: auto;
         max-height: calc(100dvh - var(--drawer-top) - var(--drawer-bottom));
         border-radius: var(--panel-radius);
-        border: 1px solid var(--border-secondary);
+        border: 1px solid var(--border-primary);
         box-shadow: var(--shadow-lg);
         transform: translateX(calc(100% + var(--drawer-float-gap) + 1px));
     }
