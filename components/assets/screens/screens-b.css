@@ -612,9 +612,15 @@
     pointer-events: none;
 }
 
-/* What it opened out of stays hidden while it is out. */
+/* What it opened out of stays hidden while it is out, and unseen while the
+   popup runs back into it, though a tap on it then reopens. */
 .send-to-source {
     visibility: hidden;
+}
+
+.send-to-landing {
+    opacity: 0;
+    transition: none;
 }
 
 /* The Panel inside keeps its padding, head, rule and body; the popup

@@ -159,11 +159,19 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
     face.setAttribute('aria-hidden', 'true');
     face.innerHTML = src.classList.contains('action-dock') ? src.innerHTML : src.outerHTML;
     face.querySelectorAll('[data-action], [id]').forEach((e) => { e.removeAttribute('data-action'); e.removeAttribute('id'); });
-    face.querySelectorAll('.send-to-source').forEach((e) => e.classList.remove('send-to-source'));
+    face.querySelectorAll('.send-to-source, .send-to-landing').forEach((e) => e.classList.remove('send-to-source', 'send-to-landing'));
     const r = src.getBoundingClientRect();
     face.style.width = r.width + 'px'; face.style.height = r.height + 'px';
     pop.appendChild(face);
     return face;
+  };
+  // Shows the source again in the same frame its face goes, with its own transitions held so
+  // it doesn't fade in a second time.
+  S.land = (src) => {
+    src.style.transition = 'none';
+    src.classList.remove('send-to-source', 'send-to-landing');
+    void src.offsetWidth;
+    src.style.transition = '';
   };
   S.morph = (pop, body, face, at, way) => {
     const r = at.r, shift = r.right - at.right;
@@ -175,9 +183,12 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
     body.style.width = pop.clientWidth + 'px'; body.style.height = pop.clientHeight + 'px';
     pop.classList.add('send-to-morphing');
     const opening = way === 'open';
-    const box = pop.animate(opening ? [small, full] : [full, small], { duration: MS, easing: EASE });
-    const show = body.animate(opening ? [{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], { duration: MS, fill: 'forwards' });
-    const hide = face.animate(opening ? [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.15 }, { opacity: 1, offset: 0.55 }, { opacity: 1 }], { duration: MS, fill: 'forwards' });
+    // One set of keyframes and one easing: the close plays the open backwards, so the source's
+    // face only fills in over the last stretch, as the box lands on it.
+    const timing = { duration: MS, easing: EASE, fill: 'forwards', direction: opening ? 'normal' : 'reverse' };
+    const box = pop.animate([small, full], { ...timing, fill: 'none' });
+    const show = body.animate([{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }], timing);
+    const hide = face.animate([{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }], timing);
     let done = false;
     const end = () => {
       if (done) return; done = true;
@@ -185,7 +196,7 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
       face.remove();
       body.style.width = ''; body.style.height = '';
       pop.classList.remove('send-to-morphing');
-      if (!opening) { pop.classList.remove('send-to-closing', 'send-to-placed'); if (S.source) S.source.classList.remove('send-to-source'); }
+      if (!opening) { pop.classList.remove('send-to-closing', 'send-to-placed'); if (S.source) S.land(S.source); }
       if (S.end === end) S.end = null;
     };
     S.end = end;
@@ -193,8 +204,9 @@ const MORPH_JS: &str = r"if (!window.__zwipeSendTo || !window.__zwipeSendTo.morp
   };
 }";
 
-/// Runs the popup back into its source as it closes: the picker shrinks into the source's box and
-/// fades to the source's face. Nothing happens unless the popup is
+/// Runs the popup back into its source as it closes, the open played backwards: the panel shrinks
+/// into the source's box, fading out, and the source's face fills in over the last stretch. The
+/// source itself shows when the face lands. Nothing happens unless the popup is
 /// out; a source that has left the screen, or reduced motion, closes it at once.
 const CLOSE_JS: &str = r"(() => {
   const pop = document.getElementById('send-to-popup');
@@ -205,17 +217,19 @@ const CLOSE_JS: &str = r"(() => {
   const shown = src && src.isConnected && (() => { const r = src.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; })();
   if (!shown || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     pop.classList.remove('send-to-placed');
-    if (src) src.classList.remove('send-to-source');
+    if (src) S.land(src);
     return;
   }
   pop.classList.add('send-to-closing');
-  // The source shows again under the shrinking popup, which covers its box throughout, so a
-  // tap on it mid-close reopens.
-  src.classList.remove('send-to-source');
   const vw = document.documentElement.clientWidth;
   const up = pop.classList.contains('send-to-up');
   const at = { r: src.getBoundingClientRect(), right: vw - parseFloat(pop.style.right || '0'), up };
   const face = S.face(pop, src, up);
+  // Until its face has landed the source stays unseen but takes taps, so a tap on it mid-close
+  // reopens.
+  src.style.transition = 'none';
+  src.classList.add('send-to-landing');
+  src.classList.remove('send-to-source');
   S.morph(pop, pop.querySelector('.send-to-body'), face, at, 'close');
 })();";
 

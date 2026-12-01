@@ -55,3 +55,23 @@ fn nothing_in_a_hidden_popup_transitions() {
     let hidden = rule(SCREENS, ".send-to-popup:not(.send-to-placed) *").unwrap_or_default();
     assert_eq!(value(hidden, "transition"), Some("none"), "{hidden}");
 }
+
+#[test]
+fn the_close_is_the_open_played_backwards_and_the_source_shows_as_it_lands() {
+    let src = include_str!("../src/send_to.rs");
+    assert!(
+        src.contains("direction: opening ? 'normal' : 'reverse'"),
+        "one set of keyframes, played backwards to close"
+    );
+    let close = src
+        .split("const CLOSE_JS")
+        .nth(1)
+        .and_then(|rest| rest.split("\";").next())
+        .unwrap_or_default();
+    assert!(
+        close.contains("classList.add('send-to-landing')"),
+        "the source stays unseen while the popup runs back: {close}"
+    );
+    let landing = rule(SCREENS, ".send-to-landing").unwrap_or_default();
+    assert_eq!(value(landing, "opacity"), Some("0"), "{landing}");
+}
