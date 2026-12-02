@@ -29,6 +29,8 @@ pub const NO_MATCH: &str = card_search::NO_MATCH;
 pub const RATE_LIMITED: &str = "Too many searches, try again in a moment";
 /// The line when the lookup failed, beside Retry.
 pub const FAILED: &str = "Couldn't search";
+/// The page's header and nav title in every state; the grid's heading says what was searched.
+pub const SCREEN_TITLE: &str = "Search results";
 
 /// What the page shows.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]

@@ -537,7 +537,7 @@ pub static GUIDES: &[Guide] = &[
             Block::Bullets(&[
                 "Type part of a name. The first 10 matches show as chips under the box; tap one to open its card.",
                 "Punctuation between words counts as a space, so `fire ice` finds Fire // Ice.",
-                "Enter opens the card when only one matches. With several it opens Cards matching your text, a page of every match, each opening its card.",
+                "Enter opens the card when only one matches. With several it opens Search results, a page of every match under what you typed, each opening its card.",
                 "The ✕ empties the box.",
             ]),
             Block::Note("On zwipe.net a pick opens the card on app.zwipe.net."),

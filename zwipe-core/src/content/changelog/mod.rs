@@ -49,7 +49,7 @@ pub const UPCOMING: &[Release] = &[Release {
     version: Version::new(1, 27, 1),
     date: None,
     entries: &[
-        "On the web in a narrow window, card search results show their title once, over the results, instead of in the nav as well",
+        "Card search results are titled Search results, with what you searched over the results",
     ],
 }];
 

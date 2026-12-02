@@ -96,10 +96,8 @@ fn is_open(route: &Route) -> bool {
 /// wide window ends it with zwipe.net's footer; a swipe screen fills the
 /// window, so its footer starts below the fold. `titled` says the screen
 /// draws its own heading with the title, so the frame's screen-reader one
-/// stays out. `bare_nav` keeps the title out of the folded nav, leaving its
-/// `?`, for a screen whose own heading already says it. `on_back` gives the
-/// screen a back arrow of its own, in place of the one its route has (or the
-/// empty slot where the route has none).
+/// stays out. `on_back` gives the screen a back arrow of its own, in place
+/// of the one its route has (or the empty slot where the route has none).
 /// While `covered`, a screen of its own is over it (a form's picker on a
 /// phone): it is not painted, focused or tapped, and when the cover comes
 /// off its entrances run again, as a route coming back would.
@@ -108,7 +106,6 @@ pub fn ScreenFrame(
     title: String,
     #[props(default)] on_hint: Option<Callback<()>>,
     #[props(default)] titled: bool,
-    #[props(default)] bare_nav: bool,
     #[props(default)] on_back: Option<Callback<()>>,
     #[props(default)] covered: bool,
     children: Element,
@@ -122,11 +119,7 @@ pub fn ScreenFrame(
     let page = try_use_context::<Signal<Option<PageTitle>>>();
     // `?` opens the same hint the `?` button does.
     use_global_keys(on_hint);
-    let nav_title = if bare_nav {
-        String::new()
-    } else {
-        title.clone()
-    };
+    let nav_title = title.clone();
     use_effect(use_reactive!(|nav_title, on_hint, on_back| {
         if let Some(mut page) = page {
             page.set(Some(PageTitle {
