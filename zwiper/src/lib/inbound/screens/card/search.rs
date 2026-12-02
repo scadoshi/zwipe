@@ -126,7 +126,7 @@ pub fn Search(q: String) -> Element {
             div { class: "screen-content content-enter card-page-list",
                 NextPageOnEnd { on_end: move |()| dispatch(Action::LoadMore) }
                 CardResultsGrid {
-                    title: title.clone(),
+                    title,
                     cards,
                     on_select: move |id: Uuid| dispatch(Action::Pick(id)),
                     dealt_from,
@@ -161,16 +161,9 @@ pub fn Search(q: String) -> Element {
         }
     };
 
-    // The grid and its ghost draw their own heading, so the header leaves its title out, as the
-    // web's nav does.
-    let header = if matches!(status, Status::Several | Status::Loading) {
-        String::new()
-    } else {
-        title
-    };
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: header, back: move |()| navigator.go_back() }
+            ScreenHeader { title: card_results::SCREEN_TITLE.to_owned(), back: move |()| navigator.go_back() }
             {body}
         }
     }

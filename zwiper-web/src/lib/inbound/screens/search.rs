@@ -226,7 +226,7 @@ pub fn Search(q: String) -> Element {
                     on_end: move |()| dispatch(Action::LoadMore),
                 }
                 CardResultsGrid {
-                    title: title.clone(),
+                    title,
                     cards,
                     faces: faces(),
                     on_select: move |id: Uuid| dispatch(Action::Pick(id)),
@@ -264,10 +264,7 @@ pub fn Search(q: String) -> Element {
 
     rsx! {
         ScreenFrame {
-            title,
-            titled: status == Status::Several,
-            // The grid and its ghost draw the heading, so the folded nav leaves it out.
-            bare_nav: matches!(status, Status::Several | Status::Loading),
+            title: card_results::SCREEN_TITLE.to_owned(),
             on_hint: move |()| hint_open.set(true),
             {body}
         }
