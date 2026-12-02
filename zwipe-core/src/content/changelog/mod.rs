@@ -45,7 +45,13 @@ pub const MOBILE_STORE_VERSION: Version = Version::new(1, 27, 0);
 
 /// Versions in progress for the next release. Rendered at the top of the
 /// changelog with an "Upcoming" badge instead of "Latest".
-pub const UPCOMING: &[Release] = &[];
+pub const UPCOMING: &[Release] = &[Release {
+    version: Version::new(1, 27, 1),
+    date: None,
+    entries: &[
+        "On the web in a narrow window, card search results show their title once, over the results, instead of in the nav as well",
+    ],
+}];
 
 /// Shipped releases, newest first.
 pub const RELEASES: &[Release] = &[
