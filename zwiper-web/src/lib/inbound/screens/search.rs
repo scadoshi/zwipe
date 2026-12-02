@@ -266,6 +266,8 @@ pub fn Search(q: String) -> Element {
         ScreenFrame {
             title,
             titled: status == Status::Several,
+            // The grid and its ghost draw the heading, so the folded nav leaves it out.
+            bare_nav: matches!(status, Status::Several | Status::Loading),
             on_hint: move |()| hint_open.set(true),
             {body}
         }

@@ -250,7 +250,8 @@ fn NavLink(to: Route, label: &'static str, current: bool, mut open: Signal<bool>
     }
 }
 
-/// The screen's title and `?`, in the middle of the folded nav.
+/// The screen's title and `?`, in the middle of the folded nav. An empty
+/// title leaves the `?` alone.
 #[component]
 fn NavTitle(page: Memo<Option<PageTitle>>) -> Element {
     let Some(PageTitle { title, on_hint, .. }) = page() else {
@@ -258,7 +259,9 @@ fn NavTitle(page: Memo<Option<PageTitle>>) -> Element {
     };
     rsx! {
         div { class: "app-nav-title",
-            h2 { class: "app-nav-title-text", "{title}" }
+            if !title.is_empty() {
+                h2 { class: "app-nav-title-text", "{title}" }
+            }
             if let Some(open) = on_hint {
                 InfoButton { onclick: move |_| open.call(()) }
             }
