@@ -15,7 +15,7 @@ History note: numbers through 1.13.0 were chosen under older rules (feature-carr
 ## At cut time
 
 - Bump the version in the workspace `Cargo.toml` (`[workspace.package]`).
-- Move the changelog block from `UPCOMING` to `RELEASES`, which also gives the release its date.
+- Move the changelog block out of `UPCOMING` (`zwipe-core/src/content/changelog/upcoming.rs`) into a dated const in its minor's file under `changelog/releases/` (`V1_28_0` in `v1_28.rs`, newest first; a new minor gets a new file listed in `releases/mod.rs`), and add it to the top of `RELEASES` in `changelog/mod.rs`. A test fails the build if a const is left out of `RELEASES`.
 - iOS build numbers and Android versionCodes increment on their own per upload (see the submission `history.md` files).
 
 ## At store submission

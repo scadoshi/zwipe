@@ -1,6 +1,6 @@
 # Changelog Guidelines
 
-The changelog lives in `zwipe-core/src/content/changelog/mod.rs` and is rendered on zwipe.net, in the app, and by the App Store notes. People scan it. Every entry is a phrase that says what changed, and then it stops.
+New entries go in `zwipe-core/src/content/changelog/upcoming.rs`; shipped releases live in `changelog/releases/`, one file per minor version. The changelog is rendered on zwipe.net, in the app, and by the App Store notes. People scan it. Every entry is a phrase that says what changed, and then it stops.
 
 ## The rules
 
@@ -31,4 +31,4 @@ The "What's New" text in `zwipe-context operations/store-submissions/<version>/w
 
 ## Mechanics
 
-New work goes under `UPCOMING`. At cut time the entry moves to the top of `RELEASES` dated the day the build is cut and submitted (never moved to the day it goes live), and the version bumps per `versioning.md`.
+New work goes under `UPCOMING`. At cut time the entry moves into a const in its minor's file under `changelog/releases/`, listed at the top of `RELEASES`, dated the day the build is cut and submitted (never moved to the day it goes live), and the version bumps per `versioning.md`.
