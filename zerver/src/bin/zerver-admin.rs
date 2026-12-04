@@ -29,9 +29,10 @@
 //! - `feedback-ask --campaign <name> --min-swipes <n> [--confirm]` lists the accounts Scotty's
 //!   feedback email would go to: at least `n` lifetime swipes, verified, not locked, not opted
 //!   out, and not already sent the campaign. With `--confirm` it sends them one at a time, from
-//!   Scotty, with replies going to `FEEDBACK_REPLY_TO` and a link signed with
-//!   `EMAIL_UNSUBSCRIBE_SECRET`, both required then. Each account's row is claimed before its
-//!   email goes, so a rerun never sends twice, and each send writes an `admin_action_log` row.
+//!   Scotty, with replies going to the support address (`SUPPORT_EMAIL_ADDRESS`, or zerver's
+//!   default) and a link signed with `EMAIL_UNSUBSCRIBE_SECRET`, required then. Each account's
+//!   row is claimed before its email goes, so a rerun never sends twice, and each send writes an
+//!   `admin_action_log` row.
 //!
 //! A command that takes something away asks for the account's username to be typed back before
 //! it acts; `--yes` skips that and `--dry-run` says what it would do and changes nothing. An error
@@ -396,8 +397,6 @@ struct Services {
     web_base_url: String,
     /// The public API base URL, the host of the one-click unsubscribe.
     api_base_url: String,
-    /// Where replies to the feedback email go, when set.
-    feedback_reply_to: Option<String>,
 }
 
 impl Services {
@@ -439,7 +438,6 @@ impl Services {
             sender,
             web_base_url: config.web_base_url,
             api_base_url: config.api_base_url,
-            feedback_reply_to: config.feedback_reply_to,
         })
     }
 
@@ -640,8 +638,7 @@ fn recipient_line(recipient: &Recipient) -> String {
 ///
 /// # Errors
 ///
-/// A database failure, or under `--confirm` a missing `EMAIL_UNSUBSCRIBE_SECRET` or
-/// `FEEDBACK_REPLY_TO`, or a reply-to that is not an email.
+/// A database failure, or under `--confirm` a missing `EMAIL_UNSUBSCRIBE_SECRET`.
 async fn feedback_ask(s: &Services, ask: &FeedbackAskArgs) -> anyhow::Result<()> {
     let recipients = s
         .outreach
@@ -658,8 +655,8 @@ async fn feedback_ask(s: &Services, ask: &FeedbackAskArgs) -> anyhow::Result<()>
             feedback_ask::SUBJECT,
             ask.campaign
         ));
-        if s.outreach.secret().is_none() || s.feedback_reply_to.is_none() {
-            report("--confirm needs EMAIL_UNSUBSCRIBE_SECRET and FEEDBACK_REPLY_TO set");
+        if s.outreach.secret().is_none() {
+            report("--confirm needs EMAIL_UNSUBSCRIBE_SECRET set");
         }
         return Ok(());
     }
@@ -667,11 +664,7 @@ async fn feedback_ask(s: &Services, ask: &FeedbackAskArgs) -> anyhow::Result<()>
         .outreach
         .secret()
         .context("EMAIL_UNSUBSCRIBE_SECRET is not set; nothing sent")?;
-    let reply_to = s
-        .feedback_reply_to
-        .as_deref()
-        .context("FEEDBACK_REPLY_TO is not set; nothing sent")?;
-    Email::new(reply_to).context("FEEDBACK_REPLY_TO is not an email; nothing sent")?;
+    let reply_to = s.support.as_ref();
     let (mut sent, mut skipped, mut failed) = (0_usize, 0_usize, 0_usize);
     for (i, recipient) in recipients.iter().enumerate() {
         if i > 0 {

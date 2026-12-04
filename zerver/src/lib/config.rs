@@ -92,9 +92,6 @@ const SUPPORT_EMAIL_ADDRESS_DEFAULT: &str = zwipe_core::domain::site::SUPPORT_EM
 /// Environment variable key for the secret that signs and checks outreach unsubscribe links.
 const EMAIL_UNSUBSCRIBE_SECRET_KEY: &str = "EMAIL_UNSUBSCRIBE_SECRET";
 
-/// Environment variable key for where replies to Scotty's feedback email go.
-const FEEDBACK_REPLY_TO_KEY: &str = "FEEDBACK_REPLY_TO";
-
 /// Environment variable key for the public API base URL, the host of the one-click unsubscribe
 /// links zerver-admin puts in outreach email.
 const API_BASE_URL_KEY: &str = "API_BASE_URL";
@@ -313,9 +310,6 @@ pub struct AdminConfig {
 
     /// The secret that signs outreach unsubscribe links, when `EMAIL_UNSUBSCRIBE_SECRET` is set.
     pub unsubscribe_secret: Option<UnsubscribeSecret>,
-
-    /// Where replies to the feedback email go, when `FEEDBACK_REPLY_TO` is set. No default.
-    pub feedback_reply_to: Option<String>,
 }
 
 /// The Resend settings a `zerver-admin` command that sends mail reads.
@@ -337,7 +331,6 @@ impl std::fmt::Debug for AdminConfig {
             .field("mail", &self.mail)
             .field("api_base_url", &self.api_base_url)
             .field("unsubscribe_secret", &self.unsubscribe_secret)
-            .field("feedback_reply_to", &self.feedback_reply_to)
             .finish()
     }
 }
@@ -398,7 +391,6 @@ impl AdminConfig {
                 .trim_end_matches('/')
                 .to_owned(),
             unsubscribe_secret: unsubscribe_secret(var(EMAIL_UNSUBSCRIBE_SECRET_KEY).as_deref())?,
-            feedback_reply_to: var(FEEDBACK_REPLY_TO_KEY).filter(|value| !value.trim().is_empty()),
         })
     }
 }
@@ -593,16 +585,14 @@ mod tests {
     }
 
     #[test]
-    fn the_outreach_settings_are_off_when_unset_or_blank() {
+    fn the_unsubscribe_secret_is_off_when_unset_or_blank() {
         for value in [None, Some(""), Some("  ")] {
             let mut pairs = vec![("DATABASE_URL", "postgres:///z")];
             if let Some(value) = value {
                 pairs.push(("EMAIL_UNSUBSCRIBE_SECRET", value));
-                pairs.push(("FEEDBACK_REPLY_TO", value));
             }
             let config = AdminConfig::from_vars(vars(&pairs), AdminMail::Silent).unwrap();
             assert!(config.unsubscribe_secret.is_none(), "{value:?}");
-            assert!(config.feedback_reply_to.is_none(), "{value:?}");
         }
         assert!(unsubscribe_secret(None).unwrap().is_none());
         assert!(unsubscribe_secret(Some("")).unwrap().is_none());
@@ -626,14 +616,12 @@ mod tests {
             vars(&[
                 ("DATABASE_URL", "postgres:///z"),
                 ("EMAIL_UNSUBSCRIBE_SECRET", &"s".repeat(32)),
-                ("FEEDBACK_REPLY_TO", "me@test.local"),
                 ("API_BASE_URL", "https://api.example.test/"),
             ]),
             AdminMail::Silent,
         )
         .unwrap();
         assert!(config.unsubscribe_secret.is_some());
-        assert_eq!(config.feedback_reply_to.as_deref(), Some("me@test.local"));
         assert_eq!(config.api_base_url, "https://api.example.test");
     }
 }

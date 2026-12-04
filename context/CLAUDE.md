@@ -125,7 +125,7 @@ A suppression is `#[expect(lint, reason = "...")]` on the narrowest item, never 
 
 ## Environment Files
 
-Backend (`zerver/.env`): `DATABASE_URL`, `JWT_SECRET`, `BIND_ADDRESS`, `ALLOWED_ORIGINS`, `RESEND_API_KEY`, `RESEND_EMAIL_FROM`, `LOG_DIR`. Optional with defaults: `HEALTHCHECK_PING_URL`, `MIN_CLIENT_VERSION`, `ACCESS_TOKEN_MINUTES`, `REFRESH_REUSE_SECONDS`, `WEB_BASE_URL`, `SUPPORT_EMAIL_ADDRESS`, `API_BASE_URL`. Optional, off when unset: `EMAIL_UNSUBSCRIBE_SECRET` (outreach unsubscribe links) and `FEEDBACK_REPLY_TO` (zerver-admin feedback-ask). `zerver/src/lib/config.rs` is the authority.
+Backend (`zerver/.env`): `DATABASE_URL`, `JWT_SECRET`, `BIND_ADDRESS`, `ALLOWED_ORIGINS`, `RESEND_API_KEY`, `RESEND_EMAIL_FROM`, `LOG_DIR`. Optional with defaults: `HEALTHCHECK_PING_URL`, `MIN_CLIENT_VERSION`, `ACCESS_TOKEN_MINUTES`, `REFRESH_REUSE_SECONDS`, `WEB_BASE_URL`, `SUPPORT_EMAIL_ADDRESS`, `API_BASE_URL`. Optional, off when unset: `EMAIL_UNSUBSCRIBE_SECRET` (outreach unsubscribe links, and zerver-admin feedback-ask's `--confirm`). `zerver/src/lib/config.rs` is the authority.
 
 Frontend (`zwiper/.env`): `BACKEND_URL`, `RUST_LOG`, `RUST_BACKTRACE`
 
