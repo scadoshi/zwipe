@@ -15,9 +15,13 @@ use crate::domain::auth::requests::admin_change_email::AdminChangeEmailError;
 use crate::domain::auth::requests::change_username::ChangeUsernameError;
 use crate::domain::auth::requests::delete_user::DeleteUserError;
 use crate::domain::auth::requests::revoke_sessions::{RevokeSessions, RevokeSessionsError};
-use crate::domain::email::models::SendEmailError;
+use crate::domain::email::models::{SendEmail, SendEmailError};
+use crate::domain::email::ports::EmailSender;
 use crate::domain::metrics::models::kinds::{AdminAction, AuditAction};
 use crate::domain::metrics::ports::MetricsService;
+use crate::domain::outreach::models::campaign::{Campaign, Recipient};
+use crate::domain::outreach::ports::{OutreachError, OutreachRepository};
+use crate::domain::outreach::services::{self as outreach, SendOutcome};
 use crate::domain::user::models::account_summary::AccountSummary;
 use crate::domain::user::models::get_user::GetUserError;
 use crate::domain::user::ports::UserService;
@@ -283,4 +287,28 @@ pub async fn change_email(
         verification,
         notice,
     })
+}
+
+/// Sends `recipient` the feedback `email` for `campaign` at most once, the way
+/// [`outreach::Service::send_once`] does, and records the `feedback_ask` action for every send it
+/// attempted, whatever the provider answered.
+///
+/// # Errors
+///
+/// A database failure claiming or marking the campaign row.
+pub async fn send_feedback_ask<R: OutreachRepository>(
+    outreach: &outreach::Service<R>,
+    metrics: &impl MetricsService,
+    sender: &dyn EmailSender,
+    campaign: &Campaign,
+    recipient: &Recipient,
+    email: SendEmail,
+) -> Result<SendOutcome, OutreachError> {
+    let outcome = outreach
+        .send_once(sender, campaign, recipient, email)
+        .await?;
+    if !matches!(outcome, SendOutcome::AlreadyClaimed) {
+        log_action(metrics, recipient.user_id, AdminAction::FeedbackAsk).await;
+    }
+    Ok(outcome)
 }

@@ -34,7 +34,7 @@ use zwipe_core::http::paths::CHANGELOG_ROUTE;
 use crate::domain::auth::access_token::JwtSecret;
 use crate::domain::auth::ports::AuthService;
 use crate::inbound::http::rate_limits::RateLimits;
-use crate::wiring::{Auth, Cards, Decks, Health, Metrics, Users};
+use crate::wiring::{Auth, Cards, Decks, Health, Metrics, Outreach, Users};
 
 // == error ==
 
@@ -180,7 +180,7 @@ const REQUEST_BODY_LIMIT: usize = 2 * 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Bind address and CORS origins for the HTTP server.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct HttpServerConfig<'a> {
     /// Address to bind the TCP listener to (e.g. `"0.0.0.0:3000"`).
     pub bind_address: &'a str,
@@ -191,6 +191,8 @@ pub struct HttpServerConfig<'a> {
     /// Public web base URL (e.g. `https://zwipe.net`); used for outbound
     /// User-Agent contact info.
     pub web_base_url: String,
+    /// Outreach email's opt-outs, which the unsubscribe route writes.
+    pub outreach_service: Outreach,
 }
 
 /// Shared application state holding all service implementations.
@@ -209,6 +211,7 @@ pub struct AppState {
     pub card_service: Arc<Cards>,
     pub deck_service: Arc<Decks>,
     pub metrics_service: Arc<Metrics>,
+    pub outreach_service: Arc<Outreach>,
     /// Per-user debounce cache for `users.last_active_at` bumps.
     pub last_active_cache: Arc<DashMap<Uuid, Instant>>,
     /// The hour's featured flavor card, deadline-pinned to the top of the
@@ -348,6 +351,7 @@ impl HttpServer {
             card_service: Arc::new(card_service),
             deck_service: Arc::new(deck_service),
             metrics_service: Arc::new(metrics_service),
+            outreach_service: Arc::new(config.outreach_service),
             last_active_cache: Arc::new(DashMap::new()),
             featured_flavor: Arc::new(cache::TtlSlot::new()),
             min_client_version: Arc::from(config.min_client_version.as_str()),

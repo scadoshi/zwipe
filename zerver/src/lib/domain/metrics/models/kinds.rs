@@ -113,6 +113,9 @@ pub enum AdminAction {
     Delete,
     /// `change-email` switched its address.
     ChangeEmail,
+    /// `feedback-ask` tried to send it the feedback email; the campaign's own row says how it
+    /// ended.
+    FeedbackAsk,
 }
 
 impl AdminAction {
@@ -128,6 +131,7 @@ impl AdminAction {
             AdminAction::ResendVerification => "resend_verification",
             AdminAction::Delete => "delete",
             AdminAction::ChangeEmail => "change_email",
+            AdminAction::FeedbackAsk => "feedback_ask",
         }
     }
 }

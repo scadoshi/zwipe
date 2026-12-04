@@ -1,0 +1,46 @@
+//! The outreach repository port.
+
+use std::future::Future;
+
+use uuid::Uuid;
+
+use crate::domain::outreach::models::campaign::{Campaign, Recipient, SendStatus};
+
+/// A database failure in an outreach operation.
+#[derive(Debug, thiserror::Error)]
+pub enum OutreachError {
+    /// The query failed.
+    #[error(transparent)]
+    Database(#[from] anyhow::Error),
+}
+
+/// Where opt-outs and campaign sends are kept.
+pub trait OutreachRepository: Clone + Send + Sync + 'static {
+    /// Records that `user_id` wants no outreach email. Idempotent, and a no-op for an account that
+    /// no longer exists.
+    fn opt_out(&self, user_id: Uuid) -> impl Future<Output = Result<(), OutreachError>> + Send;
+
+    /// The accounts `campaign` can go to with at least `min_swipes` lifetime swipes, most swipes
+    /// first: verified, not locked, not opted out, and with no pending or sent row for it.
+    fn fetch_recipients(
+        &self,
+        campaign: &Campaign,
+        min_swipes: u64,
+    ) -> impl Future<Output = Result<Vec<Recipient>, OutreachError>> + Send;
+
+    /// Claims `user_id` for `campaign` as pending, unless a pending or sent row holds it already.
+    /// A failed row is claimed again. `true` when this call claimed it.
+    fn claim_send(
+        &self,
+        campaign: &Campaign,
+        user_id: Uuid,
+    ) -> impl Future<Output = Result<bool, OutreachError>> + Send;
+
+    /// Marks the claimed send `status`, stamping `sent_at` when it is [`SendStatus::Sent`].
+    fn finish_send(
+        &self,
+        campaign: &Campaign,
+        user_id: Uuid,
+        status: SendStatus,
+    ) -> impl Future<Output = Result<(), OutreachError>> + Send;
+}

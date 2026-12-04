@@ -46,6 +46,13 @@ pub const RESEND_EMAIL_CHANGE_ROUTE: &str = "/api/auth/resend-email-change";
 /// Drops the signed-in user's pending email change, killing its link.
 pub const CANCEL_EMAIL_CHANGE_ROUTE: &str = "/api/auth/cancel-email-change";
 
+// == email ==
+
+/// Stops the occasional emails Scotty sends, for the account an unsubscribe link names. Mail
+/// clients post to it for one-click unsubscribe; zite's unsubscribe page posts to it after its
+/// button.
+pub const UNSUBSCRIBE_ROUTE: &str = "/api/email/unsubscribe";
+
 // == user ==
 
 pub const GET_USER_ROUTE: &str = "/api/user";

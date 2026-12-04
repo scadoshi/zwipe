@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE email_campaign_send\n             SET status = $3, sent_at = CASE WHEN $3 = 'sent' THEN NOW() END\n             WHERE campaign = $1 AND user_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8fa04dd4c8aaa52c58cd04a5de30f8a0f1a3acc5f851711ea8e95760741952a0"
+}

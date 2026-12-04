@@ -26,6 +26,12 @@
 //! - `removed-printings` downloads Scryfall's `default_cards` bulk file and prints what zervice's
 //!   printing removal would do with it: each printing it would remove, where its deck references
 //!   would move, and each deck-held card it would keep. It changes nothing.
+//! - `feedback-ask --campaign <name> --min-swipes <n> [--confirm]` lists the accounts Scotty's
+//!   feedback email would go to: at least `n` lifetime swipes, verified, not locked, not opted
+//!   out, and not already sent the campaign. With `--confirm` it sends them one at a time, from
+//!   Scotty, with replies going to `FEEDBACK_REPLY_TO` and a link signed with
+//!   `EMAIL_UNSUBSCRIBE_SECRET`, both required then. Each account's row is claimed before its
+//!   email goes, so a rerun never sends twice, and each send writes an `admin_action_log` row.
 //!
 //! A command that takes something away asks for the account's username to be typed back before
 //! it acts; `--yes` skips that and `--dry-run` says what it would do and changes nothing. An error
@@ -47,17 +53,22 @@ use zwipe::domain::card::models::printing_removal::RemovalMode;
 use zwipe::domain::card::ports::CardService;
 use zwipe::domain::email::models::{SendEmail, SendEmailError};
 use zwipe::domain::email::ports::{EmailSender, SendEmailFuture};
+use zwipe::domain::outreach::models::campaign::{Campaign, InvalidCampaign, Recipient};
+use zwipe::domain::outreach::models::feedback_ask::{self, UnsubscribeUrls};
+use zwipe::domain::outreach::models::unsubscribe::{UnsubscribeLink, UnsubscribeSecret};
+use zwipe::domain::outreach::services::SendOutcome;
 use zwipe::domain::user::models::account_summary::AccountSummary;
-use zwipe::domain::{auth, card, metrics, user};
+use zwipe::domain::{auth, card, metrics, outreach, user};
 use zwipe::inbound::admin::{self, NoticeOutcome, RenameNotice};
 use zwipe::inbound::external::scryfall::bulk::{self, BulkEndpoint, BulkSource, Scryfall};
 use zwipe::outbound::resend::Resend;
 use zwipe::outbound::sqlx::postgres::{Jit, Postgres};
-use zwipe::wiring::{Auth, Cards, Metrics, Users};
+use zwipe::wiring::{Auth, Cards, Metrics, Outreach, Users};
 use zwipe_core::domain::Email;
 use zwipe_core::domain::site::SUPPORT_EMAIL;
 use zwipe_core::domain::user::User;
 use zwipe_core::domain::user::username::{InvalidUsername, Username};
+use zwipe_core::http::paths::UNSUBSCRIBE_ROUTE;
 
 /// Account changes made from the server only.
 #[derive(Debug, Parser)]
@@ -89,7 +100,32 @@ enum Command {
     ChangeEmail(ChangeEmailArgs),
     /// Print what the nightly printing removal would do with today's bulk file; changes nothing
     RemovedPrintings,
+    /// List the accounts Scotty's feedback email would go to, and with --confirm send it
+    FeedbackAsk(FeedbackAskArgs),
 }
+
+/// What `feedback-ask` asks for.
+#[derive(Debug, Args)]
+struct FeedbackAskArgs {
+    /// The campaign's name, which keeps it from reaching an account twice: lowercase letters,
+    /// digits and hyphens
+    #[arg(long, value_parser = parse_campaign)]
+    campaign: Campaign,
+    /// The fewest lifetime swipes an account needs
+    #[arg(long, value_name = "N")]
+    min_swipes: u64,
+    /// Send the emails; without it, only list who would get one
+    #[arg(long)]
+    confirm: bool,
+}
+
+/// Reads a campaign name.
+fn parse_campaign(raw: &str) -> Result<Campaign, InvalidCampaign> {
+    raw.parse()
+}
+
+/// Time between two feedback emails, inside Resend's default limit of two requests a second.
+const FEEDBACK_SEND_GAP: std::time::Duration = std::time::Duration::from_millis(600);
 
 /// A command that names one account.
 #[derive(Debug, Args)]
@@ -352,6 +388,16 @@ struct Services {
     cards: Cards,
     /// The server's support address, the default reply-to.
     support: Email,
+    /// Opt-outs and campaign sends, with the unsubscribe secret when it is set.
+    outreach: Outreach,
+    /// The email sender the auth service holds too.
+    sender: Arc<dyn EmailSender>,
+    /// The public web base URL, the host of the unsubscribe page.
+    web_base_url: String,
+    /// The public API base URL, the host of the one-click unsubscribe.
+    api_base_url: String,
+    /// Where replies to the feedback email go, when set.
+    feedback_reply_to: Option<String>,
 }
 
 impl Services {
@@ -377,18 +423,23 @@ impl Services {
         let auth = auth::services::Service::new(
             db.clone(),
             db.clone(),
-            sender,
+            Arc::clone(&sender),
             throwaway_jwt_secret()?,
             Duration::zero(),
-            config.web_base_url,
+            config.web_base_url.clone(),
             config.support_email_address,
         );
         Ok(Self {
             auth,
             users: user::services::Service::new(db.clone()),
             cards: card::services::Service::new(db.clone()),
-            metrics: metrics::services::Service::new(db),
+            metrics: metrics::services::Service::new(db.clone()),
             support,
+            outreach: outreach::services::Service::new(db, config.unsubscribe_secret),
+            sender,
+            web_base_url: config.web_base_url,
+            api_base_url: config.api_base_url,
+            feedback_reply_to: config.feedback_reply_to,
         })
     }
 
@@ -439,7 +490,9 @@ impl Command {
             Self::Rename(_) | Self::ResendVerification(_) | Self::ChangeEmail(_) => {
                 AdminMail::Sends
             }
-            Self::Show(_)
+            Self::FeedbackAsk(ask) if ask.confirm => AdminMail::Sends,
+            Self::FeedbackAsk(_)
+            | Self::Show(_)
             | Self::Lock(_)
             | Self::Unlock(_)
             | Self::SignOutAll(_)
@@ -550,7 +603,118 @@ async fn run(command: Command) -> anyhow::Result<()> {
             }
         }
         Command::RemovedPrintings => preview_removed_printings(&s.cards).await?,
+        Command::FeedbackAsk(ask) => feedback_ask(&s, &ask).await?,
     }
+    Ok(())
+}
+
+/// The two unsubscribe links in `user_id`'s feedback email.
+fn unsubscribe_urls(
+    s: &Services,
+    secret: &UnsubscribeSecret,
+    user_id: uuid::Uuid,
+) -> UnsubscribeUrls {
+    let link = UnsubscribeLink::new(secret, user_id);
+    UnsubscribeUrls {
+        page: format!(
+            "{}/unsubscribe/{}/{}",
+            s.web_base_url,
+            link.u.as_deref().unwrap_or_default(),
+            link.t.as_deref().unwrap_or_default()
+        ),
+        one_click: format!("{}{UNSUBSCRIBE_ROUTE}?{}", s.api_base_url, link.query()),
+    }
+}
+
+/// One recipient's line in the list.
+fn recipient_line(recipient: &Recipient) -> String {
+    format!(
+        "{}  {}  {} swipes",
+        recipient.username,
+        recipient.email,
+        feedback_ask::group_thousands(recipient.swipes)
+    )
+}
+
+/// `feedback-ask`: lists who the campaign would reach and, under `--confirm`, sends to each.
+///
+/// # Errors
+///
+/// A database failure, or under `--confirm` a missing `EMAIL_UNSUBSCRIBE_SECRET` or
+/// `FEEDBACK_REPLY_TO`, or a reply-to that is not an email.
+async fn feedback_ask(s: &Services, ask: &FeedbackAskArgs) -> anyhow::Result<()> {
+    let recipients = s
+        .outreach
+        .fetch_recipients(&ask.campaign, ask.min_swipes)
+        .await?;
+    if !ask.confirm {
+        for recipient in &recipients {
+            report(&recipient_line(recipient));
+        }
+        report(&format!(
+            "dry run: {} account(s) with at least {} swipes would get \"{}\" for {}; nothing sent, --confirm sends",
+            recipients.len(),
+            feedback_ask::group_thousands(ask.min_swipes),
+            feedback_ask::SUBJECT,
+            ask.campaign
+        ));
+        if s.outreach.secret().is_none() || s.feedback_reply_to.is_none() {
+            report("--confirm needs EMAIL_UNSUBSCRIBE_SECRET and FEEDBACK_REPLY_TO set");
+        }
+        return Ok(());
+    }
+    let secret = s
+        .outreach
+        .secret()
+        .context("EMAIL_UNSUBSCRIBE_SECRET is not set; nothing sent")?;
+    let reply_to = s
+        .feedback_reply_to
+        .as_deref()
+        .context("FEEDBACK_REPLY_TO is not set; nothing sent")?;
+    Email::new(reply_to).context("FEEDBACK_REPLY_TO is not an email; nothing sent")?;
+    let (mut sent, mut skipped, mut failed) = (0_usize, 0_usize, 0_usize);
+    for (i, recipient) in recipients.iter().enumerate() {
+        if i > 0 {
+            tokio::time::sleep(FEEDBACK_SEND_GAP).await;
+        }
+        let urls = unsubscribe_urls(s, secret, recipient.user_id);
+        let email = feedback_ask::compose(recipient, &urls, reply_to);
+        let outcome = admin::send_feedback_ask(
+            &s.outreach,
+            &s.metrics,
+            s.sender.as_ref(),
+            &ask.campaign,
+            recipient,
+            email,
+        )
+        .await
+        .with_context(|| format!("sending to {}", recipient.username))?;
+        let line = recipient_line(recipient);
+        match outcome {
+            SendOutcome::Sent => {
+                sent = sent.saturating_add(1);
+                report(&format!("sent     {line}"));
+            }
+            SendOutcome::AlreadyClaimed => {
+                skipped = skipped.saturating_add(1);
+                report(&format!("skipped  {line} (already claimed)"));
+            }
+            SendOutcome::Failed(e) => {
+                failed = failed.saturating_add(1);
+                report(&format!("failed   {line}: {e}; a rerun tries again"));
+            }
+            SendOutcome::Unknown(e) => {
+                failed = failed.saturating_add(1);
+                report(&format!(
+                    "unknown  {line}: {e}; it may have gone, so the row stays pending and a rerun skips it"
+                ));
+            }
+        }
+    }
+    report(&format!(
+        "{}: {sent} sent, {skipped} skipped, {failed} failed or unknown",
+        ask.campaign
+    ));
     Ok(())
 }
 
@@ -631,7 +795,8 @@ mod tests {
             | Command::ResendVerification(_)
             | Command::Delete(_)
             | Command::ChangeEmail(_)
-            | Command::RemovedPrintings) => Err(clap::Error::raw(
+            | Command::RemovedPrintings
+            | Command::FeedbackAsk(_)) => Err(clap::Error::raw(
                 ErrorKind::InvalidSubcommand,
                 format!("not a rename: {other:?}"),
             )),
@@ -975,8 +1140,66 @@ mod tests {
                 AdminMail::Sends,
             ),
             (&["removed-printings"], AdminMail::Silent),
+            (
+                &[
+                    "feedback-ask",
+                    "--campaign",
+                    "feedback-1",
+                    "--min-swipes",
+                    "1000",
+                ],
+                AdminMail::Silent,
+            ),
+            (
+                &[
+                    "feedback-ask",
+                    "--campaign",
+                    "feedback-1",
+                    "--min-swipes",
+                    "1000",
+                    "--confirm",
+                ],
+                AdminMail::Sends,
+            ),
         ] {
             assert_eq!(command(args).unwrap().mail(), mail, "{args:?}");
+        }
+    }
+
+    #[test]
+    fn feedback_ask_reads_its_campaign_threshold_and_confirm() {
+        let Command::FeedbackAsk(ask) = command(&[
+            "feedback-ask",
+            "--campaign",
+            "feedback-2026-12",
+            "--min-swipes",
+            "1000",
+        ])
+        .unwrap() else {
+            panic!("a feedback-ask");
+        };
+        assert_eq!(ask.campaign.as_ref(), "feedback-2026-12");
+        assert_eq!(ask.min_swipes, 1000);
+        assert!(!ask.confirm, "a dry run unless --confirm");
+
+        for args in [
+            &["feedback-ask", "--min-swipes", "1000"][..],
+            &["feedback-ask", "--campaign", "x"][..],
+        ] {
+            let err = command(args).unwrap_err();
+            assert_eq!(err.kind(), ErrorKind::MissingRequiredArgument, "{args:?}");
+        }
+        for args in [
+            &[
+                "feedback-ask",
+                "--campaign",
+                "Bad Name",
+                "--min-swipes",
+                "1",
+            ][..],
+            &["feedback-ask", "--campaign", "x", "--min-swipes", "-1"][..],
+        ] {
+            assert!(command(args).is_err(), "{args:?}");
         }
     }
 }

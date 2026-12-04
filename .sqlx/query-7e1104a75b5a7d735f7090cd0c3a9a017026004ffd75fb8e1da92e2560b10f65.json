@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO email_campaign_send (campaign, user_id, status)\n             VALUES ($1, $2, 'pending')\n             ON CONFLICT (campaign, user_id) DO UPDATE\n                 SET status = 'pending', claimed_at = NOW(), sent_at = NULL\n                 WHERE email_campaign_send.status = 'failed'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7e1104a75b5a7d735f7090cd0c3a9a017026004ffd75fb8e1da92e2560b10f65"
+}

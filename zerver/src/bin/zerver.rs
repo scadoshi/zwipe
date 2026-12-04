@@ -7,7 +7,7 @@ use tracing_subscriber::EnvFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use zwipe::config::Config;
-use zwipe::domain::{auth, card, deck, health, metrics, user};
+use zwipe::domain::{auth, card, deck, health, metrics, outreach, user};
 use zwipe::inbound::http::{HttpServer, HttpServerConfig};
 use zwipe::outbound::resend::Resend;
 use zwipe::outbound::sqlx::postgres::{Jit, Postgres};
@@ -77,11 +77,16 @@ async fn run() -> anyhow::Result<()> {
     let card_service = card::services::Service::new(db.clone());
     let deck_service = deck::services::Service::new(db.clone(), db.clone());
     let metrics_service = metrics::services::Service::new(db.clone());
+    if config.unsubscribe_secret.is_none() {
+        tracing::warn!("EMAIL_UNSUBSCRIBE_SECRET is unset: unsubscribe links answer 500");
+    }
+    let outreach_service = outreach::services::Service::new(db.clone(), config.unsubscribe_secret);
     let server_config = HttpServerConfig {
         bind_address: &config.bind_address,
         allowed_origins: config.allowed_origins,
         min_client_version: config.min_client_version,
         web_base_url: config.web_base_url,
+        outreach_service,
     };
     let http_server = HttpServer::new(
         auth_service,

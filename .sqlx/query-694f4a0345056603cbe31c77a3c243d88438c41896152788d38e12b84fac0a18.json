@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO email_opt_out (user_id)\n             SELECT id FROM users WHERE id = $1\n             ON CONFLICT (user_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "694f4a0345056603cbe31c77a3c243d88438c41896152788d38e12b84fac0a18"
+}

@@ -10,6 +10,7 @@ use chrono::Duration;
 use zwipe_core::version::Version;
 
 use crate::domain::auth::models::access_token::JwtSecret;
+use crate::domain::outreach::models::unsubscribe::UnsubscribeSecret;
 
 /// Environment variable key for the JWT signing secret.
 const JWT_SECRET_KEY: &str = "JWT_SECRET";
@@ -88,6 +89,19 @@ const SUPPORT_EMAIL_ADDRESS_KEY: &str = "SUPPORT_EMAIL_ADDRESS";
 /// Default user-facing support email address.
 const SUPPORT_EMAIL_ADDRESS_DEFAULT: &str = zwipe_core::domain::site::SUPPORT_EMAIL;
 
+/// Environment variable key for the secret that signs and checks outreach unsubscribe links.
+const EMAIL_UNSUBSCRIBE_SECRET_KEY: &str = "EMAIL_UNSUBSCRIBE_SECRET";
+
+/// Environment variable key for where replies to Scotty's feedback email go.
+const FEEDBACK_REPLY_TO_KEY: &str = "FEEDBACK_REPLY_TO";
+
+/// Environment variable key for the public API base URL, the host of the one-click unsubscribe
+/// links zerver-admin puts in outreach email.
+const API_BASE_URL_KEY: &str = "API_BASE_URL";
+
+/// Default public API base URL: the shared `site` constant.
+const API_BASE_URL_DEFAULT: &str = zwipe_core::domain::site::API_BASE;
+
 /// Application configuration loaded from environment variables.
 ///
 /// All fields are required and validated at construction time.
@@ -146,6 +160,11 @@ pub struct Config {
     /// User-facing support email shown in transactional emails. Defaults to
     /// `support@zwipe.net`.
     pub support_email_address: String,
+
+    /// The secret that checks outreach unsubscribe links (`EMAIL_UNSUBSCRIBE_SECRET`). Optional:
+    /// unset, every unsubscribe answers 500 and is logged, so set it before any outreach email
+    /// goes out, to the same value zerver-admin signs with.
+    pub unsubscribe_secret: Option<UnsubscribeSecret>,
 }
 
 /// Redacted: the database URL carries its password, and the JWT secret and
@@ -167,6 +186,7 @@ impl std::fmt::Debug for Config {
             .field("refresh_reuse_window", &self.refresh_reuse_window)
             .field("web_base_url", &self.web_base_url)
             .field("support_email_address", &self.support_email_address)
+            .field("unsubscribe_secret", &self.unsubscribe_secret)
             .finish()
     }
 }
@@ -224,6 +244,8 @@ impl Config {
         let web_base_url = web_base_url(std::env::var(WEB_BASE_URL_KEY).ok().as_deref());
         let support_email_address =
             support_email_address(std::env::var(SUPPORT_EMAIL_ADDRESS_KEY).ok());
+        let unsubscribe_secret =
+            unsubscribe_secret(std::env::var(EMAIL_UNSUBSCRIBE_SECRET_KEY).ok().as_deref())?;
         Ok(Self {
             jwt_secret,
             database_url,
@@ -239,8 +261,22 @@ impl Config {
             refresh_reuse_window,
             web_base_url,
             support_email_address,
+            unsubscribe_secret,
         })
     }
+}
+
+/// The unsubscribe secret from `raw`, `None` when unset or blank, so a server without one starts
+/// with unsubscribe off.
+///
+/// # Errors
+///
+/// A value that is set but too short.
+fn unsubscribe_secret(raw: Option<&str>) -> anyhow::Result<Option<UnsubscribeSecret>> {
+    raw.filter(|value| !value.trim().is_empty())
+        .map(UnsubscribeSecret::new)
+        .transpose()
+        .with_context(|| format!("invalid {EMAIL_UNSUBSCRIBE_SECRET_KEY}"))
 }
 
 /// Whether a `zerver-admin` command sends mail, and so needs the Resend settings.
@@ -270,6 +306,16 @@ pub struct AdminConfig {
 
     /// The Resend settings, present under [`AdminMail::Sends`] only.
     pub mail: Option<AdminMailConfig>,
+
+    /// Public API base URL, the host of one-click unsubscribe links. Defaults to the shared
+    /// `site` constant.
+    pub api_base_url: String,
+
+    /// The secret that signs outreach unsubscribe links, when `EMAIL_UNSUBSCRIBE_SECRET` is set.
+    pub unsubscribe_secret: Option<UnsubscribeSecret>,
+
+    /// Where replies to the feedback email go, when `FEEDBACK_REPLY_TO` is set. No default.
+    pub feedback_reply_to: Option<String>,
 }
 
 /// The Resend settings a `zerver-admin` command that sends mail reads.
@@ -289,6 +335,9 @@ impl std::fmt::Debug for AdminConfig {
             .field("web_base_url", &self.web_base_url)
             .field("support_email_address", &self.support_email_address)
             .field("mail", &self.mail)
+            .field("api_base_url", &self.api_base_url)
+            .field("unsubscribe_secret", &self.unsubscribe_secret)
+            .field("feedback_reply_to", &self.feedback_reply_to)
             .finish()
     }
 }
@@ -309,8 +358,9 @@ impl AdminConfig {
     ///
     /// # Errors
     ///
-    /// Returns an error if `DATABASE_URL` is missing, or under [`AdminMail::Sends`] if
-    /// `RESEND_API_KEY` or `RESEND_EMAIL_FROM` is.
+    /// Returns an error if `DATABASE_URL` is missing, under [`AdminMail::Sends`] if
+    /// `RESEND_API_KEY` or `RESEND_EMAIL_FROM` is, or if `EMAIL_UNSUBSCRIBE_SECRET` is set but too
+    /// short.
     pub fn from_env(mail: AdminMail) -> anyhow::Result<Self> {
         dotenvy::dotenv().ok();
         Self::from_vars(|key| std::env::var(key).ok(), mail)
@@ -320,8 +370,9 @@ impl AdminConfig {
     ///
     /// # Errors
     ///
-    /// Returns an error if `DATABASE_URL` is missing, or under [`AdminMail::Sends`] if
-    /// `RESEND_API_KEY` or `RESEND_EMAIL_FROM` is.
+    /// Returns an error if `DATABASE_URL` is missing, under [`AdminMail::Sends`] if
+    /// `RESEND_API_KEY` or `RESEND_EMAIL_FROM` is, or if `EMAIL_UNSUBSCRIBE_SECRET` is set but too
+    /// short.
     pub fn from_vars(
         var: impl Fn(&str) -> Option<String>,
         mail: AdminMail,
@@ -341,6 +392,13 @@ impl AdminConfig {
             web_base_url: web_base_url(var(WEB_BASE_URL_KEY).as_deref()),
             support_email_address: support_email_address(var(SUPPORT_EMAIL_ADDRESS_KEY)),
             mail,
+            api_base_url: var(API_BASE_URL_KEY)
+                .as_deref()
+                .unwrap_or(API_BASE_URL_DEFAULT)
+                .trim_end_matches('/')
+                .to_owned(),
+            unsubscribe_secret: unsubscribe_secret(var(EMAIL_UNSUBSCRIBE_SECRET_KEY).as_deref())?,
+            feedback_reply_to: var(FEEDBACK_REPLY_TO_KEY).filter(|value| !value.trim().is_empty()),
         })
     }
 }
@@ -532,5 +590,50 @@ mod tests {
             !debug.contains("hunter2") && !debug.contains("re_secret"),
             "{debug}"
         );
+    }
+
+    #[test]
+    fn the_outreach_settings_are_off_when_unset_or_blank() {
+        for value in [None, Some(""), Some("  ")] {
+            let mut pairs = vec![("DATABASE_URL", "postgres:///z")];
+            if let Some(value) = value {
+                pairs.push(("EMAIL_UNSUBSCRIBE_SECRET", value));
+                pairs.push(("FEEDBACK_REPLY_TO", value));
+            }
+            let config = AdminConfig::from_vars(vars(&pairs), AdminMail::Silent).unwrap();
+            assert!(config.unsubscribe_secret.is_none(), "{value:?}");
+            assert!(config.feedback_reply_to.is_none(), "{value:?}");
+        }
+        assert!(unsubscribe_secret(None).unwrap().is_none());
+        assert!(unsubscribe_secret(Some("")).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_short_unsubscribe_secret_is_refused() {
+        let err = AdminConfig::from_vars(
+            vars(&[
+                ("DATABASE_URL", "postgres:///z"),
+                ("EMAIL_UNSUBSCRIBE_SECRET", "short"),
+            ]),
+            AdminMail::Silent,
+        )
+        .unwrap_err();
+        assert!(
+            err.to_string().contains("EMAIL_UNSUBSCRIBE_SECRET"),
+            "{err}"
+        );
+        let config = AdminConfig::from_vars(
+            vars(&[
+                ("DATABASE_URL", "postgres:///z"),
+                ("EMAIL_UNSUBSCRIBE_SECRET", &"s".repeat(32)),
+                ("FEEDBACK_REPLY_TO", "me@test.local"),
+                ("API_BASE_URL", "https://api.example.test/"),
+            ]),
+            AdminMail::Silent,
+        )
+        .unwrap();
+        assert!(config.unsubscribe_secret.is_some());
+        assert_eq!(config.feedback_reply_to.as_deref(), Some("me@test.local"));
+        assert_eq!(config.api_base_url, "https://api.example.test");
     }
 }

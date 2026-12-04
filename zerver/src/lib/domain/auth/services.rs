@@ -220,6 +220,8 @@ where
                 html_body,
                 text_body: None,
                 reply_to: None,
+                from_name: None,
+                headers: Vec::new(),
             })
             .await
         {
@@ -263,6 +265,8 @@ where
                 html_body: html,
                 text_body: None,
                 reply_to: None,
+                from_name: None,
+                headers: Vec::new(),
             })
             .await
         {
@@ -734,6 +738,8 @@ where
                 html_body: html,
                 text_body: None,
                 reply_to: Some(reply_to.to_string()),
+                from_name: None,
+                headers: Vec::new(),
             })
             .await
     }
@@ -766,6 +772,8 @@ where
                 html_body: html,
                 text_body: Some(text),
                 reply_to: Some(reply_to.to_string()),
+                from_name: None,
+                headers: Vec::new(),
             })
             .await
     }
@@ -936,6 +944,8 @@ where
                 html_body: html,
                 text_body: None,
                 reply_to: None,
+                from_name: None,
+                headers: Vec::new(),
             })
             .await
             .map_err(|e| anyhow!("{e}"))?;
@@ -1006,6 +1016,8 @@ where
                 html_body: html,
                 text_body: None,
                 reply_to: None,
+                from_name: None,
+                headers: Vec::new(),
             })
             .await
         {

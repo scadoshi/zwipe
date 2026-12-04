@@ -9,5 +9,6 @@ pub mod deck;
 pub mod email;
 pub mod health;
 pub mod metrics;
+pub mod outreach;
 pub mod upkeep;
 pub mod user;
