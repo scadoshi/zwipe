@@ -9,5 +9,6 @@ pub const UPCOMING: &[Release] = &[Release {
     date: None,
     entries: &[
         "Card search results are titled Search results, with what you searched over the results",
+        "The privacy policy covers occasional product and feedback emails, each with a link that stops them",
     ],
 }];

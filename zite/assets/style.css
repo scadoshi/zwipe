@@ -1252,6 +1252,12 @@ body[class$="-dark"] .chip-value {
     margin-bottom: 0;
 }
 
+/* The unsubscribe page's one line sits centered under its centered title, as the 404's does. */
+.unsubscribe .card-summary {
+    text-align: center;
+    margin-bottom: 0;
+}
+
 @keyframes sd-alert-pulse {
     0%,
     100% {

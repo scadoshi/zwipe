@@ -12,7 +12,7 @@ use dioxus::prelude::*;
 
 use crate::pages::{
     About, Android, Changelog, Community, ConfirmEmail, Contribute, GuidePage, Guides, Home, Ios,
-    NotFound, Privacy, Reset, Verify,
+    NotFound, Privacy, Reset, Unsubscribe, Verify,
 };
 
 /// The site's pages by path, with redirects for retired paths.
@@ -51,6 +51,8 @@ pub(crate) enum Route {
     ConfirmEmail { token: String },
     #[route("/reset/:token")]
     Reset { token: String },
+    #[route("/unsubscribe/:user/:tag")]
+    Unsubscribe { user: String, tag: String },
     // Catch-all LAST so it only matches when nothing above does. The deploy
     // copies index.html to 404.html, so unknown paths boot the shell and land
     // here instead of the router's raw match-log dump.

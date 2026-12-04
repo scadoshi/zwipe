@@ -16,7 +16,7 @@ use crate::domain::auth::models::access_token::JwtSecret;
 use crate::inbound::http::AppState;
 use crate::inbound::http::family_limit::FamilyLimitLayer;
 use crate::inbound::http::handlers::{
-    auth, card, changelog, client, deck, deck_card, health, metrics, user,
+    auth, card, changelog, client, deck, deck_card, email, health, metrics, user,
 };
 use crate::inbound::http::limiter_purge::{LIMITER_PURGE_EVERY, purging};
 use crate::inbound::http::middleware::UserIdKeyExtractor;
@@ -166,6 +166,8 @@ pub fn public_routes(limits: &RateLimits) -> Router<AppState> {
     let refresh_limit = FamilyLimitLayer::new(limits.refresh, stable_rate_limit);
     let forgot_password_limit = FamilyLimitLayer::new(limits.forgot_password, stable_rate_limit);
     let verify_reset_limit = FamilyLimitLayer::new(limits.verify_reset, stable_rate_limit);
+    // The verify and reset links' limit, in a bucket of its own.
+    let unsubscribe_limit = FamilyLimitLayer::new(limits.verify_reset, stable_rate_limit);
     let public_card_limit = FamilyLimitLayer::new(limits.public_card, stable_rate_limit);
     let public_examples_limit = FamilyLimitLayer::new(limits.public_examples, stable_rate_limit);
     let public_lookup_limit = FamilyLimitLayer::new(limits.public_lookup, stable_rate_limit);
@@ -238,6 +240,13 @@ pub fn public_routes(limits: &RateLimits) -> Router<AppState> {
                             "/reset-password",
                             post(auth::reset_password).layer(verify_reset_limit),
                         ),
+                )
+                // Opened from an email link, so no cache keeps an answer.
+                .merge(
+                    Router::new()
+                        .route("/email/unsubscribe", post(email::unsubscribe))
+                        .layer(unsubscribe_limit)
+                        .layer(private_no_store_layer()),
                 )
                 .nest(
                     "/card",

@@ -27,5 +27,7 @@ pub mod resend_email_change;
 pub mod resend_verification;
 /// Password reset completion endpoint.
 pub mod reset_password;
+/// Outreach email opt-out endpoint.
+pub mod unsubscribe;
 /// Email verification endpoint.
 pub mod verify_email;

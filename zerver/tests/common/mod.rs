@@ -39,6 +39,7 @@ use uuid::Uuid;
 use zwipe::domain::auth::models::access_token::JwtSecret;
 use zwipe::domain::email::models::{SendEmail, SendEmailError};
 use zwipe::domain::email::ports::{EmailSender, SendEmailFuture};
+use zwipe::domain::outreach::models::unsubscribe::UnsubscribeSecret;
 use zwipe::domain::{auth, card, deck, health, metrics, user};
 use zwipe::inbound::http::rate_limits::RateLimits;
 use zwipe::inbound::http::{AppState, build_router_with};
@@ -50,6 +51,8 @@ use zwipe_core::domain::card::scryfall_data::rarity::Rarity;
 use zwipe_core::domain::card::slug::{card_slug, front_slug};
 
 pub(crate) const TEST_JWT_SECRET: &str = "test-jwt-secret-that-is-at-least-32-characters-long";
+/// The unsubscribe secret the test app checks links with.
+pub(crate) const TEST_UNSUBSCRIBE_SECRET: &str = "test-unsubscribe-secret-at-least-32-characters";
 
 /// Captures every outbound email instead of hitting Resend. Later slices read
 /// the verify/reset token out of the last captured body.
@@ -149,7 +152,11 @@ impl TestApp {
         let health_service = health::services::Service::new(db.clone());
         let card_service = card::services::Service::new(db.clone());
         let deck_service = deck::services::Service::new(db.clone(), db.clone());
-        let metrics_service = metrics::services::Service::new(db);
+        let metrics_service = metrics::services::Service::new(db.clone());
+        let outreach_service = zwipe::domain::outreach::services::Service::new(
+            db,
+            Some(UnsubscribeSecret::new(TEST_UNSUBSCRIBE_SECRET).unwrap()),
+        );
 
         let state = AppState {
             auth_service: Arc::new(auth_service),
@@ -158,6 +165,7 @@ impl TestApp {
             card_service: Arc::new(card_service),
             deck_service: Arc::new(deck_service),
             metrics_service: Arc::new(metrics_service),
+            outreach_service: Arc::new(outreach_service),
             last_active_cache: Arc::new(DashMap::new()),
             featured_flavor: Arc::new(zwipe::inbound::http::cache::TtlSlot::new()),
             min_client_version: Arc::from("0.0.0"),

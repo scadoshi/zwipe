@@ -12,6 +12,11 @@ pub struct SendEmail {
     pub text_body: Option<String>,
     /// Where a reply goes, in place of the sending address; `None` replies to the sender.
     pub reply_to: Option<String>,
+    /// The sender's display name in place of the configured one, keeping the configured address;
+    /// `None` sends as configured.
+    pub from_name: Option<String>,
+    /// Extra headers, name then value, such as `List-Unsubscribe`.
+    pub headers: Vec<(String, String)>,
 }
 
 /// Redacted: the bodies carry one-time verify and reset links.
@@ -23,6 +28,15 @@ impl std::fmt::Debug for SendEmail {
             .field("html_body", &"REDACTED")
             .field("text_body", &self.text_body.as_ref().map(|_| "REDACTED"))
             .field("reply_to", &self.reply_to)
+            .field("from_name", &self.from_name)
+            .field(
+                "headers",
+                &self
+                    .headers
+                    .iter()
+                    .map(|(name, _)| name)
+                    .collect::<Vec<_>>(),
+            )
             .finish()
     }
 }

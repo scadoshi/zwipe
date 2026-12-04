@@ -151,7 +151,7 @@ fn prerendered_paths() -> Vec<String> {
 
 /// Endpoint hit by `dx build --ssg` to enumerate routes to prerender ([`prerendered_paths`]).
 /// `Route::static_routes()` returns every route with no dynamic segments,
-/// so `/verify/:token`, `/confirm-email/:token` and `/reset/:token` are excluded
+/// so `/verify/:token`, `/confirm-email/:token`, `/reset/:token` and `/unsubscribe/:user/:tag` are excluded
 /// automatically, which is right: their content is per-token, and Pages Functions serve them the
 /// shell.
 ///

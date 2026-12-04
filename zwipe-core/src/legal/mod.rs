@@ -22,7 +22,7 @@ pub const FAN_CONTENT_HTML: &str = r#"Zwipe is unofficial Fan Content permitted 
 
 /// When the privacy policy was last revised, shown as a chip in each app's
 /// first panel.
-pub const PRIVACY_LAST_UPDATED: &str = "November 2026";
+pub const PRIVACY_LAST_UPDATED: &str = "December 2026";
 
 /// The policy's opening paragraph. Each app renders it under its own
 /// "Privacy policy" heading, beside the [`PRIVACY_LAST_UPDATED`] chip.
@@ -46,6 +46,7 @@ pub const PRIVACY_POLICY_HTML: &str = r#"<h2>Data we collect</h2>
 <li>To authenticate your account and maintain sessions.</li>
 <li>To store and sync your decks across devices.</li>
 <li>To send transactional emails: email verification, password reset, confirming an email change, and notices about changes to your account.</li>
+<li>To send occasional product and feedback emails, a few a year at most. Each one has a link that stops them, and stopping them leaves the account emails above unchanged.</li>
 <li>To remember which cards you've skipped or removed for a deck so we stop suggesting them there.</li>
 <li>To analyze swiping and usage patterns, in aggregate and per account, so we can improve the app and personalize card suggestions.</li>
 <li>To find and fix bugs, using anonymous error and crash reports.</li>
@@ -55,7 +56,7 @@ pub const PRIVACY_POLICY_HTML: &str = r#"<h2>Data we collect</h2>
 <h2>Third-party services</h2>
 <ul>
 <li><strong><a href="https://scryfall.com">Scryfall</a></strong>: card data (names, images, oracle text) is sourced from the Scryfall API and stored on our servers. Your account data is never shared with Scryfall.</li>
-<li><strong><a href="https://resend.com">Resend</a></strong>: transactional email delivery (the emails listed above). Your email address is passed to Resend solely to deliver these messages.</li>
+<li><strong><a href="https://resend.com">Resend</a></strong>: email delivery, for the account emails and the occasional product and feedback emails listed above. Your email address is passed to Resend only to deliver these messages.</li>
 <li><strong><a href="https://archidekt.com">Archidekt</a></strong>: when you import a deck from Archidekt, we request that deck's public card data from the Archidekt API. This only happens when you use the import feature, and no account data is shared with Archidekt.</li>
 <li><strong><a href="https://www.cloudflare.com">Cloudflare</a></strong>: all traffic between the app and our server passes through Cloudflare's network, which forwards requests to our server.</li>
 </ul>

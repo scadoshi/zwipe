@@ -6,6 +6,7 @@ pub mod changelog;
 pub mod client;
 pub mod deck;
 pub mod deck_card;
+pub mod email;
 pub mod health;
 pub mod metrics;
 pub mod user;

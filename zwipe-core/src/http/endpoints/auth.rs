@@ -13,7 +13,7 @@ use crate::http::paths::{
     CANCEL_EMAIL_CHANGE_ROUTE, CHECK_RESET_TOKEN_ROUTE, CONFIRM_EMAIL_CHANGE_ROUTE,
     COOKIE_LOGIN_ROUTE, COOKIE_LOGOUT_ROUTE, COOKIE_REFRESH_ROUTE, FORGOT_PASSWORD_ROUTE,
     LOGIN_ROUTE, LOGOUT_ROUTE, REFRESH_SESSION_ROUTE, REGISTER_ROUTE, RESEND_EMAIL_CHANGE_ROUTE,
-    RESEND_VERIFICATION_ROUTE, RESET_PASSWORD_ROUTE, VERIFY_EMAIL_ROUTE,
+    RESEND_VERIFICATION_ROUTE, RESET_PASSWORD_ROUTE, UNSUBSCRIBE_ROUTE, VERIFY_EMAIL_ROUTE,
 };
 
 /// Exchange credentials for a session.
@@ -266,5 +266,42 @@ impl Endpoint for CheckResetToken {
     }
     fn body(&self) -> Option<&Self::Request> {
         Some(&self.0)
+    }
+}
+
+/// Stop the occasional emails Scotty sends, for the account an unsubscribe link names: `u` is
+/// the account id and `t` the link's tag, as the link carried them. Unauthenticated, since the
+/// link is the proof. Idempotent; a link that does not verify answers 422.
+#[derive(Debug)]
+pub struct Unsubscribe {
+    /// The link's account id.
+    pub u: String,
+    /// The link's tag.
+    pub t: String,
+}
+impl Unsubscribe {
+    /// `value` with everything but ASCII letters, digits and hyphens dropped: a real link's parts
+    /// are a uuid and hex, so this changes none of them and keeps the query well formed.
+    fn query_safe(value: &str) -> String {
+        value
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
+            .collect()
+    }
+}
+impl Endpoint for Unsubscribe {
+    const METHOD: Method = Method::Post;
+    const AUTH: bool = false;
+    type Request = ();
+    type Response = ();
+    fn path(&self) -> Cow<'static, str> {
+        Cow::Borrowed(UNSUBSCRIBE_ROUTE)
+    }
+    fn query(&self) -> Option<String> {
+        Some(format!(
+            "u={}&t={}",
+            Self::query_safe(&self.u),
+            Self::query_safe(&self.t)
+        ))
     }
 }
