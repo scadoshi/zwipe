@@ -2,11 +2,43 @@
 //!
 //! Scryfall's `finishes` lists the finishes a printing is sold in, and zwipe stores no finish for
 //! the copy a user owns. A printing that comes in nonfoil is drawn as that nonfoil copy, the
-//! common one, so only a printing sold in foil alone or etched alone shines. `frame_effects` and
-//! `promo_types` name frame and promo treatments (showcase, surge foil, galaxy foil and the
-//! like), not the finish of the copy in hand, so neither turns a shine on.
+//! common one, so a printing sold in foil alone or etched alone shines, and one sold in nonfoil
+//! shines only when its `promo_types` name a foil treatment ([`FOIL_PROMO_TYPES`]: surge foil,
+//! galaxy foil and the like), the foil being the reason to look at that printing. `frame_effects`
+//! never turns a shine on.
 
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
+
+/// The Scryfall `promo_types` that name a foil treatment, each of which makes a printing draw
+/// as [`Finish::Foil`] even when it is also sold in nonfoil. Promo types that name where a card
+/// came from (prerelease, promo pack), its stock (thick, plastic, metal) or a print effect that is
+/// not a foil (embossed, poster) are left out.
+pub const FOIL_PROMO_TYPES: [&str; 24] = [
+    "chocobotrackfoil",
+    "confettifoil",
+    "cosmicfoil",
+    "dazzlefoil",
+    "doublerainbow",
+    "dragonscalefoil",
+    "facetfoil",
+    "firstplacefoil",
+    "fracturefoil",
+    "galaxyfoil",
+    "gilded",
+    "halofoil",
+    "invisibleink",
+    "manafoil",
+    "neonink",
+    "oilslick",
+    "rainbowfoil",
+    "raisedfoil",
+    "ripplefoil",
+    "silverfoil",
+    "singularityfoil",
+    "stepandcompleat",
+    "surgefoil",
+    "textured",
+];
 
 /// How a lifted card's face takes the light.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -14,21 +46,27 @@ pub enum Finish {
     /// Printed paper with no shine: every printing sold in nonfoil, and one whose finishes are
     /// unknown.
     Matte,
-    /// A light moving sheen: a printing sold in foil and not in nonfoil.
+    /// A light moving sheen: a printing sold in foil and not in nonfoil, or one with a foil
+    /// treatment in [`FOIL_PROMO_TYPES`].
     Foil,
     /// A fainter sheen with no color: a printing sold only in etched foil.
     Etched,
 }
 
 impl Finish {
-    /// The finish `card` draws with: [`Finish::Matte`] when it comes in nonfoil or lists no
-    /// finish, else [`Finish::Foil`] when it comes in foil, else [`Finish::Etched`] when it comes
-    /// in etched foil.
+    /// The finish `card` draws with: [`Finish::Foil`] when it comes in nonfoil with a foil
+    /// treatment, [`Finish::Matte`] when it comes in nonfoil without one or lists no finish, else
+    /// [`Finish::Foil`] when it comes in foil, else [`Finish::Etched`] when it comes in etched foil.
     #[must_use]
     pub fn of(card: &ScryfallData) -> Self {
         let sold = |finish: &str| card.finishes.iter().any(|f| f == finish);
+        let foil_promo = card
+            .promo_types
+            .iter()
+            .flatten()
+            .any(|p| FOIL_PROMO_TYPES.contains(&p.as_str()));
         if sold("nonfoil") {
-            Self::Matte
+            if foil_promo { Self::Foil } else { Self::Matte }
         } else if sold("foil") {
             Self::Foil
         } else if sold("etched") {
@@ -96,10 +134,27 @@ mod tests {
     }
 
     #[test]
-    fn a_promo_foil_treatment_alone_turns_no_shine_on() {
+    fn a_foil_treatment_shines_even_when_the_printing_also_comes_in_nonfoil() {
+        for promo in FOIL_PROMO_TYPES {
+            let mut sd = sold_in(&["nonfoil", "foil"]);
+            sd.promo_types = Some(vec!["boosterfun".to_owned(), promo.to_owned()]);
+            assert_eq!(Finish::of(&sd), Finish::Foil, "{promo}");
+        }
+    }
+
+    #[test]
+    fn a_promo_type_that_is_not_a_foil_treatment_and_an_etched_frame_turn_no_shine_on() {
         let mut sd = sold_in(&["nonfoil", "foil"]);
-        sd.promo_types = Some(vec!["surgefoil".to_owned()]);
+        sd.promo_types = Some(vec!["prerelease".to_owned(), "embossed".to_owned()]);
         sd.frame_effects = Some(vec!["etched".to_owned()]);
         assert_eq!(Finish::of(&sd), Finish::Matte);
+    }
+
+    #[test]
+    fn the_foil_treatments_are_sorted_and_named_once() {
+        let mut sorted = FOIL_PROMO_TYPES.to_vec();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(sorted, FOIL_PROMO_TYPES.to_vec());
     }
 }
