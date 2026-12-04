@@ -10,22 +10,35 @@ pub const SUBJECT: &str = "A quick question from the person who makes Zwipe";
 /// The sender's display name.
 pub const FROM_NAME: &str = "Scotty";
 
-/// The paragraph after the greeting; `{swipes}` and `{percent}` are filled in.
-const INTRO: &str = "I'm Scotty. I build Zwipe on my own. You've swiped through more than {swipes} cards, which puts you in the top {percent}% of Zwipe users, so I'd like to hear from you directly.";
+/// The line after the greeting; `{swipes}` and `{percent}` are filled in.
+const INTRO: &str =
+    "You've swiped through more than {swipes} cards, top {percent}% of Zwipe users.";
 
-/// The three questions, numbered.
-const QUESTIONS: [&str; 3] = [
-    "1. What are your favorite things in Zwipe that you can't do in other deck builders?",
-    "2. Was there a bug, a missing feature, or something about how Zwipe works that made you think about leaving your decks in one of the big deck builders and not coming back?",
-    "3. I'm thinking about a paid tier. Would any of these be worth paying for, and which first? AI help with your decks (what to cut, what to add), price tracking with alerts, or a supporter tier with extra themes and early features. Anything else you'd pay for?",
+/// The first two questions, numbered.
+const QUESTIONS: [&str; 2] = [
+    "1. What do you like most that other deck builders can't do? What could be better?",
+    "2. What would make you leave Zwipe and not come back?",
 ];
+
+/// The line opening the third question.
+const PAID_TIER_LEAD: &str = "3. I'm thinking about a paid tier:";
+
+/// The paid-tier ideas, one bullet each.
+const PAID_TIER_IDEAS: [&str; 3] = [
+    "AI help with your decks",
+    "Price tracking with alerts",
+    "Extra themes and early features",
+];
+
+/// The line closing the third question.
+const PAID_TIER_ASK: &str = "Would you pay a few bucks a month for any of these? Any other ideas?";
+
+/// The sign-off, one line each.
+const SIGN_OFF: [&str; 2] = ["Thanks,", "Scotty"];
 
 /// The line before the unsubscribe link.
 const UNSUBSCRIBE_LEAD: &str =
     "If you don't want emails about Zwipe again, the link below stops them:";
-
-/// The sign-off, one line each.
-const SIGN_OFF: [&str; 2] = ["Thanks for using it,", "Scotty"];
 
 /// The link text in the HTML footer.
 const UNSUBSCRIBE_TEXT: &str = "Unsubscribe";
@@ -83,18 +96,23 @@ fn intro(recipient: &Recipient) -> String {
 /// The plain-text body for `recipient`.
 #[must_use]
 pub fn text_body(recipient: &Recipient, urls: &UnsubscribeUrls) -> String {
-    let [sign_off, name] = SIGN_OFF;
+    let [first, second] = QUESTIONS;
+    let ideas: Vec<String> = PAID_TIER_IDEAS
+        .iter()
+        .map(|idea| format!("- {idea}"))
+        .collect();
     format!(
-        "Hey {},\n\n{}\n\n{}\n\n{UNSUBSCRIBE_LEAD}\n{}\n\n{sign_off}\n{name}",
+        "Hey {},\n\n{}\n\n{first}\n\n{second}\n\n{PAID_TIER_LEAD}\n{}\n{PAID_TIER_ASK}\n\n{}\n\n{UNSUBSCRIBE_LEAD}\n{}",
         &*recipient.username,
         intro(recipient),
-        QUESTIONS.join("\n"),
+        ideas.join("\n"),
+        SIGN_OFF.join("\n"),
         urls.page,
     )
 }
 
-/// The HTML twin of [`text_body`], in the layout the account emails use: each question its own
-/// paragraph, and the unsubscribe line as the muted footer, its link reading "Unsubscribe".
+/// The HTML twin of [`text_body`], in the layout the account emails use: the paid-tier ideas as
+/// a bulleted list, and the unsubscribe line as the muted footer, its link reading "Unsubscribe".
 #[must_use]
 pub fn html_body(recipient: &Recipient, urls: &UnsubscribeUrls) -> String {
     let mut blocks = vec![
@@ -109,6 +127,16 @@ pub fn html_body(recipient: &Recipient, urls: &UnsubscribeUrls) -> String {
             .iter()
             .map(|question| layout::paragraph(&escape_html(question), Gap::Paragraph)),
     );
+    blocks.push(layout::paragraph(&escape_html(PAID_TIER_LEAD), Gap::None));
+    let ideas: Vec<String> = PAID_TIER_IDEAS
+        .iter()
+        .map(|idea| escape_html(idea))
+        .collect();
+    blocks.push(layout::list(&ideas, Gap::None));
+    blocks.push(layout::paragraph(
+        &escape_html(PAID_TIER_ASK),
+        Gap::Paragraph,
+    ));
     blocks.push(layout::paragraph(&SIGN_OFF.join("<br>"), Gap::None));
     blocks.push(layout::footer(&format!(
         "{}<br>{}",
@@ -204,47 +232,27 @@ mod tests {
     }
 
     #[test]
-    fn the_text_body_is_the_approved_copy() {
-        let body = text_body(&recipient("cardwizard", 1_437), &urls());
-        assert!(body.starts_with("Hey cardwizard,\n\nI'm Scotty."), "{body}");
-        assert!(
-            body.contains("more than 1,400 cards, which puts you in the top 3% of Zwipe users, so"),
-            "{body}"
-        );
-        assert!(
-            body.contains("\n\n1. What are your favorite things in Zwipe that you can't do in other deck builders?\n2. Was there a bug,"),
-            "{body}"
-        );
-        assert!(
-            body.contains("\n3. I'm thinking about a paid tier. Would any of these be worth paying for, and which first? AI help with your decks (what to cut, what to add), price tracking with alerts, or a supporter tier with extra themes and early features. Anything else you'd pay for?\n\nIf you don't want"),
-            "{body}"
-        );
-        assert!(!body.contains("PENDING"), "{body}");
-        assert!(
-            body.contains("\n\nIf you don't want emails about Zwipe again, the link below stops them:\nhttps://zwipe.net/unsubscribe?u=1&t=2\n\nThanks for using it,"),
-            "{body}"
-        );
-        assert!(!body.contains("only time"), "{body}");
-        assert!(body.ends_with("Thanks for using it,\nScotty"), "{body}");
-        assert!(!body.contains('{'), "every placeholder filled: {body}");
-    }
-
-    #[test]
     fn the_text_body_is_exactly_the_approved_copy() {
         let body = text_body(&recipient("cardwizard", 1_437), &urls());
         let want = "Hey cardwizard,
 
-I'm Scotty. I build Zwipe on my own. You've swiped through more than 1,400 cards, which puts you in the top 3% of Zwipe users, so I'd like to hear from you directly.
+You've swiped through more than 1,400 cards, top 3% of Zwipe users.
 
-1. What are your favorite things in Zwipe that you can't do in other deck builders?
-2. Was there a bug, a missing feature, or something about how Zwipe works that made you think about leaving your decks in one of the big deck builders and not coming back?
-3. I'm thinking about a paid tier. Would any of these be worth paying for, and which first? AI help with your decks (what to cut, what to add), price tracking with alerts, or a supporter tier with extra themes and early features. Anything else you'd pay for?
+1. What do you like most that other deck builders can't do? What could be better?
+
+2. What would make you leave Zwipe and not come back?
+
+3. I'm thinking about a paid tier:
+- AI help with your decks
+- Price tracking with alerts
+- Extra themes and early features
+Would you pay a few bucks a month for any of these? Any other ideas?
+
+Thanks,
+Scotty
 
 If you don't want emails about Zwipe again, the link below stops them:
-https://zwipe.net/unsubscribe?u=1&t=2
-
-Thanks for using it,
-Scotty";
+https://zwipe.net/unsubscribe?u=1&t=2";
         assert_eq!(body, want);
     }
 
@@ -253,17 +261,26 @@ Scotty";
         let body = html_body(&recipient("<b>&co", 2_000), &urls());
         assert!(body.contains("max-width:480px;margin:0 auto;"), "{body}");
         assert!(body.contains(">Hey &lt;b&gt;&amp;co,</p>"), "{body}");
+        assert!(body.contains("top 3% of Zwipe users.</p>"), "{body}");
         for question in QUESTIONS {
             assert!(
                 body.contains(&format!("margin:0 0 1rem 0;\">{question}</p>")),
                 "{question} in its own paragraph: {body}"
             );
         }
-        assert!(body.contains("top 3% of Zwipe users"), "{body}");
         assert!(
-            body.contains(">Thanks for using it,<br>Scotty</p>"),
+            body.contains(&format!("margin:0 0 0 0;\">{PAID_TIER_LEAD}</p>")),
             "{body}"
         );
+        assert_eq!(body.matches("<ul ").count(), 1, "{body}");
+        for idea in PAID_TIER_IDEAS {
+            assert!(body.contains(&format!(">{idea}</li>")), "{idea}: {body}");
+        }
+        assert!(
+            body.contains(&format!("margin:0 0 1rem 0;\">{PAID_TIER_ASK}</p>")),
+            "{body}"
+        );
+        assert!(body.contains(">Thanks,<br>Scotty</p>"), "{body}");
         assert!(
             body.contains(&format!(
                 "opacity:0.5;\">{UNSUBSCRIBE_LEAD}<br><a href=\"https://zwipe.net/unsubscribe?u=1&amp;t=2\""

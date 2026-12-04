@@ -94,6 +94,22 @@ pub fn link_line(href: &str) -> String {
     )
 }
 
+/// A bulleted list of `items` (each HTML) in the body style, with `gap` under it.
+#[must_use]
+pub fn list(items: &[String], gap: Gap) -> String {
+    let items: String = items
+        .iter()
+        .map(|item| format!(r#"      <li style="font-family:{FONT};margin:0;">{item}</li>"#))
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!(
+        r#"    <ul style="font-family:{FONT};font-size:0.95rem;font-weight:300;line-height:1.6;margin:0 0 {} 0;padding:0 0 0 1.25rem;">
+{items}
+    </ul>"#,
+        gap.margin()
+    )
+}
+
 /// The small muted line closing the email.
 #[must_use]
 pub fn footer(html: &str) -> String {
@@ -133,6 +149,18 @@ mod tests {
         ] {
             assert!(paragraph("x", gap).contains(margin), "{gap:?}");
         }
+    }
+
+    #[test]
+    fn a_list_holds_each_item_in_the_body_style() {
+        let html = list(&["one".to_owned(), "two".to_owned()], Gap::Paragraph);
+        assert!(
+            html.contains("font-size:0.95rem;font-weight:300;"),
+            "{html}"
+        );
+        assert!(html.contains("margin:0 0 1rem 0;"), "{html}");
+        assert!(html.contains(";margin:0;\">one</li>\n"), "{html}");
+        assert!(html.contains(">two</li>\n    </ul>"), "{html}");
     }
 
     #[test]
