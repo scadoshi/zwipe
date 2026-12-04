@@ -1,28 +1,28 @@
 use std::time::Duration;
 
-use components::use_overlay_back_action;
+use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_overlay_back_action};
 use dioxus::prelude::*;
-use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
-use super::flippable_card_image::FlippableCardImage;
 use crate::outbound::timer;
 
-/// Milliseconds the dismiss animation plays before the preview clears.
-const DISMISS_MS: u64 = 200;
-
-/// Fullscreen image preview overlay with dismiss animation. The payload carries
-/// the face to open on (0 = front) so it lands on whichever side the caller was
-/// showing; the shared flip control still cycles from there. A tap on it or
-/// the OS back closes it, back going to the preview before the screen under it.
+/// The card in `card` lifted over the screen ([`CardLift`]), on the face the
+/// payload names (0 = front), so it opens on whichever side the caller was
+/// showing. A clear tap beside it or the OS back sets it down, back going to
+/// the lift before the screen under it; `dismissing` holds while it sets down.
 #[component]
 pub(crate) fn ImagePreview(
     mut card: Signal<Option<(ScryfallData, usize)>>,
     mut dismissing: Signal<bool>,
 ) -> Element {
+    use_card_lift();
     let dismiss = use_callback(move |()| {
+        if *dismissing.peek() {
+            return;
+        }
         dismissing.set(true);
         spawn(async move {
-            timer::sleep(Duration::from_millis(DISMISS_MS)).await;
+            timer::sleep(Duration::from_millis(CARD_LIFT_MS)).await;
             card.set(None);
             dismissing.set(false);
         });
@@ -30,24 +30,14 @@ pub(crate) fn ImagePreview(
     let open = use_memo(move || card.read().is_some() && !dismissing());
     let layer = use_overlay_back_action(open.into(), dismiss);
     rsx! {
-        if card().is_some() || dismissing() {
-            div { class: "sheet-backdrop show", style: layer().map(|z| format!("--overlay-z: {z};")), }
-            div {
-                class: if dismissing() {
-                    "image-preview-container show dismissing"
-                } else {
-                    "image-preview-container show"
-                },
+        if let Some((sd, face)) = card() {
+            CardLift {
+                key: "{sd.id}",
+                sd,
+                face,
+                closing: dismissing(),
                 style: layer().map(|z| format!("--overlay-z: {z};")),
-                onclick: move |_| dismiss.call(()),
-                if let Some((sd, face)) = card() {
-                    FlippableCardImage {
-                        sd,
-                        size: ImageSize::Large,
-                        class: "card-image".to_string(),
-                        initial_face: face,
-                    }
-                }
+                on_close: move |()| dismiss.call(()),
             }
         }
     }

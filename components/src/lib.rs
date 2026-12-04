@@ -51,6 +51,7 @@ mod card_details_sheet;
 mod card_filter;
 mod card_group;
 mod card_icon_button;
+mod card_lift;
 mod card_list_fold;
 mod card_proxy;
 mod card_results_grid;
@@ -141,6 +142,7 @@ pub use card_icon_button::{
     CardIconButton, FLAG, FLAG_LABEL, FlagButton, FlagMark, IMAGE_ICON, IMAGE_LABEL, ImageButton,
     MELD, STAR, StarButton, StarMark, UNFLAG_LABEL, USER_PLUS,
 };
+pub use card_lift::{CARD_LIFT_MS, CardLift, use_card_lift};
 pub use card_list_fold::CardListFold;
 pub use card_proxy::{CardProxy, FIT_JS as CARD_PROXY_FIT_JS, ProxyFace, use_card_proxy_fit};
 pub use card_results_grid::{CardResultsGrid, CardResultsGridGhost};

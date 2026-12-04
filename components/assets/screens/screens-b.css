@@ -1718,3 +1718,129 @@
         animation: card-list-ghosts-fade-in var(--enter-duration) var(--ease-enter) both;
     }
 }
+
+/* ---- Card lift ----
+
+   A card taken up off the screen: the place is the card's box, as large as
+   the open image always was, and the card turns inside it in 3D. Each face
+   is printed paper with an edge shadow. A face whose printing shines carries
+   a sheen, a plain gradient with no blend mode that slides with the tilt
+   (--lift-sx), so a frame costs one repaint of one layer. */
+.card-lift.show {
+    cursor: pointer;
+}
+
+.card-lift-place {
+    position: relative;
+    width: min(28rem, 92vw, calc(92vh * 63 / 88));
+    aspect-ratio: 63 / 88;
+    perspective: 1400px;
+}
+
+@media (max-width: 599px) {
+    .card-lift-place {
+        width: min(calc(100vw - 2rem), calc((100dvh - 4rem) * 63 / 88));
+    }
+}
+
+.card-lift-card {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--lift-rx, 0deg)) rotateY(var(--lift-ry, 0deg));
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.card-lift-card:active {
+    cursor: grabbing;
+}
+
+.card-lift-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 4.75% / 3.4%;
+    background: var(--bg-secondary);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.28),
+        0 2px 4px rgb(0 0 0 / 0.3),
+        0 18px 40px rgb(0 0 0 / 0.35);
+}
+
+.card-lift-back {
+    transform: rotateY(180deg);
+}
+
+.card-lift-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+.card-lift-face .card-lift-proxy {
+    width: 100%;
+    height: 100%;
+}
+
+.card-lift-shine {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-size: 300% 100%;
+    background-position: calc(50% + var(--lift-sx, 0) * 1%) 50%;
+}
+
+.card-lift-card[data-finish="foil"] .card-lift-shine {
+    background-image: linear-gradient(
+        110deg,
+        transparent 36%,
+        hsl(190 90% 80% / 0.16) 44%,
+        rgb(255 255 255 / 0.3) 50%,
+        hsl(320 90% 80% / 0.16) 56%,
+        transparent 64%
+    );
+}
+
+.card-lift-card[data-finish="etched"] .card-lift-shine {
+    background-image: linear-gradient(110deg, transparent 42%, rgb(255 255 255 / 0.16) 50%, transparent 58%);
+}
+
+.card-lift-backdrop.closing {
+    opacity: 0;
+    transition: opacity 0.28s ease;
+}
+
+/* A double-faced card's Flip sits under the card, clear of it as it turns. */
+.card-lift-place .card-lift-flip {
+    top: calc(100% + 0.75rem);
+    right: 50%;
+    transform: translateX(50%);
+}
+
+/* The card image a lift came out of, hidden while its card is up. */
+.card-lift-source {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-lift-backdrop.closing {
+        transition: none;
+    }
+
+    .card-lift.dismissing .card-lift-place {
+        visibility: hidden;
+    }
+
+    .card-lift-place .card-lift-flip {
+        animation: none;
+    }
+}

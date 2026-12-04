@@ -55,6 +55,7 @@ const OUT_OF_SCOPE: &[&str] = &[
     ".flippable-card-wrapper img",
     ".carousel-card-image",
     ".card-image",
+    ".card-lift-face",
     ".skeleton-image",
     ".card-list-results .skeleton-image",
     ".card-row-art",

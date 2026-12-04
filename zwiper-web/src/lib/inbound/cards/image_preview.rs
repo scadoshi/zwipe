@@ -1,39 +1,40 @@
-//! The app's full-window card image, opened by a row's or a panel's
-//! `Image`.
+//! The app's lifted card, opened by a row's or a panel's `Image`.
 
 use std::time::Duration;
 
-use components::use_overlay_back;
+use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_overlay_back};
 use dioxus::prelude::*;
-use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
 use crate::inbound::chrome::shortcuts::{self, CardKey};
 use crate::outbound::timer;
 
-/// How long the dismiss animation plays before the preview clears.
-const DISMISS: Duration = Duration::from_millis(200);
+/// Focuses the open lift's wrapper, for its keys, without scrolling the page.
+const FOCUS_JS: &str = "document.querySelector('.web-card-lift')?.focus({ preventScroll: true });";
 
-/// The card in `card` over everything, opened on its face (0 = front). A
-/// click or Esc dismisses it; the flip control still turns a multi-faced
-/// card, and F flips it too.
+/// How long the set-down plays before the preview clears.
+const DISMISS: Duration = Duration::from_millis(CARD_LIFT_MS);
+
+/// The card in `card` lifted over everything ([`CardLift`]), opened on its
+/// face (0 = front). A clear click beside it or Esc sets it down; a drag
+/// tilts it, the flip control turns a double-faced card, and F flips it too.
 #[component]
 pub fn ImagePreview(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
+    use_card_lift();
     let mut dismissing = use_signal(|| false);
     let mut open = use_signal(|| false);
     let layer = use_overlay_back(open);
-    // The back stack closes `open`; the card follows it.
+    // The back stack closes `open`; the card sets down after it.
     use_effect(move || {
         let shown = card().is_some();
-        if shown != *open.peek() {
+        if shown != *open.peek() && !*dismissing.peek() {
             open.set(shown);
         }
     });
-    use_effect(move || {
-        if !open() && card.peek().is_some() {
-            card.set(None);
-        }
-    });
     let mut dismiss = move || {
+        if *dismissing.peek() {
+            return;
+        }
         dismissing.set(true);
         spawn(async move {
             timer::sleep(DISMISS).await;
@@ -41,15 +42,20 @@ pub fn ImagePreview(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element 
             dismissing.set(false);
         });
     };
+    use_effect(move || {
+        if !open() && card.peek().is_some() {
+            dismiss();
+        }
+    });
     rsx! {
-        if card().is_some() || dismissing() {
-            div { class: "sheet-backdrop show web-image-preview-backdrop", style: layer().map(|z| format!("--overlay-z: {z};")), }
+        if let Some((sd, face)) = card() {
             div {
-                class: if dismissing() { "image-preview-container show dismissing" } else { "image-preview-container show" },
-                style: layer().map(|z| format!("--overlay-z: {z};")),
+                class: "web-card-lift",
                 tabindex: "-1",
-                onmounted: move |e| async move {
-                    let _ = e.set_focus(true).await;
+                // Focus without a scroll: the wrapper sits wherever its row is, and a scroll would
+                // carry the card the lift grows out of off screen.
+                onmounted: move |_| {
+                    document::eval(FOCUS_JS);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
                     if let Key::Character(key) = e.key()
@@ -58,14 +64,13 @@ pub fn ImagePreview(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element 
                         flip_shown_card();
                     }
                 },
-                onclick: move |_| dismiss(),
-                if let Some((sd, face)) = card() {
-                    components::FlippableCardImage {
-                        sd,
-                        size: ImageSize::Large,
-                        class: "card-image".to_string(),
-                        initial_face: face,
-                    }
+                CardLift {
+                    key: "{sd.id}",
+                    sd,
+                    face,
+                    closing: dismissing(),
+                    style: layer().map(|z| format!("--overlay-z: {z};")),
+                    on_close: move |()| open.set(false),
                 }
             }
         }
