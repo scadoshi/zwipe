@@ -1,5 +1,6 @@
 //! The one-time feedback email Scotty sends to the accounts that swipe the most.
 
+use crate::domain::email::layout::{self, Gap};
 use crate::domain::email::models::SendEmail;
 use crate::domain::outreach::models::campaign::Recipient;
 
@@ -9,21 +10,25 @@ pub const SUBJECT: &str = "A quick question from the person who makes Zwipe";
 /// The sender's display name.
 pub const FROM_NAME: &str = "Scotty";
 
-/// The plain-text body; `{username}`, `{swipes}`, `{percent}` and `{unsubscribe_link}` are
-/// filled in.
-const TEXT_BODY: &str = "Hey {username},
+/// The paragraph after the greeting; `{swipes}` and `{percent}` are filled in.
+const INTRO: &str = "I'm Scotty. I build Zwipe on my own. You've swiped through more than {swipes} cards, which puts you in the top {percent}% of Zwipe users, so I'd like to hear from you directly.";
 
-I'm Scotty. I build Zwipe on my own. You've swiped through more than {swipes} cards, which puts you in the top {percent}% of Zwipe users, so I'd like to hear from you directly.
+/// The three questions, numbered.
+const QUESTIONS: [&str; 3] = [
+    "1. What are your favorite things in Zwipe that you can't do in other deck builders?",
+    "2. Was there a bug, a missing feature, or something about how Zwipe works that made you think about leaving your decks in one of the big deck builders and not coming back?",
+    "3. I'm thinking about a paid tier. Would any of these be worth paying for, and which first? AI help with your decks (what to cut, what to add), price tracking with alerts, or a supporter tier with extra themes and early features. Anything else you'd pay for?",
+];
 
-1. What are your favorite things in Zwipe that you can't do in other deck builders?
-2. Was there a bug, a missing feature, or something about how Zwipe works that made you think about leaving your decks in one of the big deck builders and not coming back?
-3. I'm thinking about a paid tier. Would any of these be worth paying for, and which first? AI help with your decks (what to cut, what to add), price tracking with alerts, or a supporter tier with extra themes and early features. Anything else you'd pay for?
+/// The line before the unsubscribe link.
+const UNSUBSCRIBE_LEAD: &str =
+    "If you don't want emails about Zwipe again, the link below stops them:";
 
-If you don't want emails about Zwipe again, the link below stops them:
-{unsubscribe_link}
+/// The sign-off, one line each.
+const SIGN_OFF: [&str; 2] = ["Thanks for using it,", "Scotty"];
 
-Thanks for using it,
-Scotty";
+/// The link text in the HTML footer.
+const UNSUBSCRIBE_TEXT: &str = "Unsubscribe";
 
 /// The top percent `rank` puts an account in among `total` accounts: `rank * 100 / total`
 /// rounded up, at least 1 and at most 100. Rank 1 is the most swipes.
@@ -65,47 +70,52 @@ pub fn group_thousands(n: u64) -> String {
     grouped
 }
 
-/// The plain-text body for `recipient`.
-#[must_use]
-pub fn text_body(recipient: &Recipient, urls: &UnsubscribeUrls) -> String {
-    TEXT_BODY
-        .replace("{username}", &recipient.username)
+/// [`INTRO`] for `recipient`.
+fn intro(recipient: &Recipient) -> String {
+    INTRO
         .replace(
             "{swipes}",
             &group_thousands(quoted_swipes(recipient.swipes)),
         )
         .replace("{percent}", &recipient.percent.to_string())
-        .replace("{unsubscribe_link}", &urls.page)
 }
 
-/// The HTML twin of [`text_body`]: the same words in plain paragraphs, the link clickable.
+/// The plain-text body for `recipient`.
+#[must_use]
+pub fn text_body(recipient: &Recipient, urls: &UnsubscribeUrls) -> String {
+    let [sign_off, name] = SIGN_OFF;
+    format!(
+        "Hey {},\n\n{}\n\n{}\n\n{UNSUBSCRIBE_LEAD}\n{}\n\n{sign_off}\n{name}",
+        &*recipient.username,
+        intro(recipient),
+        QUESTIONS.join("\n"),
+        urls.page,
+    )
+}
+
+/// The HTML twin of [`text_body`], in the layout the account emails use: each question its own
+/// paragraph, and the unsubscribe line as the muted footer, its link reading "Unsubscribe".
 #[must_use]
 pub fn html_body(recipient: &Recipient, urls: &UnsubscribeUrls) -> String {
-    let text = TEXT_BODY
-        .replace("{username}", &escape_html(&recipient.username))
-        .replace(
-            "{swipes}",
-            &group_thousands(quoted_swipes(recipient.swipes)),
-        )
-        .replace("{percent}", &recipient.percent.to_string());
-    let link = escape_html(&urls.page);
-    let paragraphs: Vec<String> = text
-        .split("\n\n")
-        .map(|paragraph| {
-            let lines = paragraph
-                .replace('\'', "&#39;")
-                .replace('\n', "<br>\n")
-                .replace(
-                    "{unsubscribe_link}",
-                    &format!("<a href=\"{link}\">{link}</a>"),
-                );
-            format!("<p>{lines}</p>")
-        })
-        .collect();
-    format!(
-        "<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"></head>\n<body>\n{}\n</body>\n</html>\n",
-        paragraphs.join("\n")
-    )
+    let mut blocks = vec![
+        layout::paragraph(
+            &format!("Hey {},", escape_html(&recipient.username)),
+            Gap::Line,
+        ),
+        layout::paragraph(&escape_html(&intro(recipient)), Gap::Paragraph),
+    ];
+    blocks.extend(
+        QUESTIONS
+            .iter()
+            .map(|question| layout::paragraph(&escape_html(question), Gap::Paragraph)),
+    );
+    blocks.push(layout::paragraph(&SIGN_OFF.join("<br>"), Gap::None));
+    blocks.push(layout::footer(&format!(
+        "{}<br>{}",
+        escape_html(UNSUBSCRIBE_LEAD),
+        layout::link(&escape_html(&urls.page), UNSUBSCRIBE_TEXT)
+    )));
+    layout::page(SUBJECT, &blocks)
 }
 
 /// The email for `recipient`, from Scotty, with replies going to `reply_to` and the one-click
@@ -220,23 +230,54 @@ mod tests {
     }
 
     #[test]
-    fn the_html_body_escapes_the_username_and_links_the_page() {
+    fn the_text_body_is_exactly_the_approved_copy() {
+        let body = text_body(&recipient("cardwizard", 1_437), &urls());
+        let want = "Hey cardwizard,
+
+I'm Scotty. I build Zwipe on my own. You've swiped through more than 1,400 cards, which puts you in the top 3% of Zwipe users, so I'd like to hear from you directly.
+
+1. What are your favorite things in Zwipe that you can't do in other deck builders?
+2. Was there a bug, a missing feature, or something about how Zwipe works that made you think about leaving your decks in one of the big deck builders and not coming back?
+3. I'm thinking about a paid tier. Would any of these be worth paying for, and which first? AI help with your decks (what to cut, what to add), price tracking with alerts, or a supporter tier with extra themes and early features. Anything else you'd pay for?
+
+If you don't want emails about Zwipe again, the link below stops them:
+https://zwipe.net/unsubscribe?u=1&t=2
+
+Thanks for using it,
+Scotty";
+        assert_eq!(body, want);
+    }
+
+    #[test]
+    fn the_html_body_uses_the_account_email_layout() {
         let body = html_body(&recipient("<b>&co", 2_000), &urls());
-        assert!(body.contains("Hey &lt;b&gt;&amp;co,"), "{body}");
-        assert!(
-            body.contains(
-                "<a href=\"https://zwipe.net/unsubscribe?u=1&amp;t=2\">https://zwipe.net/unsubscribe?u=1&amp;t=2</a>"
-            ),
-            "{body}"
-        );
-        assert!(
-            body.contains(
-                "<p>1. What are your favorite things in Zwipe that you can&#39;t do in other deck builders?<br>"
-            ),
-            "{body}"
-        );
+        assert!(body.contains("max-width:480px;margin:0 auto;"), "{body}");
+        assert!(body.contains(">Hey &lt;b&gt;&amp;co,</p>"), "{body}");
+        for question in QUESTIONS {
+            assert!(
+                body.contains(&format!("margin:0 0 1rem 0;\">{question}</p>")),
+                "{question} in its own paragraph: {body}"
+            );
+        }
         assert!(body.contains("top 3% of Zwipe users"), "{body}");
-        assert!(!body.contains('{'), "{body}");
+        assert!(
+            body.contains(">Thanks for using it,<br>Scotty</p>"),
+            "{body}"
+        );
+        assert!(
+            body.contains(&format!(
+                "opacity:0.5;\">{UNSUBSCRIBE_LEAD}<br><a href=\"https://zwipe.net/unsubscribe?u=1&amp;t=2\""
+            )),
+            "{body}"
+        );
+        assert!(body.contains(">Unsubscribe</a></p>"), "{body}");
+        assert!(
+            !body.contains(">https://zwipe.net/unsubscribe"),
+            "no raw address: {body}"
+        );
+        for placeholder in ["{username}", "{swipes}", "{percent}", "{unsubscribe_link}"] {
+            assert!(!body.contains(placeholder), "{placeholder}: {body}");
+        }
     }
 
     #[test]

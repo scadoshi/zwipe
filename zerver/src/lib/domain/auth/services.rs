@@ -52,6 +52,7 @@ use crate::domain::auth::requests::revoke_sessions::{
     RevokeScope, RevokeSessions, RevokeSessionsError,
 };
 use crate::domain::auth::requests::verify_email::{VerifyEmail, VerifyEmailError};
+use crate::domain::email::layout::{self, Gap};
 use crate::domain::email::models::{SendEmail, SendEmailError};
 use crate::domain::email::ports::EmailSender;
 use crate::domain::user::ports::UserRepository;
@@ -308,6 +309,48 @@ where
 
         Ok(user)
     }
+}
+
+/// The verification email around `link`.
+fn verification_html(link: &str) -> String {
+    layout::page(
+        "Verify your Zwipe email",
+        &[
+            layout::paragraph("Hi,", Gap::Line),
+            layout::paragraph(
+                &format!(
+                    "Click the link below to verify your email address. This link expires in {}.",
+                    layout::emphasis("24 hours")
+                ),
+                Gap::Section,
+            ),
+            layout::link_line(link),
+            layout::footer(
+                "If you didn't create a Zwipe account, you can safely ignore this email.",
+            ),
+        ],
+    )
+}
+
+/// The password reset email around `link`.
+fn reset_html(link: &str) -> String {
+    layout::page(
+        "Reset your Zwipe password",
+        &[
+            layout::paragraph("Hi,", Gap::Line),
+            layout::paragraph(
+                &format!(
+                    "We received a request to reset your password. Click the link below to choose a new one. This link expires in {}.",
+                    layout::emphasis("15 minutes")
+                ),
+                Gap::Section,
+            ),
+            layout::link_line(link),
+            layout::footer(
+                "If you didn't request this, you can safely ignore this email. Your password has not been changed.",
+            ),
+        ],
+    )
 }
 
 /// Minimal HTML escape for user-controlled values injected into email templates.
@@ -935,7 +978,7 @@ where
             raw_token = %raw,
             "DEV ONLY: email verification link (or POST the raw_token to /api/auth/verify-email)"
         );
-        let html = include_str!("email_templates/verify_email.html").replace("{link}", &link);
+        let html = verification_html(&link);
 
         self.email_sender
             .send_email(SendEmail {
@@ -1006,7 +1049,7 @@ where
             raw_token = %raw,
             "DEV ONLY: password reset link (or POST the raw_token to /api/auth/reset-password)"
         );
-        let html = include_str!("email_templates/reset_password.html").replace("{link}", &link);
+        let html = reset_html(&link);
 
         if let Err(e) = self
             .email_sender
