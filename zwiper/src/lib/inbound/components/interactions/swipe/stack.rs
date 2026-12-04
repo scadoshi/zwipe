@@ -22,6 +22,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use chrono::Utc;
 use components::{GhostCard, share_face, use_shared_face};
 use dioxus::html::geometry::euclid::{Point2D, UnknownUnit};
 use dioxus::prelude::*;
@@ -29,6 +30,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
+use zwipe_ui::stack::double_tap::{DoubleTap, Pointer};
 use zwipe_ui::stack::ghost_held;
 use zwipe_ui::timing::TOP_PAINT_GRACE;
 
@@ -40,6 +42,7 @@ use crate::inbound::components::interactions::swipe::onmouse::OnMouse;
 use crate::inbound::components::interactions::swipe::ontouch::OnTouch;
 use crate::inbound::components::interactions::swipe::state::SwipeState;
 use crate::inbound::screens::deck::card::components::flippable_card_image::FlippableCardImage;
+use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 
 type DeltaPoint = Point2D<f64, UnknownUnit>;
 
@@ -162,7 +165,9 @@ fn dispatch_latest(
     on_exit.call(card.clone());
 }
 
-/// A peeking card stack with gesture-driven commit-or-return behavior.
+/// A peeking card stack with gesture-driven commit-or-return behavior. A double tap on the top
+/// card lifts it ([`ImagePreview`], full) to fill most of the screen; a tap never moves the card
+/// far enough to swipe, and nothing waits on a single tap, which does nothing.
 #[component]
 pub fn SwipeStack(
     /// Window of cards to render, top-first. Typically
@@ -203,6 +208,24 @@ pub fn SwipeStack(
     let mut shown_cards: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
     let mut painting: Signal<Option<Uuid>> = use_signal(|| None);
     let mut state = use_signal(SwipeState::new);
+    let mut taps = use_signal(DoubleTap::new);
+    let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
+    let lift_dismissing = use_signal(|| false);
+    // Notes a press on the top card that ended at `end`, and lifts the card on a double tap.
+    let mut tapped = move |pointer: Pointer, end: (f64, f64), sd: &ScryfallData| {
+        let start = state
+            .peek()
+            .start_point
+            .as_ref()
+            .map(|s| (s.point.x, s.point.y));
+        let Some(start) = start else {
+            return;
+        };
+        if taps.write().release(pointer, start, end, Utc::now()) {
+            let face = faces.map_or(0, |f| f.peek().get(&sd.id).copied().unwrap_or(0));
+            lifted.set(Some((sd.clone(), face)));
+        }
+    };
     // In-flight exiting cards. Each entry is rendered as an overlay layer
     // playing a one-shot CSS keyframe and removes itself on animationend.
     // Multiple cards may be exiting concurrently during rapid swiping.
@@ -406,6 +429,10 @@ pub fn SwipeStack(
                         e.stop_propagation();
                         if !state.peek().is_swiping { return; }
                         let Some((card, config)) = &layer.touch else { return; };
+                        if layer.is_top && let Some(t) = e.touches_changed().into_iter().next() {
+                            let p = t.client_coordinates();
+                            tapped(Pointer::Touch, (p.x, p.y), &card.scryfall_data);
+                        }
                         state.ontouchend(e, config);
                         keep_only_undo_off_top(state, layer.is_top);
                         dispatch_latest(state, exiting_overlay, handlers, card);
@@ -430,6 +457,10 @@ pub fn SwipeStack(
                         e.stop_propagation();
                         if !state.peek().is_swiping { return; }
                         let Some((card, config)) = &layer.mouse else { return; };
+                        if layer.is_top {
+                            let p = e.client_coordinates();
+                            tapped(Pointer::Mouse, (p.x, p.y), &card.scryfall_data);
+                        }
                         state.onmouseup(e, config);
                         keep_only_undo_off_top(state, layer.is_top);
                         dispatch_latest(state, exiting_overlay, handlers, card);
@@ -508,6 +539,7 @@ pub fn SwipeStack(
                 }
             }
         }
+        ImagePreview { card: lifted, dismissing: lift_dismissing, full: true }
     }
 }
 

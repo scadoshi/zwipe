@@ -10,10 +10,12 @@ use crate::outbound::timer;
 /// payload names (0 = front), so it opens on whichever side the caller was
 /// showing. A clear tap beside it or the OS back sets it down, back going to
 /// the lift before the screen under it; `dismissing` holds while it sets down.
+/// `full` fills most of the screen, for a swipe card lifted off its stack.
 #[component]
 pub(crate) fn ImagePreview(
     mut card: Signal<Option<(ScryfallData, usize)>>,
     mut dismissing: Signal<bool>,
+    #[props(default)] full: bool,
 ) -> Element {
     use_card_lift();
     let dismiss = use_callback(move |()| {
@@ -36,6 +38,7 @@ pub(crate) fn ImagePreview(
                 sd,
                 face,
                 closing: dismissing(),
+                full,
                 style: layer().map(|z| format!("--overlay-z: {z};")),
                 on_close: move |()| dismiss.call(()),
             }

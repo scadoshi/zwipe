@@ -1743,6 +1743,12 @@
     }
 }
 
+/* A swipe card comes forward off its stack and fills most of the screen,
+   leaving room under it for a double-faced card's flip. */
+.card-lift-full .card-lift-place {
+    width: min(92vw, calc(84dvh * 63 / 88));
+}
+
 .card-lift-card {
     position: absolute;
     inset: 0;

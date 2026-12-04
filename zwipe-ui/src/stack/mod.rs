@@ -2,6 +2,8 @@
 //!
 //! Two cursor disciplines share [`CardStack`]. A linear stack (Add's search source) walks forward through a paged list and keeps swiped cards behind the cursor, so undo steps back onto the card it undoes. A cycling stack (Add's maybeboard source, Remove) wraps around a fixed list and drops cards from it, so its actions carry the card for undo to put back.
 
+pub mod double_tap;
+
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 

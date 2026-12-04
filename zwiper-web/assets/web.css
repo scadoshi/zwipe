@@ -2151,6 +2151,13 @@ body {
         animation: content-enter 0.3s ease-out both;
     }
 
+    /* The column's held entrance makes it the containing block of a fixed
+       layer, so while its top card is lifted it has none, and the lift
+       fills the window. */
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats):has(.image-preview-container) {
+        animation: none;
+    }
+
     @keyframes web-swipe-body-in {
         from {
             opacity: 0;

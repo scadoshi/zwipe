@@ -15,7 +15,8 @@ use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::scryfall_data::ImageSize;
+use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
+use zwipe_ui::stack::double_tap::{DoubleTap, Pointer};
 use zwipe_ui::stack::{Direction, STACK_DEPTH, ghost_held};
 use zwipe_ui::telemetry::SwipeDirection;
 use zwipe_ui::timing::TOP_PAINT_GRACE;
@@ -233,7 +234,10 @@ impl Drag {
 /// arrives. `hold` keeps the ghost up regardless, for a pile the host has
 /// yet to show. `faces`, when the host keeps each card's face there, is the
 /// face every card shows: the top card's flip writes it, and a flip the host
-/// writes elsewhere turns the image.
+/// writes elsewhere turns the image. A double tap on the top card lifts it
+/// ([`CardLift`](crate::CardLift)) to fill most of the screen; a tap never
+/// moves the card far enough to swipe, and nothing waits on a single tap,
+/// which does nothing.
 #[component]
 pub fn SwipeStack(
     cards: Vec<Card>,
@@ -248,6 +252,9 @@ pub fn SwipeStack(
     #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
 ) -> Element {
     let mut drag: Signal<Option<Drag>> = use_signal(|| None);
+    let mut taps = use_signal(DoubleTap::new);
+    let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
+    crate::use_card_lift();
     // The cards whose image has loaded and decoded, failed, or has no art,
     // and the top whose image came in while it was the top, while it paints.
     let mut shown_cards: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
@@ -421,6 +428,16 @@ pub fn SwipeStack(
                     },
                     onpointerup: move |e: Event<PointerData>| {
                         e.stop_propagation();
+                        let start = (*drag.peek()).map(|d| d.start);
+                        if layer.is_top && let Some(start) = start {
+                            let p = e.client_coordinates();
+                            let pointer = if e.pointer_type() == "touch" { Pointer::Touch } else { Pointer::Mouse };
+                            if taps.write().release(pointer, start, (p.x, p.y), Utc::now()) {
+                                let id = layer.card.scryfall_data.id;
+                                let face = faces.map_or(0, |f| f.peek().get(&id).copied().unwrap_or(0));
+                                lifted.set(Some((layer.card.scryfall_data.clone(), face)));
+                            }
+                        }
                         release(&mut drag, &layer.allowed, Some(layer.card.clone()), commit);
                     },
                     onpointerleave: move |e: Event<PointerData>| {
@@ -461,6 +478,45 @@ pub fn SwipeStack(
                     gone,
                     on_end: move |key: Uuid| exiting.write().retain(|e| e.key != key),
                 }
+            }
+        }
+        StackLift { card: lifted }
+    }
+}
+
+/// The top card lifted off the stack, over the page, filling most of it. A clear tap beside it,
+/// Esc or back sets it down onto the stack, and the stack clears `card` once it has.
+#[component]
+fn StackLift(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
+    let mut dismissing = use_signal(|| false);
+    let mut open = use_signal(|| false);
+    let layer = crate::use_overlay_back(open);
+    use_effect(move || {
+        let shown = card().is_some();
+        if shown != *open.peek() && !*dismissing.peek() {
+            open.set(shown);
+        }
+    });
+    use_effect(move || {
+        if !open() && card.peek().is_some() && !*dismissing.peek() {
+            dismissing.set(true);
+            spawn(async move {
+                sleep(std::time::Duration::from_millis(crate::CARD_LIFT_MS)).await;
+                card.set(None);
+                dismissing.set(false);
+            });
+        }
+    });
+    rsx! {
+        if let Some((sd, face)) = card() {
+            crate::CardLift {
+                key: "{sd.id}",
+                sd,
+                face,
+                closing: dismissing(),
+                full: true,
+                style: layer().map(|z| format!("--overlay-z: {z};")),
+                on_close: move |()| open.set(false),
             }
         }
     }

@@ -25,7 +25,9 @@ const TAP_SLOP: f64 = 10.0;
 
 /// The lift's motion, installed once per page as `window.__zwipeLift`.
 ///
-/// It notes the Image button last pressed, in the capture phase ahead of every handler. `open`
+/// It notes the Image button or top swipe card last pressed, in the capture phase ahead of every
+/// handler. A swipe card is its own source: the lift comes forward off the stack and sets back
+/// onto it. `open`
 /// finds the card image nearest that button (the first one on screen in the button's closest
 /// ancestors, looking no further out than the card's own row, sheet, dialog, panel or screen,
 /// else the button), hides it, and grows the lifted card out of its box, scaled to the box's
@@ -43,10 +45,11 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   const onScreen = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   const card = () => document.querySelector('.card-lift .card-lift-card');
   const place = () => document.querySelector('.card-lift .card-lift-place');
-  const mark = (e) => { const b = e.target instanceof Element ? e.target.closest('[data-action=image]') : null; if (b) { L.anchor = b; L.at = performance.now(); } };
+  const mark = (e) => { const b = e.target instanceof Element ? e.target.closest('[data-action=image], .swipe-stack-card.top') : null; if (b) { L.anchor = b; L.at = performance.now(); } };
   document.addEventListener('pointerdown', mark, true);
   document.addEventListener('click', mark, true);
   L.sourceOf = (button) => {
+    if (button.matches('.swipe-stack-card')) return button;
     for (let el = button.parentElement; el && el !== document.body; el = el.parentElement) {
       const image = [...el.querySelectorAll('img[data-face], .card-proxy-slot, img.card-row-art')].find((i) => !i.closest('.card-lift') && onScreen(i));
       if (image) return image;
@@ -119,7 +122,7 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     if (from) {
       const s = Math.sqrt((from.width * from.height) / (to.width * to.height));
       const x = from.left + from.width / 2 - (to.left + to.width / 2), y = from.top + from.height / 2 - (to.top + to.height / 2);
-      small = { transform: 'translate(' + x + 'px, ' + y + 'px) scale(' + s + ')', opacity: L.src && L.src.matches('img, .card-proxy-slot') ? 1 : 0 };
+      small = { transform: 'translate(' + x + 'px, ' + y + 'px) scale(' + s + ')', opacity: L.src && L.src.matches('img, .card-proxy-slot, .swipe-stack-card') ? 1 : 0 };
     } else {
       small = { transform: 'translateY(24px) scale(0.96)', opacity: 0 };
     }
@@ -175,7 +178,7 @@ const DROP_JS: &str = "window.__zwipeLift && window.__zwipeLift.drop();";
 /// Turns a double-faced card over to its other face.
 const FLIP_JS: &str = "window.__zwipeLift && window.__zwipeLift.flip();";
 
-/// Installs the lift's motion ([`LIFT_JS`]) on the page. A host that can open a [`CardLift`]
+/// Installs the lift's motion (`LIFT_JS`) on the page. A host that can open a [`CardLift`]
 /// calls it where it is always mounted, so the Image button pressed first is already noted and the
 /// first lift grows out of its card.
 pub fn use_card_lift() {
@@ -189,7 +192,8 @@ pub fn use_card_lift() {
 /// shines. A drag tilts it, a double-faced card turns over when dragged far enough or by its Flip
 /// button, and a clear tap on the dimmed screen calls `on_close`. The host keeps it mounted with
 /// `closing` set for [`CARD_LIFT_MS`] after that, while it sets down. `style` goes on both
-/// layers, for the host's overlay stacking. The layer keeps the `image-preview-container` class,
+/// layers, for the host's overlay stacking. `full` draws it to fill most of the screen, as a
+/// swipe card comes forward off its stack. The layer keeps the `image-preview-container` class,
 /// which the keyboard guards and the flip key look for.
 #[component]
 pub fn CardLift(
@@ -197,6 +201,7 @@ pub fn CardLift(
     #[props(default)] face: usize,
     closing: bool,
     #[props(default)] style: Option<String>,
+    #[props(default)] full: bool,
     on_close: EventHandler<()>,
 ) -> Element {
     use_card_lift();
@@ -241,7 +246,11 @@ pub fn CardLift(
             style: style.clone(),
         }
         div {
-            class: if closing { "image-preview-container show dismissing card-lift" } else { "image-preview-container show card-lift" },
+            class: format!(
+                "image-preview-container show card-lift{}{}",
+                if closing { " dismissing" } else { "" },
+                if full { " card-lift-full" } else { "" },
+            ),
             style,
             onpointerdown: move |e| {
                 let at = e.client_coordinates();
