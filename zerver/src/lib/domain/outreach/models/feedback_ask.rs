@@ -238,14 +238,14 @@ mod tests {
 
 You've swiped through more than 1,400 cards, top 3% of Zwipe users.
 
-1. What do you like most that other deck builders can't do? What could be better?
+1. What do you like most that other deck builders can't do? What could be improved?
 
-2. What would make you leave Zwipe and not come back?
+2. What has made you consider leaving Zwipe and not coming back?
 
 3. I'm thinking about a paid tier:
-- AI help with your decks
+- AI help with your decks (top 3 best/worst cards, deck playstyle tips, etc.)
 - Price tracking with alerts
-- Extra themes and early features
+- Extra themes and early features for supporters
 Would you pay a few bucks a month for any of these? Any other ideas?
 
 Thanks,
