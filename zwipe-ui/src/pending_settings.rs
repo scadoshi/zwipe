@@ -27,6 +27,7 @@ enum Setting {
     Theme,
     Pips,
     SwipeConfirmations,
+    FoilEffect,
     HideUniversesBeyond,
     Exceptions,
 }
@@ -39,6 +40,7 @@ fn normalized(change: SettingChange) -> SettingChange {
         other @ (SettingChange::Theme { .. }
         | SettingChange::Pips(_)
         | SettingChange::SwipeConfirmations(_)
+        | SettingChange::FoilEffect(_)
         | SettingChange::HideUniversesBeyond(_)
         | SettingChange::Exceptions(_)) => other,
     }
@@ -49,6 +51,7 @@ fn setting(change: &SettingChange) -> Setting {
         SettingChange::Theme { .. } | SettingChange::DarkMode { .. } => Setting::Theme,
         SettingChange::Pips(_) => Setting::Pips,
         SettingChange::SwipeConfirmations(_) => Setting::SwipeConfirmations,
+        SettingChange::FoilEffect(_) => Setting::FoilEffect,
         SettingChange::HideUniversesBeyond(_) => Setting::HideUniversesBeyond,
         SettingChange::Exceptions(_) => Setting::Exceptions,
     }
@@ -101,6 +104,7 @@ impl PendingSettings {
             update.dark_mode = one.dark_mode.or(update.dark_mode);
             update.pip_style = one.pip_style.or(update.pip_style);
             update.swipe_confirmations = one.swipe_confirmations.or(update.swipe_confirmations);
+            update.foil_effect = one.foil_effect.or(update.foil_effect);
             update.exclude_universes_beyond = one
                 .exclude_universes_beyond
                 .or(update.exclude_universes_beyond);
@@ -124,6 +128,9 @@ impl PendingSettings {
         }
         if let Some(value) = update.swipe_confirmations {
             changes.push(SettingChange::SwipeConfirmations(value));
+        }
+        if let Some(value) = update.foil_effect {
+            changes.push(SettingChange::FoilEffect(value));
         }
         if let Some(hide) = update.exclude_universes_beyond {
             changes.push(SettingChange::HideUniversesBeyond(hide));
@@ -151,6 +158,7 @@ fn empty_update() -> HttpUpdateSettings {
         universes_beyond_exceptions: None,
         pip_style: None,
         swipe_confirmations: None,
+        foil_effect: None,
     }
 }
 

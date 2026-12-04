@@ -4,6 +4,7 @@ use components::{DialogHostView, ThemeConfig, ToastStack, use_dialog_host};
 use dioxus::prelude::*;
 #[cfg(not(target_arch = "wasm32"))]
 use tracing_subscriber::EnvFilter;
+use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::logo;
 use zwipe_core::domain::user::settings::PipStyle;
 use zwiper::config::Config;
@@ -134,8 +135,14 @@ fn ThemeWrapper(children: Element) -> Element {
         document::eval(&format!("document.documentElement.className = {class:?};"));
     });
     let pips = components::pip_style_class(use_context::<Signal<PipStyle>>()());
+    let session = try_use_context::<Signal<Option<Session>>>();
+    let foil = components::foil_effect_class(
+        session
+            .and_then(|s| s.read().as_ref().map(|s| s.settings.foil_effect))
+            .unwrap_or_default(),
+    );
     rsx! {
-        div { class: "app-shell {class} {pips}",
+        div { class: "app-shell {class} {pips} {foil}",
             // In place from the start; the splash is what rains.
             components::GridCells { still: true }
             // The opening: the field rains in under the mark, then fades to

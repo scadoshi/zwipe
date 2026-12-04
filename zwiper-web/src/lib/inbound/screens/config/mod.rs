@@ -13,7 +13,7 @@ use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::models::settings::{
-    self as user_settings, PipStyle, SwipeConfirmations,
+    self as user_settings, FoilEffect, PipStyle, SwipeConfirmations,
 };
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::screens::config;
@@ -38,6 +38,7 @@ fn update(edit: impl FnOnce(&mut HttpUpdateSettings)) -> HttpUpdateSettings {
         universes_beyond_exceptions: None,
         pip_style: None,
         swipe_confirmations: None,
+        foil_effect: None,
     };
     edit(&mut request);
     request
@@ -77,6 +78,12 @@ pub fn Config() -> Element {
             .as_ref()
             .map_or_default(|s| s.settings.swipe_confirmations)
     });
+    let mut foil_effect = use_signal(|| {
+        session
+            .peek()
+            .as_ref()
+            .map_or_default(|s| s.settings.foil_effect)
+    });
 
     use_hook(move || {
         spawn(async move {
@@ -91,6 +98,7 @@ pub fn Config() -> Element {
                 ub_loaded.set(true);
                 pip_style.set(loaded.pip_style);
                 swipe_confirmations.set(loaded.swipe_confirmations);
+                foil_effect.set(loaded.foil_effect);
             }
         });
     });
@@ -126,6 +134,40 @@ pub fn Config() -> Element {
                 said.call(match shown {
                     PipStyle::Themed => "Pips in themed colors",
                     PipStyle::Classic => "Pips in classic colors",
+                });
+            }
+        });
+    };
+
+    let mut foil_seq = use_signal(RequestSeq::default);
+    let toggle_foil_effect = move |_| {
+        let prev = *foil_effect.peek();
+        let next = prev.toggled();
+        foil_effect.set(next);
+        let mine = foil_seq.write().begin();
+        let request = update(|r| r.foil_effect = Some(next));
+        spawn(async move {
+            let saved = authed
+                .try_run("update_preferences", |c, s| async move {
+                    c.update_settings(request, &s).await
+                })
+                .await
+                .ok()
+                .map(|r| r.foil_effect);
+            let Some(shown) = settings::settle(*foil_seq.peek(), mine, saved, prev) else {
+                return;
+            };
+            foil_effect.set(shown);
+            if saved.is_some() {
+                let latest = session.peek().clone();
+                if let Some(mut latest) = latest {
+                    latest.settings.foil_effect = shown;
+                    SessionStore::browser().infallible_save(&latest);
+                    session.set(Some(latest));
+                }
+                said.call(match shown {
+                    FoilEffect::On => "Foil effect on",
+                    FoilEffect::Off => "Foil effect off",
                 });
             }
         });
@@ -232,6 +274,16 @@ pub fn Config() -> Element {
                                         PipStyle::Themed => "Themed",
                                         PipStyle::Classic => "Classic",
                                     }
+                                }
+                            }
+                        }
+                        div { class: "settings-row",
+                            RowLabel { label: config::FOIL_EFFECT, topic: HintTopic::FoilEffect }
+                            div { class: "settings-row-value",
+                                Button {
+                                    variant: ButtonVariant::Action,
+                                    onclick: toggle_foil_effect,
+                                    {config::foil_effect_label(foil_effect())}
                                 }
                             }
                         }

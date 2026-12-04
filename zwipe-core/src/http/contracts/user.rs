@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_with::{DisplayFromStr, serde_as};
 
-use crate::domain::user::settings::{PipStyle, SwipeConfirmations};
+use crate::domain::user::settings::{FoilEffect, PipStyle, SwipeConfirmations};
 
 /// HTTP request body for updating settings.
 ///
@@ -35,6 +35,10 @@ pub struct HttpUpdateSettings {
     /// payloads from clients that predate the field.
     #[serde(default)]
     pub swipe_confirmations: Option<SwipeConfirmations>,
+    /// Foil effect, or absent to leave unchanged. serde defaults keep payloads
+    /// from clients that predate the field.
+    #[serde(default)]
+    pub foil_effect: Option<FoilEffect>,
 }
 
 /// HTTP request body for marking a one-time UI hint as shown.
@@ -90,6 +94,7 @@ mod tests {
             universes_beyond_exceptions: None,
             pip_style: Some(PipStyle::Classic),
             swipe_confirmations: None,
+            foil_effect: None,
         };
         let body = serde_json::to_value(&request).unwrap();
         assert_eq!(body["pip_style"], "classic");

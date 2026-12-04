@@ -43,6 +43,7 @@ pub async fn update_settings(
         .universes_beyond_exceptions(body.universes_beyond_exceptions)
         .pip_style(body.pip_style)
         .swipe_confirmations(body.swipe_confirmations)
+        .foil_effect(body.foil_effect)
         .build()
         .map_err(ApiError::from)?;
 
