@@ -3,6 +3,7 @@
 use crate::content::changelog::Release;
 use crate::version::Version;
 
+/// Versions in progress for the next release, rendered at the top of the
 /// changelog with an "Upcoming" badge instead of "Latest".
 pub const UPCOMING: &[Release] = &[Release {
     version: Version::new(1, 27, 1),
@@ -10,5 +11,8 @@ pub const UPCOMING: &[Release] = &[Release {
     entries: &[
         "Card search results are titled Search results, with what you searched over the results",
         "The privacy policy covers occasional product and feedback emails, each with a link that stops them",
+        "A card's image button lifts the card to the middle of the screen, where dragging tilts it and a double-faced card turns over",
+        "Double tap a swipe card to lift it up close and tilt it",
+        "Foil and etched printings have a light shine when lifted",
     ],
 }];
