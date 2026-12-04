@@ -217,6 +217,12 @@ async fn a_campaign_reaches_only_verified_unlocked_heavy_swipers_still_subscribe
     let first = recipients.first().unwrap();
     assert_eq!(first.user_id, most);
     assert_eq!(first.swipes, 5_000);
+    let percents: Vec<u64> = recipients.iter().map(|r| r.percent).collect();
+    assert_eq!(
+        percents,
+        [17, 84],
+        "ranked over all six accounts, recipients or not: 5,000 is rank 1 and 1,000 rank 5"
+    );
 }
 
 #[sqlx::test(migrations = "./migrations")]

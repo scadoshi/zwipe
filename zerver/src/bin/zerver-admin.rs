@@ -28,7 +28,8 @@
 //!   would move, and each deck-held card it would keep. It changes nothing.
 //! - `feedback-ask --campaign <name> --min-swipes <n> [--confirm]` lists the accounts Scotty's
 //!   feedback email would go to: at least `n` lifetime swipes, verified, not locked, not opted
-//!   out, and not already sent the campaign. With `--confirm` it sends them one at a time, from
+//!   out, and not already sent the campaign, each with its top percent by swipes among every
+//!   account. With `--confirm` it sends them one at a time, from
 //!   Scotty, with replies going to the support address (`SUPPORT_EMAIL_ADDRESS`, or zerver's
 //!   default) and a link signed with `EMAIL_UNSUBSCRIBE_SECRET`, required then. Each account's
 //!   row is claimed before its email goes, so a rerun never sends twice, and each send writes an
@@ -627,10 +628,11 @@ fn unsubscribe_urls(
 /// One recipient's line in the list.
 fn recipient_line(recipient: &Recipient) -> String {
     format!(
-        "{}  {}  {} swipes",
+        "{}  {}  {} swipes  top {}%",
         recipient.username,
         recipient.email,
-        feedback_ask::group_thousands(recipient.swipes)
+        feedback_ask::group_thousands(recipient.swipes),
+        recipient.percent
     )
 }
 

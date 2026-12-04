@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH totals AS (\n                   SELECT u.id,\n                          COALESCE(c.swipes_right + c.swipes_left + c.swipes_up + c.swipes_down, 0)\n                              AS swipes\n                   FROM users u\n                   LEFT JOIN user_lifetime_counters c ON c.user_id = u.id\n               ),\n               ranked AS (\n                   SELECT id, swipes,\n                          RANK() OVER (ORDER BY swipes DESC) AS rank,\n                          COUNT(*) OVER () AS total\n                   FROM totals\n               )\n               SELECT u.id, u.username, u.email,\n                      r.swipes AS \"swipes!\", r.rank AS \"rank!\", r.total AS \"total!\"\n               FROM ranked r\n               JOIN users u ON u.id = r.id\n               WHERE u.email_verified_at IS NOT NULL\n                 AND u.locked_at IS NULL\n                 AND r.swipes >= $2\n                 AND NOT EXISTS (SELECT 1 FROM email_opt_out o WHERE o.user_id = u.id)\n                 AND NOT EXISTS (\n                     SELECT 1 FROM email_campaign_send s\n                     WHERE s.campaign = $1 AND s.user_id = u.id AND s.status <> 'failed'\n                 )\n               ORDER BY r.swipes DESC, u.username",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "username",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "email",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "swipes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "rank!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "edfb9deba871fa1dc7e34fda26896da306d11a1bfea531a85e7e63589b71380a"
+}

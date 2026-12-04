@@ -21,7 +21,9 @@ pub trait OutreachRepository: Clone + Send + Sync + 'static {
     fn opt_out(&self, user_id: Uuid) -> impl Future<Output = Result<(), OutreachError>> + Send;
 
     /// The accounts `campaign` can go to with at least `min_swipes` lifetime swipes, most swipes
-    /// first: verified, not locked, not opted out, and with no pending or sent row for it.
+    /// first: verified, not locked, not opted out, and with no pending or sent row for it. Each
+    /// carries its top percent by swipes among every account, an account with no counters
+    /// counting as zero swipes and tied accounts sharing the best rank.
     fn fetch_recipients(
         &self,
         campaign: &Campaign,

@@ -9,23 +9,31 @@ pub const SUBJECT: &str = "A quick question from the person who makes Zwipe";
 /// The sender's display name.
 pub const FROM_NAME: &str = "Scotty";
 
-/// The plain-text body; `{username}`, `{swipes}` and `{unsubscribe_link}` are filled in.
+/// The plain-text body; `{username}`, `{swipes}`, `{percent}` and `{unsubscribe_link}` are
+/// filled in.
 const TEXT_BODY: &str = "Hey {username},
 
-I'm Scotty. I build Zwipe on my own. You've swiped through more than {swipes} cards, which makes you one of the people who use it most, so I'd like to hear from you directly.
+I'm Scotty. I build Zwipe on my own. You've swiped through more than {swipes} cards, which puts you in the top {percent}% of Zwipe users, so I'd like to hear from you directly.
 
-Three questions. Answer any, all or none:
+1. What are your favorite things in Zwipe that you can't do in other deck builders?
+2. Was there a bug, a missing feature, or something about how Zwipe works that made you think about leaving your decks in one of the big deck builders and not coming back?
+3. I'm thinking about a paid tier. Would any of these be worth paying for, and which first? AI help with your decks (what to cut, what to add), price tracking with alerts, or a supporter tier with extra themes and early features. Anything else you'd pay for?
 
-1. What keeps you coming back?
-2. Was there a point you almost quit? What was it?
-3. If Zwipe had a paid tier, would you pay for it, and what would it need to have?
-
-Just hit reply. It comes straight to me and I read every one.
-
-This is the only time I'll ask. If you'd rather not get emails like this from me at all, this link stops them: {unsubscribe_link}
+If you don't want emails about Zwipe again, the link below stops them:
+{unsubscribe_link}
 
 Thanks for using it,
 Scotty";
+
+/// The top percent `rank` puts an account in among `total` accounts: `rank * 100 / total`
+/// rounded up, at least 1 and at most 100. Rank 1 is the most swipes.
+#[must_use]
+pub fn top_percent(rank: u64, total: u64) -> u64 {
+    if total == 0 {
+        return 100;
+    }
+    rank.saturating_mul(100).div_ceil(total).clamp(1, 100)
+}
 
 /// The links one feedback email carries.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +74,7 @@ pub fn text_body(recipient: &Recipient, urls: &UnsubscribeUrls) -> String {
             "{swipes}",
             &group_thousands(quoted_swipes(recipient.swipes)),
         )
+        .replace("{percent}", &recipient.percent.to_string())
         .replace("{unsubscribe_link}", &urls.page)
 }
 
@@ -77,7 +86,8 @@ pub fn html_body(recipient: &Recipient, urls: &UnsubscribeUrls) -> String {
         .replace(
             "{swipes}",
             &group_thousands(quoted_swipes(recipient.swipes)),
-        );
+        )
+        .replace("{percent}", &recipient.percent.to_string());
     let link = escape_html(&urls.page);
     let paragraphs: Vec<String> = text
         .split("\n\n")
@@ -145,6 +155,7 @@ mod tests {
             username: Username::new(username).unwrap(),
             email: Email::new("swiper@test.local").unwrap(),
             swipes,
+            percent: 3,
         }
     }
 
@@ -186,11 +197,24 @@ mod tests {
     fn the_text_body_is_the_approved_copy() {
         let body = text_body(&recipient("cardwizard", 1_437), &urls());
         assert!(body.starts_with("Hey cardwizard,\n\nI'm Scotty."), "{body}");
-        assert!(body.contains("more than 1,400 cards"), "{body}");
         assert!(
-            body.contains("this link stops them: https://zwipe.net/unsubscribe?u=1&t=2\n"),
+            body.contains("more than 1,400 cards, which puts you in the top 3% of Zwipe users, so"),
             "{body}"
         );
+        assert!(
+            body.contains("\n\n1. What are your favorite things in Zwipe that you can't do in other deck builders?\n2. Was there a bug,"),
+            "{body}"
+        );
+        assert!(
+            body.contains("\n3. I'm thinking about a paid tier. Would any of these be worth paying for, and which first? AI help with your decks (what to cut, what to add), price tracking with alerts, or a supporter tier with extra themes and early features. Anything else you'd pay for?\n\nIf you don't want"),
+            "{body}"
+        );
+        assert!(!body.contains("PENDING"), "{body}");
+        assert!(
+            body.contains("\n\nIf you don't want emails about Zwipe again, the link below stops them:\nhttps://zwipe.net/unsubscribe?u=1&t=2\n\nThanks for using it,"),
+            "{body}"
+        );
+        assert!(!body.contains("only time"), "{body}");
         assert!(body.ends_with("Thanks for using it,\nScotty"), "{body}");
         assert!(!body.contains('{'), "every placeholder filled: {body}");
     }
@@ -206,9 +230,12 @@ mod tests {
             "{body}"
         );
         assert!(
-            body.contains("<p>1. What keeps you coming back?<br>"),
+            body.contains(
+                "<p>1. What are your favorite things in Zwipe that you can&#39;t do in other deck builders?<br>"
+            ),
             "{body}"
         );
+        assert!(body.contains("top 3% of Zwipe users"), "{body}");
         assert!(!body.contains('{'), "{body}");
     }
 
@@ -231,5 +258,22 @@ mod tests {
                 ),
             ]
         );
+    }
+
+    #[test]
+    fn the_top_percent_rounds_up_and_stays_between_1_and_100() {
+        for (rank, total, percent) in [
+            (1, 1_000, 1),
+            (10, 1_000, 1),
+            (11, 1_000, 2),
+            (30, 1_000, 3),
+            (31, 1_000, 4),
+            (1, 3, 34),
+            (3, 3, 100),
+            (1, 1, 100),
+            (5, 0, 100),
+        ] {
+            assert_eq!(top_percent(rank, total), percent, "{rank} of {total}");
+        }
     }
 }

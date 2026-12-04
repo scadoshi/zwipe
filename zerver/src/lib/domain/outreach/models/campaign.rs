@@ -67,6 +67,8 @@ pub struct Recipient {
     pub email: Email,
     /// Its lifetime swipes in every direction.
     pub swipes: u64,
+    /// The top percent its swipes put it in among every account, 1 to 100.
+    pub percent: u64,
 }
 
 /// Where a campaign send stands, as the `email_campaign_send.status` column stores it.

@@ -6,6 +6,7 @@ use zwipe_core::domain::Email;
 use zwipe_core::domain::user::username::Username;
 
 use crate::domain::outreach::models::campaign::{Campaign, Recipient, SendStatus};
+use crate::domain::outreach::models::feedback_ask;
 use crate::domain::outreach::ports::{OutreachError, OutreachRepository};
 use crate::outbound::sqlx::postgres::Postgres;
 
@@ -35,19 +36,32 @@ impl OutreachRepository for Postgres {
     ) -> Result<Vec<Recipient>, OutreachError> {
         let min_swipes = i64::try_from(min_swipes).unwrap_or(i64::MAX);
         let rows = query!(
-            r#"SELECT u.id, u.username, u.email,
-                      (c.swipes_right + c.swipes_left + c.swipes_up + c.swipes_down) AS "swipes!"
-               FROM users u
-               JOIN user_lifetime_counters c ON c.user_id = u.id
+            r#"WITH totals AS (
+                   SELECT u.id,
+                          COALESCE(c.swipes_right + c.swipes_left + c.swipes_up + c.swipes_down, 0)
+                              AS swipes
+                   FROM users u
+                   LEFT JOIN user_lifetime_counters c ON c.user_id = u.id
+               ),
+               ranked AS (
+                   SELECT id, swipes,
+                          RANK() OVER (ORDER BY swipes DESC) AS rank,
+                          COUNT(*) OVER () AS total
+                   FROM totals
+               )
+               SELECT u.id, u.username, u.email,
+                      r.swipes AS "swipes!", r.rank AS "rank!", r.total AS "total!"
+               FROM ranked r
+               JOIN users u ON u.id = r.id
                WHERE u.email_verified_at IS NOT NULL
                  AND u.locked_at IS NULL
-                 AND (c.swipes_right + c.swipes_left + c.swipes_up + c.swipes_down) >= $2
+                 AND r.swipes >= $2
                  AND NOT EXISTS (SELECT 1 FROM email_opt_out o WHERE o.user_id = u.id)
                  AND NOT EXISTS (
                      SELECT 1 FROM email_campaign_send s
                      WHERE s.campaign = $1 AND s.user_id = u.id AND s.status <> 'failed'
                  )
-               ORDER BY 4 DESC, u.username"#,
+               ORDER BY r.swipes DESC, u.username"#,
             campaign.as_ref(),
             min_swipes,
         )
@@ -65,6 +79,10 @@ impl OutreachRepository for Postgres {
                 username,
                 email,
                 swipes: u64::try_from(row.swipes).unwrap_or_default(),
+                percent: feedback_ask::top_percent(
+                    u64::try_from(row.rank).unwrap_or_default(),
+                    u64::try_from(row.total).unwrap_or_default(),
+                ),
             });
         }
         Ok(recipients)
