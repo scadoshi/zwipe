@@ -717,7 +717,6 @@ pub fn Add(deck_id: Uuid) -> Element {
         printing_card,
         shows_synergy,
         context,
-        deck_loaded,
         shows_dot,
     ) = {
         let model = driver.model.read();
@@ -732,15 +731,12 @@ pub fn Add(deck_id: Uuid) -> Element {
             model.printing_card().cloned(),
             model.shows_synergy(),
             model.context(),
-            model.is_deck_loaded(),
             model.shows_dot(&filter_builder.read()),
         )
     };
     // Only the server search needs intent: Maybeboard filters client-side
     // and its default is a blank filter, so an empty Apply there (e.g. right
-    // after Reset) must commit, not warn. The panel takes its config as it
-    // mounts, so the key remounts it when the source or the deck facts move.
-    let panel_key = format!("{source:?}-{deck_loaded}-{}", context.lands_at_target);
+    // after Reset) must commit, not warn.
     let panel_config = SheetConfig {
         show_format: true,
         validate: source == Source::Search,
@@ -963,7 +959,6 @@ pub fn Add(deck_id: Uuid) -> Element {
             OneTimeHintDialog { open: driver.hint_open, hint: OneTimeHint::AddDeckCards }
 
             CardFilterPanel {
-                key: "{panel_key}",
                 open: filters_overlay_open,
                 filter: filter_builder,
                 config: panel_config,
