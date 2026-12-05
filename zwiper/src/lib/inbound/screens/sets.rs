@@ -221,10 +221,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         );
         rsx! {
             div { class: "screen-content card-swipe content-enter",
-                components::SetChipRow {
-                    code: current.as_ref().map(|card| card.scryfall_data.set.clone()),
-                    name: current.as_ref().map(|card| card.scryfall_data.set_name.clone()),
-                }
                 div { class: "form-container",
                     SetPile {
                         pile,
