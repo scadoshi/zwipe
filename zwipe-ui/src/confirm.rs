@@ -4,6 +4,9 @@
 
 use crate::screens::{add_cards, deck_cards, remove_cards, swipe_select};
 
+/// The label before the chip's word, as From is before the source chip.
+pub const LAST: &str = "Last";
+
 /// The chip's word for a confirmation that says `text` in full. A text this
 /// table does not know shows as it is.
 #[must_use]

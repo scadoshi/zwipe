@@ -62,7 +62,9 @@ use crate::inbound::cards::card_info::{
     CardDetailsSheet, DETAILS_DRAWER_CLASS, THROUGH_DRAWER_KEYS,
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
-use crate::inbound::cards::swipe_confirm::{SwipeScreenChips, Tone, use_swipe_confirm};
+use crate::inbound::cards::swipe_confirm::{
+    SwipeConfirmPair, SwipeScreenChips, Tone, use_swipe_confirm,
+};
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen};
@@ -1230,12 +1232,13 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
             title: add_cards::TITLE,
             on_hint: move |()| hint_open.set(true),
             div { class: "screen-content card-swipe content-enter web-cards-swipe {eye.body_class()}",
-                SwipeScreenChips { title: add_cards::TITLE, tone: Role::Success, confirm, at_end: current.is_none() }
+                SwipeScreenChips { title: add_cards::TITLE, tone: Role::Success, confirm: None }
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container",
                         // From, then the chip naming the current source, on
                         // their own line above the card; a tap switches to
-                        // the other.
+                        // the other. The last swipe's chips take the line's
+                        // right end.
                         div { class: "swipe-source-row",
                             span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
                             Chip {
@@ -1243,6 +1246,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                                 onclick: move |_| switch_source(at.toggled()),
                                 "{at.label()}"
                             }
+                            SwipeConfirmPair { confirm, at_end: current.is_none() }
                         }
                         if current.is_some() || reveal.is_some() {
                             // While the pile reveals, the stack holds its own

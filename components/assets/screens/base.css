@@ -233,7 +233,8 @@ button {
 }
 
 .swipe-bottom-chips > .chip,
-.swipe-source-row > .chip {
+.swipe-source-row > .chip,
+.swipe-confirm-pair > .chip {
     padding: var(--space-1) var(--space-2);
     white-space: nowrap;
 }

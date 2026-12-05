@@ -2223,11 +2223,12 @@ body {
    at the bottom. Below the breakpoint the title bar or the folded nav
    names the screen. */
 /* A swipe screen's top left: its title tag on a wide window, then the last
-   swipe confirmation in the quiet chip, which stays put and swaps its
-   words. Neither takes a click. */
+   swipe's chips (`Last` and the action's word), which stay put and swap the
+   word. Neither takes a click. Add's chips sit in its From row instead. */
 .web-screen-chips {
     position: absolute;
-    top: 0.5rem;
+    /* The gap Add's From row keeps under the header. */
+    top: var(--space-4);
     left: 1rem;
     z-index: 1;
     display: flex;
@@ -2238,40 +2239,6 @@ body {
 
 .stat-chip.web-screen-chip {
     display: none;
-}
-
-/* Where the From and source chips hold the top left, the confirmation takes
-   the right end of their line. A wide window keeps it at the screen's left,
-   clear of the card column. */
-@media (max-width: 899px) {
-    .screen-content:has(.swipe-source-row) > .web-screen-chips {
-        top: 1rem;
-        left: auto;
-        right: 1rem;
-    }
-}
-
-.chip-note.web-swipe-confirm {
-    padding: var(--space-1) var(--space-2);
-    font-size: 0.75rem;
-    line-height: 1.4;
-    animation: web-swipe-confirm-in 0.2s ease-out both;
-}
-
-@keyframes web-swipe-confirm-in {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .chip-note.web-swipe-confirm {
-        animation: none;
-    }
 }
 
 @media (min-width: 900px) {
