@@ -63,9 +63,10 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{
-    SwipeConfirmPair, SwipeScreenChips, Tone, use_swipe_confirm,
+    SwipeConfirmPair, SwipeScreenChips, SwipeTitleTag, Tone, use_swipe_confirm,
 };
 use crate::inbound::chrome::authed::use_authed;
+use crate::inbound::chrome::media::{STATS_COLUMN_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
@@ -1226,20 +1227,27 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
     };
     let buttons = ADD_LABELS.buttons();
     let fill = deck.read().as_ref().and_then(AddDeck::fill);
+    let column = use_min_width(STATS_COLUMN_PX);
 
     rsx! {
         ScreenFrame {
             title: add_cards::TITLE,
             on_hint: move |()| hint_open.set(true),
             div { class: "screen-content card-swipe content-enter web-cards-swipe {eye.body_class()}",
-                SwipeScreenChips { title: add_cards::TITLE, tone: Role::Success, confirm: None }
+                if !column() {
+                    SwipeScreenChips { title: add_cards::TITLE, tone: Role::Success, confirm: None }
+                }
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container",
                         // From, then the chip naming the current source, on
                         // their own line above the card; a tap switches to
                         // the other. The last swipe's chips take the line's
-                        // right end.
+                        // right end, and beside the stats column the title
+                        // tag its start.
                         div { class: "swipe-source-row",
+                            if column() {
+                                SwipeTitleTag { title: add_cards::TITLE, tone: Role::Success }
+                            }
                             span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
                             Chip {
                                 selected: true,

@@ -149,13 +149,13 @@ pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -
     }
 }
 
-/// The swipe screen's top left: its title chip, shown on a wide window and
-/// tinted in `tone`, the screen's own action color, then the last
-/// confirmation ([`SwipeConfirmPair`]). Neither takes a click. From the
+/// The swipe screen's top left: its title tag ([`SwipeTitleTag`]), then the
+/// last confirmation ([`SwipeConfirmPair`]). Neither takes a click. From the
 /// stats column's width up, a screen that mounts these in its card column
 /// shows them as a line at that column's top. A screen with a From row
 /// leaves `confirm` out and places the pair at that row's right end
-/// instead.
+/// instead; from the stats column's width up it puts the title tag at that
+/// row's start too.
 #[component]
 pub fn SwipeScreenChips(
     #[props(into)] title: String,
@@ -163,6 +163,20 @@ pub fn SwipeScreenChips(
     confirm: Option<SwipeConfirm>,
     #[props(default)] at_end: bool,
 ) -> Element {
+    rsx! {
+        div { class: "web-screen-chips",
+            SwipeTitleTag { title, tone }
+            if let Some(confirm) = confirm {
+                SwipeConfirmPair { confirm, at_end }
+            }
+        }
+    }
+}
+
+/// The swipe screen's title chip, shown on a wide window and tinted in
+/// `tone`, the screen's own action color. It takes no click.
+#[component]
+pub fn SwipeTitleTag(#[props(into)] title: String, tone: Role) -> Element {
     let var = tone.css_var();
     let name = var.strip_prefix("--").unwrap_or(var);
     // The label tags' own tint and outline in the screen's color, both mixed
@@ -171,11 +185,6 @@ pub fn SwipeScreenChips(
         "--tone: var({var}); --tone-ink: var(--ink-{name}, var({var})); --tone-base: var(--bg-primary);"
     );
     rsx! {
-        div { class: "web-screen-chips",
-            span { class: "stat-chip chip-row-label web-screen-chip", style: "{paint}", "{title}" }
-            if let Some(confirm) = confirm {
-                SwipeConfirmPair { confirm, at_end }
-            }
-        }
+        span { class: "stat-chip chip-row-label web-screen-chip", style: "{paint}", "{title}" }
     }
 }

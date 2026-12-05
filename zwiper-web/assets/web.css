@@ -2289,7 +2289,8 @@ body {
 /* From the stats column's 1280px (media.rs's STATS_COLUMN_PX), the column
    covers the window's top left, so Remove and Swipe select mount their
    chips in the card column, a line at its top as wide as Add's From row:
-   the title tag at the left and the last swipe's pair at the right end. */
+   the title tag at the left and the last swipe's pair at the right end.
+   Add puts its title tag at the From row's start. */
 @media (min-width: 1280px) {
     .form-container > .web-screen-chips {
         position: static;
@@ -2304,6 +2305,11 @@ body {
     .form-container > .web-screen-chips > .swipe-confirm-pair {
         min-width: 0;
         margin-left: auto;
+    }
+
+    /* Add's title tag starts its From row, set apart from From. */
+    .swipe-source-row > .stat-chip.web-screen-chip {
+        margin-right: var(--space-2);
     }
 }
 
