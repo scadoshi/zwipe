@@ -315,11 +315,14 @@ pub(crate) fn SwipeSelect(
     #[props(default)]
     starts_deck: bool,
 ) -> Element {
+    // The overlay, its pile and its filter outlive a page opened over it (a set chip), so Back finds them as they were.
+    let slot = |name: &str| format!("swipe-select {host_screen} {:?} {name}", mode.peek());
+    components::use_kept_open(&slot("open"), open);
     // OS back gesture closes this overlay before touching the router.
     let layer = use_overlay_back(open);
     let usage_buffer: Signal<UsageBuffer> = use_context();
     let driver = Driver {
-        model: use_signal(State::new),
+        model: components::use_kept(&slot("model"), State::new),
         session: use_context(),
         client: use_context(),
         usage_buffer,
@@ -329,7 +332,7 @@ pub(crate) fn SwipeSelect(
         host_screen,
         on_select,
         on_close,
-        said: use_signal(|| None),
+        said: components::use_kept(&slot("said"), || None),
     };
     let hint_open = driver.hint_open;
     let entering = driver.entering;
@@ -337,11 +340,11 @@ pub(crate) fn SwipeSelect(
     // This overlay's own filter, apart from the add screen's. Starts
     // sortless: the server's popularity ordering is the default. Persists across open/close
     // because this component stays mounted.
-    let mut filter_builder = use_signal(CardQueryBuilder::new);
-    let mut filter_reset_counter = use_signal(|| 0u32);
+    let mut filter_builder = components::use_kept(&slot("filter"), CardQueryBuilder::new);
+    let mut filter_reset_counter = components::use_kept(&slot("filter_resets"), || 0u32);
     // The counter value the pile was last searched for: the sheet's Apply
     // bumps the counter, and Refresh bumps it and searches itself.
-    let mut searched_counter = use_signal(|| 0u32);
+    let mut searched_counter = components::use_kept(&slot("searched"), || 0u32);
 
     let mut filters_overlay_open = use_signal(|| false);
     let mut show_details = use_signal(|| false);

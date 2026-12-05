@@ -197,7 +197,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     let column = use_min_width(STATS_COLUMN_PX);
     let mut hint_open = use_signal(|| false);
     // The role tags' descriptions and their example cards.
-    let examples = use_otag_reveals();
+    let examples = use_otag_reveals("card");
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
     let signed_in = move || session.read().as_ref().is_some_and(|s| !s.is_expired());
@@ -291,7 +291,6 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                         onclick: move |_| dispatch(Action::Share),
                         ShareIcon {}
                     }
-                    span { class: "action-dock-divider" }
                     DockEye { eye, disabled: false }
                 }
                 if !docked() {

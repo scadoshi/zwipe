@@ -22,6 +22,7 @@ pub mod get_ub_franchises;
 pub mod lookup_cards;
 pub mod search_card;
 pub mod search_commanders;
+pub mod search_set_cards;
 
 pub use featured_flavor::get_featured_flavor;
 pub use get_artists::get_artists;
@@ -43,3 +44,4 @@ pub use get_ub_franchises::get_ub_franchises;
 pub use lookup_cards::lookup_cards;
 pub use search_card::search_cards;
 pub use search_commanders::search_commanders;
+pub use search_set_cards::search_set_cards;

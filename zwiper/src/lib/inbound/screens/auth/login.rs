@@ -16,6 +16,7 @@ use zwipe_ui::screens::login::{self, Action, Destination, Effect, Field, State};
 
 use crate::inbound::components::home_flavor::PublicFlavor;
 use crate::inbound::components::home_hero::HomeHero;
+use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
@@ -116,10 +117,10 @@ impl Driver {
     }
 }
 
-/// The app's route for each place Login leads.
+/// The app's route for each place Login leads: a sign-in goes back to the screen that asked for it, else Home.
 fn route(destination: Destination) -> Router {
     match destination {
-        Destination::Home => Router::Home {},
+        Destination::Home => return_to::take().unwrap_or(Router::Home {}),
         Destination::Register => Router::Register {},
         Destination::ForgotPassword => Router::ForgotPassword {},
     }

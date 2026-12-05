@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH counts AS (\n             SELECT s.code, count(DISTINCT lc.id)::int AS cards\n             FROM latest_cards lc\n             JOIN card_profiles cp ON cp.scryfall_data_id = lc.id\n             CROSS JOIN LATERAL unnest(lc.printing_set_names) AS p(set_name)\n             JOIN sets s ON s.name = p.set_name\n             WHERE lc.layout = ANY($1)\n               AND (lc.digital = false OR s.digital)\n               AND lc.oversized = false\n               AND (lc.content_warning = false OR lc.content_warning IS NULL)\n               AND lc.lang = 'en'\n             GROUP BY s.code\n         )\n         UPDATE sets SET card_count = COALESCE(counts.cards, 0)\n         FROM sets s\n         LEFT JOIN counts ON counts.code = s.code\n         WHERE sets.code = s.code\n           AND sets.card_count IS DISTINCT FROM COALESCE(counts.cards, 0)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bb89623dea70810dc75d75c8617be6449aa60160a912ed8c67b31527b7b733cb"
+}

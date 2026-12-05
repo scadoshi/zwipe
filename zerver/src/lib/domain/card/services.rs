@@ -19,7 +19,9 @@ use zwipe_core::http::contracts::card::HttpCardLookup;
 
 use crate::domain::card::models::printing_removal::{self, RemovalMode, RemovalReport};
 use crate::domain::card::models::scryfall_pull::{self, CatalogCounts, ScryfallLoad};
-use crate::domain::card::models::search_card::error::{LookupCardsError, SearchCardsError};
+use crate::domain::card::models::search_card::error::{
+    LookupCardsError, SearchCardsError, SearchSetCardsError,
+};
 use crate::domain::card::models::set_sync::{self, SetSyncCounts};
 use crate::domain::card::models::zervice_metrics::{self, SyncedCards, ZerviceMetrics};
 use crate::domain::card::models::zervice_step::StepRecord;
@@ -348,6 +350,22 @@ impl<R: CardRepository> CardService for Service<R> {
         request: &CardQuery,
     ) -> Result<Vec<Card>, SearchCardsError> {
         self.repo.search_cards(request).await
+    }
+
+    async fn search_set_cards(
+        &self,
+        code: &str,
+        request: &CardQuery,
+    ) -> Result<Vec<Card>, SearchSetCardsError> {
+        let sets = self.repo.fetch_set_catalog().await?;
+        let set = sets
+            .iter()
+            .find(|set| set.code.eq_ignore_ascii_case(code))
+            .ok_or(SearchSetCardsError::UnknownSet)?;
+        if request.criteria().set_equals_any() != Some(std::slice::from_ref(&set.name)) {
+            return Err(SearchSetCardsError::OtherSet);
+        }
+        Ok(self.repo.search_cards(request).await?)
     }
 
     async fn search_commanders(

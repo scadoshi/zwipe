@@ -3,7 +3,7 @@
 //! results grid, each opening its card page, and a ghost of the grid while they load. A text
 //! only one card matches opens that card's page in this page's place.
 
-use components::list_end::{ListEnd, use_list_end};
+use components::list_end::{ListEnd, NextPageOnEnd};
 use components::results_place::{self, KeptPlace, use_results_scroll, use_submits};
 use components::{CardResultsGrid, CardResultsGridGhost, LoadFailed};
 use dioxus::prelude::*;
@@ -167,12 +167,4 @@ pub fn Search(q: String) -> Element {
             {body}
         }
     }
-}
-
-/// Calls `on_end` as the results' end scrolls near the view ([`use_list_end`]), while the grid
-/// shows.
-#[component]
-fn NextPageOnEnd(on_end: Callback<()>) -> Element {
-    use_list_end(on_end);
-    rsx! {}
 }

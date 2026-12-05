@@ -24,5 +24,10 @@ pub(crate) const V1_28_0: Release = Release {
         "Each deck card keeps its finish, picked in Printings, and its sheen and prices follow it",
         "Printings shows foil prices and has an Image button to see a printing up close",
         "Send to, import and export keep a card's finish",
+        "A Sets page lists every Magic set for anyone to browse, signed in or not",
+        "Each set has a page of its cards to browse or swipe, with Send to and Create deck",
+        "A card's details have a button for its set that opens the set's page",
+        "Header titles use all their room before they cut off",
+        "Logging in from Send to or Create deck brings you back to where you were",
     ],
 };

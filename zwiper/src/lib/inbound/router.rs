@@ -37,6 +37,7 @@ use crate::inbound::screens::deck::suggested_commanders::SuggestedCommanders;
 use crate::inbound::screens::deck::view::ViewDeck;
 use crate::inbound::screens::home::Home;
 use crate::inbound::screens::legal::privacy_policy::PrivacyPolicy;
+use crate::inbound::screens::sets::{SetCards, Sets};
 
 /// Application routes mapping URLs to screen components.
 #[derive(Debug, Clone, Routable, PartialEq)]
@@ -66,23 +67,8 @@ pub enum Router {
     /// Privacy policy: shared legal copy, reached from About.
     #[route("/privacy")]
     PrivacyPolicy {},
-
-    // == authed ==
-    // Everything below requires a valid session (AuthGate redirects to
-    // /login otherwise), so screens do not self-gate.
-    #[layout(AuthGate)]
-    /// Landing screen: greeting, navigation to decks, account and config.
-    #[route("/")]
-    Home {},
-
-    /// Account: username/email/password edits, log out, delete account.
-    #[route("/user")]
-    Account {},
-
-    /// Appearance and card settings: theme, app icon, Universes Beyond.
-    #[route("/config")]
-    Config {},
-
+    // The card pages, the card search's results, the Sets page and the set
+    // pages are open signed out too; Send to and Create deck ask for a login.
     /// A card by its name's slug: the card when one playable card has the
     /// name, else every card with it.
     #[route("/card/:slug")]
@@ -94,6 +80,31 @@ pub enum Router {
     /// matches.
     #[route("/search?:q")]
     Search { q: String },
+
+    /// Every set, newest first by year, from the nav's stacked-cards glyph.
+    #[route("/sets")]
+    Sets {},
+    /// One set's cards in collector number order; with `?swipe=1`, swiped
+    /// through one at a time.
+    #[route("/sets/:code?:swipe")]
+    SetCards { code: String, swipe: Option<String> },
+
+    // == authed ==
+    // Everything below requires a valid session (AuthGate redirects to
+    // /login otherwise), so screens do not self-gate.
+    #[layout(AuthGate)]
+
+    /// Landing screen: greeting, navigation to decks, account and config.
+    #[route("/")]
+    Home {},
+
+    /// Account: username/email/password edits, log out, delete account.
+    #[route("/user")]
+    Account {},
+
+    /// Appearance and card settings: theme, app icon, Universes Beyond.
+    #[route("/config")]
+    Config {},
 
     /// Activity: how the user picks, from their swipes, reached from the
     /// Home counters.

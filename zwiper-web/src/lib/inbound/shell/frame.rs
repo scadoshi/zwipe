@@ -3,10 +3,18 @@
 use components::SiteFooter;
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
 use dioxus::prelude::*;
+use dioxus_primitives::toast::use_toast;
+use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::card::Card;
+use zwipe_ui::deck::create_gate;
 
+use crate::inbound::caches::CreateDeckSeed;
+use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::shortcuts_sheet::use_global_keys;
+use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
+use crate::inbound::session::return_to;
 use crate::inbound::shell::top_nav::{OverlayTitles, PageTitle, PublicNav, Shell};
 
 /// zwipe.net's Community page, which the footer links out to.
@@ -42,6 +50,8 @@ pub fn PublicFrame() -> Element {
 pub fn OpenFrame() -> Element {
     let session: Signal<Option<Session>> = use_context();
     let route: Route = use_route();
+    use_set_chips();
+    use_create_deck_from(session);
     let signed_in = session.read().as_ref().is_some_and(|s| !s.is_expired());
     rsx! {
         if signed_in {
@@ -52,6 +62,53 @@ pub fn OpenFrame() -> Element {
             Outlet::<Route> {}
         }
     }
+}
+
+/// Provides the set chips to every screen in the frame: the root's catalog for the symbols, and a
+/// tap opening the set's page.
+fn use_set_chips() {
+    let navigator = use_navigator();
+    let cache: CatalogCache = use_context();
+    let client: Signal<ZwipeClient> = use_context();
+    let open = use_callback(move |code: String| {
+        navigator.push(Route::SetCards { code, swipe: None });
+    });
+    use_hook(move || cache.ensure_set_catalog(client));
+    use_context_provider(|| components::SetChips {
+        catalog: cache.0,
+        open,
+    });
+}
+
+/// Provides Create deck to every card's details in the frame: Log in signed out, coming back to the screen it was pressed on, else the create gate, then the Create deck form with the card in the commander slot.
+fn use_create_deck_from(session: Signal<Option<Session>>) {
+    let navigator = use_navigator();
+    let router = dioxus::router::try_router();
+    let seed: CreateDeckSeed = use_context();
+    let toasts = use_toast();
+    let create = use_callback(move |card: Card| {
+        let Some(verified) = session
+            .peek()
+            .as_ref()
+            .filter(|s| !s.is_expired())
+            .map(|s| s.user.email_verified_at.is_some())
+        else {
+            if let Some(router) = router {
+                return_to::remember(&router.current::<Route>());
+            }
+            navigator.push(Route::Login {});
+            return;
+        };
+        match create_gate(verified, 0) {
+            Ok(()) => {
+                let mut slot = seed.0;
+                slot.set(Some(card));
+                navigator.push(Route::CreateDeck {});
+            }
+            Err(warning) => toast::raise(toasts, &warning),
+        }
+    });
+    use_context_provider(|| components::CreateDeckFrom(create));
 }
 
 /// Whether `route` is open to everyone, so a signed-out visit draws it. Every route is named,
@@ -65,6 +122,8 @@ fn is_open(route: &Route) -> bool {
         | Route::CardNamed { .. }
         | Route::CardPrinting { .. }
         | Route::Search { .. }
+        | Route::Sets {}
+        | Route::SetCards { .. }
         | Route::Guides {}
         | Route::GuidePage { .. }
         | Route::NotFound { .. } => true,

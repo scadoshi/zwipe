@@ -1,0 +1,104 @@
+//! The set chip every card carries: the card's set symbol, drawn in the text color, then the set code. A tap opens the set's page.
+//!
+//! The symbol comes from the set catalog the client caches, keyed by the card's set code, so card replies carry nothing extra. A client opts in by providing [`SetChips`] at its root; without it, or before the catalog loads, the chip shows the code alone, and without it the chip is plain text.
+
+use dioxus::prelude::*;
+use zwipe_ui::stores::catalog::Catalog;
+
+/// What the set chips read: the client's catalog and the way it opens a set's page. `Copy`; provide one at the root with `use_context_provider`.
+#[derive(Debug, Clone, Copy)]
+pub struct SetChips {
+    /// The client's catalog cache, whose set catalog holds each set's symbol.
+    pub catalog: Signal<Catalog>,
+    /// Opens the page of the set with this code.
+    pub open: Callback<String>,
+}
+
+/// The stacked-cards glyph the nav's Sets button draws: three cards fanned behind one another. A generic mark, drawn in the text color like the search glass.
+pub const SETS_GLYPH: [&str; 3] = [
+    "M8 3h11a2 2 0 0 1 2 2v12",
+    "M5.5 5.5h11a2 2 0 0 1 2 2v12",
+    "M3 10a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+];
+
+/// The stacked-cards glyph at `class`'s size, stroked in the text color.
+#[component]
+pub fn SetsGlyph(#[props(default = "action-dock-icon".to_string())] class: String) -> Element {
+    rsx! {
+        svg {
+            class: "{class} sets-glyph",
+            view_box: "0 0 24 24",
+            xmlns: "http://www.w3.org/2000/svg",
+            "aria-hidden": "true",
+            for d in SETS_GLYPH {
+                path { key: "{d}", d }
+            }
+        }
+    }
+}
+
+/// The set symbol for `icon` alone, tinted to the text color through a mask, at the chip's text size.
+#[component]
+pub fn SetSymbol(icon: String) -> Element {
+    rsx! {
+        span {
+            class: "set-symbol",
+            "aria-hidden": "true",
+            style: "--set-icon: url(\"{icon}\");",
+        }
+    }
+}
+
+/// The chip for the set with the code `code` (`"dsk"`), named `name` for a screen reader. Inside a swipe card it keeps a press from starting a drag.
+#[component]
+pub fn SetChip(
+    code: String,
+    #[props(default)] name: Option<String>,
+    #[props(default)] class: Option<String>,
+) -> Element {
+    let chips = try_use_context::<SetChips>();
+    let label = code.to_uppercase();
+    let icon = chips.and_then(|chips| {
+        chips
+            .catalog
+            .read()
+            .catalog_set(&code)
+            .map(|set| set.icon_svg_uri.clone())
+    });
+    let mut classes = String::from("set-chip");
+    if let Some(extra) = class {
+        classes.push(' ');
+        classes.push_str(&extra);
+    }
+    let aria = name.map_or_else(|| label.clone(), |name| format!("{name}, {label}"));
+    let body = rsx! {
+        if let Some(icon) = icon {
+            SetSymbol { icon }
+        }
+        span { class: "set-chip-code", "{label}" }
+    };
+    let Some(chips) = chips else {
+        return rsx! {
+            span { class: "{classes}", "aria-label": "{aria}", {body} }
+        };
+    };
+    rsx! {
+        button {
+            r#type: "button",
+            class: "{classes}",
+            "aria-label": "{aria}",
+            "data-set-chip": "{code}",
+            // A press on the chip belongs to the chip, not to a swipe card or row under it.
+            onpointerdown: move |event| event.stop_propagation(),
+            onpointerup: move |event| event.stop_propagation(),
+            onmousedown: move |event| event.stop_propagation(),
+            ontouchstart: move |event| event.stop_propagation(),
+            ondoubleclick: move |event| event.stop_propagation(),
+            onclick: move |event| {
+                event.stop_propagation();
+                chips.open.call(code.clone());
+            },
+            {body}
+        }
+    }
+}

@@ -11,20 +11,22 @@ use zwipe_core::domain::card::Card;
 
 use crate::{CardSkeleton, CardStack, StackCard};
 
-/// `cards` under the heading `title`, each calling `on_select` with its printing id and showing
+/// `cards` under the heading `title` (none when the page's header already names them), each calling `on_select` with its printing id and showing
 /// the face `faces` holds for it, else its front. The cards from `dealt_from` on, a next page
 /// that just landed, deal in a little apart, each by its place in that page.
 #[component]
 pub fn CardResultsGrid(
-    title: String,
+    title: Option<String>,
     cards: Vec<Card>,
     on_select: EventHandler<Uuid>,
     #[props(default)] faces: HashMap<Uuid, usize>,
     #[props(default)] dealt_from: Option<usize>,
 ) -> Element {
     rsx! {
-        h1 { class: "card-list-title",
-            span { class: "chip-note", "{title}" }
+        if let Some(title) = title {
+            h1 { class: "card-list-title",
+                span { class: "chip-note", "{title}" }
+            }
         }
         div { class: "deck-stacks card-list-results", "data-cursor-grid": "",
             for (i, listed) in cards.into_iter().enumerate() {
@@ -58,12 +60,14 @@ fn dealt(i: usize, from: Option<usize>) -> Option<usize> {
 /// How many card ghosts [`CardResultsGridGhost`] draws: one row on a wide window, two on a phone.
 const GHOST_CARDS: usize = 4;
 
-/// [`CardResultsGrid`] while its cards load: a ghost of the heading over card ghosts in the same
-/// grid, with no text, so nothing moves when the cards land.
+/// [`CardResultsGrid`] while its cards load: a ghost of the heading, while `titled`, over card
+/// ghosts in the same grid, with no text, so nothing moves when the cards land.
 #[component]
-pub fn CardResultsGridGhost() -> Element {
+pub fn CardResultsGridGhost(#[props(default = true)] titled: bool) -> Element {
     rsx! {
-        div { class: "skeleton-bar card-list-title-ghost", "aria-hidden": "true" }
+        if titled {
+            div { class: "skeleton-bar card-list-title-ghost", "aria-hidden": "true" }
+        }
         div { class: "deck-stacks card-list-results", "aria-busy": "true",
             for i in 0..GHOST_CARDS {
                 div { key: "{i}", CardSkeleton {} }

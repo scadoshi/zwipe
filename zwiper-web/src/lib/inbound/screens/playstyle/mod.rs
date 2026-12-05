@@ -49,7 +49,7 @@ pub fn Playstyle() -> Element {
     let hint_open = use_one_time_hint(OneTimeHint::SuggestedCommanders);
     let show_row_art = use_signal(|| true);
     use_context_provider(|| ShowRowArt(show_row_art));
-    let examples = use_otag_reveals();
+    let examples = use_otag_reveals("playstyle");
     let overlays = use_card_overlays();
     let hover_stack = use_hover_stack();
 

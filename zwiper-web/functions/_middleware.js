@@ -41,6 +41,8 @@ const ROUTES = [
   "/privacy",
   "/register",
   "/search",
+  "/sets",
+  "/sets/:code",
   "/settings",
 ];
 

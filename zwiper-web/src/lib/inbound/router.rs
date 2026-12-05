@@ -37,6 +37,7 @@ use crate::inbound::screens::not_found::NotFound;
 use crate::inbound::screens::playstyle::Playstyle;
 use crate::inbound::screens::privacy_policy::PrivacyPolicy;
 use crate::inbound::screens::search::Search;
+use crate::inbound::screens::sets::{SetCards, Sets};
 use crate::inbound::screens::shared_deck::SharedDeck;
 use crate::inbound::session::auth_gate::AuthGate;
 use crate::inbound::session::signed_out_gate::SignedOutGate;
@@ -47,7 +48,7 @@ use crate::inbound::shell::{OpenFrame, PublicFrame};
 /// signed-in user keeps the one top nav
 /// [`Shell`](crate::inbound::shell::Shell) from screen to screen, About and
 /// Privacy policy included. Privacy policy, About, a shared deck, a card
-/// page, the card search's results, the guides and Not found are open to everyone, and the rest need a session ([`AuthGate`]). `/changelog`
+/// page, the card search's results, the Sets page and the set pages, the guides and Not found are open to everyone, and the rest need a session ([`AuthGate`]). `/changelog`
 /// redirects to About, `/config` to Settings and `/maybeboard` to Commanders.
 #[derive(Debug, Clone, Routable, PartialEq)]
 #[rustfmt::skip]
@@ -98,6 +99,12 @@ pub enum Route {
         /// Every card the card search matches for `q`, from Enter with several matches.
         #[route("/search?:q")]
         Search { q: String },
+        /// Every set, newest first by year, from the nav's stacked-cards glyph.
+        #[route("/sets")]
+        Sets {},
+        /// One set's cards in collector number order; with `?swipe=1`, swiped through one at a time.
+        #[route("/sets/:code?:swipe")]
+        SetCards { code: String, swipe: Option<String> },
         /// The guides, the pages zwipe.net draws.
         #[route("/guides")]
         Guides {},

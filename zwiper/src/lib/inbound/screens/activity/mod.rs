@@ -188,8 +188,8 @@ pub fn Activity() -> Element {
         cache.ensure_oracle_tags(auth_client);
     });
     let describe_tag = use_callback(move |slug: String| cache.describe(&slug));
-    let mut otag_examples_open = use_signal(|| false);
-    let mut otag_examples_slug = use_signal(String::new);
+    let mut otag_examples_open = components::use_kept("otag-examples open", || false);
+    let mut otag_examples_slug = components::use_kept("otag-examples slug", String::new);
     let open_examples = use_callback(move |slug: String| {
         otag_examples_slug.set(slug);
         otag_examples_open.set(true);

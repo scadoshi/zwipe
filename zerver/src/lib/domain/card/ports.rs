@@ -22,7 +22,9 @@ use crate::domain::card::models::printing_removal::{
     Printing, References, RemovalCounts, RemovalMode, RemovalPlan, RemovalReport, Survivors,
 };
 use crate::domain::card::models::scryfall_pull::{CatalogCounts, ScryfallLoad};
-use crate::domain::card::models::search_card::error::{LookupCardsError, SearchCardsError};
+use crate::domain::card::models::search_card::error::{
+    LookupCardsError, SearchCardsError, SearchSetCardsError,
+};
 use crate::domain::card::models::set_sync::SetSyncCounts;
 use crate::domain::card::models::zervice_metrics::{SyncedCards, ZerviceMetrics};
 use crate::domain::card::models::zervice_step::StepRecord;
@@ -676,6 +678,13 @@ pub trait CardService: Clone + Send + Sync + 'static {
         &self,
         request: &CardQuery,
     ) -> impl Future<Output = Result<Vec<Card>, SearchCardsError>> + Send;
+
+    /// One page of the set with `code`'s cards for anyone, signed out included: `request` must hold its set filter to exactly that set's name, and no user's settings apply.
+    fn search_set_cards(
+        &self,
+        code: &str,
+        request: &CardQuery,
+    ) -> impl Future<Output = Result<Vec<Card>, SearchSetCardsError>> + Send;
 
     /// Searches for commanders:
     /// popularity-ordered, banded + wildcarded per user per day, token-free.

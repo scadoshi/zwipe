@@ -27,8 +27,8 @@ use crate::icons::FLIP;
 use crate::meld::{MeldSource, MeldToggle, use_meld};
 use crate::printing_face::{PrintingsFace, hand_face_then};
 use crate::{
-    CardIconButton, CardRoleChips, ImageButton, KeywordChips, MELD, OracleText, Panel, data_action,
-    use_copy_finish,
+    CardIconButton, CardRoleChips, ImageButton, KeywordChips, MELD, OracleText, Panel, SetChip,
+    data_action, use_copy_finish,
 };
 
 /// One card face's rules text, extracted for display. Single-faced cards yield
@@ -213,13 +213,19 @@ fn face_mark(face: usize, melded: bool) -> String {
     }
 }
 
-/// The card's facts as a chip row: its set, its prices, then the face's
-/// power and toughness, loyalty or defense.
+/// The card's facts as a chip row: its set's name when `set_name` (a proxy, whose set has no button), its prices, then the
+/// face's power and toughness, loyalty or defense.
 #[component]
-pub(crate) fn FactsChips(set_name: String, prices: Vec<String>, stats: Option<String>) -> Element {
+pub(crate) fn FactsChips(
+    set_name: Option<String>,
+    prices: Vec<String>,
+    stats: Option<String>,
+) -> Element {
     rsx! {
         div { class: "card-details-facts",
-            span { class: "detail-chip detail-chip-set", "{set_name}" }
+            if let Some(set_name) = set_name {
+                span { class: "detail-chip detail-chip-set", "{set_name}" }
+            }
             for price in prices {
                 span { key: "{price}", class: "card-row-price card-price-chip", "{price}" }
             }
@@ -268,11 +274,11 @@ fn TagRows(
 ///
 /// The body is a chip row of the shown face's mana cost, type line and the
 /// card's rarity, the face's rules text, the Keywords and Card roles rows
-/// (roles when `show_classification`), a chip row of the set, the prices and
-/// the face's stats, then the host's `footer` in its own section. Under a
-/// rule, the action bar holds Flip for a multi-faced card, Meld for a meld
-/// half when the host provides a [`MeldSource`](crate::MeldSource), Image when
-/// the card has art and `on_image` is given, then the host's `actions`, all in
+/// (roles when `show_classification`), a chip row of the prices and the
+/// face's stats, then the host's `footer` in its own section. Under a rule,
+/// the action bar holds Flip for a multi-faced card, Meld for a meld half when
+/// the host provides a [`MeldSource`](crate::MeldSource), Image when the card
+/// has art and `on_image` is given, the set's button opening its page, then the host's `actions`, all in
 /// one `card-action-group`, then the host's `action_end`, then the host's
 /// `action_words` in a group of their own, all on one wrapping line. A
 /// multi-faced card shows one face at a time behind Flip; a meld half shows
@@ -295,10 +301,6 @@ pub fn CardDetails(
     /// their own.
     #[props(default)]
     face: Option<usize>,
-    /// Whether `actions`, `action_end` or `action_words` carry any buttons, so
-    /// the bar renders to hold them. (A slot can't be introspected.)
-    #[props(default)]
-    has_actions: bool,
     /// Host icon buttons in the bar's group after Flip and Image (Send to,
     /// Star, Flag), built as `card-action-btn card-action-icon`s.
     #[props(default)]
@@ -329,6 +331,7 @@ pub fn CardDetails(
     let card = meld.apply(&card);
     let sd = &card.scryfall_data;
     let rarity = sd.rarity.to_long_name();
+    let set_code = sd.set.clone();
     let set_name = sd.set_name.clone();
     let prices = zwipe_ui::card::info::prices_for(sd, use_copy_finish(sd));
     let has_image = sd.primary_image_url(ImageSize::Large).is_some();
@@ -346,7 +349,6 @@ pub fn CardDetails(
 
     let show_flip_btn = face_count > 1;
     let show_image = has_image && on_image.is_some();
-    let show_bar = show_flip_btn || show_image || show_meld || has_actions;
 
     rsx! {
         div { class: "card-row-detail card-details-row",
@@ -362,30 +364,29 @@ pub fn CardDetails(
                 }
             }
             TagRows { card, show_classification, describe_tag, on_examples }
-            FactsChips { set_name, prices, stats }
+            FactsChips { set_name: None, prices, stats }
             if footer.is_some() {
                 div { class: "card-details-host", {footer} }
             }
         }
-        if show_bar {
-            hr { class: "card-row-rule card-row-rule-muted" }
-            div { class: "card-row-actions",
-                div { class: "card-action-row card-action-split",
-                    span { class: "card-action-group",
-                        if show_flip_btn {
-                            FlipButton { face_idx, current: cur, face_count, on_face_change }
-                        }
-                        if show_meld {
-                            MeldButton { meld }
-                        }
-                        if let (true, Some(handler)) = (show_image, on_image) {
-                            ImageButton { on_click: handler }
-                        }
-                        {actions}
+        hr { class: "card-row-rule card-row-rule-muted" }
+        div { class: "card-row-actions",
+            div { class: "card-action-row card-action-split",
+                span { class: "card-action-group",
+                    if show_flip_btn {
+                        FlipButton { face_idx, current: cur, face_count, on_face_change }
                     }
-                    {action_end}
-                    span { class: "card-action-group card-action-words", {action_words} }
+                    if show_meld {
+                        MeldButton { meld }
+                    }
+                    if let (true, Some(handler)) = (show_image, on_image) {
+                        ImageButton { on_click: handler }
+                    }
+                    SetButton { code: set_code, name: set_name }
+                    {actions}
                 }
+                {action_end}
+                span { class: "card-action-group card-action-words", {action_words} }
             }
         }
     }
@@ -396,10 +397,10 @@ pub fn CardDetails(
 ///
 /// Under the title a chip row holds the shown face's type line and the
 /// card's rarity. The body is the shown face's rules text, a chip row of the
-/// set, the prices when `show_prices` and last the face's power and
+/// prices when `show_prices` and last the face's power and
 /// toughness, loyalty or defense, then the keywords and the card roles and
 /// their oracle tags when `show_classification`, then the host's `body_end`.
-/// The panel's foot holds the host's `footer` and the Flip, Image and
+/// The panel's foot holds the host's `footer` and the Flip, Image, set and
 /// Printings buttons; with the host's `edit` it lays out as the open card
 /// row's bar, one wrapping line of the icons, the stepper, then Printings and
 /// the moves. A multi-faced card
@@ -409,7 +410,7 @@ pub fn CardDetails(
 #[component]
 pub fn CardDetailsPanel(
     card: Card,
-    /// Show the card's prices after its set.
+    /// Show the card's prices.
     #[props(default = true)]
     show_prices: bool,
     /// Show the card roles and their oracle tags in the body, after the
@@ -476,6 +477,7 @@ pub fn CardDetailsPanel(
     let shown_card = melded.as_ref().unwrap_or(&card);
     let name = shown_card.scryfall_data.name.clone();
     let rarity = sd.rarity.to_long_name();
+    let set_code = sd.set.clone();
     let set_name = sd.set_name.clone();
     let copy_finish = use_copy_finish(sd);
     let prices = if show_prices {
@@ -507,13 +509,6 @@ pub fn CardDetailsPanel(
     let show_flip_btn = face_count > 1 && show_flip;
     let show_image = has_image && on_image.is_some();
     let show_meld = meld.available();
-    let has_buttons = show_flip_btn
-        || show_image
-        || show_meld
-        || on_printings.is_some()
-        || send_to
-        || edit.is_some();
-    let has_foot = footer.is_some() || has_buttons;
     let class = match class {
         Some(extra) => format!("card-details-panel {extra}"),
         None => "card-details-panel".to_string(),
@@ -526,7 +521,7 @@ pub fn CardDetailsPanel(
                 OracleText { text: cost, class: "card-details-cost".to_string() }
             }),
             class,
-            actions: has_foot.then(|| rsx! {
+            actions: rsx! {
                 div { class: "card-details-foot",
                     {footer}
                     if let Some(edit) = edit {
@@ -536,13 +531,15 @@ pub fn CardDetailsPanel(
                                     FlipButton { face_idx, current: cur, face_count, on_face_change }
                                 }
                                 if show_meld {
-                                    MeldButton { meld: meld.clone() }
+                                    MeldButton { meld: meld }
                                 }
                                 if let (true, Some(handler)) = (show_image, on_image) {
                                     ImageButton { on_click: handler }
                                 }
+                                SetButton { code: set_code, name: set_name }
                                 if send_to {
                                     crate::SendToButton { card: card.clone() }
+                                    crate::CreateDeckButton { card: card.clone() }
                                 }
                                 CardMarkButtons {
                                     mvp: edit.mvp,
@@ -561,19 +558,21 @@ pub fn CardDetailsPanel(
                                 BoardMoveButtons { current_board: edit.current_board, on_move_to: edit.on_move_to }
                             }
                         }
-                    } else if has_buttons {
+                    } else {
                         div { class: "card-action-row",
                             if show_flip_btn {
                                 FlipButton { face_idx, current: cur, face_count, on_face_change }
                             }
                             if show_meld {
-                                MeldButton { meld: meld.clone() }
+                                MeldButton { meld: meld }
                             }
                             if let (true, Some(handler)) = (show_image, on_image) {
                                 ImageButton { on_click: handler }
                             }
+                            SetButton { code: set_code, name: set_name }
                             if send_to {
                                 crate::SendToButton { card: card.clone() }
+                                crate::CreateDeckButton { card: card.clone() }
                             }
                             if let Some(handler) = on_printings {
                                 FootButton { label: "Printings", action: data_action::PRINTINGS, on_click: handler }
@@ -581,7 +580,7 @@ pub fn CardDetailsPanel(
                         }
                     }
                 }
-            }),
+            },
             KindChips {
                 type_line: current_face.as_ref().map_or_default(|f| f.type_line.clone()),
                 rarity,
@@ -593,7 +592,7 @@ pub fn CardDetailsPanel(
             if let Some(face) = current_face.filter(|f| !f.oracle.is_empty()) {
                 OracleText { text: face.oracle, class: "card-detail-oracle card-details-oracle".to_string() }
             }
-            FactsChips { set_name, prices, stats }
+            FactsChips { set_name: None, prices, stats }
             TagRows { card, show_classification, describe_tag, on_examples }
             if let Some(end) = body_end {
                 div { class: "card-details-body-end", {end} }
@@ -652,6 +651,14 @@ fn FlipButton(
     }
 }
 
+/// The card's set as a button of its details' action row, the set's symbol then its code, opening the set's page.
+#[component]
+fn SetButton(code: String, name: String) -> Element {
+    rsx! {
+        SetChip { code, name, class: "card-action-btn card-set-btn" }
+    }
+}
+
 /// A meld half's Meld toggle: on, the melded card shows in the half's place.
 #[component]
 fn MeldButton(meld: MeldToggle) -> Element {
@@ -685,8 +692,8 @@ fn FootButton(label: &'static str, action: &'static str, on_click: EventHandler<
 
 /// The ghost of a [`CardDetailsPanel`] while its card loads, in the panel's
 /// own order and shapes: the title bar, the type and rarity chips, the rules
-/// text's lines, the set and price chips, the Keywords and Card roles rows
-/// (each a label chip and two tags), then the foot's rule and the Flip and
+/// text's lines, the price chips, the Keywords and Card roles rows (each a
+/// label chip and two tags), then the foot's rule and the Flip, set and
 /// Printings buttons. Every chip and button is empty.
 #[component]
 pub fn CardDetailsPanelSkeleton() -> Element {
@@ -718,9 +725,6 @@ pub fn CardDetailsPanelSkeleton() -> Element {
                     }
                 }
                 div { class: "card-details-facts",
-                    span { class: "detail-chip detail-chip-set skeleton-tinted",
-                        span { "Core Set 2015" }
-                    }
                     for price in ["$0.10", "\u{20ac}0.10", "0.02 TIX"] {
                         span { key: "{price}", class: "card-row-price card-price-chip skeleton-tinted",
                             span { "{price}" }
@@ -743,6 +747,7 @@ pub fn CardDetailsPanelSkeleton() -> Element {
             div { class: "panel-actions",
                 div { class: "card-details-foot",
                     div { class: "card-action-row",
+                        span { class: "skeleton-bar skeleton-chip card-details-ghost-button" }
                         span { class: "skeleton-bar skeleton-chip card-details-ghost-button" }
                         span { class: "skeleton-bar skeleton-chip card-details-ghost-button card-details-ghost-button-wide" }
                     }

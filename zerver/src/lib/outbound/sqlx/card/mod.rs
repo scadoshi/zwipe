@@ -664,6 +664,36 @@ const SIGNAL_JOIN: &str =
 /// dormant until data accrues.
 const SELECT_SIGNAL_JOIN: &str = "LEFT JOIN (SELECT commander_oracle_id AS sel_oid, shown AS sel_shown FROM commander_select_signal) sel ON sel.sel_oid = latest_cards.oracle_id";
 
+/// Recounts each set's cards as a search filtered to the set returns them under the default filters (`CardQueryBuilder::default`: playable layouts, paper unless the set is digital, not oversized, no content warning, English), so a set's count is what its page can show. Returns how many sets changed.
+async fn recount_sets(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>) -> anyhow::Result<u64> {
+    let layouts: Vec<String> = PLAYABLE_LAYOUTS.iter().map(|l| (*l).to_owned()).collect();
+    Ok(query!(
+        "WITH counts AS (
+             SELECT s.code, count(DISTINCT lc.id)::int AS cards
+             FROM latest_cards lc
+             JOIN card_profiles cp ON cp.scryfall_data_id = lc.id
+             CROSS JOIN LATERAL unnest(lc.printing_set_names) AS p(set_name)
+             JOIN sets s ON s.name = p.set_name
+             WHERE lc.layout = ANY($1)
+               AND (lc.digital = false OR s.digital)
+               AND lc.oversized = false
+               AND (lc.content_warning = false OR lc.content_warning IS NULL)
+               AND lc.lang = 'en'
+             GROUP BY s.code
+         )
+         UPDATE sets SET card_count = COALESCE(counts.cards, 0)
+         FROM sets s
+         LEFT JOIN counts ON counts.code = s.code
+         WHERE sets.code = s.code
+           AND sets.card_count IS DISTINCT FROM COALESCE(counts.cards, 0)",
+        &layouts
+    )
+    .execute(&mut **tx)
+    .await
+    .context("failed to recount set cards")?
+    .rows_affected())
+}
+
 /// A printing a decklist import may resolve to: never an Art Series card
 /// (named `"A // A"`, so its front face would match `"A"`), a token, an emblem,
 /// or a memorabilia printing (gold-bordered World Championship cards and the
@@ -2591,24 +2621,7 @@ impl CardRepository for MyPostgres {
             .await
             .context("failed to delete sets Scryfall no longer lists")?
             .rows_affected();
-        // Distinct cards per set name, keyed as latest_cards keys a card, so a count is what a
-        // card search filtered to the set returns.
-        let recounted = query!(
-            "WITH counts AS (
-                 SELECT set_name, count(DISTINCT COALESCE(oracle_id, id))::int AS cards
-                 FROM scryfall_data
-                 GROUP BY set_name
-             )
-             UPDATE sets SET card_count = COALESCE(counts.cards, 0)
-             FROM sets s
-             LEFT JOIN counts ON counts.set_name = s.name
-             WHERE sets.code = s.code
-               AND sets.card_count IS DISTINCT FROM COALESCE(counts.cards, 0)"
-        )
-        .execute(&mut *tx)
-        .await
-        .context("failed to recount set cards")?
-        .rows_affected();
+        let recounted = recount_sets(&mut tx).await?;
         self.finish(tx)
             .await
             .context("failed to end the set sync")?;

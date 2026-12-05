@@ -186,6 +186,7 @@ impl Sources {
             Kind::Artists => &lists.artists,
             Kind::Sets => &lists.sets,
             Kind::KeywordReminders
+            | Kind::SetCatalog
             | Kind::CardRoles
             | Kind::OracleTags
             | Kind::UbFranchises

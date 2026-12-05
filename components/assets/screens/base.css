@@ -357,10 +357,35 @@ button {
     stroke-linejoin: round;
 }
 
+/* The title row fills the header's middle column, centered on the screen while it fits: the
+   spacer after it stands for how much wider the left corner is than the right
+   (--nav-title-offset), and is the only part that gives way, so the title truncates only once
+   the spacer is gone, at the column's width less the hint button beside it. */
 .app-nav-title {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+}
+
+.app-nav-title > .app-nav-title-text {
+    flex: none;
+    max-width: 100%;
+}
+
+.app-nav-title > .app-nav-title-text + * {
+    flex: none;
+    margin-left: var(--space-2);
+}
+
+.app-nav-title:has(> .app-nav-title-text + *) > .app-nav-title-text {
+    max-width: calc(100% - 1.5rem - var(--space-2));
+}
+
+.app-nav-title::after {
+    content: "";
+    flex: 0 1 var(--nav-title-offset, 0px);
     min-width: 0;
 }
 

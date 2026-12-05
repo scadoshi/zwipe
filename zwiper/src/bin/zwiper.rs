@@ -166,8 +166,10 @@ fn App() -> Element {
     components::use_card_proxy_fit();
 
     // The router's history, with the guard that asks before a screen with
-    // unsaved changes is left.
+    // unsaved changes is left, and over it the note of whether a move
+    // returned to a screen, which kept screens restore on.
     use_hook(GuardedHistory::provide);
+    use_hook(components::KeptHistory::provide);
 
     // A page iOS killed comes back in a rebuilt window.
     components::use_page_kill_recovery(

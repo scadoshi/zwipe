@@ -93,6 +93,7 @@ mod home_colors;
 mod home_decks;
 mod hover_stack;
 mod identity_pips;
+mod kept;
 pub mod keys;
 mod keyword_chips;
 mod layer_presence;
@@ -117,6 +118,9 @@ mod role_tags;
 pub mod screen_return;
 mod screen_task;
 mod send_to;
+mod set_cards;
+mod set_chip;
+mod set_list;
 pub mod settle;
 mod share_url;
 mod site_footer;
@@ -206,6 +210,7 @@ pub use home_colors::{ColorsEmpty, HomeColors};
 pub use home_decks::HomeDecks;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
 pub use identity_pips::IdentityPips;
+pub use kept::{KeptHistory, use_kept, use_kept_open};
 pub use keyword_chips::{KeywordChips, KeywordReminders};
 pub use layer_presence::{LAYER_OUT, LayerPresence, use_layer_presence};
 pub use list_more::{ListMore, ends_list_more_leave};
@@ -255,7 +260,13 @@ pub use printing_sheet::{
 };
 pub use role_tags::{OtagDef, RoleTags};
 pub use screen_task::{Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted};
-pub use send_to::{SEND_TO_ACTION, SendTo, SendToButton, SendToPopup, use_send_to_copies};
+pub use send_to::{
+    CREATE_DECK, CreateDeckButton, CreateDeckFrom, SEND_TO_ACTION, SendTo, SendToButton,
+    SendToPopup, use_send_to_copies,
+};
+pub use set_cards::{SetCardsGrid, SetPile};
+pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetSymbol, SetsGlyph};
+pub use set_list::SetList;
 pub use settle::use_settle;
 pub use share_url::{ShareUrl, shared_link_actions};
 pub use site_footer::SiteFooter;

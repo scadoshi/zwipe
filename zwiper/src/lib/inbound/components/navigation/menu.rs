@@ -66,7 +66,9 @@ pub const fn section_of(route: &Router) -> Option<Section> {
         | Router::ForgotPassword {}
         | Router::CardNamed { .. }
         | Router::CardPrinting { .. }
-        | Router::Search { .. } => None,
+        | Router::Search { .. }
+        | Router::Sets {}
+        | Router::SetCards { .. } => None,
     }
 }
 

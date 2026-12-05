@@ -105,7 +105,7 @@ pub fn DeckWidePage(
         ..
     } = ed;
     let CardStores { undo, .. } = use_context();
-    let examples = use_otag_reveals();
+    let examples = use_otag_reveals("deck-page");
     let row_host = use_deck_row_host(&ed);
     // List or Stacks, as last left.
     let view = use_cards_view();

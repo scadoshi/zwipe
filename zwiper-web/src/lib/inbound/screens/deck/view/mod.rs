@@ -92,7 +92,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let dialogs = use_deck_dialogs();
     let mut clone_open = dialogs.clone;
     let mut share_open = dialogs.share;
-    let examples = use_otag_reveals();
+    let examples = use_otag_reveals("deck-view");
     let overlays = use_card_overlays();
     let mut currency = use_signal(|| PriceCurrency::Usd);
     let mut share_token: Signal<Option<Uuid>> = use_signal(|| None);

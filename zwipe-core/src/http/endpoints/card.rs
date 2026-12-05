@@ -174,6 +174,27 @@ impl Endpoint for SearchCards {
     }
 }
 
+/// One set's cards (unauthed): a card search whose set filter is that set's name.
+#[derive(Debug)]
+pub struct SearchSetCards {
+    /// The set's code.
+    pub code: String,
+    /// The search, its set filter that set's name.
+    pub query: CardQuery,
+}
+impl Endpoint for SearchSetCards {
+    const METHOD: Method = Method::Post;
+    const AUTH: bool = false;
+    type Request = CardQuery;
+    type Response = Vec<Card>;
+    fn path(&self) -> Cow<'static, str> {
+        Cow::Owned(paths::set_cards_route(&self.code))
+    }
+    fn body(&self) -> Option<&Self::Request> {
+        Some(&self.query)
+    }
+}
+
 /// The card lookup: a narrow search a signed-out caller may make. A token, when sent, applies the
 /// user's Universes Beyond setting.
 #[derive(Debug)]

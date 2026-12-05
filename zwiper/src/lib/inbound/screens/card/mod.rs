@@ -18,12 +18,14 @@ use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
 use zwipe_client::{ClientError, ZwipeClient};
+use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::image_uris::ImageSize;
 use zwipe_ui::hint::card_page as hint_copy;
 use zwipe_ui::screens::add_cards;
 use zwipe_ui::screens::card_lookup::{self, Action, Destination, Effect, Open, State, Status};
 
+use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::screen;
 use crate::inbound::components::ui_toast;
@@ -48,8 +50,7 @@ pub fn CardPrinting(slug: String, id: Uuid) -> Element {
     }
 }
 
-/// The route a model destination opens. The app is always signed in, so Login and Register
-/// are its own screens only for completeness.
+/// The route a model destination opens: Login and Register for Send to signed out.
 fn route_of(to: Destination) -> Router {
     match to {
         Destination::Named { slug, .. } => Router::CardNamed {
@@ -122,9 +123,9 @@ impl Driver {
             Effect::Navigate(to) => {
                 navigator.push(route_of(to));
             }
-            // A sign-in never comes between, as the app's screens are signed in, and the app's
-            // card routes carry no printing: the pick lives in the model.
-            Effect::RememberReturn(_) | Effect::ShowPrinting(_) => {}
+            Effect::RememberReturn(to) => return_to::remember(route_of(to)),
+            // The app's card routes carry no printing: the pick lives in the model.
+            Effect::ShowPrinting(_) => {}
             Effect::OpenSendTo { card, picked } => send_to.open_with(*card, picked),
             Effect::FetchPrinting { ticket, id } => {
                 spawn(async move {
@@ -163,13 +164,15 @@ fn CardScreen(open: Open) -> Element {
         send_to: use_context(),
     };
     let dispatch = move |action: Action| driver.dispatch(action);
+    let session: Signal<Option<Session>> = use_context();
+    let signed_in = move || session.peek().as_ref().is_some_and(|s| !s.is_expired());
     let mut printings_open = use_signal(|| false);
     // The card's details drawer, which the eye in the dock opens, as on the swipe screens.
     let mut show_details = use_signal(|| false);
     let hint_open = use_signal(|| false);
     // The role tags' example cards, which a tag in the drawer opens.
-    let mut otag_examples_open = use_signal(|| false);
-    let mut otag_examples_slug = use_signal(String::new);
+    let mut otag_examples_open = components::use_kept("otag-examples open", || false);
+    let mut otag_examples_slug = components::use_kept("otag-examples slug", String::new);
     let open_examples = use_callback(move |slug: String| {
         otag_examples_slug.set(slug);
         otag_examples_open.set(true);
@@ -180,7 +183,7 @@ fn CardScreen(open: Open) -> Element {
         dispatch(Action::Load {
             open,
             send: false,
-            signed_in: true,
+            signed_in: signed_in(),
             printing: None,
         });
     }));
@@ -207,7 +210,7 @@ fn CardScreen(open: Open) -> Element {
                         class: "action-dock-btn",
                         "aria-label": "Send to",
                         "data-action": SEND_TO_ACTION,
-                        onclick: move |_| dispatch(Action::SendTo { signed_in: true }),
+                        onclick: move |_| dispatch(Action::SendTo { signed_in: signed_in() }),
                         DockIcon { path: SEND }
                     }
                     button {
@@ -216,7 +219,6 @@ fn CardScreen(open: Open) -> Element {
                         onclick: move |_| dispatch(Action::Share),
                         ShareIcon {}
                     }
-                    span { class: "action-dock-divider" }
                     button {
                         class: "action-dock-btn",
                         "aria-label": "Card details",

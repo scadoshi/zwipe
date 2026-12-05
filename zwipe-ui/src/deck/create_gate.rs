@@ -1,6 +1,8 @@
 //! The check every Create deck action runs before it opens the create screen.
 
-use zwipe_core::domain::deck::UNVERIFIED_MAX_DECKS_PER_USER;
+use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::search_card::commander_eligibility::is_valid_commander;
+use zwipe_core::domain::deck::{Format, UNVERIFIED_MAX_DECKS_PER_USER};
 
 use crate::toast::{LONG, Toast, ToastKind};
 
@@ -20,6 +22,12 @@ pub fn create_gate(verified: bool, deck_count: usize) -> Result<(), Toast> {
         return Ok(());
     }
     Err(Toast::new(ToastKind::Warning, VERIFY_TO_CREATE, LONG).carried())
+}
+
+/// Whether `card` can lead a Commander deck, which a Create deck from a card offers only then.
+#[must_use]
+pub fn can_lead(card: &Card) -> bool {
+    is_valid_commander(card, &Format::Commander)
 }
 
 #[cfg(test)]

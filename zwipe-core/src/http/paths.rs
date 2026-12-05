@@ -158,6 +158,12 @@ pub fn oracle_tag_examples_route(slug: &OracleTagSlug) -> String {
     format!("{CARD_ROUTE}/oracle-tag/{slug}/examples")
 }
 
+/// One set's cards (unauthed): a card search held to the set with this code.
+#[must_use]
+pub fn set_cards_route(code: &str) -> String {
+    format!("{CARD_ROUTE}/set/{code}/cards")
+}
+
 #[must_use]
 pub fn deck_route(deck_id: Uuid) -> String {
     format!("{DECK_ROUTE}/{deck_id}")

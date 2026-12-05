@@ -9,6 +9,7 @@
 use components::{BackArrow, Decode, InfoButton, NavBar, use_overlay_back};
 use dioxus::prelude::*;
 use zwipe_core::domain::logo;
+use zwipe_ui::screens::set_list;
 
 use crate::inbound::app::EscBack;
 use crate::inbound::cards::card_search::NavSearch;
@@ -133,6 +134,7 @@ pub fn Shell() -> Element {
                     brand: rsx! {
                         NavMark { open }
                         BackButton { back: Back::of(&route), page, open }
+                        NavSets { open }
                         NavSearch {}
                     },
                     persistent: rsx! {
@@ -156,6 +158,26 @@ pub fn Shell() -> Element {
             main { class: "web-main",
                 Outlet::<Route> {}
             }
+        }
+    }
+}
+
+/// The stacked-cards glyph just before the card search's glass, opening the Sets page, for every visitor.
+#[component]
+fn NavSets(open: Signal<bool>) -> Element {
+    let navigator = use_navigator();
+    let mut open = open;
+    rsx! {
+        button {
+            r#type: "button",
+            class: "btn-action nav-icon nav-sets",
+            "aria-label": set_list::TITLE,
+            title: set_list::TITLE,
+            onclick: move |_| {
+                open.set(false);
+                navigator.push(Route::Sets {});
+            },
+            components::SetsGlyph {}
         }
     }
 }
@@ -196,6 +218,7 @@ pub fn PublicNav() -> Element {
                 brand: rsx! {
                     NavMark { open }
                     BackButton { back: Back::of(&route), page, open }
+                    NavSets { open }
                     NavSearch {}
                 },
                 persistent: rsx! {

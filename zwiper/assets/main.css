@@ -137,10 +137,12 @@ body {
     border-bottom: 1px solid var(--border-primary);
 }
 
-/* Both outer columns are one width, so the title centers on the screen
-   whatever sits in the corners. */
+/* The left column is as wide as what sits in that corner (--nav-left), the right one the
+   hamburger's; the title stays centered on the screen while it fits (.app-nav-title). */
 .app-nav .nav-wrapper nav {
-    grid-template-columns: 2.6rem minmax(0, 1fr) 2.6rem;
+    --nav-left: 2.6rem;
+    --nav-title-offset: calc(var(--nav-left) - 2.6rem);
+    grid-template-columns: var(--nav-left) minmax(0, 1fr) 2.6rem;
     /* One fixed row, the corner buttons' height, so every screen's bar is
        the same height, an empty corner included. */
     grid-template-rows: 1.7rem;
@@ -151,11 +153,12 @@ body {
     opacity: var(--nav-fade, 1);
 }
 
-/* The title holds the middle column whatever sits in the left corner, and
-   may shrink below its text's width, so a long one truncates there. */
+/* The title holds the whole middle column whatever sits in the left corner, and may shrink
+   below its text's width, so a long one truncates there. */
 .app-nav .nav-persistent {
     grid-column: 2;
     grid-row: 1;
+    justify-self: stretch;
     min-width: 0;
     max-width: 100%;
 }
@@ -436,16 +439,46 @@ body {
     --card-search-drop-top: calc(env(safe-area-inset-top, 0px) + var(--app-nav-h));
 }
 
-.app-nav nav:not(:has(> .app-nav-back)) > .card-search-nav {
+.app-nav nav:not(:has(> .app-nav-back:not(.app-nav-sets))) > .card-search-nav {
     left: var(--space-3);
     --card-search-open-shift: 0px;
 }
 
-/* Beside a back arrow the chip takes room from the title's side, so both
-   outer columns grow by the chip and its gap and the title stays centered
-   clear of it. */
-.app-nav .nav-wrapper nav:has(> .app-nav-back):has(> .card-search-nav) {
-    grid-template-columns: calc(2.6rem + 2.1rem + var(--space-2)) minmax(0, 1fr) calc(2.6rem + 2.1rem + var(--space-2));
+/* Beside a back arrow the chip takes room from the title's side, so the left column grows by
+   the chip and its gap. */
+.app-nav .nav-wrapper nav:has(> .app-nav-back:not(.app-nav-sets)):has(> .card-search-nav) {
+    --nav-left: calc(2.6rem + 2.1rem + var(--space-2));
+}
+
+/* The Sets glyph sits right after the search chip, out of the grid like the chip, and the left
+   column grows by one more chip. It steps aside while the search is open. */
+.app-nav .app-nav-sets {
+    position: absolute;
+    top: var(--space-2);
+    left: calc(var(--space-3) + 2 * (2.1rem + var(--space-2)));
+    transition: opacity 120ms ease-in;
+}
+
+/* Out of the brand's grid cell, so it places from the bar's edge as the search chip does. */
+.app-nav .nav-wrapper nav > .app-nav-sets {
+    grid-area: auto;
+}
+
+.app-nav nav:not(:has(> .app-nav-back:not(.app-nav-sets))) > .app-nav-sets {
+    left: calc(var(--space-3) + 2.1rem + var(--space-2));
+}
+
+.app-nav .nav-wrapper nav:has(> .app-nav-sets) {
+    --nav-left: calc(2.6rem + 2.1rem + var(--space-2));
+}
+
+.app-nav .nav-wrapper nav:has(> .app-nav-back:not(.app-nav-sets)):has(> .app-nav-sets) {
+    --nav-left: calc(2.6rem + 2 * (2.1rem + var(--space-2)));
+}
+
+.app-nav nav:has(> .card-search-nav:focus-within) > .app-nav-sets {
+    opacity: 0;
+    pointer-events: none;
 }
 
 /* The header holds still and unfaded while its search is open. */
@@ -457,4 +490,11 @@ body {
 /* Under the Maybeboard, Suggested keeps a panel gap over its Show row. */
 .commanders-suggested {
     margin-top: var(--panel-gap);
+}
+
+/* The Sets list sits in the deck list's column. */
+.set-list.app-set-list {
+    max-width: 40rem;
+    width: 100%;
+    padding: 0 var(--space-4);
 }

@@ -61,7 +61,7 @@ pub fn CommanderMaybeboard() -> Element {
     // The one filter over both lists, and whether its sheet is open.
     let filter = use_signal(CardQueryBuilder::new);
     let mut filter_open = use_signal(|| false);
-    let examples = use_otag_reveals();
+    let examples = use_otag_reveals("commanders");
     let overlays = use_card_overlays();
     let hover_stack = use_hover_stack();
     let mut expanded_card: Signal<Option<Uuid>> = use_signal(|| None);

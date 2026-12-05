@@ -690,6 +690,7 @@ pub fn SwipeDock(
                                 key: "{label}",
                                 class: "action-dock-btn web-swipe-dock-btn",
                                 "aria-label": label,
+                                "aria-keyshortcuts": swipe.key(),
                                 title: label,
                                 disabled: route == SwipeRoute::Ignore || (swipe == Swipe::Down && !can_undo),
                                 onclick: move |_| match route {

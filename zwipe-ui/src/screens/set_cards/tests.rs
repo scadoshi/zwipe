@@ -1,0 +1,325 @@
+use chrono::NaiveDate;
+
+use super::*;
+use crate::test_support::card;
+
+fn dsk(digital: bool) -> Box<CatalogSet> {
+    Box::new(CatalogSet {
+        code: "dsk".to_owned(),
+        name: "Duskmourn: House of Horror".to_owned(),
+        set_type: "expansion".to_owned(),
+        released_at: NaiveDate::from_ymd_opt(2024, 9, 27),
+        card_count: 286,
+        icon_svg_uri: "https://svgs.scryfall.io/sets/dsk.svg".to_owned(),
+        parent_set_code: None,
+        digital,
+        previewing: false,
+    })
+}
+
+fn cards(n: usize) -> Vec<Card> {
+    (0..n).map(|i| card(&format!("Card {i}"))).collect()
+}
+
+fn commander(name: &str) -> Card {
+    let mut c = card(name);
+    c.scryfall_data.type_line = Some("Legendary Creature — Human".to_owned());
+    c
+}
+
+/// Opens the page on `dsk` and returns the first page's ticket and query.
+fn opened(state: &mut State) -> (Ticket, CardQuery) {
+    assert!(matches!(
+        state.update(Action::Open("dsk".to_owned()))[..],
+        [Effect::EnsureCatalog]
+    ));
+    let effects = state.update(Action::Set(Some(dsk(false))));
+    let [
+        Effect::SearchCards {
+            ticket,
+            code,
+            query,
+        },
+    ] = &effects[..]
+    else {
+        panic!("one search: {effects:?}");
+    };
+    assert_eq!(code, "dsk", "held to the set's code");
+    (*ticket, (**query).clone())
+}
+
+fn full_page() -> usize {
+    usize::try_from(PAGE_SIZE).unwrap()
+}
+
+#[test]
+fn the_first_page_searches_the_set_by_name_in_collector_number_order() {
+    let mut state = State::new();
+    let (_, query) = opened(&mut state);
+    let json = serde_json::to_value(&query).unwrap();
+    assert_eq!(
+        json["set_equals_any"],
+        serde_json::json!(["Duskmourn: House of Horror"])
+    );
+    assert_eq!(json["order_by"], serde_json::json!("CollectorNumber"));
+    assert_eq!(json["offset"], serde_json::json!(0));
+    assert_eq!(state.title(), "Duskmourn: House of Horror");
+    assert_eq!(state.status(), Status::Loading);
+}
+
+#[test]
+fn a_digital_set_lets_digital_printings_in() {
+    let filter = CardQueryBuilder::new();
+    let paper = serde_json::to_value(query_for(&filter, &dsk(false), 0).unwrap()).unwrap();
+    let digital = serde_json::to_value(query_for(&filter, &dsk(true), 0).unwrap()).unwrap();
+    assert_eq!(paper["digital"], serde_json::json!(false));
+    assert!(
+        digital
+            .get("digital")
+            .is_none_or(serde_json::Value::is_null),
+        "{digital}"
+    );
+}
+
+#[test]
+fn a_picked_sort_replaces_collector_number_order() {
+    let mut filter = CardQueryBuilder::new();
+    filter.set_sort(CardSortKey::Name);
+    let json = serde_json::to_value(query_for(&filter, &dsk(false), 0).unwrap()).unwrap();
+    assert_eq!(json["order_by"], serde_json::json!("Name"));
+}
+
+#[test]
+fn an_unknown_code_says_so() {
+    let mut state = State::new();
+    let _ = state.update(Action::Open("zzz".to_owned()));
+    assert!(state.update(Action::Set(None)).is_empty());
+    assert_eq!(state.status(), Status::Unknown);
+    assert_eq!(state.message(), Some(UNKNOWN));
+    assert_eq!(state.title(), "ZZZ");
+}
+
+#[test]
+fn pages_follow_on_until_a_short_one_and_a_late_reply_is_ignored() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: cards(full_page()),
+    });
+    assert_eq!(state.status(), Status::Loaded);
+    assert!(state.has_more());
+    let effects = state.update(Action::LoadMore);
+    let [
+        Effect::SearchCards {
+            ticket: more,
+            query,
+            ..
+        },
+    ] = &effects[..]
+    else {
+        panic!("next page");
+    };
+    assert_eq!(
+        serde_json::to_value(&**query).unwrap()["offset"],
+        serde_json::json!(PAGE_SIZE)
+    );
+    assert!(
+        state.update(Action::LoadMore).is_empty(),
+        "one page out at a time"
+    );
+    let _ = state.update(Action::Loaded {
+        ticket: *more,
+        cards: cards(3),
+    });
+    assert_eq!(state.cards().len(), full_page() + 3);
+    assert_eq!(state.dealt_from(), Some(full_page()));
+    assert!(!state.has_more());
+
+    // A filter starts over; the old page's reply lands on nothing.
+    let mut filter = CardQueryBuilder::new();
+    filter.set_name_contains("zzz");
+    let effects = state.update(Action::Filter(Box::new(filter)));
+    let [Effect::SearchCards { ticket: fresh, .. }] = &effects[..] else {
+        panic!("a fresh search");
+    };
+    let _ = state.update(Action::Loaded {
+        ticket: *more,
+        cards: cards(5),
+    });
+    assert_eq!(state.status(), Status::Loading);
+    let _ = state.update(Action::Loaded {
+        ticket: *fresh,
+        cards: Vec::new(),
+    });
+    assert_eq!(state.message(), Some(NO_MATCH));
+}
+
+#[test]
+fn a_failed_first_page_retries() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.message(), Some(LOAD_FAILED));
+    assert!(matches!(
+        state.update(Action::Retry)[..],
+        [Effect::SearchCards { .. }]
+    ));
+}
+
+#[test]
+fn a_failed_next_page_says_so_and_retries_from_where_it_stopped() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: cards(full_page()),
+    });
+    let [Effect::SearchCards { ticket: more, .. }] = state.update(Action::LoadMore)[..] else {
+        panic!("next page");
+    };
+    let _ = state.update(Action::Failed { ticket: more });
+    assert!(state.page_failed());
+    assert!(!state.has_more(), "no paging past a failure");
+    assert_eq!(state.status(), Status::Loaded, "the cards stay");
+    assert!(
+        state.update(Action::LoadMore).is_empty(),
+        "only Retry asks again"
+    );
+    let _ = state.update(Action::StartSwipe);
+    for _ in 0..full_page() {
+        let _ = state.update(Action::Next);
+    }
+    assert_eq!(state.pile(), Pile::Failed);
+    let effects = state.update(Action::Retry);
+    let [Effect::SearchCards { query, .. }] = &effects[..] else {
+        panic!("the failed page again");
+    };
+    assert_eq!(
+        serde_json::to_value(&**query).unwrap()["offset"],
+        serde_json::json!(PAGE_SIZE)
+    );
+    assert!(!state.page_failed());
+}
+
+#[test]
+fn a_grid_tap_opens_that_printing() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let page = cards(2);
+    let id = page[1].scryfall_data.id;
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: page,
+    });
+    let effects = state.update(Action::Pick(id));
+    assert!(
+        matches!(&effects[..], [Effect::Navigate(Destination::Printing { slug, id: got })] if slug == "card-1" && *got == id)
+    );
+}
+
+#[test]
+fn swipe_mode_starts_on_the_first_card_and_steps_both_ways() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let page = cards(3);
+    let first = page[0].scryfall_data.id;
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: page,
+    });
+    let _ = state.update(Action::StartSwipe);
+    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(first));
+    assert!(state.can_back_one(), "the first card says it is the first");
+    assert!(
+        matches!(state.update(Action::BackOne)[..], [Effect::Toast(_)]),
+        "nothing to step back to"
+    );
+    let _ = state.update(Action::Next);
+    assert_eq!(
+        state.current().map(|c| c.scryfall_data.name.as_str()),
+        Some("Card 1")
+    );
+    assert!(matches!(
+        state.update(Action::BackOne)[..],
+        [Effect::Enter(Direction::Left)]
+    ));
+    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(first));
+    for _ in 0..3 {
+        let _ = state.update(Action::Next);
+    }
+    assert_eq!(state.pile(), Pile::End);
+    assert!(state.can_back_one(), "past the last card");
+}
+
+#[test]
+fn a_set_with_no_cards_has_nothing_to_step_back_to() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: Vec::new(),
+    });
+    let _ = state.update(Action::StartSwipe);
+    assert_eq!(state.pile(), Pile::Empty);
+    assert!(!state.can_back_one());
+}
+
+#[test]
+fn send_to_asks_a_signed_out_visitor_to_log_in() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: vec![commander("Edgar Markov")],
+    });
+    let _ = state.update(Action::StartSwipe);
+    assert!(matches!(
+        state.update(Action::SendTo { signed_in: false })[..],
+        [Effect::Navigate(Destination::Login)]
+    ));
+    assert!(matches!(
+        state.update(Action::SendTo { signed_in: true })[..],
+        [Effect::OpenSendTo(_)]
+    ));
+}
+
+#[test]
+fn create_deck_is_offered_only_for_a_card_that_can_lead() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: vec![commander("Edgar Markov"), cards(1).remove(0)],
+    });
+    let _ = state.update(Action::StartSwipe);
+    assert!(state.offers_create());
+    let _ = state.update(Action::Next);
+    assert!(!state.offers_create());
+}
+
+#[test]
+fn the_same_code_again_keeps_the_page() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: cards(2),
+    });
+    assert!(state.update(Action::Open("DSK".to_owned())).is_empty());
+    assert_eq!(state.cards().len(), 2);
+}
+
+#[test]
+fn the_lookup_waits_for_the_catalog_then_names_the_set() {
+    let mut state = State::new();
+    let _ = state.update(Action::Open("DSK".to_owned()));
+    let mut catalog = Catalog::default();
+    assert_eq!(state.lookup(&catalog), None, "still loading");
+    catalog
+        .set_catalog
+        .settle(Some(vec![*dsk(false)]), chrono::Utc::now());
+    assert_eq!(state.lookup(&catalog), Some(Action::Set(Some(dsk(false)))));
+    let _ = state.update(Action::Set(Some(dsk(false))));
+    assert_eq!(state.lookup(&catalog), None, "already named");
+}

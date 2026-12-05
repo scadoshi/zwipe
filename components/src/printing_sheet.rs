@@ -37,8 +37,8 @@ use crate::printing_face::{
     FaceTurn, PrintingFace, PrintingFaceButton, use_opening_face, use_printing_face,
 };
 use crate::{
-    BottomSheet, Chip, CoverFlow, IMAGE_ICON, IMAGE_LABEL, LoadFailed, SheetFrame, SheetWide,
-    use_overlay_back_action,
+    BottomSheet, Chip, CoverFlow, IMAGE_ICON, IMAGE_LABEL, LoadFailed, SetChip, SheetFrame,
+    SheetWide, use_overlay_back_action,
 };
 
 /// The copy a Printings sheet picks for a deck entry: a printing, and the finish of the copy.
@@ -596,7 +596,11 @@ pub fn PrintingChips(
     let prices = info::prices_for(&card.scryfall_data, finish);
     rsx! {
         div { class: "printing-chips",
-            span { class: "stat-chip stat-chip-p3 printing-chips-set", "{card.scryfall_data.set_name}" }
+            SetChip {
+                code: card.scryfall_data.set.clone(),
+                name: card.scryfall_data.set_name.clone(),
+                class: "stat-chip stat-chip-p3 printing-chips-set",
+            }
             span { class: "stat-chip stat-chip-muted", "#{card.scryfall_data.collector_number}" }
             span { class: "stat-chip stat-chip-muted", "{at.saturating_add(1)} of {count}" }
             ArtistChip { card }

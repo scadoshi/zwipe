@@ -46,13 +46,14 @@ pub fn use_describe_tag() -> Callback<String, Option<String>> {
 }
 
 /// Provides [`OtagDescribe`] and [`OtagExamplesOpen`] to the screen and
-/// returns the examples state for its [`OtagExamplesHost`].
-pub fn use_otag_reveals() -> OtagExamples {
+/// returns the examples state for its [`OtagExamplesHost`], kept under
+/// `slot` for Back from a set opened over the examples.
+pub fn use_otag_reveals(slot: &str) -> OtagExamples {
     let describe = use_describe_tag();
     use_context_provider(|| OtagDescribe(describe));
     let examples = OtagExamples {
-        open: use_signal(|| false),
-        slug: use_signal(String::new),
+        open: components::use_kept(&format!("{slot} examples open"), || false),
+        slug: components::use_kept(&format!("{slot} examples slug"), String::new),
     };
     let OtagExamples { mut open, mut slug } = examples;
     let opener = use_callback(move |tag: String| {

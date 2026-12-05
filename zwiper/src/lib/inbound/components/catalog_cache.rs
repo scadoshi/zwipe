@@ -57,6 +57,7 @@ impl CatalogCache {
                     Kind::CardTypes => settle!(card_types, http.fetch_card_types()),
                     Kind::Artists => settle!(artists, http.fetch_artists()),
                     Kind::Sets => settle!(sets, http.fetch_sets()),
+                    Kind::SetCatalog => settle!(set_catalog, http.fetch_set_catalog()),
                     Kind::CardRoles => settle!(card_roles, http.fetch_card_roles()),
                     Kind::OracleTags => settle!(oracle_tags, http.fetch_oracle_tags()),
                     Kind::UbFranchises => settle!(ub_franchises, http.fetch_ub_franchises()),
@@ -71,6 +72,11 @@ impl CatalogCache {
     /// a list that is fresh or on its way is skipped.
     pub fn prefetch_public(self, client: Signal<ZwipeClient>) {
         self.ensure(&Kind::PUBLIC, client);
+    }
+
+    /// Fetches the set catalog when it needs it, for the Sets page, a set's page and the set chips.
+    pub fn ensure_set_catalog(self, client: Signal<ZwipeClient>) {
+        self.ensure(&[Kind::SetCatalog], client);
     }
 
     /// Fetches the oracle tag catalog when it needs it.

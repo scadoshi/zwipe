@@ -144,10 +144,12 @@ pub fn App() -> Element {
     // Which screen opened the deck on screen, for the deck's back arrow.
     DeckOpener::use_provider();
     use_footer_lift();
-    // The router's history, with the leave guard in front of it and the
-    // app's trail over both.
+    // The router's history, with the leave guard in front of it, the
+    // app's trail over both, and over all of it the note of whether a move
+    // returned to a screen, which kept screens restore on.
     use_hook(GuardedHistory::provide);
     use_hook(TrailHistory::provide);
+    use_hook(components::KeptHistory::provide);
     // A card drawn without its image shrinks its text to fit its box.
     components::use_card_proxy_fit();
     // Lists and groups marked to settle ease into place instead of snapping.

@@ -11,7 +11,7 @@ pub mod profile;
 pub mod view;
 pub mod warning;
 
-pub use create_gate::{VERIFY_TO_CREATE, create_gate};
+pub use create_gate::{VERIFY_TO_CREATE, can_lead, create_gate};
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::DeckProfile;
 

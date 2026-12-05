@@ -125,7 +125,7 @@ pub fn Activity() -> Element {
     let mut hint_again = hint_open;
     let show_row_art = use_signal(|| true);
     use_context_provider(|| ShowRowArt(show_row_art));
-    let examples = use_otag_reveals();
+    let examples = use_otag_reveals("activity");
     let overlays = use_card_overlays();
     let hover_stack = use_hover_stack();
     let expanded_card: Signal<Option<Uuid>> = use_signal(|| None);

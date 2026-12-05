@@ -42,3 +42,4 @@ pub mod lookup_cards;
 pub mod search_cards;
 /// Search commander candidates (popularity-ordered, banded, wildcarded).
 pub mod search_commanders;
+pub mod search_set_cards;
