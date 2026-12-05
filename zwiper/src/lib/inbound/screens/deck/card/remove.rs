@@ -741,7 +741,7 @@ pub fn Remove(deck_id: Uuid) -> Element {
                         }
                     }
                 }
-                div { "data-lift-source": ".swipe-stack-card.top", class: "action-dock",
+                div { class: "action-dock",
                     DockFilter {
                         label: remove_cards::FILTER,
                         dot: !filter_builder.read().is_empty() || filter_builder.read().sort().is_some(),
@@ -768,17 +768,6 @@ pub fn Remove(deck_id: Uuid) -> Element {
                     span { class: "action-dock-divider" }
                     button {
                         class: "action-dock-btn",
-                        "aria-label": components::IMAGE_LABEL,
-                        "data-action": components::data_action::IMAGE,
-                        disabled: no_card,
-                        onclick: move |_| {
-                            let mut lift = lift_top;
-                            lift.set(true);
-                        },
-                        components::icons::DockIcon { path: components::IMAGE_ICON }
-                    }
-                    button {
-                        class: "action-dock-btn",
                         "aria-label": "Card details",
                         disabled: no_card,
                         onclick: move |_| {
@@ -796,6 +785,10 @@ pub fn Remove(deck_id: Uuid) -> Element {
             // exact scryfall_data_id).
             if let Some(card) = current {
                 CardDetailsSheet {
+                    on_image: move |()| {
+                        let mut lift = lift_top;
+                        lift.set(true);
+                    },
                     faces: Some(faces),
                     open: show_details,
                     card: card.clone(),

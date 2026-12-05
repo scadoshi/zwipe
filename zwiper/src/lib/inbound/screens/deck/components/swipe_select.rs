@@ -470,7 +470,7 @@ pub(crate) fn SwipeSelect(
     let swipe_config = SwipeConfig::new(directions, SWIPE_DISTANCE_PX, SWIPE_SPEED_PX_PER_MS);
 
     let dock = rsx! {
-        div { "data-lift-source": ".swipe-stack-card.top", class: if source.is_some() { "action-dock" } else { "action-dock action-dock-right" },
+        div { class: if source.is_some() { "action-dock" } else { "action-dock action-dock-right" },
             // Popularity order is this screen's default (no sort), so any user
             // filter or explicit sort lights the dot.
             DockFilter {
@@ -484,17 +484,6 @@ pub(crate) fn SwipeSelect(
                 onclick: move |()| refresh(),
             }
             span { class: "action-dock-divider" }
-            button {
-                class: "action-dock-btn",
-                "aria-label": components::IMAGE_LABEL,
-                "data-action": components::data_action::IMAGE,
-                disabled: !has_cards,
-                onclick: move |_| {
-                    let mut lift = lift_top;
-                    lift.set(true);
-                },
-                components::icons::DockIcon { path: components::IMAGE_ICON }
-            }
             button {
                 class: "action-dock-btn",
                 "aria-label": "Card details",
@@ -583,6 +572,10 @@ pub(crate) fn SwipeSelect(
                 // so it draws over it.
                 if let Some(card) = current_card {
                     CardDetailsSheet {
+                        on_image: move |()| {
+                            let mut lift = lift_top;
+                            lift.set(true);
+                        },
                         faces: Some(faces),
                         open: show_details,
                         card,

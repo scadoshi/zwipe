@@ -698,7 +698,7 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
                     eye.press();
                 }
             }
-            Some(Shortcut::Image) => components::swipe_stack::lift_top_card(),
+            Some(Shortcut::Image) => control.lift(),
             Some(Shortcut::Flip) => swipe_stack::flip_top_card(),
             Some(Shortcut::Filter) => filter_open.set(true),
             Some(Shortcut::FilterByName) => components::open_at_name(filter_open),
@@ -766,6 +766,7 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
                 SwipeDetails {
                     card: current.clone(),
                     on_printings: move |()| printing_open.set(true),
+                    on_image: move |()| control.lift(),
                 }
             }
             // The bottom row: the board chips on the left, the action dock
@@ -817,6 +818,7 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
         if let Some(card) = current {
             SheetFrame { wide: SheetWide::Modal,
                 CardDetailsSheet {
+                    on_image: move |_| control.lift(),
                     open: show_details,
                     card: card.clone(),
                     on_printings: move |()| printing_open.set(true),

@@ -1,6 +1,6 @@
-//! Card lift: a card taken up off the screen to look at. It grows out of the card image nearest
-//! the Image button that opened it (or out of the button, when no card image is near) to the middle
-//! of the window, large, over a dimmed screen. A drag on it tilts it in 3D, and letting go eases
+//! Card lift: a card taken up off the screen to look at. It grows out of the Image button that
+//! opened it, or off its swipe stack for a double tap on the top card, to the middle of the window,
+//! large, over a dimmed screen. A drag on it tilts it in 3D, and letting go eases
 //! it back to face the viewer; a double-faced card dragged far enough turns over and rests on its
 //! other face. A clear tap on the dimmed screen sets it back down into where it came from.
 //!
@@ -26,21 +26,19 @@ const TAP_SLOP: f64 = 10.0;
 /// The lift's motion, installed once per page as `window.__zwipeLift`.
 ///
 /// It notes the Image button or top swipe card last pressed, in the capture phase ahead of every
-/// handler. A swipe card is its own source: the lift comes forward off the stack and sets back
-/// onto it. A button inside an element with `data-lift-source` (a swipe screen's dock) grows the
-/// lift out of the element that selector names. `open`
-/// finds the card image nearest that button (the first one on screen in the button's closest
-/// ancestors, looking no further out than the card's own row, sheet, dialog, panel or screen,
-/// else the button), hides it, and grows the lifted card out of its box, scaled to the box's
-/// area so a landscape art crop and a whole card both read as the card's start. `close`
-/// shrinks the card back into that box and shows it again at the end, and `drop` shows it again
-/// at once. A press on the card captures the pointer: each move notes the tilt the pointer asks
-/// for, and the next animation frame draws it, so a frame draws once however many moves came in.
-/// Letting go rests the tilt on a gentle spring: face on for a single-faced card, which can tilt
-/// only so far that its back never shows, and on the nearer face for a double-faced one.
+/// handler, and that element is the lift's source: the card grows out of its box (a swipe card's
+/// art, not the card's larger box), scaled to the box's area, and `close` shrinks it back in. A swipe card lifted with nothing pressed (by a key)
+/// comes off the top of its stack. A swipe card comes forward off the stack and sets
+/// back onto it, hidden while its card is up; a button stays as it is the whole time. `drop` shows
+/// a hidden swipe card again at once. A tap on the dim that sets the card down swallows the press
+/// and the click a touch screen sends after it, so nothing under the dim takes the tap. A press on
+/// the card captures the pointer: each move notes the tilt the pointer asks for, and the next
+/// animation frame draws it, so a frame draws once however many moves came in. Letting go rests the
+/// tilt on a gentle spring: face on for a single-faced card, which can tilt only so far that its
+/// back never shows, and on the nearer face for a double-faced one.
 const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   const L = window.__zwipeLift = { anchor: null, at: 0, src: null, end: null, rx: 0, ry: 0, tx: 0, ty: 0, vx: 0, vy: 0 };
-  const MS = 280, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', BACK_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+  const MS = 280, TAP = 10, SWALLOW_MS = 700, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', BACK_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
   const PER_PX = 0.4, MAX_X = 22, MAX_Y = 32, STIFF = 120, DAMP = 14;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const onScreen = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
@@ -49,17 +47,34 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   const mark = (e) => { const b = e.target instanceof Element ? e.target.closest('[data-action=image], .swipe-stack-card.top') : null; if (b) { L.anchor = b; L.at = performance.now(); } };
   document.addEventListener('pointerdown', mark, true);
   document.addEventListener('click', mark, true);
-  L.sourceOf = (button) => {
-    if (button.matches('.swipe-stack-card')) return button;
-    const host = button.closest('[data-lift-source]');
-    if (host) { const target = document.querySelector(host.dataset.liftSource); if (target && onScreen(target)) return target; }
-    for (let el = button.parentElement; el && el !== document.body; el = el.parentElement) {
-      const image = [...el.querySelectorAll('img[data-face], .card-proxy-slot, img.card-row-art')].find((i) => !i.closest('.card-lift') && onScreen(i));
-      if (image) return image;
-      if (el.matches('.card-row, .bottom-sheet, [role=dialog], .panel-card, .screen')) break;
-    }
-    return button;
+  // A key lifts with nothing pressed; a key that presses a button notes it again in its click.
+  document.addEventListener('keydown', () => { L.anchor = null; }, true);
+  // The box a lift grows out of and sets back into: a swipe card's art, inside the card's larger
+  // box, else the source itself.
+  const boxOf = (el) => {
+    const art = el.matches('.swipe-stack-card') ? [...el.querySelectorAll('.flip-face img, .card-proxy-slot, img')].find(onScreen) : null;
+    return (art || el).getBoundingClientRect();
   };
+  // A tap on the dim, outside the card and its buttons: it sets the card down, and the click a
+  // touch screen sends after it, aimed at whatever is under the dim, is swallowed.
+  const onDim = (e) => e.target instanceof Element && e.target.closest('.card-lift') && !e.target.closest('.card-lift-card, button');
+  let dimAt = null;
+  L.swallow = 0;
+  document.addEventListener('pointerdown', (e) => {
+    L.swallow = 0;
+    dimAt = onDim(e) ? [e.clientX, e.clientY] : null;
+    if (dimAt) e.preventDefault();
+  }, true);
+  document.addEventListener('pointerup', (e) => {
+    if (dimAt && onDim(e) && Math.hypot(e.clientX - dimAt[0], e.clientY - dimAt[1]) <= TAP) { e.preventDefault(); L.swallow = performance.now() + SWALLOW_MS; }
+    dimAt = null;
+  }, true);
+  for (const type of ['mousedown', 'mouseup', 'click']) {
+    window.addEventListener(type, (e) => {
+      if (performance.now() < L.swallow && !(e.target instanceof Element && e.target.closest('.card-lift-card, .card-lift button'))) { e.preventDefault(); e.stopPropagation(); }
+      if (type === 'click') L.swallow = 0;
+    }, true);
+  }
   // The tilt as the card's variables: its two angles, and the sheen's offset, which follows the
   // tilt of the face toward the viewer.
   const draw = () => {
@@ -125,7 +140,7 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     if (from) {
       const s = Math.sqrt((from.width * from.height) / (to.width * to.height));
       const x = from.left + from.width / 2 - (to.left + to.width / 2), y = from.top + from.height / 2 - (to.top + to.height / 2);
-      small = { transform: 'translate(' + x + 'px, ' + y + 'px) scale(' + s + ')', opacity: L.src && L.src.matches('img, .card-proxy-slot, .swipe-stack-card') ? 1 : 0 };
+      small = { transform: 'translate(' + x + 'px, ' + y + 'px) scale(' + s + ')', opacity: L.src && L.src.matches('.swipe-stack-card') ? 1 : 0 };
     } else {
       small = { transform: 'translateY(24px) scale(0.96)', opacity: 0 };
     }
@@ -150,10 +165,10 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     L.tx = L.rx; L.ty = L.ry; L.vx = 0; L.vy = 0;
     draw();
     const pressed = L.anchor && performance.now() - L.at < 2000 && onScreen(L.anchor) ? L.anchor : null;
-    L.src = pressed ? L.sourceOf(pressed) : null;
+    L.src = pressed || (p.closest('.card-lift-full') ? document.querySelector('.swipe-stack-card.top') : null);
     if (still()) return;
-    if (L.src) L.src.classList.add('card-lift-source');
-    morph(p, L.src ? L.src.getBoundingClientRect() : null, 'open');
+    if (L.src && L.src.matches('.swipe-stack-card')) L.src.classList.add('card-lift-source');
+    morph(p, L.src ? boxOf(L.src) : null, 'open');
   };
   L.close = () => {
     const p = place();
@@ -164,7 +179,7 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     const shown = L.src && onScreen(L.src);
     if (still()) { L.drop(); return; }
     L.tx = 0; L.ty = Math.round(L.ry / 180) * 180; rest();
-    morph(p, shown ? L.src.getBoundingClientRect() : null, 'close');
+    morph(p, shown ? boxOf(L.src) : null, 'close');
   };
   L.drop = () => { if (L.src) L.src.classList.remove('card-lift-source'); L.src = null; };
 }";
