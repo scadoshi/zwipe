@@ -237,9 +237,10 @@ pub fn use_card_lift() {
 /// shines. A drag tilts it, a double-faced card turns over when dragged far enough or by its Flip
 /// button, and a clear tap on the dimmed screen calls `on_close`. The host keeps it mounted with
 /// `closing` set for [`CARD_LIFT_MS`] after that, while it sets down. `style` goes on both
-/// layers, for the host's overlay stacking; while closing, the layers keep the last `style` they
-/// had open, since a host's overlay place goes once the card starts to set down, and without it
-/// the card would set down under the sheet it was lifted from. `full` draws it to fill most of the screen, as a
+/// layers, for the host's overlay stacking. The layers keep the last `style` the host gave while
+/// open for as long as the lift stays mounted, since a host's overlay place goes as the card sets
+/// down (on Back, a render before `closing` arrives) and the card would otherwise set down under
+/// the sheet it was lifted from. `full` draws it to fill most of the screen, as a
 /// swipe card comes forward off its stack. The layer keeps the `image-preview-container` class,
 /// which the keyboard guards and the flip key look for.
 #[component]
@@ -261,12 +262,13 @@ pub fn CardLift(
         }
     }));
     let mut pressed: Signal<Option<(f64, f64)>> = use_signal(|| None);
-    let open_style: Rc<RefCell<Option<String>>> = use_hook(|| Rc::new(RefCell::new(None)));
-    let style = if closing {
-        open_style.borrow().clone().or(style)
-    } else {
-        open_style.replace(style.clone());
-        style
+    let placed_style: Rc<RefCell<Option<String>>> = use_hook(|| Rc::new(RefCell::new(None)));
+    let style = match style {
+        Some(style) if !closing => {
+            placed_style.replace(Some(style.clone()));
+            Some(style)
+        }
+        style => placed_style.borrow().clone().or(style),
     };
 
     let finish = Finish::of(&sd);
@@ -396,11 +398,13 @@ mod tests {
         assert!(css.contains(&rule), "{rule}");
     }
 
-    /// The host's overlay place, gone once the card starts to set down, as a host's back-stack
-    /// place goes when its overlay closes.
+    /// A host whose overlay place goes when `placed` clears, as a host's back-stack place goes
+    /// when its overlay closes: on a tap, in the same render that starts the set-down; on Back,
+    /// one render before it.
     #[derive(Clone, Copy)]
     struct Host {
         closing: Signal<bool>,
+        placed: Signal<bool>,
     }
 
     thread_local! {
@@ -409,11 +413,12 @@ mod tests {
 
     fn host() -> Element {
         let closing = use_signal(|| false);
-        HOST.with(|h| h.set(Some(Host { closing })));
+        let placed = use_signal(|| true);
+        HOST.with(|h| h.set(Some(Host { closing, placed })));
         let card: zwipe_core::domain::card::Card =
             serde_json::from_str(include_str!("../../zwipe-ui/src/test_support/card.json"))
                 .expect("the fixture parses");
-        let style = (!closing()).then(|| "--overlay-z: 1005;".to_owned());
+        let style = (placed() && !closing()).then(|| "--overlay-z: 1005;".to_owned());
         rsx! {
             CardLift { sd: card.scryfall_data, closing: closing(), style, on_close: |()| {} }
         }
@@ -430,6 +435,28 @@ mod tests {
             .with(std::cell::Cell::get)
             .expect("the host rendered")
             .closing;
+        dom.in_runtime(|| closing.set(true));
+        dom.render_immediate_to_vec();
+        let setting_down = dioxus_ssr::render(&dom);
+        assert!(setting_down.contains("dismissing"), "{setting_down}");
+        assert_eq!(
+            setting_down.matches("--overlay-z: 1005;").count(),
+            2,
+            "both layers stay over the sheet: {setting_down}"
+        );
+    }
+
+    #[test]
+    fn the_card_sets_down_over_the_sheet_when_back_closes_it() {
+        let mut dom = VirtualDom::new(host);
+        dom.rebuild_in_place();
+        let Host {
+            mut closing,
+            mut placed,
+        } = HOST.with(std::cell::Cell::get).expect("the host rendered");
+
+        dom.in_runtime(|| placed.set(false));
+        dom.render_immediate_to_vec();
         dom.in_runtime(|| closing.set(true));
         dom.render_immediate_to_vec();
         let setting_down = dioxus_ssr::render(&dom);
