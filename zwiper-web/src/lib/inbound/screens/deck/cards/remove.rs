@@ -740,12 +740,7 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
     let buttons = REMOVE_LABELS.buttons();
     let column = use_min_width(STATS_COLUMN_PX);
     let chips = rsx! {
-        SwipeScreenChips {
-            title: remove_cards::TITLE,
-            tone: Role::Error,
-            confirm: Some(confirm),
-            at_end: current.is_none(),
-        }
+        SwipeScreenChips { title: remove_cards::TITLE, tone: Role::Error, confirm: Some(confirm), at_end: current.is_none() }
     };
 
     rsx! {

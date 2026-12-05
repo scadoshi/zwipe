@@ -1069,12 +1069,7 @@ fn SwipeSelectBody(
 
     let column = use_min_width(STATS_COLUMN_PX);
     let chips = rsx! {
-        SwipeScreenChips {
-            title,
-            tone: Role::Success,
-            confirm: Some(confirm),
-            at_end: !has_card,
-        }
+        SwipeScreenChips { title, tone: Role::Success, confirm: Some(confirm), at_end: !has_card }
     };
 
     rsx! {
