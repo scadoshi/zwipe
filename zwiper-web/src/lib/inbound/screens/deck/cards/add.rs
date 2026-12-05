@@ -18,9 +18,10 @@ use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, Chip, DockEye, DockFilter, LoadFailed, PrintingsFace, SheetFrame, SheetWide,
-    Surface, TOAST_NORMAL, TOAST_QUICK, next_card_face, open_on_shown_face, reset_image_ease,
-    spawn_write, spawn_write_in_order, use_back_online, use_details_eye, use_mounted,
+    CardGhost, Chip, DockCount, DockEye, DockFilter, LoadFailed, PrintingsFace, SheetFrame,
+    SheetWide, Surface, TOAST_NORMAL, TOAST_QUICK, next_card_face, open_on_shown_face,
+    reset_image_ease, spawn_write, spawn_write_in_order, use_back_online, use_details_eye,
+    use_mounted,
 };
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
@@ -552,11 +553,16 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         });
     });
 
-    // The running land count and price after an add or its undo, returning
-    // the upward crossings' signals.
+    // The running card count, land count and price after an add or its
+    // undo, returning the upward crossings' signals.
     let mut count_add = move |card: &Card, sign: i32| {
         let mut signals = Vec::new();
         if let Some(d) = deck.write().as_mut() {
+            if sign > 0 {
+                signals.push(d.count_in());
+            } else {
+                d.count_out();
+            }
             if card.scryfall_data.is_land() {
                 let before = d.land_count;
                 d.land_count = before.saturating_add(sign).max(0);
@@ -750,6 +756,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                         if let Some(oracle_id) = card.scryfall_data.oracle_id {
                             d.in_deck.remove(&oracle_id);
                         }
+                        d.count_out();
                         d.maybeboard.push(DeckEntry { card, deck_card });
                     }
                     confirm.success("Undid move to mainboard");
@@ -827,12 +834,14 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
             mb_stack.write().record(MaybeboardAction::Promote {
                 card: Box::new(card),
             });
+            let mut full = None;
             if let Some(d) = deck.write().as_mut() {
                 d.maybeboard
                     .retain(|e| e.deck_card.scryfall_data_id != card_id);
                 if let Some(oracle_id) = oracle_id {
                     d.in_deck.insert(oracle_id);
                 }
+                full = d.count_in();
             }
             mb_stack.write().remove_current_wrapping();
             let mut line = OneLine::default();
@@ -841,6 +850,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                 add_cards::MOVED_TO_MAINBOARD,
                 add_cards::MOVED_TO_MAINBOARD_CHIP,
             );
+            line.signal(full);
             if mb_stack.peek().is_empty() {
                 line.ran_out();
             }
@@ -883,12 +893,20 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                                 if let Some(oracle_id) = oracle_id {
                                     d.in_deck.remove(&oracle_id);
                                 }
+                                d.count_out();
                                 d.maybeboard.push(DeckEntry {
                                     card: promoted,
                                     deck_card,
                                 });
                             }
                             confirm.success("Undid move to mainboard");
+                        }
+                    }
+                    // Undone while out and it never went through: the card
+                    // never left the maybeboard, so it leaves the count.
+                    PromoteNext::Nothing if outcome == AddOutcome::Undo && mounted.get() => {
+                        if let Some(d) = deck.write().as_mut() {
+                            d.count_out();
                         }
                     }
                     PromoteNext::Nothing => {}
@@ -1205,6 +1223,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         None
     };
     let buttons = ADD_LABELS.buttons();
+    let fill = deck.read().as_ref().and_then(AddDeck::fill);
 
     rsx! {
         ScreenFrame {
@@ -1214,6 +1233,17 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                 SwipeScreenChips { title: add_cards::TITLE, tone: Role::Success, confirm, at_end: current.is_none() }
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container",
+                        // From, then the chip naming the current source, on
+                        // their own line above the card; a tap switches to
+                        // the other.
+                        div { class: "swipe-source-row",
+                            span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
+                            Chip {
+                                selected: true,
+                                onclick: move |_| switch_source(at.toggled()),
+                                "{at.label()}"
+                            }
+                        }
                         if current.is_some() || reveal.is_some() {
                             // While the pile reveals, the stack holds its own
                             // ghost, in the top card's box, and loads its
@@ -1295,19 +1325,10 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                         || (at == AddSource::Search && (loading_cards() || reveal.is_some())),
                 }
             }
-            // The bottom row: From and the chip naming the current source on
-            // the left, a tap switching to the other; the action dock (synergy,
-            // filter, refresh, card details) on the right. Back is the header's
+            // The bottom row: the action dock (synergy, filter, refresh, card
+            // details, the deck's count) at the right. Back is the header's
             // arrow.
             div { class: "swipe-bottom-row",
-                div { class: "swipe-bottom-chips",
-                    span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
-                    Chip {
-                        selected: true,
-                        onclick: move |_| switch_source(at.toggled()),
-                        "{at.label()}"
-                    }
-                }
                 SwipeDock {
                     control,
                     buttons,
@@ -1337,8 +1358,10 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                             onclick: move |_| refresh.call(()),
                             DockIcon { path: REFRESH }
                         }
-                        span { class: "action-dock-divider" }
                         DockEye { eye, disabled: !has_current }
+                        if let Some(fill) = fill {
+                            DockCount { fill }
+                        }
                     }
                 }
             }

@@ -8,8 +8,8 @@ use std::collections::HashMap;
 
 use components::icons::{self, BoltIcon, EyeIcon};
 use components::{
-    Chip, DockAction, DockFilter, LoadFailed, Mounted, ToastOptions, Toasts, spawn_in_order,
-    use_back_online, use_mounted, use_toast,
+    Chip, DockAction, DockCount, DockFilter, LoadFailed, Mounted, ToastOptions, Toasts,
+    spawn_in_order, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -715,6 +715,7 @@ pub fn Add(deck_id: Uuid) -> Element {
         shows_synergy,
         context,
         shows_dot,
+        fill,
     ) = {
         let model = driver.model.read();
         (
@@ -729,6 +730,7 @@ pub fn Add(deck_id: Uuid) -> Element {
             model.shows_synergy(),
             model.context(),
             model.shows_dot(&filter_builder.read()),
+            model.fill(),
         )
     };
     // Only the server search needs intent: Maybeboard filters client-side
@@ -761,6 +763,20 @@ pub fn Add(deck_id: Uuid) -> Element {
                 ScreenHeader { title: add_cards::TITLE, hint: driver.hint_open, back: move |()| driver.dispatch(Action::Back) }
 
                 div { class: "screen-content card-swipe content-enter",
+                // From, then one chip naming the current source, on their own
+                // line above the card; a tap switches to the other.
+                div { class: "swipe-source-row",
+                    span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
+                    Chip {
+                        selected: true,
+                        onclick: move |_| {
+                            let next = source.toggled();
+                            let remembered = filter_store.restore(scope(next), deck_id);
+                            driver.dispatch(Action::PickSource { source: next, remembered });
+                        },
+                        "{source.label()}"
+                    }
+                }
                 SwipeConfirmChip { said: driver.said, at_end: pile == Pile::End }
 
                 div { class : "form-container",
@@ -856,23 +872,9 @@ pub fn Add(deck_id: Uuid) -> Element {
                 }
             }
 
-            // The bottom row: the source chips on the left, the action dock
-            // (synergy, filter, refresh, card details) on the right.
+            // The bottom row: the action dock (synergy, filter, refresh, card
+            // details, the deck's count) at the right.
             div { class: "swipe-bottom-row",
-                // From, then one chip naming the current source; a tap switches
-                // to the other.
-                div { class: "swipe-bottom-chips",
-                    span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
-                    Chip {
-                        selected: true,
-                        onclick: move |_| {
-                            let next = source.toggled();
-                            let remembered = filter_store.restore(scope(next), deck_id);
-                            driver.dispatch(Action::PickSource { source: next, remembered });
-                        },
-                        "{source.label()}"
-                    }
-                }
                 div { class: "action-dock",
                     // Synergy on or off: constrains the stack to the commander's
                     // synergy pool, then sorts within it. Lit while on.
@@ -895,7 +897,6 @@ pub fn Add(deck_id: Uuid) -> Element {
                         icon: icons::REFRESH,
                         onclick: move |()| driver.dispatch(Action::Refresh),
                     }
-                    span { class: "action-dock-divider" }
                     button {
                         class: "action-dock-btn",
                         "aria-label": "Card details",
@@ -905,6 +906,9 @@ pub fn Add(deck_id: Uuid) -> Element {
                             open.toggle();
                         },
                         EyeIcon {}
+                    }
+                    if let Some(fill) = fill {
+                        DockCount { fill }
                     }
                 }
             }

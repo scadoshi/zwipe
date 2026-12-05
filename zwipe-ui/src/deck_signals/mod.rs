@@ -1,9 +1,9 @@
-//! What the card screens tell the user as a deck changes: the main board's land count against its land target, and its price against its budget.
+//! What the card screens tell the user as a deck changes: the main board's land count against its land target, its price against its budget, and its size against its format's fixed size.
 
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
-use zwipe_core::domain::deck::DeckEntry;
 use zwipe_core::domain::deck::deck_metrics::{budget_tier, card_price};
+use zwipe_core::domain::deck::{DeckEntry, Format};
 
 /// How loud a signal is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,6 +81,50 @@ pub fn budget_crossing(
     Some((level, message))
 }
 
+/// How close to the format's fixed size the swipe docks' deck count turns to the warning color: within this many cards, or past it.
+pub const NEAR_FULL: i64 = 5;
+
+/// The deck's size against its format's fixed size, which the swipe docks show as `97/100`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeckFill {
+    /// The main deck plus the command zone.
+    pub count: i64,
+    /// The format's fixed size.
+    pub limit: i64,
+}
+
+impl DeckFill {
+    /// The fill of a deck in `format` holding `count` cards. `None` when the deck has no format or its format no fixed size.
+    #[must_use]
+    pub fn new(format: Option<Format>, count: i64) -> Option<Self> {
+        let limit = format?.max_cards()?;
+        Some(Self {
+            count,
+            limit: i64::from(limit),
+        })
+    }
+
+    /// `97/100`.
+    #[must_use]
+    pub fn label(&self) -> String {
+        format!("{}/{}", self.count, self.limit)
+    }
+
+    /// Whether the count is within [`NEAR_FULL`] of the limit or past it, where it shows in the warning color.
+    #[must_use]
+    pub fn is_near(&self) -> bool {
+        self.count >= self.limit.saturating_sub(NEAR_FULL)
+    }
+}
+
+/// The warning when the count reaches the format's fixed size: `Deck is full: 100/100`. It only warns; the add stands.
+#[must_use]
+pub fn full_crossing(format: Option<Format>, before: i64, after: i64) -> Option<(Level, String)> {
+    let fill = DeckFill::new(format, after)?;
+    (before < fill.limit && after >= fill.limit)
+        .then(|| (Level::Warning, format!("Deck is full: {}", fill.label())))
+}
+
 /// One copy's price toward the budget: its price in the currency, or nothing.
 #[must_use]
 pub fn price_of(card: &Card, currency: PriceCurrency) -> f64 {
@@ -93,6 +137,45 @@ mod tests {
 
     use super::*;
     use crate::test_support::{card, deck, deck_profile};
+
+    #[test]
+    fn the_fill_shows_only_for_a_fixed_size_and_warns_within_five() {
+        assert_eq!(DeckFill::new(None, 40), None, "no format");
+        assert_eq!(
+            DeckFill::new(Some(Format::Standard), 60),
+            None,
+            "no fixed size"
+        );
+        let fill = DeckFill::new(Some(Format::Commander), 94).unwrap();
+        assert_eq!(fill.label(), "94/100");
+        assert!(!fill.is_near());
+        assert!(
+            DeckFill::new(Some(Format::Commander), 95)
+                .unwrap()
+                .is_near()
+        );
+        assert!(
+            DeckFill::new(Some(Format::Commander), 101)
+                .unwrap()
+                .is_near()
+        );
+        assert_eq!(
+            DeckFill::new(Some(Format::Oathbreaker), 3).unwrap().label(),
+            "3/60"
+        );
+    }
+
+    #[test]
+    fn full_warns_once_on_reaching_the_size() {
+        let commander = Some(Format::Commander);
+        assert_eq!(
+            full_crossing(commander, 99, 100),
+            Some((Level::Warning, "Deck is full: 100/100".to_owned()))
+        );
+        assert_eq!(full_crossing(commander, 98, 99), None);
+        assert_eq!(full_crossing(commander, 100, 101), None, "already full");
+        assert_eq!(full_crossing(Some(Format::Modern), 59, 60), None);
+    }
 
     #[test]
     fn lands_count_copies_on_the_main_board_only() {

@@ -1414,6 +1414,7 @@ body {
 
 .swipe-bottom-row > .web-dock-pair {
     position: static;
+    margin-left: auto;
 }
 
 .web-dock-pair > .action-dock {
@@ -1451,8 +1452,8 @@ body {
    the two one width with their buttons spread across it, and the screen
    keeps room for both. The pair takes one width on every swipe screen,
    room for Add's labeled dock, and keeps its own gap off the right edge,
-   where the bottom row's padding puts it. The pile chips stay at the
-   row's foot. */
+   where the bottom row's padding puts it. Pile chips left in the row stay
+   at its foot. */
 @media (max-width: 899px) {
     .web-dock-pair {
         --web-dock-stack-w: 23.5rem;
@@ -1479,10 +1480,16 @@ body {
     }
 }
 
-/* A phone keeps the arrows only, and the stacked pair narrows to them. */
+/* A phone keeps the arrows only, and each row of the stacked pair is as
+   wide as its buttons, at the right, as the app's dock is. */
 @media (max-width: 599px) {
     .web-dock-pair {
-        --web-dock-stack-w: 12.5rem;
+        width: max-content;
+        align-items: flex-end;
+    }
+
+    .web-dock-pair > .action-dock {
+        justify-content: flex-start;
     }
 
     .web-swipe-dock-label {
@@ -2231,6 +2238,17 @@ body {
 
 .stat-chip.web-screen-chip {
     display: none;
+}
+
+/* Where the From and source chips hold the top left, the confirmation takes
+   the right end of their line. A wide window keeps it at the screen's left,
+   clear of the card column. */
+@media (max-width: 899px) {
+    .screen-content:has(.swipe-source-row) > .web-screen-chips {
+        top: 1rem;
+        left: auto;
+        right: 1rem;
+    }
 }
 
 .chip-note.web-swipe-confirm {

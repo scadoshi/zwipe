@@ -213,7 +213,7 @@ button {
 
 .swipe-bottom-row > .action-dock {
     position: static;
-    margin: 0;
+    margin: 0 0 0 auto;
 }
 
 /* The chips wrap to a second line where the dock leaves too little room,
@@ -226,9 +226,38 @@ button {
     min-width: 0;
 }
 
-.swipe-bottom-chips > .chip {
+.swipe-bottom-chips > .chip,
+.swipe-source-row > .chip {
     padding: var(--space-1) var(--space-2);
     white-space: nowrap;
+}
+
+/* A swipe screen's From and source chips, on their own line at the top left
+   above the card, in flow so the card starts below them. */
+.swipe-source-row {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    gap: var(--space-1);
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 var(--space-4);
+    margin-bottom: var(--space-3);
+}
+
+/* The deck's count against its format's size, the dock's last item: the
+   dock's own text at its buttons' label size, figures that keep their width
+   as they change, and the warning color near the size. */
+.dock-count {
+    align-self: center;
+    padding: 0 var(--space-2);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.dock-count-near {
+    color: var(--ink-color-warning, var(--color-warning));
 }
 
 /* A sign-in form's submit: the kit's full-width button under the last
@@ -3708,6 +3737,13 @@ button {
     left: 1rem;
     z-index: 2;
     pointer-events: none;
+}
+
+/* Where the From and source chips hold the top left, the words take the
+   same line's right end. */
+.screen-content:has(> .swipe-source-row) > .swipe-confirm {
+    left: auto;
+    right: 1rem;
 }
 
 .chip-note.swipe-confirm-chip {

@@ -1604,3 +1604,81 @@ fn undoing_a_promote_that_then_fails_sends_nothing() {
     );
     assert_eq!(top(&state).as_deref(), Some("Maybe"));
 }
+
+/// A commander deck one card short of 100: 98 copies on the main board, the commander, and `maybe` on the maybeboard.
+fn nearly_full_deck(maybe: &str) -> Deck {
+    let mut built = commander_deck(&["Main", maybe]);
+    built.entries[0].deck_card.quantity = Quantity::new(98).unwrap();
+    built.entries[1].deck_card.board = Board::Maybeboard;
+    built
+}
+
+#[test]
+fn an_add_that_fills_the_deck_warns_and_its_undo_counts_it_back_out() {
+    let (mut state, _) = with_deck(&nearly_full_deck("Maybe"));
+    assert_eq!(state.fill().map(|f| f.label()).as_deref(), Some("99/100"));
+    let effects = state.update(Action::Filter(state.filter().clone()));
+    let _searched = state.update(Action::Searched {
+        ticket: ticket_of(&effects),
+        page: page(vec![card("A"), card("B")]),
+    });
+    shown(&mut state);
+
+    let effects = state.update(Action::Swipe(Direction::Right));
+    assert!(
+        toasts(&effects).contains(&Toast::normal(ToastKind::Warning, "Deck is full: 100/100")),
+        "{effects:?}"
+    );
+    assert_eq!(state.fill().map(|f| f.label()).as_deref(), Some("100/100"));
+    let _undone = state.update(Action::Undo);
+    assert_eq!(
+        state.fill().map(|f| f.label()).as_deref(),
+        Some("99/100"),
+        "undone while out"
+    );
+    let _maybe = state.update(Action::Swipe(Direction::Up));
+    assert_eq!(
+        state.fill().map(|f| f.label()).as_deref(),
+        Some("99/100"),
+        "the maybeboard stays out"
+    );
+}
+
+#[test]
+fn a_promote_that_fills_the_deck_warns_and_its_undo_counts_it_back_out() {
+    let (mut state, _) = with_deck(&nearly_full_deck("Maybe"));
+    let _picked = state.update(Action::PickSource {
+        source: Source::Maybeboard,
+        remembered: None,
+    });
+    let _filtered = state.update(Action::Filter(state.filter().clone()));
+    let promoted = state.update(Action::Swipe(Direction::Right));
+    assert!(
+        words(&promoted).contains(&"Deck is full: 100/100".to_owned()),
+        "{promoted:?}"
+    );
+    assert_eq!(state.fill().map(|f| f.label()).as_deref(), Some("100/100"));
+    let landed = state.update(Action::Landed {
+        ticket: ticket_of(&promoted),
+    });
+    let [Effect::RecordUndo { action, .. }] = landed.as_slice() else {
+        panic!("{landed:?}");
+    };
+    let undo = state.update(Action::Undo);
+    let effects = state.update(Action::Taken {
+        ticket: ticket_of(&undo),
+        taken: Some(action.clone()),
+    });
+    let _back = state.update(Action::Landed {
+        ticket: ticket_of(&effects),
+    });
+    assert_eq!(state.fill().map(|f| f.label()).as_deref(), Some("99/100"));
+}
+
+#[test]
+fn a_format_with_no_fixed_size_has_no_fill() {
+    let mut built = commander_deck(&["Main"]);
+    built.deck_profile.format = Some(Format::Modern);
+    let (state, _) = with_deck(&built);
+    assert_eq!(state.fill(), None);
+}
