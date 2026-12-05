@@ -617,7 +617,7 @@ pub fn PrintingDock(
     turns: bool,
     lift: Option<Callback<()>>,
     pick: Option<Callback<()>>,
-    #[props(default)] pick_label: &'static str,
+    pick_label: &'static str,
     #[props(default)] changed: bool,
 ) -> Element {
     if lift.is_none() && !turns && pick.is_none() {
@@ -652,6 +652,10 @@ pub fn PrintingDock(
 
 /// Keeps an Enter on a control in the sheet to that control: the button presses or the chip
 /// chooses, and the sheet's own Enter, its pick, doesn't run.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "an onkeydown handler, which Dioxus hands the event by value"
+)]
 pub(crate) fn keep_enter_here(e: Event<KeyboardData>) {
     if e.key() == Key::Enter {
         e.stop_propagation();
