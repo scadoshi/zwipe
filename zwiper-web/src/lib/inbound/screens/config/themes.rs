@@ -8,8 +8,9 @@ use components::{SheetFrame, SheetWide, ThemeConfig, ThemeSheet};
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
+use zwipe_ui::generation::Generation;
+use zwipe_ui::settings::{self, SettingChange};
 
-use crate::domain::settings::{self, RequestSeq};
 use crate::inbound::chrome::authed::use_authed;
 use crate::outbound::theme_store::ThemeStore;
 
@@ -20,7 +21,7 @@ pub(crate) fn use_toggle_dark_mode() -> Callback<()> {
     let mut theme: Signal<ThemeConfig> = use_context();
     let session: Signal<Option<Session>> = use_context();
     let authed = use_authed();
-    let mut dark_seq = use_signal(RequestSeq::default);
+    let mut dark_taps = use_signal(Generation::default);
     use_callback(move |()| {
         let prev = theme.peek().clone();
         let next = ThemeConfig {
@@ -32,16 +33,11 @@ pub(crate) fn use_toggle_dark_mode() -> Callback<()> {
         if !signed_in(session) {
             return;
         }
-        let mine = dark_seq.write().begin();
-        let request = HttpUpdateSettings {
-            theme: Some(next.name),
-            dark_mode: Some(next.is_dark),
-            exclude_universes_beyond: None,
-            universes_beyond_exceptions: None,
-            pip_style: None,
-            swipe_confirmations: None,
-            foil_effect: None,
-        };
+        let mine = dark_taps.write().next_ticket();
+        let request = HttpUpdateSettings::from(SettingChange::DarkMode {
+            theme: next.name,
+            dark_mode: next.is_dark,
+        });
         spawn(async move {
             let reply = authed
                 .try_run("update_preferences", |c, s| async move {
@@ -51,7 +47,7 @@ pub(crate) fn use_toggle_dark_mode() -> Callback<()> {
                 .ok();
             let synced = reply.is_some();
             let saved = reply.map(|r| components::theme_from_settings(&r));
-            let Some(shown) = settings::settle(*dark_seq.peek(), mine, saved, prev) else {
+            let Some(shown) = settings::settle(*dark_taps.peek(), mine, saved, prev) else {
                 return;
             };
             if synced {
@@ -80,15 +76,10 @@ pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
             theme.set(picked);
             return;
         }
-        let request = HttpUpdateSettings {
-            theme: Some(picked.name),
-            dark_mode: Some(picked.is_dark),
-            exclude_universes_beyond: None,
-            universes_beyond_exceptions: None,
-            pip_style: None,
-            swipe_confirmations: None,
-            foil_effect: None,
-        };
+        let request = HttpUpdateSettings::from(SettingChange::Theme {
+            theme: picked.name,
+            dark_mode: picked.is_dark,
+        });
         spawn(async move {
             if let Some(settings) = authed
                 .run("update_preferences", |c, s| async move {
