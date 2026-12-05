@@ -253,6 +253,8 @@ pub fn DeckWidePage(
             },
         }
     };
+    let printing_copy =
+        printing().and_then(|(card, _)| deck_cards::copy_finish(&ed.entries.peek(), &card));
 
     rsx! {
         DeckPageBody {
@@ -392,17 +394,17 @@ pub fn DeckWidePage(
             },
             extra: rsx! {
                 OneTimeHintDialog { hint: OneTimeHint::DeckCards, open: hint_open }
-                if let Some((card, slot)) = printing() {
-                    // A deck card's copy is a printing and its finish; a command zone card's a
+                if let Some((card, _)) = printing() {
+                    // A deck entry's copy is a printing and its finish; a command zone card's a
                     // printing alone.
                     PrintingSheet {
                         key: "{card.scryfall_data.id}",
                         face: Some(ed.faces.peek().get(&card.scryfall_data.id).copied().unwrap_or(0)),
-                        finish: deck_cards::copy_finish(&ed.entries.peek(), &card),
+                        finish: printing_copy,
                         card,
                         open: printing_open,
-                        on_save: slot.is_some().then(|| EventHandler::new(move |picked: Card| save_printing.call(PickedCopy { finish: CardFinish::default_for(&picked.scryfall_data), card: picked }))),
-                        on_save_copy: slot.is_none().then(|| EventHandler::new(move |picked: PickedCopy| save_printing.call(picked))),
+                        on_save: printing_copy.is_none().then(|| EventHandler::new(move |picked: Card| save_printing.call(PickedCopy { finish: CardFinish::default_for(&picked.scryfall_data), card: picked }))),
+                        on_save_copy: printing_copy.map(|_| EventHandler::new(move |picked: PickedCopy| save_printing.call(picked))),
                     }
                 }
             },
