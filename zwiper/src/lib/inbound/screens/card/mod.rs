@@ -12,7 +12,7 @@ use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, EyeIcon, SEND, ShareIcon};
 use components::{
     CardDetailsPanelSkeleton, CardResultsGrid, FlippableCardImage, LoadFailed, SEND_TO_ACTION,
-    SendTo, Toasts, use_toast,
+    SendTo, SheenMotion, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -199,7 +199,7 @@ fn CardScreen(open: Open) -> Element {
             rsx! {
                 div { class: "screen-content content-enter card-page",
                     div { class: "card-page-image",
-                        FlippableCardImage { sd, size: ImageSize::Large }
+                        FlippableCardImage { sd, size: ImageSize::Large, sheen: SheenMotion::Drift }
                     }
                 }
                 div { class: "action-dock action-dock-right",

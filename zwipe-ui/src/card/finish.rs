@@ -7,6 +7,7 @@
 //! galaxy foil and the like), the foil being the reason to look at that printing. `frame_effects`
 //! never turns a shine on.
 
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
 /// The Scryfall `promo_types` that name a foil treatment, each of which makes a printing draw
@@ -76,6 +77,18 @@ impl Finish {
         }
     }
 
+    /// The finish a copy of `card` draws with: its own finish where its deck entry records one
+    /// (`copy`), else the printing's ([`Finish::of`]). A foil or etched copy shines as such; a
+    /// nonfoil copy draws as the printing does, so a foil treatment still shines.
+    #[must_use]
+    pub fn shown(card: &ScryfallData, copy: Option<CardFinish>) -> Self {
+        match copy {
+            Some(CardFinish::Foil) => Self::Foil,
+            Some(CardFinish::Etched) => Self::Etched,
+            Some(CardFinish::Nonfoil) | None => Self::of(card),
+        }
+    }
+
     /// The `data-finish` value the stylesheet keys the sheen on.
     #[must_use]
     pub fn name(self) -> &'static str {
@@ -115,6 +128,22 @@ mod tests {
                 "{finishes:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_copy_s_own_finish_decides_and_a_nonfoil_copy_draws_as_its_printing() {
+        let both = sold_in(&["nonfoil", "foil", "etched"]);
+        assert_eq!(Finish::shown(&both, Some(CardFinish::Foil)), Finish::Foil);
+        assert_eq!(
+            Finish::shown(&both, Some(CardFinish::Etched)),
+            Finish::Etched
+        );
+        assert_eq!(
+            Finish::shown(&both, Some(CardFinish::Nonfoil)),
+            Finish::Matte
+        );
+        assert_eq!(Finish::shown(&both, None), Finish::Matte);
+        assert_eq!(Finish::shown(&sold_in(&["foil"]), None), Finish::Foil);
     }
 
     #[test]

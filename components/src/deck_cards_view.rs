@@ -791,6 +791,7 @@ pub fn DeckStacks(
                             RowKind::Main { .. } | RowKind::Zone(_) | RowKind::Token => None,
                         },
                         starred: matches!(row.kind, RowKind::Main { mvp: true }),
+                        finish: None,
                         card: row.card,
                         qty: row.qty,
                         face,

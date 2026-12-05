@@ -249,8 +249,8 @@ pub fn use_card_lift() {
 }
 
 /// The card `sd` lifted over a dimmed screen, opened on face `face` (0 = front): a printed card,
-/// matte with an edge shadow, with a light sheen only when [`Finish::of`] says the printing
-/// shines. A drag tilts it, a double-faced card turns over when dragged far enough or by its Flip
+/// matte with an edge shadow, with a light sheen only when `finish` shines: the copy's own finish
+/// where the host has one, else the printing's ([`Finish::of`]). A drag tilts it, a double-faced card turns over when dragged far enough or by its Flip
 /// button, and a clear tap on the dimmed screen calls `on_close`. The host keeps it mounted with
 /// `closing` set for [`CARD_LIFT_MS`] after that, while it sets down. `style` goes on both
 /// layers, for the host's overlay stacking. The layers keep the last `style` the host gave while
@@ -266,6 +266,7 @@ pub fn CardLift(
     closing: bool,
     #[props(default)] style: Option<String>,
     #[props(default)] full: bool,
+    #[props(default)] finish: Option<Finish>,
     on_close: EventHandler<()>,
 ) -> Element {
     use_card_lift();
@@ -287,7 +288,7 @@ pub fn CardLift(
         style => placed_style.borrow().clone().or(style),
     };
 
-    let finish = Finish::of(&sd);
+    let finish = finish.unwrap_or_else(|| Finish::of(&sd));
     let shines = finish != Finish::Matte;
     let two = sd.face_count() > 1;
     let name_of = |index: usize| {

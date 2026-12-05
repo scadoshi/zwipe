@@ -20,6 +20,9 @@ use std::rc::Rc;
 #[cfg(target_arch = "wasm32")]
 use dioxus::core::Runtime;
 use dioxus::prelude::*;
+use zwipe_ui::card::finish::Finish;
+
+use crate::CardSheen;
 
 /// A card's fade out, the `hover-stack-out` animation in `magic.css`.
 #[cfg(target_arch = "wasm32")]
@@ -69,6 +72,8 @@ struct HoverEntry {
     url: String,
     /// The card's name, the image's alt text.
     name: String,
+    /// The finish its foil sheen draws.
+    finish: Finish,
     /// Where the card is in its life.
     phase: HoverPhase,
 }
@@ -113,15 +118,16 @@ pub struct HoverStack {
 }
 
 impl HoverStack {
-    /// Shows a hovered row's image of the card `name` in place of any card
+    /// Shows a hovered row's image of the card `name`, with the sheen of `finish`, in place of any card
     /// on show, held until [`Self::leave`] with the id it returns.
-    pub(crate) fn enter(self, url: String, name: String) -> u64 {
+    pub(crate) fn enter(self, url: String, name: String, finish: Finish) -> u64 {
         let id = self.take_id();
         let mut entry = self.entry;
         entry.set(Some(HoverEntry {
             id,
             url,
             name,
+            finish,
             phase: HoverPhase::Held,
         }));
         id
@@ -236,6 +242,7 @@ pub fn HoverStackHost(stack: HoverStack) -> Element {
                 key: "{entry.id}",
                 class: if entry.phase == HoverPhase::Leaving { "hover-stack-card leaving" } else { "hover-stack-card" },
                 img { src: "{entry.url}", alt: "{entry.name}" }
+                CardSheen { finish: entry.finish }
             }
         }
     }
@@ -254,6 +261,7 @@ mod tests {
             id,
             url: format!("card-{id}"),
             name: format!("Card {id}"),
+            finish: Finish::Matte,
             phase: HoverPhase::Held,
         }
     }

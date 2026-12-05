@@ -12,6 +12,11 @@ use crate::outbound::timer;
 /// Focuses the open lift's wrapper, for its keys, without scrolling the page.
 const FOCUS_JS: &str = "document.querySelector('.web-card-lift')?.focus({ preventScroll: true });";
 
+/// Focuses the first element `selector` matches, without scrolling the page.
+fn refocus_js(selector: &str) -> String {
+    format!("document.querySelector({selector:?})?.focus({{ preventScroll: true }});")
+}
+
 /// How long the set-down plays before the preview clears.
 const DISMISS: Duration = Duration::from_millis(CARD_LIFT_MS);
 
@@ -19,7 +24,13 @@ const DISMISS: Duration = Duration::from_millis(CARD_LIFT_MS);
 /// face (0 = front). A clear click beside it or Esc sets it down; a drag
 /// tilts it, the flip control turns a double-faced card, and F flips it too.
 #[component]
-pub fn ImagePreview(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
+pub fn ImagePreview(
+    mut card: Signal<Option<(ScryfallData, usize)>>,
+    /// Where focus goes once the card is down, for a lift opened from a sheet whose keys should
+    /// work again at once. Left out, focus stays where the browser leaves it.
+    #[props(default)]
+    refocus: Option<&'static str>,
+) -> Element {
     use_card_lift();
     let mut dismissing = use_signal(|| false);
     let mut open = use_signal(|| false);
@@ -40,6 +51,9 @@ pub fn ImagePreview(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element 
             timer::sleep(DISMISS).await;
             card.set(None);
             dismissing.set(false);
+            if let Some(selector) = refocus {
+                document::eval(&refocus_js(selector));
+            }
         });
     };
     use_effect(move || {

@@ -16,8 +16,9 @@ use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, SEND, ShareIcon};
 use components::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardResultsGrid, CardStatsFolds, DockEye,
-    FlippableCardImage, LoadFailed, SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheetFrame, SheetWide,
-    StatsPlace, Surface, USER_PLUS, focus_card_search, use_details_eye, use_min_width, use_wide,
+    FlippableCardImage, LoadFailed, SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion,
+    SheetFrame, SheetWide, StatsPlace, Surface, USER_PLUS, focus_card_search, use_details_eye,
+    use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -241,7 +242,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                     }
                     div { class: "web-cards-swipe-main",
                         div { class: "web-card-image",
-                            FlippableCardImage { sd, size: ImageSize::Large }
+                            FlippableCardImage { sd, size: ImageSize::Large, sheen: SheenMotion::Drift }
                         }
                     }
                     if column() {

@@ -18,6 +18,8 @@ use std::collections::HashMap;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
+use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::card::info;
 use zwipe_ui::screens::printing_sheet as model;
 use zwipe_ui::shortcuts::{self, FlowKey};
@@ -29,7 +31,8 @@ use crate::printing_face::{
     FaceTurn, PrintingFace, PrintingFaceButton, use_opening_face, use_printing_face,
 };
 use crate::{
-    BottomSheet, CoverFlow, IMAGE_ICON, LoadFailed, SheetFrame, SheetWide, use_overlay_back_action,
+    BottomSheet, CoverFlow, IMAGE_ICON, IMAGE_LABEL, LoadFailed, SheetFrame, SheetWide,
+    use_overlay_back_action,
 };
 
 /// How far a card's printings have come.
@@ -59,6 +62,10 @@ const NARROW_BODY: &str = ".web-printing-sheet .bottom-sheet.show .web-printing-
 
 /// The open modal's body, which takes the keys from the kit's modal width on.
 const WIDE_BODY: &str = ".web-flow-sheet.show .web-flow-body";
+
+/// Either open form's body, whichever shows: a host whose lift opened from the sheet focuses it
+/// again as the lift sets down, so the sheet's keys work at once.
+pub const PRINTING_SHEET_BODY: &str = ".web-printing-sheet .bottom-sheet.show .web-printing-body, .web-flow-sheet.show .web-flow-body";
 
 /// Where the sheet was opened from, which decides where focus goes back after a save.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,6 +129,10 @@ enum Step {
 /// its details drawer handed over ([`PrintingsFace`](crate::PrintingsFace)), and its melded card
 /// where the half is melded. The Flip or Meld button in Select's dock and `v` turn them all together
 /// ([`PrintingFace`]); a pick is still the printing itself.
+///
+/// With an `on_image`, the dock has an Image button and `i` does the same: it hands the host the
+/// printing in view and the face shown, for the host to lift up close ([`crate::CardLift`]) over
+/// the sheet, which stays on that printing.
 #[component]
 pub fn PrintingSheet(
     card: Card,
@@ -129,6 +140,7 @@ pub fn PrintingSheet(
     #[props(default)] on_save: Option<EventHandler<Card>>,
     #[props(default)] on_unchanged: Option<EventHandler<()>>,
     #[props(default)] face: Option<usize>,
+    #[props(default)] on_image: Option<EventHandler<(ScryfallData, usize)>>,
 ) -> Element {
     let face = use_opening_face(face, open);
     let read_only = on_save.is_none();
@@ -197,6 +209,21 @@ pub fn PrintingSheet(
     let turns = printing_face.turn != FaceTurn::None;
     let shown = printing_face.shown(&all);
     let shown_face = (printing_face.face)();
+    // The printing in view lifted up close, on the face the sheet shows, without picking it.
+    let liftable = visible
+        .clone()
+        .filter(|_| !loading && on_image.is_some())
+        .filter(|c| {
+            c.scryfall_data
+                .primary_image_url(ImageSize::Large)
+                .is_some()
+        });
+    let can_lift = liftable.is_some();
+    let lift = use_callback(move |()| {
+        if let (Some(on_image), Some(card)) = (on_image, liftable.clone()) {
+            on_image.call((card.scryfall_data, shown_face));
+        }
+    });
 
     let leave = use_callback(move |(): ()| {
         if !read_only
@@ -281,6 +308,8 @@ pub fn PrintingSheet(
                 read_only,
                 on_leave: leave,
                 on_select: save,
+                can_lift,
+                on_lift: lift,
             }
         };
     }
@@ -316,6 +345,10 @@ pub fn PrintingSheet(
                             e.prevent_default();
                             printing_face.turn();
                         }
+                        Some(FlowKey::Image) => {
+                            e.prevent_default();
+                            lift.call(());
+                        }
                         None => {}
                     },
                     if failed {
@@ -336,10 +369,16 @@ pub fn PrintingSheet(
                                     div { class: "action-dock web-printing-save",
                                         span { class: "skeleton-bar skeleton-chip web-printing-save-ghost" }
                                     }
-                                } else if !loading && (!read_only || turns) {
-                                    // Flip or Meld, then a rule, then Save.
+                                } else if !loading && (!read_only || turns || can_lift) {
+                                    // Image, Flip or Meld, then a rule, then Save.
                                     div { class: "action-dock web-printing-save",
-                                        PrintingFaceButton { printing_face, divided: !read_only }
+                                        if can_lift {
+                                            PrintingImageButton { on_click: lift }
+                                        }
+                                        PrintingFaceButton { printing_face, divided: false }
+                                        if !read_only && (can_lift || turns) {
+                                            span { class: "action-dock-divider" }
+                                        }
                                         if !read_only {
                                             button {
                                                 class: "action-dock-btn",
@@ -390,6 +429,9 @@ fn CoverFlowSheet(
     read_only: bool,
     on_leave: Callback<()>,
     on_select: Callback<()>,
+    // Whether the centered printing can be lifted up close, which `on_lift` does.
+    can_lift: bool,
+    on_lift: Callback<()>,
 ) -> Element {
     let layer = use_overlay_back_action(open.into(), on_leave);
     let count = printings.len();
@@ -451,6 +493,10 @@ fn CoverFlowSheet(
                                 e.prevent_default();
                                 printing_face.turn();
                             }
+                            Some(FlowKey::Image) => {
+                                e.prevent_default();
+                                on_lift.call(());
+                            }
                             None => {}
                         },
                         if failed {
@@ -475,10 +521,16 @@ fn CoverFlowSheet(
                             } else if let Some(card) = selected {
                                 div { class: "web-flow-info",
                                     PrintingChips { card, at, count }
-                                    // Flip or Meld, then a rule, then Select.
-                                    if !read_only || printing_face.turn != FaceTurn::None {
+                                    // Image, Flip or Meld, then a rule, then Select.
+                                    if !read_only || printing_face.turn != FaceTurn::None || can_lift {
                                         div { class: "action-dock web-printing-save",
-                                            PrintingFaceButton { printing_face, divided: !read_only }
+                                            if can_lift {
+                                                PrintingImageButton { on_click: on_lift }
+                                            }
+                                            PrintingFaceButton { printing_face, divided: false }
+                                            if !read_only && (can_lift || printing_face.turn != FaceTurn::None) {
+                                                span { class: "action-dock-divider" }
+                                            }
                                             if !read_only {
                                                 button {
                                                     r#type: "button",
@@ -504,10 +556,19 @@ fn CoverFlowSheet(
 
 /// Which printing `card` is and what it costs, as one centered row of chips that wraps: its set
 /// (cut short first), its collector number, its place among the `count` printings (`at` from 0),
-/// its artist and its prices. Every Printings sheet draws it under its cover flow.
+/// its artist and its prices. Every Printings sheet draws it under its cover flow. The prices are a
+/// copy's in `finish` where the sheet has one and the printing is sold in it, else in the
+/// printing's default copy ([`CardFinish::default_for`]): a foil-only printing shows its foil
+/// prices.
 #[component]
-pub fn PrintingChips(card: Card, at: usize, count: usize) -> Element {
-    let prices = info::prices(&card.scryfall_data);
+pub fn PrintingChips(
+    card: Card,
+    at: usize,
+    count: usize,
+    #[props(default)] finish: Option<CardFinish>,
+) -> Element {
+    let finish = CardFinish::or_default_for(finish, &card.scryfall_data);
+    let prices = info::prices_for(&card.scryfall_data, finish);
     rsx! {
         div { class: "printing-chips",
             span { class: "stat-chip stat-chip-p3 printing-chips-set", "{card.scryfall_data.set_name}" }
@@ -517,6 +578,30 @@ pub fn PrintingChips(card: Card, at: usize, count: usize) -> Element {
             for price in prices {
                 span { key: "{price}", class: "stat-chip stat-chip-money", "{price}" }
             }
+        }
+    }
+}
+
+/// The Printings sheet's Image button, a button of its action dock: lifts the printing in view up
+/// close without picking it, as a card's Image button does ([`IMAGE_LABEL`], `data-action`
+/// image, so the lift grows out of it).
+#[component]
+pub fn PrintingImageButton(on_click: Callback<()>) -> Element {
+    rsx! {
+        button {
+            r#type: "button",
+            class: "action-dock-btn",
+            "data-action": crate::data_action::IMAGE,
+            "aria-label": IMAGE_LABEL,
+            title: IMAGE_LABEL,
+            onclick: move |_| on_click.call(()),
+            // Enter presses the button and stays off the sheet's pick.
+            onkeydown: move |e: Event<KeyboardData>| {
+                if e.key() == Key::Enter {
+                    e.stop_propagation();
+                }
+            },
+            DockIcon { path: IMAGE_ICON }
         }
     }
 }

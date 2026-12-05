@@ -1418,6 +1418,117 @@ i.ms.ms-cost.ms-gp {
     opacity: 1;
 }
 
+/* ---- Foil sheen (components::CardSheen) ----
+   Over a card image whose shown finish is foil or etched: a faint rainbow
+   wash with a brighter band for foil, a softer colorless one for etched. It
+   lies last in the image's positioned box with no blend mode, so a still
+   sheen is one more paint and no layer of its own. A drifting one (a big card
+   on its own) slides its gradient with `transform`, a compositor move. The
+   radius is never smaller than the image's (the shared 1rem, or a card's
+   4.75% / 3.5%), so the sheen never paints past a corner; hosts whose box
+   clips or rounds differently set their own. */
+.card-sheen {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: max(1rem, 4.75%) / max(1rem, 3.5%);
+    pointer-events: none;
+}
+
+.card-sheen::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -50%;
+    width: 200%;
+}
+
+.card-sheen[data-finish="foil"]::before {
+    background-image:
+        linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.24) 45%, transparent 60%),
+        linear-gradient(
+            115deg,
+            hsl(0 95% 72% / 0.14),
+            hsl(50 95% 70% / 0.14) 20%,
+            hsl(140 85% 68% / 0.14) 40%,
+            hsl(195 95% 70% / 0.16) 60%,
+            hsl(265 90% 76% / 0.14) 80%,
+            hsl(325 95% 74% / 0.14)
+        );
+}
+
+.card-sheen[data-finish="etched"]::before {
+    background-image:
+        linear-gradient(115deg, transparent 32%, rgb(255 255 255 / 0.14) 46%, transparent 60%),
+        linear-gradient(115deg, rgb(232 226 212 / 0.06), rgb(255 255 255 / 0.1) 50%, rgb(232 226 212 / 0.06));
+}
+
+.card-sheen[data-motion="drift"]::before {
+    animation: card-sheen-drift 7s ease-in-out infinite alternate;
+}
+
+@keyframes card-sheen-drift {
+    from {
+        transform: translateX(-20%);
+    }
+
+    to {
+        transform: translateX(20%);
+    }
+}
+
+/* A row's art thumb, its own small rounding; the frame shrinks with the
+   thumb as it hides, and takes over the margin that swallows the row's gap. */
+.card-row-art-frame {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+}
+
+.card-row-art-frame > .card-row-art.art-hidden {
+    margin-right: 0;
+}
+
+.card-row-art-frame:has(> .art-hidden) {
+    margin-right: calc(-1 * var(--space-2));
+}
+
+.card-row-art-frame > .card-sheen {
+    border-radius: 0.5rem;
+    transition: opacity 0.25s ease;
+}
+
+.card-row-art-frame:has(> .art-hidden) > .card-sheen {
+    opacity: 0;
+}
+
+/* A stack card clips to its own corners. */
+.card-stack-card > .card-sheen {
+    border-radius: 0;
+}
+
+.hover-stack-card > .card-sheen,
+.cover-flow-card > .card-sheen {
+    border-radius: 4.75% / 3.5%;
+}
+
+/* A flow card's sheen waits for its image, and sits under the flow's veil. */
+.cover-flow-card img:not(.shown) ~ .card-sheen {
+    display: none;
+}
+
+/* Foil effect off in Config: every card draws as a nonfoil. */
+.foil-effect-off .card-sheen {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-sheen[data-motion="drift"]::before {
+        animation: none;
+    }
+}
+
 /* ---- The no-image card (components::CardProxy) ----
    The card's text in the exact 63:88 box its image would fill, laid out like
    its expanded row. The box is a size container, so the type scales with the

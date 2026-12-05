@@ -6,16 +6,17 @@
 
 use components::{
     BottomSheet, CoverFlow, DockAction, FaceTurn, LoadFailed, PrintingChips, PrintingChipsGhost,
-    PrintingFaceButton, TOAST_NORMAL, ToastOptions, Toasts, icons, use_opening_face,
-    use_printing_face, use_toast,
+    PrintingFaceButton, PrintingImageButton, SheenMotion, TOAST_NORMAL, ToastOptions, Toasts,
+    icons, use_opening_face, use_printing_face, use_toast,
 };
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::scryfall_data::ImageSize;
+use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::screens::printing_sheet::{self as model, Action, Effect, Mode, State, Status};
 
 use super::flippable_card_image::FlippableCardImage;
+use super::image_preview::ImagePreview;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::component;
 use crate::inbound::components::ui_toast;
@@ -162,6 +163,22 @@ pub(crate) fn PrintingSheet(
     let shown = printing_face.shown(&printings);
     let shown_face = (printing_face.face)();
     let several = status == Status::Several;
+    // The printing in view lifted up close from the dock's Image button, without picking it; the
+    // sheet stays on it.
+    let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
+    let lift_dismissing = use_signal(|| false);
+    let liftable = visible_card.clone().filter(|c| {
+        c.scryfall_data
+            .primary_image_url(ImageSize::Large)
+            .is_some()
+    });
+    let can_lift = liftable.is_some();
+    let lift = use_callback(move |()| {
+        if let Some(card) = liftable.clone() {
+            lifted.set(Some((card.scryfall_data, shown_face)));
+        }
+    });
+    let turns = several && printing_face.turn != FaceTurn::None;
 
     rsx! {
         // `sheet-over` lifts the backdrop and sheet above a details sheet
@@ -198,6 +215,7 @@ pub(crate) fn PrintingSheet(
                                     size: ImageSize::Large,
                                     initial_face: shown_face,
                                     class: "carousel-card-image".to_string(),
+                                    sheen: SheenMotion::Drift,
                                 }
                             }
                         }
@@ -209,16 +227,27 @@ pub(crate) fn PrintingSheet(
                 // Save floats at the sheet's bottom right whenever saving is
                 // possible at all, grayed until the carousel has moved off the
                 // printing it opened on.
-                if several && printing_face.turn != FaceTurn::None && !shows_save {
+                if (turns || can_lift) && !shows_save {
                     div { class: "action-dock action-dock-right sheet-dock",
-                        PrintingFaceButton { printing_face, divided: false }
+                        if can_lift {
+                            PrintingImageButton { on_click: lift }
+                        }
+                        if several {
+                            PrintingFaceButton { printing_face, divided: false }
+                        }
                     }
                 }
                 if shows_save {
                     div { class: "action-dock action-dock-right sheet-dock",
-                        // Flip or Meld, then a rule, then Save.
+                        // Image, Flip or Meld, then a rule, then Save.
+                        if can_lift {
+                            PrintingImageButton { on_click: lift }
+                        }
                         if several {
-                            PrintingFaceButton { printing_face, divided: true }
+                            PrintingFaceButton { printing_face, divided: false }
+                        }
+                        if can_lift || turns {
+                            span { class: "action-dock-divider" }
                         }
                         DockAction {
                             label: model::SAVE,
@@ -230,5 +259,6 @@ pub(crate) fn PrintingSheet(
                 }
             }
         }
+        ImagePreview { card: lifted, dismissing: lift_dismissing }
     }
 }

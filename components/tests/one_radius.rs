@@ -61,6 +61,10 @@ const OUT_OF_SCOPE: &[&str] = &[
     ".card-row-art",
     ".card-proxy.card-row-art",
     ".skeleton-card-thumb",
+    // The foil sheen over card art, rounded as the art it lies on.
+    ".card-sheen",
+    ".card-row-art-frame > .card-sheen",
+    ".hover-stack-card > .card-sheen, .cover-flow-card > .card-sheen",
     // A card proxy's chips scale with the proxy, in em.
     ".card-proxy .detail-chip, .card-proxy .stat-chip, .card-proxy .chip, .card-proxy .card-row-price",
     // Circles and pills.

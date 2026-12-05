@@ -3,7 +3,8 @@
 use std::collections::HashMap;
 
 use components::{
-    PrintingSheet as SharedPrintingSheet, PrintingsFetch, PrintingsSource, TOAST_QUICK,
+    PRINTING_SHEET_BODY, PrintingSheet as SharedPrintingSheet, PrintingsFetch, PrintingsSource,
+    TOAST_QUICK,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -11,8 +12,10 @@ use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_ui::telemetry::vocabulary::component;
 
+use crate::inbound::cards::image_preview::ImagePreview;
 use crate::inbound::chrome::authed::use_authed;
 
 /// The printings of `card`, opening on the one shown, fetched for the signed-in session. With an
@@ -46,8 +49,19 @@ pub fn PrintingSheet(
             ToastOptions::default().duration(TOAST_QUICK),
         );
     });
+    // The printing in view lifted up close from the sheet's Image button or `i`; the sheet stays
+    // on it, and takes the keys again once the card is down.
+    let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     rsx! {
-        SharedPrintingSheet { card, open, on_save, on_unchanged, face }
+        SharedPrintingSheet {
+            card,
+            open,
+            on_save,
+            on_unchanged,
+            face,
+            on_image: move |shown: (ScryfallData, usize)| lifted.set(Some(shown)),
+        }
+        ImagePreview { card: lifted, refocus: PRINTING_SHEET_BODY }
     }
 }
 

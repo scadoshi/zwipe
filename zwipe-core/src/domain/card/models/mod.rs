@@ -1,5 +1,6 @@
 //! Card domain types shared between frontend and backend.
 
+pub mod card_finish;
 pub mod card_profile;
 pub mod card_role;
 pub mod keyword;

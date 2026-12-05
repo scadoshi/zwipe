@@ -510,6 +510,7 @@ fn card_stack_dealing() {
                     qty: 1,
                     face: 0,
                     starred: false,
+                    finish: None,
                 },
                 StackCard {
                     board: None,
@@ -517,6 +518,7 @@ fn card_stack_dealing() {
                     qty: 1,
                     face: 0,
                     starred: false,
+                    finish: None,
                 },
             ];
             rsx! {
@@ -554,6 +556,7 @@ fn card_stack_tap() {
                     qty: 1,
                     face: 0,
                     starred: false,
+                    finish: None,
                 },
                 StackCard {
                     board: None,
@@ -561,6 +564,7 @@ fn card_stack_tap() {
                     qty: 2,
                     face: 0,
                     starred: false,
+                    finish: None,
                 },
                 StackCard {
                     board: None,
@@ -568,6 +572,7 @@ fn card_stack_tap() {
                     qty: 1,
                     face: 0,
                     starred: false,
+                    finish: None,
                 },
             ];
             rsx! {
@@ -618,6 +623,7 @@ fn card_stack_revealed() {
                     qty: 1,
                     face: 0,
                     starred: false,
+                    finish: None,
                 },
                 StackCard {
                     board: None,
@@ -625,6 +631,7 @@ fn card_stack_revealed() {
                     qty: 1,
                     face: 0,
                     starred: false,
+                    finish: None,
                 },
                 StackCard {
                     board: None,
@@ -632,6 +639,7 @@ fn card_stack_revealed() {
                     qty: 4,
                     face: 0,
                     starred: false,
+                    finish: None,
                 },
                 StackCard {
                     board: None,
@@ -639,6 +647,7 @@ fn card_stack_revealed() {
                     qty: 1,
                     face: 0,
                     starred: false,
+                    finish: None,
                 },
             ];
             rsx! {

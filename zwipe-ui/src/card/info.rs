@@ -2,6 +2,7 @@
 //!
 //! A line that can be missing comes back as `None`. The app draws a missing line as a non-breaking space so the block keeps its height; each client decides how to hold the space.
 
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
 /// The price line: `Prices:` then each of the card's USD, EUR and TIX prices it has, in that order, joined by ` |`, such as `Prices: $1.23 | €1.10 | 0.05 TIX`. `None` when the card has none of the three.
@@ -27,6 +28,21 @@ pub fn prices(card: &ScryfallData) -> Vec<String> {
         prices.usd.as_ref().map(|usd| format!("${usd}")),
         prices.eur.as_ref().map(|eur| format!("€{eur}")),
         prices.tix.as_ref().map(|tix| format!("{tix} TIX")),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+/// Each price a copy of `card` in `finish` has, one per chip, as [`prices`] lists them: the USD
+/// and EUR prices in that finish, then the TIX price, which has no finish. A copy whose finish has
+/// no USD or EUR price shows none in its place, never the nonfoil one.
+#[must_use]
+pub fn prices_for(card: &ScryfallData, finish: CardFinish) -> Vec<String> {
+    [
+        finish.usd(card).map(|usd| format!("${usd}")),
+        finish.eur(card).map(|eur| format!("€{eur}")),
+        card.prices.tix.as_ref().map(|tix| format!("{tix} TIX")),
     ]
     .into_iter()
     .flatten()
@@ -73,6 +89,19 @@ mod tests {
         data.prices.eur = eur.map(str::to_owned);
         data.prices.tix = tix.map(str::to_owned);
         data
+    }
+
+    #[test]
+    fn prices_for_a_finish_show_that_finish_s_usd_and_eur_and_the_tix() {
+        let mut card = priced(Some("1.23"), Some("1.10"), Some("0.05"));
+        card.prices.usd_foil = Some("4.00".to_owned());
+        card.prices.eur_foil = Some("3.50".to_owned());
+        assert_eq!(prices_for(&card, CardFinish::Nonfoil), prices(&card));
+        assert_eq!(
+            prices_for(&card, CardFinish::Foil),
+            ["$4.00", "€3.50", "0.05 TIX"]
+        );
+        assert_eq!(prices_for(&card, CardFinish::Etched), ["0.05 TIX"]);
     }
 
     #[test]

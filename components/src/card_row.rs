@@ -17,11 +17,12 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{Board, deck_metrics};
+use zwipe_ui::card::finish::Finish;
 
 use crate::card_actions::{BoardMoveButtons, CardMarkButtons, CardStepper};
 use crate::hover_stack::{HeldEntry, HoverStack};
 use crate::meld::use_meld;
-use crate::{CardDetails, CardProxy, drawer_swap};
+use crate::{CardDetails, CardProxy, CardSheen, drawer_swap};
 
 /// Whether hovering a row shows its preview, with `open` the row whose detail is open: only
 /// while no row is open, since the preview covers an open row's text.
@@ -66,6 +67,11 @@ pub fn CardRow(
     /// Left out, the row starts on the front and its detail keeps its own.
     #[props(default)]
     face: Option<usize>,
+    /// The finish the copy has, where the host knows it (a deck entry that records one). Left
+    /// out, the printing's own finish shows ([`Finish::of`]): a shining one draws a still foil
+    /// sheen over the art thumb.
+    #[props(default)]
+    finish: Option<Finish>,
     on_qty_change: Option<EventHandler<i32>>,
     on_move_to: Option<EventHandler<Board>>,
     current_board: Option<Board>,
@@ -174,6 +180,8 @@ pub fn CardRow(
         .shown()
         .cloned()
         .unwrap_or_else(|| card.scryfall_data.clone());
+    // The finish its art thumb and hover preview draw.
+    let shown_finish = finish.unwrap_or_else(|| Finish::of(&shown));
     // The held preview follows a face the host turns, or the half's Meld,
     // while the cursor is on the row.
     let held_on_face = Rc::clone(&held);
@@ -188,7 +196,11 @@ pub fn CardRow(
             && let Some(url) = shown.shown_face_image_url(face, ImageSize::Normal)
             && let Some(stale) = held_on_face.take()
         {
-            held_on_face.set(Some(stack.enter(url.to_string(), shown.name.clone())));
+            held_on_face.set(Some(stack.enter(
+                url.to_string(),
+                shown.name.clone(),
+                shown_finish,
+            )));
             stack.leave(stale);
         }
     }));
@@ -218,6 +230,7 @@ pub fn CardRow(
     let mut art_failed: Signal<Option<String>> = use_signal(|| None);
     let art_url = art_url.filter(|url| art_failed.read().as_deref() != Some(url.as_str()));
     let proxy_sd = (show_art.is_some() && art_url.is_none()).then(|| shown.clone());
+    let art_finish = shown_finish;
     let art_class = if show_art == Some(true) {
         "card-row-art"
     } else {
@@ -287,7 +300,7 @@ pub fn CardRow(
                     if let Some(stack) = hover_stack
                         && previews_on_hover(expanded_card())
                         && let Some(url) = sd_on_enter.shown_face_image_url(if melded { 0 } else { face.unwrap_or_else(|| face_on_enter.get()) }, ImageSize::Normal)
-                        && let Some(stale) = held_on_enter.replace(Some(stack.enter(url.to_string(), sd_on_enter.name.clone())))
+                        && let Some(stale) = held_on_enter.replace(Some(stack.enter(url.to_string(), sd_on_enter.name.clone(), shown_finish)))
                     {
                         stack.leave(stale);
                     }
@@ -315,14 +328,30 @@ pub fn CardRow(
                     }
                 },
                 if let Some(url) = art_url {
-                    // The name sits beside the art, so the art has no alt of its own.
-                    img {
-                        class: "{art_class}",
-                        src: "{url}",
-                        loading: "lazy",
-                        draggable: false,
-                        alt: "",
-                        onerror: move |_| art_failed.set(Some(url.clone())),
+                    // A shining thumb sits in a frame that holds its sheen; a matte one stands
+                    // alone.
+                    if art_finish == Finish::Matte {
+                        // The name sits beside the art, so the art has no alt of its own.
+                        img {
+                            class: "{art_class}",
+                            src: "{url}",
+                            loading: "lazy",
+                            draggable: false,
+                            alt: "",
+                            onerror: move |_| art_failed.set(Some(url.clone())),
+                        }
+                    } else {
+                        span { class: "card-row-art-frame",
+                            img {
+                                class: "{art_class}",
+                                src: "{url}",
+                                loading: "lazy",
+                                draggable: false,
+                                alt: "",
+                                onerror: move |_| art_failed.set(Some(url.clone())),
+                            }
+                            CardSheen { finish: art_finish }
+                        }
                     }
                 } else if let Some(sd) = proxy_sd {
                     CardProxy { sd, face: face.unwrap_or(0), class: "{art_class}" }

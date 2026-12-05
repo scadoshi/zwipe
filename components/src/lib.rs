@@ -58,6 +58,7 @@ mod card_results_grid;
 mod card_role_chips;
 mod card_row;
 mod card_search;
+mod card_sheen;
 mod card_skeleton;
 mod card_stack;
 mod card_stats_widget;
@@ -153,6 +154,7 @@ pub use card_search::{
     CardSearch, CardSearchBar, HEADER_ALWAYS, NAV_GROWN_PX, SEARCH_ICON, SEARCH_STROKE, SearchHost,
     focus_card_search, use_card_search,
 };
+pub use card_sheen::{CardSheen, SheenMotion};
 pub use card_skeleton::CardSkeleton;
 pub use card_stack::{CardStack, StackCard};
 pub use card_stats_widget::{
@@ -246,7 +248,8 @@ pub use printing_face::{
     use_opening_face, use_printing_face, use_printings_face_root,
 };
 pub use printing_sheet::{
-    ArtistChip, PrintingChips, PrintingChipsGhost, PrintingSheet, PrintingsFetch, PrintingsSource,
+    ArtistChip, PRINTING_SHEET_BODY, PrintingChips, PrintingChipsGhost, PrintingImageButton,
+    PrintingSheet, PrintingsFetch, PrintingsSource,
 };
 pub use role_tags::{OtagDef, RoleTags};
 pub use screen_task::{Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted};

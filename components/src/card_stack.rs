@@ -12,11 +12,12 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_core::domain::deck::Board;
+use zwipe_ui::card::finish::Finish;
 use zwipe_ui::deck_cards::keys::card_label;
 use zwipe_ui::deck_cards::stacks;
 
-use crate::CardProxy;
 use crate::meld::{MeldSource, MeldToggle};
+use crate::{CardProxy, CardSheen};
 
 /// The class that draws a covered card's [`CardProxy`] as its top strip only.
 const STRIP_CLASS: &str = "card-proxy-strip";
@@ -34,6 +35,9 @@ pub struct StackCard {
     pub board: Option<Board>,
     /// Whether it is starred (an MVP), which shows a star badge.
     pub starred: bool,
+    /// The finish the copy has, where its deck entry records one. `None` draws the printing's
+    /// own ([`Finish::of`]): a shining one has a still foil sheen.
+    pub finish: Option<Finish>,
 }
 
 /// The stack of `cards`, top to bottom. `revealed` shows in full, the cards
@@ -101,7 +105,7 @@ pub fn CardStack(
     }
     rsx! {
         div { class: "{stack_class}", role: "list",
-            for (index, (((StackCard { card, qty, face, board, starred }, tucked), shifted), exposed)) in cards.into_iter().zip(tucks).zip(shifts).zip(full).enumerate() {
+            for (index, (((StackCard { card, qty, face, board, starred, finish }, tucked), shifted), exposed)) in cards.into_iter().zip(tucks).zip(shifts).zip(full).enumerate() {
                 {
                     let id = card.scryfall_data.id;
                     let name = card.scryfall_data.name.clone();
@@ -113,6 +117,7 @@ pub fn CardStack(
                         None => card.scryfall_data.shown_face_image_url(face, ImageSize::Normal),
                     }
                     .map(str::to_owned);
+                    let finish = finish.unwrap_or_else(|| Finish::of(meld.shown().unwrap_or(&card.scryfall_data)));
                     let mut class = String::from("card-stack-slot");
                     if tucked {
                         class.push_str(" tucked");
@@ -161,6 +166,7 @@ pub fn CardStack(
                                             failed.write().insert(id);
                                         },
                                     }
+                                    CardSheen { finish }
                                 } else {
                                     // A covered card shows only its strip: the
                                     // name and cost on one line.
