@@ -14,6 +14,7 @@ use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::shortcuts_sheet::use_global_keys;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
+use crate::inbound::session::return_to;
 use crate::inbound::shell::top_nav::{OverlayTitles, PageTitle, PublicNav, Shell};
 
 /// zwipe.net's Community page, which the footer links out to.
@@ -79,9 +80,10 @@ fn use_set_chips() {
     });
 }
 
-/// Provides Create deck to every card's details in the frame: Log in signed out, else the create gate, then the Create deck form with the card in the commander slot.
+/// Provides Create deck to every card's details in the frame: Log in signed out, coming back to the screen it was pressed on, else the create gate, then the Create deck form with the card in the commander slot.
 fn use_create_deck_from(session: Signal<Option<Session>>) {
     let navigator = use_navigator();
+    let router = dioxus::router::try_router();
     let seed: CreateDeckSeed = use_context();
     let toasts = use_toast();
     let create = use_callback(move |card: Card| {
@@ -91,6 +93,9 @@ fn use_create_deck_from(session: Signal<Option<Session>>) {
             .filter(|s| !s.is_expired())
             .map(|s| s.user.email_verified_at.is_some())
         else {
+            if let Some(router) = router {
+                return_to::remember(&router.current::<Route>());
+            }
             navigator.push(Route::Login {});
             return;
         };

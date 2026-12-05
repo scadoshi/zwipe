@@ -27,6 +27,7 @@ use zwipe_ui::deck::create_gate;
 
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::navigation::leave_guard::LeaveDialog;
+use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::send_to::{SendToHost, use_send_to};
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
@@ -75,8 +76,10 @@ fn use_set_chips(nav: Navigator) {
 }
 
 /// Provides Create deck to every card's details: a session's create gate, then the Create deck
-/// form with the card in the commander slot; Login signed out.
+/// form with the card in the commander slot; Login signed out, coming back to the screen it was
+/// pressed on.
 fn use_create_deck_from(nav: Navigator) {
+    let router = dioxus::router::try_router();
     let session: Signal<Option<Session>> = use_context();
     let seed: CreateDeckCommanderSeed = use_context();
     let toasts = use_toast();
@@ -87,6 +90,9 @@ fn use_create_deck_from(nav: Navigator) {
             .filter(|s| !s.is_expired())
             .map(|s| s.user.email_verified_at.is_some())
         else {
+            if let Some(router) = router {
+                return_to::remember(router.current::<Router>());
+            }
             nav.push(Router::Login {});
             return;
         };

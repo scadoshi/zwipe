@@ -25,6 +25,7 @@ use zwipe_ui::hint::card_page as hint_copy;
 use zwipe_ui::screens::add_cards;
 use zwipe_ui::screens::card_lookup::{self, Action, Destination, Effect, Open, State, Status};
 
+use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::screen;
 use crate::inbound::components::ui_toast;
@@ -122,9 +123,9 @@ impl Driver {
             Effect::Navigate(to) => {
                 navigator.push(route_of(to));
             }
-            // The app's login returns Home rather than to the card, and its card routes carry no
-            // printing: the pick lives in the model.
-            Effect::RememberReturn(_) | Effect::ShowPrinting(_) => {}
+            Effect::RememberReturn(to) => return_to::remember(route_of(to)),
+            // The app's card routes carry no printing: the pick lives in the model.
+            Effect::ShowPrinting(_) => {}
             Effect::OpenSendTo { card, picked } => send_to.open_with(*card, picked),
             Effect::FetchPrinting { ticket, id } => {
                 spawn(async move {
