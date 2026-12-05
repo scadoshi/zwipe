@@ -12,15 +12,13 @@ use components::{
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::user::models::settings::{
-    self as user_settings, FoilEffect, PipStyle, SwipeConfirmations,
-};
+use zwipe_core::domain::user::models::settings::{self as user_settings, PipStyle, UserSettings};
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::screens::config;
+use zwipe_ui::settings::{self, SettingChange, Toggles};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
-use crate::domain::settings::{self, RequestSeq};
-use crate::inbound::chrome::authed::use_authed;
+use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::config::exceptions::ExceptionsSheet;
@@ -29,19 +27,81 @@ use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 use crate::outbound::session_store::SessionStore;
 
-/// The update that changes only what `edit` sets.
-fn update(edit: impl FnOnce(&mut HttpUpdateSettings)) -> HttpUpdateSettings {
-    let mut request = HttpUpdateSettings {
-        theme: None,
-        dark_mode: None,
-        exclude_universes_beyond: None,
-        universes_beyond_exceptions: None,
-        pip_style: None,
-        swipe_confirmations: None,
-        foil_effect: None,
-    };
-    edit(&mut request);
-    request
+/// Whether a saved toggle is also written into the stored session, for the settings the rest of
+/// the web reads from it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Mirror {
+    /// Written into the session and saved with it.
+    Session,
+    /// Kept on the server only.
+    Nowhere,
+}
+
+/// What every Config toggle shares: the account to save through, the session to mirror into, each
+/// toggle's taps, and the toast that says what a save did.
+#[derive(Clone, Copy)]
+struct Toggler {
+    authed: Authed,
+    session: Signal<Option<Session>>,
+    toggles: Signal<Toggles>,
+    said: Callback<&'static str>,
+}
+
+impl Toggler {
+    /// Shows `next` in `shown` at once and saves it as `change(next)`. The server's answer, read
+    /// with `read`, settles the toggle; a failure puts back the value from before the tap, and a
+    /// reply a newer tap overtook changes nothing. A save says what it did.
+    fn flip<T: Copy + 'static>(
+        self,
+        mut shown: Signal<T>,
+        next: T,
+        change: fn(T) -> SettingChange,
+        read: fn(&UserSettings) -> T,
+        mirror: Mirror,
+    ) {
+        let Self {
+            authed,
+            mut session,
+            mut toggles,
+            said,
+        } = self;
+        let sent = change(next);
+        let Some(toggle) = sent.toggle() else {
+            return;
+        };
+        let prev = *shown.peek();
+        shown.set(next);
+        let ticket = toggles.write().next_ticket(toggle);
+        let request = HttpUpdateSettings::from(sent.clone());
+        spawn(async move {
+            let reply = authed
+                .try_run("update_preferences", |c, s| async move {
+                    c.update_settings(request, &s).await
+                })
+                .await
+                .ok();
+            let saved = reply.as_ref().map(read);
+            let generation = toggles.peek().generation(toggle);
+            let Some(value) = settings::settle(generation, ticket, saved, prev) else {
+                return;
+            };
+            shown.set(value);
+            let Some(reply) = reply else {
+                return;
+            };
+            if mirror == Mirror::Session {
+                let latest = session.peek().clone();
+                if let Some(mut latest) = latest {
+                    change(value).apply(&mut latest.settings);
+                    SessionStore::browser().infallible_save(&latest);
+                    session.set(Some(latest));
+                }
+            }
+            if let Some(message) = sent.saved_message(&reply) {
+                said.call(message);
+            }
+        });
+    }
 }
 
 /// The Settings screen. Theme and pips show at once from what this browser
@@ -54,7 +114,7 @@ pub fn Config() -> Element {
     telemetry::use_telemetry_screen(Screen::Profile(ProfileScreen::Settings));
     let theme: Signal<ThemeConfig> = use_context();
     let mut pip_style: Signal<PipStyle> = use_context();
-    let mut session: Signal<Option<Session>> = use_context();
+    let session: Signal<Option<Session>> = use_context();
     let authed = use_authed();
     let toast = use_toast();
     let hint_open = use_one_time_hint(OneTimeHint::Config);
@@ -105,136 +165,51 @@ pub fn Config() -> Element {
 
     let toggle_dark_mode = use_toggle_dark_mode();
 
-    let mut pip_seq = use_signal(RequestSeq::default);
+    let toggler = Toggler {
+        authed,
+        session,
+        toggles: use_signal(Toggles::default),
+        said,
+    };
     let toggle_pips = move |_| {
-        let prev = *pip_style.peek();
-        let next = prev.toggled();
-        pip_style.set(next);
-        let mine = pip_seq.write().begin();
-        let request = update(|r| r.pip_style = Some(next));
-        spawn(async move {
-            let saved = authed
-                .try_run("update_preferences", |c, s| async move {
-                    c.update_settings(request, &s).await
-                })
-                .await
-                .ok()
-                .map(|r| r.pip_style);
-            let Some(shown) = settings::settle(*pip_seq.peek(), mine, saved, prev) else {
-                return;
-            };
-            pip_style.set(shown);
-            if saved.is_some() {
-                let latest = session.peek().clone();
-                if let Some(mut latest) = latest {
-                    latest.settings.pip_style = shown;
-                    SessionStore::browser().infallible_save(&latest);
-                    session.set(Some(latest));
-                }
-                said.call(match shown {
-                    PipStyle::Themed => "Pips in themed colors",
-                    PipStyle::Classic => "Pips in classic colors",
-                });
-            }
-        });
+        let next = pip_style.peek().toggled();
+        toggler.flip(
+            pip_style,
+            next,
+            SettingChange::Pips,
+            |s| s.pip_style,
+            Mirror::Session,
+        );
     };
-
-    let mut foil_seq = use_signal(RequestSeq::default);
     let toggle_foil_effect = move |_| {
-        let prev = *foil_effect.peek();
-        let next = prev.toggled();
-        foil_effect.set(next);
-        let mine = foil_seq.write().begin();
-        let request = update(|r| r.foil_effect = Some(next));
-        spawn(async move {
-            let saved = authed
-                .try_run("update_preferences", |c, s| async move {
-                    c.update_settings(request, &s).await
-                })
-                .await
-                .ok()
-                .map(|r| r.foil_effect);
-            let Some(shown) = settings::settle(*foil_seq.peek(), mine, saved, prev) else {
-                return;
-            };
-            foil_effect.set(shown);
-            if saved.is_some() {
-                let latest = session.peek().clone();
-                if let Some(mut latest) = latest {
-                    latest.settings.foil_effect = shown;
-                    SessionStore::browser().infallible_save(&latest);
-                    session.set(Some(latest));
-                }
-                said.call(match shown {
-                    FoilEffect::On => "Foil effect on",
-                    FoilEffect::Off => "Foil effect off",
-                });
-            }
-        });
+        let next = foil_effect.peek().toggled();
+        toggler.flip(
+            foil_effect,
+            next,
+            SettingChange::FoilEffect,
+            |s| s.foil_effect,
+            Mirror::Session,
+        );
     };
-
-    let mut ub_seq = use_signal(RequestSeq::default);
     let toggle_universes_beyond = move |_| {
-        let prev = *ub_hide.peek();
-        let next = !prev;
-        ub_hide.set(next);
-        let mine = ub_seq.write().begin();
-        let request = update(|r| r.exclude_universes_beyond = Some(next));
-        spawn(async move {
-            let saved = authed
-                .try_run("update_preferences", |c, s| async move {
-                    c.update_settings(request, &s).await
-                })
-                .await
-                .ok()
-                .map(|r| r.exclude_universes_beyond);
-            let Some(shown) = settings::settle(*ub_seq.peek(), mine, saved, prev) else {
-                return;
-            };
-            ub_hide.set(shown);
-            if saved.is_some() {
-                said.call(if shown {
-                    "Universes Beyond hidden"
-                } else {
-                    "Universes Beyond shown"
-                });
-            }
-        });
+        let next = !*ub_hide.peek();
+        toggler.flip(
+            ub_hide,
+            next,
+            SettingChange::HideUniversesBeyond,
+            |s| s.exclude_universes_beyond,
+            Mirror::Nowhere,
+        );
     };
-
-    let mut swipe_seq = use_signal(RequestSeq::default);
     let cycle_swipe_confirmations = move |_| {
-        let prev = *swipe_confirmations.peek();
-        let next = prev.next();
-        swipe_confirmations.set(next);
-        let mine = swipe_seq.write().begin();
-        let request = update(|r| r.swipe_confirmations = Some(next));
-        spawn(async move {
-            let saved = authed
-                .try_run("update_preferences", |c, s| async move {
-                    c.update_settings(request, &s).await
-                })
-                .await
-                .ok()
-                .map(|r| r.swipe_confirmations);
-            let Some(shown) = settings::settle(*swipe_seq.peek(), mine, saved, prev) else {
-                return;
-            };
-            swipe_confirmations.set(shown);
-            if saved.is_some() {
-                let latest = session.peek().clone();
-                if let Some(mut latest) = latest {
-                    latest.settings.swipe_confirmations = shown;
-                    SessionStore::browser().infallible_save(&latest);
-                    session.set(Some(latest));
-                }
-                said.call(match shown {
-                    SwipeConfirmations::Chip => "Swipes confirmed in a chip",
-                    SwipeConfirmations::Toasts => "Swipes confirmed in toasts",
-                    SwipeConfirmations::Off => "Swipe confirmations off",
-                });
-            }
-        });
+        let next = swipe_confirmations.peek().next();
+        toggler.flip(
+            swipe_confirmations,
+            next,
+            SettingChange::SwipeConfirmations,
+            |s| s.swipe_confirmations,
+            Mirror::Session,
+        );
     };
 
     let names = settings::exception_names(&ub_exceptions());
