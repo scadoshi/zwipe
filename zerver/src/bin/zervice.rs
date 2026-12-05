@@ -3,7 +3,8 @@
 //! or `--dry-run` previews a whole run: every write rolls back, the view refreshes are skipped, and
 //! there is no healthcheck ping. `--oracle-tags-from <url>` runs only the oracle tag steps and the
 //! card roles, from one dated Scryfall Oracle Tags file, to restore from an earlier night's file;
-//! it sends no healthcheck ping either.
+//! it sends no healthcheck ping either. `--sets` runs only the set sync, to fill the set catalog
+//! without waiting for the night; no healthcheck ping.
 
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -119,6 +120,14 @@ async fn main() -> anyhow::Result<()> {
         return Ok(());
     }
 
+    // --sets: only the set sync.
+    if args.iter().any(|arg| arg == "--sets") {
+        set_sync_step(&card_service, &mut night).await;
+        let failures = night.failures;
+        anyhow::ensure!(failures == 0, "the set sync failed");
+        return Ok(());
+    }
+
     let clock = begin(Step::CardSync);
     let synced = match card_service.scryfall_sync(&Scryfall).await {
         Ok(synced) => {
@@ -184,6 +193,9 @@ async fn main() -> anyhow::Result<()> {
     };
     night.record(Step::PrintingRemoval, clock, outcome).await;
 
+    // After the card sync and the removal, so each set's count reads tonight's printings.
+    set_sync_step(&card_service, &mut night).await;
+
     oracle_tag_steps(&card_service, &mut night, None).await;
     derive_categories_step(&card_service, &mut night).await;
 
@@ -206,6 +218,7 @@ async fn main() -> anyhow::Result<()> {
                 }
                 Step::CardSync
                 | Step::PrintingRemoval
+                | Step::SetSync
                 | Step::OracleTags
                 | Step::OracleTagProjection
                 | Step::OracleTagGrouping
@@ -308,6 +321,23 @@ impl Night {
             tracing::warn!("step {name}: its zervice_steps row did not write: {e:#}");
         }
     }
+}
+
+/// The set sync: Scryfall's set list into `sets`, and each set's card count.
+async fn set_sync_step(cards: &card::services::Service<Postgres>, night: &mut Night) {
+    let clock = begin(Step::SetSync);
+    let outcome = match cards.sync_sets(&Scryfall).await {
+        Ok(counts) => done(
+            Some(counts.upserted),
+            &[
+                ("upserted", counts.upserted),
+                ("deleted", counts.deleted),
+                ("recounted", counts.recounted),
+            ],
+        ),
+        Err(e) => failed(&e),
+    };
+    night.record(Step::SetSync, clock, outcome).await;
 }
 
 /// The oracle tag steps in order: the sync, from Scryfall's latest file or from the dated file at

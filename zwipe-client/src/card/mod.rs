@@ -32,6 +32,7 @@ pub mod fetch_oracle_words;
 /// Fetch all printings of a card by oracle ID.
 pub mod fetch_printings;
 /// Fetch all card sets.
+pub mod fetch_set_catalog;
 pub mod fetch_sets;
 /// Fetch the Universes Beyond franchise catalog.
 pub mod fetch_ub_franchises;

@@ -1,0 +1,117 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT code, name, set_type, released_at, card_count, icon_svg_uri,\n                      parent_set_code, digital,\n                      COALESCE(released_at > CURRENT_DATE, false) AS \"previewing!\"\n               FROM sets\n               WHERE set_type NOT IN ('token', 'memorabilia')\n                 AND (card_count > 0 OR released_at > CURRENT_DATE)\n               ORDER BY COALESCE(released_at > CURRENT_DATE, false) DESC,\n                        released_at DESC NULLS LAST, name, code",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sets",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sets",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "set_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sets",
+            "name": "set_type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "released_at",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "sets",
+            "name": "released_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "card_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "sets",
+            "name": "card_count"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "icon_svg_uri",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sets",
+            "name": "icon_svg_uri"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "parent_set_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sets",
+            "name": "parent_set_code"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "digital",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "sets",
+            "name": "digital"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "previewing!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "b9e59b96032c26968344a1a1fe3c1cb46ffadd84b8c93854275f9d782055cea6"
+}

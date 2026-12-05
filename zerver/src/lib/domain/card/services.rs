@@ -13,12 +13,14 @@ use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::error::InvalidCardCriteria;
+use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::slug::CardSlug;
 use zwipe_core::http::contracts::card::HttpCardLookup;
 
 use crate::domain::card::models::printing_removal::{self, RemovalMode, RemovalReport};
 use crate::domain::card::models::scryfall_pull::{self, CatalogCounts, ScryfallLoad};
 use crate::domain::card::models::search_card::error::{LookupCardsError, SearchCardsError};
+use crate::domain::card::models::set_sync::{self, SetSyncCounts};
 use crate::domain::card::models::zervice_metrics::{self, SyncedCards, ZerviceMetrics};
 use crate::domain::card::models::zervice_step::StepRecord;
 use crate::domain::card::ports::{CardRepository, CardService};
@@ -29,6 +31,7 @@ use crate::domain::card::requests::get_card_profile::GetCardProfileError;
 use crate::domain::card::requests::get_scryfall_data::{GetScryfallData, ScryfallDataIds};
 use crate::inbound::external::scryfall::bulk::{self, BulkEndpoint, BulkSource};
 use crate::inbound::external::scryfall::oracle_tag::OracleTag as ScryfallOracleTag;
+use crate::inbound::external::scryfall::sets::SetSource;
 use crate::outbound::sqlx::card::helpers::scryfall_data_fields;
 
 /// PostgreSQL parameter limit per query (~65k parameters).
@@ -377,6 +380,18 @@ impl<R: CardRepository> CardService for Service<R> {
 
     async fn fetch_sets(&self) -> Result<Vec<String>, CatalogReadError> {
         self.repo.fetch_sets().await
+    }
+
+    async fn fetch_set_catalog(&self) -> Result<Vec<CatalogSet>, CatalogReadError> {
+        self.repo.fetch_set_catalog().await
+    }
+
+    async fn sync_sets<S: SetSource>(&self, source: &S) -> anyhow::Result<SetSyncCounts> {
+        tracing::info!("performing set sync");
+        let sets = source.fetch_sets().await?;
+        tracing::info!("fetched {} sets", sets.len());
+        set_sync::check_whole(sets.len())?;
+        self.repo.sync_sets(&sets).await
     }
 
     async fn fetch_languages(&self) -> Result<Vec<String>, CatalogReadError> {

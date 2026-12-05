@@ -90,6 +90,8 @@ pub const GET_ORACLE_TAGS_ROUTE: &str = "/api/card/oracle-tags";
 /// Universes Beyond franchises offered as exclude-setting exceptions.
 pub const GET_UB_FRANCHISES_ROUTE: &str = "/api/card/ub-franchises";
 pub const GET_SETS_ROUTE: &str = "/api/card/sets";
+/// The set catalog (unauthed): every set a card search can show, newest first.
+pub const GET_SET_CATALOG_ROUTE: &str = "/api/card/sets/catalog";
 pub const GET_LANGUAGES_ROUTE: &str = "/api/card/languages";
 /// The card lookup: a narrow card search open to signed-out callers, limited per address.
 pub const CARD_LOOKUP_ROUTE: &str = "/api/card/lookup";
@@ -319,6 +321,7 @@ pub const FIXED_ROUTES: &[(Method, &str, bool)] = &[
     (Method::Get, GET_ORACLE_TAGS_ROUTE, false),
     (Method::Get, GET_ORACLE_WORDS_ROUTE, false),
     (Method::Get, GET_SETS_ROUTE, false),
+    (Method::Get, GET_SET_CATALOG_ROUTE, false),
     (Method::Get, GET_UB_FRANCHISES_ROUTE, false),
     (Method::Get, GET_USER_ROUTE, true),
     (Method::Post, LOGIN_ROUTE, false),

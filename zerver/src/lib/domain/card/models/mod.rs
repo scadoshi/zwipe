@@ -6,6 +6,8 @@ pub mod printing_removal;
 pub mod scryfall_pull;
 /// Card search error types.
 pub mod search_card;
+/// The nightly set sync's checks and counts.
+pub mod set_sync;
 
 /// Commander synergy payload (cache read side).
 pub mod synergy;

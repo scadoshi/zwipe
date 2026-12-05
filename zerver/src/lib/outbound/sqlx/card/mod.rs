@@ -27,6 +27,7 @@ use zwipe_core::domain::card::search_card::card_filter::criteria::{
     CardCriteria, PLAYABLE_LAYOUTS,
 };
 use zwipe_core::domain::card::search_card::card_filter::sort_direction::SortDirection;
+use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::slug::CardSlug;
 use zwipe_core::domain::deck::Format;
 use zwipe_core::domain::deck::requests::import_deck_cards;
@@ -38,6 +39,7 @@ use crate::domain::card::models::printing_removal::{
 };
 use crate::domain::card::models::scryfall_pull::{CatalogCounts, ScryfallLoad};
 use crate::domain::card::models::search_card::error::SearchCardsError;
+use crate::domain::card::models::set_sync::SetSyncCounts;
 use crate::domain::card::models::zervice_metrics::ZerviceMetrics;
 use crate::domain::card::models::zervice_step::{StepOutcome, StepRecord};
 use crate::domain::card::ports::{CardRepository, DeckServeContext};
@@ -52,6 +54,7 @@ use crate::domain::deck::models::deck::commander_deal::{CommanderDeal, DealSigna
 use crate::domain::deck::models::deck::commander_suggestions::{
     CommanderSuggestionsError, DeckTagProfile, MAX_PER_COLOR_IDENTITY, ScoredCommander,
 };
+use crate::inbound::external::scryfall::sets::ScryfallSet;
 use crate::outbound::sqlx::card::card_profile::DatabaseCardProfile;
 use crate::outbound::sqlx::card::helpers::commander_scoring::SCORE_COMMANDER_SUGGESTIONS_SQL;
 use crate::outbound::sqlx::card::helpers::oracle_tag_groups::{self, RoleMembershipBinds};
@@ -537,6 +540,7 @@ fn sort_column(key: CardSortKey) -> &'static str {
         CardSortKey::EdhrecRank => "edhrec_rank",
         CardSortKey::BestMatch => BEST_MATCH_POPULARITY,
         CardSortKey::Random => "RANDOM()",
+        CardSortKey::CollectorNumber => COLLECTOR_NUMBER_LEAD,
     }
 }
 
@@ -555,8 +559,41 @@ fn sort_null_filter(key: CardSortKey) -> Option<&'static str> {
         | CardSortKey::ReleasedAt
         | CardSortKey::EdhrecRank
         | CardSortKey::Random
-        | CardSortKey::BestMatch => None,
+        | CardSortKey::BestMatch
+        | CardSortKey::CollectorNumber => None,
     }
+}
+
+/// A collector number's leading digits as a number, over `latest_cards`' own printing: the
+/// Collector number sort when no set filter names the printing to order by.
+const COLLECTOR_NUMBER_LEAD: &str = "substring(collector_number FROM '^[0-9]+')::numeric";
+
+/// Pushes the Collector number order in `direction`: the leading digits as a number, unnumbered
+/// last, then the whole number as text. With `sets` it orders by the card's printing in those
+/// sets, the printing the results show; without, by `latest_cards`' own printing.
+fn push_collector_order(
+    qb: &mut QueryBuilder<sqlx::Postgres>,
+    sets: Option<&[String]>,
+    direction: &str,
+) {
+    let Some(sets) = sets else {
+        qb.push(format!(
+            "{COLLECTOR_NUMBER_LEAD}{direction} NULLS LAST, collector_number{direction}"
+        ));
+        return;
+    };
+    qb.push(
+        "(SELECT min(substring(p.collector_number FROM '^[0-9]+')::numeric) FROM scryfall_data p \
+         WHERE p.oracle_id = latest_cards.oracle_id AND p.set_name = ANY(",
+    );
+    qb.push_bind(sets.to_vec());
+    qb.push(format!(")){direction} NULLS LAST, "));
+    qb.push(
+        "(SELECT min(p.collector_number) FROM scryfall_data p \
+         WHERE p.oracle_id = latest_cards.oracle_id AND p.set_name = ANY(",
+    );
+    qb.push_bind(sets.to_vec());
+    qb.push(format!(")){direction}"));
 }
 
 /// The last key of every order the card search builds: the printing id, so cards tied on every
@@ -643,6 +680,9 @@ struct WantedPrinting<'q> {
     set_names: Option<&'q [String]>,
     /// Is promo: Yes. The printing is a promo.
     promo: bool,
+    /// A Collector number sort under the Set filter: every card shows its lowest-numbered
+    /// printing in those sets, the number its place in the order comes from.
+    by_number: bool,
 }
 
 impl WantedPrinting<'_> {
@@ -653,8 +693,10 @@ impl WantedPrinting<'_> {
 
     /// Whether `printing` already is the one wanted.
     fn fits(&self, printing: &ScryfallData) -> bool {
-        self.set_names
-            .is_none_or(|sets| sets.contains(&printing.set_name))
+        !self.by_number
+            && self
+                .set_names
+                .is_none_or(|sets| sets.contains(&printing.set_name))
             && (!self.promo || printing.promo)
     }
 }
@@ -678,17 +720,21 @@ impl MyPostgres {
         if unfit.is_empty() {
             return Ok(cards);
         }
+        let preference = if wanted.by_number {
+            String::new()
+        } else {
+            "sd.digital, sd.promo, sd.oversized, COALESCE(sd.content_warning, false), \
+             (sd.lang IS DISTINCT FROM 'en'), (sd.layout = 'reversible_card'), \
+             sd.released_at DESC, "
+                .to_string()
+        };
         let sql = format!(
             "SELECT DISTINCT ON (sd.oracle_id) sd.* FROM scryfall_data sd \
              JOIN card_profiles cp ON sd.id = cp.scryfall_data_id \
              WHERE sd.oracle_id = ANY($1) \
                AND ($2::text[] IS NULL OR sd.set_name = ANY($2)) \
                AND (NOT $3 OR sd.promo) \
-             ORDER BY sd.oracle_id, sd.digital, sd.promo, sd.oversized, \
-                      COALESCE(sd.content_warning, false), \
-                      (sd.lang IS DISTINCT FROM 'en'), \
-                      (sd.layout = 'reversible_card'), \
-                      sd.released_at DESC, {PRINTING_TIEBREAK}"
+             ORDER BY sd.oracle_id, {preference}{PRINTING_TIEBREAK}"
         );
         // Built from string constants only; every value is bound.
         let db_rows: Vec<DatabaseScryfallData> = query_as(sqlx::AssertSqlSafe(sql))
@@ -2003,15 +2049,20 @@ impl CardRepository for MyPostgres {
                 push_tiers(&mut qb, order_by == CardSortKey::BestMatch);
                 qb.push(", ");
             }
-            qb.push(sort_column(order_by));
-            // Best match is best first, whatever the direction.
-            if order_by == CardSortKey::BestMatch {
-                qb.push(" ASC");
-            } else if order_by != CardSortKey::Random {
-                qb.push(match request.direction() {
-                    SortDirection::Ascending => " ASC",
-                    SortDirection::Descending => " DESC",
-                });
+            let direction = match request.direction() {
+                SortDirection::Ascending => " ASC",
+                SortDirection::Descending => " DESC",
+            };
+            if order_by == CardSortKey::CollectorNumber {
+                push_collector_order(&mut qb, criteria.set_equals_any(), direction);
+            } else {
+                qb.push(sort_column(order_by));
+                // Best match is best first, whatever the direction.
+                if order_by == CardSortKey::BestMatch {
+                    qb.push(" ASC");
+                } else if order_by != CardSortKey::Random {
+                    qb.push(direction);
+                }
             }
             // edhrec_rank is nullable (obscure/new cards lack a rank): keep them
             // but sort last in either direction, with a name tiebreak so paging
@@ -2191,6 +2242,8 @@ impl CardRepository for MyPostgres {
         let wanted = WantedPrinting {
             set_names: criteria.set_equals_any(),
             promo: criteria.promo() == Some(true),
+            by_number: request.sort() == Some(CardSortKey::CollectorNumber)
+                && criteria.set_equals_any().is_some(),
         };
         if wanted.is_any() {
             scryfall_data = self.swap_to_wanted_printings(scryfall_data, wanted).await?;
@@ -2440,6 +2493,130 @@ impl CardRepository for MyPostgres {
         .flatten()
         .collect();
         Ok(artists)
+    }
+
+    async fn fetch_set_catalog(&self) -> Result<Vec<CatalogSet>, CatalogReadError> {
+        let rows = query!(
+            r#"SELECT code, name, set_type, released_at, card_count, icon_svg_uri,
+                      parent_set_code, digital,
+                      COALESCE(released_at > CURRENT_DATE, false) AS "previewing!"
+               FROM sets
+               WHERE set_type NOT IN ('token', 'memorabilia')
+                 AND (card_count > 0 OR released_at > CURRENT_DATE)
+               ORDER BY COALESCE(released_at > CURRENT_DATE, false) DESC,
+                        released_at DESC NULLS LAST, name, code"#
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| CatalogSet {
+                code: row.code,
+                name: row.name,
+                set_type: row.set_type,
+                released_at: row.released_at,
+                card_count: u32::try_from(row.card_count).unwrap_or(0),
+                icon_svg_uri: row.icon_svg_uri,
+                parent_set_code: row.parent_set_code,
+                digital: row.digital,
+                previewing: row.previewing,
+            })
+            .collect())
+    }
+
+    async fn sync_sets(&self, sets: &[ScryfallSet]) -> anyhow::Result<SetSyncCounts> {
+        let mut codes: Vec<String> = Vec::with_capacity(sets.len());
+        let mut ids: Vec<uuid::Uuid> = Vec::with_capacity(sets.len());
+        let mut names: Vec<String> = Vec::with_capacity(sets.len());
+        let mut set_types: Vec<String> = Vec::with_capacity(sets.len());
+        let mut released: Vec<Option<chrono::NaiveDate>> = Vec::with_capacity(sets.len());
+        let mut scryfall_counts: Vec<i32> = Vec::with_capacity(sets.len());
+        let mut icons: Vec<String> = Vec::with_capacity(sets.len());
+        let mut parents: Vec<Option<String>> = Vec::with_capacity(sets.len());
+        let mut digital: Vec<bool> = Vec::with_capacity(sets.len());
+        for set in sets {
+            codes.push(set.code.clone());
+            ids.push(set.id);
+            names.push(set.name.clone());
+            set_types.push(set.set_type.clone());
+            released.push(set.released_at);
+            scryfall_counts.push(i32::try_from(set.card_count).unwrap_or(i32::MAX));
+            icons.push(set.icon_svg_uri.clone());
+            parents.push(set.parent_set_code.clone());
+            digital.push(set.digital);
+        }
+        let mut tx = self
+            .pool
+            .begin()
+            .await
+            .context("failed to begin the set sync")?;
+        let upserted = query(
+            "INSERT INTO sets (code, scryfall_id, name, set_type, released_at,
+                                 scryfall_card_count, icon_svg_uri, parent_set_code, digital)
+               SELECT * FROM UNNEST($1::text[], $2::uuid[], $3::text[], $4::text[], $5::date[],
+                                    $6::int[], $7::text[], $8::text[], $9::bool[])
+               ON CONFLICT (code) DO UPDATE SET
+                   scryfall_id = EXCLUDED.scryfall_id,
+                   name = EXCLUDED.name,
+                   set_type = EXCLUDED.set_type,
+                   released_at = EXCLUDED.released_at,
+                   scryfall_card_count = EXCLUDED.scryfall_card_count,
+                   icon_svg_uri = EXCLUDED.icon_svg_uri,
+                   parent_set_code = EXCLUDED.parent_set_code,
+                   digital = EXCLUDED.digital,
+                   updated_at = now()
+               WHERE (sets.scryfall_id, sets.name, sets.set_type, sets.released_at,
+                      sets.scryfall_card_count, sets.icon_svg_uri, sets.parent_set_code,
+                      sets.digital)
+                     IS DISTINCT FROM
+                     (EXCLUDED.scryfall_id, EXCLUDED.name, EXCLUDED.set_type,
+                      EXCLUDED.released_at, EXCLUDED.scryfall_card_count,
+                      EXCLUDED.icon_svg_uri, EXCLUDED.parent_set_code, EXCLUDED.digital)",
+        )
+        .bind(&codes)
+        .bind(&ids)
+        .bind(&names)
+        .bind(&set_types)
+        .bind(&released)
+        .bind(&scryfall_counts)
+        .bind(&icons)
+        .bind(&parents)
+        .bind(&digital)
+        .execute(&mut *tx)
+        .await
+        .context("failed to upsert sets")?
+        .rows_affected();
+        let deleted = query!("DELETE FROM sets WHERE code <> ALL($1)", &codes)
+            .execute(&mut *tx)
+            .await
+            .context("failed to delete sets Scryfall no longer lists")?
+            .rows_affected();
+        // Distinct cards per set name, keyed as latest_cards keys a card, so a count is what a
+        // card search filtered to the set returns.
+        let recounted = query!(
+            "WITH counts AS (
+                 SELECT set_name, count(DISTINCT COALESCE(oracle_id, id))::int AS cards
+                 FROM scryfall_data
+                 GROUP BY set_name
+             )
+             UPDATE sets SET card_count = COALESCE(counts.cards, 0)
+             FROM sets s
+             LEFT JOIN counts ON counts.set_name = s.name
+             WHERE sets.code = s.code
+               AND sets.card_count IS DISTINCT FROM COALESCE(counts.cards, 0)"
+        )
+        .execute(&mut *tx)
+        .await
+        .context("failed to recount set cards")?
+        .rows_affected();
+        self.finish(tx)
+            .await
+            .context("failed to end the set sync")?;
+        Ok(SetSyncCounts {
+            upserted,
+            deleted,
+            recounted,
+        })
     }
 
     async fn fetch_sets(&self) -> Result<Vec<String>, CatalogReadError> {
