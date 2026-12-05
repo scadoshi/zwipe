@@ -24,3 +24,5 @@ pub mod legal;
 pub mod oracle_tag_dictionary;
 /// Oracle-tag example cards (deck-free swipe browse of a tag's cards).
 pub mod oracle_tag_examples;
+/// The Sets page and a set's page.
+pub mod sets;

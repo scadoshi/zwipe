@@ -58,6 +58,8 @@ impl Back {
             | Route::CardNamed { .. }
             | Route::CardPrinting { .. }
             | Route::Search { .. }
+            | Route::Sets {}
+            | Route::SetCards { .. }
             | Route::NotFound { .. } => Some(Back::Previous),
             Route::GuidePage { .. } => Some(Back::To(Route::Guides {})),
             Route::CreateDeck {} => Some(Back::To(Route::DeckList {})),
@@ -143,6 +145,8 @@ pub const fn section_of(route: &Route) -> Option<Section> {
         | Route::CardNamed { .. }
         | Route::CardPrinting { .. }
         | Route::Search { .. }
+        | Route::Sets {}
+        | Route::SetCards { .. }
         | Route::SharedDeckExport { .. }
         | Route::Guides {}
         | Route::GuidePage { .. }

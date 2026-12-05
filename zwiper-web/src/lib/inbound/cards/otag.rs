@@ -51,8 +51,8 @@ pub fn use_otag_reveals() -> OtagExamples {
     let describe = use_describe_tag();
     use_context_provider(|| OtagDescribe(describe));
     let examples = OtagExamples {
-        open: use_signal(|| false),
-        slug: use_signal(String::new),
+        open: components::use_kept("otag-examples open", || false),
+        slug: components::use_kept("otag-examples slug", String::new),
     };
     let OtagExamples { mut open, mut slug } = examples;
     let opener = use_callback(move |tag: String| {

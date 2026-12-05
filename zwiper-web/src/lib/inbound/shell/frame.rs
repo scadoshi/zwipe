@@ -3,8 +3,10 @@
 use components::SiteFooter;
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
 use dioxus::prelude::*;
+use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 
+use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::shortcuts_sheet::use_global_keys;
 use crate::inbound::router::Route;
 use crate::inbound::shell::top_nav::{OverlayTitles, PageTitle, PublicNav, Shell};
@@ -42,6 +44,7 @@ pub fn PublicFrame() -> Element {
 pub fn OpenFrame() -> Element {
     let session: Signal<Option<Session>> = use_context();
     let route: Route = use_route();
+    use_set_chips();
     let signed_in = session.read().as_ref().is_some_and(|s| !s.is_expired());
     rsx! {
         if signed_in {
@@ -52,6 +55,22 @@ pub fn OpenFrame() -> Element {
             Outlet::<Route> {}
         }
     }
+}
+
+/// Provides the set chips to every screen in the frame: the root's catalog for the symbols, and a
+/// tap opening the set's page.
+fn use_set_chips() {
+    let navigator = use_navigator();
+    let cache: CatalogCache = use_context();
+    let client: Signal<ZwipeClient> = use_context();
+    let open = use_callback(move |code: String| {
+        navigator.push(Route::SetCards { code, swipe: None });
+    });
+    use_hook(move || cache.ensure_set_catalog(client));
+    use_context_provider(|| components::SetChips {
+        catalog: cache.0,
+        open,
+    });
 }
 
 /// Whether `route` is open to everyone, so a signed-out visit draws it. Every route is named,
@@ -65,6 +84,7 @@ fn is_open(route: &Route) -> bool {
         | Route::CardNamed { .. }
         | Route::CardPrinting { .. }
         | Route::Search { .. }
+        | Route::Sets {}
         | Route::Guides {}
         | Route::GuidePage { .. }
         | Route::NotFound { .. } => true,
@@ -85,7 +105,8 @@ fn is_open(route: &Route) -> bool {
         | Route::ImportDeck { .. }
         | Route::ExportDeck { .. }
         | Route::AddDeckCard { .. }
-        | Route::RemoveDeckCard { .. } => false,
+        | Route::RemoveDeckCard { .. }
+        | Route::SetCards { .. } => false,
     }
 }
 

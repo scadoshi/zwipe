@@ -27,7 +27,8 @@ use crate::icons::FLIP;
 use crate::meld::{MeldSource, MeldToggle, use_meld};
 use crate::printing_face::{PrintingsFace, hand_face_then};
 use crate::{
-    CardIconButton, CardRoleChips, ImageButton, KeywordChips, MELD, OracleText, Panel, data_action,
+    CardIconButton, CardRoleChips, ImageButton, KeywordChips, MELD, OracleText, Panel, SetChip,
+    data_action,
 };
 
 /// One card face's rules text, extracted for display. Single-faced cards yield
@@ -212,13 +213,22 @@ fn face_mark(face: usize, melded: bool) -> String {
     }
 }
 
-/// The card's facts as a chip row: its set, its prices, then the face's
+/// The card's facts as a chip row: its set chip (its set's name, plain, without `set_code`), its prices, then the face's
 /// power and toughness, loyalty or defense.
 #[component]
-pub(crate) fn FactsChips(set_name: String, prices: Vec<String>, stats: Option<String>) -> Element {
+pub(crate) fn FactsChips(
+    set_code: Option<String>,
+    set_name: String,
+    prices: Vec<String>,
+    stats: Option<String>,
+) -> Element {
     rsx! {
         div { class: "card-details-facts",
-            span { class: "detail-chip detail-chip-set", "{set_name}" }
+            if let Some(code) = set_code {
+                SetChip { code, name: set_name, class: "detail-chip detail-chip-set" }
+            } else {
+                span { class: "detail-chip detail-chip-set", "{set_name}" }
+            }
             for price in prices {
                 span { key: "{price}", class: "card-row-price card-price-chip", "{price}" }
             }
@@ -329,6 +339,7 @@ pub fn CardDetails(
     let sd = &card.scryfall_data;
     let rarity = sd.rarity.to_long_name();
     let set_name = sd.set_name.clone();
+    let set_code = Some(sd.set.clone());
     let prices = zwipe_ui::card::info::prices(sd);
     let has_image = sd.primary_image_url(ImageSize::Large).is_some();
 
@@ -361,7 +372,7 @@ pub fn CardDetails(
                 }
             }
             TagRows { card, show_classification, describe_tag, on_examples }
-            FactsChips { set_name, prices, stats }
+            FactsChips { set_code, set_name, prices, stats }
             if footer.is_some() {
                 div { class: "card-details-host", {footer} }
             }
@@ -476,6 +487,7 @@ pub fn CardDetailsPanel(
     let name = shown_card.scryfall_data.name.clone();
     let rarity = sd.rarity.to_long_name();
     let set_name = sd.set_name.clone();
+    let set_code = Some(sd.set.clone());
     let prices = if show_prices {
         zwipe_ui::card::info::prices(sd)
     } else {
@@ -541,6 +553,7 @@ pub fn CardDetailsPanel(
                                 }
                                 if send_to {
                                     crate::SendToButton { card: card.clone() }
+                                    crate::CreateDeckButton { card: card.clone() }
                                 }
                                 CardMarkButtons {
                                     mvp: edit.mvp,
@@ -572,6 +585,7 @@ pub fn CardDetailsPanel(
                             }
                             if send_to {
                                 crate::SendToButton { card: card.clone() }
+                                crate::CreateDeckButton { card: card.clone() }
                             }
                             if let Some(handler) = on_printings {
                                 FootButton { label: "Printings", action: data_action::PRINTINGS, on_click: handler }
@@ -591,7 +605,7 @@ pub fn CardDetailsPanel(
             if let Some(face) = current_face.filter(|f| !f.oracle.is_empty()) {
                 OracleText { text: face.oracle, class: "card-detail-oracle card-details-oracle".to_string() }
             }
-            FactsChips { set_name, prices, stats }
+            FactsChips { set_code, set_name, prices, stats }
             TagRows { card, show_classification, describe_tag, on_examples }
             if let Some(end) = body_end {
                 div { class: "card-details-body-end", {end} }

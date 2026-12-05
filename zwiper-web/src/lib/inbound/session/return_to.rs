@@ -38,6 +38,8 @@ pub fn return_route(path: &str) -> Option<Route> {
         | Route::CardNamed { .. }
         | Route::CardPrinting { .. }
         | Route::Search { .. }
+        | Route::Sets {}
+        | Route::SetCards { .. }
         | Route::SharedDeckExport { .. }
         | Route::Guides {}
         | Route::GuidePage { .. }

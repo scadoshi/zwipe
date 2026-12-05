@@ -641,6 +641,41 @@ body {
         grid-template-columns: calc(2.6rem + 2.1rem + var(--space-2)) minmax(0, 1fr) calc(2.6rem + 2.1rem + var(--space-2));
     }
 
+    /* Folded, the Sets glyph is a corner chip like the search's, right after it and out of
+       the grid like it; both outer columns grow by one more chip so the title stays
+       centered, and the glyph steps aside while the search is open. */
+    .web-app-nav .nav-sets {
+        position: absolute;
+        top: var(--space-2);
+        left: calc(var(--space-3) + 2 * (2.1rem + var(--space-2)));
+        width: 2.1rem;
+        height: 1.7rem;
+        padding: 0;
+        transition: opacity 120ms ease-in;
+    }
+
+    .web-app-nav .nav-sets .action-dock-icon {
+        width: 1rem;
+        height: 1rem;
+    }
+
+    .web-app-nav nav:has(> .nav-back-held) > .nav-sets {
+        left: calc(var(--space-3) + 2.1rem + var(--space-2));
+    }
+
+    .web-app-nav .nav-wrapper nav:has(> .app-nav-back:not(.nav-back-held)):has(> .nav-sets) {
+        grid-template-columns: calc(2.6rem + 2 * (2.1rem + var(--space-2))) minmax(0, 1fr) calc(2.6rem + 2 * (2.1rem + var(--space-2)));
+    }
+
+    .web-app-nav .nav-wrapper nav:has(> .nav-back-held):has(> .nav-sets) {
+        grid-template-columns: calc(2.6rem + 2.1rem + var(--space-2)) minmax(0, 1fr) calc(2.6rem + 2.1rem + var(--space-2));
+    }
+
+    .web-app-nav nav:has(> .card-search-nav:focus-within) > .nav-sets {
+        opacity: 0;
+        pointer-events: none;
+    }
+
     /* The header holds still while its search is open. */
     .web-shell > .web-app-nav:has(.card-search-nav:focus-within) {
         transform: none !important;

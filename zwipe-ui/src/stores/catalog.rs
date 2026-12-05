@@ -1,7 +1,7 @@
 //! The slow-changing public lists the filter pickers, the oracle tag
 //! dictionary and the Config screen read, as the app's catalog cache keeps
 //! them: keywords, keyword reminders, oracle words, card types, artists,
-//! sets, card roles, oracle tags, Universes Beyond franchises and deck tags.
+//! sets, the set catalog, card roles, oracle tags, Universes Beyond franchises and deck tags.
 //!
 //! A list is fetched once and stays fresh for [`CATALOG_TTL`]. After that the
 //! next read fetches it again while the stale list stays readable, and a
@@ -15,6 +15,7 @@ use chrono::{DateTime, Duration, Utc};
 use zwipe_core::domain::card::card_role::CardRoleView;
 use zwipe_core::domain::card::oracle_tag::OracleTag;
 use zwipe_core::domain::card::scryfall_data::universe::UbFranchiseView;
+use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::deck::DeckTagView;
 
 /// How long a fetched list stays fresh: one day, the nightly sync's cadence
@@ -104,6 +105,8 @@ pub enum Kind {
     Artists,
     /// Set names.
     Sets,
+    /// Every set with its symbol, date and card count: the Sets page and the set chips.
+    SetCatalog,
     /// The card role catalog.
     CardRoles,
     /// The oracle tag catalog.
@@ -127,9 +130,10 @@ impl Kind {
     ];
 
     /// The public lists, fetched at launch with no session.
-    pub const PUBLIC: [Self; 9] = [
+    pub const PUBLIC: [Self; 10] = [
         Self::Artists,
         Self::Sets,
+        Self::SetCatalog,
         Self::Keywords,
         Self::KeywordReminders,
         Self::OracleWords,
@@ -155,6 +159,8 @@ pub struct Catalog {
     pub artists: Slot<Vec<String>>,
     /// Set names.
     pub sets: Slot<Vec<String>>,
+    /// Every set, newest first, previews on top.
+    pub set_catalog: Slot<Vec<CatalogSet>>,
     /// The card role catalog.
     pub card_roles: Slot<Vec<CardRoleView>>,
     /// The oracle tag catalog.
@@ -166,8 +172,9 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    /// Whether any public list failed to load. Deck tags stay out: they load
-    /// only once there is a session, so an unloaded one is no failure.
+    /// Whether any public list the filter reads failed to load. Deck tags stay out: they load
+    /// only once there is a session, so an unloaded one is no failure. The set catalog stays out
+    /// too: no picker reads it, and the screens that do say so themselves.
     #[must_use]
     pub fn any_public_failed(&self) -> bool {
         self.keywords.is_failed()
@@ -194,6 +201,7 @@ impl Catalog {
                 Kind::CardTypes => self.card_types.claim(now),
                 Kind::Artists => self.artists.claim(now),
                 Kind::Sets => self.sets.claim(now),
+                Kind::SetCatalog => self.set_catalog.claim(now),
                 Kind::CardRoles => self.card_roles.claim(now),
                 Kind::OracleTags => self.oracle_tags.claim(now),
                 Kind::UbFranchises => self.ub_franchises.claim(now),
@@ -213,12 +221,22 @@ impl Catalog {
             Kind::Artists => self.artists.ready(),
             Kind::Sets => self.sets.ready(),
             Kind::KeywordReminders
+            | Kind::SetCatalog
             | Kind::CardRoles
             | Kind::OracleTags
             | Kind::UbFranchises
             | Kind::DeckTags => None,
         }
         .map(Vec::as_slice)
+    }
+
+    /// The catalog's set with the code `code`, any case, once the catalog has loaded.
+    #[must_use]
+    pub fn catalog_set(&self, code: &str) -> Option<&CatalogSet> {
+        self.set_catalog
+            .ready()?
+            .iter()
+            .find(|set| set.code.eq_ignore_ascii_case(code))
     }
 }
 
@@ -280,6 +298,6 @@ mod tests {
         catalog.claim(&[Kind::DeckTags], at(1));
         catalog.deck_tags.settle(None, at(1));
         assert!(!catalog.any_public_failed());
-        assert_eq!(Kind::PUBLIC.len(), 9);
+        assert_eq!(Kind::PUBLIC.len(), 10);
     }
 }

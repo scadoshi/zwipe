@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use components::TOAST_QUICK;
+use components::{TOAST_QUICK, use_kept};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
 use zwipe_core::domain::auth::models::session::Session;
@@ -123,7 +123,8 @@ pub fn use_swipe_confirm() -> SwipeConfirm {
     SwipeConfirm {
         session: use_context(),
         toast: use_toast(),
-        said: use_signal(|| None),
+        // Kept per screen, so Back from a page opened over it (a set chip, a card) finds the chips as they were.
+        said: use_kept("swipe-confirm said", || None),
     }
 }
 

@@ -29,7 +29,8 @@ use crate::printing_face::{
     FaceTurn, PrintingFace, PrintingFaceButton, use_opening_face, use_printing_face,
 };
 use crate::{
-    BottomSheet, CoverFlow, IMAGE_ICON, LoadFailed, SheetFrame, SheetWide, use_overlay_back_action,
+    BottomSheet, CoverFlow, IMAGE_ICON, LoadFailed, SetChip, SheetFrame, SheetWide,
+    use_overlay_back_action,
 };
 
 /// How far a card's printings have come.
@@ -503,14 +504,18 @@ fn CoverFlowSheet(
 }
 
 /// Which printing `card` is and what it costs, as one centered row of chips that wraps: its set
-/// (cut short first), its collector number, its place among the `count` printings (`at` from 0),
+/// chip, its collector number, its place among the `count` printings (`at` from 0),
 /// its artist and its prices. Every Printings sheet draws it under its cover flow.
 #[component]
 pub fn PrintingChips(card: Card, at: usize, count: usize) -> Element {
     let prices = info::prices(&card.scryfall_data);
     rsx! {
         div { class: "printing-chips",
-            span { class: "stat-chip stat-chip-p3 printing-chips-set", "{card.scryfall_data.set_name}" }
+            SetChip {
+                code: card.scryfall_data.set.clone(),
+                name: card.scryfall_data.set_name.clone(),
+                class: "stat-chip stat-chip-p3 printing-chips-set",
+            }
             span { class: "stat-chip stat-chip-muted", "#{card.scryfall_data.collector_number}" }
             span { class: "stat-chip stat-chip-muted", "{at.saturating_add(1)} of {count}" }
             ArtistChip { card }

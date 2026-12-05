@@ -3,14 +3,14 @@
 //! A router layout wrapping every authed route: if no valid session exists it
 //! redirects to the login screen, otherwise it renders the matched child route
 //! via `Outlet`. "Authed" is the default and only the pre-auth screens (login /
-//! register / forgot-password), About and the privacy policy are public: a
+//! register / forgot-password), About, the privacy policy, the card pages, the
+//! card search's results and the sets are public: a
 //! new authed screen is gated by being under this layout, with nothing to
 //! remember to wrap.
 
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 
-use crate::inbound::components::send_to::{SendToHost, use_send_to};
 use crate::inbound::router::Router;
 
 /// Router layout that admits only authenticated users, redirecting to `/login`
@@ -32,10 +32,7 @@ pub fn AuthGate() -> Element {
         }
     });
 
-    let send_to = use_send_to();
-
     rsx! {
         Outlet::<Router> {}
-        SendToHost { send_to }
     }
 }

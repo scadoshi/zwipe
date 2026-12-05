@@ -145,7 +145,7 @@ pub fn CardProxy(
                         }
                     }
                 }
-                FactsChips { set_name: set_name.unwrap_or_default(), prices, stats }
+                FactsChips { set_code: None, set_name: set_name.unwrap_or_default(), prices, stats }
             }
         }
     }

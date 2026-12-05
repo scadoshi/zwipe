@@ -2,16 +2,16 @@
 //!
 //! Every screen opens with the same bar, the kit's `NavBar` folded behind
 //! its hamburger: a back arrow on the left on every screen but Home and the
-//! auth screens, then the card search's chip while signed in, the screen's
+//! auth screens, then the card search's chip and the Sets glyph, the screen's
 //! title and,
 //! on screens with a hint dialog, its `?` sit in the middle, and the hamburger
 //! on the right opens the [main menu](crate::inbound::components::navigation::menu).
 //! The screen still owns its `HintDialog` (with screen-specific content);
 //! passing its `open` signal as `hint` wires up the `?`.
 
-use components::{InfoButton, NavBar, use_overlay_back};
+use components::{InfoButton, NavBar, SetsGlyph, use_overlay_back};
 use dioxus::prelude::*;
-use zwipe_core::domain::auth::models::session::Session;
+use zwipe_ui::screens::set_list;
 
 use crate::inbound::components::card_search::HeaderSearch;
 use crate::inbound::components::navigation::menu::{MenuFooter, MenuLinks, MenuOpen};
@@ -33,8 +33,6 @@ pub fn ScreenHeader(
 ) -> Element {
     let route: Router = use_route();
     let mut open = use_context::<MenuOpen>().0;
-    let session: Signal<Option<Session>> = use_context();
-    let signed_in = session.read().is_some();
     // While the menu is open, Android back and the iOS edge swipe close it
     // instead of leaving the screen.
     use_overlay_back(open);
@@ -63,8 +61,9 @@ pub fn ScreenHeader(
                             BackArrow {}
                         }
                     }
-                    if signed_in && search {
+                    if search {
                         HeaderSearch {}
+                        SetsButton { open }
                     }
                 },
                 persistent: rsx! {
@@ -82,6 +81,24 @@ pub fn ScreenHeader(
                     MenuFooter { open }
                 },
             }
+        }
+    }
+}
+
+/// The stacked-cards glyph beside the card search, opening the Sets page.
+#[component]
+fn SetsButton(open: Signal<bool>) -> Element {
+    let navigator = use_navigator();
+    let mut open = open;
+    rsx! {
+        button {
+            class: "nav-brand app-nav-back app-nav-sets",
+            "aria-label": set_list::TITLE,
+            onclick: move |_| {
+                open.set(false);
+                navigator.push(Router::Sets {});
+            },
+            SetsGlyph { class: "app-nav-back-icon" }
         }
     }
 }

@@ -452,7 +452,7 @@ pub fn Remove(deck_id: Uuid) -> Element {
         hint_open: use_signal(|| false),
         deck_cards_for_filter,
         filter_reset_counter,
-        said: use_signal(|| None),
+        said: components::use_kept("swipe-confirm said", || None),
     };
     let swipe_hint_open = driver.hint_open;
     let usage_buffer = driver.usage_buffer;

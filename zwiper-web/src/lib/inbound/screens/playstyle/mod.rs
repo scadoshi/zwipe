@@ -11,7 +11,7 @@ mod chips;
 mod profile;
 mod rows;
 mod skeleton;
-mod suggestions;
+pub(crate) mod suggestions;
 
 use std::collections::HashSet;
 

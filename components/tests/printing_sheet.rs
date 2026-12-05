@@ -161,9 +161,15 @@ fn the_narrow_sheet_shows_its_printing_as_one_row_of_chips() {
         row.find(needle)
             .unwrap_or_else(|| panic!("{needle:?} in the row: {row}"))
     };
-    let set = at(&format!(
-        r#"class="stat-chip stat-chip-p3 printing-chips-set">{}"#,
-        data.set_name
+    let set = at(r#"class="set-chip stat-chip stat-chip-p3 printing-chips-set""#);
+    at(&format!(
+        r#"class="set-chip-code">{}<"#,
+        data.set.to_uppercase()
+    ));
+    at(&format!(
+        r#"aria-label="{}, {}""#,
+        data.set_name,
+        data.set.to_uppercase()
     ));
     let number = at(&format!(
         r#"class="stat-chip stat-chip-muted">#{}"#,

@@ -41,7 +41,8 @@ use components::swipe_stack::{
 use components::{
     BackArrow, CardDetailsPanelSkeleton, CardGhost, Chip, DockEye, DockFilter, LoadFailed,
     MeldSource, PageHeader, PrintingsFace, Surface, TOAST_QUICK, open_on_shown_face,
-    spawn_write_in_order, turn_face, use_details_eye, use_mounted, use_overlay_back,
+    spawn_write_in_order, turn_face, use_details_eye, use_kept, use_kept_open, use_mounted,
+    use_overlay_back,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -386,6 +387,9 @@ pub fn SwipeSelect(
     #[props(default)] commander: Option<Card>,
     #[props(default)] starts_deck: bool,
 ) -> Element {
+    // The overlay, its pile and its filter outlive a page opened over it (a set chip), so Back finds them as they were.
+    let slot = move |name: &str| format!("swipe-select {mode:?} {name}");
+    use_kept_open(&slot("open"), open);
     let layer = use_overlay_back(open);
     let session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
@@ -393,23 +397,24 @@ pub fn SwipeSelect(
     let usage = telemetry::use_usage();
     let toast = use_toast();
     // The From chip's source, where the overlay has the chip ([`from_door`]); kept across a close.
-    let mut source = use_signal(Source::default);
+    let mut source = use_kept(&slot("source"), Source::default);
     let maybe_door = from_door(mode, starts_deck);
     let on_maybe_now = move || maybe_door.is_some() && *source.peek() == Source::Maybeboard;
     // Each source's filter, parked while another is picked.
-    let mut parked: Signal<HashMap<Source, CardQueryBuilder>> = use_signal(HashMap::new);
+    let mut parked: Signal<HashMap<Source, CardQueryBuilder>> =
+        use_kept(&slot("parked"), HashMap::new);
     let pile = Pile {
-        stack: use_signal(CardStack::default),
-        suggestions: use_signal(Vec::new),
-        deck_count: use_signal(|| 0),
-        offset: use_signal(|| 0),
-        exhausted: use_signal(|| false),
+        stack: use_kept(&slot("stack"), CardStack::default),
+        suggestions: use_kept(&slot("suggestions"), Vec::new),
+        deck_count: use_kept(&slot("deck_count"), || 0),
+        offset: use_kept(&slot("offset"), || 0),
+        exhausted: use_kept(&slot("exhausted"), || false),
         loading: use_signal(|| false),
         loading_more: use_signal(|| false),
-        searched: use_signal(|| false),
-        failed: use_signal(|| false),
+        searched: use_kept(&slot("searched"), || false),
+        failed: use_kept(&slot("failed"), || false),
         loads: use_signal(Generation::default),
-        maybe_line: use_signal(|| None),
+        maybe_line: use_kept(&slot("maybe_line"), || None),
     };
     let Pile {
         mut stack,
@@ -426,13 +431,13 @@ pub fn SwipeSelect(
     } = pile;
     // The card filter's applied filter for the search modes, kept while
     // closed like the pile; Apply deals again.
-    let user_filter = use_signal(CardQueryBuilder::new);
+    let user_filter = use_kept(&slot("user_filter"), CardQueryBuilder::new);
     // The Refresh count the pile was last dealt at; `None` before the first.
-    let mut dealt_at: Signal<Option<u32>> = use_signal(|| None);
-    let mut refreshes = use_signal(|| 0u32);
+    let mut dealt_at: Signal<Option<u32>> = use_kept(&slot("dealt_at"), || None);
+    let mut refreshes = use_kept(&slot("refreshes"), || 0u32);
     // Whether this open has taken the host's `start_filter` yet. Apply and Refresh deal again
     // within the same open, so they must keep the filter the user just applied.
-    let mut seeded = use_signal(|| false);
+    let mut seeded = use_kept(&slot("seeded"), || false);
     use_effect(move || {
         if !open() {
             seeded.set(false);

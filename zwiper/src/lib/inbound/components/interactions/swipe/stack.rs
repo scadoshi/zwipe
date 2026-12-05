@@ -491,6 +491,13 @@ pub fn SwipeStack(
                         }
                     },
 
+                    if layer.is_top {
+                        components::SetChip {
+                            code: layer.sd.set.clone(),
+                            name: layer.sd.set_name.clone(),
+                            class: "set-chip-float swipe-set-chip",
+                        }
+                    }
                     StackCardImage {
                         sd: layer.sd,
                         profile: layer.profile,

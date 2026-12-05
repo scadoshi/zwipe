@@ -9,7 +9,8 @@
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::deck::Board;
+use zwipe_core::domain::card::search_card::commander_eligibility::is_valid_commander;
+use zwipe_core::domain::deck::{Board, Format};
 use zwipe_ui::send_to::{self, BOARDS, LOADING, NO_DECKS, TITLE, Target};
 
 use crate::{CardIconButton, Chip, Panel, use_overlay_back_action};
@@ -67,6 +68,36 @@ pub fn SendToButton(card: Card) -> Element {
             path: orangui::icons::SEND,
             action: SEND_TO_ACTION,
             on_click: move |()| send_to.open_for(card.clone()),
+        }
+    }
+}
+
+/// Starts a new deck with a card as its commander, through the client's create gate. A client provides it beside [`SendTo`] so every card's details carry Create deck next to Send to.
+#[derive(Clone, Copy)]
+#[expect(
+    missing_debug_implementations,
+    reason = "a context holding a callback, which has no Debug"
+)]
+pub struct CreateDeckFrom(pub Callback<Card>);
+
+/// The label of the button that starts a deck with the card as commander.
+pub const CREATE_DECK: &str = "Create deck";
+
+/// Create deck for `card`, when [`CreateDeckFrom`] is provided and the card can lead a Commander deck; nothing otherwise.
+#[component]
+pub fn CreateDeckButton(card: Card) -> Element {
+    let Some(create) = try_use_context::<CreateDeckFrom>() else {
+        return rsx! {};
+    };
+    if !is_valid_commander(&card, &Format::Commander) {
+        return rsx! {};
+    }
+    rsx! {
+        CardIconButton {
+            label: CREATE_DECK,
+            path: crate::USER_PLUS,
+            action: "create-deck",
+            on_click: move |()| create.0.call(card.clone()),
         }
     }
 }

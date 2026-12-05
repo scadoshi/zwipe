@@ -28,7 +28,7 @@ use crate::swipe_stack::{
 };
 use crate::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardDetailsSheet, CardStatsFolds, PageHeader,
-    PrintingSheet, StatsPlace, use_overlay_back,
+    PrintingSheet, StatsPlace, use_kept, use_overlay_back,
 };
 
 /// One page of a tag's examples the screen asks its host for: the tag's slug, how many examples
@@ -88,11 +88,13 @@ pub fn OracleTagExamples(
     let mut hint_again = hint_open;
     let tag = use_signal(|| slug.clone());
 
-    let mut stack: Signal<CardStack<Next>> = use_signal(CardStack::default);
-    let mut offset = use_signal(|| 0_u32);
+    // The pile outlives a page opened over it (a set chip), so Back finds the same card.
+    let slot = |name: &str| format!("otag-examples {slug} {name}");
+    let mut stack: Signal<CardStack<Next>> = use_kept(&slot("stack"), CardStack::default);
+    let mut offset = use_kept(&slot("offset"), || 0_u32);
     let mut loading_more = use_signal(|| false);
-    let mut loading = use_signal(|| true);
-    let mut exhausted = use_signal(|| false);
+    let mut loading = use_signal(|| stack.peek().is_empty());
+    let mut exhausted = use_kept(&slot("exhausted"), || false);
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details, Surface::LargeModal);
     let mut printing_open = use_signal(|| false);
@@ -136,7 +138,11 @@ pub fn OracleTagExamples(
         });
     };
 
-    use_hook(load_more);
+    use_hook(move || {
+        if stack.peek().is_empty() {
+            load_more();
+        }
+    });
 
     let go_back = use_callback(move |()| {
         let mut s = stack.write();
