@@ -52,7 +52,7 @@ pub fn use_min_width(px: u32) -> Signal<bool> {
 
 /// True while the window matches the media `query`, kept current as it changes. Off the browser
 /// it stays false.
-fn use_media(query: String) -> Signal<bool> {
+pub(crate) fn use_media(query: String) -> Signal<bool> {
     let mut matches = use_signal(|| false);
     let id = use_hook(Uuid::new_v4);
     use_hook(move || {

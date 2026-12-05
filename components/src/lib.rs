@@ -53,6 +53,7 @@ mod card_group;
 mod card_icon_button;
 mod card_lift;
 mod card_list_fold;
+mod card_motion;
 mod card_proxy;
 mod card_results_grid;
 mod card_role_chips;
@@ -105,6 +106,7 @@ mod menu_section;
 mod more_ghost_rows;
 mod oracle_tag_examples;
 mod oracle_text;
+mod physics_swipe;
 mod picker_search;
 mod picker_sheet;
 mod pressable;
@@ -145,6 +147,7 @@ pub use card_icon_button::{
 };
 pub use card_lift::{CARD_LIFT_MS, CardLift, LiftReopen, use_card_lift, use_lift_reopen};
 pub use card_list_fold::CardListFold;
+pub use card_motion::{MOTION_JS, use_card_motion};
 pub use card_proxy::{CardProxy, FIT_JS as CARD_PROXY_FIT_JS, ProxyFace, use_card_proxy_fit};
 pub use card_results_grid::{CardResultsGrid, CardResultsGridGhost};
 pub use card_role_chips::CardRoleChips;
@@ -238,6 +241,7 @@ pub use orangui::{
 pub use orangui::{OpenUrlError, open_url, use_in_app_links};
 #[cfg(feature = "toast")]
 pub use orangui::{TOAST_CSS, ToastOptions, ToastStack, Toasts, use_toast};
+pub use physics_swipe::{Gesture, PhysicsSwipe, Throw, use_physics_swipe};
 pub use picker_search::use_picker_search;
 pub use picker_sheet::{PICKER_DRAWER_PX, PickerChoice, PickerSearch, PickerSheet};
 pub use pressable::{Pressable, is_press};

@@ -791,6 +791,7 @@ pub fn Add(deck_id: Uuid) -> Element {
                             // the top card's image is in and painted.
                             div { class: if revealing.is_some() { "swipe-reveal revealing" } else { "swipe-reveal" },
                                 SwipeStack {
+                                    physics: true,
                                     lift: Some(lift_top),
                                     faces: Some(faces),
                                     cards: window,
@@ -854,6 +855,7 @@ pub fn Add(deck_id: Uuid) -> Element {
                         // Maybeboard mode
                         if pile == Pile::Cards {
                             SwipeStack {
+                                physics: true,
                                 lift: Some(lift_top),
                                 faces: Some(faces),
                                 cards: window,
