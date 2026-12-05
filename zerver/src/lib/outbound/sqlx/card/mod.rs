@@ -41,19 +41,13 @@ use crate::domain::card::models::search_card::error::SearchCardsError;
 use crate::domain::card::models::zervice_metrics::ZerviceMetrics;
 use crate::domain::card::models::zervice_step::{StepOutcome, StepRecord};
 use crate::domain::card::ports::{CardRepository, DeckServeContext};
+use crate::domain::card::requests::catalog_read::CatalogReadError;
 use crate::domain::card::requests::create_card::CreateCardError;
-use crate::domain::card::requests::get_artists::GetArtistsError;
 use crate::domain::card::requests::get_card::GetCardError;
 use crate::domain::card::requests::get_card_profile::GetCardProfileError;
-use crate::domain::card::requests::get_card_types::GetCardTypesError;
-use crate::domain::card::requests::get_keywords::GetKeywordsError;
-use crate::domain::card::requests::get_languages::GetLanguagesError;
-use crate::domain::card::requests::get_oracle_tags::GetOracleTagsError;
-use crate::domain::card::requests::get_oracle_words::GetOracleWordsError;
 use crate::domain::card::requests::get_scryfall_data::{
     GetScryfallData, GetScryfallDataError, ScryfallDataIds, SearchScryfallDataError,
 };
-use crate::domain::card::requests::get_sets::GetSetsError;
 use crate::domain::deck::models::deck::commander_deal::{CommanderDeal, DealSignal};
 use crate::domain::deck::models::deck::commander_suggestions::{
     CommanderSuggestionsError, DeckTagProfile, MAX_PER_COLOR_IDENTITY, ScoredCommander,
@@ -2349,7 +2343,7 @@ impl CardRepository for MyPostgres {
     }
 
     /// Extracts distinct card types by tokenizing `type_line` with `STRING_TO_ARRAY`.
-    async fn fetch_card_types(&self) -> Result<Vec<String>, GetCardTypesError> {
+    async fn fetch_card_types(&self) -> Result<Vec<String>, CatalogReadError> {
         // Stop words: see domain::card::models::search_card::stop_words::TYPE_STOP_WORDS
         let card_types: Vec<String> = query_scalar!(
             "SELECT DISTINCT subtype FROM (
@@ -2368,7 +2362,7 @@ impl CardRepository for MyPostgres {
     }
 
     /// Returns distinct keyword abilities from the `keywords` array column.
-    async fn fetch_keywords(&self) -> Result<Vec<String>, GetKeywordsError> {
+    async fn fetch_keywords(&self) -> Result<Vec<String>, CatalogReadError> {
         let keywords: Vec<String> = query_scalar!(
             "SELECT DISTINCT LOWER(TRIM(keyword)) AS keyword
              FROM latest_cards, UNNEST(keywords) AS keyword
@@ -2376,8 +2370,7 @@ impl CardRepository for MyPostgres {
              ORDER BY keyword ASC"
         )
         .fetch_all(&self.pool)
-        .await
-        .map_err(|e| GetKeywordsError::Database(e.into()))?
+        .await?
         .into_iter()
         .flatten()
         .collect();
@@ -2386,7 +2379,7 @@ impl CardRepository for MyPostgres {
 
     /// Returns the full oracle tag catalog: every row of `oracle_tags` with its
     /// `parent_ids` resolved to parent slugs, ordered by slug.
-    async fn fetch_oracle_tags(&self) -> Result<Vec<OracleTag>, GetOracleTagsError> {
+    async fn fetch_oracle_tags(&self) -> Result<Vec<OracleTag>, CatalogReadError> {
         let oracle_tags: Vec<OracleTag> = query_as!(
             DatabaseOracleTag,
             r#"SELECT
@@ -2405,8 +2398,7 @@ impl CardRepository for MyPostgres {
                ORDER BY o.slug ASC"#
         )
         .fetch_all(&self.pool)
-        .await
-        .map_err(|e| GetOracleTagsError::Database(e.into()))?
+        .await?
         .into_iter()
         .map(OracleTag::from)
         .collect();
@@ -2414,7 +2406,7 @@ impl CardRepository for MyPostgres {
     }
 
     /// Returns distinct normalized words extracted from oracle text, noise-filtered.
-    async fn fetch_oracle_words(&self) -> Result<Vec<String>, GetOracleWordsError> {
+    async fn fetch_oracle_words(&self) -> Result<Vec<String>, CatalogReadError> {
         // Stop words: see domain::card::models::search_card::stop_words::ORACLE_STOP_WORDS
         let words: Vec<String> = query_scalar!(
             "SELECT DISTINCT LOWER(REGEXP_REPLACE(word, '[^a-zA-Z]', '', 'g')) AS word
@@ -2429,15 +2421,14 @@ impl CardRepository for MyPostgres {
              ORDER BY word ASC"
         )
         .fetch_all(&self.pool)
-        .await
-        .map_err(|e| GetOracleWordsError::Database(e.into()))?
+        .await?
         .into_iter()
         .flatten()
         .collect();
         Ok(words)
     }
 
-    async fn fetch_artists(&self) -> Result<Vec<String>, GetArtistsError> {
+    async fn fetch_artists(&self) -> Result<Vec<String>, CatalogReadError> {
         let artists: Vec<String> = query_scalar!(
             "SELECT DISTINCT artist FROM latest_cards
              WHERE artist IS NOT NULL
@@ -2451,7 +2442,7 @@ impl CardRepository for MyPostgres {
         Ok(artists)
     }
 
-    async fn fetch_sets(&self) -> Result<Vec<String>, GetSetsError> {
+    async fn fetch_sets(&self) -> Result<Vec<String>, CatalogReadError> {
         let sets: Vec<String> =
             query_scalar!("SELECT DISTINCT set_name FROM latest_cards ORDER BY set_name")
                 .fetch_all(&self.pool)
@@ -2481,7 +2472,7 @@ impl CardRepository for MyPostgres {
         ))
     }
 
-    async fn fetch_languages(&self) -> Result<Vec<String>, GetLanguagesError> {
+    async fn fetch_languages(&self) -> Result<Vec<String>, CatalogReadError> {
         let languages: Vec<String> = query_scalar!(
             "SELECT DISTINCT lang FROM latest_cards
              WHERE lang IS NOT NULL

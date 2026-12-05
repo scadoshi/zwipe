@@ -5,16 +5,7 @@ use axum::extract::State;
 use reqwest::StatusCode;
 
 use crate::domain::card::ports::CardService;
-use crate::domain::card::requests::get_card_types::GetCardTypesError;
-use crate::inbound::http::{ApiError, AppState, To500};
-
-impl From<GetCardTypesError> for ApiError {
-    fn from(value: GetCardTypesError) -> Self {
-        match value {
-            GetCardTypesError::Database(e) => e.to_500(),
-        }
-    }
-}
+use crate::inbound::http::{ApiError, AppState};
 
 /// Returns distinct card type names.
 ///

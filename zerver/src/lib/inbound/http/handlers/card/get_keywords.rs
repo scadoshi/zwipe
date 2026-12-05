@@ -5,16 +5,7 @@ use axum::extract::State;
 use reqwest::StatusCode;
 
 use crate::domain::card::ports::CardService;
-use crate::domain::card::requests::get_keywords::GetKeywordsError;
-use crate::inbound::http::{ApiError, AppState, To500};
-
-impl From<GetKeywordsError> for ApiError {
-    fn from(value: GetKeywordsError) -> Self {
-        match value {
-            GetKeywordsError::Database(e) => e.to_500(),
-        }
-    }
-}
+use crate::inbound::http::{ApiError, AppState};
 
 /// Returns distinct keyword ability names.
 ///

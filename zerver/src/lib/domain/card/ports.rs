@@ -24,19 +24,13 @@ use crate::domain::card::models::scryfall_pull::{CatalogCounts, ScryfallLoad};
 use crate::domain::card::models::search_card::error::{LookupCardsError, SearchCardsError};
 use crate::domain::card::models::zervice_metrics::{SyncedCards, ZerviceMetrics};
 use crate::domain::card::models::zervice_step::StepRecord;
+use crate::domain::card::requests::catalog_read::CatalogReadError;
 use crate::domain::card::requests::create_card::CreateCardError;
-use crate::domain::card::requests::get_artists::GetArtistsError;
 use crate::domain::card::requests::get_card::GetCardError;
 use crate::domain::card::requests::get_card_profile::GetCardProfileError;
-use crate::domain::card::requests::get_card_types::GetCardTypesError;
-use crate::domain::card::requests::get_keywords::GetKeywordsError;
-use crate::domain::card::requests::get_languages::GetLanguagesError;
-use crate::domain::card::requests::get_oracle_tags::GetOracleTagsError;
-use crate::domain::card::requests::get_oracle_words::GetOracleWordsError;
 use crate::domain::card::requests::get_scryfall_data::{
     GetScryfallData, GetScryfallDataError, ScryfallDataIds, SearchScryfallDataError,
 };
-use crate::domain::card::requests::get_sets::GetSetsError;
 use crate::domain::deck::models::deck::commander_deal::{CommanderDeal, DealSignal};
 use crate::domain::deck::models::deck::commander_suggestions::{
     CommanderSuggestionsError, DeckTagProfile, ScoredCommander,
@@ -286,28 +280,28 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<Vec<Card>, SearchCardsError>> + Send;
 
     /// Retrieves all distinct artist names from card database.
-    fn fetch_artists(&self) -> impl Future<Output = Result<Vec<String>, GetArtistsError>> + Send;
+    fn fetch_artists(&self) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// Retrieves all distinct card types from card database.
     fn fetch_card_types(
         &self,
-    ) -> impl Future<Output = Result<Vec<String>, GetCardTypesError>> + Send;
+    ) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// Retrieves all distinct keyword abilities from card database.
-    fn fetch_keywords(&self) -> impl Future<Output = Result<Vec<String>, GetKeywordsError>> + Send;
+    fn fetch_keywords(&self) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// Retrieves the full oracle tag catalog (slug, label, description, parent slugs).
     fn fetch_oracle_tags(
         &self,
-    ) -> impl Future<Output = Result<Vec<OracleTag>, GetOracleTagsError>> + Send;
+    ) -> impl Future<Output = Result<Vec<OracleTag>, CatalogReadError>> + Send;
 
     /// Retrieves all distinct normalized words from oracle text.
     fn fetch_oracle_words(
         &self,
-    ) -> impl Future<Output = Result<Vec<String>, GetOracleWordsError>> + Send;
+    ) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// Retrieves all distinct set codes from card database.
-    fn fetch_sets(&self) -> impl Future<Output = Result<Vec<String>, GetSetsError>> + Send;
+    fn fetch_sets(&self) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// The user's Universes Beyond serving setting: the exclude flag plus
     /// the exception franchises already expanded to set names for the
@@ -318,9 +312,8 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = anyhow::Result<(bool, Vec<String>)>> + Send;
 
     /// Retrieves all distinct language codes from card database.
-    fn fetch_languages(
-        &self,
-    ) -> impl Future<Output = Result<Vec<String>, GetLanguagesError>> + Send;
+    fn fetch_languages(&self)
+    -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// Retrieves card profile by Scryfall card UUID.
     ///
@@ -677,33 +670,32 @@ pub trait CardService: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<Vec<Card>, SearchCardsError>> + Send;
 
     /// Retrieves all distinct artist names from card database.
-    fn fetch_artists(&self) -> impl Future<Output = Result<Vec<String>, GetArtistsError>> + Send;
+    fn fetch_artists(&self) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// Retrieves all distinct card types from card database.
     fn fetch_card_types(
         &self,
-    ) -> impl Future<Output = Result<Vec<String>, GetCardTypesError>> + Send;
+    ) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// Retrieves all distinct keyword abilities from card database.
-    fn fetch_keywords(&self) -> impl Future<Output = Result<Vec<String>, GetKeywordsError>> + Send;
+    fn fetch_keywords(&self) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// Retrieves the full oracle tag catalog (slug, label, description, parent slugs).
     fn fetch_oracle_tags(
         &self,
-    ) -> impl Future<Output = Result<Vec<OracleTag>, GetOracleTagsError>> + Send;
+    ) -> impl Future<Output = Result<Vec<OracleTag>, CatalogReadError>> + Send;
 
     /// Retrieves all distinct normalized words from oracle text.
     fn fetch_oracle_words(
         &self,
-    ) -> impl Future<Output = Result<Vec<String>, GetOracleWordsError>> + Send;
+    ) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// Retrieves all distinct set codes from card database.
-    fn fetch_sets(&self) -> impl Future<Output = Result<Vec<String>, GetSetsError>> + Send;
+    fn fetch_sets(&self) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// Retrieves all distinct language codes from card database.
-    fn fetch_languages(
-        &self,
-    ) -> impl Future<Output = Result<Vec<String>, GetLanguagesError>> + Send;
+    fn fetch_languages(&self)
+    -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
 
     /// Retrieves card profile by Scryfall card UUID.
     ///

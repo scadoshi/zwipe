@@ -22,17 +22,11 @@ use crate::domain::card::models::search_card::error::{LookupCardsError, SearchCa
 use crate::domain::card::models::zervice_metrics::{self, SyncedCards, ZerviceMetrics};
 use crate::domain::card::models::zervice_step::StepRecord;
 use crate::domain::card::ports::{CardRepository, CardService};
+use crate::domain::card::requests::catalog_read::CatalogReadError;
 use crate::domain::card::requests::create_card::CreateCardError;
-use crate::domain::card::requests::get_artists::GetArtistsError;
 use crate::domain::card::requests::get_card::GetCardError;
 use crate::domain::card::requests::get_card_profile::GetCardProfileError;
-use crate::domain::card::requests::get_card_types::GetCardTypesError;
-use crate::domain::card::requests::get_keywords::GetKeywordsError;
-use crate::domain::card::requests::get_languages::GetLanguagesError;
-use crate::domain::card::requests::get_oracle_tags::GetOracleTagsError;
-use crate::domain::card::requests::get_oracle_words::GetOracleWordsError;
 use crate::domain::card::requests::get_scryfall_data::{GetScryfallData, ScryfallDataIds};
-use crate::domain::card::requests::get_sets::GetSetsError;
 use crate::inbound::external::scryfall::bulk::{self, BulkEndpoint, BulkSource};
 use crate::inbound::external::scryfall::oracle_tag::OracleTag as ScryfallOracleTag;
 use crate::outbound::sqlx::card::helpers::scryfall_data_fields;
@@ -361,31 +355,31 @@ impl<R: CardRepository> CardService for Service<R> {
         self.repo.search_commanders(request, user_id).await
     }
 
-    async fn fetch_artists(&self) -> Result<Vec<String>, GetArtistsError> {
+    async fn fetch_artists(&self) -> Result<Vec<String>, CatalogReadError> {
         self.repo.fetch_artists().await
     }
 
-    async fn fetch_card_types(&self) -> Result<Vec<String>, GetCardTypesError> {
+    async fn fetch_card_types(&self) -> Result<Vec<String>, CatalogReadError> {
         self.repo.fetch_card_types().await
     }
 
-    async fn fetch_keywords(&self) -> Result<Vec<String>, GetKeywordsError> {
+    async fn fetch_keywords(&self) -> Result<Vec<String>, CatalogReadError> {
         self.repo.fetch_keywords().await
     }
 
-    async fn fetch_oracle_tags(&self) -> Result<Vec<OracleTag>, GetOracleTagsError> {
+    async fn fetch_oracle_tags(&self) -> Result<Vec<OracleTag>, CatalogReadError> {
         self.repo.fetch_oracle_tags().await
     }
 
-    async fn fetch_oracle_words(&self) -> Result<Vec<String>, GetOracleWordsError> {
+    async fn fetch_oracle_words(&self) -> Result<Vec<String>, CatalogReadError> {
         self.repo.fetch_oracle_words().await
     }
 
-    async fn fetch_sets(&self) -> Result<Vec<String>, GetSetsError> {
+    async fn fetch_sets(&self) -> Result<Vec<String>, CatalogReadError> {
         self.repo.fetch_sets().await
     }
 
-    async fn fetch_languages(&self) -> Result<Vec<String>, GetLanguagesError> {
+    async fn fetch_languages(&self) -> Result<Vec<String>, CatalogReadError> {
         self.repo.fetch_languages().await
     }
 

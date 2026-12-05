@@ -5,16 +5,7 @@ use axum::extract::State;
 use reqwest::StatusCode;
 
 use crate::domain::card::ports::CardService;
-use crate::domain::card::requests::get_languages::GetLanguagesError;
-use crate::inbound::http::{ApiError, AppState, To500};
-
-impl From<GetLanguagesError> for ApiError {
-    fn from(value: GetLanguagesError) -> Self {
-        match value {
-            GetLanguagesError::Database(e) => e.to_500(),
-        }
-    }
-}
+use crate::inbound::http::{ApiError, AppState};
 
 /// Returns distinct language names.
 ///

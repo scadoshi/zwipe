@@ -5,16 +5,7 @@ use axum::extract::State;
 use reqwest::StatusCode;
 
 use crate::domain::card::ports::CardService;
-use crate::domain::card::requests::get_oracle_words::GetOracleWordsError;
-use crate::inbound::http::{ApiError, AppState, To500};
-
-impl From<GetOracleWordsError> for ApiError {
-    fn from(value: GetOracleWordsError) -> Self {
-        match value {
-            GetOracleWordsError::Database(e) => e.to_500(),
-        }
-    }
-}
+use crate::inbound::http::{ApiError, AppState};
 
 /// Returns distinct normalized words extracted from oracle text.
 ///

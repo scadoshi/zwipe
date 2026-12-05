@@ -1,5 +1,7 @@
 //! Card data handlers.
 
+/// How a failed catalog read answers.
+pub mod catalog_read;
 pub mod featured_flavor;
 pub mod get_artists;
 pub mod get_card;
