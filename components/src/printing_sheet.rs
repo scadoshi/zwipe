@@ -433,12 +433,7 @@ pub fn PrintingSheet(
                                                 "aria-label": "Save",
                                                 disabled: !changed,
                                                 onclick: move |_| save.call(()),
-                                                // Enter presses the button and stays off the body's pick.
-                                                onkeydown: move |e: Event<KeyboardData>| {
-                                                    if e.key() == Key::Enter {
-                                                        e.stop_propagation();
-                                                    }
-                                                },
+                                                onkeydown: keep_enter_here,
                                                 DockIcon { path: CHECK }
                                             }
                                         }
@@ -643,6 +638,14 @@ pub fn PrintingChips(
 /// The finishes a copy of `card` can be, as chips with `finish` selected, when the printing is
 /// sold in more than one; nothing otherwise. A press hands `on_choose` the finish. Enter on a chip
 /// presses it and stays off the sheet's pick.
+/// Keeps an Enter on a control in the sheet to that control: the button presses or the chip
+/// chooses, and the sheet's own Enter, its pick, doesn't run.
+pub(crate) fn keep_enter_here(e: Event<KeyboardData>) {
+    if e.key() == Key::Enter {
+        e.stop_propagation();
+    }
+}
+
 #[component]
 pub fn FinishChips(card: Card, finish: CardFinish, on_choose: Callback<CardFinish>) -> Element {
     let sold = CardFinish::sold(&card.scryfall_data);
@@ -654,11 +657,7 @@ pub fn FinishChips(card: Card, finish: CardFinish, on_choose: Callback<CardFinis
             class: "chip-row printing-finishes",
             role: "group",
             "aria-label": "Finish",
-            onkeydown: move |e: Event<KeyboardData>| {
-                if e.key() == Key::Enter {
-                    e.stop_propagation();
-                }
-            },
+            onkeydown: keep_enter_here,
             for f in sold {
                 Chip {
                     key: "{f}",
@@ -684,12 +683,7 @@ pub fn PrintingImageButton(on_click: Callback<()>) -> Element {
             "aria-label": IMAGE_LABEL,
             title: IMAGE_LABEL,
             onclick: move |_| on_click.call(()),
-            // Enter presses the button and stays off the sheet's pick.
-            onkeydown: move |e: Event<KeyboardData>| {
-                if e.key() == Key::Enter {
-                    e.stop_propagation();
-                }
-            },
+            onkeydown: keep_enter_here,
             DockIcon { path: IMAGE_ICON }
         }
     }

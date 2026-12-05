@@ -67,11 +67,6 @@ pub fn CardRow(
     /// Left out, the row starts on the front and its detail keeps its own.
     #[props(default)]
     face: Option<usize>,
-    /// The finish the copy has, where the host knows it (a deck entry that records one). Left
-    /// out, the printing's own finish shows ([`Finish::of`]): a shining one draws a still foil
-    /// sheen over the art thumb.
-    #[props(default)]
-    finish: Option<Finish>,
     on_qty_change: Option<EventHandler<i32>>,
     on_move_to: Option<EventHandler<Board>>,
     current_board: Option<Board>,
@@ -181,7 +176,7 @@ pub fn CardRow(
         .cloned()
         .unwrap_or_else(|| card.scryfall_data.clone());
     // The finish its art thumb and hover preview draw.
-    let shown_finish = use_shown_finish(&shown, finish);
+    let shown_finish = use_shown_finish(&shown, None);
     let copy_finish = use_copy_finish(&card.scryfall_data);
     // The held preview follows a face the host turns, or the half's Meld,
     // while the cursor is on the row.
@@ -231,12 +226,24 @@ pub fn CardRow(
     let mut art_failed: Signal<Option<String>> = use_signal(|| None);
     let art_url = art_url.filter(|url| art_failed.read().as_deref() != Some(url.as_str()));
     let proxy_sd = (show_art.is_some() && art_url.is_none()).then(|| shown.clone());
-    let art_finish = shown_finish;
     let art_class = if show_art == Some(true) {
         "card-row-art"
     } else {
         "card-row-art art-hidden"
     };
+    // The name sits beside the art, so the art has no alt of its own.
+    let art = art_url.map(|url| {
+        rsx! {
+            img {
+                class: "{art_class}",
+                src: "{url}",
+                loading: "lazy",
+                draggable: false,
+                alt: "",
+                onerror: move |_| art_failed.set(Some(url.clone())),
+            }
+        }
+    });
     // Compact-row price: the copy's price in the deck's currency; `None` (no
     // price in that currency) omits the tag entirely.
     let price_display = deck_metrics::copy_price(sd, price_currency, copy_finish)
@@ -328,30 +335,15 @@ pub fn CardRow(
                         toggle(expanded_card, card_id, hover_stack, &held_on_key);
                     }
                 },
-                if let Some(url) = art_url {
+                if let Some(art) = art {
                     // A shining thumb sits in a frame that holds its sheen; a matte one stands
                     // alone.
-                    if art_finish == Finish::Matte {
-                        // The name sits beside the art, so the art has no alt of its own.
-                        img {
-                            class: "{art_class}",
-                            src: "{url}",
-                            loading: "lazy",
-                            draggable: false,
-                            alt: "",
-                            onerror: move |_| art_failed.set(Some(url.clone())),
-                        }
+                    if shown_finish == Finish::Matte {
+                        {art}
                     } else {
                         span { class: "card-row-art-frame",
-                            img {
-                                class: "{art_class}",
-                                src: "{url}",
-                                loading: "lazy",
-                                draggable: false,
-                                alt: "",
-                                onerror: move |_| art_failed.set(Some(url.clone())),
-                            }
-                            CardSheen { finish: art_finish }
+                            {art}
+                            CardSheen { finish: shown_finish }
                         }
                     }
                 } else if let Some(sd) = proxy_sd {

@@ -7,7 +7,7 @@ use components::{
     PrintingsSource, TOAST_QUICK,
 };
 use dioxus::prelude::*;
-use dioxus_primitives::toast::{ToastOptions, use_toast};
+use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
 use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -39,30 +39,10 @@ pub fn PrintingSheet(
 ) -> Element {
     use_printings_source();
     let toast = use_toast();
-    let on_save = on_save.map(|on_save| {
-        EventHandler::new(move |picked: Card| {
-            on_save.call(picked);
-            toast.info(
-                saved_message.to_string(),
-                ToastOptions::default().duration(TOAST_QUICK),
-            );
-        })
-    });
-    let on_save_copy = on_save_copy.map(|on_save_copy| {
-        EventHandler::new(move |picked: PickedCopy| {
-            on_save_copy.call(picked);
-            toast.info(
-                saved_message.to_string(),
-                ToastOptions::default().duration(TOAST_QUICK),
-            );
-        })
-    });
-    let on_unchanged = EventHandler::new(move |()| {
-        toast.info(
-            "Printing unchanged".to_string(),
-            ToastOptions::default().duration(TOAST_QUICK),
-        );
-    });
+    let on_save = on_save.map(|on_save| toasting(on_save, toast, saved_message));
+    let on_save_copy =
+        on_save_copy.map(|on_save_copy| toasting(on_save_copy, toast, saved_message));
+    let on_unchanged = toasting(EventHandler::new(|()| {}), toast, "Printing unchanged");
     // The printing in view lifted up close from the sheet's Image button or `i`; the sheet stays
     // on it, and takes the keys again once the card is down.
     let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
@@ -83,6 +63,21 @@ pub fn PrintingSheet(
         }
         ImagePreview { card: lifted, refocus: PRINTING_SHEET_BODY, finish: lifted_finish() }
     }
+}
+
+/// `handler`, then a quick toast of `message`.
+fn toasting<T: 'static>(
+    handler: EventHandler<T>,
+    toast: Toasts,
+    message: &'static str,
+) -> EventHandler<T> {
+    EventHandler::new(move |value: T| {
+        handler.call(value);
+        toast.info(
+            message.to_string(),
+            ToastOptions::default().duration(TOAST_QUICK),
+        );
+    })
 }
 
 /// Provides the sheet's [`PrintingsSource`] under it: each fetch runs for the session, its

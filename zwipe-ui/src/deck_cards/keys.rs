@@ -9,7 +9,6 @@ use std::fmt::Write;
 
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::deck::Board;
 
 use crate::card;
@@ -41,9 +40,6 @@ pub struct RowInfo {
     pub qty: i32,
     /// What the row is.
     pub kind: RowKind,
-    /// The finish of the deck's copy, for a row that is a deck entry; `None` for a command zone
-    /// card, a token or a card the deck doesn't hold.
-    pub finish: Option<CardFinish>,
 }
 
 /// Every key [`hover_key`] answers on an editable page, as `KeyboardEvent.key`: the keys that
@@ -234,7 +230,6 @@ mod tests {
             card: card("Sol Ring"),
             qty: 1,
             kind,
-            finish: None,
         }
     }
 
@@ -534,12 +529,7 @@ mod send_to_tests {
 
     fn row(kind: RowKind) -> RowInfo {
         let card: Card = serde_json::from_str(include_str!("../test_support/card.json")).unwrap();
-        RowInfo {
-            card,
-            qty: 1,
-            kind,
-            finish: None,
-        }
+        RowInfo { card, qty: 1, kind }
     }
 
     #[test]

@@ -16,7 +16,6 @@ use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{Board, Format};
 use zwipe_ui::buy::group_cards;
-use zwipe_ui::card::finish::Finish;
 use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck_cards::columns::{Side, Span};
 use zwipe_ui::deck_cards::keys::{RowInfo, RowKind, card_label};
@@ -259,7 +258,6 @@ pub fn deck_sections<S: BuildHasher>(
                 card: card.clone(),
                 qty: 1,
                 kind: RowKind::Token,
-                finish: None,
             })
             .collect();
         sections.push((
@@ -285,7 +283,6 @@ pub fn deck_sections<S: BuildHasher>(
                 card: entry.card.clone(),
                 qty: *entry.deck_card.quantity,
                 kind: RowKind::Board(board),
-                finish: Some(entry.deck_card.shown_finish(&entry.card.scryfall_data)),
             })
             .collect();
         sections.push((
@@ -331,7 +328,6 @@ fn zone_sections(
                     card,
                     qty: 1,
                     kind: RowKind::Zone(slot),
-                    finish: None,
                 })
                 .collect(),
         ));
@@ -352,7 +348,6 @@ fn zone_sections(
                 card,
                 qty: 1,
                 kind: RowKind::Zone(slot),
-                finish: None,
             }],
         ));
     }
@@ -641,14 +636,8 @@ pub fn DeckRow(
         .unwrap_or(0)))();
     let is_selected = use_memo(use_reactive!(|card_id| selected() == Some(card_id)))();
     let listed_board = board;
-    let RowInfo {
-        card,
-        qty,
-        kind,
-        finish,
-    } = row;
+    let RowInfo { card, qty, kind } = row;
     let row_name = card.scryfall_data.name.clone();
-    let finish = finish.map(|f| Finish::shown(&card.scryfall_data, Some(f)));
     let RowActions {
         on_qty,
         on_move,
@@ -679,7 +668,6 @@ pub fn DeckRow(
                 CardRow {
                     card,
                     qty,
-                    finish,
                     expanded_card: selected,
                     show_art: show_art.map(|on| on()),
                     on_image,
@@ -803,9 +791,6 @@ pub fn DeckStacks(
                             RowKind::Main { .. } | RowKind::Zone(_) | RowKind::Token => None,
                         },
                         starred: matches!(row.kind, RowKind::Main { mvp: true }),
-                        finish: row
-                            .finish
-                            .map(|f| Finish::shown(&row.card.scryfall_data, Some(f))),
                         card: row.card,
                         qty: row.qty,
                         face,
@@ -1068,7 +1053,6 @@ mod tests {
                     card,
                     qty: 1,
                     kind: RowKind::Main { mvp: false },
-                    finish: None,
                 }
             })
             .collect();

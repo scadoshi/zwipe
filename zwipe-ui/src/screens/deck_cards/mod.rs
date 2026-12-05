@@ -2380,7 +2380,6 @@ impl State {
                     card,
                     qty: 1,
                     kind: RowKind::Token,
-                    finish: None,
                 })
                 .collect(),
         })
@@ -2407,7 +2406,6 @@ impl State {
                     card: entry.card.clone(),
                     qty: *entry.deck_card.quantity,
                     kind: RowKind::Board(board),
-                    finish: Some(entry.deck_card.shown_finish(&entry.card.scryfall_data)),
                 })
                 .collect(),
         })
@@ -2434,7 +2432,6 @@ impl State {
                     card: card.clone(),
                     qty: 1,
                     kind: RowKind::Zone(*held),
-                    finish: None,
                 })
                 .collect();
             (!rows.is_empty()).then(|| StackGroup {
@@ -2457,7 +2454,6 @@ impl State {
                 kind: RowKind::Main {
                     mvp: row.is_some_and(|r| r.mvp),
                 },
-                finish: None,
             }
         };
         let mut out: Vec<StackGroup> = display

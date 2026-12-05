@@ -1291,33 +1291,6 @@ mod tests {
     }
 
     #[test]
-    fn a_copy_s_price_is_its_finish_s_and_tix_has_no_finish() {
-        let mut card = make_entry("Shiny", 1).card.scryfall_data;
-        card.prices.usd = Some("1.00".to_string());
-        card.prices.usd_foil = Some("5.00".to_string());
-        card.prices.eur_etched = Some("4.00".to_string());
-        card.prices.tix = Some("0.02".to_string());
-
-        assert_eq!(
-            copy_price(&card, PriceCurrency::Usd, CardFinish::Foil),
-            Some(5.0)
-        );
-        assert_eq!(
-            copy_price(&card, PriceCurrency::Usd, CardFinish::Etched),
-            None
-        );
-        assert_eq!(
-            copy_price(&card, PriceCurrency::Eur, CardFinish::Etched),
-            Some(4.0)
-        );
-        assert_eq!(
-            copy_price(&card, PriceCurrency::Tix, CardFinish::Foil),
-            Some(0.02)
-        );
-        assert_eq!(card_price(&card, PriceCurrency::Usd), Some(1.0));
-    }
-
-    #[test]
     fn command_zone_folds_into_count_and_price() {
         let mut spell = make_entry("Sol Ring", 1);
         spell.card.scryfall_data.prices.usd = Some("2.00".to_string());

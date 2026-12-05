@@ -35,7 +35,6 @@ fn row() -> RowInfo {
         card: card(),
         qty: 2,
         kind: RowKind::Main { mvp: false },
-        finish: None,
     }
 }
 

@@ -161,14 +161,6 @@ impl FromStr for CardFinish {
     }
 }
 
-impl TryFrom<String> for CardFinish {
-    type Error = InvalidCardFinish;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        value.parse()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

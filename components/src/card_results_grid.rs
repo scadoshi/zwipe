@@ -40,7 +40,6 @@ pub fn CardResultsGrid(
                                 qty: 1,
                                 board: None,
                                 starred: false,
-                                finish: None,
                             },
                         ],
                         on_select: move |id: Uuid| on_select.call(id),
