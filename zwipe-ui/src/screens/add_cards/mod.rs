@@ -22,7 +22,7 @@ use zwipe_core::http::contracts::metrics::PileEndKind;
 
 use crate::add::{self, AddDeck};
 use crate::deck_signals::{self, Crossing, Level};
-use crate::filter::{self, AddContext};
+use crate::filter::AddContext;
 use crate::generation::{Generation, Ticket};
 use crate::stack::{
     AddAction, CARDS_WARNING_THRESHOLD, CardStack, Direction, MAX_CARDS_IN_STACK, MaybeboardAction,
@@ -122,12 +122,6 @@ pub const SYNERGY_WARMING: &str = "Synergy warming up; showing all cards for now
 
 /// The toast when the first card past the synergy pool reaches the top.
 pub const SYNERGY_SPENT: &str = "That's every synergy pick. Showing cards like your deck";
-
-/// The toast for a Reset with nothing to reset.
-pub const FILTER_AT_DEFAULT: &str = "Filter already at default";
-
-/// The toast for a Reset that staged the default.
-pub const FILTER_RESET: &str = "Filter reset";
 
 /// The toast for Refresh on Search with a filter that can't search.
 pub const FILTER_EMPTY: &str = "Filter is empty";
@@ -291,8 +285,6 @@ pub enum Action {
     },
     /// The client's card filter, as it stands after an apply or an [`Effect::Rerun`]: Search starts over with it and Maybeboard filters again.
     Filter(CardQueryBuilder),
-    /// The filter sheet's Reset, with the sheet's draft: stages the source's default.
-    ResetFilter(CardQueryBuilder),
     /// Picks the source, with the filter the client remembered for it on this deck, if any.
     PickSource {
         /// The source to swipe.
@@ -671,7 +663,6 @@ impl State {
                 }
                 effects
             }
-            Action::ResetFilter(draft) => self.reset_filter(draft),
             Action::PickSource { source, remembered } => {
                 self.revealing = None;
                 self.pick_source(source, remembered)
@@ -1171,21 +1162,6 @@ impl State {
                 },
             ) => vec![Effect::RecordUndo { deck_id, action }],
             _ => Vec::new(),
-        }
-    }
-
-    /// Stages the source's default in the sheet's draft.
-    fn reset_filter(&self, mut draft: CardQueryBuilder) -> Vec<Effect> {
-        let reset = match self.source {
-            Source::Search => self.context().reset_search(&mut draft),
-            Source::Maybeboard => filter::reset_maybeboard(&mut draft),
-        };
-        match reset {
-            Ok(()) => vec![
-                Effect::SetFilter(draft),
-                quick(ToastKind::Info, FILTER_RESET),
-            ],
-            Err(_) => vec![quick(ToastKind::Warning, FILTER_AT_DEFAULT)],
         }
     }
 

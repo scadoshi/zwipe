@@ -1,4 +1,4 @@
-//! The command zone's four slots and what each client shows and sends for them: the role labels, the deck cards list's group headers, the order of a deck row's art crops and the update that sets or clears one slot. The app's words and order, which web and the TUI share.
+//! The command zone's four slots and what each client shows and sends for them: the role labels, the deck cards list's group headers, the order of a deck row's art crops and the update that sets or clears one slot. The app's words and order, which web shares.
 
 use std::collections::HashSet;
 

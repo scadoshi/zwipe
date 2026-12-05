@@ -1,10 +1,10 @@
-//! The screen logic every Zwipe client shares: zwiper (the app), zwiper-web
-//! and zwiper-tui.
+//! The screen logic every Zwipe client shares: zwiper (the app) and
+//! zwiper-web.
 //!
 //! Each client draws its screens its own way. What a screen shows and does
-//! is decided here once, as pure functions and plain types, so the three
-//! clients can't drift apart. Nothing here names a UI crate, so it builds for
-//! iOS, Android, the terminal and the browser alike. Domain rules the server
+//! is decided here once, as pure functions and plain types, so the clients
+//! can't drift apart. Nothing here names a UI crate, so it builds for
+//! iOS, Android and the browser alike. Domain rules the server
 //! shares live in zwipe-core instead.
 #![warn(clippy::must_use_candidate)]
 

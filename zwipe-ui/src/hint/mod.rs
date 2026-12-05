@@ -2,8 +2,7 @@
 //! one-time hints a screen shows the first time a user reaches it.
 //!
 //! The copy is typed spans, not markup, so each client draws it with its own
-//! pieces: the app and the web through `HintKey` and `HintColored`, the
-//! terminal as styled spans. A [`HintContent`] is a title and its
+//! pieces: the app and the web through `HintKey` and `HintColored`. A [`HintContent`] is a title and its
 //! [`Block`]s; a block is a line or a bullet of [`Span`]s; a span is plain
 //! text, a key chip or an emphasized word, the last two colored by a
 //! [`Role`].

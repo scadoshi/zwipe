@@ -33,11 +33,19 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_ui::filter::draft::{ApplyOutcome, FilterDraft, SheetConfig};
 use zwipe_ui::filter::picker::PickerField;
 use zwipe_ui::filter::sections::Section;
-use zwipe_ui::screens::card_filter;
 use zwipe_ui::stores::catalog::{Catalog, Kind};
 use zwipe_ui::toast::{Toast, ToastKind};
 
 use self::rows::{SectionRows, bump};
+
+/// The sheet's header.
+const TITLE: &str = "Filter";
+
+/// The dock button that hands the draft to the host.
+const APPLY: &str = "Apply";
+
+/// The dock button that stages the host's default filter.
+const RESET: &str = "Reset";
 use crate::icons::{CHECK, ERASER};
 use crate::keys::SHEET_ENTER_OR_CLOSE;
 use crate::{DockAction, DrawerSheet, SheetDim, use_overlay_back};
@@ -328,9 +336,9 @@ pub fn CardFilterPanel(
     };
     // Reset and Apply float at the panel's bottom right, as in the app.
     let dock = rsx! {
-        DockAction { label: card_filter::RESET, icon: ERASER, onclick: move |()| reset() }
+        DockAction { label: RESET, icon: ERASER, onclick: move |()| reset() }
         DockAction {
-            label: card_filter::APPLY,
+            label: APPLY,
             icon: CHECK,
             disabled: unchanged,
             class: SHEET_ENTER_OR_CLOSE.to_owned(),
@@ -343,7 +351,7 @@ pub fn CardFilterPanel(
             layer: layer(),
             dim: SheetDim::Phone,
             open,
-            title: card_filter::TITLE,
+            title: TITLE,
             on_close: move |()| open.set(false),
             on_hint,
             class: "card-filter-sheet",

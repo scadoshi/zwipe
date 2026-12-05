@@ -1,8 +1,8 @@
 # zwipe-ui
 
-The screen logic Zwipe's three clients share: zwiper (the iOS and Android app), zwiper-web and zwiper-tui. Each client draws its screens its own way; what a screen shows and does is decided here once, as pure functions and plain types with tests.
+The screen logic Zwipe's clients share: zwiper (the iOS and Android app) and zwiper-web. Each client draws its screens its own way; what a screen shows and does is decided here once, as pure functions and plain types with tests.
 
-It names no UI crate, so it builds for iOS, Android, the terminal and `wasm32-unknown-unknown`. Its dependencies are zwipe-core, orangui-core, chrono, uuid and email_address.
+It names no UI crate, so it builds for iOS, Android and `wasm32-unknown-unknown`. Its dependencies are zwipe-core, orangui-core, chrono, uuid and email_address.
 
 ## What goes in
 
@@ -26,10 +26,10 @@ Anything that decides what a screen shows or does and that two or more clients n
 
 ## What stays out
 
-- Anything that draws, or names Dioxus, ratatui or web-sys. Focus, scroll, gestures, animation and layout belong to each client.
+- Anything that draws, or names Dioxus or web-sys. Focus, scroll, gestures, animation and layout belong to each client.
 - Domain rules the server shares. Those go in zwipe-core, which keeps its purity rules.
 - Networking. Clients fetch through zwipe-client and hand the results in; zwipe-ui does not depend on it.
-- Anything only one client needs: the TUI's palettes, privacy policy parser and mana symbol tokens; the app's gesture engine, app icon, haptics, keyring and its telemetry lock, flush timer and send; the web's anchors and `localStorage`.
+- Anything only one client needs: the app's gesture engine, app icon, haptics, keyring and its telemetry lock, flush timer and send; the web's anchors and `localStorage`.
 - orangui's pure pieces (number formatting, chart math, toast bands, count-up and decode frames). Those come from orangui-core.
 
 ## orangui-core
@@ -38,10 +38,10 @@ orangui-core comes from orangui main, the same source components uses for orangu
 
 ## Who edits the shared crates
 
-One session owns the shared crates: zwipe-ui, zwipe-core, zwipe-client and components, plus orangui and orangui-core. Feature branches never edit them. A shared change goes on a small branch off main, the owner merges it, and feature branches then merge main. zwiper-web and zwiper-tui send requests to the owning session instead of changing shared code themselves.
+One session owns the shared crates: zwipe-ui, zwipe-core, zwipe-client and components, plus orangui and orangui-core. Feature branches never edit them. A shared change goes on a small branch off main, the owner merges it, and feature branches then merge main. zwiper-web sends requests to the owning session instead of changing shared code themselves.
 
 `zwipe-context zwipe-ui/shared-plan.md` lists the shared branches in order, the drift still to settle and the owner's decisions. `zwipe-context zwipe-ui/inventory.md` records where each piece landed.
 
 ## Not yet
 
-Screen models (a state, actions and effects per screen) are built for every screen, under `screens::`, and the app draws all of them. `zwipe-context zwipe-ui/screen-models.md` describes the pattern and the variations the screens needed. zwiper-tui has switched to the Part 1 helpers; it and zwiper-web switch to the screen models on their own branches, screen by screen. Help and feedback and Update required have no model: their copy and the mailto live in `support`, and each client's action differs on purpose.
+Screen models (a state, actions and effects per screen) are built for every screen, under `screens::`, and the app draws all of them. `zwipe-context zwipe-ui/screen-models.md` describes the pattern and the variations the screens needed. zwiper-web switches to the screen models on its own branch, screen by screen. Help and feedback and Update required have no model: their copy and the mailto live in `support`, and each client's action differs on purpose.
