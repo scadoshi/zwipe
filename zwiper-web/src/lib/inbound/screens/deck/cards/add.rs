@@ -1241,8 +1241,8 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                     div { class: "form-container",
                         // From, then the chip naming the current source, on
                         // their own line above the card; a tap switches to
-                        // the other. The card's set chip follows, and the last
-                        // swipe's chips take the line's right end, and beside the stats column the title
+                        // the other. The last swipe's chips take the line's
+                        // right end, and beside the stats column the title
                         // tag its start.
                         div { class: "swipe-source-row",
                             if column() {
@@ -1253,13 +1253,6 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                                 selected: true,
                                 onclick: move |_| switch_source(at.toggled()),
                                 "{at.label()}"
-                            }
-                            if let Some(card) = current.as_ref() {
-                                components::SetChip {
-                                    code: card.scryfall_data.set.clone(),
-                                    name: card.scryfall_data.set_name.clone(),
-                                    class: "chip",
-                                }
                             }
                             SwipeConfirmPair { confirm, at_end: current.is_none() }
                         }

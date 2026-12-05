@@ -241,10 +241,6 @@ pub fn OracleTagExamples(
             }
             div { class: "screen-content card-swipe content-enter web-examples-body {eye.body_class()}",
                 div { class: "form-container web-examples-card",
-                    crate::SetChipRow {
-                        code: current.as_ref().map(|card| card.scryfall_data.set.clone()),
-                        name: current.as_ref().map(|card| card.scryfall_data.set_name.clone()),
-                    }
                     if current.is_some() {
                         SwipeStack {
                             cards: window,

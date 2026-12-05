@@ -1074,8 +1074,6 @@ fn SwipeSelectBody(
             tone: Role::Success,
             confirm: Some(confirm),
             at_end: !has_card,
-            set_code: current.as_ref().map(|card| card.scryfall_data.set.clone()),
-            set_name: current.as_ref().map(|card| card.scryfall_data.set_name.clone()),
         }
     };
 

@@ -508,10 +508,6 @@ pub fn Remove(deck_id: Uuid) -> Element {
 
                 div { class: "screen-content card-swipe content-enter",
                 SwipeConfirmChip { said: driver.said, at_end: stack_empty }
-                components::SetChipRow {
-                    code: current.as_ref().map(|card| card.scryfall_data.set.clone()),
-                    name: current.as_ref().map(|card| card.scryfall_data.set_name.clone()),
-                }
 
                 div { class: "form-container",
                     if !stack_empty {

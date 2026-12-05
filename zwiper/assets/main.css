@@ -394,18 +394,6 @@ body {
     margin-bottom: calc(-1 * var(--card-page-gap));
 }
 
-/* The set chip's row is pinned where a swipe screen's From row sits, the kit's 1rem under the
-   header and the row's own inset from the edge, while the card centers in the room below it. */
-.card-page > .set-chip-row {
-    align-self: stretch;
-    margin: var(--space-1) calc(-1 * var(--space-4)) auto;
-    width: auto;
-}
-
-.card-page > .set-chip-row + .card-page-image {
-    margin-bottom: auto;
-}
-
 .card-page-image {
     width: 100%;
     max-width: min(100%, calc(var(--card-page-room) * 488 / 680));

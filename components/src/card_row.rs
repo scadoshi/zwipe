@@ -260,13 +260,6 @@ pub fn CardRow(
     // and the moves. Image is a `CardDetails` default.
     let send_to = send_to && try_use_context::<crate::SendTo>().is_some();
     let flag_shown = crate::is_flagged(card.scryfall_data.id);
-    let has_slot_actions = on_qty_change.is_some()
-        || on_printing.is_some()
-        || (mvp.is_some() && on_toggle_mvp.is_some())
-        || on_move_to.is_some()
-        || extra_actions.is_some()
-        || (flagged.is_some() && on_toggle_flag.is_some())
-        || send_to;
     let has_words = on_printing.is_some() || extra_actions.is_some() || on_move_to.is_some();
     // Always mounted; the `.open` class drives the grid-rows + opacity collapse
     // so the detail eases open and closed instead of popping.
@@ -394,7 +387,6 @@ pub fn CardRow(
                     } else {
                         footer
                     },
-                    has_actions: has_slot_actions,
                     actions: rsx! {
                         if send_to {
                             crate::SendToButton { card: card.clone() }

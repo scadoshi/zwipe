@@ -102,15 +102,3 @@ pub fn SetChip(
         }
     }
 }
-
-/// The set chip for the card on screen, on its own line at the top left above the card as a swipe screen's From row is, at that row's chip size. With no card the line stays, empty, so the card doesn't move.
-#[component]
-pub fn SetChipRow(code: Option<String>, name: Option<String>) -> Element {
-    rsx! {
-        div { class: "swipe-source-row set-chip-row",
-            if let Some(code) = code {
-                SetChip { code, name, class: "chip" }
-            }
-        }
-    }
-}

@@ -12,7 +12,7 @@ use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, EyeIcon, SEND, ShareIcon};
 use components::{
     CardDetailsPanelSkeleton, CardResultsGrid, FlippableCardImage, LoadFailed, SEND_TO_ACTION,
-    SendTo, SetChipRow, Toasts, use_toast,
+    SendTo, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -200,10 +200,6 @@ fn CardScreen(open: Open) -> Element {
             let sd = card.scryfall_data.clone();
             rsx! {
                 div { class: "screen-content content-enter card-page",
-                    SetChipRow {
-                        code: card.scryfall_data.set.clone(),
-                        name: card.scryfall_data.set_name.clone(),
-                    }
                     div { class: "card-page-image",
                         FlippableCardImage { sd, size: ImageSize::Large }
                     }

@@ -2306,11 +2306,6 @@ body {
     pointer-events: none;
 }
 
-/* The row passes taps through to the card under it, but for the set chip. */
-.web-screen-chips > .web-screen-set-chip {
-    pointer-events: auto;
-}
-
 .stat-chip.web-screen-chip {
     display: none;
 }

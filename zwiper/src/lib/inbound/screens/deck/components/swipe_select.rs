@@ -512,10 +512,6 @@ pub(crate) fn SwipeSelect(
 
                 div { class: "screen-content card-swipe content-enter",
                     SwipeConfirmChip { said: driver.said, at_end: status == Status::Empty }
-                    components::SetChipRow {
-                        code: current_card.as_ref().map(|card| card.scryfall_data.set.clone()),
-                        name: current_card.as_ref().map(|card| card.scryfall_data.set_name.clone()),
-                    }
                     if has_cards {
                         SwipeStack {
                             lift: Some(lift_top),
