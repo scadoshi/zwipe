@@ -21,6 +21,7 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::deck::Board;
 use zwipe_core::domain::user::hints::OneTimeHint;
+use zwipe_ui::filter::draft::{ResetRule, SheetConfig};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::add_cards::{
     self, Action, Destination, Effect, Pile, Source, State, UndoClaim,
@@ -34,6 +35,7 @@ use super::components::card_info::{CardDetailsSheet, CardSkeleton};
 use super::components::printing_sheet::PrintingSheet;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
+use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::interactions::swipe::SwipeStack;
 use crate::inbound::components::interactions::swipe::config::SwipeConfig;
@@ -53,7 +55,6 @@ use crate::inbound::screens::deck::card::components::add_stack_cache::{
 use crate::inbound::screens::deck::card::components::filter_store::{FilterScope, FilterStore};
 use crate::inbound::screens::deck::card::components::flippable_card_image;
 use crate::inbound::screens::deck::card::components::undo_log::{UndoAction, UndoStore};
-use crate::inbound::screens::deck::card::filter::card_filter_sheet::CardFilterSheet;
 use crate::inbound::screens::deck::missing_deck;
 use crate::outbound::timer;
 
@@ -715,8 +716,8 @@ pub fn Add(deck_id: Uuid) -> Element {
         current,
         printing_card,
         shows_synergy,
-        validates_apply,
-        sheet_deck_format,
+        context,
+        deck_loaded,
         shows_dot,
     ) = {
         let model = driver.model.read();
@@ -730,10 +731,28 @@ pub fn Add(deck_id: Uuid) -> Element {
             model.current().cloned(),
             model.printing_card().cloned(),
             model.shows_synergy(),
-            model.validates_apply(),
-            model.sheet_deck_format(),
+            model.context(),
+            model.is_deck_loaded(),
             model.shows_dot(&filter_builder.read()),
         )
+    };
+    // Only the server search needs intent: Maybeboard filters client-side
+    // and its default is a blank filter, so an empty Apply there (e.g. right
+    // after Reset) must commit, not warn. The panel takes its config as it
+    // mounts, so the key remounts it when the source or the deck facts move.
+    let panel_key = format!("{source:?}-{deck_loaded}-{}", context.lands_at_target);
+    let panel_config = SheetConfig {
+        show_format: true,
+        validate: source == Source::Search,
+        deck_format: match source {
+            Source::Search => context.format,
+            Source::Maybeboard => None,
+        },
+        reset: match source {
+            Source::Search => ResetRule::AddSearch(context),
+            Source::Maybeboard => ResetRule::AddMaybeboard,
+        },
+        ..SheetConfig::default()
     };
     let entering = driver.entering(source);
     let end_pull = move |end: (f64, f64), start: (f64, f64)| {
@@ -943,18 +962,17 @@ pub fn Add(deck_id: Uuid) -> Element {
 
             OneTimeHintDialog { open: driver.hint_open, hint: OneTimeHint::AddDeckCards }
 
-            CardFilterSheet {
+            CardFilterPanel {
+                key: "{panel_key}",
                 open: filters_overlay_open,
-                show_format_filter: true,
-                show_active_indicators: true,
-                // Only the server search needs intent: Maybeboard filters
-                // client-side and its default is a blank filter, so an empty
-                // Apply there (e.g. right after Reset) must commit, not warn.
-                validate_before_apply: validates_apply,
-                deck_format: sheet_deck_format,
-                on_clear: move |()| {
-                    let draft = filter_builder.peek().clone();
-                    driver.dispatch(Action::ResetFilter(draft));
+                filter: filter_builder,
+                config: panel_config,
+                on_apply: move |applied: CardQueryBuilder| {
+                    let mut filter_builder = filter_builder;
+                    let mut filter_reset_counter = filter_reset_counter;
+                    filter_builder.set(applied);
+                    let next = filter_reset_counter.peek().wrapping_add(1);
+                    filter_reset_counter.set(next);
                 },
             }
             }

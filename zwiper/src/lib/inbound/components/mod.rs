@@ -6,6 +6,8 @@
 pub mod accordion;
 /// Authentication-related components (login form, register form).
 pub mod auth;
+/// The card filter: components' panel with the app's catalogs, toasts and hints.
+pub mod card_filter;
 /// The card search's lookup, signed in with a fresh session or signed out.
 pub mod card_search;
 /// The cards' stats the card details drawer shows.
@@ -56,12 +58,6 @@ pub mod swipe_confirm;
 pub mod telemetry;
 /// Saving the theme to the account, shared by Settings and the main menu.
 pub mod theme_save;
-/// Three-state toggle component (true/false/any).
-#[expect(
-    unpredictable_function_pointer_comparisons,
-    reason = "TriToggle's generated props derive PartialEq over its fn pointer props, which always hold the same fn items"
-)]
-pub mod tri_toggle;
 /// Raises zwipe-ui's toasts through the app's toaster.
 pub mod ui_toast;
 /// Blocking "Update required" screen (min-version gate).

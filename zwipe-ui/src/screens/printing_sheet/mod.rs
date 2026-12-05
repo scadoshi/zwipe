@@ -1,6 +1,6 @@
 //! The printing sheet: every printing of a card, one shown at a time, to pick one for the host or only to look. Add cards, the deck cards view, Remove cards and the screens with card rows open it over themselves.
 //!
-//! The client keeps a [`State`] for as long as the sheet is mounted, so the printings fetched for one card come back without a refetch the next time it opens on that card. Which printing shows is the client's: the app's carousel, the web's arrows and the terminal's cursor each keep their own index and hand it in (`at`) on the actions and views that need it. The model decides what loads, which printing the sheet opens on, whether Save may fire, and what each way out toasts.
+//! The client keeps a [`State`] for as long as the sheet is mounted, so the printings fetched for one card come back without a refetch the next time it opens on that card. Which printing shows is the client's: the app's carousel and the web's arrows each keep their own index and hand it in (`at`) on the actions and views that need it. The model decides what loads, which printing the sheet opens on, whether Save may fire, and what each way out toasts.
 
 #[cfg(test)]
 mod tests;

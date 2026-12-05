@@ -31,6 +31,7 @@ use zwipe_core::domain::deck::format::Format;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::commander::maybeboard::{Sort, SortBy};
 use zwipe_ui::commander::more_page::{MoreItem, MorePage};
+use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::commander_maybeboard::{
     self as model, Action, Destination, Effect, QuickAddResults, State, Status,
@@ -42,6 +43,7 @@ use super::components::danger_zone::DangerZoneAction;
 use super::components::skeletons::{ChipGhost, ChipRowGhost, QuickAddSkeleton};
 use super::components::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
+use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::navigation::back_handler;
@@ -55,7 +57,6 @@ use crate::inbound::screens::deck::card::components::card_row::{
 };
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
-use crate::inbound::screens::deck::card::filter::card_filter_sheet::CardFilterSheet;
 use crate::inbound::screens::deck::create::CreateDeckCommanderSeed;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 use crate::outbound::{maybeboard_sort_store, timer};
@@ -333,13 +334,10 @@ pub fn CommanderMaybeboard() -> Element {
     let mut printing_card: Signal<Option<Card>> = use_signal(|| None);
     let mut printing_open = use_signal(|| false);
 
-    // Local filter context for the shared CardFilterSheet, blank by default
-    // and Reset returns to blank; no format filter (the list is commanders
-    // only). Same wiring as the Swipe select overlay's local sheet.
+    // This screen's own filter, blank by default and Reset returns to blank;
+    // no format filter (the list is commanders only). Apply bumps the counter.
     let mut filter_builder = use_signal(CardQueryBuilder::new);
-    use_context_provider(|| filter_builder);
-    let filter_reset_counter = use_signal(|| 0u32);
-    use_context_provider(|| filter_reset_counter);
+    let mut filter_reset_counter = use_signal(|| 0u32);
     // The Suggested list's model, which a picked printing swaps into too.
     let mut suggested = use_signal(suggested_commanders::State::new);
     let mut filters_overlay_open = use_signal(|| false);
@@ -636,12 +634,15 @@ pub fn CommanderMaybeboard() -> Element {
                 {model::CLEAR_BODY}
             }
 
-            CardFilterSheet {
+            CardFilterPanel {
                 open: filters_overlay_open,
-                show_format_filter: false,
-                show_active_indicators: true,
-                on_clear: move |()| {
-                    filter_builder.write().clear();
+                filter: filter_builder,
+                config: SheetConfig::default(),
+                quiet_reset: true,
+                on_apply: move |applied: CardQueryBuilder| {
+                    filter_builder.set(applied);
+                    let next = filter_reset_counter.peek().wrapping_add(1);
+                    filter_reset_counter.set(next);
                 },
             }
 

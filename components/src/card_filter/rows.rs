@@ -349,25 +349,20 @@ fn RangeStepper(mut draft: Signal<FilterDraft>, stat: Stat, end: End, shown: Str
 
 /// How long typing rests before a number box writes to the draft, in
 /// milliseconds: long enough that `1` on the way to `12` is not applied.
-#[cfg(target_arch = "wasm32")]
 const NUMBER_SETTLE_MS: u32 = 300;
 
 /// Runs `commit` once typing in a box has rested for [`NUMBER_SETTLE_MS`].
 /// Each keystroke moves `keystrokes` on, and a timer that wakes to a newer
-/// count does nothing. Off the browser nothing is timed and `commit` runs at
-/// once.
+/// count does nothing.
 fn settle(mut keystrokes: Signal<u32>, commit: impl FnOnce() + 'static) {
     let count = keystrokes.peek().wrapping_add(1);
     keystrokes.set(count);
-    #[cfg(target_arch = "wasm32")]
     spawn(async move {
-        gloo_timers::future::TimeoutFuture::new(NUMBER_SETTLE_MS).await;
+        super::sleep_ms(NUMBER_SETTLE_MS).await;
         if *keystrokes.peek() == count {
             commit();
         }
     });
-    #[cfg(not(target_arch = "wasm32"))]
-    commit();
 }
 
 /// Clicks the open sheet's main action two frames on, once the sheet has drawn the value Enter

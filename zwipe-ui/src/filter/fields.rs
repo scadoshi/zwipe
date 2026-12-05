@@ -1034,15 +1034,6 @@ mod tests {
         a == b
     }
 
-    /// The TUI's copy, which sorts owned clones.
-    fn tui_same_set(a: &[String], b: &[String]) -> bool {
-        let mut a = a.to_vec();
-        let mut b = b.to_vec();
-        a.sort_unstable();
-        b.sort_unstable();
-        a == b
-    }
-
     #[test]
     fn same_set_ignores_order_and_counts_duplicates() {
         let cases: [(&[&str], &[&str], bool); 10] = [
@@ -1062,7 +1053,6 @@ mod tests {
             let (a, b) = (words(a), words(b));
             assert_eq!(same_set(&a, &b), want, "owned {a:?} vs {b:?}");
             assert_eq!(app_same_set(&a, &b), want, "app copy, {a:?} vs {b:?}");
-            assert_eq!(tui_same_set(&a, &b), want, "TUI copy, {a:?} vs {b:?}");
         }
     }
 

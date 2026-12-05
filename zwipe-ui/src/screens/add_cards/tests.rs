@@ -1240,33 +1240,6 @@ fn synergy_toggles_reruns_and_says_the_new_mode() {
 }
 
 #[test]
-fn reset_stages_the_default_or_says_it_is_there() {
-    let (state, _) = with_deck(&commander_deck(&[]));
-    assert_eq!(
-        state.update_copy(Action::ResetFilter(state.filter().clone())),
-        [Effect::Toast(Toast::quick(
-            ToastKind::Warning,
-            FILTER_AT_DEFAULT
-        ))]
-    );
-    let mut draft = state.filter().clone();
-    draft.set_name_contains("elf");
-    let effects = state.update_copy(Action::ResetFilter(draft));
-    let [Effect::SetFilter(reset), Effect::Toast(toast)] = effects.as_slice() else {
-        panic!("{effects:?}");
-    };
-    assert_eq!(reset, state.filter());
-    assert_eq!(*toast, Toast::quick(ToastKind::Info, FILTER_RESET));
-}
-
-impl State {
-    /// Applies `action` to a copy, for tests that don't need the state after.
-    fn update_copy(&self, action: Action) -> Vec<Effect> {
-        self.clone().update(action)
-    }
-}
-
-#[test]
 fn refresh_searches_again_without_explaining_an_empty_reply() {
     let mut state = serving(&[card("A")]);
     let effects = state.update(Action::Refresh);
@@ -1382,8 +1355,6 @@ fn the_copy_matches_the_app() {
             UNDID_MOVE_TO_MAINBOARD,
             ALREADY_CHANGED,
             TRY_A_FILTER,
-            FILTER_AT_DEFAULT,
-            FILTER_RESET,
             FILTER_EMPTY,
             STACK_REFRESHED,
             MAYBEBOARD_REFRESHED,
@@ -1402,8 +1373,6 @@ fn the_copy_matches_the_app() {
             "Undid move to mainboard",
             "Already changed",
             "Try a filter to start swiping",
-            "Filter already at default",
-            "Filter reset",
             "Filter is empty",
             "Stack refreshed",
             "Maybeboard refreshed",

@@ -301,15 +301,7 @@ zwiper/src/
     │               ├── add.rs      # Swipe to add (right=add, left=skip, up=maybeboard, down=undo)
     │               ├── view.rs     # Card list (grouping, maybeboard toggle, command zone, qty controls)
     │               ├── remove.rs   # Swipe to remove (tri-state maybeboard filter)
-    │               ├── components/ # CardRow, CardInfo, ImagePreview, ActionHistory
-    │               └── filter/     # CardFilterSheet with 12+ accordion sections
-    │                   ├── card_filter_sheet.rs # Bottom sheet with per-section clear buttons
-    │                   ├── name.rs, format.rs, rarity.rs, set.rs, artist.rs, sort.rs, config.rs
-    │                   ├── types/      # Card type chips
-    │                   ├── mana/       # CMC, color identity, produced mana
-    │                   ├── combat/     # Power, toughness
-    │                   ├── oracle_text/ # Text contains, keywords, oracle words
-    │                   └── flavor_text.rs
+    │               └── components/ # CardRow, CardInfo, ImagePreview, ActionHistory
     │
     └── outbound/
         ├── session.rs          # JWT + refresh token (keychain storage)

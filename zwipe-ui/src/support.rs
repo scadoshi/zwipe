@@ -1,6 +1,6 @@
 //! Help & feedback: the dialog's words, and the problem report email it opens.
 //!
-//! The dialog has no model: it holds nothing and decides nothing. Each client opens it its own way (the app's `!` in the screen header, the terminal's `!` and F1) and opens its links its own way.
+//! The dialog has no model: it holds nothing and decides nothing. Each client opens it its own way (the app's `!` in the screen header) and opens its links its own way.
 
 use std::fmt::Write;
 
