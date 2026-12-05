@@ -337,11 +337,11 @@ pub fn CommanderMaybeboard() -> Element {
     let mut filters_overlay_open = use_signal(|| false);
     let mut show_clear_dialog = use_signal(|| false);
 
-    // Tells the model when the Swipe overlay closes: its up swipes saved
-    // entries, so the list fetches again.
+    // Tells the model when either Swipe overlay closes: their up swipes
+    // saved entries, so the list fetches again.
     let mut swipe_was_open = use_signal(|| false);
     use_effect(move || {
-        if swipe_open() {
+        if swipe_open() || suggested_swipe_open() {
             swipe_was_open.set(true);
         } else if *swipe_was_open.peek() {
             swipe_was_open.set(false);
