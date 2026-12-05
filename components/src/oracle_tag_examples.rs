@@ -157,14 +157,18 @@ pub fn OracleTagExamples(
         claims_steps: true,
         note: None,
     });
-    // `v` flips the top card or shows its meld, `d` opens or closes its details and Shift+P sends
-    // it, as on every swipe screen.
+    // `v` flips the top card or shows its meld, `d` opens or closes its details, `i` lifts it and
+    // Shift+P sends it, as on every swipe screen.
     let send_to = try_use_context::<crate::SendTo>();
     use_page_keys(Callback::new(move |key: String| {
         if key == shortcuts::SEND_TO_KEY {
             if let (Some(send_to), Some(card)) = (send_to, stack.peek().current().cloned()) {
                 send_to.open_for(card);
             }
+            return;
+        }
+        if matches!(key.as_str(), "i" | "I") {
+            swipe_stack::lift_top_card();
             return;
         }
         match shortcuts::card_key(&key) {

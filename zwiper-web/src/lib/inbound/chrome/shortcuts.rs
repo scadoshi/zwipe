@@ -762,6 +762,7 @@ mod tests {
                 };
                 let works = match swipe_screen_shortcut(key) {
                     Some(Shortcut::Swipe(swipe)) => [Swipe::Left, Swipe::Down].contains(&swipe),
+                    Some(Shortcut::Image) => true,
                     _ => card_key(key).is_some_and(|k| k != CardKey::Filter),
                 } || global_key(key).is_some()
                     || page_key_label(label)
