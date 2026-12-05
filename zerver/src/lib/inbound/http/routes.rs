@@ -266,6 +266,7 @@ pub fn public_routes(limits: &RateLimits) -> Router<AppState> {
                         .route("/oracle-words", get(card::get_oracle_words))
                         .route("/languages", get(card::get_languages))
                         .route("/sets", get(card::get_sets))
+                        .route("/sets/catalog", get(card::get_set_catalog))
                         .layer(public_card_limit)
                         .layer(hourly_cache_layer()),
                 )

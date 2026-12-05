@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH counts AS (\n                 SELECT set_name, count(DISTINCT COALESCE(oracle_id, id))::int AS cards\n                 FROM scryfall_data\n                 GROUP BY set_name\n             )\n             UPDATE sets SET card_count = COALESCE(counts.cards, 0)\n             FROM sets s\n             LEFT JOIN counts ON counts.set_name = s.name\n             WHERE sets.code = s.code\n               AND sets.card_count IS DISTINCT FROM COALESCE(counts.cards, 0)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "c6bfe3fc3f14835fb52db29a3fb8301bdc99d404fc94f87dbd7953628592898d"
+}

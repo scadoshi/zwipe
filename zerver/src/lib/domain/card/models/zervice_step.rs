@@ -14,6 +14,8 @@ pub enum Step {
     CardSync,
     /// Removing the printings Scryfall deleted.
     PrintingRemoval,
+    /// Scryfall's set list into `sets`, with each set's card count.
+    SetSync,
     /// The oracle tag catalog and its card correlations.
     OracleTags,
     /// The `card_profiles.oracle_tags` projection.
@@ -40,9 +42,10 @@ pub enum Step {
 
 impl Step {
     /// Every step, in run order.
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::CardSync,
         Self::PrintingRemoval,
+        Self::SetSync,
         Self::OracleTags,
         Self::OracleTagProjection,
         Self::OracleTagGrouping,
@@ -62,6 +65,7 @@ impl Step {
         match self {
             Self::CardSync => "card_sync",
             Self::PrintingRemoval => "printing_removal",
+            Self::SetSync => "set_sync",
             Self::OracleTags => "oracle_tags",
             Self::OracleTagProjection => "oracle_tag_projection",
             Self::OracleTagGrouping => "oracle_tag_grouping",
@@ -152,6 +156,7 @@ mod tests {
             [
                 "card_sync",
                 "printing_removal",
+                "set_sync",
                 "oracle_tags",
                 "oracle_tag_projection",
                 "oracle_tag_grouping",

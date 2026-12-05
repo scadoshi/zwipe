@@ -185,7 +185,8 @@ fn deal_keeps(key: CardSortKey, data: &ScryfallData) -> bool {
         | CardSortKey::ReleasedAt
         | CardSortKey::EdhrecRank
         | CardSortKey::Random
-        | CardSortKey::BestMatch => true,
+        | CardSortKey::BestMatch
+        | CardSortKey::CollectorNumber => true,
     }
 }
 
@@ -223,6 +224,7 @@ fn deal_key_order(
         | CardSortKey::PriceUsd
         | CardSortKey::PriceEur
         | CardSortKey::PriceTix
+        | CardSortKey::CollectorNumber
         | CardSortKey::Random => directed(key.compare(a, b), direction),
     }
 }

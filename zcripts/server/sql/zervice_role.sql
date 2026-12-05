@@ -93,6 +93,9 @@ GRANT SELECT, INSERT ON zervice_steps TO zervice;
 -- The card and oracle tag syncs: the bulk file each loaded last.
 GRANT SELECT, INSERT, UPDATE ON scryfall_loads TO zervice;
 
+-- The set sync: Scryfall's set list with card counts from scryfall_data (read above).
+GRANT SELECT, INSERT, UPDATE, DELETE ON sets TO zervice;
+
 COMMIT;
 
 -- Everything else (users, the rest of decks and deck_cards, signal writes,

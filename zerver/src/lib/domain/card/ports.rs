@@ -14,6 +14,7 @@ use zwipe_core::domain::card::oracle_tag::OracleTag;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::scryfall_data::prices::Prices;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
+use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::slug::CardSlug;
 use zwipe_core::http::contracts::card::HttpCardLookup;
 
@@ -22,6 +23,7 @@ use crate::domain::card::models::printing_removal::{
 };
 use crate::domain::card::models::scryfall_pull::{CatalogCounts, ScryfallLoad};
 use crate::domain::card::models::search_card::error::{LookupCardsError, SearchCardsError};
+use crate::domain::card::models::set_sync::SetSyncCounts;
 use crate::domain::card::models::zervice_metrics::{SyncedCards, ZerviceMetrics};
 use crate::domain::card::models::zervice_step::StepRecord;
 use crate::domain::card::requests::catalog_read::CatalogReadError;
@@ -37,6 +39,7 @@ use crate::domain::deck::models::deck::commander_suggestions::{
 };
 use crate::inbound::external::scryfall::bulk::BulkSource;
 use crate::inbound::external::scryfall::oracle_tag::OracleTag as ScryfallOracleTag;
+use crate::inbound::external::scryfall::sets::{ScryfallSet, SetSource};
 
 /// The optional deck-serving inputs threaded into the deck-aware search entry
 /// points ([`CardRepository::search_scryfall_data_deck_aware`] +
@@ -302,6 +305,19 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
 
     /// Retrieves all distinct set codes from card database.
     fn fetch_sets(&self) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
+
+    /// The set catalog: every set a card search can show, sets still to be released first, then
+    /// newest first. Token and memorabilia sets, and released sets with no cards, are left out.
+    fn fetch_set_catalog(
+        &self,
+    ) -> impl Future<Output = Result<Vec<CatalogSet>, CatalogReadError>> + Send;
+
+    /// Upserts `sets` from Scryfall's set list, deletes sets the list no longer names, and
+    /// recounts every set's cards from `scryfall_data`, in one transaction.
+    fn sync_sets(
+        &self,
+        sets: &[ScryfallSet],
+    ) -> impl Future<Output = anyhow::Result<SetSyncCounts>> + Send;
 
     /// The user's Universes Beyond serving setting: the exclude flag plus
     /// the exception franchises already expanded to set names for the
@@ -692,6 +708,18 @@ pub trait CardService: Clone + Send + Sync + 'static {
 
     /// Retrieves all distinct set codes from card database.
     fn fetch_sets(&self) -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
+
+    /// The set catalog, as [`CardRepository::fetch_set_catalog`] reads it.
+    fn fetch_set_catalog(
+        &self,
+    ) -> impl Future<Output = Result<Vec<CatalogSet>, CatalogReadError>> + Send;
+
+    /// Syncs the `sets` table from `source`'s set list (nightly, zervice) and recounts each
+    /// set's cards. A list too short to be whole is refused before anything is written.
+    fn sync_sets<S: SetSource>(
+        &self,
+        source: &S,
+    ) -> impl Future<Output = anyhow::Result<SetSyncCounts>> + Send;
 
     /// Retrieves all distinct language codes from card database.
     fn fetch_languages(&self)

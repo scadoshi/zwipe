@@ -27,6 +27,11 @@ pub enum CardSortKey {
     /// rank, unranked last, then by name. Quick add's order; a sort picker doesn't offer it,
     /// so [`CardSortKey::all`] leaves it out.
     BestMatch,
+    /// The collector number, its leading digits compared as a number (99 before 100), then the
+    /// whole number as text. With a set filter it orders by the card's printing in those sets,
+    /// which is the printing the search shows; a set's page uses it, so a sort picker doesn't
+    /// offer it and [`CardSortKey::all`] leaves it out.
+    CollectorNumber,
 }
 
 #[expect(missing_docs, reason = "the method names say what each returns")]
@@ -102,6 +107,9 @@ impl CardSortKey {
                 .unwrap_or(i32::MAX)
                 .cmp(&b.edhrec_rank.unwrap_or(i32::MAX))
                 .then_with(|| a.name.cmp(&b.name)),
+            Self::CollectorNumber => {
+                collector_order(&a.collector_number).cmp(&collector_order(&b.collector_number))
+            }
             Self::Random => Ordering::Equal,
         }
     }
@@ -144,10 +152,25 @@ impl CardSortKey {
             | Self::ReleasedAt
             | Self::EdhrecRank
             | Self::Random
-            | Self::BestMatch => return false,
+            | Self::BestMatch
+            | Self::CollectorNumber => return false,
         };
         price.and_then(|s| s.parse::<f64>().ok()).is_none()
     }
+}
+
+/// A collector number's sort key: its leading digits as a number (none sorts last), then the
+/// whole number as text, so `"99"` comes before `"100"` and `"7a"` after `"7"`.
+fn collector_order(number: &str) -> (u64, &str) {
+    let digits_end = number
+        .char_indices()
+        .find(|(_, c)| !c.is_ascii_digit())
+        .map_or(number.len(), |(i, _)| i);
+    let lead = number
+        .get(..digits_end)
+        .and_then(|digits| digits.parse::<u64>().ok())
+        .unwrap_or(u64::MAX);
+    (lead, number)
 }
 
 impl std::fmt::Display for CardSortKey {
@@ -165,6 +188,7 @@ impl std::fmt::Display for CardSortKey {
             Self::EdhrecRank => write!(f, "Popularity (EDHREC)"),
             Self::Random => write!(f, "Random"),
             Self::BestMatch => write!(f, "Best match"),
+            Self::CollectorNumber => write!(f, "Collector number"),
         }
     }
 }
@@ -176,6 +200,26 @@ mod tests {
     #[test]
     fn a_sort_picker_never_offers_best_match() {
         assert!(!CardSortKey::all().contains(&CardSortKey::BestMatch));
+    }
+
+    #[test]
+    fn a_sort_picker_never_offers_collector_number() {
+        assert!(!CardSortKey::all().contains(&CardSortKey::CollectorNumber));
+    }
+
+    #[test]
+    fn collector_number_travels_by_its_name() {
+        assert_eq!(
+            serde_json::to_string(&CardSortKey::CollectorNumber).unwrap(),
+            "\"CollectorNumber\""
+        );
+    }
+
+    #[test]
+    fn collector_numbers_compare_by_their_leading_digits() {
+        let mut numbers = vec!["100", "7a", "★1", "99", "7", "10"];
+        numbers.sort_by_key(|n| collector_order(n));
+        assert_eq!(numbers, vec!["7", "7a", "10", "99", "100", "★1"]);
     }
 
     #[test]
