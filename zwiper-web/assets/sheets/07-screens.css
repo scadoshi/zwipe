@@ -3949,7 +3949,7 @@ button {
     transform: translateX(50%);
 }
 
-/* The card image a lift came out of, hidden while its card is up. */
+/* The swipe card a lift came off, hidden while its card is up. */
 .card-lift-source {
     visibility: hidden;
 }

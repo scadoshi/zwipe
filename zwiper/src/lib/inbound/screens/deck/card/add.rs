@@ -861,7 +861,7 @@ pub fn Add(deck_id: Uuid) -> Element {
                         "{source.label()}"
                     }
                 }
-                div { "data-lift-source": ".swipe-stack-card.top", class: "action-dock",
+                div { class: "action-dock",
                     // Synergy on or off: constrains the stack to the commander's
                     // synergy pool, then sorts within it. Lit while on.
                     if shows_synergy {
@@ -886,17 +886,6 @@ pub fn Add(deck_id: Uuid) -> Element {
                     span { class: "action-dock-divider" }
                     button {
                         class: "action-dock-btn",
-                        "aria-label": components::IMAGE_LABEL,
-                        "data-action": components::data_action::IMAGE,
-                        disabled: no_card,
-                        onclick: move |_| {
-                            let mut lift = lift_top;
-                            lift.set(true);
-                        },
-                        components::icons::DockIcon { path: components::IMAGE_ICON }
-                    }
-                    button {
-                        class: "action-dock-btn",
                         "aria-label": "Card details",
                         disabled: no_card,
                         onclick: move |_| {
@@ -913,10 +902,22 @@ pub fn Add(deck_id: Uuid) -> Element {
             // maybeboard pile shows details without Printings.
             if source == Source::Maybeboard {
                 if let Some(card) = current {
-                    CardDetailsSheet { open: show_details, card, faces: Some(faces) }
+                    CardDetailsSheet {
+                        on_image: move |()| {
+                            let mut lift = lift_top;
+                            lift.set(true);
+                        },
+                        open: show_details,
+                        card,
+                        faces: Some(faces),
+                    }
                 }
             } else if let Some(card) = current {
                 CardDetailsSheet {
+                    on_image: move |()| {
+                        let mut lift = lift_top;
+                        lift.set(true);
+                    },
                     faces: Some(faces),
                     open: show_details,
                     card,

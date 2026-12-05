@@ -1101,7 +1101,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                         eye.press();
                     }
                 }
-                Some(Shortcut::Image) => components::swipe_stack::lift_top_card(),
+                Some(Shortcut::Image) => control.lift(),
                 Some(Shortcut::Flip) => {
                     let card = match *source.peek() {
                         AddSource::Search => stack
@@ -1289,6 +1289,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                 SwipeDetails {
                     card: current.clone(),
                     faces,
+                    on_image: move |()| control.lift(),
                     on_printings: (at == AddSource::Search).then(|| EventHandler::new(move |()| printing_open.set(true))),
                     loading: (end_of_pile && loading_more())
                         || (at == AddSource::Search && (loading_cards() || reveal.is_some())),
@@ -1353,6 +1354,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                     SheetFrame { wide: SheetWide::Modal,
                         if at == AddSource::Search {
                             CardDetailsSheet {
+                                on_image: move |_| control.lift(),
                                 open: show_details,
                                 card: card.clone(),
                                 on_printings: move |()| printing_open.set(true),
@@ -1361,6 +1363,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                             }
                         } else {
                             CardDetailsSheet {
+                                on_image: move |_| control.lift(),
                                 open: show_details,
                                 card: card.clone(),
                                 face,

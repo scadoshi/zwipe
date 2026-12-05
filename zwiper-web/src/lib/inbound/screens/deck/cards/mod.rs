@@ -101,7 +101,8 @@ impl OneLine {
 
 /// The top card's details beside it on a wide window, what the phone keeps
 /// behind the eye button, or their ghost while the cards load. With
-/// `on_printings` the pane offers Printings, as the drawer does. `faces`,
+/// `on_printings` the pane offers Printings, as the drawer does, and with `on_image` an Image
+/// button that lifts the top card off the stack. `faces`,
 /// when the screen keeps each card's face there, is the face the pane shows
 /// and the one its Flip turns.
 #[component]
@@ -109,6 +110,7 @@ fn SwipeDetails(
     card: Option<Card>,
     #[props(default)] loading: bool,
     #[props(default)] on_printings: Option<EventHandler<()>>,
+    #[props(default)] on_image: Option<EventHandler<()>>,
     #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
 ) -> Element {
     let describe_tag = use_describe_tag();
@@ -119,6 +121,7 @@ fn SwipeDetails(
                     key: "{card.scryfall_data.id}",
                     card,
                     on_printings,
+                    on_image,
                     faces,
                     describe_tag: Some(describe_tag),
                 }
@@ -138,6 +141,7 @@ fn SwipeDetails(
 pub(crate) fn SwipeDetailsPanel(
     card: Card,
     on_printings: Option<EventHandler<()>>,
+    #[props(default)] on_image: Option<EventHandler<()>>,
     faces: Option<Signal<HashMap<Uuid, usize>>>,
     describe_tag: Option<Callback<String, Option<String>>>,
     #[props(default)] body_end: Option<Element>,
@@ -152,6 +156,7 @@ pub(crate) fn SwipeDetailsPanel(
             card,
             describe_tag,
             on_printings,
+            on_image,
             face,
             on_face_change: share_face(faces, id),
             body_end: rsx! {

@@ -917,7 +917,7 @@ fn SwipeSelectBody(
                 }
                 Some(Shortcut::Filter) => filter_open.set(true),
                 Some(Shortcut::FilterByName) => components::open_at_name(filter_open),
-                Some(Shortcut::Image) => components::swipe_stack::lift_top_card(),
+                Some(Shortcut::Image) => control.lift(),
                 Some(Shortcut::Flip) => {
                     if let Some(card) = stack.peek().current() {
                         turn_face(faces, card, melds);
@@ -1105,6 +1105,7 @@ fn SwipeSelectBody(
                         card,
                         describe_tag: Some(describe_tag),
                         on_printings: move |()| printing_open.set(true),
+                        on_image: move |()| control.lift(),
                         faces: Some(faces),
                         body_end: reasons.clone().map(|reasons| rsx! {
                             SuggestionReasons {
@@ -1141,6 +1142,7 @@ fn SwipeSelectBody(
         }
         if let Some(card) = current {
             CardDetailsSheet {
+                on_image: move |_| control.lift(),
                 open: show_details,
                 card: card.clone(),
                 on_printings: move |()| printing_open.set(true),
