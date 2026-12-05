@@ -233,7 +233,6 @@ fn StapleRow(
     on_open_deck: EventHandler<Uuid>,
     expanded_card: Signal<Option<Uuid>>,
     preview_card: Signal<Option<(ScryfallData, usize)>>,
-    preview_dismissing: Signal<bool>,
     on_printing: EventHandler<Card>,
 ) -> Element {
     let decks_label = playstyle::staple_decks(staple.decks, deck_count);
@@ -244,7 +243,6 @@ fn StapleRow(
             qty_tags: playstyle::staple_percent(staple.decks, deck_count).into_iter().collect::<Vec<String>>(),
             expanded_card,
             preview_card,
-            preview_dismissing,
             on_printing: move |c: Card| on_printing.call(c),
             footer: rsx! {
                 StapleDecksChip { label: decks_label, decks: in_decks, on_open: on_open_deck }
@@ -328,7 +326,6 @@ fn StaplesPanel(
     decks: Vec<StapleDeck>,
     expanded_card: Signal<Option<Uuid>>,
     preview_card: Signal<Option<(ScryfallData, usize)>>,
-    preview_dismissing: Signal<bool>,
     on_printing: EventHandler<Card>,
     on_action: EventHandler<Action>,
 ) -> Element {
@@ -369,7 +366,6 @@ fn StaplesPanel(
                         deck_count,
                         expanded_card,
                         preview_card,
-                        preview_dismissing,
                         on_printing,
                         on_open_deck: move |deck_id: Uuid| on_action.call(Action::OpenDeck(deck_id)),
                     }
@@ -547,7 +543,6 @@ pub(crate) fn SuggestionRow(
     deck_count: u32,
     expanded_card: Signal<Option<Uuid>>,
     preview_card: Signal<Option<(ScryfallData, usize)>>,
-    preview_dismissing: Signal<bool>,
     on_start: EventHandler<Card>,
     on_maybe: EventHandler<Uuid>,
     on_dismiss: EventHandler<Uuid>,
@@ -562,7 +557,6 @@ pub(crate) fn SuggestionRow(
             qty: 1,
             expanded_card,
             preview_card,
-            preview_dismissing,
             on_printing: move |c: Card| on_printing.call(c),
             footer: rsx! {
                 SuggestionReasons { reasons: suggestion.reasons, deck_count }
@@ -860,7 +854,6 @@ pub fn SuggestedCommanders() -> Element {
                                     decks,
                                     expanded_card,
                                     preview_card,
-                                    preview_dismissing,
                                     on_printing: move |c: Card| {
                                         printing_card.set(Some(c));
                                         printing_open.set(true);

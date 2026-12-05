@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_overlay_back};
+use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_lift_reopen, use_overlay_back};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
@@ -16,12 +16,14 @@ const FOCUS_JS: &str = "document.querySelector('.web-card-lift')?.focus({ preven
 const DISMISS: Duration = Duration::from_millis(CARD_LIFT_MS);
 
 /// The card in `card` lifted over everything ([`CardLift`]), opened on its
-/// face (0 = front). A clear click beside it, Esc or I sets it down; a drag
-/// tilts it, the flip control turns a double-faced card, and F flips it too.
+/// face (0 = front). A clear click beside it, Esc or I sets it down, and a
+/// card opened while it does lifts once it has. A drag carries and turns it,
+/// the flip control turns a double-faced card, and F flips it too.
 #[component]
 pub fn ImagePreview(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
     use_card_lift();
     let mut dismissing = use_signal(|| false);
+    let reopen = use_lift_reopen(card, dismissing);
     let mut open = use_signal(|| false);
     let layer = use_overlay_back(open);
     // The back stack closes `open`; the card sets down after it.
@@ -38,8 +40,7 @@ pub fn ImagePreview(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element 
         dismissing.set(true);
         spawn(async move {
             timer::sleep(DISMISS).await;
-            card.set(None);
-            dismissing.set(false);
+            reopen.end().await;
         });
     };
     use_effect(move || {

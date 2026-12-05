@@ -1265,7 +1265,6 @@ pub fn View(deck_id: Uuid) -> Element {
                                             qty: 1,
                                             expanded_card,
                                             preview_card,
-                                            preview_dismissing,
                                         }
                                     }
                                 }
@@ -1290,7 +1289,6 @@ pub fn View(deck_id: Uuid) -> Element {
                                             qty,
                                             expanded_card,
                                             preview_card,
-                                            preview_dismissing,
                                             on_qty_change: move |delta: i32| driver.dispatch(Action::ChangeQuantity { card_id, delta }),
                                             on_move_to: move |board: Board| driver.dispatch(Action::MoveTo { card_id, board }),
                                             current_board: Some(Board::Maybeboard),
@@ -1319,7 +1317,6 @@ pub fn View(deck_id: Uuid) -> Element {
                                             qty,
                                             expanded_card,
                                             preview_card,
-                                            preview_dismissing,
                                             on_qty_change: move |delta: i32| driver.dispatch(Action::ChangeQuantity { card_id, delta }),
                                             on_move_to: move |board: Board| driver.dispatch(Action::MoveTo { card_id, board }),
                                             current_board: Some(Board::Sideboard),
@@ -1345,7 +1342,6 @@ pub fn View(deck_id: Uuid) -> Element {
                                         qty: 1,
                                         expanded_card,
                                         preview_card,
-                                        preview_dismissing,
                                         on_printing: move |card: Card| open_printings(card, Some(Slot::Commander)),
                                     }
                                 }
@@ -1355,7 +1351,6 @@ pub fn View(deck_id: Uuid) -> Element {
                                         qty: 1,
                                         expanded_card,
                                         preview_card,
-                                        preview_dismissing,
                                         on_printing: move |card: Card| open_printings(card, Some(Slot::Partner)),
                                     }
                                 }
@@ -1374,7 +1369,6 @@ pub fn View(deck_id: Uuid) -> Element {
                                     qty: 1,
                                     expanded_card,
                                     preview_card,
-                                    preview_dismissing,
                                     on_printing: move |card: Card| open_printings(card, Some(Slot::Background)),
                                 }
                             }
@@ -1392,7 +1386,6 @@ pub fn View(deck_id: Uuid) -> Element {
                                     qty: 1,
                                     expanded_card,
                                     preview_card,
-                                    preview_dismissing,
                                     on_printing: move |card: Card| open_printings(card, Some(Slot::SignatureSpell)),
                                 }
                             }
@@ -1421,7 +1414,6 @@ pub fn View(deck_id: Uuid) -> Element {
                                                 qty,
                                                 expanded_card,
                                                 preview_card,
-                                                preview_dismissing,
                                                 on_qty_change: move |delta: i32| driver.dispatch(Action::ChangeQuantity { card_id, delta }),
                                                 on_move_to: move |board: Board| driver.dispatch(Action::MoveTo { card_id, board }),
                                                 current_board: row.map(|r| r.board),
@@ -1456,7 +1448,6 @@ pub fn View(deck_id: Uuid) -> Element {
                                             qty,
                                             expanded_card,
                                             preview_card,
-                                            preview_dismissing,
                                             on_qty_change: move |delta: i32| driver.dispatch(Action::ChangeQuantity { card_id, delta }),
                                             on_move_to: move |board: Board| driver.dispatch(Action::MoveTo { card_id, board }),
                                             current_board: row.map(|r| r.board),

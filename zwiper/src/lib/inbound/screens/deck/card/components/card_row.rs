@@ -38,7 +38,7 @@ pub(crate) struct DeckFlagToggle(pub(crate) Callback<(Uuid, bool)>);
 
 /// Thin wrapper over the shared [`SharedCardRow`]: wires the app's fullscreen
 /// [`ImagePreview`] signals into the shared row's `on_image` action so call
-/// sites keep passing `preview_card`/`preview_dismissing` unchanged.
+/// sites keep passing `preview_card` unchanged.
 ///
 /// [`ImagePreview`]: super::image_preview::ImagePreview
 #[component]
@@ -47,7 +47,6 @@ pub(crate) fn CardRow(
     qty: i32,
     expanded_card: Signal<Option<Uuid>>,
     mut preview_card: Signal<Option<(ScryfallData, usize)>>,
-    mut preview_dismissing: Signal<bool>,
     on_qty_change: Option<EventHandler<i32>>,
     on_move_to: Option<EventHandler<Board>>,
     current_board: Option<Board>,
@@ -115,7 +114,6 @@ pub(crate) fn CardRow(
             on_image: move |()| {
                 let face = shared_face.unwrap_or(current_face)();
                 preview_card.set(Some((scryfall_data_for_preview.clone(), face)));
-                preview_dismissing.set(false);
             },
             on_face_change: move |face: usize| {
                 current_face.set(face);
@@ -180,7 +178,6 @@ mod tests {
                     qty: 1,
                     expanded_card,
                     preview_card: use_signal(|| None),
-                    preview_dismissing: use_signal(|| false),
                     on_qty_change: None,
                     on_move_to: None,
                     current_board: None,

@@ -263,7 +263,6 @@ fn HardPassRow(
     pass: HttpHardPass,
     expanded_card: Signal<Option<Uuid>>,
     preview_card: Signal<Option<(ScryfallData, usize)>>,
-    preview_dismissing: Signal<bool>,
     on_printing: EventHandler<Card>,
 ) -> Element {
     let skips = model::skips(&pass);
@@ -275,7 +274,6 @@ fn HardPassRow(
             qty_tags: vec![skips],
             expanded_card,
             preview_card,
-            preview_dismissing,
             on_printing: move |c: Card| on_printing.call(c),
             footer: rsx! {
                 if !commanders.is_empty() {
@@ -300,7 +298,6 @@ pub(crate) fn HardPassesPanel(
     line: Option<&'static str>,
     expanded_card: Signal<Option<Uuid>>,
     preview_card: Signal<Option<(ScryfallData, usize)>>,
-    preview_dismissing: Signal<bool>,
     on_printing: EventHandler<Card>,
 ) -> Element {
     rsx! {
@@ -320,7 +317,6 @@ pub(crate) fn HardPassesPanel(
                     pass,
                     expanded_card,
                     preview_card,
-                    preview_dismissing,
                     on_printing,
                 }
             }

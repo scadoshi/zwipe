@@ -3868,7 +3868,7 @@ button {
     position: absolute;
     inset: 0;
     transform-style: preserve-3d;
-    transform: rotateX(var(--lift-rx, 0deg)) rotateY(var(--lift-ry, 0deg));
+    transform: translate(var(--lift-x, 0px), var(--lift-y, 0px)) rotateX(var(--lift-rx, 0deg)) rotateY(var(--lift-ry, 0deg));
     touch-action: none;
     cursor: grab;
     user-select: none;
@@ -3966,6 +3966,12 @@ button {
 .card-lift-backdrop.closing {
     opacity: 0;
     transition: opacity 400ms ease-out;
+}
+
+/* A lift setting down takes no presses, so the Image button under it can lift a card again. */
+.card-lift.dismissing,
+.card-lift-backdrop.closing {
+    pointer-events: none;
 }
 
 /* A double-faced card's Flip sits under the card, clear of it as it turns. */
