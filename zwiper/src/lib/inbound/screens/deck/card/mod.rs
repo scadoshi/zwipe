@@ -6,8 +6,6 @@
 pub mod add;
 /// Extracted components for card screens.
 pub(crate) mod components;
-/// Card search filter components.
-pub mod filter;
 /// Remove cards from deck screen.
 pub mod remove;
 /// View deck cards screen.

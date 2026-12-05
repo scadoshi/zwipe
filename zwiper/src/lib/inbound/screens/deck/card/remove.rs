@@ -20,6 +20,8 @@ use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortK
 use zwipe_core::domain::deck::Board;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
+use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::remove_cards::{
     self, Action, BoardFilter, Destination, Effect, State, UndoClaim,
@@ -33,6 +35,7 @@ use super::components::filter_store::{FilterScope, FilterStore};
 use super::components::printing_sheet::PrintingSheet;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
+use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
@@ -44,8 +47,6 @@ use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, comp
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
 use crate::inbound::screens::deck::card::components::undo_log::{UndoAction, UndoStore};
-use crate::inbound::screens::deck::card::filter::card_filter_sheet::CardFilterSheet;
-use crate::inbound::screens::deck::card::filter::deck_cards::DeckCards;
 use crate::inbound::screens::deck::missing_deck;
 
 /// Pixels a swipe travels to commit.
@@ -598,9 +599,8 @@ pub fn Remove(deck_id: Uuid) -> Element {
     let filter_reset_counter: Signal<u32> = use_signal(|| 0);
     use_context_provider(|| filter_reset_counter);
 
-    // Provide Card list context for filter sheet
+    // The deck's cards, the filter's word pickers' lists.
     let deck_cards_for_filter: Signal<Vec<Card>> = use_signal(Vec::new);
-    use_context_provider(|| DeckCards(deck_cards_for_filter));
 
     let driver = Driver {
         model: use_signal(State::new),
@@ -810,10 +810,19 @@ pub fn Remove(deck_id: Uuid) -> Element {
 
             OneTimeHintDialog { open: swipe_hint_open, hint: OneTimeHint::RemoveDeckCards }
 
-            CardFilterSheet {
+            CardFilterPanel {
                 open: filters_overlay_open,
-                show_format_filter: true,
-                show_active_indicators: true,
+                filter: filter_builder,
+                config: SheetConfig {
+                    show_format: true,
+                    sources: Sources::deck(&deck_cards_for_filter.read()),
+                    ..SheetConfig::default()
+                },
+                on_apply: move |applied: CardQueryBuilder| {
+                    let mut filter_builder = filter_builder;
+                    filter_builder.set(applied);
+                    driver.bump_filter();
+                },
             }
             }
     }

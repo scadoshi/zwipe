@@ -30,6 +30,8 @@ use zwipe_ui::deck_cards::stacks::{
 };
 use zwipe_ui::deck_cards::{FeaturedOpen, Write, Zone, featured_open};
 use zwipe_ui::filter;
+use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_cards::{self, Action, Destination, Effect, Op, StackGroup, State};
 use zwipe_ui::send_to::{self, SendUndo};
@@ -45,6 +47,7 @@ use super::components::printing_sheet::PrintingSheet;
 use super::components::quick_add::QuickAdd;
 use super::components::undo_log::{UndoAction, UndoLog, UndoStore, take_newest_in};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
+use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::screen_header::ScreenHeader;
@@ -52,10 +55,6 @@ use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, component, screen};
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
-use crate::inbound::screens::deck::card::filter::card_filter_sheet::{
-    CardFilterSheet, CollapseExpanded,
-};
-use crate::inbound::screens::deck::card::filter::deck_cards::DeckCards;
 use crate::inbound::screens::deck::components::skeletons::{
     ChipGhost, ChipRowGhost, DeckCardListSkeleton, QuickAddSkeleton,
 };
@@ -798,10 +797,6 @@ pub fn View(deck_id: Uuid) -> Element {
         store.park(deck_id, undo_log.0.peek().clone());
     });
 
-    // The deck's cards as they loaded, for the filter sheet's value pickers.
-    let mut deck_cards_for_filter: Signal<Vec<Card>> = use_signal(Vec::new);
-    use_context_provider(|| DeckCards(deck_cards_for_filter));
-
     // Shared with every CardRow so compact-row prices use the deck's currency.
     let mut price_budget_currency: Signal<PriceCurrency> = use_signal(|| PriceCurrency::Usd);
     use_context_provider(|| price_budget_currency);
@@ -842,10 +837,6 @@ pub fn View(deck_id: Uuid) -> Element {
     let printing_sheet_open: Signal<bool> = use_signal(|| false);
     // Controls the dismiss animation before clearing the URL
     let preview_dismissing: Signal<bool> = use_signal(|| false);
-    // Set by the filter sheet's Apply: the next counter bump collapses the
-    // expanded card.
-    let mut should_collapse_expanded: Signal<bool> = use_signal(|| false);
-    use_context_provider(|| CollapseExpanded(should_collapse_expanded));
 
     let deck_cards_hint_open = use_signal(|| false);
     // The stacks' reveal and open card, before the driver, which rekeys it when a printing changes.
@@ -923,20 +914,12 @@ pub fn View(deck_id: Uuid) -> Element {
         let _ = filter_reset_counter();
         let filter = filter_builder.peek().clone();
         driver.dispatch(Action::Filter(Box::new(filter)));
-        if *should_collapse_expanded.peek() {
-            let mut expanded_card = expanded_card;
-            expanded_card.set(None);
-            should_collapse_expanded.set(false);
-        }
     });
 
-    // The filter sheet's pickers and the rows' prices read the model through
-    // their own context signals.
+    // The rows' prices read the model's currency through their own context
+    // signal.
     use_effect(move || {
         let model = driver.model.read();
-        if *deck_cards_for_filter.peek() != model.filter_cards() {
-            deck_cards_for_filter.set(model.filter_cards().to_vec());
-        }
         if *price_budget_currency.peek() != model.currency() {
             price_budget_currency.set(model.currency());
         }
@@ -1702,10 +1685,24 @@ pub fn View(deck_id: Uuid) -> Element {
                 }
             }
 
-            CardFilterSheet {
+            CardFilterPanel {
                 open: filters_overlay_open,
-                show_format_filter: true,
-                show_active_indicators: true,
+                filter: filter_builder,
+                config: SheetConfig {
+                    show_format: true,
+                    sources: Sources::deck(driver.model.read().filter_cards()),
+                    ..SheetConfig::default()
+                },
+                // Apply reruns the filter and collapses the expanded card.
+                on_apply: move |applied: CardQueryBuilder| {
+                    let mut filter_builder = filter_builder;
+                    let mut counter = filter_reset_counter;
+                    let mut expanded_card = expanded_card;
+                    filter_builder.set(applied);
+                    expanded_card.set(None);
+                    let next = counter.peek().wrapping_add(1);
+                    counter.set(next);
+                },
             }
 
             GroupBuyDialog { group_buy }

@@ -5,7 +5,7 @@
 //! persist, letting you commit a pick and reopen right where you left off. The
 //! [`SwipeMode`] decides the always-on pool (commander, partner, background, or
 //! signature spell); cards are served in **popularity order** through the
-//! full [`CardFilterSheet`]. Swipe **left** to skip, **right** to choose,
+//! full [`CardFilterPanel`]. Swipe **left** to skip, **right** to choose,
 //! **down** to undo; **up** saves to the commander maybeboard (commander and
 //! partner modes only: the pile advances and selection continues).
 //!
@@ -33,6 +33,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::http::contracts::suggestions::HttpCommanderDeal;
+use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::{SwipeSelectMode, one_time};
 use zwipe_ui::screens::add_cards;
@@ -41,6 +42,7 @@ use zwipe_ui::screens::swipe_select::{self as model, Action, Destination, Effect
 use zwipe_ui::stack;
 
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
+use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::interactions::swipe::SwipeStack;
 use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
@@ -54,7 +56,6 @@ use crate::inbound::screens::deck::card::components::card_info::{
 };
 use crate::inbound::screens::deck::card::components::card_row::OtagExamplesOpen;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
-use crate::inbound::screens::deck::card::filter::card_filter_sheet::CardFilterSheet;
 use crate::inbound::screens::deck::suggested_commanders::SuggestionReasons;
 
 /// Pixels a drag travels to commit a swipe.
@@ -333,14 +334,11 @@ pub(crate) fn SwipeSelect(
     let hint_open = driver.hint_open;
     let entering = driver.entering;
 
-    // Local filter context (its own builder) so the shared CardFilterSheet
-    // operates here without clobbering the app-wide add-screen filter. Starts
+    // This overlay's own filter, apart from the add screen's. Starts
     // sortless: the server's popularity ordering is the default. Persists across open/close
     // because this component stays mounted.
     let mut filter_builder = use_signal(CardQueryBuilder::new);
-    use_context_provider(|| filter_builder);
     let mut filter_reset_counter = use_signal(|| 0u32);
-    use_context_provider(|| filter_reset_counter);
     // The counter value the pile was last searched for: the sheet's Apply
     // bumps the counter, and Refresh bumps it and searches itself.
     let mut searched_counter = use_signal(|| 0u32);
@@ -420,13 +418,6 @@ pub(crate) fn SwipeSelect(
         let counter = filter_reset_counter().wrapping_add(1);
         searched_counter.set(counter);
         filter_reset_counter.set(counter);
-    };
-
-    // Stage every user-set filter back to the default (all colors, the
-    // backend's popularity order); the sheet's Apply commits and re-searches.
-    // The mode constraint is re-applied on the next fetch.
-    let mut clear_filter = move || {
-        filter_builder.write().clear();
     };
 
     // The screen stays mounted and fades via CSS (`.show`). The inner content is
@@ -623,11 +614,17 @@ pub(crate) fn SwipeSelect(
                     }
                 }
 
-                CardFilterSheet {
+                CardFilterPanel {
                     open: filters_overlay_open,
-                    show_format_filter: false,
-                    show_active_indicators: true,
-                    on_clear: move |()| clear_filter(),
+                    filter: filter_builder,
+                    config: SheetConfig::default(),
+                    quiet_reset: true,
+                    // Apply bumps the counter, and the pile searches again.
+                    on_apply: move |applied: CardQueryBuilder| {
+                        filter_builder.set(applied);
+                        let next = filter_reset_counter.peek().wrapping_add(1);
+                        filter_reset_counter.set(next);
+                    },
                 }
 
                 ContentHintDialog {
