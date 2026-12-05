@@ -1101,6 +1101,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                         eye.press();
                     }
                 }
+                Some(Shortcut::Image) => components::swipe_stack::lift_top_card(),
                 Some(Shortcut::Flip) => {
                     let card = match *source.peek() {
                         AddSource::Search => stack

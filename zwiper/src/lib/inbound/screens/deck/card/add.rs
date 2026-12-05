@@ -598,6 +598,8 @@ pub fn Add(deck_id: Uuid) -> Element {
     let mut stack_cache: AddStackCache = use_context();
 
     let mut show_details = use_signal(|| false);
+    // The dock's Image button asks the stack to lift its top card.
+    let lift_top = use_signal(|| false);
     // The face each card shows, the front where it has none: its stack image and its details
     // drawer show it, and either's flip turns it, so the image and the details turn together.
     let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
@@ -760,6 +762,7 @@ pub fn Add(deck_id: Uuid) -> Element {
                             // the top card's image is in and painted.
                             div { class: if revealing.is_some() { "swipe-reveal revealing" } else { "swipe-reveal" },
                                 SwipeStack {
+                                    lift: Some(lift_top),
                                     faces: Some(faces),
                                     cards: window,
                                     config: swipe_config,
@@ -822,6 +825,7 @@ pub fn Add(deck_id: Uuid) -> Element {
                         // Maybeboard mode
                         if pile == Pile::Cards {
                             SwipeStack {
+                                lift: Some(lift_top),
                                 faces: Some(faces),
                                 cards: window,
                                 config: swipe_config,
@@ -857,7 +861,7 @@ pub fn Add(deck_id: Uuid) -> Element {
                         "{source.label()}"
                     }
                 }
-                div { class: "action-dock",
+                div { "data-lift-source": ".swipe-stack-card.top", class: "action-dock",
                     // Synergy on or off: constrains the stack to the commander's
                     // synergy pool, then sorts within it. Lit while on.
                     if shows_synergy {
@@ -880,6 +884,17 @@ pub fn Add(deck_id: Uuid) -> Element {
                         onclick: move |()| driver.dispatch(Action::Refresh),
                     }
                     span { class: "action-dock-divider" }
+                    button {
+                        class: "action-dock-btn",
+                        "aria-label": components::IMAGE_LABEL,
+                        "data-action": components::data_action::IMAGE,
+                        disabled: no_card,
+                        onclick: move |_| {
+                            let mut lift = lift_top;
+                            lift.set(true);
+                        },
+                        components::icons::DockIcon { path: components::IMAGE_ICON }
+                    }
                     button {
                         class: "action-dock-btn",
                         "aria-label": "Card details",

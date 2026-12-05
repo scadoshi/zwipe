@@ -698,6 +698,7 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
                     eye.press();
                 }
             }
+            Some(Shortcut::Image) => components::swipe_stack::lift_top_card(),
             Some(Shortcut::Flip) => swipe_stack::flip_top_card(),
             Some(Shortcut::Filter) => filter_open.set(true),
             Some(Shortcut::FilterByName) => components::open_at_name(filter_open),

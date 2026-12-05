@@ -13,6 +13,7 @@ pub const UPCOMING: &[Release] = &[Release {
         "The privacy policy covers occasional product and feedback emails, each with a link that stops them",
         "A card's image button lifts the card to the middle of the screen, where dragging tilts it and a double-faced card turns over",
         "Double tap a swipe card to lift it up close and tilt it",
+        "Swipe screens have an Image button in the dock that lifts the top card, and I does the same on the web",
         "A lifted foil or etched printing shows its foil, and so does a surge, galaxy or other foil treatment",
         "A Foil effect setting shows every lifted card as a nonfoil when turned off",
     ],

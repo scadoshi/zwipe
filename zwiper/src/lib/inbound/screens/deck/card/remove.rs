@@ -586,6 +586,8 @@ pub fn Remove(deck_id: Uuid) -> Element {
     let mut filters_overlay_open = use_signal(|| false);
 
     let show_details = use_signal(|| false);
+    // The dock's Image button asks the stack to lift its top card.
+    let lift_top = use_signal(|| false);
     // The face each card shows, the front where it has none: its stack image and its details
     // drawer show it, and either's flip turns it, so the image and the details turn together.
     let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
@@ -679,6 +681,7 @@ pub fn Remove(deck_id: Uuid) -> Element {
                 div { class: "form-container",
                     if !stack_empty {
                         SwipeStack {
+                            lift: Some(lift_top),
                             faces: Some(faces),
                             ghost: true,
                             cards: window,
@@ -738,7 +741,7 @@ pub fn Remove(deck_id: Uuid) -> Element {
                         }
                     }
                 }
-                div { class: "action-dock",
+                div { "data-lift-source": ".swipe-stack-card.top", class: "action-dock",
                     DockFilter {
                         label: remove_cards::FILTER,
                         dot: !filter_builder.read().is_empty() || filter_builder.read().sort().is_some(),
@@ -763,6 +766,17 @@ pub fn Remove(deck_id: Uuid) -> Element {
                         onclick: move |()| driver.dispatch(Action::Undo),
                     }
                     span { class: "action-dock-divider" }
+                    button {
+                        class: "action-dock-btn",
+                        "aria-label": components::IMAGE_LABEL,
+                        "data-action": components::data_action::IMAGE,
+                        disabled: no_card,
+                        onclick: move |_| {
+                            let mut lift = lift_top;
+                            lift.set(true);
+                        },
+                        components::icons::DockIcon { path: components::IMAGE_ICON }
+                    }
                     button {
                         class: "action-dock-btn",
                         "aria-label": "Card details",

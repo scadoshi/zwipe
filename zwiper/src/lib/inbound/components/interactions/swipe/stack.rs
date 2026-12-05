@@ -202,6 +202,10 @@ pub fn SwipeStack(
     /// a flip the screen writes elsewhere (its details drawer) turns the image.
     #[props(default)]
     faces: Option<Signal<HashMap<Uuid, usize>>>,
+    /// Set by the screen's Image button: the stack lifts its top card, as a double tap does, and
+    /// clears it.
+    #[props(default)]
+    lift: Option<Signal<bool>>,
 ) -> Element {
     // The cards whose image has loaded and decoded, failed, or has no art,
     // and the top whose image came in while it was the top, while it paints.
@@ -211,6 +215,20 @@ pub fn SwipeStack(
     let mut taps = use_signal(DoubleTap::new);
     let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     let lift_dismissing = use_signal(|| false);
+    let top_sd = cards.first().map(|c| c.scryfall_data.clone());
+    use_effect(use_reactive!(|top_sd| {
+        let Some(mut asked) = lift else {
+            return;
+        };
+        if !asked() {
+            return;
+        }
+        asked.set(false);
+        if let Some(sd) = top_sd {
+            let face = faces.map_or(0, |f| f.peek().get(&sd.id).copied().unwrap_or(0));
+            lifted.set(Some((sd, face)));
+        }
+    }));
     // Notes a press on the top card that ended at `end`, and lifts the card on a double tap.
     let mut tapped = move |pointer: Pointer, end: (f64, f64), sd: &ScryfallData| {
         let start = state

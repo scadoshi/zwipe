@@ -524,7 +524,7 @@ pub fn card_read_rows_with_send_to() -> Vec<SheetRow> {
 }
 
 /// What the `i` row does: the Image button's icon with its name, so the sheet teaches the icon.
-const IMAGE_ROW: &str = "[[image]] Image";
+pub const IMAGE_ROW: &str = "[[image]] Image";
 
 /// What the `v` row does: the Flip button's icon and name, and Meld's, since `v` toggles a meld
 /// half's Meld where a card has one face.

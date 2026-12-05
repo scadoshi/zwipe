@@ -152,6 +152,8 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
     let mut end_swipe_start: Signal<Option<(f64, f64)>> = use_signal(|| None);
     // Eyeball → card details sheet (same util as Add/Remove swipe screens).
     let show_details = use_signal(|| false);
+    // The dock's Image button asks the stack to lift its top card.
+    let lift_top = use_signal(|| false);
     // Printings browse from the details sheet. View-only: this browse is
     // deck-free, so switching printings changes nothing.
     let mut printing_open = use_signal(|| false);
@@ -191,6 +193,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                     match status {
                         Status::Showing => rsx! {
                             SwipeStack {
+                                lift: Some(lift_top),
                                 cards: window,
                                 config: swipe_config,
                                 entering: driver.entering,
@@ -261,7 +264,18 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
             }
 
             // Card details as the action dock.
-            div { class: "action-dock action-dock-right",
+            div { "data-lift-source": ".swipe-stack-card.top", class: "action-dock action-dock-right",
+                button {
+                    class: "action-dock-btn",
+                    "aria-label": components::IMAGE_LABEL,
+                    "data-action": components::data_action::IMAGE,
+                    disabled: no_card,
+                    onclick: move |_| {
+                        let mut lift = lift_top;
+                        lift.set(true);
+                    },
+                    components::icons::DockIcon { path: components::IMAGE_ICON }
+                }
                 button {
                     class: "action-dock-btn",
                     "aria-label": "Card details",

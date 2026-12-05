@@ -347,6 +347,8 @@ pub(crate) fn SwipeSelect(
 
     let mut filters_overlay_open = use_signal(|| false);
     let mut show_details = use_signal(|| false);
+    // The dock's Image button asks the stack to lift its top card.
+    let lift_top = use_signal(|| false);
     // The face each card shows, the front where it has none: its stack image and its details
     // drawer show it, and either's flip turns it, so the image and the details turn together.
     let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
@@ -477,7 +479,7 @@ pub(crate) fn SwipeSelect(
     let swipe_config = SwipeConfig::new(directions, SWIPE_DISTANCE_PX, SWIPE_SPEED_PX_PER_MS);
 
     let dock = rsx! {
-        div { class: if source.is_some() { "action-dock" } else { "action-dock action-dock-right" },
+        div { "data-lift-source": ".swipe-stack-card.top", class: if source.is_some() { "action-dock" } else { "action-dock action-dock-right" },
             // Popularity order is this screen's default (no sort), so any user
             // filter or explicit sort lights the dot.
             DockFilter {
@@ -491,6 +493,17 @@ pub(crate) fn SwipeSelect(
                 onclick: move |()| refresh(),
             }
             span { class: "action-dock-divider" }
+            button {
+                class: "action-dock-btn",
+                "aria-label": components::IMAGE_LABEL,
+                "data-action": components::data_action::IMAGE,
+                disabled: !has_cards,
+                onclick: move |_| {
+                    let mut lift = lift_top;
+                    lift.set(true);
+                },
+                components::icons::DockIcon { path: components::IMAGE_ICON }
+            }
             button {
                 class: "action-dock-btn",
                 "aria-label": "Card details",
@@ -518,6 +531,7 @@ pub(crate) fn SwipeSelect(
                     SwipeConfirmChip { said: driver.said, at_end: status == Status::Empty }
                     if has_cards {
                         SwipeStack {
+                            lift: Some(lift_top),
                             faces: Some(faces),
                             ghost: true,
                             cards: window,

@@ -27,7 +27,8 @@ const TAP_SLOP: f64 = 10.0;
 ///
 /// It notes the Image button or top swipe card last pressed, in the capture phase ahead of every
 /// handler. A swipe card is its own source: the lift comes forward off the stack and sets back
-/// onto it. `open`
+/// onto it. A button inside an element with `data-lift-source` (a swipe screen's dock) grows the
+/// lift out of the element that selector names. `open`
 /// finds the card image nearest that button (the first one on screen in the button's closest
 /// ancestors, looking no further out than the card's own row, sheet, dialog, panel or screen,
 /// else the button), hides it, and grows the lifted card out of its box, scaled to the box's
@@ -50,6 +51,8 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   document.addEventListener('click', mark, true);
   L.sourceOf = (button) => {
     if (button.matches('.swipe-stack-card')) return button;
+    const host = button.closest('[data-lift-source]');
+    if (host) { const target = document.querySelector(host.dataset.liftSource); if (target && onScreen(target)) return target; }
     for (let el = button.parentElement; el && el !== document.body; el = el.parentElement) {
       const image = [...el.querySelectorAll('img[data-face], .card-proxy-slot, img.card-row-art')].find((i) => !i.closest('.card-lift') && onScreen(i));
       if (image) return image;

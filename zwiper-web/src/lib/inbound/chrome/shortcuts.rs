@@ -11,8 +11,8 @@ pub use components::keys::{
 pub use components::swipe_stack::SWIPE_LETTERS;
 use components::swipe_stack::{Swipe, swipe_key};
 use zwipe_ui::shortcuts::{
-    self, Editable, FILTER_NAME_ROW, FLIP_ROW, ListLayout, ScreenKeys, SheetGroup, SheetRow,
-    card_page_groups, card_rows_groups, commander_maybeboard_groups, deck_cards_groups,
+    self, Editable, FILTER_NAME_ROW, FLIP_ROW, IMAGE_ROW, ListLayout, ScreenKeys, SheetGroup,
+    SheetRow, card_page_groups, card_rows_groups, commander_maybeboard_groups, deck_cards_groups,
     examples_groups, rows_of, search_results_groups,
 };
 pub use zwipe_ui::shortcuts::{
@@ -32,6 +32,8 @@ pub enum Shortcut {
     SendTo,
     /// Shows or hides the card details.
     Details,
+    /// Lifts the card on top, as the dock's Image button does.
+    Image,
     /// Flips the card on top to its other face, for a card with two.
     Flip,
     /// Opens the filter.
@@ -60,6 +62,7 @@ pub fn swipe_screen_shortcut(key: &str) -> Option<Shortcut> {
     }
     let shortcut = match key {
         "p" => Shortcut::Printings,
+        "i" | "I" => Shortcut::Image,
         shortcuts::SEND_TO_KEY => Shortcut::SendTo,
         "r" | "R" => Shortcut::Refresh,
         "s" | "S" => Shortcut::Synergy,
@@ -235,10 +238,11 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
                 labels.up.map(|up| (&["↑", "k"][..], up)),
                 Some((&["↓", "j", "u", UNDO_COMBO][..], labels.down)),
             ];
-            let card: [SheetRow; 4] = [
+            let card: [SheetRow; 5] = [
                 (&["p"], "Printings"),
                 shortcuts::SEND_TO_ROW,
                 (&["d"], "Card details"),
+                (&["i"], IMAGE_ROW),
                 (&["v"], FLIP_ROW),
             ];
             let tools: [SheetRow; 3] = [(&["f"], "Filter"), FILTER_NAME_ROW, (&["r"], "Refresh")];
@@ -364,6 +368,8 @@ mod tests {
         for (key, shortcut) in [
             ("p", Shortcut::Printings),
             ("d", Shortcut::Details),
+            ("i", Shortcut::Image),
+            ("I", Shortcut::Image),
             ("v", Shortcut::Flip),
             ("V", Shortcut::Flip),
             ("f", Shortcut::Filter),
@@ -540,6 +546,7 @@ mod tests {
                 "Printings",
                 zwipe_ui::shortcuts::SEND_TO_ROW.1,
                 "Card details",
+                IMAGE_ROW,
                 FLIP_ROW,
                 "Filter",
                 "Filter by name",
