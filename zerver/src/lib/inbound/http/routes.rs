@@ -170,8 +170,7 @@ pub fn public_routes(limits: &RateLimits) -> Router<AppState> {
     let unsubscribe_limit = FamilyLimitLayer::new(limits.verify_reset, stable_rate_limit);
     let public_card_limit = FamilyLimitLayer::new(limits.public_card, stable_rate_limit);
     let public_examples_limit = FamilyLimitLayer::new(limits.public_examples, stable_rate_limit);
-    // A set's cards page through as the examples do, under a budget of their own.
-    let public_set_cards_limit = FamilyLimitLayer::new(limits.public_examples, stable_rate_limit);
+    let public_set_cards_limit = FamilyLimitLayer::new(limits.public_set_cards, stable_rate_limit);
     let public_lookup_limit = FamilyLimitLayer::new(limits.public_lookup, stable_rate_limit);
     let public_marketing_limit = FamilyLimitLayer::new(limits.public_marketing, stable_rate_limit);
     let public_client_limit = FamilyLimitLayer::new(limits.public_client, stable_rate_limit);

@@ -30,6 +30,9 @@ pub const UNKNOWN: &str = "No set with this code";
 /// The line when the set's cards could not load, beside Retry.
 pub const LOAD_FAILED: &str = "Couldn't load this set";
 
+/// The line when a next page failed, beside Retry, under the cards already shown.
+pub const MORE_FAILED: &str = "Couldn't load the rest of this set";
+
 /// The line when the set has no cards yet.
 pub const EMPTY: &str = "No cards in this set yet";
 
@@ -89,6 +92,8 @@ pub enum Pile {
     End,
     /// No card at all: [`State::message`].
     Empty,
+    /// Past the last card shown while the next page failed: [`MORE_FAILED`] with Retry.
+    Failed,
 }
 
 /// A step forward through the pile. Its card leaves to the left, so a step back brings it in from there.
@@ -182,6 +187,8 @@ pub struct State {
     paging: Option<Ticket>,
     /// A short page came back or the offset ran out.
     exhausted: bool,
+    /// A next page failed; Retry asks for it again.
+    page_failed: bool,
     /// Where the newest next page's cards start in the grid, which deal in; `None` on a first page.
     dealt_from: Option<usize>,
 }
@@ -226,11 +233,17 @@ impl State {
                     self.paging = None;
                     if self.pile.is_empty() {
                         self.status = Status::Failed;
+                    } else {
+                        self.page_failed = true;
                     }
                 }
                 Vec::new()
             }
             Action::Retry => match (self.status, &self.set) {
+                (Status::Loaded, Some(_)) if self.page_failed => {
+                    self.page_failed = false;
+                    self.page().into_iter().collect()
+                }
                 (Status::Failed, Some(_)) => self.search(),
                 (Status::Failed, None) => {
                     self.status = Status::Loading;
@@ -293,6 +306,7 @@ impl State {
         self.pile = CardStack::default();
         self.offset = 0;
         self.exhausted = false;
+        self.page_failed = false;
         self.dealt_from = None;
         self.paging = None;
         self.status = Status::Loading;
@@ -300,9 +314,9 @@ impl State {
         self.ask(ticket).into_iter().collect()
     }
 
-    /// The next page, unless one is out, the set has no more, or no first page has landed.
+    /// The next page, unless one is out, the set has no more, the last one failed, or no first page has landed.
     fn page(&mut self) -> Option<Effect> {
-        if self.status != Status::Loaded {
+        if self.status != Status::Loaded || self.page_failed {
             return None;
         }
         let ticket = self.tickets.current();
@@ -446,7 +460,13 @@ impl State {
     /// Whether the set may have more cards than the grid holds and no page is out.
     #[must_use]
     pub fn has_more(&self) -> bool {
-        self.status == Status::Loaded && !self.exhausted
+        self.status == Status::Loaded && !self.exhausted && !self.page_failed
+    }
+
+    /// Whether the next page failed, so the grid ends on [`MORE_FAILED`] with Retry.
+    #[must_use]
+    pub fn page_failed(&self) -> bool {
+        self.page_failed
     }
 
     /// Whether a next page is out.
@@ -470,6 +490,8 @@ impl State {
             Pile::Loading
         } else if self.pile.is_empty() {
             Pile::Empty
+        } else if self.page_failed {
+            Pile::Failed
         } else {
             Pile::End
         }

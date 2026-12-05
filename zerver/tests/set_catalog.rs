@@ -321,3 +321,39 @@ async fn a_sets_cards_page_signed_out_held_to_that_set(pool: sqlx::PgPool) {
         "a code the catalog doesn't hold"
     );
 }
+
+#[sqlx::test]
+async fn a_visitor_pages_two_large_sets_in_a_row_without_a_429(pool: sqlx::PgPool) {
+    use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+    use std::time::Duration;
+
+    use axum::http::Method;
+    use zwipe::inbound::http::rate_limits::RateLimits;
+
+    seed_cards(&pool, &[card("Bear").set("m10", "Magic 2010")]).await;
+    let sets = whole(vec![set("m10", "Magic 2010", "core", day(2009, 7, 17))]);
+    let service = Service::new(Postgres::from_pool(pool.clone()));
+    service.sync_sets(&sets).await.unwrap();
+    // No refill while the test runs: only the burst carries the pages.
+    let app = TestApp::with_limits(
+        pool,
+        &RateLimits::default().with_every_period(Duration::from_secs(3600)),
+    );
+    let visitor = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(203, 0, 113, 9)), 50003);
+    let mut filter = CardQueryBuilder::default();
+    filter.set_set_equals_any(vec!["Magic 2010".to_owned()]);
+    let query = serde_json::to_value(filter.build().unwrap()).unwrap();
+    // A 400-card set is 16 pages of 25, and a second one follows it.
+    for page in 1..=32 {
+        let (status, body) = app
+            .send_from(
+                visitor,
+                Method::POST,
+                &set_cards_route("m10"),
+                Some(query.clone()),
+                None,
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "page {page}: {body}");
+    }
+}

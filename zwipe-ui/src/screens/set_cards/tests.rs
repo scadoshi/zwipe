@@ -168,6 +168,41 @@ fn a_failed_first_page_retries() {
 }
 
 #[test]
+fn a_failed_next_page_says_so_and_retries_from_where_it_stopped() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: cards(full_page()),
+    });
+    let [Effect::SearchCards { ticket: more, .. }] = state.update(Action::LoadMore)[..] else {
+        panic!("next page");
+    };
+    let _ = state.update(Action::Failed { ticket: more });
+    assert!(state.page_failed());
+    assert!(!state.has_more(), "no paging past a failure");
+    assert_eq!(state.status(), Status::Loaded, "the cards stay");
+    assert!(
+        state.update(Action::LoadMore).is_empty(),
+        "only Retry asks again"
+    );
+    let _ = state.update(Action::StartSwipe);
+    for _ in 0..full_page() {
+        let _ = state.update(Action::Next);
+    }
+    assert_eq!(state.pile(), Pile::Failed);
+    let effects = state.update(Action::Retry);
+    let [Effect::SearchCards { query, .. }] = &effects[..] else {
+        panic!("the failed page again");
+    };
+    assert_eq!(
+        serde_json::to_value(&**query).unwrap()["offset"],
+        serde_json::json!(PAGE_SIZE)
+    );
+    assert!(!state.page_failed());
+}
+
+#[test]
 fn a_grid_tap_opens_that_printing() {
     let mut state = State::new();
     let (ticket, _) = opened(&mut state);

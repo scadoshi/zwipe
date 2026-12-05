@@ -58,6 +58,11 @@ pub struct RateLimits {
     ///
     /// IPv6 /64: double the burst and the rate.
     pub public_examples: PerFamily,
+    /// A burst of 40, then one each second per IP: a set's page loads 25 cards a request, so the
+    /// burst pages through a 400-card set and a second set right after it.
+    ///
+    /// IPv6 /64: double the burst and the rate.
+    pub public_set_cards: PerFamily,
     /// 20 at once, then one more each second per IP: the card lookup is a real search open to
     /// signed-out callers. A search box debounced at 250ms sends up to 4 a second, 3 more than the
     /// refill, so the burst carries about 6 seconds of steady typing before a 429.
@@ -171,6 +176,10 @@ impl Default for RateLimits {
                 limit(Duration::from_secs(3), 10),
                 limit(Duration::from_millis(1500), 20),
             ),
+            public_set_cards: pair(
+                limit(Duration::from_secs(1), 40),
+                limit(Duration::from_millis(500), 80),
+            ),
             public_lookup: pair(
                 limit(Duration::from_secs(1), 20),
                 limit(Duration::from_millis(500), 40),
@@ -251,6 +260,10 @@ impl RateLimits {
             public_examples: PerFamily {
                 ipv4: every(self.public_examples.ipv4),
                 ipv6: every(self.public_examples.ipv6),
+            },
+            public_set_cards: PerFamily {
+                ipv4: every(self.public_set_cards.ipv4),
+                ipv6: every(self.public_set_cards.ipv6),
             },
             public_lookup: PerFamily {
                 ipv4: every(self.public_lookup.ipv4),
@@ -382,6 +395,18 @@ mod tests {
                 limits.public_examples.ipv6,
                 Duration::from_millis(1500),
                 20,
+            ),
+            (
+                "public_set_cards ipv4",
+                limits.public_set_cards.ipv4,
+                Duration::from_secs(1),
+                40,
+            ),
+            (
+                "public_set_cards ipv6",
+                limits.public_set_cards.ipv6,
+                Duration::from_millis(500),
+                80,
             ),
             (
                 "public_lookup ipv4",

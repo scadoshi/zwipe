@@ -24,6 +24,7 @@ use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::interactions::swipe::SwipeStack;
 use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
+use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::screen;
 use crate::inbound::components::ui_toast;
@@ -141,7 +142,14 @@ impl Driver {
             set_cards::Effect::Navigate(to) => {
                 self.navigator.push(match to {
                     Destination::Printing { slug, id } => Router::CardPrinting { slug, id },
-                    Destination::Login => Router::Login {},
+                    Destination::Login => {
+                        // Sign-in comes back to the card on screen.
+                        return_to::remember(Router::SetCards {
+                            code: self.model.peek().code().to_owned(),
+                            swipe: Some("1".to_owned()),
+                        });
+                        Router::Login {}
+                    }
                 });
             }
             set_cards::Effect::Toast(toast) => ui_toast::raise(self.toasts, toast),
@@ -193,6 +201,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let status = state.status();
     let cards = state.cards().to_vec();
     let has_more = state.has_more();
+    let page_failed = state.page_failed();
     let dealt_from = state.dealt_from();
     let message = state.message();
     let pile = state.pile();
@@ -290,6 +299,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 cards,
                 dealt_from,
                 has_more,
+                page_failed,
                 message,
                 message_class: "card-page-message",
                 on_action: dispatch,

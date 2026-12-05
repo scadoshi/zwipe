@@ -199,6 +199,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let status = state.status();
     let cards = state.cards().to_vec();
     let has_more = state.has_more();
+    let page_failed = state.page_failed();
     let dealt_from = state.dealt_from();
     let message = state.message();
     let pile = state.pile();
@@ -332,6 +333,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 cards,
                 dealt_from,
                 has_more,
+                page_failed,
                 message,
                 message_class: "web-card-message",
                 on_action: dispatch,
