@@ -18,5 +18,6 @@ pub(crate) const V1_28_0: Release = Release {
         "A Foil effect setting shows every lifted card as a nonfoil when turned off",
         "Adding cards shows the deck's count against its format's size, with a warning when the deck is full",
         "Adding cards puts From and the source above the card instead of beside the buttons",
+        "Commanders saved from the Suggested swipe show on the Maybeboard as soon as you go back",
     ],
 };
