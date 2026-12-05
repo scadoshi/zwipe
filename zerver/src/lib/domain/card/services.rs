@@ -140,7 +140,7 @@ impl<R: CardRepository> CardService for Service<R> {
             )
             .await?;
         zervice_metrics.mark_as_completed();
-        let zervice_metrics = self.repo.record_zervice_metrics(&zervice_metrics).await?;
+        self.repo.record_zervice_metrics(&zervice_metrics).await?;
         tracing::info!("sync complete: {}", zervice_metrics);
         Ok(SyncedCards {
             metrics: zervice_metrics,
