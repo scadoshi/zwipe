@@ -21,6 +21,8 @@ pub mod count_scope_store;
 pub mod counts_store;
 /// Crash capture: panic hook writes to disk, next launch posts + clears.
 pub mod crash_store;
+/// Small values kept across launches: the keyring on Apple and desktop, a file on Android.
+pub mod device_store;
 /// Platform keyring entry (v1 wrapper on desktop, keyring-core + protected
 /// store on iOS), shared by `session` + `theme_store`.
 #[cfg(not(target_os = "android"))]

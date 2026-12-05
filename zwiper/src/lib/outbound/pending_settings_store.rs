@@ -14,6 +14,8 @@ use zwipe_core::domain::user::settings::PipStyle;
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::pending_settings::PendingSettings;
 
+use crate::outbound::device_store;
+
 /// The stored form.
 fn to_stored(pending: &PendingSettings) -> anyhow::Result<Vec<u8>> {
     let stored = json!({ "user_id": pending.user_id(), "update": pending.update() });
@@ -40,7 +42,8 @@ fn from_stored(bytes: &[u8]) -> anyhow::Result<Option<PendingSettings>> {
 
 /// The pending changes, or `None` when there are none or they cannot be read.
 pub fn load() -> Option<PendingSettings> {
-    let read = platform::load().and_then(|bytes| bytes.map_or(Ok(None), |b| from_stored(&b)));
+    let read =
+        device_store::load(KEY).and_then(|bytes| bytes.map_or(Ok(None), |b| from_stored(&b)));
     match read {
         Ok(pending) => pending,
         Err(e) => {
@@ -53,78 +56,19 @@ pub fn load() -> Option<PendingSettings> {
 /// Stores `pending`, or clears the store for `None`, logging a failure.
 pub fn store(pending: Option<&PendingSettings>) {
     let written = match pending {
-        Some(pending) => to_stored(pending).and_then(|bytes| platform::save(&bytes)),
-        None => platform::delete(),
+        Some(pending) => to_stored(pending).and_then(|bytes| device_store::save(KEY, &bytes)),
+        None => device_store::delete(KEY),
     };
     if let Err(e) = written {
         tracing::error!("failed to store the pending settings: {e}");
     }
 }
 
-// Apple / desktop: OS store via keyring (same service as the session).
-#[cfg(not(target_os = "android"))]
-mod platform {
-    use crate::outbound::keyring_entry::{self, Entry};
-
-    const SERVICE: &str = concat!(env!("CARGO_PKG_NAME"), "-service");
-    const USERNAME: &str = concat!(env!("CARGO_PKG_NAME"), "-pending-settings");
-
-    fn entry() -> Result<Entry, keyring::Error> {
-        keyring_entry::entry(SERVICE, USERNAME)
-    }
-
-    pub(crate) fn save(bytes: &[u8]) -> anyhow::Result<()> {
-        entry()?.set_secret(bytes)?;
-        Ok(())
-    }
-
-    pub(crate) fn load() -> anyhow::Result<Option<Vec<u8>>> {
-        match entry()?.get_secret() {
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(e.into()),
-            Ok(bytes) => Ok(Some(bytes)),
-        }
-    }
-
-    pub(crate) fn delete() -> anyhow::Result<()> {
-        match entry()?.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(e) => Err(e.into()),
-        }
-    }
-}
-
-// Android: a file in the app's private internal storage.
-#[cfg(target_os = "android")]
-mod platform {
-    use std::path::PathBuf;
-
-    use crate::outbound::android_fs;
-
-    fn path() -> anyhow::Result<PathBuf> {
-        Ok(android_fs::files_dir()?.join("pending_settings.json"))
-    }
-
-    pub(crate) fn save(bytes: &[u8]) -> anyhow::Result<()> {
-        std::fs::write(path()?, bytes)?;
-        Ok(())
-    }
-
-    pub(crate) fn load() -> anyhow::Result<Option<Vec<u8>>> {
-        match std::fs::read(path()?) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(e.into()),
-            Ok(bytes) => Ok(Some(bytes)),
-        }
-    }
-
-    pub(crate) fn delete() -> anyhow::Result<()> {
-        match std::fs::remove_file(path()?) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
-            _ => Ok(()),
-        }
-    }
-}
+/// Where the unanswered changes are kept.
+const KEY: device_store::Key = device_store::Key {
+    keyring: concat!(env!("CARGO_PKG_NAME"), "-pending-settings"),
+    file: "pending_settings.json",
+};
 
 #[cfg(test)]
 mod tests {
