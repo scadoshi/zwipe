@@ -185,6 +185,12 @@ button {
     background: transparent;
 }
 
+/* A dock's icon buttons sit a little narrower than they are tall, so the
+   bar's icons stay close together. */
+.action-dock-btn {
+    width: 2.1rem;
+}
+
 /* A swipe screen's bottom row: its pile chips on the left, compact, and the
    action dock on the right, so no chip row costs the card height up top. The
    row floats where a dock would, its dock the kit's dock gap from the right

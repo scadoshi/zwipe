@@ -1425,7 +1425,7 @@ body {
 .web-swipe-dock-btn {
     width: auto;
     gap: var(--space-1);
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-2);
     font-size: 0.8rem;
     white-space: nowrap;
 }
@@ -1497,7 +1497,7 @@ body {
     }
 
     .web-swipe-dock-btn {
-        width: 2.4rem;
+        width: 2.1rem;
         padding: 0;
     }
 
