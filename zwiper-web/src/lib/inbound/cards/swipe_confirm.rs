@@ -151,7 +151,8 @@ pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -
 }
 
 /// The swipe screen's top left: its title tag ([`SwipeTitleTag`]), then the
-/// last confirmation ([`SwipeConfirmPair`]). Neither takes a click. From the
+/// set chip of the card on screen (`set_code`, named `set_name`), then the
+/// last confirmation ([`SwipeConfirmPair`]). Only the set chip takes a click. From the
 /// stats column's width up, a screen that mounts these in its card column
 /// shows them as a line at that column's top. A screen with a From row
 /// leaves `confirm` out and places the pair at that row's right end
@@ -163,10 +164,15 @@ pub fn SwipeScreenChips(
     tone: Role,
     confirm: Option<SwipeConfirm>,
     #[props(default)] at_end: bool,
+    #[props(default)] set_code: Option<String>,
+    #[props(default)] set_name: Option<String>,
 ) -> Element {
     rsx! {
         div { class: "web-screen-chips",
             SwipeTitleTag { title, tone }
+            if let Some(code) = set_code {
+                components::SetChip { code, name: set_name, class: "chip web-screen-set-chip" }
+            }
             if let Some(confirm) = confirm {
                 SwipeConfirmPair { confirm, at_end }
             }

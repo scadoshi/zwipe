@@ -859,17 +859,6 @@ button.set-chip:focus-visible {
     mask: var(--set-icon) center / contain no-repeat;
 }
 
-/* The chip on its own, over a card image or under the card page's card: a chip-note's frame in
-   the text color. */
-.set-chip-float {
-    padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--border-muted);
-    border-radius: var(--chip-radius);
-    background-color: var(--bg-primary);
-    color: var(--ink-text, var(--text-primary));
-    box-shadow: var(--shadow-sm);
-}
-
 /* The Sets page's row leads with the set's symbol in the text color, where a deck row leads
    with its art. */
 .set-row-symbol {
@@ -898,23 +887,6 @@ button.set-chip:focus-visible {
     flex-wrap: wrap;
     flex-basis: 100%;
     gap: var(--space-2);
-}
-
-/* The card page's set chip, centered under the card. */
-.card-page-set {
-    display: flex;
-    justify-content: center;
-    margin-top: var(--space-2);
-}
-
-/* The top swipe card's set chip, a tab centered on the card's bottom edge (the stack card's
-   padding), riding the card as it moves. */
-.swipe-set-chip {
-    position: absolute;
-    left: 50%;
-    bottom: var(--space-3);
-    z-index: 2;
-    transform: translate(-50%, 50%);
 }
 
 /* A printing's artist under Printings: the Image icon at the chip's text size, then the name. */

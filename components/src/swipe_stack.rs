@@ -496,13 +496,6 @@ pub fn SwipeStack(
                             }
                         },
                     }
-                    if layer.is_top {
-                        crate::SetChip {
-                            code: layer.card.scryfall_data.set.clone(),
-                            name: layer.card.scryfall_data.set_name.clone(),
-                            class: "set-chip-float swipe-set-chip",
-                        }
-                    }
                 }
             }
             for gone in exiting() {

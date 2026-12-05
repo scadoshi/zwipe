@@ -8,11 +8,10 @@ use zwipe_ui::screens::set_cards::{self, Action, Pile, Status};
 use crate::list_end::{ListEnd, NextPageOnEnd};
 use crate::{CardResultsGrid, CardResultsGridGhost, LoadFailed};
 
-/// The set page's grid for `status`: the cards under `title` in the results grid, paging at its end while `has_more`; the ghost; the failure with Retry; or `message` in `message_class`, the client's line class. Every tap goes to `on_action`.
+/// The set page's grid for `status`: the cards in the results grid, the page's header naming the set, paging at its end while `has_more`; the ghost; the failure with Retry; or `message` in `message_class`, the client's line class. Every tap goes to `on_action`.
 #[component]
 pub fn SetCardsGrid(
     status: Status,
-    title: String,
     cards: Vec<Card>,
     dealt_from: Option<usize>,
     has_more: bool,
@@ -24,7 +23,6 @@ pub fn SetCardsGrid(
         Status::Loaded => rsx! {
             NextPageOnEnd { on_end: move |()| on_action.call(Action::LoadMore) }
             CardResultsGrid {
-                title,
                 cards,
                 on_select: move |id: Uuid| on_action.call(Action::Pick(id)),
                 dealt_from,
@@ -33,7 +31,7 @@ pub fn SetCardsGrid(
                 ListEnd {}
             }
         },
-        Status::Loading => rsx! { CardResultsGridGhost {} },
+        Status::Loading => rsx! { CardResultsGridGhost { titled: false } },
         Status::Failed => rsx! {
             LoadFailed {
                 message: set_cards::LOAD_FAILED,

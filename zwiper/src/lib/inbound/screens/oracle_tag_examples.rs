@@ -189,6 +189,10 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
             OneTimeHintDialog { open: examples_hint_open, hint: OneTimeHint::OtagExamples }
 
             div { class: "screen-content card-swipe content-enter",
+                components::SetChipRow {
+                    code: current.as_ref().map(|card| card.scryfall_data.set.clone()),
+                    name: current.as_ref().map(|card| card.scryfall_data.set_name.clone()),
+                }
                 div { class: "form-container",
                     match status {
                         Status::Showing => rsx! {

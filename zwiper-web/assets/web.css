@@ -634,16 +634,14 @@ body {
         --card-search-open-shift: 0px;
     }
 
-    /* Beside a back arrow the chip takes room from the title's side, so both
-       outer columns grow by the chip and its gap and the title stays
-       centered clear of it. */
+    /* Beside a back arrow the chip takes room from the title's side, so the left column grows
+       by the chip and its gap. */
     .web-app-nav .nav-wrapper nav:has(> .app-nav-back:not(.nav-back-held)):has(> .card-search-nav) {
-        grid-template-columns: calc(2.6rem + 2.1rem + var(--space-2)) minmax(0, 1fr) calc(2.6rem + 2.1rem + var(--space-2));
+        --nav-left: calc(2.6rem + 2.1rem + var(--space-2));
     }
 
     /* Folded, the Sets glyph is a corner chip like the search's, right after it and out of
-       the grid like it; both outer columns grow by one more chip so the title stays
-       centered, and the glyph steps aside while the search is open. */
+       the grid like it; the left column grows by one more chip, and the glyph steps aside while the search is open. */
     .web-app-nav .nav-sets {
         position: absolute;
         top: var(--space-2);
@@ -664,11 +662,11 @@ body {
     }
 
     .web-app-nav .nav-wrapper nav:has(> .app-nav-back:not(.nav-back-held)):has(> .nav-sets) {
-        grid-template-columns: calc(2.6rem + 2 * (2.1rem + var(--space-2))) minmax(0, 1fr) calc(2.6rem + 2 * (2.1rem + var(--space-2)));
+        --nav-left: calc(2.6rem + 2 * (2.1rem + var(--space-2)));
     }
 
     .web-app-nav .nav-wrapper nav:has(> .nav-back-held):has(> .nav-sets) {
-        grid-template-columns: calc(2.6rem + 2.1rem + var(--space-2)) minmax(0, 1fr) calc(2.6rem + 2.1rem + var(--space-2));
+        --nav-left: calc(2.6rem + 2.1rem + var(--space-2));
     }
 
     .web-app-nav nav:has(> .card-search-nav:focus-within) > .nav-sets {
@@ -902,11 +900,13 @@ body {
         border-bottom: 1px solid var(--border-primary);
     }
 
-    /* Both outer columns are one width, so the title centers on the screen
-       whatever sits in the corners; one fixed row, the corner buttons'
-       height, so every screen's bar is the same height. */
+    /* The left column is as wide as what sits in that corner (--nav-left), the right one the
+       hamburger's, and the title stays centered on the screen while it fits (.app-nav-title);
+       one fixed row, the corner buttons' height, so every screen's bar is the same height. */
     .web-app-nav .nav-wrapper nav {
-        grid-template-columns: 2.6rem minmax(0, 1fr) 2.6rem;
+        --nav-left: 2.6rem;
+        --nav-title-offset: calc(var(--nav-left) - 2.6rem);
+        grid-template-columns: var(--nav-left) minmax(0, 1fr) 2.6rem;
         grid-template-rows: 1.7rem;
         padding: var(--space-2) var(--space-3);
     }
@@ -914,6 +914,7 @@ body {
     .web-app-nav .nav-persistent {
         grid-column: 2;
         grid-row: 1;
+        justify-self: stretch;
         min-width: 0;
         max-width: 100%;
     }
@@ -2303,6 +2304,11 @@ body {
     align-items: center;
     gap: var(--space-2);
     pointer-events: none;
+}
+
+/* The row passes taps through to the card under it, but for the set chip. */
+.web-screen-chips > .web-screen-set-chip {
+    pointer-events: auto;
 }
 
 .stat-chip.web-screen-chip {

@@ -10,8 +10,8 @@ use components::swipe_stack::{
 };
 use components::{
     CREATE_DECK, CardDetailsPanel, CardSkeleton, CreateDeckFrom, DockEye, DockFilter,
-    SEND_TO_ACTION, SendTo, SetCardsGrid, SetList, SetPile, SheetFrame, SheetWide, Surface,
-    USER_PLUS, use_details_eye, use_kept, use_wide,
+    SEND_TO_ACTION, SendTo, SetCardsGrid, SetChipRow, SetList, SetPile, SheetFrame, SheetWide,
+    Surface, USER_PLUS, use_details_eye, use_kept, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -246,6 +246,10 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             div { class: "screen-content content-enter web-cards-swipe web-card-page {eye.body_class()}",
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container web-set-swipe",
+                        SetChipRow {
+                            code: current.as_ref().map(|card| card.scryfall_data.set.clone()),
+                            name: current.as_ref().map(|card| card.scryfall_data.set_name.clone()),
+                        }
                         SetPile {
                             pile,
                             message,
@@ -309,7 +313,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                             DockIcon { path: USER_PLUS }
                         }
                     }
-                    span { class: "action-dock-divider" }
                     DockEye { eye, disabled: !has_card }
                 },
             }
@@ -330,7 +333,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         let grid = rsx! {
             SetCardsGrid {
                 status,
-                title: title.clone(),
                 cards,
                 dealt_from,
                 has_more,

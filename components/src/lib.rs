@@ -260,7 +260,7 @@ pub use send_to::{
     SendToPopup,
 };
 pub use set_cards::{SetCardsGrid, SetPile};
-pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetSymbol, SetsGlyph};
+pub use set_chip::{SETS_GLYPH, SetChip, SetChipRow, SetChips, SetSymbol, SetsGlyph};
 pub use set_list::SetList;
 pub use settle::use_settle;
 pub use share_url::{ShareUrl, shared_link_actions};

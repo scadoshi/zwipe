@@ -221,6 +221,10 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         );
         rsx! {
             div { class: "screen-content card-swipe content-enter",
+                components::SetChipRow {
+                    code: current.as_ref().map(|card| card.scryfall_data.set.clone()),
+                    name: current.as_ref().map(|card| card.scryfall_data.set_name.clone()),
+                }
                 div { class: "form-container",
                     SetPile {
                         pile,
@@ -259,7 +263,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                         DockIcon { path: USER_PLUS }
                     }
                 }
-                span { class: "action-dock-divider" }
                 button {
                     class: "action-dock-btn",
                     "aria-label": "Card details",
@@ -288,7 +291,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         let grid = rsx! {
             SetCardsGrid {
                 status,
-                title: title.clone(),
                 cards,
                 dealt_from,
                 has_more,

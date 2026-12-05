@@ -290,7 +290,6 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                         onclick: move |_| dispatch(Action::Share),
                         ShareIcon {}
                     }
-                    span { class: "action-dock-divider" }
                     DockEye { eye, disabled: false }
                 }
                 if !docked() {

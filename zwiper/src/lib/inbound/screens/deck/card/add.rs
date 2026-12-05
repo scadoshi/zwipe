@@ -764,8 +764,9 @@ pub fn Add(deck_id: Uuid) -> Element {
 
                 div { class: "screen-content card-swipe content-enter",
                 // From, then one chip naming the current source, on their own
-                // line above the card; a tap switches to the other. The last
-                // swipe's chips take the line's right end.
+                // line above the card; a tap switches to the other. The card's
+                // set chip follows, and the last swipe's chips take the line's
+                // right end.
                 div { class: "swipe-source-row",
                     span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
                     Chip {
@@ -776,6 +777,13 @@ pub fn Add(deck_id: Uuid) -> Element {
                             driver.dispatch(Action::PickSource { source: next, remembered });
                         },
                         "{source.label()}"
+                    }
+                    if let Some(card) = current.as_ref() {
+                        components::SetChip {
+                            code: card.scryfall_data.set.clone(),
+                            name: card.scryfall_data.set_name.clone(),
+                            class: "chip",
+                        }
                     }
                     SwipeConfirmChip { said: driver.said, at_end: pile == Pile::End }
                 }
