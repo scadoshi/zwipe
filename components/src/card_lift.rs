@@ -61,13 +61,14 @@ fn card_back_url(sd: &ScryfallData) -> String {
 /// image is still loading as the card lifts grows as a pulsing ghost of the card, and the image
 /// eases in over it once loaded and decoded; one that never loads keeps the ghost.
 const LIFT_JS: &str = r"if (!window.__zwipeLift) {
-  const L = window.__zwipeLift = { anchor: null, at: 0, src: null, end: null, watcher: null, rx: 0, ry: 0, x: 0, y: 0, tx: 0, ty: 0, v: { rx: 0, ry: 0, x: 0, y: 0 } };
+  const L = window.__zwipeLift = { anchor: null, at: 0, src: null, end: null, watcher: null, per: 0, rx: 0, ry: 0, x: 0, y: 0, tx: 0, ty: 0, v: { rx: 0, ry: 0, x: 0, y: 0 } };
   const MS = 400, TAP = 10, SWALLOW_MS = 700, EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)', FADE_MS = 400;
   // How far into a grow the card is fully shown, and into a set-down it starts to fade.
   const SHOW = 0.15, HIDE = 0.8;
-  // A drag carries the card with the pointer and turns it PER_PX degrees for each px, with no
-  // limit, so its back comes round; let go, it springs home on STIFF and DAMP.
-  const PER_PX = 0.4, STIFF = 120, DAMP = 14;
+  // A drag carries the card with the pointer and turns it a quarter turn for each QUARTER_WIDTHS
+  // of the card's width it goes, with no limit, so its back comes round as soon on a phone as on a
+  // wide screen; let go, it springs home on STIFF and DAMP.
+  const QUARTER_WIDTHS = 0.45, STIFF = 120, DAMP = 14;
   // A flick: a release moving at least FLICK px/s over its last WINDOW ms, at least FLICK_PX far,
   // on a near-straight path. It flies on from where it was let go, at the speed and turn it was
   // let go with, arcing down under GRAVITY px/s², for FLY_MS.
@@ -187,13 +188,14 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     e.preventDefault();
     c.setPointerCapture(e.pointerId);
     const at = { rx: L.rx, ry: L.ry, x: L.x, y: L.y };
+    L.per = 90 / (QUARTER_WIDTHS * Math.max(1, place().offsetWidth));
     drag = { id: e.pointerId, px: e.clientX, py: e.clientY, from: { ...at }, at, two: c.classList.contains('card-lift-two'), trail: [[e.timeStamp, e.clientX, e.clientY]] };
     L.v = { rx: 0, ry: 0, x: 0, y: 0 };
   });
   document.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.px, dy = e.clientY - drag.py, f = drag.from;
-    drag.at = { x: f.x + dx, y: f.y + dy, rx: f.rx - dy * PER_PX, ry: f.ry + dx * PER_PX };
+    drag.at = { x: f.x + dx, y: f.y + dy, rx: f.rx - dy * L.per, ry: f.ry + dx * L.per };
     note(drag, e);
     kick();
   });
@@ -224,7 +226,7 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     return { vx: dx / dt, vy: dy / dt, speed };
   };
   // Throws the card on from where it was let go, at the speed it was moving and turning, so the
-  // flight picks up the drag's last frame: it keeps turning PER_PX degrees for each px it travels,
+  // flight picks up the drag's last frame: it keeps turning at the drag's rate for each px it travels,
   // so its back comes round, and arcs down under gravity. A push along the throw, growing from
   // nothing, carries it out through the edge it was thrown at by the end, as a throw up that
   // gravity would bring back. The first frame is drawn at once, in the release. The dim fades over
@@ -257,10 +259,11 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     for (let i = 0; i < 16 && !past(at(push, T)); i++) push = push * 1.5 + 1000;
     const t0 = performance.now();
     const step = (t) => {
-      const s = Math.min(T, (t - t0) / 1000);
+      // A frame timestamp can come before t0, which would step the card back from the release.
+      const s = Math.max(0, Math.min(T, (t - t0) / 1000));
       [L.x, L.y] = at(push, s);
-      L.rx = from.rx - (L.y - from.y) * PER_PX;
-      L.ry = from.ry + (L.x - from.x) * PER_PX;
+      L.rx = from.rx - (L.y - from.y) * L.per;
+      L.ry = from.ry + (L.x - from.x) * L.per;
       draw();
       if (s < T) { flyRaf = requestAnimationFrame(step); return; }
       flyRaf = 0;
@@ -648,11 +651,14 @@ mod tests {
         );
     }
 
-    /// A drag turns the card by how far it carries it, with no limit, and a flick's first frame
-    /// is drawn in the release, from where the drag left it.
+    /// A drag turns the card by how far it carries it against the card's width, with no limit,
+    /// and a flick's first frame is drawn in the release, from where the drag left it, never
+    /// before it.
     #[test]
     fn a_drag_turns_the_card_freely_and_a_flick_picks_up_its_last_frame() {
-        assert!(LIFT_JS.contains("rx: f.rx - dy * PER_PX, ry: f.ry + dx * PER_PX"));
+        assert!(LIFT_JS.contains("rx: f.rx - dy * L.per, ry: f.ry + dx * L.per"));
+        assert!(LIFT_JS.contains("90 / (QUARTER_WIDTHS * Math.max(1, place().offsetWidth))"));
+        assert!(LIFT_JS.contains("Math.max(0, Math.min(T, (t - t0) / 1000))"));
         assert!(LIFT_JS.contains("step(t0);"));
     }
 
