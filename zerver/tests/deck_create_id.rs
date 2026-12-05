@@ -30,8 +30,7 @@ async fn create(app: &TestApp, token: &str, body: Value) -> (StatusCode, Value) 
 }
 
 async fn verified(app: &TestApp, name: &str) -> (String, String) {
-    let (token, uid) = app.register(name).await;
-    app.verify_email(&uid).await;
+    let (token, uid) = app.register_verified(name).await;
     (token, uid)
 }
 

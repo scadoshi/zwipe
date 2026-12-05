@@ -414,6 +414,27 @@ impl TestApp {
             .unwrap();
     }
 
+    /// [`Self::register`], then marks the email verified, which lifts an unverified account's
+    /// caps; returns `(access_token, user_id)`.
+    pub(crate) async fn register_verified(&self, username: &str) -> (String, String) {
+        let (token, uid) = self.register(username).await;
+        self.verify_email(&uid).await;
+        (token, uid)
+    }
+
+    /// Creates a deck named `name` in `format` for the user holding `token`; returns its id.
+    pub(crate) async fn create_deck(&self, token: &str, name: &str, format: &str) -> Uuid {
+        let (status, deck) = self
+            .post(
+                zwipe_core::http::paths::DECK_ROUTE,
+                json!({ "name": name, "format": format }),
+                Some(token),
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED, "create {name}: {deck}");
+        deck["id"].as_str().unwrap().parse().unwrap()
+    }
+
     /// Register a fresh user, wait for the verification email, then log in;
     /// returns `(access_token, user_id)`. Register answers without a session,
     /// so this is what the app does too. The login comes from its own address

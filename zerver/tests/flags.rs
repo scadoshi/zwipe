@@ -17,8 +17,8 @@ use common::{TestApp, card, seed_cards};
 use serde_json::{Value, json};
 use uuid::Uuid;
 use zwipe_core::http::paths::{
-    DECK_ROUTE, clone_deck_route, create_deck_card_route, deck_route, delete_deck_card_route,
-    share_deck_route, shared_deck_route, update_deck_card_route,
+    clone_deck_route, create_deck_card_route, deck_route, delete_deck_card_route, share_deck_route,
+    shared_deck_route, update_deck_card_route,
 };
 
 /// A verified user's commander deck holding one Llanowar Elves:
@@ -28,17 +28,8 @@ async fn deck_with_a_card(
     pool: &sqlx::PgPool,
     username: &str,
 ) -> (String, Uuid, Uuid, Uuid) {
-    let (token, uid) = app.register(username).await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Flags", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "deck create: {deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let (token, _) = app.register_verified(username).await;
+    let deck_id: Uuid = app.create_deck(&token, "Flags", "commander").await;
     let elf = card("Llanowar Elves").type_line("Creature");
     let (sid, oid) = (elf.id(), elf.oracle_id().unwrap());
     seed_cards(pool, &[elf]).await;

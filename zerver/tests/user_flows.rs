@@ -435,8 +435,7 @@ async fn resend_email_change_mails_a_fresh_link_that_replaces_the_old(pool: sqlx
 #[sqlx::test]
 async fn resend_email_change_without_a_pending_change_is_not_found(pool: sqlx::PgPool) {
     let app = TestApp::new(pool);
-    let (token, uid) = app.register("settled").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("settled").await;
     let before = app.emails.count();
 
     let (status, body) = app
@@ -560,8 +559,7 @@ async fn cancel_email_change_needs_a_session(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn delete_user_cascades_decks(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("goner").await;
-    app.verify_email(&uid).await;
+    let (token, uid) = app.register_verified("goner").await;
 
     // give the user a deck to prove the FK cascade removes it
     let (status, _) = app
@@ -938,8 +936,7 @@ async fn visual_studio_moves_to_vs_code(pool: sqlx::PgPool) {
 
 /// A verified user with a live email change to `new@test.local`.
 async fn with_pending_change(app: &TestApp, username: &str) -> String {
-    let (token, user_id) = app.register(username).await;
-    app.verify_email(&user_id).await;
+    let (token, _) = app.register_verified(username).await;
     let (status, body) = request_change(app, &token, "new@test.local").await;
     assert_eq!(status, StatusCode::OK, "change: {body}");
     token

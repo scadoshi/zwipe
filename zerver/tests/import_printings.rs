@@ -7,8 +7,7 @@
 
 #![expect(
     clippy::unwrap_used,
-    clippy::indexing_slicing,
-    reason = "a test: helpers outside #[test] fns unwrap and index, and a panic is the failure report"
+    reason = "a test: helpers outside #[test] fns unwrap, and a panic is the failure report"
 )]
 
 mod common;
@@ -17,21 +16,13 @@ use axum::http::StatusCode;
 use common::{TestApp, card, seed_cards};
 use serde_json::json;
 use uuid::Uuid;
-use zwipe_core::http::paths::{DECK_ROUTE, import_deck_cards_route};
+use zwipe_core::http::paths::import_deck_cards_route;
 
 /// Creates a verified user and a commander deck, returns `(token, deck_id)`.
 async fn deck_for(app: &TestApp, username: &str) -> (String, Uuid) {
-    let (token, uid) = app.register(username).await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Printing Deck", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "deck create: {deck}");
-    (token, deck["id"].as_str().unwrap().parse().unwrap())
+    let (token, _) = app.register_verified(username).await;
+    let deck_id = app.create_deck(&token, "Printing Deck", "commander").await;
+    (token, deck_id)
 }
 
 /// Imports `text` in add mode and asserts it succeeded.

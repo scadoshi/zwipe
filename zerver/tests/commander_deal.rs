@@ -23,8 +23,8 @@ use zwipe_core::domain::card::scryfall_data::colors::{Color, Colors};
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::{CardSortKey, SortDirection};
 use zwipe_core::http::paths::{
-    COMMANDER_DEAL_ROUTE, COMMANDER_DISMISSALS_ROUTE, DECK_ROUTE,
-    add_commander_maybeboard_card_route, deck_route,
+    COMMANDER_DEAL_ROUTE, COMMANDER_DISMISSALS_ROUTE, add_commander_maybeboard_card_route,
+    deck_route,
 };
 
 /// A commander-legal legendary creature of color identity `identity`, ranked `rank` on EDHREC.
@@ -48,8 +48,7 @@ async fn seed_profile(pool: &sqlx::PgPool, oracle_id: Uuid, profile: Value) {
 
 /// A signed-in, verified user named `name`.
 async fn user(app: &TestApp, name: &str) -> String {
-    let (token, user_id) = app.register(name).await;
-    app.verify_email(&user_id).await;
+    let (token, _) = app.register_verified(name).await;
     token
 }
 
@@ -119,15 +118,7 @@ async fn a_filter_outside_the_user_s_colors_still_answers(pool: sqlx::PgPool) {
         ],
     )
     .await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Red", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "create: {deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let deck_id: Uuid = app.create_deck(&token, "Red", "commander").await;
     let (status, body) = app
         .patch(
             &deck_route(deck_id),
@@ -162,15 +153,7 @@ async fn led_saved_dismissed_and_dealt_commanders_stay_out(pool: sqlx::PgPool) {
         dealt.oracle_id().unwrap(),
     );
     seed_cards(&pool, &[led, saved, dismissed, dealt, open]).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Led", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "create: {deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let deck_id: Uuid = app.create_deck(&token, "Led", "commander").await;
     let (status, body) = app
         .patch(
             &deck_route(deck_id),
@@ -332,15 +315,7 @@ async fn played_colors_break_a_tie_and_saved_colors_count_toward_a_save_s_fit(po
         ],
     )
     .await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Red", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "create: {deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let deck_id: Uuid = app.create_deck(&token, "Red", "commander").await;
     let (status, body) = app
         .patch(
             &deck_route(deck_id),

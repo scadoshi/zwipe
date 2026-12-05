@@ -7,13 +7,10 @@
 
 #![expect(
     clippy::unwrap_used,
-    clippy::indexing_slicing,
-    reason = "a test: helpers outside #[test] fns unwrap and index, and a panic is the failure report"
+    reason = "a test: helpers outside #[test] fns unwrap, and a panic is the failure report"
 )]
 
-use zwipe_core::http::paths::{
-    DECK_ROUTE, deck_route, import_deck_cards_route, update_deck_card_route,
-};
+use zwipe_core::http::paths::{deck_route, import_deck_cards_route, update_deck_card_route};
 mod common;
 
 use axum::http::StatusCode;
@@ -22,17 +19,12 @@ use serde_json::json;
 
 /// Creates a verified user + a commander deck, returns `(token, deck_id)`.
 async fn deck_for(app: &TestApp, username: &str) -> (String, String) {
-    let (token, uid) = app.register(username).await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Atomic Deck", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "deck create: {deck}");
-    (token, deck["id"].as_str().unwrap().to_string())
+    let (token, _) = app.register_verified(username).await;
+    let deck_id = app
+        .create_deck(&token, "Atomic Deck", "commander")
+        .await
+        .to_string();
+    (token, deck_id)
 }
 
 /// An import's text: 99 copies, the most a card may hold, of each of `name 0` up to `count`.

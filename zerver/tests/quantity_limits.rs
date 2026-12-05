@@ -7,8 +7,7 @@
 
 #![expect(
     clippy::unwrap_used,
-    clippy::indexing_slicing,
-    reason = "a test: helpers outside #[test] fns unwrap and index, and a panic is the failure report"
+    reason = "a test: helpers outside #[test] fns unwrap, and a panic is the failure report"
 )]
 
 mod common;
@@ -19,7 +18,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 use zwipe_core::http::messages::{CARD_LIMIT, UNVERIFIED_CARD_LIMIT};
 use zwipe_core::http::paths::{
-    DECK_ROUTE, create_deck_card_route, deck_route, import_deck_cards_route, update_deck_card_route,
+    create_deck_card_route, deck_route, import_deck_cards_route, update_deck_card_route,
 };
 
 /// What a request past the copy cap reads.
@@ -31,15 +30,8 @@ async fn deck_for(app: &TestApp, username: &str, verified: bool) -> (String, Uui
     if verified {
         app.verify_email(&uid).await;
     }
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Limits", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "deck create: {deck}");
-    (token, deck["id"].as_str().unwrap().parse().unwrap())
+    let deck_id = app.create_deck(&token, "Limits", "commander").await;
+    (token, deck_id)
 }
 
 /// Seeds cards named `Card 0` up: their `(scryfall_data_id, oracle_id)`.

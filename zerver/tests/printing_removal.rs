@@ -8,8 +8,7 @@
 
 #![expect(
     clippy::unwrap_used,
-    clippy::indexing_slicing,
-    reason = "a test: helpers outside #[test] fns unwrap and index, and a panic is the failure report"
+    reason = "a test: helpers outside #[test] fns unwrap, and a panic is the failure report"
 )]
 
 mod common;
@@ -24,7 +23,7 @@ use zwipe::domain::card;
 use zwipe::domain::card::models::printing_removal::{RemovalCounts, RemovalMode};
 use zwipe::domain::card::ports::CardService;
 use zwipe::outbound::sqlx::postgres::Postgres;
-use zwipe_core::http::paths::{DECK_ROUTE, update_deck_card_route, update_deck_route};
+use zwipe_core::http::paths::{update_deck_card_route, update_deck_route};
 
 /// The fixture's printings, by what each one tests.
 struct Printings {
@@ -126,17 +125,8 @@ impl Printings {
 async fn seeded(pool: sqlx::PgPool, p: &Printings) -> (TestApp, String, Uuid) {
     seed_cards(&pool, &p.all()).await;
     let app = TestApp::new(pool);
-    let (token, uid) = app.register("remover").await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Ashling", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "deck create: {deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let (token, _) = app.register_verified("remover").await;
+    let deck_id: Uuid = app.create_deck(&token, "Ashling", "commander").await;
     for (printing, quantity, board, mvp) in [
         (&p.promo, 2, "deck", true),
         (&p.lone, 1, "maybeboard", false),

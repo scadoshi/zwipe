@@ -19,7 +19,7 @@ use common::{TestApp, card, seed_cards};
 use serde_json::{Value, json};
 use uuid::Uuid;
 use zwipe_core::http::paths::{
-    COMMANDER_DISMISSALS_ROUTE, COMMANDER_SUGGESTIONS_ROUTE, DECK_ROUTE, PLAYSTYLE_ROUTE,
+    COMMANDER_DISMISSALS_ROUTE, COMMANDER_SUGGESTIONS_ROUTE, PLAYSTYLE_ROUTE,
     add_commander_maybeboard_card_route, deck_route, undismiss_commander_route,
 };
 
@@ -66,15 +66,7 @@ async fn build_commander_deck(
     commander_scryfall_id: Uuid,
     mainboard: &[(Uuid, Uuid)],
 ) -> Uuid {
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": name, "format": "commander" }),
-            Some(token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "create: {deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let deck_id: Uuid = app.create_deck(token, name, "commander").await;
     let (status, updated) = app
         .patch(
             &deck_route(deck_id),
@@ -96,15 +88,7 @@ async fn build_deck(
     format: &str,
     mainboard: &[(Uuid, Uuid)],
 ) -> Uuid {
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": name, "format": format }),
-            Some(token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "create: {deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let deck_id: Uuid = app.create_deck(token, name, format).await;
     add_mainboard(app, deck_id, mainboard).await;
     deck_id
 }
@@ -176,8 +160,7 @@ fn names(body: &Value) -> Vec<String> {
 /// sharing none, the deck's own commander and a maybeboarded one. Returns
 /// the token and the two candidates' oracle ids (match, stranger).
 async fn goblin_user(app: &TestApp) -> (String, Uuid, Uuid) {
-    let (token, uid) = app.register("gobbo").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("gobbo").await;
 
     let commander = card("Goblin Boss")
         .mono("R")
@@ -259,8 +242,7 @@ async fn goblin_user(app: &TestApp) -> (String, Uuid, Uuid) {
 #[sqlx::test]
 async fn cold_start_is_empty_with_zero_decks(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("coldstart").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("coldstart").await;
 
     let candidate = card("Any Commander").mono("G").commander_legal();
     let candidate_oid = candidate.oracle_id().unwrap();
@@ -284,8 +266,7 @@ async fn cold_start_is_empty_with_zero_decks(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn decks_without_a_commander_build_the_profile_and_the_list(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("sixtycards").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("sixtycards").await;
 
     // A Standard deck and a Pioneer deck, neither with a commander. The
     // Standard deck is white and red treasure; the Pioneer one is green.
@@ -516,8 +497,7 @@ async fn seed_candidate(pool: &sqlx::PgPool, name: &str, colors: &str, profile: 
 #[sqlx::test]
 async fn color_identity_matches_as_a_set_not_an_average(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("jeskai").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("jeskai").await;
 
     // Two Jeskai decks and a Boros one, every mainboard card a token maker.
     let jeskai_a = card("Jeskai Lead A").mono("WUR").commander_legal();
@@ -612,8 +592,7 @@ async fn color_identity_matches_as_a_set_not_an_average(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn each_deck_is_matched_on_its_own(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("twodecks").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("twodecks").await;
 
     // A blue deck with four heavily tagged cards and a red-white deck with
     // two lightly tagged ones. Merged, the blue tags would carry most of the
@@ -702,8 +681,7 @@ async fn each_deck_is_matched_on_its_own(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn at_most_four_of_one_color_identity_lead_the_list(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("variety").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("variety").await;
 
     let lead = card("Blue Lead").mono("U").commander_legal();
     let drawer = card("Drawer").mono("U");
@@ -766,8 +744,7 @@ async fn at_most_four_of_one_color_identity_lead_the_list(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn limit_is_honored_and_capped(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("limiter").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("limiter").await;
 
     let commander = card("Lead Commander").mono("G").commander_legal();
     let cmd_sid = commander.id();
@@ -821,8 +798,7 @@ async fn every_route_needs_a_token(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn play_style_summary_sends_the_color_map(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("stylepicker").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("stylepicker").await;
 
     let (status, body) = app.get(PLAYSTYLE_ROUTE, Some(&token)).await;
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -908,8 +884,7 @@ async fn both_color_maps(app: &TestApp, token: &str) -> Vec<u64> {
 #[sqlx::test]
 async fn the_color_map_counts_a_commander_only_deck(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("cmdonly").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("cmdonly").await;
 
     let commander = card("Azorius Lone Lead")
         .mono("WU")
@@ -929,8 +904,7 @@ async fn the_color_map_counts_a_commander_only_deck(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn the_color_map_counts_a_commander_on_its_mainboard_once(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("cmdtwice").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("cmdtwice").await;
 
     let commander = card("Golgari Twice Seen")
         .mono("BG")
@@ -962,8 +936,7 @@ async fn set_updated_at(pool: &sqlx::PgPool, deck_id: Uuid, minutes_ago: i32) {
 #[sqlx::test]
 async fn staples_count_decks_skip_basics_and_show_the_recent_printing(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("staples").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("staples").await;
 
     let ring_old = card("Sol Ring").type_line("Artifact");
     let ring_oid = ring_old.oracle_id().unwrap();
@@ -1024,8 +997,7 @@ async fn staples_count_decks_skip_basics_and_show_the_recent_printing(pool: sqlx
 #[sqlx::test]
 async fn one_deck_has_no_staples(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("onedeck").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("onedeck").await;
 
     let ring = card("Sol Ring").type_line("Artifact");
     let r = (ring.id(), ring.oracle_id().unwrap());
@@ -1039,8 +1011,7 @@ async fn one_deck_has_no_staples(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn the_profile_maps_cards_per_color_and_decks_per_pair(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("colormap").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("colormap").await;
 
     let boss = card("Abzan Boss")
         .mono("WBG")

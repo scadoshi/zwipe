@@ -14,21 +14,13 @@ use common::{TestApp, card, seed_cards};
 use serde_json::{Value, json};
 use uuid::Uuid;
 use zwipe_core::http::contracts::card::HttpCardStats;
-use zwipe_core::http::paths::{CARD_ROUTE, DECK_ROUTE, card_stats_route};
+use zwipe_core::http::paths::{CARD_ROUTE, card_stats_route};
 
 mod common;
 
 /// A fresh commander deck for the signed-in user.
 async fn deck(app: &TestApp, token: &str, name: &str) -> Uuid {
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": name, "format": "commander" }),
-            Some(token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "create {name}: {deck}");
-    Uuid::parse_str(deck.get("id").and_then(Value::as_str).unwrap()).unwrap()
+    app.create_deck(token, name, "commander").await
 }
 
 /// Puts `printing` on `board` of `deck`, starred `mvp_days_ago` days ago when given.
@@ -65,8 +57,7 @@ async fn stats(app: &TestApp, oracle_id: Uuid) -> (StatusCode, header::HeaderMap
 #[sqlx::test]
 async fn a_card_s_stats_count_every_source_signed_out_and_cached_an_hour(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, user_id) = app.register("statsowner").await;
-    app.verify_email(&user_id).await;
+    let (token, _) = app.register_verified("statsowner").await;
     let atraxa_oracle = Uuid::from_u128(0xa7);
     let atraxa = card("Atraxa, Praetors' Voice").oracle(Some(atraxa_oracle));
     let atraxa_reprint = card("Atraxa, Praetors' Voice")

@@ -14,7 +14,7 @@ use axum::http::StatusCode;
 use common::{TestApp, card, seed_cards};
 use serde_json::{Value, json};
 use uuid::Uuid;
-use zwipe_core::http::paths::{DECK_ROUTE, RECORD_USAGE_ROUTE};
+use zwipe_core::http::paths::RECORD_USAGE_ROUTE;
 
 mod common;
 
@@ -29,19 +29,7 @@ async fn deck(
     (name, format): (&str, &str),
     commander: Option<Uuid>,
 ) -> Uuid {
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": name, "format": format }),
-            Some(token),
-        )
-        .await;
-    assert_eq!(
-        status,
-        StatusCode::CREATED,
-        "create {name} {format}: {deck}"
-    );
-    let deck_id = Uuid::parse_str(deck.get("id").and_then(Value::as_str).unwrap()).unwrap();
+    let deck_id = app.create_deck(token, name, format).await;
     if let Some(commander) = commander {
         sqlx::query("UPDATE decks SET commander_id = $1 WHERE id = $2")
             .bind(commander)
@@ -116,8 +104,7 @@ async fn a_swipe_in_a_deck_with_no_commander_reaches_the_card_s_row(pool: sqlx::
 #[sqlx::test]
 async fn swipes_of_one_card_in_every_deck_sum_to_one_row(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, user_id) = app.register("manydecks").await;
-    app.verify_email(&user_id).await;
+    let (token, _) = app.register_verified("manydecks").await;
     let atraxa = card("Atraxa, Praetors' Voice");
     let atraxa_id = atraxa.id();
     let atraxa_oracle = atraxa.oracle_id().unwrap();

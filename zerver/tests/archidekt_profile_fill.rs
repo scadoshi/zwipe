@@ -26,8 +26,7 @@ use zwipe_core::http::paths::DECK_ROUTE;
 
 /// A verified user and a deck made with `body`, as `(user_id, deck_id)`.
 async fn deck_for(app: &TestApp, username: &str, body: Value) -> (Uuid, Uuid) {
-    let (token, uid) = app.register(username).await;
-    app.verify_email(&uid).await;
+    let (token, uid) = app.register_verified(username).await;
     let (status, deck) = app.post(DECK_ROUTE, body, Some(&token)).await;
     assert_eq!(status, StatusCode::CREATED, "deck create: {deck}");
     (

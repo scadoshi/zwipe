@@ -62,8 +62,7 @@ async fn activity_needs_a_session(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn a_new_account_has_no_activity(pool: sqlx::PgPool) {
     let app = TestApp::new(pool);
-    let (token, uid) = app.register("quiet").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("quiet").await;
 
     let (status, body) = app.get(ACTIVITY_ROUTE, Some(&token)).await;
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -76,8 +75,7 @@ async fn a_new_account_has_no_activity(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn activity_reads_the_year_the_outcomes_the_roles_and_the_passes(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("busy").await;
-    app.verify_email(&uid).await;
+    let (token, uid) = app.register_verified("busy").await;
     let user = Uuid::parse_str(&uid).unwrap();
 
     // Two days inside the year and one past it.
@@ -195,8 +193,7 @@ async fn seed_pooled(
 #[sqlx::test]
 async fn hard_passes_weigh_skips_against_other_players(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("picky").await;
-    app.verify_email(&uid).await;
+    let (token, uid) = app.register_verified("picky").await;
     let user = Uuid::parse_str(&uid).unwrap();
 
     let common = card("Everyone Passes");
@@ -233,8 +230,7 @@ async fn hard_passes_weigh_skips_against_other_players(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn tag_rates_count_each_card_once_and_carry_everyone_elses(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("tagger").await;
-    app.verify_email(&uid).await;
+    let (token, uid) = app.register_verified("tagger").await;
     let user = Uuid::parse_str(&uid).unwrap();
 
     let rock = card("Plain Rock");
