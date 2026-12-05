@@ -27,7 +27,7 @@ use zwipe_ui::shortcuts;
 
 use crate::ClearWrap;
 use crate::deck_cursor::HAND_BACK_JS;
-use crate::keys::use_page_keys;
+use crate::keys::use_fallback_page_keys;
 
 /// The search icon: a lens and its handle as one path, Lucide's `search` (ISC,
 /// `components/LICENSE-LUCIDE`) with a smaller lens and a shorter handle, so it reads at the
@@ -169,8 +169,8 @@ pub fn CardSearchBar(
     #[props(default)] glass_class: Option<&'static str>,
 ) -> Element {
     // `/` puts the cursor in the card search, while no field has focus and the screen answers no
-    // keys of its own; a screen that does registers after the bar, so its keys win.
-    use_page_keys(Callback::new(move |key: String| {
+    // keys of its own: the bar's keys sit under every screen's.
+    use_fallback_page_keys(Callback::new(move |key: String| {
         if key == shortcuts::CARD_SEARCH_KEY {
             focus_card_search();
         }
