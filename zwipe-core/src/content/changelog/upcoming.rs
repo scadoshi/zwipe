@@ -20,5 +20,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Adding cards shows the deck's count against its format's size, with a warning when the deck is full",
         "On a wide window, the card stats beside a swipe card scroll instead of cutting off their last rows",
         "Adding cards puts From and the source above the card instead of beside the buttons",
+        "A swipe shows Last and what you did on the same line as From, at the same size",
     ],
 }];

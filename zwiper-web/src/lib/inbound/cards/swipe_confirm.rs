@@ -1,7 +1,7 @@
 //! What a swipe screen says after a swipe, as the user's swipe
-//! confirmations setting has it: the last action's short word in a quiet
-//! chip at the screen's top left, a toast with that word for each, or
-//! nothing. The short words keep stacked toasts close in width.
+//! confirmations setting has it: `Last` and the last action's short word in
+//! chips at the screen's top, a toast with that word for each, or nothing.
+//! The short words keep stacked toasts close in width.
 
 use std::time::Duration;
 
@@ -10,7 +10,7 @@ use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::settings::SwipeConfirmations;
-use zwipe_ui::confirm::chip_word;
+use zwipe_ui::confirm::{LAST, chip_word};
 use zwipe_ui::hint::Role;
 
 /// What a confirmation says of its swipe, which sets its toast's color.
@@ -127,20 +127,56 @@ pub fn use_swipe_confirm() -> SwipeConfirm {
     }
 }
 
-/// The swipe screen's top left: its title chip, shown on a wide window and
-/// tinted in `tone`, the screen's own action color, then the last
-/// confirmation in the quiet chip. Neither takes a click. The quiet chip
-/// draws nothing while `at_end`: the pile has run out, and the end's toast
-/// replaces the last swipe's line, so the chip would only repeat the swipe
-/// before it.
+/// The last confirmation: a `Last` label chip, as From labels the source
+/// chip, then the action's word in the source chip's style. It takes no click
+/// and draws nothing until a swipe says something, nor while `at_end`: the
+/// pile has run out, and the end's toast replaces the last swipe's line, so
+/// the chips would only repeat the swipe before it.
+#[component]
+pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -> Element {
+    let said = (confirm.said)();
+    rsx! {
+        if let (false, Some((count, text))) = (at_end, said) {
+            span { class: "swipe-confirm-pair",
+                span { class: "stat-chip stat-chip-p1 chip-row-label", "{LAST}" }
+                // A one-item list keyed by the count, so each confirmation mounts
+                // a new word and its fade plays again.
+                for (count, text) in [(count, text)] {
+                    span { key: "{count}", class: "chip selected swipe-confirm-word", "{text}" }
+                }
+            }
+        }
+    }
+}
+
+/// The swipe screen's top left: its title tag ([`SwipeTitleTag`]), then the
+/// last confirmation ([`SwipeConfirmPair`]). Neither takes a click. From the
+/// stats column's width up, a screen that mounts these in its card column
+/// shows them as a line at that column's top. A screen with a From row
+/// leaves `confirm` out and places the pair at that row's right end
+/// instead; from the stats column's width up it puts the title tag at that
+/// row's start too.
 #[component]
 pub fn SwipeScreenChips(
     #[props(into)] title: String,
     tone: Role,
-    confirm: SwipeConfirm,
+    confirm: Option<SwipeConfirm>,
     #[props(default)] at_end: bool,
 ) -> Element {
-    let said = (confirm.said)();
+    rsx! {
+        div { class: "web-screen-chips",
+            SwipeTitleTag { title, tone }
+            if let Some(confirm) = confirm {
+                SwipeConfirmPair { confirm, at_end }
+            }
+        }
+    }
+}
+
+/// The swipe screen's title chip, shown on a wide window and tinted in
+/// `tone`, the screen's own action color. It takes no click.
+#[component]
+pub fn SwipeTitleTag(#[props(into)] title: String, tone: Role) -> Element {
     let var = tone.css_var();
     let name = var.strip_prefix("--").unwrap_or(var);
     // The label tags' own tint and outline in the screen's color, both mixed
@@ -149,11 +185,6 @@ pub fn SwipeScreenChips(
         "--tone: var({var}); --tone-ink: var(--ink-{name}, var({var})); --tone-base: var(--bg-primary);"
     );
     rsx! {
-        div { class: "web-screen-chips",
-            span { class: "stat-chip chip-row-label web-screen-chip", style: "{paint}", "{title}" }
-            if let (false, Some((count, text))) = (at_end, said) {
-                span { key: "{count}", class: "chip-note web-swipe-confirm", "{text}" }
-            }
-        }
+        span { class: "stat-chip chip-row-label web-screen-chip", style: "{paint}", "{title}" }
     }
 }

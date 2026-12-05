@@ -233,7 +233,8 @@ button {
 }
 
 .swipe-bottom-chips > .chip,
-.swipe-source-row > .chip {
+.swipe-source-row > .chip,
+.swipe-confirm-pair > .chip {
     padding: var(--space-1) var(--space-2);
     white-space: nowrap;
 }
@@ -3730,30 +3731,45 @@ button {
   swipe confirmations
  =========================== */
 
-/* The app's swipe screens: the last swipe's words at the top left, in the
-   quiet chip, holding its place and swapping its words. It takes no click.
-   It sits just under the header, which overlays the top of the screen, and
-   the status bar above it. */
+/* The app's swipe screens: the last swipe's chips, `Last` and the action's
+   word, holding their place and swapping the word. They take no click. They
+   sit at the top left under the header, which overlays the top of the
+   screen, and the status bar above it, at the gap the From row keeps. */
 .swipe-confirm {
     position: absolute;
-    top: calc(env(safe-area-inset-top, 0px) + var(--app-nav-h, 0px) + 0.5rem);
+    top: calc(env(safe-area-inset-top, 0px) + var(--app-nav-h, 0px) + var(--space-4));
     left: 1rem;
     z-index: 2;
     pointer-events: none;
 }
 
-/* Where the From and source chips hold the top left, the words take the
-   same line's right end. */
-.screen-content:has(> .swipe-source-row) > .swipe-confirm {
-    left: auto;
-    right: 1rem;
+/* In the From row they sit in flow at the line's right end, so both pairs
+   share the row's top and line up. The app wraps the pair; the web places
+   it bare. */
+.swipe-source-row > .swipe-confirm,
+.swipe-source-row > .swipe-confirm-pair {
+    position: static;
+    min-width: 0;
+    margin-left: auto;
 }
 
-.chip-note.swipe-confirm-chip {
-    display: inline-block;
-    padding: var(--space-1) var(--space-2);
-    font-size: 0.75rem;
-    line-height: 1.4;
+/* `Last` then the word, spaced as From and the source chip are. */
+.swipe-confirm-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: 100%;
+    animation: swipe-confirm-in 0.2s ease-out both;
+}
+
+/* The word in the source chip's style, at a button's line height so it
+   matches that chip's size, read-only, and cut short rather than wrapped. */
+.swipe-confirm-pair > .chip.swipe-confirm-word {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: normal;
+    cursor: default;
     animation: swipe-confirm-in 0.2s ease-out both;
 }
 
@@ -3768,7 +3784,8 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .chip-note.swipe-confirm-chip {
+    .swipe-confirm-pair,
+    .swipe-confirm-pair > .chip.swipe-confirm-word {
         animation: none;
     }
 }

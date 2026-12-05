@@ -80,11 +80,25 @@ mod tests {
         let rules = WEB_CSS.get(at..).unwrap();
         let rules = rules.get(..rules.find("\n}\n").unwrap()).unwrap();
         let chips = rules
-            .find("    .web-cards-swipe > .web-screen-chips {")
+            .find("    .web-cards-swipe .web-screen-chips {")
             .and_then(|i| rules.get(i..))
             .expect("the chips' rule in that band");
         let chips = chips.get(..chips.find('}').unwrap()).unwrap();
-        assert!(chips.contains("var(--web-nav-h"), "{chips}");
+        assert!(
+            chips.contains("calc(var(--web-nav-h, 2.75rem) + var(--space-4))"),
+            "the nav's height plus the gap Add's From row keeps: {chips}"
+        );
+    }
+
+    #[test]
+    fn the_card_column_s_chips_take_a_line_beside_the_stats_column() {
+        let row = rule_in(
+            &format!(
+                "@media (min-width: {STATS_COLUMN_PX}px) {{\n    .form-container > .web-screen-chips {{"
+            ),
+            ".form-container > .web-screen-chips",
+        );
+        assert!(row.contains("position: static"), "{row}");
     }
 
     #[test]
