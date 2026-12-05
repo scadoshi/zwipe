@@ -216,7 +216,6 @@ fn CardScreen(open: Open) -> Element {
                         onclick: move |_| dispatch(Action::Share),
                         ShareIcon {}
                     }
-                    span { class: "action-dock-divider" }
                     button {
                         class: "action-dock-btn",
                         "aria-label": "Card details",

@@ -211,14 +211,14 @@ pub(crate) fn PrintingSheet(
                 // printing it opened on.
                 if several && printing_face.turn != FaceTurn::None && !shows_save {
                     div { class: "action-dock action-dock-right sheet-dock",
-                        PrintingFaceButton { printing_face, divided: false }
+                        PrintingFaceButton { printing_face }
                     }
                 }
                 if shows_save {
                     div { class: "action-dock action-dock-right sheet-dock",
                         // Flip or Meld, then a rule, then Save.
                         if several {
-                            PrintingFaceButton { printing_face, divided: true }
+                            PrintingFaceButton { printing_face }
                         }
                         DockAction {
                             label: model::SAVE,

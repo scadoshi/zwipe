@@ -1495,7 +1495,6 @@ pub fn View(deck_id: Uuid) -> Element {
                     icon: icons::MINUS,
                     onclick: move |()| driver.dispatch(Action::OpenRemove),
                 }
-                span { class: "action-dock-divider" }
                 DockFilter {
                     label: deck_cards::FILTER,
                     dot: filter::shows_dot(&filter),

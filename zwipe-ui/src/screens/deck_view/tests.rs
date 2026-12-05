@@ -1001,7 +1001,6 @@ fn the_dock_reads_edit_clone_share_buy_then_cards() {
             DockItem::Clone,
             DockItem::Share,
             DockItem::Buy,
-            DockItem::Divider,
             DockItem::Cards
         ]
     );
@@ -1011,7 +1010,6 @@ fn the_dock_reads_edit_clone_share_buy_then_cards() {
             DockItem::Edit,
             DockItem::Clone,
             DockItem::Share,
-            DockItem::Divider,
             DockItem::Cards
         ],
         "no cart without a store link"

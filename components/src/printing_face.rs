@@ -230,10 +230,9 @@ pub fn use_printing_face(
 
 /// The Flip or Meld button for every printing at once, as a button of the sheet's action dock
 /// beside Select: Flip for a two-faced card, the Meld toggle for a meld half, lit while on as the
-/// dock lights a toggle, and nothing for a card that does not turn. With `divided`, a rule follows
-/// it, between it and the dock's next button.
+/// dock lights a toggle, and nothing for a card that does not turn.
 #[component]
-pub fn PrintingFaceButton(printing_face: PrintingFace, divided: bool) -> Element {
+pub fn PrintingFaceButton(printing_face: PrintingFace) -> Element {
     let (label, action, path, pressed) = match printing_face.turn {
         FaceTurn::Flip(_) => ("Flip", data_action::FLIP, FLIP, None),
         FaceTurn::Meld => (
@@ -260,9 +259,6 @@ pub fn PrintingFaceButton(printing_face: PrintingFace, divided: bool) -> Element
                 }
             },
             DockIcon { path }
-        }
-        if divided {
-            span { class: "action-dock-divider" }
         }
     }
 }

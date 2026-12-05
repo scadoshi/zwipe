@@ -337,9 +337,9 @@ pub fn PrintingSheet(
                                         span { class: "skeleton-bar skeleton-chip web-printing-save-ghost" }
                                     }
                                 } else if !loading && (!read_only || turns) {
-                                    // Flip or Meld, then a rule, then Save.
+                                    // Flip or Meld, then Save.
                                     div { class: "action-dock web-printing-save",
-                                        PrintingFaceButton { printing_face, divided: !read_only }
+                                        PrintingFaceButton { printing_face }
                                         if !read_only {
                                             button {
                                                 class: "action-dock-btn",
@@ -475,10 +475,10 @@ fn CoverFlowSheet(
                             } else if let Some(card) = selected {
                                 div { class: "web-flow-info",
                                     PrintingChips { card, at, count }
-                                    // Flip or Meld, then a rule, then Select.
+                                    // Flip or Meld, then Select.
                                     if !read_only || printing_face.turn != FaceTurn::None {
                                         div { class: "action-dock web-printing-save",
-                                            PrintingFaceButton { printing_face, divided: !read_only }
+                                            PrintingFaceButton { printing_face }
                                             if !read_only {
                                                 button {
                                                     r#type: "button",

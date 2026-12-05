@@ -44,21 +44,19 @@ pub enum DockItem {
     Share,
     /// Opens the deck's store dialog, as a cart icon.
     Buy,
-    /// The rule between the icons and the text button.
-    Divider,
     /// Opens the deck's cards, as the [`CARDS`] text button.
     Cards,
 }
 
 /// The deck profile's dock, left to right: the deck's own icons (the cart
-/// only with a store to buy from), then a rule and the Cards button.
+/// only with a store to buy from), then the Cards button.
 #[must_use]
 pub fn dock(buy: bool) -> Vec<DockItem> {
     let mut items = vec![DockItem::Edit, DockItem::Clone, DockItem::Share];
     if buy {
         items.push(DockItem::Buy);
     }
-    items.extend([DockItem::Divider, DockItem::Cards]);
+    items.push(DockItem::Cards);
     items
 }
 

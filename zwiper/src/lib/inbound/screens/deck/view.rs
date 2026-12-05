@@ -893,9 +893,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     DockIcon { path: CART }
                                 }
                             },
-                            DockItem::Divider => rsx! {
-                                span { class: "action-dock-divider" }
-                            },
                             DockItem::Cards => rsx! {
                                 Button {
                                     variant: ButtonVariant::Action,

@@ -596,7 +596,6 @@ pub fn Remove(deck_id: Uuid) -> Element {
                         disabled: !can_undo,
                         onclick: move |()| driver.dispatch(Action::Undo),
                     }
-                    span { class: "action-dock-divider" }
                     button {
                         class: "action-dock-btn",
                         "aria-label": "Card details",
