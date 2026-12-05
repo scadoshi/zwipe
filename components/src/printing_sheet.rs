@@ -411,26 +411,15 @@ pub fn PrintingSheet(
                                     div { class: "action-dock web-printing-save",
                                         span { class: "skeleton-bar skeleton-chip web-printing-save-ghost" }
                                     }
-                                } else if !loading && (!read_only || turns || can_lift) {
-                                    // Image, Flip or Meld, then a rule, then Save.
-                                    div { class: "action-dock web-printing-save",
-                                        if can_lift {
-                                            PrintingImageButton { on_click: lift }
-                                        }
-                                        PrintingFaceButton { printing_face, divided: false }
-                                        if !read_only && (can_lift || turns) {
-                                            span { class: "action-dock-divider" }
-                                        }
-                                        if !read_only {
-                                            button {
-                                                class: "action-dock-btn",
-                                                "aria-label": "Save",
-                                                disabled: !changed,
-                                                onclick: move |_| save.call(()),
-                                                onkeydown: keep_enter_here,
-                                                DockIcon { path: CHECK }
-                                            }
-                                        }
+                                } else if !loading {
+                                    PrintingDock {
+                                        class: "web-printing-save",
+                                        printing_face,
+                                        turns,
+                                        lift: can_lift.then_some(lift),
+                                        pick: (!read_only).then_some(save),
+                                        pick_label: "Save",
+                                        changed,
                                     }
                                 }
                             }
@@ -568,28 +557,14 @@ fn CoverFlowSheet(
                                     if picks_copy && let Some(finish) = finish {
                                         FinishChips { card, finish, on_choose }
                                     }
-                                    // Image, Flip or Meld, then a rule, then Select.
-                                    if !read_only || printing_face.turn != FaceTurn::None || can_lift {
-                                        div { class: "action-dock web-printing-save",
-                                            if can_lift {
-                                                PrintingImageButton { on_click: on_lift }
-                                            }
-                                            PrintingFaceButton { printing_face, divided: false }
-                                            if !read_only && (can_lift || printing_face.turn != FaceTurn::None) {
-                                                span { class: "action-dock-divider" }
-                                            }
-                                            if !read_only {
-                                                button {
-                                                    r#type: "button",
-                                                    class: "action-dock-btn web-flow-select",
-                                                    "aria-label": "Select",
-                                                    title: "Select",
-                                                    disabled: !changed,
-                                                    onclick: move |_| on_select.call(()),
-                                                    DockIcon { path: CHECK }
-                                                }
-                                            }
-                                        }
+                                    PrintingDock {
+                                        class: "web-printing-save",
+                                        printing_face,
+                                        turns: printing_face.turn != FaceTurn::None,
+                                        lift: can_lift.then_some(on_lift),
+                                        pick: (!read_only).then_some(on_select),
+                                        pick_label: "Select",
+                                        changed,
                                     }
                                 }
                             }
@@ -632,6 +607,49 @@ pub fn PrintingChips(
 /// The finishes a copy of `card` can be, as chips with `finish` selected, when the printing is
 /// sold in more than one; nothing otherwise. A press hands `on_choose` the finish. Enter on a chip
 /// presses it and stays off the sheet's pick.
+/// A Printings sheet's dock: Image where `lift` is given, Flip or Meld where the printings
+/// `turns`, then a rule and the pick, named `pick_label` and grayed until `changed`, where the
+/// sheet picks (`pick`). It draws nothing when it would be empty.
+#[component]
+pub fn PrintingDock(
+    class: &'static str,
+    printing_face: PrintingFace,
+    turns: bool,
+    lift: Option<Callback<()>>,
+    pick: Option<Callback<()>>,
+    #[props(default)] pick_label: &'static str,
+    #[props(default)] changed: bool,
+) -> Element {
+    if lift.is_none() && !turns && pick.is_none() {
+        return rsx! {};
+    }
+    rsx! {
+        div { class: "action-dock {class}",
+            if let Some(lift) = lift {
+                PrintingImageButton { on_click: lift }
+            }
+            if turns {
+                PrintingFaceButton { printing_face, divided: false }
+            }
+            if let Some(pick) = pick {
+                if lift.is_some() || turns {
+                    span { class: "action-dock-divider" }
+                }
+                button {
+                    r#type: "button",
+                    class: "action-dock-btn",
+                    "aria-label": pick_label,
+                    title: pick_label,
+                    disabled: !changed,
+                    onclick: move |_| pick.call(()),
+                    onkeydown: keep_enter_here,
+                    DockIcon { path: CHECK }
+                }
+            }
+        }
+    }
+}
+
 /// Keeps an Enter on a control in the sheet to that control: the button presses or the chip
 /// chooses, and the sheet's own Enter, its pick, doesn't run.
 pub(crate) fn keep_enter_here(e: Event<KeyboardData>) {
@@ -668,7 +686,7 @@ pub fn FinishChips(card: Card, finish: CardFinish, on_choose: Callback<CardFinis
 /// close without picking it, as a card's Image button does ([`IMAGE_LABEL`], `data-action`
 /// image, so the lift grows out of it).
 #[component]
-pub fn PrintingImageButton(on_click: Callback<()>) -> Element {
+fn PrintingImageButton(on_click: Callback<()>) -> Element {
     rsx! {
         button {
             r#type: "button",

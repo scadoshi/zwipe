@@ -115,7 +115,11 @@ fn flip_and_meld_are_icons_named_for_a_screen_reader_and_never_alike() {
 fn the_printings_sheet_selects_with_a_check_named_select() {
     let src = include_str!("../src/printing_sheet.rs");
     assert!(src.contains("path: CHECK"), "the check icon");
-    assert!(src.contains(r#""aria-label": "Select""#), "named Select");
+    assert!(src.contains(r#"pick_label: "Select""#), "named Select");
+    assert!(
+        src.contains(r#""aria-label": pick_label"#),
+        "the name is the label"
+    );
     assert!(
         !src.contains("\"Select\"\n"),
         "no Select word on the button"

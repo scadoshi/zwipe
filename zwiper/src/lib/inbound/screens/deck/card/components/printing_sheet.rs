@@ -5,9 +5,9 @@
 //! index, and performs its effects.
 
 use components::{
-    BottomSheet, CoverFlow, DockAction, FaceTurn, FinishChips, LoadFailed, PickedCopy,
-    PrintingChips, PrintingChipsGhost, PrintingFaceButton, PrintingImageButton, SheenMotion,
-    TOAST_NORMAL, ToastOptions, Toasts, icons, use_opening_face, use_printing_face, use_toast,
+    BottomSheet, CoverFlow, FaceTurn, FinishChips, LoadFailed, PickedCopy, PrintingChips,
+    PrintingChipsGhost, PrintingDock, SheenMotion, TOAST_NORMAL, ToastOptions, Toasts,
+    use_opening_face, use_printing_face, use_toast,
 };
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
@@ -258,35 +258,14 @@ pub(crate) fn PrintingSheet(
                 // Save floats at the sheet's bottom right whenever saving is
                 // possible at all, grayed until the carousel has moved off the
                 // printing it opened on.
-                if (turns || can_lift) && !shows_save {
-                    div { class: "action-dock action-dock-right sheet-dock",
-                        if can_lift {
-                            PrintingImageButton { on_click: lift }
-                        }
-                        if several {
-                            PrintingFaceButton { printing_face, divided: false }
-                        }
-                    }
-                }
-                if shows_save {
-                    div { class: "action-dock action-dock-right sheet-dock",
-                        // Image, Flip or Meld, then a rule, then Save.
-                        if can_lift {
-                            PrintingImageButton { on_click: lift }
-                        }
-                        if several {
-                            PrintingFaceButton { printing_face, divided: false }
-                        }
-                        if can_lift || turns {
-                            span { class: "action-dock-divider" }
-                        }
-                        DockAction {
-                            label: model::SAVE,
-                            icon: icons::CHECK,
-                            disabled: !can_save,
-                            onclick: move |()| driver.dispatch(Action::Save { at: current_idx }),
-                        }
-                    }
+                PrintingDock {
+                    class: "action-dock-right sheet-dock",
+                    printing_face,
+                    turns,
+                    lift: can_lift.then_some(lift),
+                    pick: shows_save.then(|| Callback::new(move |()| driver.dispatch(Action::Save { at: current_idx }))),
+                    pick_label: model::SAVE,
+                    changed: can_save,
                 }
             }
         }
