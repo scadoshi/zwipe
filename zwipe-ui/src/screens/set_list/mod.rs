@@ -2,7 +2,7 @@
 //!
 //! A set still to be released sits at the top of its year with the [`PREVIEWS`] badge, since the catalog lists sets newest first and a previewing set's date is still ahead. Each row is the set's symbol, name, release date and card count, and opens the set's page. The page is public: the catalog needs no session.
 //!
-//! The catalog is the client's app-wide cache, so the model holds no copy: the client hands its state into [`State::body`] as a [`Catalog`], and reports a failure with nothing cached as [`Action::CatalogFailed`].
+//! The catalog is the client's app-wide cache, so the model holds no copy: the client hands its state into [`State::body`] as a [`Catalog`], and a failure with nothing cached draws in place of the list with Retry.
 
 #[cfg(test)]
 mod tests;
@@ -13,7 +13,6 @@ use chrono::Datelike;
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 
 use crate::stores::catalog;
-use crate::toast::{Toast, ToastKind};
 
 /// The page's title, and the nav glyph's label.
 pub const TITLE: &str = "Sets";
@@ -106,8 +105,6 @@ pub struct Row {
 pub enum Action {
     /// Opens the page: makes sure the catalog is warm.
     Load,
-    /// The client's catalog settled as failed with nothing cached while the page is up.
-    CatalogFailed,
     /// Retry after a failure.
     Retry,
     /// A row tapped: the set with this code.
@@ -119,12 +116,10 @@ pub enum Action {
 /// What an action asks the client to do.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Effect {
-    /// Fetches the set catalog unless it is fresh or a fetch is out. The client reports a failure with nothing cached as [`Action::CatalogFailed`].
+    /// Fetches the set catalog unless it is fresh or a fetch is out.
     EnsureCatalog,
     /// Goes to this screen.
     Navigate(Destination),
-    /// Raises this toast.
-    Toast(Toast),
 }
 
 /// The Sets page: which years are folded. The catalog is the client's.
@@ -145,9 +140,6 @@ impl State {
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::Load | Action::Retry => vec![Effect::EnsureCatalog],
-            Action::CatalogFailed => {
-                vec![Effect::Toast(Toast::quick(ToastKind::Error, LOAD_FAILED))]
-            }
             Action::Open(code) => vec![Effect::Navigate(Destination::Set(code))],
             Action::Toggle(heading) => {
                 if !self.folded.remove(&heading) {

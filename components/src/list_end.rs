@@ -153,3 +153,10 @@ mod tests {
         }
     }
 }
+
+/// Calls `on_end` as the list's end scrolls near the view ([`use_list_end`]), while it is mounted: a screen mounts it beside its results only while they show.
+#[component]
+pub fn NextPageOnEnd(on_end: Callback<()>) -> Element {
+    use_list_end(on_end);
+    rsx! {}
+}

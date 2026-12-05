@@ -117,6 +117,7 @@ mod role_tags;
 pub mod screen_return;
 mod screen_task;
 mod send_to;
+mod set_cards;
 mod set_chip;
 mod set_list;
 pub mod settle;
@@ -205,7 +206,7 @@ pub use home_colors::{ColorsEmpty, HomeColors};
 pub use home_decks::HomeDecks;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
 pub use identity_pips::IdentityPips;
-pub use kept::{use_kept, use_kept_open};
+pub use kept::{KeptHistory, use_kept, use_kept_open};
 pub use keyword_chips::{KeywordChips, KeywordReminders};
 pub use layer_presence::{LAYER_OUT, LayerPresence, use_layer_presence};
 pub use list_more::{ListMore, ends_list_more_leave};
@@ -258,6 +259,7 @@ pub use send_to::{
     CREATE_DECK, CreateDeckButton, CreateDeckFrom, SEND_TO_ACTION, SendTo, SendToButton,
     SendToPopup,
 };
+pub use set_cards::{SetCardsGrid, SetPile};
 pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetSymbol, SetsGlyph};
 pub use set_list::SetList;
 pub use settle::use_settle;

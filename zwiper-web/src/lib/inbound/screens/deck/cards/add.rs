@@ -123,7 +123,7 @@ const ALL_SWIPES: [Swipe; 4] = [Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Dow
 pub fn AddDeckCard(deck_id: Uuid) -> Element {
     telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::CardAdd));
     let toast = use_toast();
-    let confirm = use_swipe_confirm();
+    let confirm = use_swipe_confirm("add");
     // An undo's write runs in the root and lands even after the screen goes;
     // what it then shows on the screen waits on this.
     let mounted = use_mounted();

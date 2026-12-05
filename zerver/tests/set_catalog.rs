@@ -20,7 +20,7 @@ use zwipe::domain::card::ports::CardService;
 use zwipe::domain::card::services::Service;
 use zwipe::inbound::external::scryfall::sets::{ScryfallSet, SetSource};
 use zwipe::outbound::sqlx::postgres::Postgres;
-use zwipe_core::http::paths::{GET_SET_CATALOG_ROUTE, SEARCH_CARDS_ROUTE};
+use zwipe_core::http::paths::{GET_SET_CATALOG_ROUTE, SEARCH_CARDS_ROUTE, set_cards_route};
 
 /// A fixed set list standing in for Scryfall's.
 struct FixedSets(Vec<ScryfallSet>);
@@ -238,4 +238,65 @@ async fn a_set_sorted_by_collector_number_reads_in_set_order(pool: sqlx::PgPool)
         .await;
     let names: Vec<String> = numbered(&results).into_iter().map(|(n, _)| n).collect();
     assert_eq!(names, vec!["Zombie", "Elf", "Angel", "Bear"]);
+}
+
+#[sqlx::test]
+async fn a_sets_cards_page_signed_out_held_to_that_set(pool: sqlx::PgPool) {
+    seed_cards(
+        &pool,
+        &[
+            card("Zombie")
+                .set("m10", "Magic 2010")
+                .collector_number("100"),
+            card("Bear").set("m10", "Magic 2010").collector_number("9"),
+            card("Mox")
+                .set("lea", "Limited Edition Alpha")
+                .collector_number("1"),
+        ],
+    )
+    .await;
+    let sets = whole(vec![
+        set("lea", "Limited Edition Alpha", "core", day(1993, 8, 5)),
+        set("m10", "Magic 2010", "core", day(2009, 7, 17)),
+    ]);
+    let service = Service::new(Postgres::from_pool(pool.clone()));
+    service.sync_sets(&sets).await.unwrap();
+    let app = TestApp::new(pool);
+    let query = |names: Value| json!({ "set_equals_any": names, "order_by": "CollectorNumber" });
+
+    let (status, results) = app
+        .post(&set_cards_route("M10"), query(json!(["Magic 2010"])), None)
+        .await;
+    assert_eq!(status, StatusCode::OK, "set cards: {results}");
+    let names: Vec<String> = numbered(&results).into_iter().map(|(n, _)| n).collect();
+    assert_eq!(
+        names,
+        vec!["Bear", "Zombie"],
+        "collector order, no token, any case"
+    );
+
+    let (status, _) = app
+        .post(
+            &set_cards_route("m10"),
+            query(json!(["Limited Edition Alpha"])),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "another set");
+    let (status, _) = app
+        .post(
+            &set_cards_route("m10"),
+            json!({ "name_contains": "o" }),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "no set filter");
+    let (status, _) = app
+        .post(&set_cards_route("zzz"), query(json!(["Magic 2010"])), None)
+        .await;
+    assert_eq!(
+        status,
+        StatusCode::NOT_FOUND,
+        "a code the catalog doesn't hold"
+    );
 }

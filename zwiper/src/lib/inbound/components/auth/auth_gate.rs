@@ -4,7 +4,7 @@
 //! redirects to the login screen, otherwise it renders the matched child route
 //! via `Outlet`. "Authed" is the default and only the pre-auth screens (login /
 //! register / forgot-password), About, the privacy policy, the card pages, the
-//! card search's results and the sets are public: a
+//! card search's results, the Sets page and the set pages are public: a
 //! new authed screen is gated by being under this layout, with nothing to
 //! remember to wrap.
 

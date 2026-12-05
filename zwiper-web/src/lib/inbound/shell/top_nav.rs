@@ -134,8 +134,8 @@ pub fn Shell() -> Element {
                     brand: rsx! {
                         NavMark { open }
                         BackButton { back: Back::of(&route), page, open }
-                        NavSearch {}
                         NavSets { open }
+                        NavSearch {}
                     },
                     persistent: rsx! {
                         NavTitle { page }
@@ -162,7 +162,7 @@ pub fn Shell() -> Element {
     }
 }
 
-/// The stacked-cards glyph beside the card search, opening the Sets page, for every visitor.
+/// The stacked-cards glyph just before the card search's glass, opening the Sets page, for every visitor.
 #[component]
 fn NavSets(open: Signal<bool>) -> Element {
     let navigator = use_navigator();
@@ -218,8 +218,8 @@ pub fn PublicNav() -> Element {
                 brand: rsx! {
                     NavMark { open }
                     BackButton { back: Back::of(&route), page, open }
-                    NavSearch {}
                     NavSets { open }
+                    NavSearch {}
                 },
                 persistent: rsx! {
                     NavTitle { page }

@@ -625,7 +625,7 @@ pub fn Add(deck_id: Uuid) -> Element {
         search_entering: use_signal(|| None),
         maybeboard_entering: use_signal(|| None),
         hint_open: use_signal(|| false),
-        said: components::use_kept("swipe-confirm said", || None),
+        said: components::use_kept("add said", || None),
     };
 
     // Load runs in the first render so the hint opens with the screen.

@@ -48,7 +48,7 @@ use crate::inbound::shell::{OpenFrame, PublicFrame};
 /// signed-in user keeps the one top nav
 /// [`Shell`](crate::inbound::shell::Shell) from screen to screen, About and
 /// Privacy policy included. Privacy policy, About, a shared deck, a card
-/// page, the card search's results, the Sets page, the guides and Not found are open to everyone, and the rest need a session ([`AuthGate`]). `/changelog`
+/// page, the card search's results, the Sets page and the set pages, the guides and Not found are open to everyone, and the rest need a session ([`AuthGate`]). `/changelog`
 /// redirects to About, `/config` to Settings and `/maybeboard` to Commanders.
 #[derive(Debug, Clone, Routable, PartialEq)]
 #[rustfmt::skip]
@@ -102,6 +102,9 @@ pub enum Route {
         /// Every set, newest first by year, from the nav's stacked-cards glyph.
         #[route("/sets")]
         Sets {},
+        /// One set's cards in collector number order; with `?swipe=1`, swiped through one at a time.
+        #[route("/sets/:code?:swipe")]
+        SetCards { code: String, swipe: Option<String> },
         /// The guides, the pages zwipe.net draws.
         #[route("/guides")]
         Guides {},
@@ -111,10 +114,6 @@ pub enum Route {
 
     // == authed ==
     #[layout(AuthGate)]
-        /// One set's cards in collector number order, behind a login since card search needs a
-        /// session; with `?swipe=1`, swiped through one at a time.
-        #[route("/sets/:code?:swipe")]
-        SetCards { code: String, swipe: Option<String> },
         /// The hero, the Decks and Colors panels and the featured flavor card.
         #[route("/")]
         Home {},

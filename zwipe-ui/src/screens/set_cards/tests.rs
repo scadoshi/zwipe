@@ -34,9 +34,17 @@ fn opened(state: &mut State) -> (Ticket, CardQuery) {
         [Effect::EnsureCatalog]
     ));
     let effects = state.update(Action::Set(Some(dsk(false))));
-    let [Effect::SearchCards { ticket, query }] = &effects[..] else {
+    let [
+        Effect::SearchCards {
+            ticket,
+            code,
+            query,
+        },
+    ] = &effects[..]
+    else {
         panic!("one search: {effects:?}");
     };
+    assert_eq!(code, "dsk", "held to the set's code");
     (*ticket, (**query).clone())
 }
 
@@ -106,6 +114,7 @@ fn pages_follow_on_until_a_short_one_and_a_late_reply_is_ignored() {
         Effect::SearchCards {
             ticket: more,
             query,
+            ..
         },
     ] = &effects[..]
     else {
@@ -175,17 +184,17 @@ fn a_grid_tap_opens_that_printing() {
 }
 
 #[test]
-fn swipe_mode_starts_on_the_tapped_card_and_steps_both_ways() {
+fn swipe_mode_starts_on_the_first_card_and_steps_both_ways() {
     let mut state = State::new();
     let (ticket, _) = opened(&mut state);
     let page = cards(3);
-    let second = page[1].scryfall_data.id;
+    let first = page[0].scryfall_data.id;
     let _ = state.update(Action::Loaded {
         ticket,
         cards: page,
     });
-    let _ = state.update(Action::StartSwipe(Some(second)));
-    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(second));
+    let _ = state.update(Action::StartSwipe);
+    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(first));
     assert!(
         matches!(state.update(Action::BackOne)[..], [Effect::Toast(_)]),
         "nothing to step back to"
@@ -193,83 +202,50 @@ fn swipe_mode_starts_on_the_tapped_card_and_steps_both_ways() {
     let _ = state.update(Action::Next);
     assert_eq!(
         state.current().map(|c| c.scryfall_data.name.as_str()),
-        Some("Card 2")
+        Some("Card 1")
     );
     assert!(matches!(
         state.update(Action::BackOne)[..],
         [Effect::Enter(Direction::Left)]
     ));
-    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(second));
-    let _ = state.update(Action::Next);
-    let _ = state.update(Action::Next);
+    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(first));
+    for _ in 0..3 {
+        let _ = state.update(Action::Next);
+    }
     assert_eq!(state.pile(), Pile::End);
 }
 
 #[test]
-fn send_to_and_create_deck_ask_a_signed_out_visitor_to_log_in() {
+fn send_to_asks_a_signed_out_visitor_to_log_in() {
     let mut state = State::new();
     let (ticket, _) = opened(&mut state);
     let _ = state.update(Action::Loaded {
         ticket,
         cards: vec![commander("Edgar Markov")],
     });
-    let _ = state.update(Action::StartSwipe(None));
-    assert!(state.offers_create());
+    let _ = state.update(Action::StartSwipe);
     assert!(matches!(
         state.update(Action::SendTo { signed_in: false })[..],
-        [Effect::Navigate(Destination::Login)]
-    ));
-    assert!(matches!(
-        state.update(Action::CreateDeck {
-            signed_in: false,
-            verified: true,
-            deck_count: 0
-        })[..],
         [Effect::Navigate(Destination::Login)]
     ));
     assert!(matches!(
         state.update(Action::SendTo { signed_in: true })[..],
         [Effect::OpenSendTo(_)]
     ));
-    assert!(matches!(
-        state.update(Action::CreateDeck {
-            signed_in: true,
-            verified: true,
-            deck_count: 3
-        })[..],
-        [
-            Effect::SeedCommander(_),
-            Effect::Navigate(Destination::CreateDeck)
-        ]
-    ));
-    assert!(matches!(
-        state.update(Action::CreateDeck {
-            signed_in: true,
-            verified: false,
-            deck_count: 9
-        })[..],
-        [Effect::Toast(_)]
-    ));
 }
 
 #[test]
-fn create_deck_is_not_offered_for_a_card_that_cant_lead() {
+fn create_deck_is_offered_only_for_a_card_that_can_lead() {
     let mut state = State::new();
     let (ticket, _) = opened(&mut state);
     let _ = state.update(Action::Loaded {
         ticket,
-        cards: cards(1),
+        cards: vec![commander("Edgar Markov"), cards(1).remove(0)],
     });
-    let _ = state.update(Action::StartSwipe(None));
+    let _ = state.update(Action::StartSwipe);
+    assert!(state.offers_create());
+    let _ = state.update(Action::Next);
     assert!(!state.offers_create());
-    assert!(matches!(
-        state.update(Action::CreateDeck {
-            signed_in: true,
-            verified: true,
-            deck_count: 0
-        })[..],
-        [Effect::Toast(_)]
-    ));
 }
 
 #[test]

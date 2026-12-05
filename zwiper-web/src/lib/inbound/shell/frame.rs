@@ -3,11 +3,16 @@
 use components::SiteFooter;
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
 use dioxus::prelude::*;
+use dioxus_primitives::toast::use_toast;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::card::Card;
+use zwipe_ui::deck::create_gate;
 
+use crate::inbound::caches::CreateDeckSeed;
 use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::shortcuts_sheet::use_global_keys;
+use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
 use crate::inbound::shell::top_nav::{OverlayTitles, PageTitle, PublicNav, Shell};
 
@@ -45,6 +50,7 @@ pub fn OpenFrame() -> Element {
     let session: Signal<Option<Session>> = use_context();
     let route: Route = use_route();
     use_set_chips();
+    use_create_deck_from(session);
     let signed_in = session.read().as_ref().is_some_and(|s| !s.is_expired());
     rsx! {
         if signed_in {
@@ -73,6 +79,33 @@ fn use_set_chips() {
     });
 }
 
+/// Provides Create deck to every card's details in the frame: Log in signed out, else the create gate, then the Create deck form with the card in the commander slot.
+fn use_create_deck_from(session: Signal<Option<Session>>) {
+    let navigator = use_navigator();
+    let seed: CreateDeckSeed = use_context();
+    let toasts = use_toast();
+    let create = use_callback(move |card: Card| {
+        let Some(verified) = session
+            .peek()
+            .as_ref()
+            .filter(|s| !s.is_expired())
+            .map(|s| s.user.email_verified_at.is_some())
+        else {
+            navigator.push(Route::Login {});
+            return;
+        };
+        match create_gate(verified, 0) {
+            Ok(()) => {
+                let mut slot = seed.0;
+                slot.set(Some(card));
+                navigator.push(Route::CreateDeck {});
+            }
+            Err(warning) => toast::raise(toasts, &warning),
+        }
+    });
+    use_context_provider(|| components::CreateDeckFrom(create));
+}
+
 /// Whether `route` is open to everyone, so a signed-out visit draws it. Every route is named,
 /// so a new one is decided here before it builds.
 fn is_open(route: &Route) -> bool {
@@ -85,6 +118,7 @@ fn is_open(route: &Route) -> bool {
         | Route::CardPrinting { .. }
         | Route::Search { .. }
         | Route::Sets {}
+        | Route::SetCards { .. }
         | Route::Guides {}
         | Route::GuidePage { .. }
         | Route::NotFound { .. } => true,
@@ -105,8 +139,7 @@ fn is_open(route: &Route) -> bool {
         | Route::ImportDeck { .. }
         | Route::ExportDeck { .. }
         | Route::AddDeckCard { .. }
-        | Route::RemoveDeckCard { .. }
-        | Route::SetCards { .. } => false,
+        | Route::RemoveDeckCard { .. } => false,
     }
 }
 

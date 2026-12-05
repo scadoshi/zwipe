@@ -197,7 +197,7 @@ impl Restorer {
 pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
     telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::CardRemove));
     let toast = use_toast();
-    let confirm = use_swipe_confirm();
+    let confirm = use_swipe_confirm("remove");
     let authed = use_authed();
     let usage = telemetry::use_usage();
     let session: Signal<Option<Session>> = use_context();

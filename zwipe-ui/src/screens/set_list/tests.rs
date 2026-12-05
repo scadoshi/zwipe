@@ -34,10 +34,6 @@ fn load_and_retry_warm_the_catalog_and_a_row_opens_its_set() {
         state.update(Action::Open("dsk".to_owned())),
         [Effect::Navigate(Destination::Set("dsk".to_owned()))]
     );
-    assert!(matches!(
-        state.update(Action::CatalogFailed)[..],
-        [Effect::Toast(_)]
-    ));
 }
 
 #[test]

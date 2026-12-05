@@ -776,7 +776,7 @@ fn SwipeSelectBody(
     next_source: Callback<()>,
 ) -> Element {
     let toast = use_toast();
-    let confirm = use_swipe_confirm();
+    let confirm = use_swipe_confirm(&format!("swipe-select {mode:?}"));
     // A write lands even after the screen goes; its confirmation waits on this.
     let mounted = use_mounted();
     let stores = try_use_context::<CardStores>();

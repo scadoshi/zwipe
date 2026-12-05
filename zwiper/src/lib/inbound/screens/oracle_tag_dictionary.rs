@@ -100,8 +100,8 @@ pub fn OracleTagDictionary(open: Signal<bool>, on_use: EventHandler<String>) -> 
         hint_open: use_signal(|| false),
         // Nested example-cards browse, stacked above the dictionary. Owned here so
         // the dictionary stays mounted underneath while examples are open.
-        examples_open: components::use_kept("otag-examples open", || false),
-        examples_slug: components::use_kept("otag-examples slug", String::new),
+        examples_open: use_signal(|| false),
+        examples_slug: use_signal(String::new),
     };
     let (hint, examples_open, examples_slug) =
         (driver.hint_open, driver.examples_open, driver.examples_slug);

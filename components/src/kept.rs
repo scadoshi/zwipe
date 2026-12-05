@@ -1,13 +1,13 @@
 //! Values that outlive their screen, so Back to a screen finds it as it was left.
 //!
-//! A route change unmounts the screen and its signals go with it. A signal from [`use_kept`] is saved as its component unmounts, under the route's path (its query left out) and a slot name, and a component that mounts on that path asking for that slot takes it back. The last [`ROUTES`] paths are kept, so Back through a short trail (a swipe screen, a set page, a card) finds each one as it was. With no history provider above it, as in a test, the signal is a plain one.
+//! A route change unmounts the screen and its signals go with it. A signal from [`use_kept`] is saved as its component unmounts, under the route's path (its query left out) and a slot name. A component that mounts on that path asking for that slot takes it back when the move that brought it there was a return (Back or Forward); a fresh visit (a push or a replace) starts fresh, as every tap is a route. [`KeptHistory`], provided once above the router, tells the two apart. The last [`ROUTES`] paths are kept, so Back through a short trail (a swipe screen, a set page, a card) finds each one as it was. With no history provider above it, as in a test, the signal is a plain one.
 
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
+use std::sync::Arc;
 
-use dioxus::core::Runtime;
 use dioxus::history::History;
 use dioxus::prelude::*;
 
@@ -17,20 +17,26 @@ const ROUTES: usize = 4;
 /// One path's kept values by slot.
 type Slots = HashMap<String, Box<dyn Any>>;
 
+/// The last move the router made through [`KeptHistory`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Move {
+    /// A push or a replace to this path.
+    Opened(String),
+    /// Back or Forward.
+    Returned,
+}
+
 thread_local! {
     /// The kept values, the latest path first.
     static KEPT: RefCell<VecDeque<(String, Slots)>> = const { RefCell::new(VecDeque::new()) };
+    /// The router's last move, `None` before the first.
+    static LAST_MOVE: RefCell<Option<Move>> = const { RefCell::new(None) };
 }
 
-/// A signal for `slot`, starting from the value kept for this route's path and slot when there is one, else from `init`. Its value is kept as the component unmounts, under the path it last drew on.
+/// A signal for `slot`, starting from the value kept for this route's path and slot when the route was returned to, else from `init`. Its value is kept as the component unmounts, under the path it last drew on. Two calls on one screen take distinct slots.
 pub fn use_kept<T: Clone + 'static>(slot: &str, init: impl FnOnce() -> T) -> Signal<T> {
-    // The component's depth joins the slot, so the same hook in a screen and in a component nested under it keep apart.
-    let at: Rc<RefCell<Option<(String, String)>>> = use_hook(|| {
-        let depth = Runtime::current().height(dioxus::core::current_scope_id());
-        Rc::new(RefCell::new(
-            path().map(|path| (path, format!("{slot}@{depth}"))),
-        ))
-    });
+    let at: Rc<RefCell<Option<(String, String)>>> =
+        use_hook(|| Rc::new(RefCell::new(path().map(|path| (path, slot.to_owned())))));
     // A route that changes under a mounted screen (a query, another set) keeps its value under the path it last drew on.
     if let (Some(now), Some((path, _))) = (path(), at.borrow_mut().as_mut()) {
         *path = now;
@@ -38,7 +44,10 @@ pub fn use_kept<T: Clone + 'static>(slot: &str, init: impl FnOnce() -> T) -> Sig
     let taken = at.borrow().clone();
     let value = use_signal(move || {
         taken
-            .and_then(|(path, slot)| take(&path, &slot))
+            .and_then(|(path, slot)| {
+                let kept = take(&path, &slot);
+                returned_to(&path).then_some(kept).flatten()
+            })
             .unwrap_or_else(init)
     });
     use_drop(move || {
@@ -50,6 +59,15 @@ pub fn use_kept<T: Clone + 'static>(slot: &str, init: impl FnOnce() -> T) -> Sig
         }
     });
     value
+}
+
+/// Whether the screen on `path` came back through Back or Forward: the router's last move was one, or the browser moved (its back button) after a push to another path.
+fn returned_to(path: &str) -> bool {
+    LAST_MOVE.with_borrow(|last| match last {
+        Some(Move::Returned) => true,
+        Some(Move::Opened(to)) => to != path,
+        None => false,
+    })
 }
 
 /// Keeps whether the host's overlay behind `open` is up, under `slot`, and opens it again when its screen comes back on the same path, so Back from a page opened over it (a set chip) finds the overlay up. Call it before the overlay's other hooks, so their first effects see it open.
@@ -70,9 +88,89 @@ pub fn use_kept_open(slot: &str, open: Signal<bool>) {
 /// The current route's path without its query or fragment, when a history is provided.
 fn path() -> Option<String> {
     let history = try_consume_context::<Rc<dyn History>>()?;
-    let route = history.current_route();
+    Some(bare(&history.current_route()))
+}
+
+/// `route` without its query or fragment.
+fn bare(route: &str) -> String {
     let end = route.find(['?', '#']).unwrap_or(route.len());
-    route.get(..end).map(str::to_owned)
+    route.get(..end).unwrap_or(route).to_owned()
+}
+
+/// A history that notes whether the router's last move opened a route or returned to one, for [`use_kept`]. Everything else goes to the history under it.
+pub struct KeptHistory {
+    inner: Rc<dyn History>,
+}
+
+impl std::fmt::Debug for KeptHistory {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("KeptHistory").finish_non_exhaustive()
+    }
+}
+
+impl KeptHistory {
+    /// Provides it over the history already provided to the calling component and everything under it. Call it once above the router.
+    pub fn provide() {
+        let kept: Rc<dyn History> = Rc::new(Self {
+            inner: dioxus::history::history(),
+        });
+        provide_context(kept);
+    }
+
+    /// Notes `to` as the last move.
+    fn note(to: Move) {
+        LAST_MOVE.with_borrow_mut(|last| *last = Some(to));
+    }
+}
+
+impl History for KeptHistory {
+    fn current_route(&self) -> String {
+        self.inner.current_route()
+    }
+
+    fn current_prefix(&self) -> Option<String> {
+        self.inner.current_prefix()
+    }
+
+    fn can_go_back(&self) -> bool {
+        self.inner.can_go_back()
+    }
+
+    fn go_back(&self) {
+        Self::note(Move::Returned);
+        self.inner.go_back();
+    }
+
+    fn can_go_forward(&self) -> bool {
+        self.inner.can_go_forward()
+    }
+
+    fn go_forward(&self) {
+        Self::note(Move::Returned);
+        self.inner.go_forward();
+    }
+
+    fn push(&self, route: String) {
+        Self::note(Move::Opened(bare(&route)));
+        self.inner.push(route);
+    }
+
+    fn replace(&self, path: String) {
+        Self::note(Move::Opened(bare(&path)));
+        self.inner.replace(path);
+    }
+
+    fn external(&self, url: String) -> bool {
+        self.inner.external(url)
+    }
+
+    fn updater(&self, callback: Arc<dyn Fn() + Send + Sync>) {
+        self.inner.updater(callback);
+    }
+
+    fn include_prevent_default(&self) -> bool {
+        self.inner.include_prevent_default()
+    }
 }
 
 /// Takes the value kept for `path` and `slot`, if it is a `T`.
@@ -103,22 +201,36 @@ mod tests {
 
     #[test]
     fn a_kept_value_comes_back_once_for_its_path_and_slot() {
-        put("/a".to_owned(), "n@1".to_owned(), Box::new(7_u32));
-        assert_eq!(take::<u32>("/b", "n@1"), None, "another path");
-        assert_eq!(take::<u32>("/a", "m@1"), None, "another slot");
-        assert_eq!(take::<String>("/a", "n@1"), None, "another type");
-        put("/a".to_owned(), "n@1".to_owned(), Box::new(7_u32));
-        assert_eq!(take::<u32>("/a", "n@1"), Some(7));
-        assert_eq!(take::<u32>("/a", "n@1"), None, "taken");
+        put("/a".to_owned(), "n".to_owned(), Box::new(7_u32));
+        assert_eq!(take::<u32>("/b", "n"), None, "another path");
+        assert_eq!(take::<u32>("/a", "m"), None, "another slot");
+        assert_eq!(take::<String>("/a", "n"), None, "another type");
+        put("/a".to_owned(), "n".to_owned(), Box::new(7_u32));
+        assert_eq!(take::<u32>("/a", "n"), Some(7));
+        assert_eq!(take::<u32>("/a", "n"), None, "taken");
     }
 
     #[test]
     fn only_the_latest_paths_keep_their_values() {
         for i in 0..=ROUTES {
-            put(format!("/p{i}"), "v@1".to_owned(), Box::new(i));
+            put(format!("/p{i}"), "v".to_owned(), Box::new(i));
         }
-        assert_eq!(take::<usize>("/p0", "v@1"), None, "the oldest path went");
-        assert_eq!(take::<usize>("/p1", "v@1"), Some(1));
-        assert_eq!(take::<usize>(&format!("/p{ROUTES}"), "v@1"), Some(ROUTES));
+        assert_eq!(take::<usize>("/p0", "v"), None, "the oldest path went");
+        assert_eq!(take::<usize>("/p1", "v"), Some(1));
+        assert_eq!(take::<usize>(&format!("/p{ROUTES}"), "v"), Some(ROUTES));
+    }
+
+    #[test]
+    fn only_a_return_brings_a_screen_back() {
+        assert!(!returned_to("/a"), "the first screen");
+        KeptHistory::note(Move::Opened("/a".to_owned()));
+        assert!(!returned_to("/a"), "a push to it");
+        KeptHistory::note(Move::Opened("/sets/khm".to_owned()));
+        assert!(
+            returned_to("/a"),
+            "the browser's back after a push elsewhere"
+        );
+        KeptHistory::note(Move::Returned);
+        assert!(returned_to("/a"), "Back");
     }
 }

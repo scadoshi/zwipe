@@ -118,13 +118,13 @@ impl SwipeConfirm {
     }
 }
 
-/// The screen's confirmations, starting with nothing said.
-pub fn use_swipe_confirm() -> SwipeConfirm {
+/// The screen's confirmations, starting with nothing said, kept under `slot`.
+pub fn use_swipe_confirm(slot: &str) -> SwipeConfirm {
     SwipeConfirm {
         session: use_context(),
         toast: use_toast(),
         // Kept per screen, so Back from a page opened over it (a set chip, a card) finds the chips as they were.
-        said: use_kept("swipe-confirm said", || None),
+        said: use_kept(&format!("{slot} said"), || None),
     }
 }
 

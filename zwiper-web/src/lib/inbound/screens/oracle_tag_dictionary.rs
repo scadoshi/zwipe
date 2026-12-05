@@ -52,8 +52,8 @@ pub fn OracleTagDictionary(mut open: Signal<bool>, on_use: EventHandler<String>)
     let hint_open = use_one_time_hint(OneTimeHint::OracleTagDictionary);
     let mut selected_letter = use_signal(|| 'a');
     let mut query = use_signal(String::new);
-    let mut examples_open = components::use_kept("otag-examples open", || false);
-    let mut examples_slug = components::use_kept("otag-examples slug", String::new);
+    let mut examples_open = use_signal(|| false);
+    let mut examples_slug = use_signal(String::new);
     let modal = use_min_width(KIT_MODAL_PX);
     // The modal mounts shut and opens a frame later, so it settles in.
     let mut shown = use_signal(|| false);

@@ -9,8 +9,7 @@
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::search_card::commander_eligibility::is_valid_commander;
-use zwipe_core::domain::deck::{Board, Format};
+use zwipe_core::domain::deck::Board;
 use zwipe_ui::send_to::{self, BOARDS, LOADING, NO_DECKS, TITLE, Target};
 
 use crate::{CardIconButton, Chip, Panel, use_overlay_back_action};
@@ -89,7 +88,7 @@ pub fn CreateDeckButton(card: Card) -> Element {
     let Some(create) = try_use_context::<CreateDeckFrom>() else {
         return rsx! {};
     };
-    if !is_valid_commander(&card, &Format::Commander) {
+    if !zwipe_ui::deck::can_lead(&card) {
         return rsx! {};
     }
     rsx! {

@@ -259,7 +259,7 @@ fn SharedDeckView(
         mut printing,
     } = overlays;
     // The Oracle tags' descriptions and their example cards.
-    let examples = use_otag_reveals();
+    let examples = use_otag_reveals("shared-deck");
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
 

@@ -1,39 +1,35 @@
 //! The Sets page and a set's page on the web, over the shared `set_list` and `set_cards` models.
 //!
-//! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter and Swipe going through the same cards one at a time (`?swipe=1`). Swipe mode draws as the card page does: the card in the middle and its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock. The page keeps its cards and place while a card opens over it, so Back finds them as they were.
+//! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter and Swipe going through the same cards one at a time (`?swipe=1`). Swipe mode draws as the card page does: the card in the middle and its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
 
 use components::icons::{DockIcon, LAYERS, SEND};
-use components::list_end::{ListEnd, use_list_end};
 use components::results_place::{self, use_results_scroll};
 use components::swipe_stack::{Swipe, SwipeDock, SwipeStack, use_swipe_control};
 use components::{
-    CardDetailsPanel, CardResultsGrid, CardResultsGridGhost, CardSkeleton, DockEye, DockFilter,
-    LoadFailed, SEND_TO_ACTION, SendTo, SetList, SheetFrame, SheetWide, Surface, USER_PLUS,
-    use_details_eye, use_kept, use_wide,
+    CREATE_DECK, CardDetailsPanel, CardSkeleton, CreateDeckFrom, DockEye, DockFilter,
+    SEND_TO_ACTION, SendTo, SetCardsGrid, SetList, SetPile, SheetFrame, SheetWide, Surface,
+    USER_PLUS, use_details_eye, use_kept, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
-use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
-use zwipe_core::domain::deck::DeckProfile;
 use zwipe_ui::filter::draft::SheetConfig;
-use zwipe_ui::screens::set_cards::{self, Destination, Pile, Status};
+use zwipe_ui::screens::set_cards::{self, Destination, Status};
 use zwipe_ui::screens::set_list::{self, Catalog};
 use zwipe_ui::telemetry::vocabulary::Screen;
 use zwipe_ui::{filter, stack};
 
-use crate::inbound::caches::CreateDeckSeed;
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_info::CardDetailsSheet;
 use crate::inbound::cards::printing_sheet::PrintingSheet;
+use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::catalog::CatalogCache;
-use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
-use crate::inbound::screens::playstyle::suggestions::use_deck_profiles;
+use crate::inbound::session::return_to;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
@@ -44,7 +40,6 @@ pub fn Sets() -> Element {
     let navigator = use_navigator();
     let cache: CatalogCache = use_context();
     let client: Signal<ZwipeClient> = use_context();
-    let toasts = use_toast();
     let model = use_signal(set_list::State::new);
     let dispatch = move |action: set_list::Action| {
         let mut model = model;
@@ -55,17 +50,10 @@ pub fn Sets() -> Element {
                 set_list::Effect::Navigate(set_list::Destination::Set(code)) => {
                     navigator.push(Route::SetCards { code, swipe: None });
                 }
-                set_list::Effect::Toast(t) => toast::raise(toasts, &t),
             }
         }
     };
     use_hook(move || dispatch(set_list::Action::Load));
-    let failed = use_memo(move || cache.0.read().set_catalog.is_failed());
-    use_effect(move || {
-        if failed() {
-            dispatch(set_list::Action::CatalogFailed);
-        }
-    });
 
     let body = model.read().body(Catalog::from(&*cache.0.read()));
     rsx! {
@@ -83,11 +71,9 @@ struct Driver {
     model: Signal<set_cards::State>,
     cache: CatalogCache,
     client: Signal<ZwipeClient>,
-    authed: Authed,
     navigator: Navigator,
     toasts: Toasts,
     send_to: SendTo,
-    seed: CreateDeckSeed,
     /// The top card's entrance after a step back, until the stack says it has come in.
     entering: Signal<Option<stack::Direction>>,
 }
@@ -117,17 +103,18 @@ impl Driver {
                 self.cache.ensure_set_catalog(self.client);
                 self.resolve();
             }
-            set_cards::Effect::SearchCards { ticket, query } => {
-                let authed = self.authed;
+            set_cards::Effect::SearchCards {
+                ticket,
+                code,
+                query,
+            } => {
+                let client = self.client;
                 spawn(async move {
-                    let reply = authed
-                        .run("load_set_cards", |c, s| async move {
-                            c.search_cards(&query, &s).await
-                        })
-                        .await;
+                    let http = client.peek().clone();
+                    let reply = http.search_set_cards(&code, &query).await;
                     self.dispatch(match reply {
-                        Some(cards) => set_cards::Action::Loaded { ticket, cards },
-                        None => set_cards::Action::Failed { ticket },
+                        Ok(cards) => set_cards::Action::Loaded { ticket, cards },
+                        Err(_) => set_cards::Action::Failed { ticket },
                     });
                 });
             }
@@ -136,10 +123,6 @@ impl Driver {
                 entering.set(Some(side));
             }
             set_cards::Effect::OpenSendTo(card) => self.send_to.open_with(*card, false),
-            set_cards::Effect::SeedCommander(card) => {
-                let mut slot = self.seed.0;
-                slot.set(Some(*card));
-            }
             set_cards::Effect::Navigate(to) => {
                 self.navigator.push(match to {
                     Destination::Printing { slug, id } => Route::CardPrinting {
@@ -148,8 +131,14 @@ impl Driver {
                         open: None,
                         printing: None,
                     },
-                    Destination::CreateDeck => Route::CreateDeck {},
-                    Destination::Login => Route::Login {},
+                    Destination::Login => {
+                        // Sign-in comes back to the card on screen.
+                        return_to::remember(&Route::SetCards {
+                            code: self.model.peek().code().to_owned(),
+                            swipe: Some("1".to_owned()),
+                        });
+                        Route::Login {}
+                    }
                 });
             }
             set_cards::Effect::Toast(t) => toast::raise(self.toasts, &t),
@@ -167,15 +156,12 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         model: use_kept("set-cards model", set_cards::State::new),
         cache: use_context(),
         client: use_context(),
-        authed: use_authed(),
         navigator,
         toasts: use_toast(),
-        send_to: use_context(),
-        seed: use_context(),
+        send_to: use_send_to(),
         entering: use_signal(|| None),
     };
     let dispatch = move |action: set_cards::Action| driver.dispatch(action);
-    let deck_profiles: Signal<Option<Vec<DeckProfile>>> = use_deck_profiles();
     let swiping = swipe.is_some();
 
     // Back to the page finds the cards it kept, scrolled where they were; another set starts fresh.
@@ -193,7 +179,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     use_effect(move || {
         driver.resolve();
     });
-    let mut filter = use_signal(CardQueryBuilder::new);
+    // The filter in the sheet starts from the one applied, which a kept page brings back.
+    let mut filter = use_signal(|| driver.model.peek().filter().clone());
     let mut filter_open = use_signal(|| false);
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details, Surface::Window);
@@ -216,27 +203,19 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let has_card = current.is_some();
     let applied = filter.read().clone();
 
-    let create = move || {
-        let verified = session
-            .peek()
-            .as_ref()
-            .is_none_or(|s| s.user.email_verified_at.is_some());
-        let deck_count = deck_profiles.peek().as_ref().map_or(0, Vec::len);
-        dispatch(set_cards::Action::CreateDeck {
-            signed_in: session.peek().is_some(),
-            verified,
-            deck_count,
-        });
-    };
-
+    let create_from: Option<CreateDeckFrom> = try_use_context();
     let code_for_swipe = code;
     let body = if swiping {
         rsx! {
             div { class: "screen-content content-enter web-cards-swipe web-card-page {eye.body_class()}",
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container web-set-swipe",
-                        match pile {
-                            Pile::Showing => rsx! {
+                        SetPile {
+                            pile,
+                            message,
+                            on_action: dispatch,
+                            loading: rsx! { CardSkeleton {} },
+                            stack: rsx! {
                                 SwipeStack {
                                     cards: window,
                                     allowed: vec![Swipe::Left, Swipe::Down],
@@ -251,17 +230,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                                         Swipe::Down => dispatch(set_cards::Action::BackOne),
                                         Swipe::Right | Swipe::Up => {}
                                     },
-                                }
-                            },
-                            Pile::Loading => rsx! { CardSkeleton {} },
-                            Pile::End => rsx! {
-                                div { class: "dict-empty",
-                                    span { class: "chip-note", {set_cards::END} }
-                                }
-                            },
-                            Pile::Empty => rsx! {
-                                div { class: "dict-empty",
-                                    span { class: "chip-note", {message.unwrap_or(set_cards::EMPTY)} }
                                 }
                             },
                         }
@@ -294,12 +262,12 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                         onclick: move |_| dispatch(set_cards::Action::SendTo { signed_in: session.peek().is_some() }),
                         DockIcon { path: SEND }
                     }
-                    if offers_create {
+                    if let (Some(create), Some(card)) = (create_from.filter(|_| offers_create), current.clone()) {
                         button {
                             class: "action-dock-btn",
-                            "aria-label": set_cards::CREATE_DECK,
-                            title: set_cards::CREATE_DECK,
-                            onclick: move |_| create(),
+                            "aria-label": CREATE_DECK,
+                            title: CREATE_DECK,
+                            onclick: move |_| create.0.call(card.clone()),
                             DockIcon { path: USER_PLUS }
                         }
                     }
@@ -321,31 +289,17 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             }
         }
     } else {
-        let grid = match status {
-            Status::Loaded => rsx! {
-                NextPageOnEnd { on_end: move |()| dispatch(set_cards::Action::LoadMore) }
-                CardResultsGrid {
-                    title: title.clone(),
-                    cards,
-                    on_select: move |id: Uuid| dispatch(set_cards::Action::Pick(id)),
-                    dealt_from,
-                }
-                if has_more {
-                    ListEnd {}
-                }
-            },
-            Status::Loading => rsx! { CardResultsGridGhost {} },
-            Status::Failed => rsx! {
-                LoadFailed {
-                    message: set_cards::LOAD_FAILED,
-                    on_retry: move |()| dispatch(set_cards::Action::Retry),
-                }
-            },
-            Status::Unknown | Status::Empty => rsx! {
-                p { class: "web-card-message",
-                    span { class: "chip-note", {message.unwrap_or(set_cards::EMPTY)} }
-                }
-            },
+        let grid = rsx! {
+            SetCardsGrid {
+                status,
+                title: title.clone(),
+                cards,
+                dealt_from,
+                has_more,
+                message,
+                message_class: "web-card-message",
+                on_action: dispatch,
+            }
         };
         rsx! {
             div { class: "screen-content content-enter web-card-list", {grid} }
@@ -356,7 +310,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     title: set_cards::SWIPE,
                     disabled: status != Status::Loaded,
                     onclick: move |_| {
-                        dispatch(set_cards::Action::StartSwipe(None));
+                        dispatch(set_cards::Action::StartSwipe);
                         navigator.push(Route::SetCards { code: code_for_swipe.clone(), swipe: Some("1".to_owned()) });
                     },
                     DockIcon { path: LAYERS }
@@ -388,12 +342,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
 
     rsx! {
         ScreenFrame { title, titled: !swiping, {body} }
+        SendToHost { send_to: driver.send_to }
     }
-}
-
-/// Calls `on_end` as the grid's end scrolls near the view, while the grid shows.
-#[component]
-fn NextPageOnEnd(on_end: Callback<()>) -> Element {
-    use_list_end(on_end);
-    rsx! {}
 }

@@ -10,7 +10,13 @@ use std::path::{Path, PathBuf};
 
 /// Lengths off the scale on purpose: (the sheet's path from the workspace root, the
 /// declaration's property, the length, why).
-const ALLOWED: [(&str, &str, &str, &str); 18] = [
+const ALLOWED: [(&str, &str, &str, &str); 19] = [
+    (
+        "zwiper-web/assets/web.css",
+        "margin-left",
+        "2rem",
+        "the kit nav's 2rem gap, taken back so the Sets glyph sits a step from the search's glass",
+    ),
     (
         "components/assets/screens/base.css",
         "--content-pad-bottom",

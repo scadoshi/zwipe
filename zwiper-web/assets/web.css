@@ -689,6 +689,39 @@ body {
         display: none !important;
     }
 
+    /* The Sets glyph stands just before the card search's glass, as tall as it and as far from
+       it as the glass is from its box. With the search open it fades as the links do, and the
+       search slides over into its place. */
+    .web-app-nav .nav-sets {
+        height: 2rem;
+        transition: opacity 120ms ease-in;
+    }
+
+    .web-app-nav nav > .nav-sets + .card-search-nav {
+        margin-left: calc(var(--space-2) - 2rem);
+        transition: transform 120ms ease-in;
+    }
+
+    .web-app-nav nav:has(> .card-search-nav:focus-within) > .nav-sets {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 180ms ease-out;
+    }
+
+    .web-app-nav nav > .nav-sets + .card-search-nav:focus-within {
+        transform: translateX(calc(-1 * (2.2rem + var(--space-2))));
+        transition: transform 180ms ease-out;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .web-app-nav .nav-sets,
+        .web-app-nav nav:has(> .card-search-nav:focus-within) > .nav-sets,
+        .web-app-nav nav > .nav-sets + .card-search-nav,
+        .web-app-nav nav > .nav-sets + .card-search-nav:focus-within {
+            transition: none;
+        }
+    }
+
     /* With no back arrow the bar keeps no slot for one: the card search sits
        right after the Z as on zwipe.net, and moves over when an arrow shows. */
     .web-app-nav .app-nav-back.nav-back-held {

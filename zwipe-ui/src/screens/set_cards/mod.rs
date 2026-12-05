@@ -1,8 +1,8 @@
 //! A set's page, `/sets/<code>`: the set's cards in collector number order, in the card results grid, with the card filter and its sort on top, and a swipe mode that browses the same cards one at a time.
 //!
-//! The page opens on a set code. The client looks the code up in its set catalog and hands the set in with [`Action::Set`], since the card search's set filter matches the set's name. The cards come from `search_cards` filtered to that set, [`PAGE_SIZE`] at a time: scrolling to the end of the grid, or nearing the end of the swipe pile, asks for the next page until a short page ends it. The filter sheet's sort replaces collector number order while one is picked.
+//! The page opens on a set code. The client looks the code up in its set catalog and hands the set in with [`Action::Set`], since the card search's set filter matches the set's name. The page is open to everyone: the cards come from the public set search, held to that set, [`PAGE_SIZE`] at a time: scrolling to the end of the grid, or nearing the end of the swipe pile, asks for the next page until a short page ends it. The filter sheet's sort replaces collector number order while one is picked.
 //!
-//! Swipe mode is the same pile: a left swipe moves to the next card and a down swipe steps back one, as in Oracle tag examples. Send to sends the card on screen to a deck, and Create deck starts a deck with it as commander when it can lead one. Both ask a signed-out visitor to log in first. Whether swipe mode is up belongs to the route; the model keeps the cards and the cursor, so the grid and the pile never lose their place switching between them.
+//! Swipe mode is the same pile: a left swipe moves to the next card and a down swipe steps back one, as in Oracle tag examples. Send to sends the card on screen to a deck, asking a signed-out visitor to log in first; Create deck is the clients' own, offered for a card that can lead ([`State::offers_create`]). Whether swipe mode is up belongs to the route; the model keeps the cards and the cursor, so the grid and the pile never lose their place switching between them.
 
 #[cfg(test)]
 mod tests;
@@ -11,10 +11,8 @@ use uuid::Uuid;
 use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
-use zwipe_core::domain::card::search_card::commander_eligibility::is_valid_commander;
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::{Card, slug};
-use zwipe_core::domain::deck::Format;
 
 use crate::deck;
 use crate::generation::{Generation, Ticket};
@@ -25,9 +23,6 @@ use crate::toast::{Toast, ToastKind};
 
 /// The button that opens swipe mode, and swipe mode's title.
 pub const SWIPE: &str = "Swipe";
-
-/// The button that starts a deck with the card on screen as commander.
-pub const CREATE_DECK: &str = "Create deck";
 
 /// The line when the catalog has no set with the page's code.
 pub const UNKNOWN: &str = "No set with this code";
@@ -53,9 +48,6 @@ pub const NEXT: &str = "Next";
 /// The swipe dock's down button, and the end panel's chip: the card before.
 pub const BACK_ONE: &str = "Back one";
 
-/// The toast for Create deck on a card that can't lead a deck.
-pub const CANT_LEAD: &str = "This card can't be a commander";
-
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Destination {
@@ -66,9 +58,7 @@ pub enum Destination {
         /// The printing.
         id: Uuid,
     },
-    /// The Create deck form, after [`Effect::SeedCommander`].
-    CreateDeck,
-    /// Log in, for Send to or Create deck signed out.
+    /// Log in, for Send to signed out.
     Login,
 }
 
@@ -140,8 +130,8 @@ pub enum Action {
     Filter(Box<CardQueryBuilder>),
     /// A card tapped in the grid, by its printing id.
     Pick(Uuid),
-    /// Swipe mode opens on the card with this printing id, or on the first card.
-    StartSwipe(Option<Uuid>),
+    /// Swipe mode opens on the first card.
+    StartSwipe,
     /// Moves past the card on screen, as its exit commits.
     Next,
     /// Steps back one card.
@@ -151,15 +141,6 @@ pub enum Action {
         /// Whether a session is held.
         signed_in: bool,
     },
-    /// Create deck on the card on screen.
-    CreateDeck {
-        /// Whether a session is held.
-        signed_in: bool,
-        /// Whether the account's email is verified.
-        verified: bool,
-        /// How many decks the client knows the user holds; 0 when it doesn't know.
-        deck_count: usize,
-    },
 }
 
 /// What an action asks the client to do, in order.
@@ -167,10 +148,12 @@ pub enum Action {
 pub enum Effect {
     /// Fetches the set catalog unless it is fresh or a fetch is out; the client answers with [`Action::Set`] once it holds the catalog, or [`Action::CatalogFailed`].
     EnsureCatalog,
-    /// Searches cards; answers with [`Action::Loaded`] or [`Action::Failed`] carrying the ticket.
+    /// Searches the set's cards through the public set search, signed in or out; answers with [`Action::Loaded`] or [`Action::Failed`] carrying the ticket.
     SearchCards {
         /// The ticket to hand back.
         ticket: Ticket,
+        /// The set's code, which the search is held to.
+        code: String,
         /// One page of the set's cards.
         query: Box<CardQuery>,
     },
@@ -178,8 +161,6 @@ pub enum Effect {
     Enter(Direction),
     /// Opens Send to for this card.
     OpenSendTo(Box<Card>),
-    /// Hands this card to Create deck, which opens with it in the commander slot.
-    SeedCommander(Box<Card>),
     /// Goes to this screen.
     Navigate(Destination),
     /// Raises this toast.
@@ -274,8 +255,8 @@ impl State {
                 .map(|card| Effect::Navigate(printing(card)))
                 .into_iter()
                 .collect(),
-            Action::StartSwipe(at) => {
-                self.start_swipe(at);
+            Action::StartSwipe => {
+                self.start_swipe();
                 Vec::new()
             }
             Action::Next => self.next(),
@@ -285,11 +266,6 @@ impl State {
                 Some(_) if !signed_in => vec![Effect::Navigate(Destination::Login)],
                 Some(card) => vec![Effect::OpenSendTo(Box::new(card.clone()))],
             },
-            Action::CreateDeck {
-                signed_in,
-                verified,
-                deck_count,
-            } => self.create_deck(signed_in, verified, deck_count),
         }
     }
 
@@ -306,38 +282,10 @@ impl State {
         self.search()
     }
 
-    /// Puts the pile's cursor on the card with the printing id `at`, or on the first card.
-    fn start_swipe(&mut self, at: Option<Uuid>) {
-        let index = at
-            .and_then(|id| {
-                self.pile
-                    .cards()
-                    .iter()
-                    .position(|card| card.scryfall_data.id == id)
-            })
-            .unwrap_or(0);
+    /// Puts the pile's cursor on the first card.
+    fn start_swipe(&mut self) {
         let (cards, _, _) = self.pile.park_state();
-        self.pile.restore(cards, index, Vec::new());
-    }
-
-    /// Create deck on the card on screen: a toast for a card that can't lead, Login signed out, else the create gate.
-    fn create_deck(&self, signed_in: bool, verified: bool, deck_count: usize) -> Vec<Effect> {
-        let Some(card) = self.current() else {
-            return Vec::new();
-        };
-        if !can_lead(card) {
-            return vec![Effect::Toast(Toast::quick(ToastKind::Info, CANT_LEAD))];
-        }
-        if !signed_in {
-            return vec![Effect::Navigate(Destination::Login)];
-        }
-        match deck::create_gate(verified, deck_count) {
-            Ok(()) => vec![
-                Effect::SeedCommander(Box::new(card.clone())),
-                Effect::Navigate(Destination::CreateDeck),
-            ],
-            Err(warning) => vec![Effect::Toast(warning)],
-        }
+        self.pile.restore(cards, 0, Vec::new());
     }
 
     /// Starts the search over from the first page under the current filter.
@@ -371,6 +319,7 @@ impl State {
         self.paging = Some(ticket);
         Some(Effect::SearchCards {
             ticket,
+            code: set.code.clone(),
             query: Box::new(query),
         })
     }
@@ -541,13 +490,8 @@ impl State {
     /// Whether Create deck shows for the card on screen: it can lead a Commander deck.
     #[must_use]
     pub fn offers_create(&self) -> bool {
-        self.current().is_some_and(can_lead)
+        self.current().is_some_and(deck::can_lead)
     }
-}
-
-/// Whether `card` can lead a Commander deck.
-fn can_lead(card: &Card) -> bool {
-    is_valid_commander(card, &Format::Commander)
 }
 
 /// The card page for `card`'s printing.

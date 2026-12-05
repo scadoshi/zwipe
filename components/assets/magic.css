@@ -890,6 +890,16 @@ button.set-chip:focus-visible {
     border-radius: var(--chip-radius);
 }
 
+/* A set row's chips always take their own line under the name, so every row reads the same:
+   the row's chip box, which a deck row lets its chips flow out of, keeps them as a wrapping
+   line of its own. */
+.set-row .deck-row-chips {
+    display: flex;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    gap: var(--space-2);
+}
+
 /* The card page's set chip, centered under the card. */
 .card-page-set {
     display: flex;
