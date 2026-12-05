@@ -154,7 +154,9 @@ pub use card_search::{
     CardSearch, CardSearchBar, HEADER_ALWAYS, NAV_GROWN_PX, SEARCH_ICON, SEARCH_STROKE, SearchHost,
     focus_card_search, use_card_search,
 };
-pub use card_sheen::{CardSheen, CopyFinishes, SheenMotion, copy_finishes, use_shown_finish};
+pub use card_sheen::{
+    CardSheen, CopyFinishes, SheenMotion, copy_finishes, use_copy_finish, use_shown_finish,
+};
 pub use card_skeleton::CardSkeleton;
 pub use card_stack::{CardStack, StackCard};
 pub use card_stats_widget::{

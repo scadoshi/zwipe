@@ -28,6 +28,7 @@ use crate::meld::{MeldSource, MeldToggle, use_meld};
 use crate::printing_face::{PrintingsFace, hand_face_then};
 use crate::{
     CardIconButton, CardRoleChips, ImageButton, KeywordChips, MELD, OracleText, Panel, data_action,
+    use_copy_finish,
 };
 
 /// One card face's rules text, extracted for display. Single-faced cards yield
@@ -329,7 +330,7 @@ pub fn CardDetails(
     let sd = &card.scryfall_data;
     let rarity = sd.rarity.to_long_name();
     let set_name = sd.set_name.clone();
-    let prices = zwipe_ui::card::info::prices(sd);
+    let prices = zwipe_ui::card::info::prices_for(sd, use_copy_finish(sd));
     let has_image = sd.primary_image_url(ImageSize::Large).is_some();
 
     let faces = build_rules(&card);
@@ -476,8 +477,9 @@ pub fn CardDetailsPanel(
     let name = shown_card.scryfall_data.name.clone();
     let rarity = sd.rarity.to_long_name();
     let set_name = sd.set_name.clone();
+    let copy_finish = use_copy_finish(sd);
     let prices = if show_prices {
-        zwipe_ui::card::info::prices(sd)
+        zwipe_ui::card::info::prices_for(sd, copy_finish)
     } else {
         Vec::new()
     };

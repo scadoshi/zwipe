@@ -7,6 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::domain::card::Card;
+use crate::domain::card::card_finish::CardFinish;
 use crate::domain::card::card_role::{self, CardRole};
 use crate::domain::card::scryfall_data::ScryfallData;
 use crate::domain::card::scryfall_data::colors::Color;
@@ -742,15 +743,26 @@ fn parse_price(price: Option<&str>) -> Option<f64> {
 }
 
 /// Price of a single card in the given currency: the printing's own nonfoil
-/// price, the one its details show. `None` when the printing has no price in
-/// that currency; its foil and etched prices never stand in.
+/// price. `None` when the printing has no price in that currency; its foil and
+/// etched prices never stand in.
 #[must_use]
 pub fn card_price(scryfall_data: &ScryfallData, currency: PriceCurrency) -> Option<f64> {
-    let prices = &scryfall_data.prices;
+    copy_price(scryfall_data, currency, CardFinish::Nonfoil)
+}
+
+/// Price of one copy of a printing in `finish`, in the given currency: the
+/// printing's USD or EUR price in that finish, or its TIX price, which has no
+/// finish. `None` when that finish has no price in that currency.
+#[must_use]
+pub fn copy_price(
+    scryfall_data: &ScryfallData,
+    currency: PriceCurrency,
+    finish: CardFinish,
+) -> Option<f64> {
     match currency {
-        PriceCurrency::Usd => parse_price(prices.usd.as_deref()),
-        PriceCurrency::Eur => parse_price(prices.eur.as_deref()),
-        PriceCurrency::Tix => parse_price(prices.tix.as_deref()),
+        PriceCurrency::Usd => parse_price(finish.usd(scryfall_data)),
+        PriceCurrency::Eur => parse_price(finish.eur(scryfall_data)),
+        PriceCurrency::Tix => parse_price(scryfall_data.prices.tix.as_deref()),
     }
 }
 
@@ -1276,6 +1288,33 @@ mod tests {
         );
         let metrics = DeckMetrics::from_entries(&[entry]);
         assert_eq!(metrics.total_price_usd, None);
+    }
+
+    #[test]
+    fn a_copy_s_price_is_its_finish_s_and_tix_has_no_finish() {
+        let mut card = make_entry("Shiny", 1).card.scryfall_data;
+        card.prices.usd = Some("1.00".to_string());
+        card.prices.usd_foil = Some("5.00".to_string());
+        card.prices.eur_etched = Some("4.00".to_string());
+        card.prices.tix = Some("0.02".to_string());
+
+        assert_eq!(
+            copy_price(&card, PriceCurrency::Usd, CardFinish::Foil),
+            Some(5.0)
+        );
+        assert_eq!(
+            copy_price(&card, PriceCurrency::Usd, CardFinish::Etched),
+            None
+        );
+        assert_eq!(
+            copy_price(&card, PriceCurrency::Eur, CardFinish::Etched),
+            Some(4.0)
+        );
+        assert_eq!(
+            copy_price(&card, PriceCurrency::Tix, CardFinish::Foil),
+            Some(0.02)
+        );
+        assert_eq!(card_price(&card, PriceCurrency::Usd), Some(1.0));
     }
 
     #[test]

@@ -22,7 +22,7 @@ use zwipe_ui::card::finish::Finish;
 use crate::card_actions::{BoardMoveButtons, CardMarkButtons, CardStepper};
 use crate::hover_stack::{HeldEntry, HoverStack};
 use crate::meld::use_meld;
-use crate::{CardDetails, CardProxy, CardSheen, drawer_swap, use_shown_finish};
+use crate::{CardDetails, CardProxy, CardSheen, drawer_swap, use_copy_finish, use_shown_finish};
 
 /// Whether hovering a row shows its preview, with `open` the row whose detail is open: only
 /// while no row is open, since the preview covers an open row's text.
@@ -182,6 +182,7 @@ pub fn CardRow(
         .unwrap_or_else(|| card.scryfall_data.clone());
     // The finish its art thumb and hover preview draw.
     let shown_finish = use_shown_finish(&shown, finish);
+    let copy_finish = use_copy_finish(&card.scryfall_data);
     // The held preview follows a face the host turns, or the half's Meld,
     // while the cursor is on the row.
     let held_on_face = Rc::clone(&held);
@@ -236,10 +237,10 @@ pub fn CardRow(
     } else {
         "card-row-art art-hidden"
     };
-    // Compact-row price: the printing's own price in the deck's currency;
-    // `None` (no price in that currency) omits the tag entirely.
-    let price_display =
-        deck_metrics::card_price(sd, price_currency).map(|p| price_currency.format_amount(p));
+    // Compact-row price: the copy's price in the deck's currency; `None` (no
+    // price in that currency) omits the tag entirely.
+    let price_display = deck_metrics::copy_price(sd, price_currency, copy_finish)
+        .map(|p| price_currency.format_amount(p));
     // A multi-faced card keeps its stats on its faces; the row shows the
     // front face's, as its detail opens on it.
     let front = sd.card_faces.as_ref().and_then(|faces| faces.first());
