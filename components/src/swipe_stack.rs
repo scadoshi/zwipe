@@ -154,15 +154,23 @@ async fn sleep(duration: std::time::Duration) {
     }
 }
 
-/// A swipe asked for by a key or a button, which the stack plays on its top
-/// card. `Copy`, so the host's key handler and buttons share it.
+/// A swipe or a lift asked for by a key or a button, which the stack plays on
+/// its top card. `Copy`, so the host's key handler and buttons share it.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SwipeControl(Signal<Option<Swipe>>);
+pub struct SwipeControl {
+    swipe: Signal<Option<Swipe>>,
+    lift: Signal<bool>,
+}
 
 impl SwipeControl {
     /// Asks the stack to swipe its top card `swipe`.
     pub fn press(mut self, swipe: Swipe) {
-        self.0.set(Some(swipe));
+        self.swipe.set(Some(swipe));
+    }
+
+    /// Asks the stack to lift its top card, as a double tap on it does.
+    pub fn lift(mut self) {
+        self.lift.set(true);
     }
 }
 
@@ -194,7 +202,10 @@ impl SwipeRoute {
 /// A control with nothing asked for yet.
 #[must_use]
 pub fn use_swipe_control() -> SwipeControl {
-    SwipeControl(use_signal(|| None))
+    SwipeControl {
+        swipe: use_signal(|| None),
+        lift: use_signal(|| false),
+    }
 }
 
 /// One committed card on its way off the stack.
@@ -289,9 +300,24 @@ pub fn SwipeStack(
         on_swipe.call((swipe, card));
     });
 
+    // The dock's Image button or its key: lift the top card, as a double tap does.
+    let top_for_lift = top.clone();
+    let mut lift_asked = control.lift;
+    use_effect(use_reactive!(|top_for_lift| {
+        if !lift_asked() {
+            return;
+        }
+        lift_asked.set(false);
+        if let Some(card) = top_for_lift {
+            let id = card.scryfall_data.id;
+            let face = faces.map_or(0, |f| f.peek().get(&id).copied().unwrap_or(0));
+            lifted.set(Some((card.scryfall_data, face)));
+        }
+    }));
+
     // A key or a button: play the swipe on the top card from rest, or drop
     // it while the last card is less than half way out.
-    let mut asked = control.0;
+    let mut asked = control.swipe;
     use_effect(use_reactive!(|top| {
         let Some(swipe) = asked() else {
             return;
@@ -638,6 +664,8 @@ fn ExitingCard(gone: Exiting, on_end: EventHandler<Uuid>) -> Element {
 /// keys do ([`SwipeRoute::of`]): through `control` while `card_on_top`,
 /// else down calls `on_undo` and the rest are off. Down is off too while
 /// `can_undo` says there is nothing to undo.
+/// After the swipes, an Image button lifts the top card through `control`,
+/// off while no card is on top.
 #[component]
 pub fn SwipeDock(
     control: SwipeControl,
@@ -652,7 +680,10 @@ pub fn SwipeDock(
 ) -> Element {
     rsx! {
         div { class: "web-dock-pair",
-            div { class: "action-dock web-swipe-dock",
+            div {
+                class: "action-dock web-swipe-dock",
+                // The Image button lifts the top card, so the lift grows out of it.
+                "data-lift-source": ".swipe-stack-card.top",
                 for (swipe, label) in buttons {
                     {
                         let route = SwipeRoute::of(swipe, card_on_top);
@@ -674,6 +705,17 @@ pub fn SwipeDock(
                         }
                     }
                 }
+                span { class: "action-dock-divider" }
+                button {
+                    class: "action-dock-btn web-swipe-dock-btn",
+                    "aria-label": crate::IMAGE_LABEL,
+                    title: crate::IMAGE_LABEL,
+                    "data-action": crate::data_action::IMAGE,
+                    disabled: !card_on_top,
+                    onclick: move |_| control.lift(),
+                    span { class: "web-swipe-arrow", DockIcon { path: crate::IMAGE_ICON } }
+                    span { class: "web-swipe-dock-label", {crate::IMAGE_LABEL} }
+                }
                 if let Some(tail) = tail {
                     span { class: "action-dock-divider" }
                     {tail}
@@ -682,6 +724,15 @@ pub fn SwipeDock(
             {children}
         }
     }
+}
+
+/// Presses the swipe dock's Image button, which lifts the top card out of the
+/// stack; with no card on top the button is off and nothing happens.
+pub fn lift_top_card() {
+    document::eval(&press_first_js(
+        ".web-swipe-dock",
+        &[crate::data_action::IMAGE],
+    ));
 }
 
 /// Presses the top swipe card's flip control, which a card with two faces
@@ -994,8 +1045,7 @@ mod face_tests {
             let mut log = use_signal(Vec::new);
             use_context_provider(|| Log(log));
             let control = use_swipe_control();
-            let SwipeControl(mut asked) = control;
-            use_hook(move || asked.set(Some(Swipe::Right)));
+            use_hook(move || control.press(Swipe::Right));
             rsx! {
                 SwipeStack {
                     cards: vec![delver_as(1, "Incoming"), delver_as(2, "Under")],

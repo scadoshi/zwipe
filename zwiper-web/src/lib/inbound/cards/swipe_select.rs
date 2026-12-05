@@ -917,6 +917,7 @@ fn SwipeSelectBody(
                 }
                 Some(Shortcut::Filter) => filter_open.set(true),
                 Some(Shortcut::FilterByName) => components::open_at_name(filter_open),
+                Some(Shortcut::Image) => components::swipe_stack::lift_top_card(),
                 Some(Shortcut::Flip) => {
                     if let Some(card) = stack.peek().current() {
                         turn_face(faces, card, melds);
