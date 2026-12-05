@@ -302,13 +302,7 @@ pub fn CommanderMaybeboard() -> Element {
     use_effect(move || {
         cache.ensure_oracle_tags(auth_client);
     });
-    let describe_tag = use_callback(move |slug: String| {
-        cache.oracle_tags.cell().read().loaded().and_then(|tags| {
-            tags.iter()
-                .find(|t| t.slug == slug)
-                .and_then(|t| t.description.clone())
-        })
-    });
+    let describe_tag = use_callback(move |slug: String| cache.describe(&slug));
     let mut otag_examples_open = use_signal(|| false);
     let mut otag_examples_slug = use_signal(String::new);
     let open_examples = use_callback(move |slug: String| {

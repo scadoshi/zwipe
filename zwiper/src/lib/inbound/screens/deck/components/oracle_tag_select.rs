@@ -64,7 +64,6 @@ pub(crate) fn OracleTagSelect(
     use_effect(move || {
         cache.ensure_oracle_tags(client);
     });
-    let cell = cache.oracle_tags.cell();
 
     let backdrop = held_open::use_held_open(open);
     let screen_class = if open() {
@@ -73,8 +72,8 @@ pub(crate) fn OracleTagSelect(
         "screen swipe-select-screen"
     };
 
-    let cell_read = cell.read();
-    let tags: &[OracleTag] = cell_read.loaded().map_or(&[], Vec::as_slice);
+    let catalog = cache.0.read();
+    let tags: &[OracleTag] = catalog.oracle_tags.ready().map_or(&[], Vec::as_slice);
     let sel = selected;
 
     // Empty search shows the server-marked curated grid plus any selected
@@ -95,8 +94,8 @@ pub(crate) fn OracleTagSelect(
     // Enter adds the top match and keeps the picker open for the next.
     let add_target = move |typed: String| {
         let tag = {
-            let read = cell.read();
-            let all: &[OracleTag] = read.loaded().map_or(&[], Vec::as_slice);
+            let read = cache.0.read();
+            let all: &[OracleTag] = read.oracle_tags.ready().map_or(&[], Vec::as_slice);
             pickers::oracle_tag_on_enter(all, &picked, &typed)
         };
         let Some(tag) = tag else {

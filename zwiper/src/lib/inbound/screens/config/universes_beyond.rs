@@ -9,6 +9,7 @@ use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::screens::config::{self as model, Action};
+use zwipe_ui::stores::catalog::Kind;
 
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
@@ -34,7 +35,7 @@ pub fn UniversesBeyondExceptionsSheet(
     // renders no chips and is reported by the catalog-failure toast, which is
     // the right outcome: the picker writes a setting, so it needs the
     // server regardless of what it could render.
-    use_effect(move || cache.ensure_ub_franchises(client));
+    use_effect(move || cache.ensure(&[Kind::UbFranchises], client));
 
     rsx! {
         BottomSheet {
@@ -74,13 +75,7 @@ pub fn UniversesBeyondExceptionsSheet(
                 {
                     // Served, not compiled: a new crossover release becomes
                     // selectable on a deploy. Already sorted by the server.
-                    let franchises = cache
-                        .ub_franchises
-                        .cell()
-                        .read()
-                        .loaded()
-                        .cloned()
-                        .unwrap_or_default();
+                    let franchises = cache.0.read().ub_franchises.ready().cloned().unwrap_or_default();
                     rsx! {
                         for franchise in franchises {
                             {

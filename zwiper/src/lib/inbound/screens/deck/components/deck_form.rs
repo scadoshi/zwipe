@@ -320,9 +320,8 @@ pub(crate) fn DeckForm(open: Open) -> Element {
             cache.ensure_deck_tags(client, s);
         }
     });
-    let deck_tags_catalog = use_memo(move || -> Option<Vec<DeckTagView>> {
-        cache.deck_tags.cell().read().loaded().cloned()
-    });
+    let deck_tags_catalog =
+        use_memo(move || -> Option<Vec<DeckTagView>> { cache.0.read().deck_tags.ready().cloned() });
     use_effect(move || {
         driver.dispatch(Action::Catalog(deck_tags_catalog().unwrap_or_default()));
     });

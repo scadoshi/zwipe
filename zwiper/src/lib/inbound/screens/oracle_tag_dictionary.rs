@@ -19,7 +19,7 @@ use zwipe_ui::screens::oracle_tag_dictionary::{
     self as model, Action, Body, Catalog, Destination, Effect, List, State,
 };
 
-use crate::inbound::components::catalog_cache::{CatalogCache, CatalogCell};
+use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::ui_toast;
@@ -110,11 +110,12 @@ pub fn OracleTagDictionary(open: Signal<bool>, on_use: EventHandler<String>) -> 
     // the dictionary first draws. The catalog is single-flight and usually
     // already Loaded from the startup prefetch, so this is a cheap no-op.
     use_hook(move || driver.dispatch(Action::Load));
-    let cell = driver.cache.oracle_tags.cell();
+    let cell = driver.cache.0;
 
     // Surface a hard failure (no cached data and the fetch failed).
+    let failed = use_memo(move || cell.read().oracle_tags.is_failed());
     use_effect(move || {
-        if matches!(&*cell.read(), CatalogCell::Failed) {
+        if failed() {
             driver.dispatch(Action::CatalogFailed);
         }
     });
@@ -122,10 +123,11 @@ pub fn OracleTagDictionary(open: Signal<bool>, on_use: EventHandler<String>) -> 
     let (body, query) = {
         let model = driver.model.read();
         let cell_read = cell.read();
-        let catalog = match &*cell_read {
-            CatalogCell::Loading => Catalog::Loading,
-            CatalogCell::Failed => Catalog::Failed,
-            CatalogCell::Loaded { data, .. } => Catalog::Loaded(data),
+        let tags = &cell_read.oracle_tags;
+        let catalog = match tags.ready() {
+            Some(data) => Catalog::Loaded(data),
+            None if tags.is_failed() => Catalog::Failed,
+            None => Catalog::Loading,
         };
         (model.body(catalog), model.query().to_owned())
     };
