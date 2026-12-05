@@ -10,6 +10,7 @@ use std::hash::BuildHasher;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::deck::Board;
 
 /// Most cards a search stack holds before the user must refresh.
@@ -125,6 +126,8 @@ pub enum RemoveAction {
         mvp_at: Option<DateTime<Utc>>,
         /// Whether it was flagged, so undo restores the flag.
         flagged: bool,
+        /// The copy's finish, so undo puts back the same copy.
+        finish: CardFinish,
     },
     /// Up: moved between the main board and the maybeboard.
     MoveBoard {

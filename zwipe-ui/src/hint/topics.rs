@@ -278,7 +278,7 @@ impl HintTopic {
             Self::FoilEffect => vec![
                 bullet(vec![
                     key("On"),
-                    text(" shows a foil printing's foil when you hold the card up close"),
+                    text(" adds a sheen to foil and etched copies wherever their image shows"),
                 ]),
                 bullet(vec![key("Off"), text(" shows every card as a nonfoil")]),
             ],

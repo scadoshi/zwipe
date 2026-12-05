@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::deck::{Board, DeckEntry};
 
 use crate::deck::form::Slot;
@@ -78,7 +79,9 @@ pub enum UndoAction {
     PrintingChanged {
         /// The printing before the change.
         old_card: Box<Card>,
-        /// The new printing's ID.
+        /// The copy's finish before the change.
+        old_finish: CardFinish,
+        /// The new printing's ID, the old one's for a change of finish alone.
         new_id: Uuid,
     },
     /// A command zone card changed printing; undo writes `old_card` back to the deck's slot.

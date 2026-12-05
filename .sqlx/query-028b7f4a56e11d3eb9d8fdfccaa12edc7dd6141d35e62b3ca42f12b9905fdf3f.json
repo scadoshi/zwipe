@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT finishes FROM scryfall_data WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "finishes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "scryfall_data",
+            "name": "finishes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "028b7f4a56e11d3eb9d8fdfccaa12edc7dd6141d35e62b3ca42f12b9905fdf3f"
+}

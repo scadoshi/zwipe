@@ -7,8 +7,10 @@ mod tests;
 
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::scryfall_data::ImageSize;
+use zwipe_core::domain::card::card_finish::CardFinish;
+use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 
+use crate::card::finish::Finish;
 use crate::generation::{Generation, Ticket};
 use crate::toast::{Toast, ToastKind};
 
@@ -42,8 +44,21 @@ pub enum Mode {
     /// Save picks the showing printing for the host.
     #[default]
     Pick,
+    /// Save picks a deck entry's copy: the showing printing in the finish shown. The entry's
+    /// finish is the one given; [`Action::ChooseFinish`] changes it.
+    PickCopy(CardFinish),
     /// Browse only: no Save, and leaving never toasts. Every host with nothing to keep a pick opens it this way: Remove cards, whose delete is keyed on the printing already on the deck, a staple, Activity and Examples.
     ReadOnly,
+}
+
+impl Mode {
+    /// The entry's finish in [`Mode::PickCopy`], which the sheet shows until a chip changes it.
+    const fn finish(self) -> Option<CardFinish> {
+        match self {
+            Self::PickCopy(finish) => Some(finish),
+            Self::Pick | Self::ReadOnly => None,
+        }
+    }
 }
 
 /// What the sheet draws in its body.
@@ -71,6 +86,9 @@ pub enum Action {
         printing_id: Uuid,
         /// The card's oracle id, whose printings the sheet lists.
         oracle_id: Option<Uuid>,
+        /// How the sheet picks this time; in [`Mode::PickCopy`], the copy's finish now, which a
+        /// save made since the sheet last opened may have changed.
+        mode: Mode,
     },
     /// The printings arrived for the fetch holding `ticket`.
     Loaded {
@@ -101,6 +119,9 @@ pub enum Action {
         /// The index of the showing printing.
         at: usize,
     },
+    /// A finish chip, in [`Mode::PickCopy`]: each printing shows this finish where it is sold in
+    /// it.
+    ChooseFinish(CardFinish),
 }
 
 /// What an action asks the client to do, in the order it should do it.
@@ -119,6 +140,8 @@ pub enum Effect {
     Rewind(usize),
     /// Hands this printing to the host, which saves or swaps it.
     Pick(Box<Card>),
+    /// Hands this copy, a printing in a finish it is sold in, to the host, in [`Mode::PickCopy`].
+    PickCopy(Box<Card>, CardFinish),
     /// Raises this toast.
     Toast(Toast),
     /// Closes the sheet.
@@ -143,6 +166,8 @@ pub struct State {
     failed: Option<(Uuid, Uuid)>,
     loading: bool,
     initial: usize,
+    /// The finish chosen last in [`Mode::PickCopy`], the entry's until a chip changes it.
+    chosen: Option<CardFinish>,
     generation: Generation,
 }
 
@@ -166,6 +191,7 @@ impl State {
             failed: None,
             loading: false,
             initial: 0,
+            chosen: mode.finish(),
             generation: Generation::default(),
         }
     }
@@ -179,7 +205,12 @@ impl State {
             Action::Open {
                 printing_id,
                 oracle_id,
-            } => self.open(printing_id, oracle_id),
+                mode,
+            } => {
+                self.mode = mode;
+                self.chosen = mode.finish();
+                self.open(printing_id, oracle_id)
+            }
             Action::Loaded { ticket, printings } => self.loaded(ticket, printings),
             Action::Failed { ticket } => {
                 if self.generation.is_current(ticket) {
@@ -201,11 +232,25 @@ impl State {
                 let Some(card) = self.printings.get(at) else {
                     return Vec::new();
                 };
+                let pick = match (self.mode, self.shown_finish(at)) {
+                    (Mode::PickCopy(_), Some(finish)) => {
+                        Effect::PickCopy(Box::new(card.clone()), finish)
+                    }
+                    (Mode::Pick | Mode::PickCopy(_) | Mode::ReadOnly, _) => {
+                        Effect::Pick(Box::new(card.clone()))
+                    }
+                };
                 vec![
-                    Effect::Pick(Box::new(card.clone())),
+                    pick,
                     Effect::Toast(Toast::quick(ToastKind::Info, self.saved_message)),
                     Effect::Close,
                 ]
+            }
+            Action::ChooseFinish(finish) => {
+                if self.picks_copy() {
+                    self.chosen = Some(finish);
+                }
+                Vec::new()
             }
         }
     }
@@ -251,7 +296,7 @@ impl State {
     /// Closes the sheet, toasting [`UNCHANGED`] as `kind` when a different printing shows and Save could have kept it.
     fn leave(&self, at: usize, kind: ToastKind) -> Vec<Effect> {
         let mut effects = Vec::new();
-        if self.mode == Mode::Pick && self.has_changed(at) {
+        if self.shows_save() && self.has_changed(at) {
             effects.push(Effect::Toast(Toast::quick(kind, UNCHANGED)));
         }
         effects.push(Effect::Close);
@@ -292,16 +337,45 @@ impl State {
         self.printings.get(at)
     }
 
-    /// Whether printing `at` is not the one the sheet opened on.
+    /// Whether printing `at` is not the one the sheet opened on, or in [`Mode::PickCopy`] shows in
+    /// another finish than the entry's.
     #[must_use]
     pub fn has_changed(&self, at: usize) -> bool {
-        !self.printings.is_empty() && at != self.initial
+        let refinished = match (self.mode, self.printings.get(self.initial)) {
+            (Mode::PickCopy(finish), Some(opened)) => self.copy_view(at).is_some_and(|c| {
+                c.finish != CardFinish::or_default_for(Some(finish), &opened.scryfall_data)
+            }),
+            (Mode::Pick | Mode::PickCopy(_) | Mode::ReadOnly, _) => false,
+        };
+        !self.printings.is_empty() && (at != self.initial || refinished)
+    }
+
+    /// Printing `at` as the copy it shows, in [`Mode::PickCopy`]; `None` in the other modes and
+    /// past the list.
+    #[must_use]
+    pub fn copy_view(&self, at: usize) -> Option<CopyView> {
+        let card = self.visible(at).filter(|_| self.picks_copy())?;
+        Some(CopyView::of(&card.scryfall_data, self.chosen))
     }
 
     /// Whether the sheet has a Save button at all.
     #[must_use]
     pub fn shows_save(&self) -> bool {
-        self.mode == Mode::Pick
+        matches!(self.mode, Mode::Pick | Mode::PickCopy(_))
+    }
+
+    /// Whether the sheet picks a copy, offering the finishes.
+    #[must_use]
+    pub fn picks_copy(&self) -> bool {
+        matches!(self.mode, Mode::PickCopy(_))
+    }
+
+    /// The finish printing `at` shows: the one chosen where the printing is sold in it, else its
+    /// default ([`CardFinish::or_default_for`]). `None` past the list.
+    #[must_use]
+    pub fn shown_finish(&self, at: usize) -> Option<CardFinish> {
+        self.visible(at)
+            .map(|c| CopyView::of(&c.scryfall_data, self.chosen).finish)
     }
 
     /// Whether Save fires with printing `at` showing: in [`Mode::Pick`], on a printing other than the one the sheet opened on.
@@ -309,6 +383,34 @@ impl State {
     pub fn can_save(&self, at: usize) -> bool {
         self.shows_save() && self.has_changed(at) && self.visible(at).is_some()
     }
+}
+
+/// A printing in view in a sheet that picks a copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopyView {
+    /// The finish it shows: the one chosen last where the printing is sold in it, else its default.
+    pub finish: CardFinish,
+    /// How the copy shines: a foil printing shown nonfoil stays matte.
+    pub shine: Finish,
+}
+
+impl CopyView {
+    /// The printing `card` in a sheet whose finish chosen last is `chosen`.
+    #[must_use]
+    pub fn of(card: &ScryfallData, chosen: Option<CardFinish>) -> Self {
+        let finish = CardFinish::or_default_for(chosen, card);
+        let shine = Finish::from(finish);
+        Self { finish, shine }
+    }
+}
+
+/// Whether any of `printings` comes in more than one finish, so a copy picker holds the height of
+/// the finish chips' row on the printings that come in one.
+#[must_use]
+pub fn holds_finishes(printings: &[Card]) -> bool {
+    printings
+        .iter()
+        .any(|p| CardFinish::sold(&p.scryfall_data).len() > 1)
 }
 
 /// The printings of `all` a sheet lists, in their order: those with an image URL, plus `keep`

@@ -1,6 +1,7 @@
 //! Error mappings between `SQLx` errors and deck domain errors.
 
 use thiserror::Error;
+use zwipe_core::domain::card::card_finish::InvalidCardFinish;
 use zwipe_core::domain::deck::board::InvalidBoard;
 use zwipe_core::domain::deck::format::InvalidFormat;
 use zwipe_core::domain::deck::quantity::InvalidQuantity;
@@ -106,6 +107,8 @@ pub enum IntoDeckCardError {
     InvalidQuantity(#[from] InvalidQuantity),
     #[error(transparent)]
     InvalidBoard(#[from] InvalidBoard),
+    #[error(transparent)]
+    InvalidFinish(InvalidCardFinish),
 }
 
 impl From<IntoDeckCardError> for CreateDeckCardError {

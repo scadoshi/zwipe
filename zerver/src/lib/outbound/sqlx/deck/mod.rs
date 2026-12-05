@@ -4,7 +4,10 @@ pub mod error;
 pub mod helper;
 pub mod models;
 
+use std::collections::HashMap;
+
 use sqlx::{QueryBuilder, query, query_as, query_scalar};
+use zwipe_core::domain::card::card_finish::{CardFinish, FinishNotSold};
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::domain::deck::requests::clear_deck_suppressions::ClearDeckSuppressions;
 use zwipe_core::domain::deck::requests::clone_deck::CloneDeck;
@@ -258,15 +261,20 @@ impl DeckRepository for Postgres {
             }
             None => None,
         };
+        // The copy's finish, one the printing is sold in: the one asked for, else its default.
+        let finishes = printing_finishes(&mut tx, request.scryfall_data_id).await?;
+        let finish = CardFinish::settle(request.finish, &finishes)
+            .map_err(|FinishNotSold| CreateDeckCardError::FinishNotSold)?;
         let database_deck_card = query_as!(
             DatabaseDeckCard,
-            "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, flagged",
+            "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, finish) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, flagged, finish",
             request.deck_id,
             request.scryfall_data_id,
             request.oracle_id,
             *request.quantity,
             request.board.display_name(),
-            mvp_at
+            mvp_at,
+            finish.as_str()
         )
         .fetch_one(&mut *tx)
         .await?;
@@ -375,22 +383,35 @@ impl DeckRepository for Postgres {
                                            || ARRAY(SELECT dc2.scryfall_data_id FROM deck_cards dc2 WHERE dc2.deck_id = d.id AND dc2.board = 'deck'))) as "color_identity?: Vec<String>"
                FROM decks d
                -- The deck's prices as DeckMetrics counts them: main board copies at
-               -- their nonfoil price, then the command zone cards not already on the
-               -- main board, one copy each. NULL in a currency nothing is priced in.
+               -- their price in the copy's finish (the printing's default copy where
+               -- the stored finish isn't one it is sold in), then the command zone
+               -- cards not already on the main board, one default copy each. `key`
+               -- is the finish's suffix on a price name. NULL in a currency nothing
+               -- is priced in.
                LEFT JOIN LATERAL (
-                   SELECT SUM(usd) AS usd, SUM(eur) AS eur, SUM(tix) AS tix
-                     FROM (SELECT mc.quantity * CASE WHEN mp.prices->>'usd' ~ '^[0-9]+(\.[0-9]+)?$' THEN (mp.prices->>'usd')::float8 END AS usd,
-                                  mc.quantity * CASE WHEN mp.prices->>'eur' ~ '^[0-9]+(\.[0-9]+)?$' THEN (mp.prices->>'eur')::float8 END AS eur,
-                                  mc.quantity * CASE WHEN mp.prices->>'tix' ~ '^[0-9]+(\.[0-9]+)?$' THEN (mp.prices->>'tix')::float8 END AS tix
+                   SELECT SUM(n * CASE WHEN prices->>('usd' || key) ~ '^[0-9]+(\.[0-9]+)?$' THEN (prices->>('usd' || key))::float8 END) AS usd,
+                          SUM(n * CASE WHEN prices->>('eur' || key) ~ '^[0-9]+(\.[0-9]+)?$' THEN (prices->>('eur' || key))::float8 END) AS eur,
+                          SUM(n * CASE WHEN prices->>'tix' ~ '^[0-9]+(\.[0-9]+)?$' THEN (prices->>'tix')::float8 END) AS tix
+                     FROM (SELECT mc.quantity AS n, mp.prices,
+                                  CASE WHEN mc.finish = ANY(mp.finishes) THEN mc.finish
+                                       WHEN 'nonfoil' = ANY(mp.finishes) THEN 'nonfoil'
+                                       WHEN 'foil' = ANY(mp.finishes) THEN 'foil'
+                                       WHEN 'etched' = ANY(mp.finishes) THEN 'etched'
+                                       ELSE 'nonfoil' END AS finish
                              FROM deck_cards mc
                              JOIN scryfall_data mp ON mp.id = mc.scryfall_data_id
                             WHERE mc.deck_id = d.id AND mc.board = 'deck'
                            UNION ALL
-                           SELECT CASE WHEN zp.prices->>'usd' ~ '^[0-9]+(\.[0-9]+)?$' THEN (zp.prices->>'usd')::float8 END, CASE WHEN zp.prices->>'eur' ~ '^[0-9]+(\.[0-9]+)?$' THEN (zp.prices->>'eur')::float8 END, CASE WHEN zp.prices->>'tix' ~ '^[0-9]+(\.[0-9]+)?$' THEN (zp.prices->>'tix')::float8 END
+                           SELECT 1, zp.prices,
+                                  CASE WHEN 'nonfoil' = ANY(zp.finishes) THEN 'nonfoil'
+                                       WHEN 'foil' = ANY(zp.finishes) THEN 'foil'
+                                       WHEN 'etched' = ANY(zp.finishes) THEN 'etched'
+                                       ELSE 'nonfoil' END
                              FROM scryfall_data zp
                             WHERE zp.id = ANY(ARRAY[d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id])
                               AND NOT EXISTS (SELECT 1 FROM deck_cards zc
-                                               WHERE zc.deck_id = d.id AND zc.board = 'deck' AND zc.scryfall_data_id = zp.id)) AS priced
+                                               WHERE zc.deck_id = d.id AND zc.board = 'deck' AND zc.scryfall_data_id = zp.id)) AS copies
+                    CROSS JOIN LATERAL (SELECT CASE copies.finish WHEN 'nonfoil' THEN '' ELSE '_' || copies.finish END AS key) AS keyed
                ) totals ON true
                LEFT JOIN deck_cards dc ON d.id = dc.deck_id
                LEFT JOIN scryfall_data sd ON d.commander_id = sd.id
@@ -423,7 +444,7 @@ impl DeckRepository for Postgres {
         }
         let database_deck_cards = query_as!(
             DatabaseDeckCard,
-            "SELECT deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, flagged FROM deck_cards WHERE deck_id = $1",
+            "SELECT deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, flagged, finish FROM deck_cards WHERE deck_id = $1",
             request.deck_id
         )
         .fetch_all(&self.pool)
@@ -637,8 +658,13 @@ impl DeckRepository for Postgres {
                 return Err(UpdateDeckCardError::MvpCapReached);
             }
         }
+        let finish = patch_finish(&mut tx, request).await?;
         let mut qb: QueryBuilder<sqlx::Postgres> = QueryBuilder::new("UPDATE deck_cards SET ");
         let mut sep = qb.separated(", ");
+        if let Some(finish) = finish {
+            sep.push("finish = ")
+                .push_bind_unseparated(finish.as_str().to_owned());
+        }
         if let Some(set_quantity) = &request.set_quantity {
             // Absolute set: idempotent, can't underflow (>= 1 by
             // construction).
@@ -672,7 +698,7 @@ impl DeckRepository for Postgres {
             .push_bind(request.deck_id)
             .push(" AND scryfall_data_id = ")
             .push_bind(request.scryfall_data_id)
-            .push(" RETURNING deck_id::TEXT, scryfall_data_id::TEXT, oracle_id::TEXT, quantity, board, mvp_at, flagged");
+            .push(" RETURNING deck_id::TEXT, scryfall_data_id::TEXT, oracle_id::TEXT, quantity, board, mvp_at, flagged, finish");
         let database_deck_card: DatabaseDeckCard = qb.build_query_as().fetch_one(&mut *tx).await?;
         let deck_card: DeckCard = database_deck_card.try_into()?;
         touch_deck(&mut tx, request.deck_id).await?;
@@ -1397,16 +1423,72 @@ impl DeckRepository for Postgres {
             });
         }
 
+        // Each row's finish, one its printing is sold in: the marked one where it is, else the
+        // printing's default. An import never fails over a finish.
+        let printing_ids: Vec<uuid::Uuid> = batch.iter().map(|row| row.scryfall_data_id).collect();
+        let finishes: HashMap<uuid::Uuid, Vec<String>> = query!(
+            "SELECT id, finishes FROM scryfall_data WHERE id = ANY($1)",
+            &printing_ids
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(db)?
+        .into_iter()
+        .map(|printing| (printing.id, printing.finishes))
+        .collect();
+        // A card already in the deck keeps its printing unless the import names one, so an
+        // unnamed row's mark is checked against the kept printing; one it isn't sold in leaves the
+        // copy's finish as it is.
+        let oracle_ids: Vec<uuid::Uuid> = batch.iter().map(|row| row.oracle_id).collect();
+        let kept: HashMap<uuid::Uuid, (CardFinish, Vec<String>)> = query!(
+            "SELECT dc.oracle_id, dc.finish, sd.finishes FROM deck_cards dc
+             JOIN scryfall_data sd ON sd.id = dc.scryfall_data_id
+             WHERE dc.deck_id = $1 AND dc.oracle_id = ANY($2)",
+            deck_id,
+            &oracle_ids
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(db)?
+        .into_iter()
+        .map(|row| {
+            let finish = row
+                .finish
+                .parse()
+                .unwrap_or_else(|_| CardFinish::default_in(&row.finishes));
+            (row.oracle_id, (finish, row.finishes))
+        })
+        .collect();
+        let settled = |row: &ImportRow| {
+            if row.printing != RowPrinting::Named
+                && let Some((finish, sold)) = kept.get(&row.oracle_id)
+            {
+                return row.finish.filter(|f| f.is_listed(sold)).unwrap_or(*finish);
+            }
+            let sold = finishes
+                .get(&row.scryfall_data_id)
+                .map_or(&[][..], Vec::as_slice);
+            CardFinish::settle(row.finish, sold)
+                .unwrap_or_else(|FinishNotSold| CardFinish::default_in(sold))
+        };
         let mut qb: QueryBuilder<sqlx::Postgres> = QueryBuilder::new(
-            "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board) ",
+            "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, finish) ",
         );
         qb.push_values(batch, |mut b, row| {
             b.push_bind(deck_id)
                 .push_bind(row.scryfall_data_id)
                 .push_bind(row.oracle_id)
                 .push_bind(row.quantity)
-                .push_bind(row.board.display_name());
+                .push_bind(row.board.display_name())
+                .push_bind(settled(row).as_str());
         });
+        // A card already in the deck takes the import's finish where the import marked one or
+        // named its printing, and keeps its own otherwise.
+        let finish_set: Vec<uuid::Uuid> = batch
+            .iter()
+            .filter(|row| row.finish.is_some() || row.printing == RowPrinting::Named)
+            .map(|row| row.oracle_id)
+            .collect();
         let named_printings: Vec<uuid::Uuid> = batch
             .iter()
             .filter(|row| row.printing == RowPrinting::Named)
@@ -1422,7 +1504,11 @@ impl DeckRepository for Postgres {
         );
         qb.push_bind(named_printings);
         qb.push(
-            ") THEN EXCLUDED.scryfall_data_id ELSE deck_cards.scryfall_data_id END RETURNING deck_id::TEXT, scryfall_data_id::TEXT, oracle_id::TEXT, quantity, board, mvp_at, flagged",
+            ") THEN EXCLUDED.scryfall_data_id ELSE deck_cards.scryfall_data_id END, finish = CASE WHEN EXCLUDED.oracle_id = ANY(",
+        );
+        qb.push_bind(finish_set);
+        qb.push(
+            ") THEN EXCLUDED.finish ELSE deck_cards.finish END RETURNING deck_id::TEXT, scryfall_data_id::TEXT, oracle_id::TEXT, quantity, board, mvp_at, flagged, finish",
         );
         let rows: Vec<DatabaseDeckCard> =
             qb.build_query_as().fetch_all(&mut *tx).await.map_err(db)?;
@@ -1519,12 +1605,12 @@ impl DeckRepository for Postgres {
         .await?;
 
         // 2. Bulk copy every deck_cards row from source to new deck in a
-        //    single SQL statement. Preserves board / quantity /
+        //    single SQL statement. Preserves board / quantity / finish /
         //    scryfall_data_id / oracle_id verbatim. No Rust-side iteration.
         sqlx::query!(
             r#"
-            INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at)
-            SELECT $1, scryfall_data_id, oracle_id, quantity, board, mvp_at
+            INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, finish)
+            SELECT $1, scryfall_data_id, oracle_id, quantity, board, mvp_at, finish
             FROM deck_cards
             WHERE deck_id = $2
             "#,
@@ -1596,6 +1682,54 @@ fn outcomes_of(added: i64, skipped: i64, maybed: i64, removed: i64) -> SwipeOutc
 /// A count from the database as a `u32`: 0 below zero and `u32::MAX` past it.
 fn saturating_u32(n: i64) -> u32 {
     u32::try_from(n.max(0)).unwrap_or(u32::MAX)
+}
+
+/// The finishes Scryfall says the printing `id` is sold in; empty for a printing it lists none
+/// for, or one that isn't there.
+async fn printing_finishes(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    id: uuid::Uuid,
+) -> Result<Vec<String>, sqlx::Error> {
+    let finishes = query_scalar!("SELECT finishes FROM scryfall_data WHERE id = $1", id)
+        .fetch_optional(&mut **tx)
+        .await?;
+    Ok(finishes.unwrap_or_default())
+}
+
+/// The finish a patch leaves on its row, where it sets the finish or the printing: the finish
+/// asked for, which the target printing must be sold in; else the row's own while the new printing
+/// is sold in it; else the new printing's default. `None` when the patch touches neither.
+async fn patch_finish(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    request: &UpdateDeckCard,
+) -> Result<Option<CardFinish>, UpdateDeckCardError> {
+    if request.finish.is_none() && request.new_scryfall_data_id.is_none() {
+        return Ok(None);
+    }
+    let target = request
+        .new_scryfall_data_id
+        .unwrap_or(request.scryfall_data_id);
+    let finishes = printing_finishes(tx, target).await?;
+    if let Some(asked) = request.finish {
+        return CardFinish::settle(Some(asked), &finishes)
+            .map(Some)
+            .map_err(|FinishNotSold| UpdateDeckCardError::FinishNotSold);
+    }
+    let current: String = query_scalar!(
+        "SELECT finish FROM deck_cards WHERE deck_id = $1 AND scryfall_data_id = $2",
+        request.deck_id,
+        request.scryfall_data_id
+    )
+    .fetch_optional(&mut **tx)
+    .await?
+    .ok_or(UpdateDeckCardError::NotFound)?;
+    let kept = current
+        .parse::<CardFinish>()
+        .ok()
+        .filter(|finish| finish.is_listed(&finishes));
+    Ok(Some(
+        kept.unwrap_or_else(|| CardFinish::default_in(&finishes)),
+    ))
 }
 
 /// Refuses swapping `request`'s card to the printing `new_id` of another card: the row keeps

@@ -314,6 +314,11 @@ fn SharedDeckView(
         deck.map_or_default(|d| deck_cards::flagged_ids(&d.entries))
     }));
     use_context_provider(|| components::Flagged(flagged.into()));
+    // Each card's image shines as the owner's copy is.
+    let finishes = use_memo(use_reactive!(|deck| {
+        deck.map_or_default(|d| components::copy_finishes(&d.entries))
+    }));
+    use_context_provider(|| components::CopyFinishes(finishes));
 
     // The rows as the owner's deck page lists them, from the same pass, with each card's
     // quantity, board and star.
@@ -654,6 +659,7 @@ mod tests {
             board: Board::Deck,
             mvp_at: None,
             flagged: false,
+            finish: zwipe_core::domain::card::card_finish::CardFinish::Nonfoil,
         };
         let entries = vec![DeckEntry { card, deck_card }];
         assert_eq!(

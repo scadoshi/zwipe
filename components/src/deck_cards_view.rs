@@ -962,7 +962,9 @@ pub fn DeckStackDrawer(
     else {
         return rsx! {};
     };
-    let RowInfo { card, qty, kind } = row;
+    let RowInfo {
+        card, qty, kind, ..
+    } = row;
     let card_id = card.scryfall_data.id;
     let shown_face = faces.read().get(&card_id).copied().unwrap_or(0);
     let on_image = on_image.map(|open| {

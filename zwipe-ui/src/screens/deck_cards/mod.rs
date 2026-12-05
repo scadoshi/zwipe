@@ -11,6 +11,7 @@ use std::time::Duration;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -475,6 +476,9 @@ pub enum Action {
     },
     /// The printing sheet saved this printing for the card it was opened on.
     PickPrinting(Box<Card>),
+    /// The printing sheet saved this copy, a printing in a finish, for the deck card it was opened
+    /// on; a command zone card takes the printing alone.
+    PickCopy(Box<Card>, CardFinish),
     /// The client popped this entry off the deck's undo log; Undo reverses it, or says [`ALREADY_CHANGED`] when the deck has moved past it.
     Undo(Box<UndoAction>),
     /// Clears the filter.
@@ -729,7 +733,9 @@ enum Pending {
     },
     Printing {
         old: Box<Card>,
+        old_finish: CardFinish,
         new: Box<Card>,
+        finish: CardFinish,
     },
     ZonePrinting {
         slot: Slot,
@@ -1046,7 +1052,8 @@ impl State {
                 self.printing = Some((*card, slot));
                 vec![Effect::OpenPrintings]
             }
-            Action::PickPrinting(card) => self.pick_printing(*card),
+            Action::PickPrinting(card) => self.pick_printing(*card, None),
+            Action::PickCopy(card, finish) => self.pick_printing(*card, Some(finish)),
             Action::Undo(entry) => self.undo(*entry),
             Action::ResetFilter => {
                 self.filter.clear();
@@ -1463,18 +1470,25 @@ impl State {
                 }
                 effects
             }
-            Some(Pending::Printing { old, new }) => {
+            Some(Pending::Printing {
+                old,
+                old_finish,
+                new,
+                finish,
+            }) => {
                 let old_id = old.scryfall_data.id;
                 let new_id = new.scryfall_data.id;
                 if let Some(entry) = self.entry_mut(old_id) {
                     entry.card = (*new).clone();
                     entry.deck_card.scryfall_data_id = new_id;
+                    entry.deck_card.finish = finish;
                 }
                 self.printing = Some((*new, None));
                 vec![
                     Effect::PrintingSwapped { old_id, new_id },
                     Effect::RecordUndo(Box::new(UndoAction::PrintingChanged {
                         old_card: old,
+                        old_finish,
                         new_id,
                     })),
                     Effect::Refilter,
@@ -1893,7 +1907,10 @@ impl State {
         ]
     }
 
-    fn pick_printing(&mut self, new: Card) -> Vec<Effect> {
+    /// Saves the printing sheet's pick: `new` for the card it opened on, as a copy in `finish`
+    /// where the sheet picked one (the finish the entry has otherwise, or the printing's default
+    /// where it isn't sold in it).
+    fn pick_printing(&mut self, new: Card, finish: Option<CardFinish>) -> Vec<Effect> {
         let (Some(deck_id), Some((old, slot))) = (self.deck_id, self.printing.clone()) else {
             return Vec::new();
         };
@@ -1912,18 +1929,59 @@ impl State {
             }]
         } else {
             let card_id = old.scryfall_data.id;
+            let old_finish = deck_cards::copy_finish(&self.entries, &old)
+                .unwrap_or_else(|| CardFinish::default_for(&old.scryfall_data));
+            let finish =
+                CardFinish::or_default_for(finish.or(Some(old_finish)), &new.scryfall_data);
+            if card_id == new_id && finish == old_finish {
+                return Vec::new();
+            }
             let ticket = self.request(Pending::Printing {
                 old: Box::new(old),
+                old_finish,
                 new: Box::new(new),
+                finish,
             });
             vec![Effect::PatchCard {
                 ticket,
                 deck_id,
                 card_id,
-                request: Box::new(HttpPatchDeckCard::with_printing(&new_id.to_string())),
+                request: Box::new(deck_cards::copy_patch(card_id, new_id, finish)),
                 op: Op::ChangePrinting,
             }]
         }
+    }
+
+    /// Puts the deck card on printing `new_id` back to `old_card` in `old_finish`, on screen and
+    /// on the server.
+    fn undo_printing(
+        &mut self,
+        deck_id: Uuid,
+        old_card: Card,
+        old_finish: CardFinish,
+        new_id: Uuid,
+    ) -> Vec<Effect> {
+        let old_id = old_card.scryfall_data.id;
+        if let Some(entry) = self.entry_mut(new_id) {
+            entry.card = old_card;
+            entry.deck_card.scryfall_data_id = old_id;
+            entry.deck_card.finish = old_finish;
+        }
+        let ticket = self.request(Pending::Quiet);
+        vec![
+            Effect::PrintingSwapped {
+                old_id: new_id,
+                new_id: old_id,
+            },
+            Effect::Refilter,
+            Effect::PatchCard {
+                ticket,
+                deck_id,
+                card_id: new_id,
+                request: Box::new(deck_cards::copy_patch(new_id, old_id, old_finish)),
+                op: Op::Undo,
+            },
+        ]
     }
 
     /// Why `action` can't be undone, as its toast: the deck moved past it, or it would star a fourth MVP.
@@ -2033,28 +2091,11 @@ impl State {
             UndoAction::FlagToggled {
                 card_id, before, ..
             } => self.set_flag(card_id, before, Op::Undo, Some(message)),
-            UndoAction::PrintingChanged { old_card, new_id } => {
-                let old_id = old_card.scryfall_data.id;
-                if let Some(entry) = self.entry_mut(new_id) {
-                    entry.card = *old_card;
-                    entry.deck_card.scryfall_data_id = old_id;
-                }
-                let ticket = self.request(Pending::Quiet);
-                vec![
-                    Effect::PrintingSwapped {
-                        old_id: new_id,
-                        new_id: old_id,
-                    },
-                    Effect::Refilter,
-                    Effect::PatchCard {
-                        ticket,
-                        deck_id,
-                        card_id: new_id,
-                        request: Box::new(HttpPatchDeckCard::with_printing(&old_id.to_string())),
-                        op: Op::Undo,
-                    },
-                ]
-            }
+            UndoAction::PrintingChanged {
+                old_card,
+                old_finish,
+                new_id,
+            } => self.undo_printing(deck_id, *old_card, old_finish, new_id),
             UndoAction::SentTo {
                 card_id,
                 deck_id: target,
@@ -2123,7 +2164,8 @@ impl State {
             baseline,
             create_board_field(entry.deck_card.board),
         )
-        .with_mvp_at(entry.deck_card.mvp_at);
+        .with_mvp_at(entry.deck_card.mvp_at)
+        .with_finish(Some(entry.deck_card.finish));
         let flagged = entry.deck_card.flagged;
         let mut restored = entry;
         if let Ok(quantity) = Quantity::new(baseline) {
@@ -2522,9 +2564,25 @@ impl State {
         })
     }
 
+    /// The deck's entries, as the screen holds them.
+    #[must_use]
+    pub fn entries(&self) -> &[DeckEntry] {
+        &self.entries
+    }
+
     /// The card the printing sheet was last opened on, or moved to by a save.
     #[must_use]
     pub fn printing(&self) -> Option<&Card> {
         self.printing.as_ref().map(|(card, _)| card)
+    }
+
+    /// The finish of the deck card the printing sheet is open on, which the sheet picks a copy
+    /// for; `None` for a command zone card, which takes a printing alone, and with no sheet open.
+    #[must_use]
+    pub fn printing_finish(&self) -> Option<CardFinish> {
+        let (card, None) = self.printing.as_ref()? else {
+            return None;
+        };
+        deck_cards::copy_finish(&self.entries, card)
     }
 }

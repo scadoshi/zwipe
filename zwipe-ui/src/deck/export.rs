@@ -1,9 +1,11 @@
 //! The decklist the Export screen copies, built as the app builds it so it round-trips through Import.
 //!
 //! Each line is `{qty} {name} ({SET}) {collector number}`, the form Moxfield
-//! and MTGA write, so an import lands the exact printing.
+//! and MTGA write, so an import lands the exact printing, then ` *F*` for a foil
+//! copy or ` *E*` for an etched one, as Moxfield and Archidekt mark them.
 
 use uuid::Uuid;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::deck::{Board, Deck, DeckEntry};
 use zwipe_core::http::contracts::deck::HttpSharedDeck;
@@ -58,13 +60,25 @@ impl Boards {
     }
 }
 
-/// `{qty} {name} ({SET}) {number}` for one printing.
-fn line(quantity: i32, printing: &ScryfallData) -> String {
+/// `{qty} {name} ({SET}) {number}` for copies of one printing in `finish`, marked ` *F*` for
+/// foil and ` *E*` for etched.
+fn line(quantity: i32, printing: &ScryfallData, finish: CardFinish) -> String {
     let set = printing.set.to_uppercase();
+    let marker = match finish {
+        CardFinish::Nonfoil => "",
+        CardFinish::Foil => " *F*",
+        CardFinish::Etched => " *E*",
+    };
     format!(
-        "{quantity} {} ({set}) {}",
+        "{quantity} {} ({set}) {}{marker}",
         printing.name, printing.collector_number
     )
+}
+
+/// A command-zone card's line: one copy, in its printing's default finish, since the deck keeps
+/// no finish for it.
+fn zone_line(printing: &ScryfallData) -> String {
+    line(1, printing, CardFinish::default_for(printing))
 }
 
 /// One line for each entry on `board`, in served order.
@@ -72,7 +86,14 @@ fn board_lines(entries: &[DeckEntry], board: Board) -> Vec<String> {
     entries
         .iter()
         .filter(|e| e.deck_card.board == board)
-        .map(|e| line(*e.deck_card.quantity, &e.card.scryfall_data))
+        .map(|e| {
+            let printing = &e.card.scryfall_data;
+            line(
+                *e.deck_card.quantity,
+                printing,
+                e.deck_card.shown_finish(printing),
+            )
+        })
         .collect()
 }
 
@@ -89,7 +110,7 @@ pub fn text(deck: &Deck, boards: Boards) -> String {
                 .find(|card| card.scryfall_data.id == id)
         });
         match (printing, name) {
-            (Some(card), _) => Some(line(1, &card.scryfall_data)),
+            (Some(card), _) => Some(zone_line(&card.scryfall_data)),
             (None, Some(name)) => Some(format!("1 {name}")),
             (None, None) => None,
         }
@@ -123,7 +144,7 @@ pub fn shared_text(deck: &HttpSharedDeck, boards: Boards) -> String {
     ]
     .into_iter()
     .flatten()
-    .map(|card| line(1, &card.scryfall_data))
+    .map(|card| zone_line(&card.scryfall_data))
     .collect();
     decklist(command_zone, &deck.entries, boards)
 }
@@ -193,6 +214,38 @@ mod tests {
         assert!(list.contains("// Deck\n1 Goblin Guide ("), "{list}");
     }
     use crate::test_support::{card, deck, deck_profile};
+
+    #[test]
+    fn a_foil_or_etched_copy_writes_its_marker_and_imports_back_in_that_finish() {
+        let mut held = deck(
+            deck_profile("Shiny"),
+            vec![card("Goblin Guide"), card("Lightning Bolt"), card("Opt")],
+        );
+        for (entry, finish) in held.entries.iter_mut().zip(CardFinish::ALL) {
+            entry.card.scryfall_data.finishes =
+                vec!["nonfoil".to_owned(), "foil".to_owned(), "etched".to_owned()];
+            entry.deck_card.finish = finish;
+        }
+        let list = text(&held, Boards::default());
+        let parsed =
+            ImportDeckCards::parse(Uuid::nil(), Uuid::nil(), &list, true, None, ImportMode::Add)
+                .unwrap();
+        let finishes: Vec<_> = parsed
+            .lines
+            .iter()
+            .map(|l| (l.card_name.clone(), l.finish))
+            .collect();
+        assert!(list.contains(" *F*") && list.contains(" *E*"), "{list}");
+        assert_eq!(
+            finishes,
+            [
+                ("Goblin Guide".to_owned(), None),
+                ("Lightning Bolt".to_owned(), Some(CardFinish::Foil)),
+                ("Opt".to_owned(), Some(CardFinish::Etched)),
+            ],
+            "{list}"
+        );
+    }
 
     #[test]
     fn at_least_one_board_stays_on() {

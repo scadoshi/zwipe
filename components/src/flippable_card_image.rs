@@ -14,10 +14,11 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
+use zwipe_ui::card::finish::Finish;
 
 use crate::icons::{DockIcon, FLIP};
 use crate::meld::use_meld;
-use crate::{CardProxy, MELD, data_action};
+use crate::{CardProxy, CardSheen, MELD, SheenMotion, data_action, use_shown_finish};
 
 /// Image URLs whose bytes have already arrived once this session. These
 /// render instantly; only first-time loads play the ease-in. Keyed by URL
@@ -149,6 +150,14 @@ pub fn FlippableCardImage(
     /// row does. Left out, the proxy shows no roles.
     #[props(default)]
     profile: Option<CardProfile>,
+    /// The finish the copy shown has, where the host knows it (a deck entry that records one).
+    /// Left out, the printing's own finish shows ([`Finish::of`]).
+    #[props(default)]
+    finish: Option<Finish>,
+    /// How the foil sheen over a shining card moves: still by default, drifting for one big
+    /// card on its own.
+    #[props(default)]
+    sheen: SheenMotion,
 ) -> Element {
     let own_face: Signal<usize> = use_signal(move || initial_face);
     let mut face_idx = face.unwrap_or(own_face);
@@ -184,6 +193,7 @@ pub fn FlippableCardImage(
     // The card and face shown, which the card details' crossfade reads (`drawer_swap`).
     let face_mark = format!("{}:{cur}", view.id);
     let printing = view.id;
+    let shown_finish = use_shown_finish(view, finish);
 
     // The no-art proxy's card, the shown face of what shows (a melded card
     // while Meld is on).
@@ -280,6 +290,10 @@ pub fn FlippableCardImage(
                         }
                         }
                     }
+                }
+                // The foil sheen waits for the image too, and lies under Flip and Meld.
+                if !is_no_image && already_loaded {
+                    CardSheen { finish: shown_finish, motion: sheen }
                 }
                 // Flip and Meld wait for the image itself, so neither shows over an empty
                 // image box while it loads; a stock card has its own Flip in its head.

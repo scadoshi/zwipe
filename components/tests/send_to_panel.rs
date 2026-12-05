@@ -38,6 +38,8 @@ fn a_wide_pane_s_panel_offers_send_to_where_the_page_does() {
             open: Signal::new(false),
             card: Signal::new(None),
             picked: Signal::new(false),
+            finish: Signal::new(None),
+            copies: Signal::new(None),
         });
         rsx! { CardDetailsPanel { card: card() } }
     });
@@ -60,6 +62,8 @@ fn send_to_sits_with_the_icons_ahead_of_printings() {
             open: Signal::new(false),
             card: Signal::new(None),
             picked: Signal::new(false),
+            finish: Signal::new(None),
+            copies: Signal::new(None),
         });
         rsx! { CardDetailsPanel { card: card(), on_printings: move |()| {} } }
     });

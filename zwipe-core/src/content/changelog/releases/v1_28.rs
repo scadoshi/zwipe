@@ -20,5 +20,9 @@ pub(crate) const V1_28_0: Release = Release {
         "Adding cards puts From and the source above the card instead of beside the buttons",
         "Commanders saved from the Suggested swipe show on the Maybeboard as soon as you go back",
         "Drag a lifted card to turn it all the way round, and flick it any way, even up, to toss it on from where you let go",
+        "Foil, etched and foil-treatment cards shine wherever their image shows",
+        "Each deck card keeps its finish, picked in Printings, and its sheen and prices follow it",
+        "Printings shows foil prices and has an Image button to see a printing up close",
+        "Send to, import and export keep a card's finish",
     ],
 };

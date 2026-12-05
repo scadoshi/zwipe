@@ -36,6 +36,7 @@ pub fn make_entry(name: &str, qty: i32) -> DeckEntry {
             board: Board::default(),
             mvp_at: None,
             flagged: false,
+            finish: crate::domain::card::card_finish::CardFinish::Nonfoil,
         },
     }
 }

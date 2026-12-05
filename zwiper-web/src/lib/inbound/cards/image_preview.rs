@@ -5,12 +5,18 @@ use std::time::Duration;
 use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_lift_reopen, use_overlay_back};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
+use zwipe_ui::card::finish::Finish;
 
 use crate::inbound::chrome::shortcuts::{self, CardKey};
 use crate::outbound::timer;
 
 /// Focuses the open lift's wrapper, for its keys, without scrolling the page.
 const FOCUS_JS: &str = "document.querySelector('.web-card-lift')?.focus({ preventScroll: true });";
+
+/// Focuses the first element `selector` matches, without scrolling the page.
+fn refocus_js(selector: &str) -> String {
+    format!("document.querySelector({selector:?})?.focus({{ preventScroll: true }});")
+}
 
 /// How long the set-down plays before the preview clears.
 const DISMISS: Duration = Duration::from_millis(CARD_LIFT_MS);
@@ -20,7 +26,17 @@ const DISMISS: Duration = Duration::from_millis(CARD_LIFT_MS);
 /// card opened while it does lifts once it has. A drag carries and turns it,
 /// the flip control turns a double-faced card, and F flips it too.
 #[component]
-pub fn ImagePreview(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
+pub fn ImagePreview(
+    mut card: Signal<Option<(ScryfallData, usize)>>,
+    /// Where focus goes once the card is down, for a lift opened from a sheet whose keys should
+    /// work again at once. Left out, focus stays where the browser leaves it.
+    #[props(default)]
+    refocus: Option<&'static str>,
+    /// The finish the card shines in, where the host knows it (a printing picked as a foil
+    /// copy). Left out, the lift reads it from the page's copies or the printing.
+    #[props(default)]
+    finish: Option<Finish>,
+) -> Element {
     use_card_lift();
     let mut dismissing = use_signal(|| false);
     let reopen = use_lift_reopen(card, dismissing);
@@ -41,6 +57,9 @@ pub fn ImagePreview(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element 
         spawn(async move {
             timer::sleep(DISMISS).await;
             reopen.end().await;
+            if let Some(selector) = refocus {
+                document::eval(&refocus_js(selector));
+            }
         });
     };
     use_effect(move || {
@@ -69,6 +88,7 @@ pub fn ImagePreview(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element 
                     key: "{sd.id}",
                     sd,
                     face,
+                    finish,
                     closing: dismissing(),
                     style: layer().map(|z| format!("--overlay-z: {z};")),
                     on_close: move |()| open.set(false),

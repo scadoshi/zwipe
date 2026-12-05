@@ -19,9 +19,14 @@ fn printings() -> Vec<Card> {
 }
 
 fn open(state: &mut State, card: &Card) -> Vec<Effect> {
+    open_as(state, card, Mode::Pick)
+}
+
+fn open_as(state: &mut State, card: &Card, mode: Mode) -> Vec<Effect> {
     state.update(Action::Open {
         printing_id: card.scryfall_data.id,
         oracle_id: card.scryfall_data.oracle_id,
+        mode,
     })
 }
 
@@ -35,7 +40,7 @@ fn ticket_of(effects: &[Effect]) -> Ticket {
 /// A sheet opened on `all[at]` with every printing loaded.
 fn loaded_on(mode: Mode, all: &[Card], at: usize) -> State {
     let mut state = State::new(mode, SAVED);
-    let ticket = ticket_of(&open(&mut state, &all[at]));
+    let ticket = ticket_of(&open_as(&mut state, &all[at], mode));
     let effects = state.update(Action::Loaded {
         ticket,
         printings: all.to_vec(),
@@ -413,4 +418,75 @@ fn the_sheet_hides_imageless_printings_but_the_one_it_opened_on_even_from_its_ca
         "it opens on the stock card"
     );
     assert_eq!(state.printings().len(), 3, "which shows, being the deck's");
+}
+
+/// [`printings`], the first sold nonfoil and foil, the second foil only, the third nonfoil only.
+fn finished_printings() -> Vec<Card> {
+    let mut all = printings();
+    for (printing, finishes) in
+        all.iter_mut()
+            .zip([&["nonfoil", "foil"][..], &["foil"][..], &["nonfoil"][..]])
+    {
+        printing.scryfall_data.finishes = finishes.iter().map(|f| (*f).to_owned()).collect();
+    }
+    all
+}
+
+#[test]
+fn a_finish_chosen_on_the_opened_printing_is_a_change_saved_as_a_copy() {
+    let all = finished_printings();
+    let mut state = loaded_on(Mode::PickCopy(CardFinish::Nonfoil), &all, 0);
+    assert!(!state.can_save(0));
+    let _ = state.update(Action::ChooseFinish(CardFinish::Foil));
+    assert_eq!(state.shown_finish(0), Some(CardFinish::Foil));
+    assert!(state.can_save(0));
+    let effects = state.update(Action::Save { at: 0 });
+    assert_eq!(
+        effects.first(),
+        Some(&Effect::PickCopy(
+            Box::new(all[0].clone()),
+            CardFinish::Foil
+        ))
+    );
+}
+
+#[test]
+fn reopening_on_the_finish_just_saved_is_no_change() {
+    let all = finished_printings();
+    let mut state = loaded_on(Mode::PickCopy(CardFinish::Nonfoil), &all, 0);
+    let _ = state.update(Action::ChooseFinish(CardFinish::Foil));
+    let _ = state.update(Action::Save { at: 0 });
+
+    let _ = open_as(&mut state, &all[0], Mode::PickCopy(CardFinish::Foil));
+    assert_eq!(state.shown_finish(0), Some(CardFinish::Foil));
+    assert!(!state.can_save(0), "the copy is foil already");
+    let _ = state.update(Action::ChooseFinish(CardFinish::Nonfoil));
+    assert!(state.can_save(0), "back to nonfoil is a change");
+}
+
+#[test]
+fn each_printing_shows_the_chosen_finish_where_it_is_sold_in_it() {
+    let all = finished_printings();
+    let mut state = loaded_on(Mode::PickCopy(CardFinish::Nonfoil), &all, 0);
+    assert_eq!(state.shown_finish(1), Some(CardFinish::Foil), "foil only");
+    let _ = state.update(Action::ChooseFinish(CardFinish::Foil));
+    assert_eq!(
+        state.shown_finish(2),
+        Some(CardFinish::Nonfoil),
+        "nonfoil only"
+    );
+    assert_eq!(
+        state.shown_finish(0),
+        Some(CardFinish::Foil),
+        "back on one sold in foil"
+    );
+}
+
+#[test]
+fn a_plain_pick_ignores_finish_chips() {
+    let all = finished_printings();
+    let mut state = loaded_on(Mode::Pick, &all, 0);
+    let _ = state.update(Action::ChooseFinish(CardFinish::Foil));
+    assert!(!state.can_save(0));
+    assert!(!state.picks_copy());
 }

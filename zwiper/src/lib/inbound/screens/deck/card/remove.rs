@@ -6,7 +6,6 @@
 
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
 use components::icons::{self, EyeIcon};
 use components::{Chip, DockAction, DockFilter, ToastOptions, Toasts, use_toast};
 use dioxus::prelude::*;
@@ -19,7 +18,7 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
 use zwipe_core::domain::deck::Board;
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
+use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
@@ -168,7 +167,11 @@ impl Driver {
                 board,
                 quantity,
                 mvp_at,
-            } => self.restore_card(ticket, deck_id, &card, (board, quantity, mvp_at)),
+                finish,
+            } => {
+                let request = remove_cards::restore_request(&card, board, quantity, mvp_at, finish);
+                self.restore_card(ticket, deck_id, request);
+            }
             Effect::RestoreBoard {
                 ticket,
                 deck_id,
@@ -228,15 +231,8 @@ impl Driver {
     }
 
     /// Undoes a remove: creates the card again with its board, copies and star.
-    fn restore_card(
-        self,
-        ticket: Ticket,
-        deck_id: Uuid,
-        card: &Card,
-        (board, quantity, mvp_at): (Board, i32, Option<DateTime<Utc>>),
-    ) {
+    fn restore_card(self, ticket: Ticket, deck_id: Uuid, request: HttpCreateDeckCard) {
         let Self { toast, client, .. } = self;
-        let request = remove_cards::restore_request(card, board, quantity, mvp_at);
         // Facade holdout: staged compensation (refresh failure cancels the
         // entrance; a failed call leaves the removal standing).
         spawn(async move {

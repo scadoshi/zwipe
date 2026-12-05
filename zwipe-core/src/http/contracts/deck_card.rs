@@ -3,6 +3,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use crate::domain::card::card_finish::CardFinish;
 use crate::domain::card::scryfall_data::ScryfallData;
 use crate::domain::deck::ImportMode;
 use crate::http::helpers::Patch;
@@ -24,6 +25,10 @@ pub struct HttpCreateDeckCard {
     /// card comes in unstarred.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mvp_at: Option<DateTime<Utc>>,
+    /// The copy's finish. Absent stores the printing's default (its nonfoil where it has one); a
+    /// finish the printing isn't sold in is a 422.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finish: Option<CardFinish>,
 }
 
 impl HttpCreateDeckCard {
@@ -39,6 +44,7 @@ impl HttpCreateDeckCard {
             quantity,
             board,
             mvp_at: None,
+            finish: None,
         }
     }
 
@@ -46,6 +52,12 @@ impl HttpCreateDeckCard {
     #[must_use]
     pub fn with_mvp_at(self, mvp_at: Option<DateTime<Utc>>) -> Self {
         Self { mvp_at, ..self }
+    }
+
+    /// The request with `finish`, the copy's finish. `None` leaves it to the printing's default.
+    #[must_use]
+    pub fn with_finish(self, finish: Option<CardFinish>) -> Self {
+        Self { finish, ..self }
     }
 }
 
@@ -76,6 +88,10 @@ pub struct HttpPatchDeckCard {
     /// Flag (true) or unflag (false) this card. Absent = untouched.
     #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
     pub flagged: Patch<bool>,
+    /// The copy's finish ("nonfoil", "foil", "etched"), which the printing (the new one, when
+    /// `scryfall_data_id` changes it too) must be sold in. Absent = untouched.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub finish: Patch<CardFinish>,
 }
 
 /// Absent-or-set: the constructor inputs can't express null by design.
@@ -93,6 +109,7 @@ impl HttpPatchDeckCard {
             scryfall_data_id: Patch::Unchanged,
             mvp: Patch::Unchanged,
             flagged: Patch::Unchanged,
+            finish: Patch::Unchanged,
         }
     }
 
@@ -105,6 +122,7 @@ impl HttpPatchDeckCard {
             scryfall_data_id: Patch::Set(Some(scryfall_data_id.to_string())),
             mvp: Patch::Unchanged,
             flagged: Patch::Unchanged,
+            finish: Patch::Unchanged,
         }
     }
 
@@ -118,6 +136,7 @@ impl HttpPatchDeckCard {
             scryfall_data_id: Patch::Unchanged,
             mvp: Patch::Set(Some(mvp)),
             flagged: Patch::Unchanged,
+            finish: Patch::Unchanged,
         }
     }
 
@@ -130,6 +149,17 @@ impl HttpPatchDeckCard {
             scryfall_data_id: Patch::Unchanged,
             mvp: Patch::Unchanged,
             flagged: Patch::Set(Some(flagged)),
+            finish: Patch::Unchanged,
+        }
+    }
+
+    /// The patch with the copy's finish set too, beside whatever else it changes (a printing and
+    /// its finish picked together).
+    #[must_use]
+    pub fn and_finish(self, finish: CardFinish) -> Self {
+        Self {
+            finish: Patch::Set(Some(finish)),
+            ..self
         }
     }
 }
@@ -188,6 +218,45 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_finish_rides_a_printing_patch_and_no_other_patch_sends_one() {
+        let both = serde_json::to_value(
+            HttpPatchDeckCard::with_printing("p").and_finish(CardFinish::Foil),
+        )
+        .unwrap();
+        assert_eq!(
+            both,
+            serde_json::json!({ "scryfall_data_id": "p", "finish": "foil" })
+        );
+        for other in [
+            HttpPatchDeckCard::new(Some(2), None),
+            HttpPatchDeckCard::with_mvp(true),
+            HttpPatchDeckCard::with_flagged(true),
+            HttpPatchDeckCard::with_printing("p"),
+        ] {
+            let body = serde_json::to_value(other).unwrap();
+            assert!(body.get("finish").is_none(), "{body}");
+        }
+    }
+
+    #[test]
+    fn a_deck_card_or_create_without_a_finish_reads_nonfoil_and_unset() {
+        let old = serde_json::json!({
+            "deck_id": "00000000-0000-0000-0000-000000000001",
+            "scryfall_data_id": "00000000-0000-0000-0000-000000000002",
+            "oracle_id": "00000000-0000-0000-0000-000000000003",
+            "quantity": 1,
+            "board": "deck",
+        });
+        let card: crate::domain::deck::DeckCard = serde_json::from_value(old).unwrap();
+        assert_eq!(card.finish, CardFinish::Nonfoil);
+        let create: HttpCreateDeckCard = serde_json::from_value(serde_json::json!({
+            "scryfall_data_id": "p", "oracle_id": "o", "quantity": 1, "board": null,
+        }))
+        .unwrap();
+        assert_eq!(create.finish, None);
+    }
 
     #[test]
     fn a_flag_patch_sends_only_the_flag_and_other_patches_never_send_it() {
@@ -309,6 +378,7 @@ mod tests {
             quantity: 1,
             board: None,
             mvp_at: None,
+            finish: None,
         }
         .with_mvp_at(Some(at));
         let back: HttpCreateDeckCard =

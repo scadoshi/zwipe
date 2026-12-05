@@ -64,6 +64,7 @@ pub(crate) fn deck(deck_profile: DeckProfile, cards: Vec<Card>) -> Deck {
                 board: Board::default(),
                 mvp_at: None,
                 flagged: false,
+                finish: zwipe_core::domain::card::card_finish::CardFinish::Nonfoil,
             },
             card,
         })

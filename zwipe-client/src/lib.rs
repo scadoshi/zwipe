@@ -365,6 +365,7 @@ mod tests {
                 quantity: 1,
                 board: None,
                 mvp_at: None,
+                finish: None,
             },
         );
         let (result, seen) = sent_through_a_lost_reply(add).await;

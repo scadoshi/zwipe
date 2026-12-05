@@ -616,6 +616,7 @@ fn undo_puts_a_removed_card_back() {
                 board: Board::Deck,
                 quantity: 1,
                 mvp_at: None,
+                finish: opt.deck_card.finish,
             },
         ]
     );
@@ -677,6 +678,7 @@ fn undo_at_the_end_of_the_stack_while_the_last_remove_is_out_waits_then_restores
             board: Board::Deck,
             quantity: 1,
             mvp_at: None,
+            finish: opt.deck_card.finish,
         }]
     );
     assert_eq!(
@@ -999,14 +1001,14 @@ fn a_claim_matches_only_its_own_entry() {
 #[test]
 fn the_requests_put_the_card_back_where_it_was() {
     let opt = card("Opt");
-    let on_side = restore_request(&opt, Board::Sideboard, 3, None);
+    let on_side = restore_request(&opt, Board::Sideboard, 3, None, CardFinish::Nonfoil);
     assert_eq!(
         (on_side.quantity, on_side.board.as_deref()),
         (3, Some("sideboard")),
         "all removed copies come back on their old board"
     );
     assert_eq!(
-        restore_request(&opt, Board::Deck, 2, None).board,
+        restore_request(&opt, Board::Deck, 2, None, CardFinish::Nonfoil).board,
         None,
         "the main deck is the server default"
     );
@@ -1017,10 +1019,11 @@ fn the_requests_put_the_card_back_where_it_was() {
 }
 
 #[test]
-fn undo_puts_a_removed_card_back_with_its_star() {
+fn undo_puts_a_removed_card_back_with_its_star_and_finish() {
     let mut built = deck_of(&["Opt", "Shock"]);
     let starred_at: chrono::DateTime<chrono::Utc> = "2026-01-02T03:04:05Z".parse().unwrap();
     built.entries[0].deck_card.mvp_at = Some(starred_at);
+    built.entries[0].deck_card.finish = CardFinish::Foil;
     built.entries[0].deck_card.quantity = Quantity::new(2).unwrap();
     let opt = built.entries[0].clone();
     let mut state = loaded(built);
@@ -1036,6 +1039,7 @@ fn undo_puts_a_removed_card_back_with_its_star() {
         board,
         quantity,
         mvp_at,
+        finish,
         ..
     }) = effects.last()
     else {
@@ -1045,11 +1049,11 @@ fn undo_puts_a_removed_card_back_with_its_star() {
         (card.scryfall_data.id, *board, *quantity, *mvp_at),
         (opt.card.scryfall_data.id, Board::Deck, 2, Some(starred_at))
     );
-    let request = restore_request(card, *board, *quantity, *mvp_at);
+    let request = restore_request(card, *board, *quantity, *mvp_at, *finish);
     assert_eq!(
-        request.mvp_at,
-        Some(starred_at),
-        "the create restores the star"
+        (request.mvp_at, request.finish),
+        (Some(starred_at), Some(CardFinish::Foil)),
+        "the create restores the star and the copy's finish"
     );
 }
 

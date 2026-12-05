@@ -287,6 +287,7 @@ mod tests {
             board,
             mvp_at: None,
             flagged: false,
+            finish: zwipe_core::domain::card::card_finish::CardFinish::Nonfoil,
         }
     }
 

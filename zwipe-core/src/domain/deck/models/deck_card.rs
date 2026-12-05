@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::board::Board;
+use crate::domain::card::card_finish::CardFinish;
+use crate::domain::card::scryfall_data::ScryfallData;
 use crate::domain::deck::Quantity;
 
 /// A card in a deck (join table entity).
@@ -33,4 +35,20 @@ pub struct DeckCard {
     /// `#[serde(default)]` so new clients parse old servers and vice versa.
     #[serde(default)]
     pub flagged: bool,
+    /// The finish of the owner's copy: nonfoil unless the owner picked foil or etched. Checked
+    /// against the printing's finishes on every write; a stored finish the printing isn't sold in
+    /// (an older row on a foil-only printing) reads as the printing's default through
+    /// [`DeckCard::shown_finish`]. `#[serde(default)]` so new clients parse old servers and vice
+    /// versa.
+    #[serde(default)]
+    pub finish: CardFinish,
+}
+
+impl DeckCard {
+    /// The finish the copy of `printing` (this entry's printing) has: the stored one where the
+    /// printing is sold in it, else the printing's default ([`CardFinish::default_for`]).
+    #[must_use]
+    pub fn shown_finish(&self, printing: &ScryfallData) -> CardFinish {
+        CardFinish::or_default_for(Some(self.finish), printing)
+    }
 }

@@ -4,6 +4,7 @@ use std::fmt::Debug;
 use chrono::Utc;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_core::domain::card::search_card::commander_eligibility;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
@@ -1074,6 +1075,7 @@ where
                             quantity: 0,
                             board: line.board,
                             printing,
+                            finish: line.finish,
                         },
                         card.scryfall_data.name.clone(),
                     )
@@ -1281,7 +1283,7 @@ where
 
         // Classify each card, deduplicating by oracle_id (summing quantities).
         let mut unresolved: Vec<UnresolvedCard> = Vec::new();
-        let mut insert_map: HashMap<Uuid, (Uuid, i32, String)> = HashMap::new();
+        let mut insert_map: HashMap<Uuid, (Uuid, i32, String, Option<CardFinish>)> = HashMap::new();
 
         for card in cards {
             // Prefer the exact printing the deck used; fall back to name.
@@ -1306,7 +1308,7 @@ where
             }
             let entry = insert_map
                 .entry(oracle_id)
-                .or_insert_with(|| (scryfall_id, 0, card.name.clone()));
+                .or_insert_with(|| (scryfall_id, 0, card.name.clone(), card.finish));
             match entry.1.checked_add(card.quantity) {
                 Some(sum) => entry.1 = sum,
                 None => unresolved.push(UnresolvedCard {
@@ -1318,7 +1320,7 @@ where
 
         // A card past what a card may hold stays out, named in the unresolved list.
         let mut over_cap: Vec<String> = Vec::new();
-        insert_map.retain(|_, (_, qty, name)| {
+        insert_map.retain(|_, (_, qty, name, _)| {
             let fits = *qty <= Quantity::MAX;
             if !fits {
                 over_cap.push(name.clone());
@@ -1331,7 +1333,7 @@ where
         // that fell back to its name carries the default printing.
         let batch: Vec<ImportRow> = insert_map
             .iter()
-            .map(|(oracle_id, (sid, qty, _))| ImportRow {
+            .map(|(oracle_id, (sid, qty, _, finish))| ImportRow {
                 scryfall_data_id: *sid,
                 oracle_id: *oracle_id,
                 quantity: *qty,
@@ -1341,6 +1343,7 @@ where
                 } else {
                     RowPrinting::Default
                 },
+                finish: *finish,
             })
             .collect();
 
@@ -1360,7 +1363,7 @@ where
 
         let mut imported: Vec<ImportedCard> = insert_map
             .into_values()
-            .map(|(_, qty, name)| ImportedCard {
+            .map(|(_, qty, name, _)| ImportedCard {
                 name,
                 quantity: qty,
             })

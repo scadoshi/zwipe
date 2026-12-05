@@ -1,0 +1,119 @@
+//! The foil sheen over a card image: a rainbow wash for foil, a softer colorless one for etched
+//! foil, nothing for matte paper.
+//!
+//! Every card image draws one through [`CardSheen`], placed last inside the image's own box (a
+//! positioned box the image fills), so the sheen lies exactly over the art. Which finish shows is
+//! the host's call: the copy's own finish where its deck entry records one, else the printing's
+//! ([`Finish::of`]). Small images hold it still; big ones let it drift slowly, as light moves over
+//! a foil ([`SheenMotion`]). Reduced motion holds every sheen still, and the Foil effect setting
+//! off (`foil-effect-off` on the root) hides them all, as it does the lift's. The rules are in
+//! `assets/magic.css`.
+//!
+//! A deck's page provides its copies' finishes as [`CopyFinishes`]; an image whose host passes
+//! no finish shows its printing's copy from there ([`use_shown_finish`]), so the lift, the details
+//! drawer and a row agree on how one deck card shines.
+
+use std::collections::HashMap;
+
+use dioxus::prelude::*;
+use uuid::Uuid;
+use zwipe_core::domain::card::card_finish::CardFinish;
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
+use zwipe_core::domain::deck::DeckEntry;
+use zwipe_ui::card::finish::Finish;
+
+/// The finish of each copy a deck holds, by its printing's Scryfall id, as each entry shows it
+/// ([`zwipe_core::domain::deck::DeckCard::shown_finish`]). A deck's page provides it, a memo of
+/// [`copy_finishes`] over its entries.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CopyFinishes(pub Memo<HashMap<Uuid, CardFinish>>);
+
+/// Each entry's copy finish by its printing's Scryfall id, as [`CopyFinishes`] holds them.
+#[must_use]
+pub fn copy_finishes(entries: &[DeckEntry]) -> HashMap<Uuid, CardFinish> {
+    entries
+        .iter()
+        .map(|e| {
+            (
+                e.deck_card.scryfall_data_id,
+                e.deck_card.shown_finish(&e.card.scryfall_data),
+            )
+        })
+        .collect()
+}
+
+/// The finish an image of `card` shows: `finish` where the host gives one, else the copy's from
+/// the page's [`CopyFinishes`] where the deck holds that printing, else the printing's own
+/// ([`Finish::of`]). Call it unconditionally, as a hook.
+pub fn use_shown_finish(card: &ScryfallData, finish: Option<Finish>) -> Finish {
+    let copies = try_use_context::<CopyFinishes>();
+    CopyFinishes::shown(copies, card, finish)
+}
+
+/// The finish of the copy of `card` the page's deck holds ([`CopyFinishes`]), else the printing's
+/// default copy, whose prices a price chip shows. Call it unconditionally, as a hook.
+pub fn use_copy_finish(card: &ScryfallData) -> CardFinish {
+    CopyFinishes::finish_of(try_use_context::<CopyFinishes>(), card)
+}
+
+impl CopyFinishes {
+    /// [`use_shown_finish`] for a host that read the context already, as a loop over many
+    /// cards does: `finish`, else the copy's in `copies`, else the printing's own.
+    #[must_use]
+    pub fn shown(copies: Option<Self>, card: &ScryfallData, finish: Option<Finish>) -> Finish {
+        finish.unwrap_or_else(|| Finish::shown(card, copies.and_then(|c| c.copy_of(card))))
+    }
+
+    /// [`use_copy_finish`] for a host that read the context already: the copy's finish in
+    /// `copies`, else the printing's default copy.
+    #[must_use]
+    pub fn finish_of(copies: Option<Self>, card: &ScryfallData) -> CardFinish {
+        copies
+            .and_then(|c| c.copy_of(card))
+            .unwrap_or_else(|| CardFinish::default_for(card))
+    }
+
+    /// The finish of the deck's copy of `card`, `None` where the deck doesn't hold that printing.
+    fn copy_of(self, card: &ScryfallData) -> Option<CardFinish> {
+        self.0.read().get(&card.id).copied()
+    }
+}
+
+/// Whether a sheen holds still or drifts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum SheenMotion {
+    /// Held still: rows, thumbnails, stacks and grids, where many show at once.
+    #[default]
+    Still,
+    /// Drifting slowly across the card and back: one big card on its own (a swipe card, a card's
+    /// page, the printing picker's middle card).
+    Drift,
+}
+
+impl SheenMotion {
+    /// The `data-motion` value the stylesheet keys the drift on.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Still => "still",
+            Self::Drift => "drift",
+        }
+    }
+}
+
+/// The sheen for `finish` moving as `motion` says, or nothing for [`Finish::Matte`]. Put it last
+/// inside the image's positioned box; it takes no pointer events and hides from screen readers.
+#[component]
+pub fn CardSheen(finish: Finish, #[props(default)] motion: SheenMotion) -> Element {
+    if finish == Finish::Matte {
+        return rsx! {};
+    }
+    rsx! {
+        span {
+            class: "card-sheen",
+            "data-finish": finish.name(),
+            "data-motion": motion.name(),
+            "aria-hidden": "true",
+        }
+    }
+}

@@ -697,9 +697,12 @@
 }
 
 /* The head: the close button where a sheet's sits, the boards at the
-   row's end, and the title centered in the gap between them. */
+   row's end, and the title centered in the gap between them. The
+   finishes, where the card comes in more than one, take a row of their
+   own under it. */
 .send-to-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
 }
@@ -711,13 +714,19 @@
 }
 
 .send-to-head > .panel-title {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
     text-align: center;
+    white-space: nowrap;
 }
 
 .send-to-head > .send-to-boards {
     flex-wrap: nowrap;
+    margin: 0;
+}
+
+.send-to-head > .printing-finishes {
+    flex-basis: 100%;
     margin: 0;
 }
 

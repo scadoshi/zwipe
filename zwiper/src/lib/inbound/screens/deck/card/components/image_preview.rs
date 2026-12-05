@@ -3,6 +3,7 @@ use std::time::Duration;
 use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_lift_reopen, use_overlay_back_action};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
+use zwipe_ui::card::finish::Finish;
 
 use crate::outbound::timer;
 
@@ -17,6 +18,10 @@ pub(crate) fn ImagePreview(
     mut card: Signal<Option<(ScryfallData, usize)>>,
     mut dismissing: Signal<bool>,
     #[props(default)] full: bool,
+    /// The finish the card shines in, where the host knows it (a printing picked as a foil
+    /// copy). Left out, the lift reads it from the page's copies or the printing.
+    #[props(default)]
+    finish: Option<Finish>,
 ) -> Element {
     use_card_lift();
     let reopen = use_lift_reopen(card, dismissing);
@@ -38,6 +43,7 @@ pub(crate) fn ImagePreview(
                 key: "{sd.id}",
                 sd,
                 face,
+                finish,
                 closing: dismissing(),
                 full,
                 style: layer().map(|z| format!("--overlay-z: {z};")),

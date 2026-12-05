@@ -18,11 +18,12 @@ use dioxus::html::geometry::WheelDelta;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
+use zwipe_ui::card::finish::Finish;
 
-use crate::CardProxy;
 use crate::back_online::use_back_online;
 use crate::flippable_card_image::{decoded, mark_image_seen};
 use crate::icons::{ARROW_LEFT, ARROW_RIGHT, DockIcon};
+use crate::{CardProxy, CardSheen, SheenMotion};
 
 /// Answers once the browser has drawn three frames, by then the flow's
 /// layers are painted.
@@ -207,6 +208,8 @@ fn tile(has_art: bool, arrival: Option<Arrival>) -> Tile {
 /// printings leaves it out). While `loading`, the flow is the printings'
 /// ghost and `printings` is not read. Each card keeps its place by its own
 /// printing's id, so a printing showing its melded card glides as itself.
+/// A shining printing draws its foil sheen ([`Finish::of`]), drifting on the middle card;
+/// `finish`, where the host has one, is the middle card's instead (the copy's chosen finish).
 #[component]
 pub fn CoverFlow(
     printings: Vec<Card>,
@@ -214,6 +217,7 @@ pub fn CoverFlow(
     #[props(default)] on_pick: Option<EventHandler<()>>,
     #[props(default)] loading: bool,
     #[props(default)] face: usize,
+    #[props(default)] finish: Option<Finish>,
 ) -> Element {
     let mut wheel = use_signal(|| 0.0_f64);
     let mut drag_from: Signal<Option<f64>> = use_signal(|| None);
@@ -427,6 +431,14 @@ pub fn CoverFlow(
                                             onerror: move |_| {
                                                 arrived.write().set(&failed, Arrival::Failed);
                                             },
+                                        }
+                                        // The middle card's sheen drifts; the ones behind hold still.
+                                        CardSheen {
+                                            finish: match finish {
+                                                Some(chosen) if offset == 0 => chosen,
+                                                _ => Finish::of(&card.scryfall_data),
+                                            },
+                                            motion: if offset == 0 { SheenMotion::Drift } else { SheenMotion::Still },
                                         }
                                     }
                                 }

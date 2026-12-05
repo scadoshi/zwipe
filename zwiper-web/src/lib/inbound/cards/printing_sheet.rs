@@ -3,16 +3,21 @@
 use std::collections::HashMap;
 
 use components::{
-    PrintingSheet as SharedPrintingSheet, PrintingsFetch, PrintingsSource, TOAST_QUICK,
+    PRINTING_SHEET_BODY, PickedCopy, PrintingSheet as SharedPrintingSheet, PrintingsFetch,
+    PrintingsSource, TOAST_QUICK,
 };
 use dioxus::prelude::*;
-use dioxus_primitives::toast::{ToastOptions, use_toast};
+use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
 use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
+use zwipe_ui::card::finish::Finish;
 use zwipe_ui::telemetry::vocabulary::component;
 
+use crate::inbound::cards::image_preview::ImagePreview;
 use crate::inbound::chrome::authed::use_authed;
 
 /// The printings of `card`, opening on the one shown, fetched for the signed-in session. With an
@@ -20,35 +25,59 @@ use crate::inbound::chrome::authed::use_authed;
 /// `saved_message`, and leaving with a different printing showing toasts `Printing unchanged`.
 /// Without one it only browses: no Select, Enter does nothing, and nothing toasts. The printings
 /// open on `face`, the face `card`'s row shows, or without one on the face its details drawer
-/// handed over.
+/// handed over. With an `on_save_copy` in place of `on_save` it picks a deck entry's copy, with
+/// the finishes too, opening on `finish`.
 #[component]
 pub fn PrintingSheet(
     card: Card,
     open: Signal<bool>,
     #[props(default)] on_save: Option<EventHandler<Card>>,
+    #[props(default)] on_save_copy: Option<EventHandler<PickedCopy>>,
+    #[props(default)] finish: Option<CardFinish>,
     #[props(default = "Printing saved")] saved_message: &'static str,
     #[props(default)] face: Option<usize>,
 ) -> Element {
     use_printings_source();
     let toast = use_toast();
-    let on_save = on_save.map(|on_save| {
-        EventHandler::new(move |picked: Card| {
-            on_save.call(picked);
-            toast.info(
-                saved_message.to_string(),
-                ToastOptions::default().duration(TOAST_QUICK),
-            );
-        })
-    });
-    let on_unchanged = EventHandler::new(move |()| {
+    let on_save = on_save.map(|on_save| toasting(on_save, toast, saved_message));
+    let on_save_copy =
+        on_save_copy.map(|on_save_copy| toasting(on_save_copy, toast, saved_message));
+    let on_unchanged = toasting(EventHandler::new(|()| {}), toast, "Printing unchanged");
+    // The printing in view lifted up close from the sheet's Image button or `i`; the sheet stays
+    // on it, and takes the keys again once the card is down.
+    let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
+    let mut lifted_finish: Signal<Option<Finish>> = use_signal(|| None);
+    rsx! {
+        SharedPrintingSheet {
+            card,
+            open,
+            on_save,
+            on_save_copy,
+            finish,
+            on_unchanged,
+            face,
+            on_image: move |(sd, face, finish): (ScryfallData, usize, Option<Finish>)| {
+                lifted_finish.set(finish);
+                lifted.set(Some((sd, face)));
+            },
+        }
+        ImagePreview { card: lifted, refocus: PRINTING_SHEET_BODY, finish: lifted_finish() }
+    }
+}
+
+/// `handler`, then a quick toast of `message`.
+fn toasting<T: 'static>(
+    handler: EventHandler<T>,
+    toast: Toasts,
+    message: &'static str,
+) -> EventHandler<T> {
+    EventHandler::new(move |value: T| {
+        handler.call(value);
         toast.info(
-            "Printing unchanged".to_string(),
+            message.to_string(),
             ToastOptions::default().duration(TOAST_QUICK),
         );
-    });
-    rsx! {
-        SharedPrintingSheet { card, open, on_save, on_unchanged, face }
-    }
+    })
 }
 
 /// Provides the sheet's [`PrintingsSource`] under it: each fetch runs for the session, its

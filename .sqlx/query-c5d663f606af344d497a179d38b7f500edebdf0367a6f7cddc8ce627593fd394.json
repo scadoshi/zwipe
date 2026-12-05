@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, flagged FROM deck_cards WHERE deck_id = $1",
+  "query": "SELECT deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, flagged, finish FROM deck_cards WHERE deck_id = $1",
   "describe": {
     "columns": [
       {
@@ -79,6 +79,17 @@
             "name": "flagged"
           }
         }
+      },
+      {
+        "ordinal": 7,
+        "name": "finish",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "deck_cards",
+            "name": "finish"
+          }
+        }
       }
     ],
     "parameters": {
@@ -93,8 +104,9 @@
       false,
       false,
       true,
+      false,
       false
     ]
   },
-  "hash": "67589380b05a60325d76ea6eb24be46790615a3edffc68da65ec771bca183915"
+  "hash": "c5d663f606af344d497a179d38b7f500edebdf0367a6f7cddc8ce627593fd394"
 }

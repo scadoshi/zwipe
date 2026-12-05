@@ -29,6 +29,10 @@ impl From<CreateDeckCardError> for ApiError {
             CreateDeckCardError::IsCommander => {
                 Self::UnprocessableEntity(CreateDeckCardError::IsCommander.to_string())
             }
+            // Verbatim client-facing copy: the app shows this in a toast.
+            CreateDeckCardError::FinishNotSold => {
+                Self::UnprocessableEntity(messages::FINISH_NOT_SOLD.to_string())
+            }
             CreateDeckCardError::LimitReached => {
                 Self::UnprocessableEntity(messages::CARD_LIMIT.to_string())
             }
@@ -91,7 +95,8 @@ pub async fn create_deck_card(
         board,
         email_verified,
     )?
-    .with_mvp_at(body.mvp_at);
+    .with_mvp_at(body.mvp_at)
+    .with_finish(body.finish);
 
     let deck_card = state
         .deck_service

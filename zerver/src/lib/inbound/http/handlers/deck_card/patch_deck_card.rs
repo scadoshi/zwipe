@@ -46,6 +46,9 @@ impl From<UpdateDeckCardError> for ApiError {
             UpdateDeckCardError::PrintingMismatch => {
                 Self::UnprocessableEntity(UpdateDeckCardError::PrintingMismatch.to_string())
             }
+            UpdateDeckCardError::FinishNotSold => {
+                Self::UnprocessableEntity(messages::FINISH_NOT_SOLD.to_string())
+            }
             UpdateDeckCardError::LimitReached => {
                 Self::UnprocessableEntity(messages::CARD_LIMIT.to_string())
             }
@@ -98,12 +101,13 @@ pub fn reject_null<T>(field: Patch<T>, name: &str) -> Result<Option<T>, ApiError
     }
 }
 
-/// Sets a card's quantity (absolute), board, printing, MVP star and/or flag.
+/// Sets a card's quantity (absolute), board, printing, MVP star, flag and/or finish.
 ///
 /// # Errors
 ///
 /// Returns 422 for a `null` field, an invalid id, quantity or board, a card not
-/// in the deck, a printing of another card, or a broken MVP rule, 404 when the deck isn't the caller's, and
+/// in the deck, a printing of another card, a finish the printing isn't sold in, or a broken MVP
+/// rule, 404 when the deck isn't the caller's, and
 /// 500 on a database failure.
 pub async fn patch_deck_card(
     user: AuthenticatedUser,
@@ -116,6 +120,7 @@ pub async fn patch_deck_card(
     let printing = reject_null(body.scryfall_data_id, "scryfall_data_id")?;
     let mvp = reject_null(body.mvp, "mvp")?;
     let flagged = reject_null(body.flagged, "flagged")?;
+    let finish = reject_null(body.finish, "finish")?;
 
     let board = parse_board(board.as_deref())?;
     let request = UpdateDeckCard::patch(
@@ -128,6 +133,7 @@ pub async fn patch_deck_card(
             printing: printing.as_deref(),
             mvp,
             flagged,
+            finish,
         },
     )?;
 

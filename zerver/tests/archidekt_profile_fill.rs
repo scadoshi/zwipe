@@ -40,6 +40,7 @@ fn entry(fixture: &CardFixture, name: &str) -> ArchidektCard {
         scryfall_id: fixture.id(),
         name: name.to_owned(),
         quantity: 1,
+        finish: None,
     }
 }
 

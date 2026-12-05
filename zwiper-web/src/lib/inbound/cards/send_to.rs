@@ -11,7 +11,7 @@ use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::Board;
-use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
+use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::send_to::{self, SendUndo, Target};
 use zwipe_ui::telemetry::vocabulary::component;
 use zwipe_ui::write_repeat::{Verdict, WriteKey};
@@ -26,6 +26,8 @@ pub fn use_send_to() -> SendTo {
         open: use_signal(|| false),
         card: use_signal(|| None::<Card>),
         picked: use_signal(|| false),
+        finish: use_signal(|| None),
+        copies: use_signal(|| None),
     };
     use_context_provider(|| send_to)
 }
@@ -33,7 +35,13 @@ pub fn use_send_to() -> SendTo {
 /// The Send to popup for `send_to`, beside the pages it serves.
 #[component]
 pub fn SendToHost(send_to: SendTo) -> Element {
-    let SendTo { open, card, picked } = send_to;
+    let SendTo {
+        open,
+        card,
+        picked,
+        finish,
+        ..
+    } = send_to;
     let route = use_route::<Route>();
     let current = deck_of(&route);
     let authed = use_authed().in_component(component::SEND_TO_SHEET);
@@ -61,6 +69,8 @@ pub fn SendToHost(send_to: SendTo) -> Element {
             open,
             decks: decks(),
             current,
+            card: card(),
+            finish,
             on_send: move |(target, board): (Target, Board)| {
                 let Some(sent) = card.peek().clone() else {
                     return;
@@ -72,11 +82,7 @@ pub fn SendToHost(send_to: SendTo) -> Element {
                 };
                 let mut open = open;
                 open.set(false);
-                let request = HttpCreateDeckCard::new(
-                    &sent.scryfall_data,
-                    1,
-                    Some(board.display_name().to_owned()),
-                );
+                let request = send_to.request(&sent, board);
                 spawn_write(async move {
                     let added = authed
                         .try_run_quiet("send_to", |c, s| async move {

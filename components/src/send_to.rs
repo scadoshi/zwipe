@@ -5,14 +5,21 @@
 //! the card and closes the popup. The client provides [`SendTo`] above its signed-in screens and
 //! does the fetching and the write; where it isn't provided, as on zwipe.net, the button draws
 //! nothing.
+//!
+//! The copy sent has a finish. A deck's page registers its copies' finishes with
+//! [`use_send_to_copies`], so a card sent from it goes in the finish its copy has; elsewhere it
+//! goes in the printing's default. Where the printing comes in more than one finish, the popup's
+//! head shows them as chips under the boards ([`crate::FinishChips`]).
 
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::deck::Board;
+use zwipe_core::http::contracts::deck_card::HttpCreateDeckCard;
 use zwipe_ui::send_to::{self, BOARDS, LOADING, NO_DECKS, TITLE, Target};
 
-use crate::{CardIconButton, Chip, Panel, use_overlay_back_action};
+use crate::{CardIconButton, Chip, CopyFinishes, FinishChips, Panel, use_overlay_back_action};
 
 /// The open Send to: whether the popup is open, and the card it sends. Provided by the client
 /// above its signed-in screens.
@@ -25,6 +32,11 @@ pub struct SendTo {
     /// Whether the card is a printing picked over its default, which the sent toast names by
     /// its set.
     pub picked: Signal<bool>,
+    /// The finish the copy goes in, as the popup's finish chips last set it; `None` for the
+    /// printing's default.
+    pub finish: Signal<Option<CardFinish>>,
+    /// The copies' finishes of the deck page showing, which [`use_send_to_copies`] registers.
+    pub copies: Signal<Option<CopyFinishes>>,
 }
 
 impl SendTo {
@@ -39,11 +51,50 @@ impl SendTo {
             mut open,
             card: mut sending,
             picked: mut naming,
+            mut finish,
+            copies,
         } = self;
+        // A card on the deck page showing goes in its copy's finish.
+        let copy = (*copies.peek())
+            .and_then(|CopyFinishes(map)| map.peek().get(&card.scryfall_data.id).copied());
+        finish.set(copy);
         sending.set(Some(card));
         naming.set(picked);
         open.set(true);
     }
+
+    /// The add that sends one copy of `card` to `board`, in the finish chosen where the printing
+    /// is sold in it, else the printing's default.
+    #[must_use]
+    pub fn request(self, card: &Card, board: Board) -> HttpCreateDeckCard {
+        let finish = CardFinish::or_default_for(*self.finish.peek(), &card.scryfall_data);
+        HttpCreateDeckCard::new(
+            &card.scryfall_data,
+            1,
+            Some(board.display_name().to_owned()),
+        )
+        .with_finish(Some(finish))
+    }
+}
+
+/// Registers `finishes`, a deck page's copies, with the [`SendTo`] above it while the page is
+/// mounted, so a card sent from the page goes in its copy's finish. Does nothing where the client
+/// provides no [`SendTo`].
+pub fn use_send_to_copies(finishes: CopyFinishes) {
+    let send_to = try_use_context::<SendTo>();
+    use_hook(move || {
+        if let Some(SendTo { mut copies, .. }) = send_to {
+            copies.set(Some(finishes));
+        }
+    });
+    use_drop(move || {
+        // A page mounted after this one keeps what it registered.
+        if let Some(SendTo { mut copies, .. }) = send_to
+            && *copies.peek() == Some(finishes)
+        {
+            copies.set(None);
+        }
+    });
 }
 
 /// The board the next send goes to: the one last picked, kept for the session.
@@ -286,7 +337,21 @@ pub fn SendToPopup(
     decks: Option<Vec<Target>>,
     current: Option<Uuid>,
     on_send: EventHandler<(Target, Board)>,
+    /// The card it sends and the finish chosen for its copy, for the finish chips; left out, the
+    /// popup offers no finish.
+    #[props(default)]
+    card: Option<Card>,
+    #[props(default)] finish: Option<Signal<Option<CardFinish>>>,
 ) -> Element {
+    let shown_finish = card
+        .as_ref()
+        .zip(finish)
+        .map(|(c, f)| CardFinish::or_default_for(f(), &c.scryfall_data));
+    let choose = use_callback(move |picked: CardFinish| {
+        if let Some(mut finish) = finish {
+            finish.set(Some(picked));
+        }
+    });
     let mut board = BOARD.signal();
     let close = Callback::new(move |()| {
         let mut open = open;
@@ -352,6 +417,9 @@ pub fn SendToPopup(
                                         {send_to::chip_label(choice)}
                                     }
                                 }
+                            }
+                            if let (Some(card), Some(finish)) = (card, shown_finish) {
+                                FinishChips { card, finish, on_choose: choose }
                             }
                         }
                     },

@@ -110,6 +110,7 @@ fn entry(card: Card, qty: i32) -> DeckEntry {
             board: Board::Deck,
             mvp_at: None,
             flagged: false,
+            finish: zwipe_core::domain::card::card_finish::CardFinish::Nonfoil,
         },
         card,
     }

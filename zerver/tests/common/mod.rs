@@ -526,6 +526,8 @@ pub(crate) struct CardFixture {
     rarity: String,
     edhrec_rank: Option<i32>,
     usd: Option<String>,
+    usd_foil: Option<String>,
+    usd_etched: Option<String>,
     eur: Option<String>,
     set: String,
     set_name: String,
@@ -570,6 +572,8 @@ pub(crate) fn card(name: &str) -> CardFixture {
         rarity: "common".to_string(),
         edhrec_rank: None,
         usd: None,
+        usd_foil: None,
+        usd_etched: None,
         eur: None,
         set: "TST".to_string(),
         set_name: "Test Set".to_string(),
@@ -708,6 +712,12 @@ impl CardFixture {
         self.usd = Some(usd.to_string());
         self
     }
+    /// The printing's foil and etched USD prices (no key for one unset).
+    pub(crate) fn usd_finished(mut self, foil: Option<&str>, etched: Option<&str>) -> Self {
+        self.usd_foil = foil.map(ToString::to_string);
+        self.usd_etched = etched.map(ToString::to_string);
+        self
+    }
     /// The printing's EUR price (no `eur` key when unset).
     pub(crate) fn eur(mut self, eur: &str) -> Self {
         self.eur = Some(eur.to_string());
@@ -838,10 +848,16 @@ pub(crate) async fn seed_cards(pool: &PgPool, cards: &[CardFixture]) {
              all_parts, name_slug, front_slug) ",
         );
         qb.push_values(cards.iter(), |mut b, c| {
-            let prices = match &c.eur {
-                Some(eur) => json!({ "usd": c.usd, "eur": eur }),
-                None => json!({ "usd": c.usd }),
-            };
+            let mut prices = json!({ "usd": c.usd });
+            for (key, price) in [
+                ("eur", &c.eur),
+                ("usd_foil", &c.usd_foil),
+                ("usd_etched", &c.usd_etched),
+            ] {
+                if let Some(price) = price {
+                    prices[key] = json!(price);
+                }
+            }
             // Production stores rarity as the short code ("R"/"C"/…); the SQL
             // rarity filters compare against `to_short_name()`. Storing the long
             // word here would read back fine (try_from accepts both) but silently

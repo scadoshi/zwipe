@@ -253,12 +253,7 @@ pub fn PrintingFaceButton(printing_face: PrintingFace, divided: bool) -> Element
             "aria-pressed": pressed.map(|on| on.to_string()),
             title: label,
             onclick: move |_| printing_face.turn(),
-            // Enter presses the button and stays off the sheet's pick.
-            onkeydown: move |e: Event<KeyboardData>| {
-                if e.key() == Key::Enter {
-                    e.stop_propagation();
-                }
-            },
+            onkeydown: crate::printing_sheet::keep_enter_here,
             DockIcon { path }
         }
         if divided {

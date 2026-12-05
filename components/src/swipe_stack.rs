@@ -616,6 +616,8 @@ fn StackCardImage(
             class: "card-image".to_string(),
             draggable: false,
             flippable: is_top,
+            // The top card is one big card on its own; the ones under it hold still.
+            sheen: if is_top { crate::SheenMotion::Drift } else { crate::SheenMotion::Still },
             trust_seen: loaded,
             face,
             on_face_change: crate::share_face(faces, id),

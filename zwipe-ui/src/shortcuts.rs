@@ -66,6 +66,8 @@ pub enum FlowKey {
     Select,
     /// Flips or melds every printing together, as `v` does a card ([`CardKey::Flip`]).
     Flip,
+    /// Lifts the printing in the center up close without picking it, as `i` does a card.
+    Image,
 }
 
 /// The cover-flow action `key` stands for.
@@ -76,6 +78,7 @@ pub fn flow_key(key: &str) -> Option<FlowKey> {
         "ArrowRight" | "l" | "L" => Some(FlowKey::Forward),
         "Enter" => Some(FlowKey::Select),
         "v" | "V" => Some(FlowKey::Flip),
+        "i" | "I" => Some(FlowKey::Image),
         _ => None,
     }
 }
@@ -85,10 +88,11 @@ pub const IN_PRINTINGS: &str = "In printings";
 
 /// The Printings sheet's own rows ([`flow_key`]), listed under [`IN_PRINTINGS`] on every screen
 /// with keys that act on a card.
-pub const PRINTINGS_SHEET_ROWS: [SheetRow; 4] = [
+pub const PRINTINGS_SHEET_ROWS: [SheetRow; 5] = [
     (&["←", "→"], "Previous or next printing"),
     (&["h", "l"], "Previous or next printing"),
     (&["v"], FLIP_ROW),
+    (&["i"], IMAGE_ROW),
     (&["Enter"], "Pick the printing"),
 ];
 
@@ -671,7 +675,7 @@ mod tests {
                         "u", "f", "/", "q", "a", "r", "e", "t", "?", "Shift+H", "Esc"
                     ]
                 ),
-                ("In printings", vec!["←", "h", "v", "Enter"]),
+                ("In printings", vec!["←", "h", "v", "i", "Enter"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
@@ -706,7 +710,7 @@ mod tests {
                 ),
                 ("Card", vec!["p", "i", "v", "d"]),
                 ("Page", vec!["f", "/", "t", "?", "Shift+H", "Esc"]),
-                ("In printings", vec!["←", "h", "v", "Enter"]),
+                ("In printings", vec!["←", "h", "v", "i", "Enter"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
@@ -736,7 +740,7 @@ mod tests {
                 ("Navigation", vec!["gg", "Shift+G", "j", "k"]),
                 ("Card", vec!["p", "Shift+P"]),
                 ("Page", vec!["/", "t", "?", "Shift+H", "Esc"]),
-                ("In printings", vec!["←", "h", "v", "Enter"]),
+                ("In printings", vec!["←", "h", "v", "i", "Enter"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
@@ -753,7 +757,7 @@ mod tests {
                 ),
                 ("Card", vec!["p", "Shift+P", "i", "v", "d"]),
                 ("Page", vec!["/", "t", "?", "Shift+H", "Esc"]),
-                ("In printings", vec!["←", "h", "v", "Enter"]),
+                ("In printings", vec!["←", "h", "v", "i", "Enter"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
@@ -951,6 +955,14 @@ mod tests {
             !everywhere_groups().iter().any(|g| g.title == IN_PRINTINGS),
             "a screen with no cards has no Printings sheet"
         );
+    }
+
+    #[test]
+    fn i_lifts_the_printing_in_view_as_it_does_a_card() {
+        for key in ["i", "I"] {
+            assert_eq!(flow_key(key), Some(FlowKey::Image), "{key}");
+        }
+        assert!(PRINTINGS_SHEET_ROWS.contains(&(&["i"][..], IMAGE_ROW)));
     }
 
     #[test]

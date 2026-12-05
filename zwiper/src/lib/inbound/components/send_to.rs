@@ -9,7 +9,6 @@ use uuid::Uuid;
 use zwipe_client::ClientError;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::Board;
-use zwipe_core::http::contracts::deck_card::HttpCreateDeckCard;
 use zwipe_ui::send_to::{self, Target};
 use zwipe_ui::write_repeat::{Verdict, WriteKey};
 
@@ -26,6 +25,8 @@ pub(crate) fn use_send_to() -> SendTo {
         open: use_signal(|| false),
         card: use_signal(|| None::<Card>),
         picked: use_signal(|| false),
+        finish: use_signal(|| None),
+        copies: use_signal(|| None),
     };
     use_context_provider(|| send_to)
 }
@@ -33,7 +34,13 @@ pub(crate) fn use_send_to() -> SendTo {
 /// The Send to popup for `send_to`, beside the screens it serves.
 #[component]
 pub(crate) fn SendToHost(send_to: SendTo) -> Element {
-    let SendTo { open, card, picked } = send_to;
+    let SendTo {
+        open,
+        card,
+        picked,
+        finish,
+        ..
+    } = send_to;
     let route = use_route::<Router>();
     let current = deck_of(&route);
     let screen = host_screen(&route);
@@ -64,6 +71,8 @@ pub(crate) fn SendToHost(send_to: SendTo) -> Element {
             open,
             decks: decks(),
             current,
+            card: card(),
+            finish,
             on_send: move |(target, board): (Target, Board)| {
                 let Some(sent) = card.peek().clone() else {
                     return;
@@ -75,11 +84,7 @@ pub(crate) fn SendToHost(send_to: SendTo) -> Element {
                 };
                 let mut open = open;
                 open.set(false);
-                let request = HttpCreateDeckCard::new(
-                    &sent.scryfall_data,
-                    1,
-                    Some(board.display_name().to_owned()),
-                );
+                let request = send_to.request(&sent, board);
                 // A task of this host, which sits above the screens, so the write runs to its
                 // end when the screen it opened over goes.
                 spawn(async move {

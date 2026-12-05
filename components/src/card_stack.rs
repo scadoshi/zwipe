@@ -15,8 +15,8 @@ use zwipe_core::domain::deck::Board;
 use zwipe_ui::deck_cards::keys::card_label;
 use zwipe_ui::deck_cards::stacks;
 
-use crate::CardProxy;
 use crate::meld::{MeldSource, MeldToggle};
+use crate::{CardProxy, CardSheen, CopyFinishes};
 
 /// The class that draws a covered card's [`CardProxy`] as its top strip only.
 const STRIP_CLASS: &str = "card-proxy-strip";
@@ -99,6 +99,7 @@ pub fn CardStack(
     if dealing {
         stack_class.push_str(" dealing");
     }
+    let copies = try_use_context::<CopyFinishes>();
     rsx! {
         div { class: "{stack_class}", role: "list",
             for (index, (((StackCard { card, qty, face, board, starred }, tucked), shifted), exposed)) in cards.into_iter().zip(tucks).zip(shifts).zip(full).enumerate() {
@@ -113,6 +114,7 @@ pub fn CardStack(
                         None => card.scryfall_data.shown_face_image_url(face, ImageSize::Normal),
                     }
                     .map(str::to_owned);
+                    let finish = CopyFinishes::shown(copies, meld.shown().unwrap_or(&card.scryfall_data), None);
                     let mut class = String::from("card-stack-slot");
                     if tucked {
                         class.push_str(" tucked");
@@ -161,6 +163,7 @@ pub fn CardStack(
                                             failed.write().insert(id);
                                         },
                                     }
+                                    CardSheen { finish }
                                 } else {
                                     // A covered card shows only its strip: the
                                     // name and cost on one line.

@@ -21,13 +21,14 @@ use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::card::search_card::cards::Cards;
 use zwipe_core::domain::deck::deck_metrics::deck_price;
 use zwipe_core::domain::deck::{Board, DeckEntry, DeckProfile};
-use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
+use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::deck_signals::{Crossing, budget_crossing, land_count, land_crossing};
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
@@ -36,7 +37,7 @@ use zwipe_ui::screens::remove_cards;
 use zwipe_ui::stack::{CardStack, RemoveAction, StackAction};
 use zwipe_ui::stores::filters::FilterScope;
 use zwipe_ui::stores::undo;
-use zwipe_ui::stores::undo::{UndoAction, UndoStore, create_board_field};
+use zwipe_ui::stores::undo::{UndoAction, UndoStore};
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 use zwipe_ui::write_repeat::WriteKey;
 use zwipe_ui::{deck_cards, filter};
@@ -123,6 +124,7 @@ impl Restorer {
             quantity,
             mvp_at,
             flagged,
+            finish,
         } = restore;
         let card_id = card.scryfall_data.id;
         spawn_write(async move {
@@ -142,9 +144,7 @@ impl Restorer {
                     return;
                 }
             };
-            let request =
-                HttpCreateDeckCard::new(&card.scryfall_data, quantity, create_board_field(board))
-                    .with_mvp_at(mvp_at);
+            let request = remove_cards::restore_request(&card, board, quantity, mvp_at, finish);
             let http = client.peek().clone();
             match http.create_deck_card(deck_id, &request, &fresh).await {
                 Ok(mut deck_card) => {
@@ -357,6 +357,7 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
                 quantity,
                 mvp_at,
                 flagged,
+                finish,
             } => {
                 let card = *card;
                 let card_id = card.scryfall_data.id;
@@ -383,6 +384,7 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
                         quantity,
                         mvp_at,
                         flagged,
+                        finish,
                     },
                 );
                 if let Some(restore) = parked {
@@ -517,21 +519,23 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
                 stack.write().advance_wrapping();
             }
             Swipe::Right => {
-                let (board, quantity, mvp_at, flagged) =
-                    entry.as_ref().map_or((Board::Deck, 1, None, false), |e| {
-                        (
-                            e.deck_card.board,
-                            *e.deck_card.quantity,
-                            e.deck_card.mvp_at,
-                            e.deck_card.flagged,
-                        )
-                    });
+                let (board, quantity, mvp_at, flagged, finish) = entry.as_ref().map_or_else(
+                    || {
+                        let finish = CardFinish::default_for(&card.scryfall_data);
+                        (Board::Deck, 1, None, false, finish)
+                    },
+                    |e| {
+                        let d = &e.deck_card;
+                        (d.board, *d.quantity, d.mvp_at, d.flagged, d.finish)
+                    },
+                );
                 stack.write().record(RemoveAction::Remove {
                     card: Box::new(card),
                     board,
                     quantity,
                     mvp_at,
                     flagged,
+                    finish,
                 });
                 if let Some(entry) = entry {
                     removes.write().begin(card_id);
