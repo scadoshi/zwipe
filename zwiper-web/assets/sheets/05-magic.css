@@ -448,25 +448,9 @@
     padding: var(--space-2) var(--space-4) var(--space-1);
 }
 
-.card-detail-cost {
-    margin: 0;
-    margin-left: auto;
-    flex-shrink: 0;
-    white-space: nowrap;
-}
-
-/* Match the mana pips on the compact card line (0.8rem). */
-.card-detail-cost .ms {
-    font-size: 0.8rem;
-    /* Middle-align for the same reason as .card-row-colors: baseline drops the
-       colorless numeral pip below the colored ones. */
-    vertical-align: middle;
-}
-
 /* Roomier gray pill around the number, closer to a real card. Applied to the
    mana cost, the oracle-text symbols, and the compact-row color pips alike so
    the glyph stays centered in the pill everywhere. */
-.card-detail-cost .ms-cost,
 .card-details-cost .ms-cost,
 .oracle-sym.ms-cost,
 .card-row-colors .ms-cost {
@@ -835,13 +819,6 @@ i.ms.ms-cost.ms-gp {
     border-color: color-mix(in srgb, var(--palette-3) 35%, var(--tone-base, transparent));
 }
 
-/* The printing's release date and artist, shown by hosts that ask for them. */
-.detail-chip-date {
-    color: var(--ink-palette-1, var(--palette-1));
-    background-color: color-mix(in srgb, var(--palette-1) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--palette-1) 35%, var(--tone-base, transparent));
-}
-
 /* A printing's artist under Printings: the Image icon at the chip's text size, then the name. */
 .printing-artist {
     display: inline-flex;
@@ -1132,13 +1109,6 @@ i.ms.ms-cost.ms-gp {
 
 .card-roles {
     margin-bottom: var(--space-2);
-}
-
-.chips-label {
-    display: block;
-    margin-bottom: var(--space-1);
-    font-size: 0.7rem;
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
 }
 
 /* ---- CardDetailsPanel (components::CardDetailsPanel) ----
@@ -2233,13 +2203,6 @@ html.keyboard-up .web-dock-pair {
     transition: none;
 }
 
-/* A price chip's ghost under the printings, a price chip's size. */
-.card-prices > .card-price-ghost {
-    width: 3.6rem;
-    height: 1.8rem;
-    border-radius: var(--chip-radius);
-}
-
 /* A step button's ghost, the button's size. */
 .cover-flow-step.skeleton-chip {
     width: 2.25rem;
@@ -3048,22 +3011,6 @@ html.keyboard-up .web-dock-pair {
 .deck-controls .chip-row-label {
     font-weight: 700;
     white-space: nowrap;
-}
-
-.deck-controls-name {
-    width: 10rem;
-    padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--chip-radius);
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.75rem;
-}
-
-.deck-controls-name:focus {
-    outline: none;
-    border-color: var(--accent-secondary);
 }
 
 .deck-bands {

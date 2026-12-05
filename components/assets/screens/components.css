@@ -492,31 +492,6 @@
     gap: var(--space-2);
 }
 
-.skeleton-info-row {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    padding: var(--space-4);
-    gap: var(--space-3);
-    border-bottom: 1px solid var(--border-secondary);
-}
-
-.skeleton-info-row:last-child {
-    border-bottom: none;
-}
-
-.skeleton-info-row-label {
-    width: 30%;
-    height: 0.75rem;
-    flex-shrink: 0;
-}
-
-.skeleton-info-row-value {
-    width: 35%;
-    height: 0.75rem;
-}
-
 /* A ghost that keeps its element's tint: pair it with the class that sets
    --tone (stat-chip-pN...) and drop the text. On a bare
    .skeleton-chip it paints the stat-chip's tinted fill and edge. */

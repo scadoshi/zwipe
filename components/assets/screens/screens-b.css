@@ -72,16 +72,6 @@
     animation: row-enter 0.25s ease-out both;
 }
 
-/* Downward variant: the commander maybeboard's search bar sits at the very
-   top of the page, so its results hang below the anchor instead, floating
-   over the Show row and the list. */
-.search-float-results.search-float-below {
-    bottom: auto;
-    top: 0;
-    margin-bottom: 0;
-    margin-top: var(--space-2);
-}
-
 /* Card name and price tags, then the Image button and the cart, centered on
    their own lines below the quote, under a full-bleed rule like a panel's
    action bar. Wraps the rest to a new line before the name is forced to
