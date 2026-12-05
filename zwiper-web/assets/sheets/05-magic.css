@@ -850,6 +850,12 @@ i.ms.ms-cost.ms-gp {
     margin-top: var(--space-2);
 }
 
+/* The finishes a deck entry's copy can be, under the printing's chips. */
+.printing-finishes {
+    justify-content: center;
+    margin-top: var(--space-2);
+}
+
 .printing-chips-set {
     min-width: 0;
     max-width: 100%;

@@ -58,6 +58,7 @@ fn sections() -> Vec<(components::DeckSection, Vec<RowInfo>)> {
                         card,
                         qty: 1,
                         kind: RowKind::Main { mvp: false },
+                        finish: None,
                     }
                 })
                 .collect();

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, flagged",
+  "query": "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, finish) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, flagged, finish",
   "describe": {
     "columns": [
       {
@@ -79,6 +79,17 @@
             "name": "flagged"
           }
         }
+      },
+      {
+        "ordinal": 7,
+        "name": "finish",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "deck_cards",
+            "name": "finish"
+          }
+        }
       }
     ],
     "parameters": {
@@ -88,7 +99,8 @@
         "Uuid",
         "Int4",
         "Text",
-        "Timestamptz"
+        "Timestamptz",
+        "Text"
       ]
     },
     "nullable": [
@@ -98,8 +110,9 @@
       false,
       false,
       true,
+      false,
       false
     ]
   },
-  "hash": "13cd412303f4bba8c6ff562013119551982bd252d4e7b436ee4fc9fec0035eac"
+  "hash": "bbc20aae980464d3d576b16e055803c62f5fd0cd900c0f306109e1703e11fbd4"
 }

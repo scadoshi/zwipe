@@ -188,7 +188,7 @@ fn sent_board(sent: &HttpCreateDeckCard) -> Option<Board> {
 
 /// The deck card an add's request made in `deck`, for an add that [`Verdict::LandedEarlier`]: its
 /// repeat's 409 carries no body, so the client builds what the server made from what it sent, a
-/// fresh row with no star or flag. `None` when the request doesn't read back as one.
+/// fresh row with no star or flag, in the finish it sent. `None` when the request doesn't read back as one.
 #[must_use]
 pub fn landed_deck_card(deck: Uuid, sent: &HttpCreateDeckCard) -> Option<DeckCard> {
     let board = sent_board(sent)?;
@@ -200,6 +200,7 @@ pub fn landed_deck_card(deck: Uuid, sent: &HttpCreateDeckCard) -> Option<DeckCar
         board,
         mvp_at: sent.mvp_at,
         flagged: false,
+        finish: sent.finish.unwrap_or_default(),
     })
 }
 

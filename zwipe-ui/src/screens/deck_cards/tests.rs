@@ -1087,6 +1087,61 @@ fn a_star_adopts_the_servers_time_and_rolls_back_on_failure() {
 }
 
 #[test]
+fn a_foil_copy_of_the_same_printing_patches_the_finish_alone_and_undoes_back() {
+    let (mut state, cards) = loaded();
+    let mut shown = cards[0].clone();
+    shown.scryfall_data.finishes = vec!["nonfoil".to_owned(), "foil".to_owned()];
+    state.entries[0].card.scryfall_data.finishes = shown.scryfall_data.finishes.clone();
+    let _ = state.update(Action::OpenPrintings {
+        card: Box::new(shown.clone()),
+        slot: None,
+    });
+    let effects = state.update(Action::PickCopy(Box::new(shown), CardFinish::Foil));
+    let [
+        Effect::PatchCard {
+            ticket, request, ..
+        },
+    ] = effects.as_slice()
+    else {
+        panic!("a finish patches the card: {effects:?}");
+    };
+    assert_eq!(request.scryfall_data_id, Patch::Unchanged);
+    assert_eq!(request.finish, Patch::Set(Some(CardFinish::Foil)));
+    let ticket = *ticket;
+    let effects = state.update(Action::Patched {
+        ticket,
+        deck_card: Box::new(state.entries[0].deck_card.clone()),
+    });
+    assert_eq!(state.entries[0].deck_card.finish, CardFinish::Foil);
+    let [undo] = undo_records(&effects).try_into().unwrap();
+    let effects = state.update(Action::Undo(Box::new(undo)));
+    assert_eq!(state.entries[0].deck_card.finish, CardFinish::Nonfoil);
+    assert!(
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::PatchCard { request, .. }
+            if request.finish == Patch::Set(Some(CardFinish::Nonfoil))
+                && request.scryfall_data_id == Patch::Unchanged)),
+        "{effects:?}"
+    );
+}
+
+#[test]
+fn the_same_copy_picked_again_writes_nothing() {
+    let (mut state, cards) = loaded();
+    let shown = cards[0].clone();
+    let _ = state.update(Action::OpenPrintings {
+        card: Box::new(shown.clone()),
+        slot: None,
+    });
+    assert!(
+        state
+            .update(Action::PickCopy(Box::new(shown), CardFinish::Nonfoil))
+            .is_empty()
+    );
+}
+
+#[test]
 fn a_printing_swaps_after_the_server_takes_it() {
     let (mut state, cards) = loaded();
     let old = cards[0].clone();
@@ -1123,6 +1178,7 @@ fn a_printing_swaps_after_the_server_takes_it() {
         undo_records(&effects),
         [UndoAction::PrintingChanged {
             old_card: Box::new(old.clone()),
+            old_finish: CardFinish::Nonfoil,
             new_id: id(&new)
         }]
     );
@@ -1384,6 +1440,7 @@ fn undo_restores_a_printing() {
     let old = card("Sol Ring");
     let effects = state.update(Action::Undo(Box::new(UndoAction::PrintingChanged {
         old_card: Box::new(old.clone()),
+        old_finish: CardFinish::Nonfoil,
         new_id: id(&cards[0]),
     })));
     assert!(state.row(id(&old)).is_some());
@@ -2389,6 +2446,7 @@ fn an_undo_toasts_only_once_its_write_lands() {
                     "Sol Ring printing restored",
                     UndoAction::PrintingChanged {
                         old_card: Box::new(card("Sol Ring")),
+                        old_finish: CardFinish::Nonfoil,
                         new_id: ring,
                     },
                 ),

@@ -6,6 +6,7 @@
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::domain::card::card_finish::CardFinish;
 use crate::domain::deck::{Board, InvalidQuantity, Quantity};
 
 /// Errors that occur while constructing an [`UpdateDeckCard`] request.
@@ -24,7 +25,9 @@ pub enum InvalidUpdateDeckCard {
     #[error(transparent)]
     Quantity(InvalidQuantity),
     /// No fields provided to update.
-    #[error("at least one of quantity, board, scryfall_data_id, mvp, or flagged must be provided")]
+    #[error(
+        "at least one of quantity, board, scryfall_data_id, mvp, flagged, or finish must be provided"
+    )]
     NothingToUpdate,
 }
 
@@ -48,6 +51,8 @@ pub struct Changes<'request> {
     pub mvp: Option<bool>,
     /// Flag (true) or unflag (false).
     pub flagged: Option<bool>,
+    /// The copy's finish to set.
+    pub finish: Option<CardFinish>,
 }
 
 /// Request to update a card in a deck.
@@ -72,6 +77,9 @@ pub struct UpdateDeckCard {
     pub mvp: Option<bool>,
     /// Flag (true) or unflag (false) the card. `None` = no change.
     pub flagged: Option<bool>,
+    /// The copy's finish to set, which the target printing must be sold in. `None` = no change,
+    /// though a new printing not sold in the current finish takes its default.
+    pub finish: Option<CardFinish>,
 }
 
 impl UpdateDeckCard {
@@ -97,6 +105,7 @@ impl UpdateDeckCard {
             printing: new_scryfall_data_id,
             mvp,
             flagged,
+            finish,
         } = changes;
         let deck_id = Uuid::try_parse(deck_id).map_err(InvalidUpdateDeckCard::DeckId)?;
         let scryfall_data_id =
@@ -113,6 +122,7 @@ impl UpdateDeckCard {
             && new_scryfall_data_id.is_none()
             && mvp.is_none()
             && flagged.is_none()
+            && finish.is_none()
         {
             return Err(InvalidUpdateDeckCard::NothingToUpdate);
         }
@@ -126,6 +136,7 @@ impl UpdateDeckCard {
             new_scryfall_data_id,
             mvp,
             flagged,
+            finish,
         })
     }
 }
@@ -199,6 +210,22 @@ mod tests {
             UpdateDeckCard::patch(user_id, &deck_id, &card_id, Changes::default()),
             Err(InvalidUpdateDeckCard::NothingToUpdate)
         ));
+    }
+
+    #[test]
+    fn a_finish_alone_is_something_to_update() {
+        let (user_id, deck_id, card_id) = ids();
+        let request = UpdateDeckCard::patch(
+            user_id,
+            &deck_id,
+            &card_id,
+            Changes {
+                finish: Some(CardFinish::Foil),
+                ..Changes::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(request.finish, Some(CardFinish::Foil));
     }
 
     #[test]

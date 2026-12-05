@@ -135,6 +135,7 @@ fn a_landed_add_s_deck_card_is_the_one_its_request_made() {
         quantity: 1,
         board: Some(Board::Maybeboard.display_name().to_owned()),
         mvp_at: None,
+        finish: None,
     };
     let card = landed_deck_card(deck, &sent).unwrap();
     assert_eq!(card.deck_id, deck);
@@ -240,6 +241,7 @@ fn a_lost_add_reads_back_from_the_deck_as_the_sent_printing_on_the_sent_board() 
         quantity: 1,
         board: None,
         mvp_at: None,
+        finish: None,
     };
     let row = landed_in(&found, &sent).expect("the printing is on the main deck");
     assert_eq!(row.scryfall_data_id, bolt.scryfall_data.id);

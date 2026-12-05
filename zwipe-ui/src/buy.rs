@@ -424,6 +424,7 @@ mod tests {
                 card: crate::test_support::card(name),
                 qty,
                 kind,
+                finish: None,
             }
         }
         let rows = [
@@ -453,6 +454,7 @@ mod tests {
             card: crate::test_support::card("Forest"),
             qty,
             kind: RowKind::Main { mvp: false },
+            finish: None,
         };
         assert_eq!(
             group_price(&[row(1), row(12)], PriceCurrency::Usd).as_deref(),

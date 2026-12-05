@@ -5,6 +5,7 @@ use std::time::Duration;
 use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_overlay_back};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
+use zwipe_ui::card::finish::Finish;
 
 use crate::inbound::chrome::shortcuts::{self, CardKey};
 use crate::outbound::timer;
@@ -30,6 +31,10 @@ pub fn ImagePreview(
     /// work again at once. Left out, focus stays where the browser leaves it.
     #[props(default)]
     refocus: Option<&'static str>,
+    /// The finish the card shines in, where the host knows it (a printing picked as a foil
+    /// copy). Left out, the lift reads it from the page's copies or the printing.
+    #[props(default)]
+    finish: Option<Finish>,
 ) -> Element {
     use_card_lift();
     let mut dismissing = use_signal(|| false);
@@ -82,6 +87,7 @@ pub fn ImagePreview(
                     key: "{sd.id}",
                     sd,
                     face,
+                    finish,
                     closing: dismissing(),
                     style: layer().map(|z| format!("--overlay-z: {z};")),
                     on_close: move |()| open.set(false),

@@ -718,6 +718,7 @@ mod tests {
                 board: Board::Deck,
                 mvp_at: None,
                 flagged: false,
+                finish: crate::domain::card::card_finish::CardFinish::Nonfoil,
             };
             DeckEntry { card, deck_card }
         }

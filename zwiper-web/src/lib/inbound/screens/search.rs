@@ -203,6 +203,7 @@ pub fn Search(q: String) -> Element {
             card: card.clone(),
             qty: 1,
             kind: RowKind::Main { mvp: false },
+            finish: None,
         })
         .collect();
     let host = DeckRowHost {

@@ -13,6 +13,11 @@ use thiserror::Error;
 
 use crate::domain::card::scryfall_data::ScryfallData;
 
+/// Returned when a copy's finish is one its printing isn't sold in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("this printing doesn't come in that finish")]
+pub struct FinishNotSold;
+
 /// Returned when a string names no finish.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("invalid card finish")]
@@ -60,7 +65,37 @@ impl CardFinish {
     /// Whether `card`, a printing, is sold in this finish.
     #[must_use]
     pub fn is_sold(self, card: &ScryfallData) -> bool {
-        card.finishes.iter().any(|f| f == self.as_str())
+        self.is_listed(&card.finishes)
+    }
+
+    /// Whether `finishes`, a printing's Scryfall `finishes`, lists this finish.
+    #[must_use]
+    pub fn is_listed(self, finishes: &[String]) -> bool {
+        finishes.iter().any(|f| f == self.as_str())
+    }
+
+    /// The finish a copy of the printing whose Scryfall `finishes` are `finishes` is stored with:
+    /// `chosen` when the printing is sold in it, the printing's default when nothing was chosen.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`FinishNotSold`] when `chosen` is a finish the printing isn't sold in.
+    pub fn settle(chosen: Option<Self>, finishes: &[String]) -> Result<Self, FinishNotSold> {
+        match chosen {
+            Some(finish) if finish.is_listed(finishes) => Ok(finish),
+            Some(_) => Err(FinishNotSold),
+            None => Ok(Self::default_in(finishes)),
+        }
+    }
+
+    /// The default copy of a printing whose Scryfall `finishes` are `finishes`, as
+    /// [`CardFinish::default_for`] reads it.
+    #[must_use]
+    pub fn default_in(finishes: &[String]) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|f| f.is_listed(finishes))
+            .unwrap_or_default()
     }
 
     /// The finishes `card` is sold in, in [`CardFinish::ALL`]'s order. Empty when Scryfall lists
@@ -74,7 +109,7 @@ impl CardFinish {
     /// the foil, else the etched foil, and the nonfoil when Scryfall lists no finish.
     #[must_use]
     pub fn default_for(card: &ScryfallData) -> Self {
-        Self::sold(card).first().copied().unwrap_or_default()
+        Self::default_in(&card.finishes)
     }
 
     /// The finish a copy of `card` has: `chosen` where it is one the printing is sold in, else
@@ -184,6 +219,21 @@ mod tests {
             CardFinish::Nonfoil
         );
         assert_eq!(CardFinish::or_default_for(None, &both), CardFinish::Nonfoil);
+    }
+
+    #[test]
+    fn a_stored_finish_settles_on_one_the_printing_is_sold_in() {
+        let foil_only = vec!["foil".to_owned()];
+        assert_eq!(CardFinish::settle(None, &foil_only), Ok(CardFinish::Foil));
+        assert_eq!(
+            CardFinish::settle(Some(CardFinish::Foil), &foil_only),
+            Ok(CardFinish::Foil)
+        );
+        assert_eq!(
+            CardFinish::settle(Some(CardFinish::Nonfoil), &foil_only),
+            Err(FinishNotSold)
+        );
+        assert_eq!(CardFinish::settle(None, &[]), Ok(CardFinish::Nonfoil));
     }
 
     #[test]

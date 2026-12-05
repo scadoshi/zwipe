@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use thiserror::Error;
 use uuid::Uuid;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::deck::Board;
 use zwipe_core::domain::deck::requests::import_deck_cards::NamedPrinting;
 
@@ -57,6 +58,9 @@ pub struct ImportRow {
     pub board: Board,
     /// Whether the import named the printing.
     pub printing: RowPrinting,
+    /// The finish the import marks for the copies (`*F*`, `*E*`), if any. The write keeps it
+    /// only where the printing is sold in it, else stores the printing's default.
+    pub finish: Option<CardFinish>,
 }
 
 /// The printings an import's `(SET) number`s can name, by card and set, each

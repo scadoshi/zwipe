@@ -22,7 +22,7 @@ use zwipe_ui::card::finish::Finish;
 use crate::card_actions::{BoardMoveButtons, CardMarkButtons, CardStepper};
 use crate::hover_stack::{HeldEntry, HoverStack};
 use crate::meld::use_meld;
-use crate::{CardDetails, CardProxy, CardSheen, drawer_swap};
+use crate::{CardDetails, CardProxy, CardSheen, drawer_swap, use_shown_finish};
 
 /// Whether hovering a row shows its preview, with `open` the row whose detail is open: only
 /// while no row is open, since the preview covers an open row's text.
@@ -181,7 +181,7 @@ pub fn CardRow(
         .cloned()
         .unwrap_or_else(|| card.scryfall_data.clone());
     // The finish its art thumb and hover preview draw.
-    let shown_finish = finish.unwrap_or_else(|| Finish::of(&shown));
+    let shown_finish = use_shown_finish(&shown, finish);
     // The held preview follows a face the host turns, or the half's Meld,
     // while the cursor is on the row.
     let held_on_face = Rc::clone(&held);

@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -14,6 +15,7 @@ use zwipe_core::domain::deck::validate_deck::{DeckCommandZone, validate_deck};
 use zwipe_core::domain::deck::{
     Board, Deck, DeckCard, DeckEntry, DeckProfile, DeckWarning, Format,
 };
+use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 
 use crate::deck::form::Slot;
 use crate::stores::undo::{UndoAction, UndoStore};
@@ -750,8 +752,42 @@ pub fn shown_flagged(entries: &[DeckEntry], flagged_only: bool) -> Vec<DeckEntry
         .collect()
 }
 
+/// The finish of the copy of `card` that `entries` hold, as its entry shows it; `None` for a
+/// printing they don't hold.
+#[must_use]
+pub fn copy_finish(entries: &[DeckEntry], card: &Card) -> Option<CardFinish> {
+    entries
+        .iter()
+        .find(|e| e.deck_card.scryfall_data_id == card.scryfall_data.id)
+        .map(|e| e.deck_card.shown_finish(&card.scryfall_data))
+}
+
+/// The patch that makes the deck card on printing `old_id` a copy of printing `new_id` in
+/// `finish`: the printing and the finish, or the finish alone when the printing stays.
+#[must_use]
+pub fn copy_patch(old_id: Uuid, new_id: Uuid, finish: CardFinish) -> HttpPatchDeckCard {
+    let patch = if old_id == new_id {
+        HttpPatchDeckCard::new(None, None)
+    } else {
+        HttpPatchDeckCard::with_printing(&new_id.to_string())
+    };
+    patch.and_finish(finish)
+}
+
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_copy_patch_names_the_printing_only_when_it_changes() {
+        use zwipe_core::http::helpers::Patch;
+        let (a, b) = (Uuid::from_u128(1), Uuid::from_u128(2));
+        let same = copy_patch(a, a, CardFinish::Foil);
+        assert_eq!(same.scryfall_data_id, Patch::Unchanged);
+        assert_eq!(same.finish, Patch::Set(Some(CardFinish::Foil)));
+        let swap = copy_patch(a, b, CardFinish::Etched);
+        assert_eq!(swap.scryfall_data_id, Patch::Set(Some(b.to_string())));
+        assert_eq!(swap.finish, Patch::Set(Some(CardFinish::Etched)));
+    }
     use chrono::{Duration, Utc};
     use zwipe_core::domain::deck::{Format, Quantity};
 

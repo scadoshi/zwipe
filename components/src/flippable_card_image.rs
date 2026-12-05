@@ -18,7 +18,7 @@ use zwipe_ui::card::finish::Finish;
 
 use crate::icons::{DockIcon, FLIP};
 use crate::meld::use_meld;
-use crate::{CardProxy, CardSheen, MELD, SheenMotion, data_action};
+use crate::{CardProxy, CardSheen, MELD, SheenMotion, data_action, use_shown_finish};
 
 /// Image URLs whose bytes have already arrived once this session. These
 /// render instantly; only first-time loads play the ease-in. Keyed by URL
@@ -193,7 +193,7 @@ pub fn FlippableCardImage(
     // The card and face shown, which the card details' crossfade reads (`drawer_swap`).
     let face_mark = format!("{}:{cur}", view.id);
     let printing = view.id;
-    let shown_finish = finish.unwrap_or_else(|| Finish::of(view));
+    let shown_finish = use_shown_finish(view, finish);
 
     // The no-art proxy's card, the shown face of what shows (a melded card
     // while Meld is on).

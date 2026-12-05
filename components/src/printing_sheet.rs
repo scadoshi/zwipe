@@ -9,6 +9,11 @@
 //! chips ([`PrintingChips`]). Either form takes focus as it opens, so the arrow keys, `h`, `l` and Enter work
 //! at once, and hands focus back as it closes. It closes from its title bar's ×, a backdrop tap, a drag down or Esc.
 //!
+//! A sheet that picks a deck entry's copy ([`PickedCopy`]) also offers the finishes the printing
+//! in view is sold in, as chips under its own, where it comes in more than one. The chosen finish
+//! carries across printings that are sold in it, the prices follow it, and the middle card shines
+//! only when the copy is foil.
+//!
 //! Components never call the API. The host provides a [`PrintingsSource`]: the printings it has
 //! fetched, by the card's Oracle id, and a callback that fetches them. Without a source the sheet
 //! shows nothing.
@@ -20,6 +25,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
+use zwipe_ui::card::finish::Finish;
 use zwipe_ui::card::info;
 use zwipe_ui::screens::printing_sheet as model;
 use zwipe_ui::shortcuts::{self, FlowKey};
@@ -31,9 +37,18 @@ use crate::printing_face::{
     FaceTurn, PrintingFace, PrintingFaceButton, use_opening_face, use_printing_face,
 };
 use crate::{
-    BottomSheet, CoverFlow, IMAGE_ICON, IMAGE_LABEL, LoadFailed, SheetFrame, SheetWide,
+    BottomSheet, Chip, CoverFlow, IMAGE_ICON, IMAGE_LABEL, LoadFailed, SheetFrame, SheetWide,
     use_overlay_back_action,
 };
+
+/// The copy a Printings sheet picks for a deck entry: a printing, and the finish of the copy.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PickedCopy {
+    /// The printing picked.
+    pub card: Card,
+    /// The copy's finish, one the printing is sold in.
+    pub finish: CardFinish,
+}
 
 /// How far a card's printings have come.
 #[derive(Debug, Clone, PartialEq)]
@@ -131,19 +146,29 @@ enum Step {
 /// ([`PrintingFace`]); a pick is still the printing itself.
 ///
 /// With an `on_image`, the dock has an Image button and `i` does the same: it hands the host the
-/// printing in view and the face shown, for the host to lift up close ([`crate::CardLift`]) over
-/// the sheet, which stays on that printing.
+/// printing in view, the face shown and, picking a copy, the finish it shines in, for the host to
+/// lift up close ([`crate::CardLift`]) over the sheet, which stays on that printing.
+///
+/// With an `on_save_copy` in place of `on_save`, the sheet picks a deck entry's copy: `finish` is
+/// the entry's, and the finish chips change it. A different finish on the printing it opened on
+/// counts as a change, and the pick hands over the printing with the finish shown.
 #[component]
 pub fn PrintingSheet(
     card: Card,
     mut open: Signal<bool>,
     #[props(default)] on_save: Option<EventHandler<Card>>,
+    #[props(default)] on_save_copy: Option<EventHandler<PickedCopy>>,
+    #[props(default)] finish: Option<CardFinish>,
     #[props(default)] on_unchanged: Option<EventHandler<()>>,
     #[props(default)] face: Option<usize>,
-    #[props(default)] on_image: Option<EventHandler<(ScryfallData, usize)>>,
+    #[props(default)] on_image: Option<EventHandler<(ScryfallData, usize, Option<Finish>)>>,
 ) -> Element {
     let face = use_opening_face(face, open);
-    let read_only = on_save.is_none();
+    let picks_copy = on_save_copy.is_some();
+    let read_only = on_save.is_none() && !picks_copy;
+    // The finish chosen last; each printing shows it where it is sold in it.
+    let mut chosen = use_signal(|| finish);
+    let opened_finish = CardFinish::or_default_for(finish, &card.scryfall_data);
     let source = try_use_context::<PrintingsSource>();
     // From the kit's modal width on, the picker is the cover flow.
     let flow = use_min_width(KIT_MODAL_PX);
@@ -203,8 +228,19 @@ pub fn PrintingSheet(
     };
     let count = all.len();
     let at = index();
-    let changed = count > 0 && at != initial();
     let visible = all.get(at).cloned();
+    let shown_finish = visible
+        .as_ref()
+        .map(|c| CardFinish::or_default_for(chosen(), &c.scryfall_data));
+    let finish_changed = picks_copy && shown_finish.is_some_and(|f| f != opened_finish);
+    let changed = count > 0 && (at != initial() || finish_changed);
+    // The middle card shines as the copy is: a foil printing picked nonfoil stays matte.
+    let flow_finish = visible
+        .as_ref()
+        .zip(shown_finish)
+        .filter(|_| picks_copy)
+        .map(|(c, f)| Finish::shown(&c.scryfall_data, Some(f)));
+    let choose = use_callback(move |f: CardFinish| chosen.set(Some(f)));
     let printing_face = use_printing_face(&card, face, open, &all);
     let turns = printing_face.turn != FaceTurn::None;
     let shown = printing_face.shown(&all);
@@ -221,7 +257,7 @@ pub fn PrintingSheet(
     let can_lift = liftable.is_some();
     let lift = use_callback(move |()| {
         if let (Some(on_image), Some(card)) = (on_image, liftable.clone()) {
-            on_image.call((card.scryfall_data, shown_face));
+            on_image.call((card.scryfall_data, shown_face, flow_finish));
         }
     });
 
@@ -269,10 +305,7 @@ pub fn PrintingSheet(
     let wide_focus = use_sheet_focus_handing_back(wide_open.into(), WIDE_BODY);
     let visible_for_save = visible.clone();
     let save = use_callback(move |(): ()| {
-        let Some(on_save) = on_save else {
-            return;
-        };
-        if !changed {
+        if read_only || !changed {
             return;
         }
         if let Some(picked) = visible_for_save.clone() {
@@ -281,7 +314,15 @@ pub fn PrintingSheet(
             let reopen = handback_selectors(picked.scryfall_data.id, *opener.peek());
             narrow_focus.hand_back_to(reopen.clone());
             wide_focus.hand_back_to(reopen);
-            on_save.call(picked);
+            if let Some(on_save_copy) = on_save_copy {
+                let finish = CardFinish::or_default_for(*chosen.peek(), &picked.scryfall_data);
+                on_save_copy.call(PickedCopy {
+                    card: picked,
+                    finish,
+                });
+            } else if let Some(on_save) = on_save {
+                on_save.call(picked);
+            }
             open.set(false);
         }
     });
@@ -310,6 +351,10 @@ pub fn PrintingSheet(
                 on_select: save,
                 can_lift,
                 on_lift: lift,
+                picks_copy,
+                finish: shown_finish,
+                flow_finish,
+                on_choose: choose,
             }
         };
     }
@@ -354,13 +399,16 @@ pub fn PrintingSheet(
                     if failed {
                         LoadFailed { message: model::LOAD_FAILED, on_retry: retry }
                     } else if loading || visible.is_some() {
-                        CoverFlow { printings: shown, index, loading, face: shown_face }
+                        CoverFlow { printings: shown, index, loading, face: shown_face, finish: flow_finish }
                         // The printing's chips, then Save at the right, at
                         // the sheet's bottom. Save is grayed until a
                         // different printing shows.
                         div { class: "web-printing-foot",
                             if let Some(card) = visible.filter(|_| !loading) {
-                                PrintingChips { card, at, count }
+                                PrintingChips { card: card.clone(), at, count, finish: shown_finish }
+                                if picks_copy && let Some(finish) = shown_finish {
+                                    FinishChips { card, finish, on_choose: choose }
+                                }
                             } else {
                                 PrintingChipsGhost {}
                             }
@@ -432,6 +480,12 @@ fn CoverFlowSheet(
     // Whether the centered printing can be lifted up close, which `on_lift` does.
     can_lift: bool,
     on_lift: Callback<()>,
+    // Whether the sheet picks a copy, offering the finishes; `finish` is the centered printing's
+    // copy, `flow_finish` how it shines, and `on_choose` takes a finish chip's press.
+    picks_copy: bool,
+    finish: Option<CardFinish>,
+    flow_finish: Option<Finish>,
+    on_choose: Callback<CardFinish>,
 ) -> Element {
     let layer = use_overlay_back_action(open.into(), on_leave);
     let count = printings.len();
@@ -507,6 +561,7 @@ fn CoverFlowSheet(
                                 index,
                                 loading,
                                 face: (printing_face.face)(),
+                                finish: flow_finish,
                                 on_pick: (!read_only).then(|| EventHandler::new(move |()| on_select.call(()))),
                             }
                             if loading {
@@ -520,7 +575,10 @@ fn CoverFlowSheet(
                                 }
                             } else if let Some(card) = selected {
                                 div { class: "web-flow-info",
-                                    PrintingChips { card, at, count }
+                                    PrintingChips { card: card.clone(), at, count, finish }
+                                    if picks_copy && let Some(finish) = finish {
+                                        FinishChips { card, finish, on_choose }
+                                    }
                                     // Image, Flip or Meld, then a rule, then Select.
                                     if !read_only || printing_face.turn != FaceTurn::None || can_lift {
                                         div { class: "action-dock web-printing-save",
@@ -577,6 +635,37 @@ pub fn PrintingChips(
             ArtistChip { card }
             for price in prices {
                 span { key: "{price}", class: "stat-chip stat-chip-money", "{price}" }
+            }
+        }
+    }
+}
+
+/// The finishes a copy of `card` can be, as chips with `finish` selected, when the printing is
+/// sold in more than one; nothing otherwise. A press hands `on_choose` the finish. Enter on a chip
+/// presses it and stays off the sheet's pick.
+#[component]
+pub fn FinishChips(card: Card, finish: CardFinish, on_choose: Callback<CardFinish>) -> Element {
+    let sold = CardFinish::sold(&card.scryfall_data);
+    if sold.len() < 2 {
+        return rsx! {};
+    }
+    rsx! {
+        div {
+            class: "chip-row printing-finishes",
+            role: "group",
+            "aria-label": "Finish",
+            onkeydown: move |e: Event<KeyboardData>| {
+                if e.key() == Key::Enter {
+                    e.stop_propagation();
+                }
+            },
+            for f in sold {
+                Chip {
+                    key: "{f}",
+                    selected: f == finish,
+                    onclick: move |_| on_choose.call(f),
+                    {f.label()}
+                }
             }
         }
     }

@@ -16,6 +16,7 @@ use std::time::Duration;
 use serde::{Deserialize, Deserializer};
 use thiserror::Error;
 use uuid::Uuid;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::deck::Format;
 
 use crate::domain::deck::models::deck::import_archidekt::{ArchidektCard, ArchidektDeck};
@@ -190,6 +191,9 @@ struct RawCard {
     #[serde(default, deserialize_with = "null_as_default")]
     categories: Vec<String>,
     card: RawCardInner,
+    // `Normal`, `Foil` or `Etched`; absent or null reads as no finish marked.
+    #[serde(default, deserialize_with = "null_as_default")]
+    modifier: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -299,6 +303,11 @@ impl RawCard {
                 .as_ref()
                 .map_or_default(|o| o.name.clone()),
             quantity: self.quantity,
+            finish: match self.modifier.as_str() {
+                "Foil" => Some(CardFinish::Foil),
+                "Etched" => Some(CardFinish::Etched),
+                _ => None,
+            },
         }
     }
 }
@@ -306,6 +315,23 @@ impl RawCard {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_card_s_modifier_is_its_finish() {
+        let finish_of = |modifier: serde_json::Value| -> Option<CardFinish> {
+            let raw: RawCard = serde_json::from_value(serde_json::json!({
+                "quantity": 1,
+                "card": { "uid": "", "oracleCard": null },
+                "modifier": modifier,
+            }))
+            .unwrap();
+            raw.to_card().finish
+        };
+        assert_eq!(finish_of("Foil".into()), Some(CardFinish::Foil));
+        assert_eq!(finish_of("Etched".into()), Some(CardFinish::Etched));
+        assert_eq!(finish_of("Normal".into()), None);
+        assert_eq!(finish_of(serde_json::Value::Null), None);
+    }
 
     #[test]
     fn extract_id_from_full_url() {

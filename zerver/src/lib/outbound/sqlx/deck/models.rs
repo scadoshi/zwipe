@@ -133,6 +133,7 @@ pub struct DatabaseDeckCard {
     pub board: String,
     pub mvp_at: Option<chrono::DateTime<chrono::Utc>>,
     pub flagged: bool,
+    pub finish: String,
 }
 
 /// converts database deck card to validated domain deck card
@@ -154,6 +155,10 @@ impl TryFrom<DatabaseDeckCard> for DeckCard {
             board,
             mvp_at: value.mvp_at,
             flagged: value.flagged,
+            finish: value
+                .finish
+                .parse()
+                .map_err(IntoDeckCardError::InvalidFinish)?,
         })
     }
 }
@@ -238,6 +243,7 @@ mod tests {
             board: "deck".to_string(),
             mvp_at: None,
             flagged: false,
+            finish: "nonfoil".to_string(),
         }
     }
 

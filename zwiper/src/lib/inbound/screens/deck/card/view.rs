@@ -4,9 +4,9 @@ use ::components::featured_strip::FeaturedStrip;
 use components::icons::{self};
 use components::{
     Button, ButtonVariant, CardGroup, CardsViewSwitch, Chip, DeckEditActions, DeckRowHost,
-    DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog, TailPlace,
-    Toasts, group_tail, use_group_buy, use_settle, use_stack_details, use_stack_details_sync,
-    use_toast,
+    DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog, PickedCopy,
+    TailPlace, Toasts, group_tail, use_group_buy, use_settle, use_stack_details,
+    use_stack_details_sync, use_toast,
 };
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
@@ -751,6 +751,11 @@ pub fn View(deck_id: Uuid) -> Element {
         driver.dispatch(Action::Filter(Box::new(filter)));
     });
 
+    // Each deck card's image shines as its copy is.
+    let finishes = use_memo(move || components::copy_finishes(driver.model.read().entries()));
+    let copies = use_context_provider(|| components::CopyFinishes(finishes));
+    components::use_send_to_copies(copies);
+
     // The rows' prices read the model's currency through their own context
     // signal.
     use_effect(move || {
@@ -946,6 +951,7 @@ pub fn View(deck_id: Uuid) -> Element {
         .collect();
     let no_cards = model.no_cards(&display);
     let printing_card = model.printing().cloned();
+    let printing_finish = model.printing_finish();
     let quick_query = model.quick_query().to_owned();
     let quick_results = model.quick_add();
     let stacks_on = view() == CardsView::Stacks;
@@ -1556,11 +1562,15 @@ pub fn View(deck_id: Uuid) -> Element {
             OneTimeHintDialog { open: deck_cards_hint_open, hint: OneTimeHint::DeckCards }
 
             if let Some(card) = printing_card {
+                // A deck card's copy is a printing and its finish; a command zone card's a
+                // printing alone.
                 PrintingSheet {
                     host_screen: screen::DECK_CARD_VIEW,
                     card,
                     open: printing_sheet_open,
-                    on_save: move |new_card: Card| driver.dispatch(Action::PickPrinting(Box::new(new_card))),
+                    finish: printing_finish,
+                    on_save: printing_finish.is_none().then(|| EventHandler::new(move |new_card: Card| driver.dispatch(Action::PickPrinting(Box::new(new_card))))),
+                    on_save_copy: printing_finish.map(|_| EventHandler::new(move |picked: PickedCopy| driver.dispatch(Action::PickCopy(Box::new(picked.card), picked.finish)))),
                 }
             }
 

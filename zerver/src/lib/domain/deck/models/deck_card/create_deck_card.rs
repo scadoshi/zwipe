@@ -18,6 +18,9 @@ pub enum CreateDeckCardError {
     /// Cannot add the deck's commander as a regular card.
     #[error("card is this deck's commander")]
     IsCommander,
+    /// The finish asked for is one the printing isn't sold in.
+    #[error("this printing doesn't come in that finish")]
+    FinishNotSold,
     /// Deck has reached the maximum number of cards (verified user, true cap).
     #[error("card limit reached (mainboard, maybeboard, and sideboard all count toward it)")]
     LimitReached,

@@ -17,7 +17,7 @@ use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::card::finish::Finish;
 
 use crate::icons::{DockIcon, FLIP};
-use crate::{FlippableCardImage, data_action};
+use crate::{FlippableCardImage, data_action, use_shown_finish};
 
 /// How long the lift and the set-down run, in milliseconds. A host waits this long after a close
 /// before it clears the card, so the set-down plays out.
@@ -288,7 +288,7 @@ pub fn CardLift(
         style => placed_style.borrow().clone().or(style),
     };
 
-    let finish = finish.unwrap_or_else(|| Finish::of(&sd));
+    let finish = use_shown_finish(&sd, finish);
     let shines = finish != Finish::Matte;
     let two = sd.face_count() > 1;
     let name_of = |index: usize| {

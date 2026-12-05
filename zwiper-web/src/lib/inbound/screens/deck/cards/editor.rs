@@ -10,8 +10,8 @@ use std::collections::{HashMap, HashSet};
 use chrono::{DateTime, Utc};
 use components::keys::{focus_by_id, use_undo_key};
 use components::{
-    DeckEditActions, DeckHoverKeys, DeckRowHost, TOAST_QUICK, spawn_write, use_deck_hover_keys,
-    use_mounted,
+    DeckEditActions, DeckHoverKeys, DeckRowHost, PickedCopy, TOAST_QUICK, spawn_write,
+    use_deck_hover_keys, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -19,6 +19,7 @@ use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -118,7 +119,9 @@ pub(crate) struct Editor {
     pub move_to_board: Callback<(Uuid, Board, bool)>,
     pub toggle_mvp: Callback<(Uuid, bool)>,
     pub toggle_flag: Callback<(Uuid, bool)>,
-    pub save_printing: Callback<Card>,
+    /// Saves the printing sheet's pick: a deck card's copy, or a command zone card's printing
+    /// (whose finish goes unused).
+    pub save_printing: Callback<PickedCopy>,
     pub apply_undo: Callback<()>,
     pub reset_filter: Callback<()>,
     pub reload: Callback<()>,
@@ -753,7 +756,11 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
         set_star.call((card_id, (!starred).then(Utc::now), StarBy::Toggle));
     });
 
-    let save_printing = use_callback(move |picked: Card| {
+    let save_printing = use_callback(move |pick: PickedCopy| {
+        let PickedCopy {
+            card: picked,
+            finish,
+        } = pick;
         let Some((old_card, slot)) = printing.peek().clone() else {
             return;
         };
@@ -788,7 +795,9 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                 }
                 return;
             }
-            let request = HttpPatchDeckCard::with_printing(&new_id.to_string());
+            let old_finish = deck_cards::copy_finish(&entries.peek(), &old_card)
+                .unwrap_or_else(|| CardFinish::default_for(&old_card.scryfall_data));
+            let request = deck_cards::copy_patch(old_id, new_id, finish);
             if authed
                 .run("change_printing", |c, s| async move {
                     c.update_deck_card(deck_id, old_id, &request, &s).await
@@ -800,6 +809,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                     deck_id,
                     UndoAction::PrintingChanged {
                         old_card: Box::new(old_card),
+                        old_finish,
                         new_id,
                     },
                 );
@@ -818,6 +828,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                 {
                     e.card = picked.clone();
                     e.deck_card.scryfall_data_id = new_id;
+                    e.deck_card.finish = finish;
                 }
                 printing.set(Some((picked, None)));
                 if *selected.peek() == Some(old_id) {
@@ -1021,7 +1032,11 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
             } => {
                 set_flag.call((card_id, before, FlagBy::Undo(message, Box::new(retry))));
             }
-            UndoAction::PrintingChanged { old_card, new_id } => {
+            UndoAction::PrintingChanged {
+                old_card,
+                old_finish,
+                new_id,
+            } => {
                 let old_card = *old_card;
                 let old_id = old_card.scryfall_data.id;
                 components::deck_cursor::follow_card(new_id, old_id);
@@ -1034,13 +1049,16 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                     .iter_mut()
                     .find(|e| e.deck_card.scryfall_data_id == new_id)
                 {
-                    shown = Some(std::mem::replace(&mut e.card, old_card));
+                    shown = Some((
+                        std::mem::replace(&mut e.card, old_card),
+                        std::mem::replace(&mut e.deck_card.finish, old_finish),
+                    ));
                     e.deck_card.scryfall_data_id = old_id;
                 }
                 if *selected.peek() == Some(new_id) {
                     selected.set(Some(old_id));
                 }
-                let request = HttpPatchDeckCard::with_printing(&old_id.to_string());
+                let request = deck_cards::copy_patch(new_id, old_id, old_finish);
                 spawn_write(async move {
                     let saved = authed
                         .run("undo", |c, s| async move {
@@ -1051,7 +1069,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                         toast.info(message, quick);
                     } else {
                         // The printing the server still holds comes back on the row.
-                        if let Some(card) = shown.filter(|_| mounted.get())
+                        if let Some((card, finish)) = shown.filter(|_| mounted.get())
                             && let Some(e) = entries
                                 .write()
                                 .iter_mut()
@@ -1059,6 +1077,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                         {
                             e.card = card;
                             e.deck_card.scryfall_data_id = new_id;
+                            e.deck_card.finish = finish;
                         }
                         put_back();
                     }

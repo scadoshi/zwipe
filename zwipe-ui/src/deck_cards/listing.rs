@@ -6,6 +6,7 @@ use std::hash::BuildHasher;
 
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::cards::Cards;
@@ -15,7 +16,7 @@ use super::keys::{RowInfo, RowKind};
 use super::{Boards, Display, Group};
 use crate::deck::form::Slot;
 
-/// A row's quantity, board and star, the first entry for a printing winning.
+/// A row's quantity, board, star and copy's finish, the first entry for a printing winning.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RowMeta {
     /// How many copies the entry holds.
@@ -24,6 +25,10 @@ pub struct RowMeta {
     pub board: Board,
     /// Whether the card is starred.
     pub mvp: bool,
+    /// The copy's finish, as the entry shows it ([`DeckCard::shown_finish`]).
+    ///
+    /// [`DeckCard::shown_finish`]: zwipe_core::domain::deck::DeckCard::shown_finish
+    pub finish: CardFinish,
 }
 
 /// Each printing's [`RowMeta`] by Scryfall id, from `entries`; the first entry for a printing wins.
@@ -36,6 +41,7 @@ pub fn meta_of(entries: &[DeckEntry]) -> HashMap<Uuid, RowMeta> {
                 qty: *e.deck_card.quantity,
                 board: e.deck_card.board,
                 mvp: e.deck_card.mvp_at.is_some(),
+                finish: e.deck_card.shown_finish(&e.card.scryfall_data),
             });
     }
     map
@@ -76,6 +82,7 @@ pub fn main_row_of<S: BuildHasher>(meta: &HashMap<Uuid, RowMeta, S>, card: &Card
         kind: RowKind::Main {
             mvp: m.is_some_and(|m| m.mvp),
         },
+        finish: m.map(|m| m.finish),
     }
 }
 
@@ -117,6 +124,7 @@ pub fn list_rows<S: BuildHasher>(
             card: card.clone(),
             qty: 1,
             kind: RowKind::Token,
+            finish: None,
         })
         .collect();
     for (entry, board) in maybe
@@ -128,6 +136,7 @@ pub fn list_rows<S: BuildHasher>(
             card: entry.card.clone(),
             qty: *entry.deck_card.quantity,
             kind: RowKind::Board(board),
+            finish: Some(entry.deck_card.shown_finish(&entry.card.scryfall_data)),
         });
     }
     let commanders = zone
@@ -141,6 +150,7 @@ pub fn list_rows<S: BuildHasher>(
             card: card.clone(),
             qty: 1,
             kind: RowKind::Zone(*slot),
+            finish: None,
         });
     }
     for card in groups

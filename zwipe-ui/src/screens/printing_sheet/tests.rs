@@ -414,3 +414,60 @@ fn the_sheet_hides_imageless_printings_but_the_one_it_opened_on_even_from_its_ca
     );
     assert_eq!(state.printings().len(), 3, "which shows, being the deck's");
 }
+
+/// [`printings`], the first sold nonfoil and foil, the second foil only, the third nonfoil only.
+fn finished_printings() -> Vec<Card> {
+    let mut all = printings();
+    for (printing, finishes) in
+        all.iter_mut()
+            .zip([&["nonfoil", "foil"][..], &["foil"][..], &["nonfoil"][..]])
+    {
+        printing.scryfall_data.finishes = finishes.iter().map(|f| (*f).to_owned()).collect();
+    }
+    all
+}
+
+#[test]
+fn a_finish_chosen_on_the_opened_printing_is_a_change_saved_as_a_copy() {
+    let all = finished_printings();
+    let mut state = loaded_on(Mode::PickCopy(CardFinish::Nonfoil), &all, 0);
+    assert!(!state.can_save(0));
+    let _ = state.update(Action::ChooseFinish(CardFinish::Foil));
+    assert_eq!(state.shown_finish(0), Some(CardFinish::Foil));
+    assert!(state.can_save(0));
+    let effects = state.update(Action::Save { at: 0 });
+    assert_eq!(
+        effects.first(),
+        Some(&Effect::PickCopy(
+            Box::new(all[0].clone()),
+            CardFinish::Foil
+        ))
+    );
+}
+
+#[test]
+fn each_printing_shows_the_chosen_finish_where_it_is_sold_in_it() {
+    let all = finished_printings();
+    let mut state = loaded_on(Mode::PickCopy(CardFinish::Nonfoil), &all, 0);
+    assert_eq!(state.shown_finish(1), Some(CardFinish::Foil), "foil only");
+    let _ = state.update(Action::ChooseFinish(CardFinish::Foil));
+    assert_eq!(
+        state.shown_finish(2),
+        Some(CardFinish::Nonfoil),
+        "nonfoil only"
+    );
+    assert_eq!(
+        state.shown_finish(0),
+        Some(CardFinish::Foil),
+        "back on one sold in foil"
+    );
+}
+
+#[test]
+fn a_plain_pick_ignores_finish_chips() {
+    let all = finished_printings();
+    let mut state = loaded_on(Mode::Pick, &all, 0);
+    let _ = state.update(Action::ChooseFinish(CardFinish::Foil));
+    assert!(!state.can_save(0));
+    assert!(!state.picks_copy());
+}

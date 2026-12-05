@@ -9,6 +9,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::domain::card::card_finish::CardFinish;
 use crate::domain::deck::{Board, Format, ImportMode};
 
 /// Most copies one import line may ask for. Far above any real deck, low
@@ -34,6 +35,9 @@ pub struct ImportLine {
     pub card_name: String,
     /// The printing the line names after the card name, if any.
     pub printing: Option<NamedPrinting>,
+    /// The finish the line marks, if any: Moxfield's and Archidekt's `*F*` for foil and `*E*`
+    /// for etched.
+    pub finish: Option<CardFinish>,
     /// Which board this card belongs to.
     pub board: Board,
 }
@@ -161,6 +165,7 @@ impl ImportDeckCards {
             };
             let card_name = strip_trailing_metadata(rest);
             let printing = named_printing(rest);
+            let finish = marked_finish(rest);
             if card_name.is_empty() || quantity < 1 {
                 continue;
             }
@@ -178,6 +183,7 @@ impl ImportDeckCards {
                 quantity,
                 card_name,
                 printing,
+                finish,
                 board: current_board,
             });
         }
@@ -228,6 +234,16 @@ fn named_printing(s: &str) -> Option<NamedPrinting> {
     Some(NamedPrinting {
         set_code: code.to_ascii_lowercase(),
         collector_number,
+    })
+}
+
+/// The finish a line marks after the card name: `*F*` for foil, `*E*` for etched, as Moxfield
+/// and Archidekt write them (either case). `None` for an unmarked line, a nonfoil copy.
+fn marked_finish(s: &str) -> Option<CardFinish> {
+    s.split_whitespace().find_map(|word| match word {
+        "*F*" | "*f*" => Some(CardFinish::Foil),
+        "*E*" | "*e*" => Some(CardFinish::Etched),
+        _ => None,
     })
 }
 
@@ -523,6 +539,20 @@ mod tests {
     #[test]
     fn strip_metadata_with_brackets_only() {
         assert_eq!(strip_trailing_metadata("Aether Hub [Land]"), "Aether Hub");
+    }
+
+    #[test]
+    fn a_line_s_foil_or_etched_marker_is_its_finish() {
+        assert_eq!(
+            marked_finish("Dr. Madison Li (pip) 531 *F* [Draw]"),
+            Some(CardFinish::Foil)
+        );
+        assert_eq!(
+            marked_finish("Sol Ring (CMM) 400 *E*"),
+            Some(CardFinish::Etched)
+        );
+        assert_eq!(marked_finish("Opt (XLN) 65"), None);
+        assert_eq!(marked_finish("Opt"), None);
     }
 
     #[test]

@@ -24,6 +24,9 @@ pub const CARD_LIMIT: &str =
 pub const UNVERIFIED_CARD_LIMIT: &str =
     "card limit reached across all boards, verify your email to unlock more";
 
+/// An add or patch that names a finish the card's printing isn't sold in.
+pub const FINISH_NOT_SOLD: &str = "printing is not sold in that finish";
+
 /// A create or rename to a deck name the user already has.
 pub const DECK_NAME_TAKEN: &str = "deck with name and user combination already exists";
 
@@ -46,12 +49,13 @@ pub const CARD_ALREADY_IN_DECK: &str = "card and deck combination already exist"
 pub const PASSWORD_TOO_LONG: &str = "password too long";
 
 /// Every message above: each is an answer the user can act on, never a failure of the app.
-pub const USER_FIXABLE: [&str; 12] = [
+pub const USER_FIXABLE: [&str; 13] = [
     ARCHIDEKT_BAD_LINK,
     ARCHIDEKT_NOT_FOUND,
     ARCHIDEKT_TOO_LARGE,
     CARD_LIMIT,
     UNVERIFIED_CARD_LIMIT,
+    FINISH_NOT_SOLD,
     DECK_NAME_TAKEN,
     CLONE_NAME_TAKEN,
     USERNAME_TAKEN,

@@ -132,6 +132,7 @@ fn plain_message(server: &str) -> Option<String> {
         messages::ARCHIDEKT_TOO_LARGE => "That Archidekt deck is too big to import",
         messages::CARD_LIMIT => "This deck is full (every board counts toward the limit)",
         messages::UNVERIFIED_CARD_LIMIT => "Verify your email to add more cards to this deck",
+        messages::FINISH_NOT_SOLD => "This printing doesn't come in that finish",
         messages::DECK_NAME_TAKEN | messages::CLONE_NAME_TAKEN => {
             "You already have a deck with that name"
         }

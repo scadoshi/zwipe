@@ -4,6 +4,7 @@ use chrono::{DateTime, Utc};
 use thiserror::Error;
 use uuid::Uuid;
 
+use crate::domain::card::card_finish::CardFinish;
 use crate::domain::deck::{Board, InvalidQuantity, Quantity};
 
 /// Errors that can occur while constructing a [`CreateDeckCard`] request.
@@ -49,6 +50,9 @@ pub struct CreateDeckCard {
     pub email_verified: bool,
     /// The star time of a removed row this create restores, if it was starred.
     pub mvp_at: Option<DateTime<Utc>>,
+    /// The copy's finish, where the caller picked one. `None` stores the printing's default; a
+    /// finish the printing isn't sold in is refused.
+    pub finish: Option<CardFinish>,
 }
 
 impl CreateDeckCard {
@@ -82,6 +86,7 @@ impl CreateDeckCard {
             user_id,
             email_verified,
             mvp_at: None,
+            finish: None,
         })
     }
 
@@ -89,5 +94,11 @@ impl CreateDeckCard {
     #[must_use]
     pub fn with_mvp_at(self, mvp_at: Option<DateTime<Utc>>) -> Self {
         Self { mvp_at, ..self }
+    }
+
+    /// The request with `finish`, the copy's finish where the caller picked one.
+    #[must_use]
+    pub fn with_finish(self, finish: Option<CardFinish>) -> Self {
+        Self { finish, ..self }
     }
 }

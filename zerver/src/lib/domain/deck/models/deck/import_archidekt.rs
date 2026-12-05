@@ -10,6 +10,7 @@
 //! quantity, and name.
 
 use uuid::Uuid;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::deck::Format;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 
@@ -24,6 +25,9 @@ pub struct ArchidektCard {
     pub name: String,
     /// Number of copies.
     pub quantity: i32,
+    /// The copies' finish where Archidekt marks one (its `modifier`, `Foil` or `Etched`); `None`
+    /// for its `Normal` and for an entry with no modifier.
+    pub finish: Option<CardFinish>,
 }
 
 /// An Archidekt deck as the import reads it.

@@ -11,6 +11,7 @@ use std::collections::HashSet;
 
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::card::search_card::cards::Cards;
@@ -962,6 +963,7 @@ impl State {
     fn back_on_maybeboard(&mut self, deck_id: Uuid, card: Card) {
         let card_id = card.scryfall_data.id;
         let oracle_id = card.scryfall_data.oracle_id;
+        let finish = CardFinish::default_for(&card.scryfall_data);
         if let Some(add_deck) = &mut self.deck {
             if let Some(oracle_id) = oracle_id {
                 add_deck.in_deck.remove(&oracle_id);
@@ -977,6 +979,7 @@ impl State {
                     board: Board::Maybeboard,
                     mvp_at: None,
                     flagged: false,
+                    finish,
                 },
             });
         }

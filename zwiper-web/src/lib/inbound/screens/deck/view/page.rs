@@ -8,10 +8,11 @@
 //! remove, the filter and undo, then Edit, Clone and Share.
 
 use components::icons::{CloneIcon, DockIcon, EditIcon, MINUS, PLUS, ShareIcon, UNDO};
-use components::{DeckFacts, DeckRowHost, use_stack_details};
+use components::{DeckFacts, DeckRowHost, PickedCopy, use_stack_details};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{DeckEntry, deck_tag_label};
 use zwipe_ui::deck::profile::{self, DeckInfo};
@@ -72,6 +73,11 @@ pub fn DeckWidePage(
     // An unpriced card's chip opens its details, where a priced printing can be picked.
     let open_unpriced = use_callback(move |id: Uuid| stack_details_state.feature(id));
     let ed = use_deck_editor(deck_id);
+    // Each deck card's image shines as its copy is.
+    let entries = ed.entries;
+    let finishes = use_memo(move || components::copy_finishes(&entries.read()));
+    let copies = use_context_provider(|| components::CopyFinishes(finishes));
+    components::use_send_to_copies(copies);
     let Editor {
         deck,
         entries,
@@ -386,13 +392,17 @@ pub fn DeckWidePage(
             },
             extra: rsx! {
                 OneTimeHintDialog { hint: OneTimeHint::DeckCards, open: hint_open }
-                if let Some((card, _)) = printing() {
+                if let Some((card, slot)) = printing() {
+                    // A deck card's copy is a printing and its finish; a command zone card's a
+                    // printing alone.
                     PrintingSheet {
                         key: "{card.scryfall_data.id}",
                         face: Some(ed.faces.peek().get(&card.scryfall_data.id).copied().unwrap_or(0)),
+                        finish: deck_cards::copy_finish(&ed.entries.peek(), &card),
                         card,
                         open: printing_open,
-                        on_save: move |picked: Card| save_printing.call(picked),
+                        on_save: slot.is_some().then(|| EventHandler::new(move |picked: Card| save_printing.call(PickedCopy { finish: CardFinish::default_for(&picked.scryfall_data), card: picked }))),
+                        on_save_copy: slot.is_none().then(|| EventHandler::new(move |picked: PickedCopy| save_printing.call(picked))),
                     }
                 }
             },
