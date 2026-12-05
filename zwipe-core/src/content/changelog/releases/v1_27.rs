@@ -5,6 +5,25 @@ use chrono::NaiveDate;
 use crate::content::changelog::Release;
 use crate::version::Version;
 
+pub(crate) const V1_27_2: Release = Release {
+    version: Version::new(1, 27, 2),
+    date: NaiveDate::from_ymd_opt(2026, 12, 5),
+    entries: &[
+        "In the card filter, Apply works right after typing a number, without leaving the box first",
+        "On a wide window, the card stats beside a swipe card scroll instead of cutting off their last rows",
+        "A swipe shows Last and what you did on the same line as From, at the same size",
+    ],
+};
+
+pub(crate) const V1_27_1: Release = Release {
+    version: Version::new(1, 27, 1),
+    date: NaiveDate::from_ymd_opt(2026, 12, 4),
+    entries: &[
+        "Card search results are titled Search results, with what you searched over the results",
+        "The privacy policy covers occasional product and feedback emails, each with a link that stops them",
+    ],
+};
+
 pub(crate) const V1_27_0: Release = Release {
     version: Version::new(1, 27, 0),
     date: NaiveDate::from_ymd_opt(2026, 11, 27),

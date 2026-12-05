@@ -24,6 +24,7 @@ pub(crate) mod v1_24;
 pub(crate) mod v1_25;
 pub(crate) mod v1_26;
 pub(crate) mod v1_27;
+pub(crate) mod v1_28;
 pub(crate) mod v1_3;
 pub(crate) mod v1_4;
 pub(crate) mod v1_5;
