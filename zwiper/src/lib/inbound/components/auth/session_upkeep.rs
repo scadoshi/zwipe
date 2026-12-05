@@ -284,9 +284,10 @@ fn use_server_catalogs(session: Signal<Option<Session>>, client: Signal<ZwipeCli
     let mut keyword_reminders_map: Signal<Option<std::collections::HashMap<String, String>>> =
         use_signal(|| None);
     use_context_provider(|| KeywordReminders(keyword_reminders_map));
+    let served = use_memo(move || catalog_cache.0.read().keyword_reminders.ready().cloned());
     use_effect(move || {
-        if let Some(map) = catalog_cache.keyword_reminders.cell().read().loaded() {
-            keyword_reminders_map.set(Some(map.clone()));
+        if let Some(map) = served() {
+            keyword_reminders_map.set(Some(map));
         }
     });
 }

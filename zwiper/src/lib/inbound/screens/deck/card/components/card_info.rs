@@ -20,13 +20,7 @@ pub(crate) fn use_describe_tag() -> Callback<String, Option<String>> {
     use_effect(move || {
         cache.ensure_oracle_tags(client);
     });
-    use_callback(move |slug: String| {
-        cache.oracle_tags.cell().read().loaded().and_then(|tags| {
-            tags.iter()
-                .find(|t| t.slug == slug)
-                .and_then(|t| t.description.clone())
-        })
-    })
+    use_callback(move |slug: String| cache.describe(&slug))
 }
 
 /// A card's full details as a drawer from the right edge, behind the swipe

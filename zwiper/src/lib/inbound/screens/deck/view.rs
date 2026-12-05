@@ -571,13 +571,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     use_effect(move || {
         cache.ensure_oracle_tags(client);
     });
-    let describe_tag = use_callback(move |slug: String| {
-        cache.oracle_tags.cell().read().loaded().and_then(|tags| {
-            tags.iter()
-                .find(|t| t.slug == slug)
-                .and_then(|t| t.description.clone())
-        })
-    });
+    let describe_tag = use_callback(move |slug: String| cache.describe(&slug));
     let mut otag_examples_open = use_signal(|| false);
     // The deck's store dialog, from the dock's cart.
     let mut deck_buy_open = use_signal(|| false);
