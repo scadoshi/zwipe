@@ -5,16 +5,7 @@ use axum::extract::State;
 use reqwest::StatusCode;
 
 use crate::domain::card::ports::CardService;
-use crate::domain::card::requests::get_artists::GetArtistsError;
-use crate::inbound::http::{ApiError, AppState, To500};
-
-impl From<GetArtistsError> for ApiError {
-    fn from(value: GetArtistsError) -> Self {
-        match value {
-            GetArtistsError::Database(e) => e.to_500(),
-        }
-    }
-}
+use crate::inbound::http::{ApiError, AppState};
 
 /// Returns distinct artist names.
 ///

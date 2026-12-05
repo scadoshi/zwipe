@@ -13,10 +13,7 @@ pub use models::{helpers, search_card, synergy, zervice_metrics};
 
 /// Card request types (get, create, search operations).
 pub mod requests;
-pub use requests::{
-    create_card, get_artists, get_card, get_card_profile, get_card_types, get_keywords,
-    get_languages, get_oracle_tags, get_oracle_words, get_scryfall_data, get_sets,
-};
+pub use requests::{catalog_read, create_card, get_card, get_card_profile, get_scryfall_data};
 
 /// Port traits (interfaces) for card operations.
 pub mod ports;

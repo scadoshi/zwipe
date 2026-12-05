@@ -5,16 +5,7 @@ use axum::extract::State;
 use reqwest::StatusCode;
 
 use crate::domain::card::ports::CardService;
-use crate::domain::card::requests::get_sets::GetSetsError;
-use crate::inbound::http::{ApiError, AppState, To500};
-
-impl From<GetSetsError> for ApiError {
-    fn from(value: GetSetsError) -> Self {
-        match value {
-            GetSetsError::Database(e) => e.to_500(),
-        }
-    }
-}
+use crate::inbound::http::{ApiError, AppState};
 
 /// Returns distinct set names.
 ///
