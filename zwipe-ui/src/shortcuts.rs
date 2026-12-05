@@ -445,13 +445,14 @@ pub fn deck_cards_groups(editable: Editable) -> Vec<SheetGroup> {
     })
 }
 
-/// The Oracle tag examples' groups: its two swipes, then the keys that read a card.
+/// The Oracle tag examples' groups: its two swipes, then the keys that read a card, `i` lifting
+/// the top card as on every swipe screen.
 #[must_use]
 pub fn examples_groups() -> Vec<SheetGroup> {
     let [next, back, details, flip] = examples_rows();
     sheet_groups(ScreenKeys {
         swipe: vec![next, back],
-        card: vec![details, flip, SEND_TO_ROW],
+        card: vec![details, (&["i"], IMAGE_ROW), flip, SEND_TO_ROW],
         ..ScreenKeys::default()
     })
 }
@@ -798,7 +799,7 @@ mod tests {
             Some(vec![
                 ("Swipe", vec!["←", "↓"]),
                 ("Navigation", vec!["gg", "Shift+G"]),
-                ("Card", vec!["d", "v", "Shift+P"]),
+                ("Card", vec!["d", "i", "v", "Shift+P"]),
             ])
         );
         assert_eq!(
