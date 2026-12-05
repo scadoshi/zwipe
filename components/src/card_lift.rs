@@ -18,7 +18,7 @@ use crate::{FlippableCardImage, data_action};
 
 /// How long the lift and the set-down run, in milliseconds. A host waits this long after a close
 /// before it clears the card, so the set-down plays out.
-pub const CARD_LIFT_MS: u64 = 280;
+pub const CARD_LIFT_MS: u64 = 560;
 
 /// How far a press may move, in CSS pixels, and still count as a tap that sets the card down.
 const TAP_SLOP: f64 = 10.0;
@@ -35,10 +35,13 @@ const TAP_SLOP: f64 = 10.0;
 /// the card captures the pointer: each move notes the tilt the pointer asks for, and the next
 /// animation frame draws it, so a frame draws once however many moves came in. Letting go rests the
 /// tilt on a gentle spring: face on for a single-faced card, which can tilt only so far that its
-/// back never shows, and on the nearer face for a double-faced one.
+/// back never shows, and on the nearer face for a double-faced one. The lift eases out as it grows
+/// and eases in as it sets down. A face whose image is still loading as the card lifts grows as a
+/// pulsing ghost of the card, and the image eases in over it once loaded and decoded; one that
+/// never loads keeps the ghost.
 const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   const L = window.__zwipeLift = { anchor: null, at: 0, src: null, end: null, rx: 0, ry: 0, tx: 0, ty: 0, vx: 0, vy: 0 };
-  const MS = 280, TAP = 10, SWALLOW_MS = 700, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', BACK_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+  const MS = 560, TAP = 10, SWALLOW_MS = 700, EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)', BACK_EASE = 'cubic-bezier(0.55, 0.06, 0.68, 0.19)', FADE_MS = 400;
   const PER_PX = 0.4, MAX_X = 22, MAX_Y = 32, STIFF = 120, DAMP = 14;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const onScreen = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
@@ -155,6 +158,22 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     L.end = end;
     a.finished.then(end, () => {});
   };
+  // A face whose image has not loaded shows a ghost of the card that pulses until it has; the
+  // image then eases in over the ghost, which goes once it is covered. A failed image keeps it.
+  const watch = (c) => {
+    for (const img of c.querySelectorAll('.card-lift-face > img')) {
+      if (img.complete && img.naturalWidth > 0) continue;
+      const face = img.parentElement;
+      face.dataset.liftLoading = '1';
+      img.addEventListener('load', () => {
+        img.decode().catch(() => {}).then(() => {
+          if (!img.naturalWidth || !face.isConnected) return;
+          face.dataset.liftLoading = 'in';
+          setTimeout(() => { if (face.dataset.liftLoading === 'in') delete face.dataset.liftLoading; }, still() ? 0 : FADE_MS);
+        });
+      }, { once: true });
+    }
+  };
   L.open = () => {
     const p = place(), c = card();
     if (!p || !c) return;
@@ -164,6 +183,7 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     L.rx = 0; L.ry = c.classList.contains('card-lift-two') && c.dataset.liftFace === '1' ? 180 : 0;
     L.tx = L.rx; L.ty = L.ry; L.vx = 0; L.vy = 0;
     draw();
+    watch(c);
     const pressed = L.anchor && performance.now() - L.at < 2000 && onScreen(L.anchor) ? L.anchor : null;
     L.src = pressed || (p.closest('.card-lift-full') ? document.querySelector('.swipe-stack-card.top') : null);
     if (still()) return;
@@ -341,5 +361,29 @@ pub fn CardLift(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_script_and_the_host_wait_the_same_time() {
+        assert!(LIFT_JS.contains(&format!("const MS = {CARD_LIFT_MS},")));
+    }
+
+    #[test]
+    fn the_backdrop_fades_for_as_long_as_the_card_sets_down() {
+        let css = include_str!("../assets/screens/screens-b.css");
+        let rule = format!("transition: opacity {CARD_LIFT_MS}ms ease;");
+        assert!(css.contains(&rule), "{rule}");
+    }
+
+    #[test]
+    fn the_ghost_stays_until_the_image_has_eased_in() {
+        let css = include_str!("../assets/screens/screens-b.css");
+        assert!(LIFT_JS.contains("FADE_MS = 400;"));
+        assert!(css.contains("transition: opacity 0.4s ease-out;"));
     }
 }

@@ -1781,12 +1781,40 @@
 }
 
 .card-lift-face img {
+    position: relative;
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
     pointer-events: none;
     -webkit-user-drag: none;
+}
+
+/* A face whose image is still loading: a ghost of the card under it, the
+   face's shape, pulsing on solid ground as the other ghosts pulse on their
+   panels, with no sheen; the image eases in over it once loaded. */
+.card-lift-face[data-lift-loading] {
+    background-color: var(--bg-primary);
+}
+
+.card-lift-face[data-lift-loading="1"] .card-lift-shine {
+    display: none;
+}
+
+.card-lift-face[data-lift-loading]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--border-muted);
+    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.card-lift-face[data-lift-loading="1"] > img {
+    opacity: 0;
+}
+
+.card-lift-face[data-lift-loading="in"] > img {
+    transition: opacity 0.4s ease-out;
 }
 
 .card-lift-face .card-lift-proxy {
@@ -1819,7 +1847,7 @@
 
 .card-lift-backdrop.closing {
     opacity: 0;
-    transition: opacity 0.28s ease;
+    transition: opacity 560ms ease;
 }
 
 /* A double-faced card's Flip sits under the card, clear of it as it turns. */
@@ -1841,6 +1869,14 @@
 
 @media (prefers-reduced-motion: reduce) {
     .card-lift-backdrop.closing {
+        transition: none;
+    }
+
+    .card-lift-face[data-lift-loading]::before {
+        animation: none;
+    }
+
+    .card-lift-face[data-lift-loading="in"] > img {
         transition: none;
     }
 
