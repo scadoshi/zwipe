@@ -46,8 +46,8 @@ use zwipe_core::domain::deck::{Board, DeckCard, DeckEntry, Format, PowerLevel, Q
 use zwipe_core::domain::user::theme::ThemeConfig;
 use zwipe_core::http::contracts::deck::HttpSharedDeck;
 use zwipe_core::http::paths::{
-    DECK_ROUTE, SHARE_PREVIEW_LAYOUT, share_deck_route, shared_deck_preview_route,
-    shared_deck_preview_version, shared_deck_route,
+    SHARE_PREVIEW_LAYOUT, share_deck_route, shared_deck_preview_route, shared_deck_preview_version,
+    shared_deck_route,
 };
 
 /// A real card's JSON, the template every fixture card is made from.
@@ -508,17 +508,8 @@ async fn samples() {
 
 /// A verified user's shared deck, with its share token.
 async fn shared_deck(app: &TestApp, username: &str) -> String {
-    let (token, uid) = app.register(username).await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Shared Deck", "format": "modern" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "{deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let (token, _) = app.register_verified(username).await;
+    let deck_id: Uuid = app.create_deck(&token, "Shared Deck", "modern").await;
     let (status, share) = app
         .post(&share_deck_route(deck_id), json!({}), Some(&token))
         .await;

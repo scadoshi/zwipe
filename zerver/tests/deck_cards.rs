@@ -10,8 +10,7 @@
 
 #![expect(
     clippy::unwrap_used,
-    clippy::indexing_slicing,
-    reason = "a test: helpers outside #[test] fns unwrap and index, and a panic is the failure report"
+    reason = "a test: helpers outside #[test] fns unwrap, and a panic is the failure report"
 )]
 
 use zwipe_core::http::paths::{
@@ -26,17 +25,12 @@ use serde_json::json;
 
 /// Creates a verified user + a commander deck, returns `(token, deck_id)`.
 async fn deck_for(app: &TestApp, username: &str) -> (String, String) {
-    let (token, uid) = app.register(username).await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Test Deck", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "deck create: {deck}");
-    (token, deck["id"].as_str().unwrap().to_string())
+    let (token, _) = app.register_verified(username).await;
+    let deck_id = app
+        .create_deck(&token, "Test Deck", "commander")
+        .await
+        .to_string();
+    (token, deck_id)
 }
 
 #[sqlx::test]
@@ -616,8 +610,7 @@ fn changed_at(list: &serde_json::Value, id: &str) -> chrono::DateTime<chrono::Ut
 #[sqlx::test]
 async fn the_deck_list_carries_prices_and_card_writes_move_last_changed(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("sorter").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("sorter").await;
 
     let boss = card("Krenko, Mob Boss")
         .mono("R")

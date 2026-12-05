@@ -14,8 +14,8 @@
 
 use zwipe_core::http::contracts::deck_card::UNDO_QUERY;
 use zwipe_core::http::paths::{
-    DECK_ROUTE, create_deck_card_route, delete_deck_card_route, search_deck_cards_route,
-    skip_deck_card_route, unskip_deck_card_route,
+    create_deck_card_route, delete_deck_card_route, search_deck_cards_route, skip_deck_card_route,
+    unskip_deck_card_route,
 };
 mod common;
 
@@ -50,23 +50,17 @@ async fn deck_search_names(app: &TestApp, deck_id: &str, token: &str) -> Vec<Str
 #[sqlx::test]
 async fn skipped_card_is_excluded_then_unskip_restores(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("skipper").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("skipper").await;
 
     let skip_me = card("Skip Me").mono("R");
     let keep_me = card("Keep Me").mono("R");
     let skip_oracle = skip_me.oracle_id().unwrap();
     seed_cards(&pool, &[skip_me, keep_me]).await;
 
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Suppressor", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED);
-    let did = deck["id"].as_str().unwrap().to_string();
+    let did = app
+        .create_deck(&token, "Suppressor", "commander")
+        .await
+        .to_string();
 
     // both cards serve before any suppression
     let before = deck_search_names(&app, &did, &token).await;
@@ -115,8 +109,7 @@ async fn skipped_card_is_excluded_then_unskip_restores(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn clear_suppressions_restores_all(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("clearer").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("clearer").await;
 
     let a = card("Alpha").mono("R");
     let b = card("Bravo").mono("R");
@@ -124,14 +117,10 @@ async fn clear_suppressions_restores_all(pool: sqlx::PgPool) {
     let b_oracle = b.oracle_id().unwrap();
     seed_cards(&pool, &[a, b]).await;
 
-    let (_, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Clearable", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    let did = deck["id"].as_str().unwrap().to_string();
+    let did = app
+        .create_deck(&token, "Clearable", "commander")
+        .await
+        .to_string();
 
     for oracle in [a_oracle, b_oracle] {
         let (status, _) = app
@@ -171,8 +160,7 @@ async fn clear_suppressions_restores_all(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn swiping_through_the_pile_serves_every_card(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("drainer").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("drainer").await;
 
     let names = [
         "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel",
@@ -180,14 +168,10 @@ async fn swiping_through_the_pile_serves_every_card(pool: sqlx::PgPool) {
     let cards: Vec<_> = names.iter().map(|n| card(n).mono("R")).collect();
     seed_cards(&pool, &cards).await;
 
-    let (_, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Drainer", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    let did = deck["id"].as_str().unwrap().to_string();
+    let did = app
+        .create_deck(&token, "Drainer", "commander")
+        .await
+        .to_string();
 
     let page_size = 2;
     let mut served = Vec::new();
@@ -226,15 +210,7 @@ async fn swiping_through_the_pile_serves_every_card(pool: sqlx::PgPool) {
 
 /// Creates a commander deck and returns its id.
 async fn new_deck(app: &TestApp, token: &str, name: &str) -> String {
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": name, "format": "commander" }),
-            Some(token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED);
-    deck["id"].as_str().unwrap().to_string()
+    app.create_deck(token, name, "commander").await.to_string()
 }
 
 /// Writes a suppression `days_ago` days old, as if it had aged in place.
@@ -261,8 +237,7 @@ async fn suppress_aged(
 #[sqlx::test]
 async fn skips_last_a_week_and_removals_a_month(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("ager").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("ager").await;
 
     let fresh_skip = card("Fresh Skip").mono("R");
     let old_skip = card("Old Skip").mono("R");
@@ -292,8 +267,7 @@ async fn skips_last_a_week_and_removals_a_month(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn returning_cards_serve_after_unseen_ones(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("returner").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("returner").await;
 
     let alpha = card("Alpha").mono("R");
     let alpha_oracle = alpha.oracle_id().unwrap();
@@ -334,8 +308,7 @@ async fn returning_cards_serve_after_unseen_ones(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn undoing_every_swipe_serves_every_card_again(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("undoer").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("undoer").await;
 
     let added = card("Champion Of Dusk").mono("B");
     let skipped = card("Elenda The Dusk Rose").mono("B");
@@ -420,8 +393,7 @@ async fn undoing_every_swipe_serves_every_card_again(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn a_delete_without_the_undo_flag_still_suppresses(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("remover").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("remover").await;
 
     let cards = [
         card("Plain Removal").mono("G"),

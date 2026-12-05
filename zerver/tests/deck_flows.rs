@@ -139,8 +139,8 @@ async fn unverified_deck_cap_then_verify_unlocks(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn duplicate_deck_name_rejected(pool: sqlx::PgPool) {
     let app = TestApp::new(pool);
-    let (token, uid) = app.register("carol").await;
-    app.verify_email(&uid).await; // lift the cap so the 2nd create reaches the dup check
+    // Verified, so the cap lifts and the second create reaches the duplicate check.
+    let (token, _) = app.register_verified("carol").await;
 
     let (s1, _) = app
         .post(DECK_ROUTE, json!({ "name": "Twin" }), Some(&token))
@@ -189,17 +189,12 @@ async fn cannot_touch_another_users_deck(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn clone_creates_a_new_deck(pool: sqlx::PgPool) {
     let app = TestApp::new(pool);
-    let (token, uid) = app.register("frank").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("frank").await;
 
-    let (_, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Original", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    let id = deck["id"].as_str().unwrap().to_string();
+    let id = app
+        .create_deck(&token, "Original", "commander")
+        .await
+        .to_string();
 
     let (status, cloned) = app
         .post(
@@ -292,8 +287,7 @@ async fn hold_deck_inserts(pool: &sqlx::PgPool) -> impl Future<Output = ()> {
 /// Registers a verified user with 19 decks, one below the cap, and returns
 /// `(token, user_id, source_deck_id)`.
 async fn user_one_below_the_cap(app: &TestApp, username: &str) -> (String, String, uuid::Uuid) {
-    let (token, uid) = app.register(username).await;
-    app.verify_email(&uid).await;
+    let (token, uid) = app.register_verified(username).await;
     let (status, deck) = app
         .post(DECK_ROUTE, json!({ "name": "Source" }), Some(&token))
         .await;

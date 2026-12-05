@@ -671,8 +671,7 @@ async fn public_totals_keep_the_edge_within_five_minutes(pool: sqlx::PgPool) {
 async fn public_totals_keep_a_deleted_accounts_activity(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
     let (_, stays) = app.register("stays").await;
-    let (goner_token, goner) = app.register("goner").await;
-    app.verify_email(&goner).await;
+    let (goner_token, goner) = app.register_verified("goner").await;
     set_counters(&pool, &stays, 3).await;
     set_counters(&pool, &goner, 10).await;
 

@@ -92,8 +92,7 @@ async fn totals(pool: &PgPool, user: Uuid) -> Value {
 #[sqlx::test]
 async fn the_seed_fills_every_activity_panel(pool: PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("seeded").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("seeded").await;
     catalog(&pool).await;
 
     seed(&pool, "seeded").await.unwrap();

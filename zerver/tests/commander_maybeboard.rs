@@ -34,8 +34,7 @@ async fn maybeboard_names(app: &TestApp, token: &str) -> Vec<String> {
 #[sqlx::test]
 async fn add_list_remove_roundtrip(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("maybeboarder").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("maybeboarder").await;
 
     let first = card("First Pick").mono("R");
     let second = card("Second Pick").mono("G");
@@ -92,8 +91,7 @@ async fn add_list_remove_roundtrip(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn unknown_and_invalid_oracle_ids_reject(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("rejector").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("rejector").await;
 
     let (status, _) = app
         .post(
@@ -122,8 +120,7 @@ async fn unknown_and_invalid_oracle_ids_reject(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn clear_wipes_the_whole_maybeboard(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("wiper").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("wiper").await;
 
     let a = card("Alpha Cmdr").mono("R");
     let b = card("Bravo Cmdr").mono("G");
@@ -156,8 +153,7 @@ async fn clear_wipes_the_whole_maybeboard(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn cap_rejects_but_duplicates_still_ok(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("hoarder").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("hoarder").await;
 
     let fixtures: Vec<_> = (0..51)
         .map(|i| card(&format!("Cmdr {i:02}")).mono("R"))

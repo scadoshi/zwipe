@@ -284,8 +284,7 @@ async fn search_requires_auth(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn deck_selected_otags_lift_matching_cards_end_to_end(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("otagserve").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("otagserve").await;
 
     let commander = card("Otag Commander")
         .mono("R")
@@ -320,15 +319,10 @@ async fn deck_selected_otags_lift_matching_cards_end_to_end(pool: sqlx::PgPool) 
     .await
     .unwrap();
 
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Otag Deck", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "create: {deck}");
-    let did = deck["id"].as_str().unwrap().to_string();
+    let did = app
+        .create_deck(&token, "Otag Deck", "commander")
+        .await
+        .to_string();
 
     // Set the commander and the deck's selected oracle tag.
     let (status, updated) = app
@@ -459,8 +453,7 @@ async fn plain_search_honors_universes_beyond_setting(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn synergy_pool_runs_out_into_related_cards(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("tiertwo").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("tiertwo").await;
 
     let commander = card("Tier Commander")
         .mono("R")
@@ -519,15 +512,10 @@ async fn synergy_pool_runs_out_into_related_cards(pool: sqlx::PgPool) {
     .await
     .unwrap();
 
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Tier Deck", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "create: {deck}");
-    let did = deck["id"].as_str().unwrap().to_string();
+    let did = app
+        .create_deck(&token, "Tier Deck", "commander")
+        .await
+        .to_string();
     let (status, updated) = app
         .patch(
             &deck_route(did.parse().unwrap()),
@@ -571,8 +559,7 @@ async fn synergy_pool_runs_out_into_related_cards(pool: sqlx::PgPool) {
 #[sqlx::test]
 async fn deck_serve_with_promo_shows_the_promo_printing(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("promoserve").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("promoserve").await;
     let ring = Uuid::from_u128(0x501);
     let promo = card("Sol Ring")
         .oracle(Some(ring))
@@ -655,17 +642,8 @@ async fn sorted_names(
 #[sqlx::test]
 async fn quick_add_puts_an_exact_name_first_even_past_the_limit(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("quickadder").await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Mono red", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "{deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let (token, _) = app.register_verified("quickadder").await;
+    let deck_id: Uuid = app.create_deck(&token, "Mono red", "commander").await;
 
     let mut cards: Vec<_> = [
         "A Mountain Pass",
@@ -707,17 +685,8 @@ async fn quick_add_puts_an_exact_name_first_even_past_the_limit(pool: sqlx::PgPo
 #[sqlx::test]
 async fn quick_add_lists_names_that_start_with_the_query_first(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("soladder").await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Artifacts", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "{deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let (token, _) = app.register_verified("soladder").await;
+    let deck_id: Uuid = app.create_deck(&token, "Artifacts", "commander").await;
 
     let cards: Vec<_> = [
         "Abby, Merciless Soldier",
@@ -756,17 +725,8 @@ async fn quick_add_lists_names_that_start_with_the_query_first(pool: sqlx::PgPoo
 async fn a_chosen_sort_beats_the_name_tiers_which_only_break_its_ties(pool: sqlx::PgPool) {
     use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("pricesorter").await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Mardu", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "{deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let (token, _) = app.register_verified("pricesorter").await;
+    let deck_id: Uuid = app.create_deck(&token, "Mardu", "commander").await;
 
     let cards: Vec<_> = [
         ("Sol Ring", "1.50"),
@@ -809,17 +769,8 @@ async fn a_chosen_sort_beats_the_name_tiers_which_only_break_its_ties(pool: sqlx
 async fn best_match_ranks_each_name_tier_by_popularity(pool: sqlx::PgPool) {
     use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("bestmatcher").await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Burn", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "{deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let (token, _) = app.register_verified("bestmatcher").await;
+    let deck_id: Uuid = app.create_deck(&token, "Burn", "commander").await;
 
     // Ranks as EDHREC has them: lower is more played, and None is unranked.
     let cards: Vec<_> = [
@@ -888,17 +839,8 @@ async fn best_match_ranks_each_name_tier_by_popularity(pool: sqlx::PgPool) {
 /// Ur-Dragon the most-helmed commander, with its app, token and deck.
 async fn popular_pool(pool: &sqlx::PgPool) -> (TestApp, String, Uuid) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("popularpool").await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Popular", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "{deck}");
-    let deck_id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let (token, _) = app.register_verified("popularpool").await;
+    let deck_id: Uuid = app.create_deck(&token, "Popular", "commander").await;
     let ranked = [
         ("Lightning Bolt", Some(158)),
         ("Bolt Bend", Some(507)),
@@ -1118,8 +1060,7 @@ async fn a_card_with_tied_printings_shows_its_lowest_collector_number(pool: sqlx
 #[sqlx::test]
 async fn a_promo_search_shows_the_lowest_collector_number_among_tied_promos(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("promotie").await;
-    app.verify_email(&uid).await;
+    let (token, _) = app.register_verified("promotie").await;
     let ring = Uuid::from_u128(0x578_5000);
     // The lower number has the higher id, so the id can't pick it, and "100" sorts before "99"
     // as text.
@@ -1185,17 +1126,8 @@ async fn a_deck_on_a_pick_the_tiebreak_changes_keeps_its_printing(pool: sqlx::Pg
     );
     seed_cards(&pool, &[old_pick.clone(), new_pick.clone(), ring.clone()]).await;
     let app = TestApp::new(pool.clone());
-    let (token, uid) = app.register("keeper").await;
-    app.verify_email(&uid).await;
-    let (status, deck) = app
-        .post(
-            DECK_ROUTE,
-            json!({ "name": "Ashling", "format": "commander" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "create: {deck}");
-    let did: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let (token, _) = app.register_verified("keeper").await;
+    let did: Uuid = app.create_deck(&token, "Ashling", "commander").await;
     for printing in [&old_pick, &ring] {
         sqlx::query(
             "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board) \
