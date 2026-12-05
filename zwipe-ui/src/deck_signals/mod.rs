@@ -81,9 +81,6 @@ pub fn budget_crossing(
     Some((level, message))
 }
 
-/// How close to the format's fixed size the swipe docks' deck count turns to the warning color: within this many cards, or past it.
-pub const NEAR_FULL: i64 = 5;
-
 /// The deck's size against its format's fixed size, which the swipe docks show as `97/100`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DeckFill {
@@ -109,12 +106,6 @@ impl DeckFill {
     pub fn label(&self) -> String {
         format!("{}/{}", self.count, self.limit)
     }
-
-    /// Whether the count is within [`NEAR_FULL`] of the limit or past it, where it shows in the warning color.
-    #[must_use]
-    pub fn is_near(&self) -> bool {
-        self.count >= self.limit.saturating_sub(NEAR_FULL)
-    }
 }
 
 /// The warning when the count reaches the format's fixed size: `Deck is full: 100/100`. It only warns; the add stands.
@@ -139,7 +130,7 @@ mod tests {
     use crate::test_support::{card, deck, deck_profile};
 
     #[test]
-    fn the_fill_shows_only_for_a_fixed_size_and_warns_within_five() {
+    fn the_fill_shows_only_for_a_fixed_size() {
         assert_eq!(DeckFill::new(None, 40), None, "no format");
         assert_eq!(
             DeckFill::new(Some(Format::Standard), 60),
@@ -148,17 +139,6 @@ mod tests {
         );
         let fill = DeckFill::new(Some(Format::Commander), 94).unwrap();
         assert_eq!(fill.label(), "94/100");
-        assert!(!fill.is_near());
-        assert!(
-            DeckFill::new(Some(Format::Commander), 95)
-                .unwrap()
-                .is_near()
-        );
-        assert!(
-            DeckFill::new(Some(Format::Commander), 101)
-                .unwrap()
-                .is_near()
-        );
         assert_eq!(
             DeckFill::new(Some(Format::Oathbreaker), 3).unwrap().label(),
             "3/60"

@@ -245,19 +245,16 @@ button {
     margin-bottom: var(--space-3);
 }
 
-/* The deck's count against its format's size, the dock's last item: the
-   dock's own text at its buttons' label size, figures that keep their width
-   as they change, and the warning color near the size. */
+/* The deck's count against its format's size, the dock's last item: plain
+   text color at its buttons' label size, with figures that keep their width
+   as they change. */
 .dock-count {
     align-self: center;
     padding: 0 var(--space-2);
+    color: var(--text-primary);
     font-size: 0.8rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-}
-
-.dock-count-near {
-    color: var(--ink-color-warning, var(--color-warning));
 }
 
 /* A sign-in form's submit: the kit's full-width button under the last
