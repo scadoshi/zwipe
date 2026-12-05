@@ -487,6 +487,12 @@ impl State {
         self.pile.window()
     }
 
+    /// Whether Back one has a card to step back to: the pile holds any. A set with none has nothing to go back to, while the first card answers that it is the first.
+    #[must_use]
+    pub fn can_back_one(&self) -> bool {
+        !self.pile.is_empty()
+    }
+
     /// Whether Create deck shows for the card on screen: it can lead a Commander deck.
     #[must_use]
     pub fn offers_create(&self) -> bool {

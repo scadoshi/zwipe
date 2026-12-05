@@ -326,11 +326,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         }
     };
 
-    // The grid draws its own heading, so the header leaves the title out, as the card page's several cards do.
-    let header = if swiping { title } else { String::new() };
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: header, back: move |()| navigator.go_back() }
+            ScreenHeader { title, back: move |()| navigator.go_back() }
             {body}
         }
     }

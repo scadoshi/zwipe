@@ -20,6 +20,8 @@ use zwipe::domain::card::ports::CardService;
 use zwipe::domain::card::services::Service;
 use zwipe::inbound::external::scryfall::sets::{ScryfallSet, SetSource};
 use zwipe::outbound::sqlx::postgres::Postgres;
+use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
+use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::http::paths::{GET_SET_CATALOG_ROUTE, SEARCH_CARDS_ROUTE, set_cards_route};
 
 /// A fixed set list standing in for Scryfall's.
@@ -249,6 +251,10 @@ async fn a_sets_cards_page_signed_out_held_to_that_set(pool: sqlx::PgPool) {
                 .set("m10", "Magic 2010")
                 .collector_number("100"),
             card("Bear").set("m10", "Magic 2010").collector_number("9"),
+            card("Prepared Adept")
+                .layout("prepare")
+                .set("m10", "Magic 2010")
+                .collector_number("50"),
             card("Mox")
                 .set("lea", "Limited Edition Alpha")
                 .collector_number("1"),
@@ -262,7 +268,17 @@ async fn a_sets_cards_page_signed_out_held_to_that_set(pool: sqlx::PgPool) {
     let service = Service::new(Postgres::from_pool(pool.clone()));
     service.sync_sets(&sets).await.unwrap();
     let app = TestApp::new(pool);
-    let query = |names: Value| json!({ "set_equals_any": names, "order_by": "CollectorNumber" });
+    let (_, catalog_body) = catalog(&app).await;
+    let m10_count = catalog_body.iter().find(|s| s["code"] == "m10").unwrap()["card_count"].clone();
+    // The page's query: the default filters, held to the set, in collector order.
+    let query = |names: Value| {
+        let names: Vec<String> = serde_json::from_value(names).unwrap();
+        let mut filter = CardQueryBuilder::default();
+        filter
+            .set_set_equals_any(names)
+            .set_sort(CardSortKey::CollectorNumber);
+        serde_json::to_value(filter.build().unwrap()).unwrap()
+    };
 
     let (status, results) = app
         .post(&set_cards_route("M10"), query(json!(["Magic 2010"])), None)
@@ -272,7 +288,12 @@ async fn a_sets_cards_page_signed_out_held_to_that_set(pool: sqlx::PgPool) {
     assert_eq!(
         names,
         vec!["Bear", "Zombie"],
-        "collector order, no token, any case"
+        "collector order, no token, no hidden layout, any case"
+    );
+    assert_eq!(
+        m10_count,
+        json!(names.len()),
+        "the catalog counts what the page shows, not the layout search hides"
     );
 
     let (status, _) = app

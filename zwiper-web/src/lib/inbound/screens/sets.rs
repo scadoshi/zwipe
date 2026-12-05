@@ -1,10 +1,13 @@
 //! The Sets page and a set's page on the web, over the shared `set_list` and `set_cards` models.
 //!
-//! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter and Swipe going through the same cards one at a time (`?swipe=1`). Swipe mode draws as the card page does: the card in the middle and its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
+//! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter and Swipe going through the same cards one at a time (`?swipe=1`). Swipe mode draws as the card page does: the card in the middle and its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
 
 use components::icons::{DockIcon, LAYERS, SEND};
+use components::keys::use_page_keys_through;
 use components::results_place::{self, use_results_scroll};
-use components::swipe_stack::{Swipe, SwipeDock, SwipeStack, use_swipe_control};
+use components::swipe_stack::{
+    self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
+};
 use components::{
     CREATE_DECK, CardDetailsPanel, CardSkeleton, CreateDeckFrom, DockEye, DockFilter,
     SEND_TO_ACTION, SendTo, SetCardsGrid, SetList, SetPile, SheetFrame, SheetWide, Surface,
@@ -23,10 +26,13 @@ use zwipe_ui::telemetry::vocabulary::Screen;
 use zwipe_ui::{filter, stack};
 
 use crate::inbound::card_filter::CardFilterPanel;
-use crate::inbound::cards::card_info::CardDetailsSheet;
+use crate::inbound::cards::card_info::{
+    CardDetailsSheet, DETAILS_DRAWER_CLASS, THROUGH_DRAWER_KEYS,
+};
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::catalog::CatalogCache;
+use crate::inbound::chrome::shortcuts::{self, Shortcut};
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
 use crate::inbound::session::return_to;
@@ -199,9 +205,39 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let window = state.window().to_vec();
     let current = state.current().cloned();
     let offers_create = state.offers_create();
+    let can_back_one = state.can_back_one();
     drop(state);
     let has_card = current.is_some();
     let applied = filter.read().clone();
+
+    // The swipe screen's keys, as on Add: the arrows (and `h`, `j`) swipe, `i` lifts the card,
+    // `v` flips it, `d` shows its details, `p` its printings and Shift+P sends it.
+    let model = driver.model;
+    let card_on_top = use_callback(move |()| model.peek().current().is_some());
+    let back_one = use_callback(move |()| dispatch(set_cards::Action::BackOne));
+    let on_key = use_callback(move |key: String| {
+        let on_top = card_on_top.call(());
+        match shortcuts::swipe_screen_shortcut(&key) {
+            Some(Shortcut::Image) => control.lift(),
+            Some(Shortcut::Flip) => swipe_stack::flip_top_card(),
+            Some(Shortcut::Details) if on_top => eye.press(),
+            Some(Shortcut::Printings) if on_top => printing_open.set(true),
+            Some(Shortcut::SendTo) if on_top => dispatch(set_cards::Action::SendTo {
+                signed_in: session.peek().is_some(),
+            }),
+            Some(
+                Shortcut::Swipe(_)
+                | Shortcut::Details
+                | Shortcut::Printings
+                | Shortcut::SendTo
+                | Shortcut::Filter
+                | Shortcut::FilterByName
+                | Shortcut::Refresh
+                | Shortcut::Synergy,
+            )
+            | None => {}
+        }
+    });
 
     let create_from: Option<CreateDeckFrom> = try_use_context();
     let code_for_swipe = code;
@@ -247,10 +283,12 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     }
                 }
             }
+            SetSwipeKeys { control, card_on_top, on_undo: back_one, on_key }
             SwipeDock {
                 control,
                 buttons: vec![(Swipe::Left, set_cards::NEXT), (Swipe::Down, set_cards::BACK_ONE)],
                 card_on_top: has_card,
+                can_undo: can_back_one,
                 on_undo: move |()| dispatch(set_cards::Action::BackOne),
                 tail: rsx! {
                     button {
@@ -344,4 +382,22 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         ScreenFrame { title, titled: !swiping, {body} }
         SendToHost { send_to: driver.send_to }
     }
+}
+
+/// The set swipe's keys, mounted only while it shows: the arrows through `control` (down calls `on_undo` past the last card, as the dock's Back one does) and the letters to `on_key`, `v` still reaching it from the open details drawer.
+#[component]
+fn SetSwipeKeys(
+    control: SwipeControl,
+    card_on_top: Callback<(), bool>,
+    on_undo: Callback<()>,
+    on_key: Callback<String>,
+) -> Element {
+    use_swipe_keys_or_undo(
+        control,
+        vec![Swipe::Left, Swipe::Down],
+        card_on_top,
+        on_undo,
+    );
+    use_page_keys_through(DETAILS_DRAWER_CLASS, &THROUGH_DRAWER_KEYS, on_key);
+    rsx! {}
 }
