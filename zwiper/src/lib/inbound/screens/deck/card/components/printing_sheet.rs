@@ -14,7 +14,6 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
-use zwipe_ui::card::finish::Finish;
 use zwipe_ui::screens::printing_sheet::{self as model, Action, Effect, Mode, State, Status};
 
 use super::flippable_card_image::FlippableCardImage;
@@ -167,7 +166,7 @@ pub(crate) fn PrintingSheet(
     });
 
     let current_idx = index();
-    let (status, printings, visible_card, can_save, shows_save, picks_copy, shown_finish) = {
+    let (status, printings, visible_card, can_save, shows_save, picks_copy, shown_finish, copy) = {
         let sheet = driver.model.read();
         (
             sheet.status(),
@@ -177,14 +176,11 @@ pub(crate) fn PrintingSheet(
             sheet.shows_save(),
             sheet.picks_copy(),
             sheet.shown_finish(current_idx),
+            sheet.copy_view(current_idx),
         )
     };
     // The card in view shines as the copy is: a foil printing picked nonfoil stays matte.
-    let flow_finish = visible_card
-        .as_ref()
-        .zip(shown_finish)
-        .filter(|_| picks_copy)
-        .map(|(c, f)| Finish::shown(&c.scryfall_data, Some(f)));
+    let flow_finish = copy.map(|c| c.shine);
     let choose = use_callback(move |f: CardFinish| driver.dispatch(Action::ChooseFinish(f)));
     let printings_count = printings.len();
     let printing_face = use_printing_face(&card, face, open, &printings);

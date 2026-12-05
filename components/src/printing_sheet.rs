@@ -229,17 +229,12 @@ pub fn PrintingSheet(
     let count = all.len();
     let at = index();
     let visible = all.get(at).cloned();
-    let shown_finish = visible
-        .as_ref()
-        .map(|c| CardFinish::or_default_for(chosen(), &c.scryfall_data));
-    let finish_changed = picks_copy && shown_finish.is_some_and(|f| f != opened_finish);
-    let changed = count > 0 && (at != initial() || finish_changed);
+    let in_view = (visible.as_ref()).map(|c| model::CopyView::of(&c.scryfall_data, chosen()));
+    let shown_finish = in_view.map(|c| c.finish);
+    let copy = in_view.filter(|_| picks_copy);
+    let changed = count > 0 && (at != initial() || copy.is_some_and(|c| c.finish != opened_finish));
     // The middle card shines as the copy is: a foil printing picked nonfoil stays matte.
-    let flow_finish = visible
-        .as_ref()
-        .zip(shown_finish)
-        .filter(|_| picks_copy)
-        .map(|(c, f)| Finish::shown(&c.scryfall_data, Some(f)));
+    let flow_finish = copy.map(|c| c.shine);
     let choose = use_callback(move |f: CardFinish| chosen.set(Some(f)));
     let printing_face = use_printing_face(&card, face, open, &all);
     let turns = printing_face.turn != FaceTurn::None;
@@ -314,11 +309,10 @@ pub fn PrintingSheet(
             let reopen = handback_selectors(picked.scryfall_data.id, *opener.peek());
             narrow_focus.hand_back_to(reopen.clone());
             wide_focus.hand_back_to(reopen);
-            if let Some(on_save_copy) = on_save_copy {
-                let finish = CardFinish::or_default_for(*chosen.peek(), &picked.scryfall_data);
+            if let (Some(on_save_copy), Some(copy)) = (on_save_copy, copy) {
                 on_save_copy.call(PickedCopy {
                     card: picked,
-                    finish,
+                    finish: copy.finish,
                 });
             } else if let Some(on_save) = on_save {
                 on_save.call(picked);

@@ -8,8 +8,9 @@ mod tests;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
-use zwipe_core::domain::card::scryfall_data::ImageSize;
+use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 
+use crate::card::finish::Finish;
 use crate::generation::{Generation, Ticket};
 use crate::toast::{Toast, ToastKind};
 
@@ -325,20 +326,21 @@ impl State {
     /// another finish than the entry's.
     #[must_use]
     pub fn has_changed(&self, at: usize) -> bool {
-        if self.printings.is_empty() {
-            return false;
-        }
         let refinished = match (self.mode, self.printings.get(self.initial)) {
-            (Mode::PickCopy(finish), Some(opened)) => {
-                self.shown_finish(at)
-                    != Some(CardFinish::or_default_for(
-                        Some(finish),
-                        &opened.scryfall_data,
-                    ))
-            }
+            (Mode::PickCopy(finish), Some(opened)) => self.copy_view(at).is_some_and(|c| {
+                c.finish != CardFinish::or_default_for(Some(finish), &opened.scryfall_data)
+            }),
             (Mode::Pick | Mode::PickCopy(_) | Mode::ReadOnly, _) => false,
         };
-        at != self.initial || refinished
+        !self.printings.is_empty() && (at != self.initial || refinished)
+    }
+
+    /// Printing `at` as the copy it shows, in [`Mode::PickCopy`]; `None` in the other modes and
+    /// past the list.
+    #[must_use]
+    pub fn copy_view(&self, at: usize) -> Option<CopyView> {
+        let card = self.visible(at).filter(|_| self.picks_copy())?;
+        Some(CopyView::of(&card.scryfall_data, self.chosen))
     }
 
     /// Whether the sheet has a Save button at all.
@@ -358,13 +360,32 @@ impl State {
     #[must_use]
     pub fn shown_finish(&self, at: usize) -> Option<CardFinish> {
         self.visible(at)
-            .map(|c| CardFinish::or_default_for(self.chosen, &c.scryfall_data))
+            .map(|c| CopyView::of(&c.scryfall_data, self.chosen).finish)
     }
 
     /// Whether Save fires with printing `at` showing: in [`Mode::Pick`], on a printing other than the one the sheet opened on.
     #[must_use]
     pub fn can_save(&self, at: usize) -> bool {
         self.shows_save() && self.has_changed(at) && self.visible(at).is_some()
+    }
+}
+
+/// A printing in view in a sheet that picks a copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopyView {
+    /// The finish it shows: the one chosen last where the printing is sold in it, else its default.
+    pub finish: CardFinish,
+    /// How the copy shines: a foil printing shown nonfoil stays matte.
+    pub shine: Finish,
+}
+
+impl CopyView {
+    /// The printing `card` in a sheet whose finish chosen last is `chosen`.
+    #[must_use]
+    pub fn of(card: &ScryfallData, chosen: Option<CardFinish>) -> Self {
+        let finish = CardFinish::or_default_for(chosen, card);
+        let shine = Finish::shown(card, Some(finish));
+        Self { finish, shine }
     }
 }
 
