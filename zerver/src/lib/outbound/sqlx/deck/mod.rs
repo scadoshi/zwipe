@@ -1423,7 +1423,35 @@ impl DeckRepository for Postgres {
         .into_iter()
         .map(|printing| (printing.id, printing.finishes))
         .collect();
+        // A card already in the deck keeps its printing unless the import names one, so an
+        // unnamed row's mark is checked against the kept printing; one it isn't sold in leaves the
+        // copy's finish as it is.
+        let oracle_ids: Vec<uuid::Uuid> = batch.iter().map(|row| row.oracle_id).collect();
+        let kept: HashMap<uuid::Uuid, (CardFinish, Vec<String>)> = query!(
+            "SELECT dc.oracle_id, dc.finish, sd.finishes FROM deck_cards dc
+             JOIN scryfall_data sd ON sd.id = dc.scryfall_data_id
+             WHERE dc.deck_id = $1 AND dc.oracle_id = ANY($2)",
+            deck_id,
+            &oracle_ids
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(db)?
+        .into_iter()
+        .map(|row| {
+            let finish = row
+                .finish
+                .parse()
+                .unwrap_or_else(|_| CardFinish::default_in(&row.finishes));
+            (row.oracle_id, (finish, row.finishes))
+        })
+        .collect();
         let settled = |row: &ImportRow| {
+            if row.printing != RowPrinting::Named
+                && let Some((finish, sold)) = kept.get(&row.oracle_id)
+            {
+                return row.finish.filter(|f| f.is_listed(sold)).unwrap_or(*finish);
+            }
             let sold = finishes
                 .get(&row.scryfall_data_id)
                 .map_or(&[][..], Vec::as_slice);
@@ -1564,12 +1592,12 @@ impl DeckRepository for Postgres {
         .await?;
 
         // 2. Bulk copy every deck_cards row from source to new deck in a
-        //    single SQL statement. Preserves board / quantity /
+        //    single SQL statement. Preserves board / quantity / finish /
         //    scryfall_data_id / oracle_id verbatim. No Rust-side iteration.
         sqlx::query!(
             r#"
-            INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at)
-            SELECT $1, scryfall_data_id, oracle_id, quantity, board, mvp_at
+            INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, finish)
+            SELECT $1, scryfall_data_id, oracle_id, quantity, board, mvp_at, finish
             FROM deck_cards
             WHERE deck_id = $2
             "#,
@@ -1643,9 +1671,6 @@ fn saturating_u32(n: i64) -> u32 {
     u32::try_from(n.max(0)).unwrap_or(u32::MAX)
 }
 
-/// Refuses swapping `request`'s card to the printing `new_id` of another card: the row keeps
-/// its oracle id, so a printing of another card would break the singleton and commander checks
-/// keyed on it.
 /// The finishes Scryfall says the printing `id` is sold in; empty for a printing it lists none
 /// for, or one that isn't there.
 async fn printing_finishes(
@@ -1694,6 +1719,9 @@ async fn patch_finish(
     ))
 }
 
+/// Refuses swapping `request`'s card to the printing `new_id` of another card: the row keeps
+/// its oracle id, so a printing of another card would break the singleton and commander checks
+/// keyed on it.
 async fn check_same_card(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     request: &UpdateDeckCard,

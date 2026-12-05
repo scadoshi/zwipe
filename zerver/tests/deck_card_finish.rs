@@ -1,7 +1,7 @@
 //! A deck card's finish: an add stores the one asked for where the printing is sold in it and
 //! the printing's default otherwise, a finish the printing isn't sold in is a 422, a patch sets it
-//! alone or with a printing, a new printing keeps the finish where it is sold in it, and an import
-//! keeps a line's `*F*` or `*E*` where it can.
+//! alone or with a printing, a new printing keeps the finish where it is sold in it, an import
+//! keeps a line's `*F*` or `*E*` where it can, and a clone copies every finish.
 //!
 //! Requires `DATABASE_URL`: `set -a; source zerver/.env; set +a`.
 
@@ -17,7 +17,7 @@ use common::{CardFixture, TestApp, card, seed_cards};
 use serde_json::{Value, json};
 use uuid::Uuid;
 use zwipe_core::http::paths::{
-    create_deck_card_route, import_deck_cards_route, update_deck_card_route,
+    clone_deck_route, create_deck_card_route, import_deck_cards_route, update_deck_card_route,
 };
 
 /// A verified user's commander deck holding nothing, and its token.
@@ -59,7 +59,7 @@ async fn add(
         .await
 }
 
-/// The finish stored for the deck's row of `oracle`.
+/// The finish stored on the deck's one row.
 async fn stored_finish(pool: &sqlx::PgPool, deck_id: Uuid) -> String {
     sqlx::query_scalar("SELECT finish FROM deck_cards WHERE deck_id = $1")
         .bind(deck_id)
@@ -162,26 +162,25 @@ async fn a_patch_sets_the_finish_and_a_new_printing_keeps_it_where_it_can(pool: 
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
+/// Imports `text` into the deck, asserting it went through.
+async fn import(app: &TestApp, token: &str, deck_id: Uuid, text: &str) {
+    let (status, body) = app
+        .post(
+            &import_deck_cards_route(deck_id),
+            json!({ "text": text }),
+            Some(token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{text}: {body}");
+}
+
 #[sqlx::test]
 async fn an_import_keeps_a_marked_finish_where_the_printing_is_sold_in_it(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
     let (both, etched) = two_printings();
     seed_cards(&pool, &[both.clone(), etched.clone()]).await;
     let (token, deck_id) = deck_for(&app, "importfin").await;
-    let import = |text: &'static str| {
-        let app = &app;
-        let token = token.clone();
-        async move {
-            let (status, body) = app
-                .post(
-                    &import_deck_cards_route(deck_id),
-                    json!({ "text": text }),
-                    Some(&token),
-                )
-                .await;
-            assert_eq!(status, StatusCode::OK, "{text}: {body}");
-        }
-    };
+    let import = |text| import(&app, &token, deck_id, text);
 
     import("1 Sol Ring (CMM) *F*").await;
     assert_eq!(stored_finish(&pool, deck_id).await, "foil");
@@ -193,4 +192,45 @@ async fn an_import_keeps_a_marked_finish_where_the_printing_is_sold_in_it(pool: 
     // A marker the printing isn't sold in lands its default, never failing the import.
     import("1 Sol Ring (CMR) *F*").await;
     assert_eq!(stored_finish(&pool, deck_id).await, "etched");
+}
+
+#[sqlx::test]
+async fn an_unnamed_mark_is_checked_against_the_printing_the_deck_keeps(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (both, etched) = two_printings();
+    seed_cards(&pool, &[both.clone(), etched.clone()]).await;
+
+    // A line whose printing isn't found keeps the deck's own printing, so the mark must be one
+    // that printing is sold in or the copy stays as it is.
+    let (token, deck_id) = deck_for(&app, "keptetch").await;
+    add(&app, &token, deck_id, &etched, None).await;
+    import(&app, &token, deck_id, "1 Sol Ring (ZZZ) *F*").await;
+    assert_eq!(stored_finish(&pool, deck_id).await, "etched");
+
+    let (token, deck_id) = deck_for(&app, "keptboth").await;
+    add(&app, &token, deck_id, &both, None).await;
+    import(&app, &token, deck_id, "1 Sol Ring (ZZZ) *E*").await;
+    assert_eq!(stored_finish(&pool, deck_id).await, "nonfoil");
+    import(&app, &token, deck_id, "1 Sol Ring *F*").await;
+    assert_eq!(stored_finish(&pool, deck_id).await, "foil");
+}
+
+#[sqlx::test]
+async fn a_clone_copies_each_card_s_finish(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (both, etched) = two_printings();
+    seed_cards(&pool, &[both.clone(), etched]).await;
+    let (token, deck_id) = deck_for(&app, "clonefin").await;
+    add(&app, &token, deck_id, &both, Some("foil")).await;
+
+    let (status, cloned) = app
+        .post(
+            &clone_deck_route(deck_id),
+            json!({ "new_name": "Shiny Copy" }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "clone: {cloned}");
+    let clone_id: Uuid = cloned["deck_id"].as_str().unwrap().parse().unwrap();
+    assert_eq!(stored_finish(&pool, clone_id).await, "foil");
 }

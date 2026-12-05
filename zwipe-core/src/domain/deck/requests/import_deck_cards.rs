@@ -204,10 +204,12 @@ impl ImportDeckCards {
 /// - Moxfield: `"Aether Hub"` (no metadata)
 /// - Archidekt: `"Aether Hub (drc) 145 [Land]"` → `"Aether Hub"`
 /// - Archidekt foil: `"Dr. Madison Li (pip) 531 *F* [Draw]"` → `"Dr. Madison Li"`
+/// - A bare marked line: `"Sol Ring *F*"` → `"Sol Ring"`
 fn strip_trailing_metadata(s: &str) -> String {
     let name = s
         .split_once('(')
         .or_else(|| s.split_once('['))
+        .or_else(|| s.split_once(" *"))
         .map_or(s, |(name, _)| name);
     name.trim().to_string()
 }
@@ -539,6 +541,7 @@ mod tests {
     #[test]
     fn strip_metadata_with_brackets_only() {
         assert_eq!(strip_trailing_metadata("Aether Hub [Land]"), "Aether Hub");
+        assert_eq!(strip_trailing_metadata("Sol Ring *F*"), "Sol Ring");
     }
 
     #[test]
