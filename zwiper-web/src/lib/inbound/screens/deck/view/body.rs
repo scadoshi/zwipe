@@ -141,8 +141,7 @@ pub(crate) fn DeckPageBody(
     #[props(default)] quick_add: Option<Element>,
     // The foot under the stats.
     #[props(default)] foot: Option<Element>,
-    // The dock's buttons before the filter, and after it; with none after it, a divider leads
-    // the cart.
+    // The dock's buttons before the filter, and after it.
     #[props(default)] dock_lead: Option<Element>,
     #[props(default)] dock_tail: Option<Element>,
     // Anything else the page draws over itself.
@@ -297,7 +296,6 @@ pub(crate) fn DeckPageBody(
     // The Oracle tag lookups the rows and the Distributions charts hand to their tags.
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
-    let cart_divider = dock_tail.is_none();
     // The head: the name, its facts and the featured cards, on the page and atop the phone's
     // Cards layer.
     // On a phone the featured cards are the app's strip under the head, the same component, so
@@ -533,7 +531,6 @@ pub(crate) fn DeckPageBody(
                             DockIcon { path: CART }
                         }
                     }
-                    span { class: "action-dock-divider" }
                     Button {
                         variant: ButtonVariant::Action,
                         onclick: move |_| on_cards.call(true),
@@ -556,9 +553,6 @@ pub(crate) fn DeckPageBody(
                 }
                 {dock_tail}
                 if deck_buy.is_some() {
-                    if cart_divider {
-                        span { class: "action-dock-divider" }
-                    }
                     button {
                         class: "action-dock-btn",
                         "aria-label": buy::CART_LABEL,

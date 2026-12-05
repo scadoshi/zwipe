@@ -615,7 +615,7 @@ pub fn PrintingChips(
 /// sold in more than one; nothing otherwise. A press hands `on_choose` the finish. Enter on a chip
 /// presses it and stays off the sheet's pick.
 /// A Printings sheet's dock: Image where `lift` is given, Flip or Meld where the printings
-/// `turns`, then a rule and the pick, named `pick_label` and grayed until `changed`, where the
+/// `turns`, then the pick, named `pick_label` and grayed until `changed`, where the
 /// sheet picks (`pick`). It draws nothing when it would be empty.
 #[component]
 pub fn PrintingDock(
@@ -636,12 +636,9 @@ pub fn PrintingDock(
                 PrintingImageButton { on_click: lift }
             }
             if turns {
-                PrintingFaceButton { printing_face, divided: false }
+                PrintingFaceButton { printing_face }
             }
             if let Some(pick) = pick {
-                if lift.is_some() || turns {
-                    span { class: "action-dock-divider" }
-                }
                 button {
                     r#type: "button",
                     class: "action-dock-btn",

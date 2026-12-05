@@ -661,7 +661,7 @@ fn ExitingCard(gone: Exiting, on_end: EventHandler<Uuid>) -> Element {
 /// arrow and the action's name, the name hiding below the breakpoint. The
 /// two docks sit side by side at the bottom right on a wide window and the
 /// swipes' stack over the other below it. A surface with one or two controls
-/// of its own passes them as `tail` instead, after a rule in the swipes' own
+/// of its own passes them as `tail` instead, after the swipes in their own
 /// dock, so the whole set is one bar at every width. The buttons route as the arrow
 /// keys do ([`SwipeRoute::of`]): through `control` while `card_on_top`,
 /// else down calls `on_undo` and the rest are off. Down is off too while
@@ -705,7 +705,6 @@ pub fn SwipeDock(
                     }
                 }
                 if let Some(tail) = tail {
-                    span { class: "action-dock-divider" }
                     {tail}
                 }
             }

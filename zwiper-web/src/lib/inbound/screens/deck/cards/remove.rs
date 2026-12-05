@@ -826,7 +826,6 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
                             onclick: move |_| refresh.call(()),
                             DockIcon { path: REFRESH }
                         }
-                        span { class: "action-dock-divider" }
                         DockEye { eye, disabled: current.is_none() }
                     }
                 }
