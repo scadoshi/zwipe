@@ -1,6 +1,7 @@
 //! What a swipe screen says after a swipe, as the user's swipe
 //! confirmations setting has it: `Last` and the last action's short word in
-//! chips at the screen's top, a toast with that word for each, or nothing. The short words keep stacked toasts close in width.
+//! chips at the screen's top, a toast with that word for each, or nothing.
+//! The short words keep stacked toasts close in width.
 
 use std::time::Duration;
 
@@ -138,7 +139,11 @@ pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -
         if let (false, Some((count, text))) = (at_end, said) {
             span { class: "swipe-confirm-pair",
                 span { class: "stat-chip stat-chip-p1 chip-row-label", "{LAST}" }
-                span { key: "{count}", class: "chip selected swipe-confirm-word", "{text}" }
+                // A one-item list keyed by the count, so each confirmation mounts
+                // a new word and its fade plays again.
+                for (count, text) in [(count, text)] {
+                    span { key: "{count}", class: "chip selected swipe-confirm-word", "{text}" }
+                }
             }
         }
     }
@@ -146,9 +151,11 @@ pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -
 
 /// The swipe screen's top left: its title chip, shown on a wide window and
 /// tinted in `tone`, the screen's own action color, then the last
-/// confirmation ([`SwipeConfirmPair`]). Neither takes a click. A screen with
-/// a From row leaves `confirm` out and places the pair at that row's right
-/// end instead.
+/// confirmation ([`SwipeConfirmPair`]). Neither takes a click. From the
+/// stats column's width up, a screen that mounts these in its card column
+/// shows them as a line at that column's top. A screen with a From row
+/// leaves `confirm` out and places the pair at that row's right end
+/// instead.
 #[component]
 pub fn SwipeScreenChips(
     #[props(into)] title: String,

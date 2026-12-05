@@ -1,6 +1,7 @@
 //! What a swipe screen says after a swipe, as the user's swipe
 //! confirmations setting has it: `Last` and the last action's short word in
-//! chips at the screen's top, a toast with that word for each, or nothing. The short words keep stacked toasts close in width.
+//! chips at the screen's top, a toast with that word for each, or nothing.
+//! The short words keep stacked toasts close in width.
 
 use components::Toasts;
 use dioxus::prelude::*;
@@ -56,7 +57,11 @@ pub(crate) fn SwipeConfirmChip(said: Said, #[props(default)] at_end: bool) -> El
             if let (false, Some((count, text))) = (at_end, said()) {
                 span { class: "swipe-confirm-pair",
                     span { class: "stat-chip stat-chip-p1 chip-row-label", "{LAST}" }
-                    span { key: "{count}", class: "chip selected swipe-confirm-word", "{text}" }
+                    // A one-item list keyed by the count, so each confirmation mounts
+                    // a new word and its fade plays again.
+                    for (count, text) in [(count, text)] {
+                        span { key: "{count}", class: "chip selected swipe-confirm-word", "{text}" }
+                    }
                 }
             }
         }

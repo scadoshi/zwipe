@@ -50,6 +50,7 @@ use crate::inbound::cards::swipe_confirm::{
     SwipeConfirm, SwipeScreenChips, Tone, use_swipe_confirm,
 };
 use crate::inbound::chrome::authed::use_authed;
+use crate::inbound::chrome::media::{STATS_COLUMN_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, REMOVE_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
@@ -737,15 +738,25 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
         bump();
     };
     let buttons = REMOVE_LABELS.buttons();
+    let column = use_min_width(STATS_COLUMN_PX);
+    let chips = rsx! {
+        SwipeScreenChips { title: remove_cards::TITLE, tone: Role::Error, confirm: Some(confirm), at_end: current.is_none() }
+    };
 
     rsx! {
         ScreenFrame {
             title: remove_cards::TITLE,
             on_hint: move |()| hint_open.set(true),
             div { class: "screen-content card-swipe content-enter web-cards-swipe {eye.body_class()}",
-                SwipeScreenChips { title: remove_cards::TITLE, tone: Role::Error, confirm: Some(confirm), at_end: current.is_none() }
+                if !column() {
+                    {chips.clone()}
+                }
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container",
+                        // Beside the stats column, a line at the card's top.
+                        if column() {
+                            {chips}
+                        }
                         if current.is_some() {
                             SwipeStack {
                                 cards: window,

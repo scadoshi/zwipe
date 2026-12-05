@@ -2224,7 +2224,7 @@ body {
    names the screen. */
 /* A swipe screen's top left: its title tag on a wide window, then the last
    swipe's chips (`Last` and the action's word), which stay put and swap the
-   word. Neither takes a click. Add's chips sit in its From row instead. */
+   word. Neither takes a click. Add's pair sits in its From row instead. */
 .web-screen-chips {
     position: absolute;
     /* The gap Add's From row keeps under the header. */
@@ -2276,13 +2276,34 @@ body {
    nav's height, and the title tag stays hidden as it does on a phone. Swipe
    select already starts under the nav. */
 @media (min-width: 900px) and (max-width: 1179px) {
-    .web-cards-swipe > .web-screen-chips {
-        top: calc(var(--web-nav-h, 2.75rem) + 0.5rem);
+    .web-cards-swipe .web-screen-chips {
+        top: calc(var(--web-nav-h, 2.75rem) + var(--space-4));
         left: 1rem;
     }
 
-    .web-cards-swipe > .web-screen-chips > .stat-chip.web-screen-chip {
+    .web-cards-swipe .web-screen-chips > .stat-chip.web-screen-chip {
         display: none;
+    }
+}
+
+/* From the stats column's 1280px (media.rs's STATS_COLUMN_PX), the column
+   covers the window's top left, so Remove and Swipe select mount their
+   chips in the card column, a line at its top as wide as Add's From row:
+   the title tag at the left and the last swipe's pair at the right end. */
+@media (min-width: 1280px) {
+    .form-container > .web-screen-chips {
+        position: static;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 30rem;
+        min-width: 0;
+        padding: 0 var(--space-4);
+        margin-bottom: var(--space-3);
+    }
+
+    .form-container > .web-screen-chips > .swipe-confirm-pair {
+        min-width: 0;
+        margin-left: auto;
     }
 }
 

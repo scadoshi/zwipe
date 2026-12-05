@@ -75,6 +75,7 @@ use crate::inbound::cards::otag::{OtagExamplesOpen, use_describe_tag};
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeScreenChips, use_swipe_confirm};
 use crate::inbound::chrome::authed::{Authed, use_authed};
+use crate::inbound::chrome::media::{STATS_COLUMN_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, SwipeSelectHint, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, SELECT_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::{use_global_keys, use_offer_shortcuts};
@@ -1061,6 +1062,11 @@ fn SwipeSelectBody(
         }
     };
 
+    let column = use_min_width(STATS_COLUMN_PX);
+    let chips = rsx! {
+        SwipeScreenChips { title, tone: Role::Success, confirm: Some(confirm), at_end: !has_card }
+    };
+
     rsx! {
         PageHeader {
             title,
@@ -1070,8 +1076,14 @@ fn SwipeSelectBody(
             on_hint: move |()| hint_again.set(true),
         }
         div { class: "screen-content card-swipe content-enter web-swipe-select-body {eye.body_class()}",
-            SwipeScreenChips { title, tone: Role::Success, confirm: Some(confirm), at_end: !has_card }
+            if !column() {
+                {chips.clone()}
+            }
             div { class: "form-container web-swipe-select-card",
+                // Beside the stats column, a line at the card's top.
+                if column() {
+                    {chips}
+                }
                 if current.is_some() {
                     SwipeStack {
                         cards: window,
