@@ -481,27 +481,6 @@
     }
 }
 
-.guide-figure {
-    margin: var(--space-4) 0;
-}
-
-/* Framed like the site's cards; phone captures are tall, so cap the height
-   and let width follow rather than flooding the column. */
-.guide-img-frame {
-    --media-max-h: 34rem;
-    margin: 0 auto;
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--chip-radius);
-    box-shadow: var(--shadow-sm);
-}
-
-.guide-figcaption {
-    margin-top: var(--space-2);
-    text-align: center;
-    font-size: 0.8rem;
-    color: var(--text-subtle);
-}
-
 /* Tag chips under the article title (same chips as the index cards). */
 .guide-title-tags {
     display: flex;

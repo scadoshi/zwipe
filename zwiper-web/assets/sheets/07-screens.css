@@ -1145,31 +1145,6 @@ button {
     gap: var(--space-2);
 }
 
-.skeleton-info-row {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    padding: var(--space-4);
-    gap: var(--space-3);
-    border-bottom: 1px solid var(--border-secondary);
-}
-
-.skeleton-info-row:last-child {
-    border-bottom: none;
-}
-
-.skeleton-info-row-label {
-    width: 30%;
-    height: 0.75rem;
-    flex-shrink: 0;
-}
-
-.skeleton-info-row-value {
-    width: 35%;
-    height: 0.75rem;
-}
-
 /* A ghost that keeps its element's tint: pair it with the class that sets
    --tone (stat-chip-pN...) and drop the text. On a bare
    .skeleton-chip it paints the stat-chip's tinted fill and edge. */
@@ -1820,29 +1795,6 @@ button {
     max-height: 38vh;
 }
 
-/* The swipe card's prices under it: money chips on one line, centered, a
-   chip tall even with none. */
-.card-prices {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--space-2);
-    flex-shrink: 0;
-    min-height: 1.7rem;
-    margin-top: var(--space-2);
-}
-
-.skeleton-bar.skeleton-price-chip {
-    width: 4.5rem;
-    height: 1.6rem;
-    border-radius: var(--chip-radius);
-}
-
-.card-prices > .card-price-chip {
-    font-size: 0.8rem;
-    padding: var(--space-1) var(--space-2);
-}
-
 /* Card-rules sheet body: reuses the expanded card-row detail markup
    (card-detail-* classes) so mana/oracle symbols and chips render identically.
    Scrolling is owned by the enclosing .sheet-content (a single scroll
@@ -2187,16 +2139,6 @@ button {
 
 .row-enter {
     animation: row-enter 0.25s ease-out both;
-}
-
-/* Downward variant: the commander maybeboard's search bar sits at the very
-   top of the page, so its results hang below the anchor instead, floating
-   over the Show row and the list. */
-.search-float-results.search-float-below {
-    bottom: auto;
-    top: 0;
-    margin-bottom: 0;
-    margin-top: var(--space-2);
 }
 
 /* Card name and price tags, then the Image button and the cart, centered on
