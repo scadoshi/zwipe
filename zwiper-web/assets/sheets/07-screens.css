@@ -3965,7 +3965,7 @@ button {
 
 .card-lift-backdrop.closing {
     opacity: 0;
-    transition: opacity 560ms ease;
+    transition: opacity 400ms ease-out;
 }
 
 /* A double-faced card's Flip sits under the card, clear of it as it turns. */
