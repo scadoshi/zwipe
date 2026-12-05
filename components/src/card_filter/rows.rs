@@ -351,17 +351,83 @@ fn RangeStepper(mut draft: Signal<FilterDraft>, stat: Stat, end: End, shown: Str
 /// milliseconds: long enough that `1` on the way to `12` is not applied.
 const NUMBER_SETTLE_MS: u32 = 300;
 
-/// Runs `commit` once typing in a box has rested for [`NUMBER_SETTLE_MS`].
-/// Each keystroke moves `keystrokes` on, and a timer that wakes to a newer
-/// count does nothing.
-fn settle(mut keystrokes: Signal<u32>, commit: impl FnOnce() + 'static) {
+/// A number box's write that waits for typing to rest. Apply runs it first,
+/// so a value typed just before Apply is in the filter, and Back and Reset
+/// drop it, so it never lands in the draft that follows.
+struct Pending {
+    /// The box's keystroke count.
+    keystrokes: Signal<u32>,
+    /// The keystroke this write is for.
+    count: u32,
+    /// Writes the box's text to the draft.
+    commit: Box<dyn FnOnce()>,
+}
+
+/// The panel's one waiting number write: typing goes to one box at a time,
+/// and a box the user leaves writes on its way out.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct PendingNumber(Signal<Option<Pending>>);
+
+impl PendingNumber {
+    /// Provides the panel's slot to its number boxes.
+    pub(super) fn provide() -> Self {
+        use_context_provider(|| Self(Signal::new(None)))
+    }
+
+    /// Runs the waiting write now, if there is one.
+    pub(super) fn flush(mut self) {
+        let waiting = self.0.write().take();
+        if let Some(waiting) = waiting {
+            (waiting.commit)();
+        }
+    }
+
+    /// Whether a write is waiting, read so the caller redraws as it changes.
+    pub(super) fn is_waiting(self) -> bool {
+        self.0.read().is_some()
+    }
+
+    /// Drops the waiting write.
+    pub(super) fn discard(mut self) {
+        self.0.set(None);
+    }
+
+    /// Holds `commit` as the waiting write, first running one another box left waiting.
+    fn hold(mut self, keystrokes: Signal<u32>, count: u32, commit: Box<dyn FnOnce()>) {
+        let replaced = self.0.write().replace(Pending {
+            keystrokes,
+            count,
+            commit,
+        });
+        if let Some(replaced) = replaced.filter(|p| p.keystrokes != keystrokes) {
+            (replaced.commit)();
+        }
+    }
+
+    /// Runs the waiting write if it is still the one for `keystrokes` at `count`.
+    fn run_if_current(self, keystrokes: Signal<u32>, count: u32) {
+        let current = self
+            .0
+            .peek()
+            .as_ref()
+            .is_some_and(|p| p.keystrokes == keystrokes && p.count == count);
+        if current {
+            self.flush();
+        }
+    }
+}
+
+/// Runs `commit` once typing in a box has rested for [`NUMBER_SETTLE_MS`],
+/// or sooner if Apply flushes it. Each keystroke moves `keystrokes` on and
+/// replaces the waiting write, so a timer that wakes to a newer count does
+/// nothing.
+fn settle(mut keystrokes: Signal<u32>, pending: PendingNumber, commit: impl FnOnce() + 'static) {
     let count = keystrokes.peek().wrapping_add(1);
     keystrokes.set(count);
+    pending.hold(keystrokes, count, Box::new(commit));
     spawn(async move {
         super::sleep_ms(NUMBER_SETTLE_MS).await;
-        if *keystrokes.peek() == count {
-            commit();
-        }
+        pending.run_if_current(keystrokes, count);
     });
 }
 
@@ -414,6 +480,7 @@ fn NumberBox(
 ) -> Element {
     let mut text = use_signal(|| field.text(&draft.peek().draft));
     let keystrokes = use_signal(|| 0u32);
+    let pending: PendingNumber = use_context();
     rsx! {
         input {
             class: "input input-compact input-narrow input-number-single",
@@ -427,7 +494,7 @@ fn NumberBox(
             "data-enter-applies": "true",
             oninput: move |e| {
                 text.set(e.value());
-                settle(keystrokes, move || {
+                settle(keystrokes, pending, move || {
                     let typed = text.peek().clone();
                     // Text that isn't a number yet waits for the blur's toast.
                     draft.write().set_number(field, &typed, "").ok();
@@ -464,6 +531,7 @@ fn NumberPair(
     let mut min_text = use_signal(|| min.text(&draft.peek().draft));
     let mut max_text = use_signal(|| max.text(&draft.peek().draft));
     let keystrokes = use_signal(|| 0u32);
+    let pending: PendingNumber = use_context();
     let texts = move |field: NumberField| {
         if field == min {
             (min_text.peek().clone(), max_text.peek().clone())
@@ -472,7 +540,7 @@ fn NumberPair(
         }
     };
     let quiet = move |field: NumberField| {
-        settle(keystrokes, move || {
+        settle(keystrokes, pending, move || {
             let (typed, other) = texts(field);
             // Text that isn't a number yet waits for the blur's toast.
             draft.write().set_number(field, &typed, &other).ok();
@@ -686,6 +754,7 @@ mod tests {
     }
 
     fn number_boxes() -> Element {
+        PendingNumber::provide();
         let draft =
             use_signal(|| FilterDraft::new(&CardQueryBuilder::default(), SheetConfig::default()));
         rsx! {
@@ -707,5 +776,41 @@ mod tests {
             inputs,
             "{html}"
         );
+    }
+
+    thread_local! {
+        static RAN: std::cell::RefCell<Vec<&'static str>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    fn ran(name: &'static str) -> Box<dyn FnOnce()> {
+        Box::new(move || RAN.with(|r| r.borrow_mut().push(name)))
+    }
+
+    fn pending_slot() -> Element {
+        let pending = PendingNumber::provide();
+        use_hook(move || {
+            let (a, b) = (Signal::new(0u32), Signal::new(0u32));
+            pending.hold(a, 1, ran("a1"));
+            pending.hold(a, 2, ran("a2"));
+            pending.run_if_current(a, 1);
+            pending.hold(b, 1, ran("b1"));
+            pending.flush();
+            pending.flush();
+            pending.hold(a, 3, ran("a3"));
+            pending.discard();
+            pending.run_if_current(a, 3);
+            pending.hold(b, 2, ran("b2"));
+            pending.run_if_current(b, 2);
+        });
+        rsx! {}
+    }
+
+    /// A newer keystroke replaces the box's waiting write; another box's
+    /// write runs it first; Apply's flush runs it once; Back and Reset drop it.
+    #[test]
+    fn the_waiting_number_write_runs_once_or_not_at_all() {
+        let mut dom = VirtualDom::new(pending_slot);
+        dom.rebuild_in_place();
+        assert_eq!(RAN.with(|r| r.borrow().clone()), ["a2", "b1", "b2"]);
     }
 }

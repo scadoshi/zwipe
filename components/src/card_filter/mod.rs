@@ -36,7 +36,7 @@ use zwipe_ui::filter::sections::Section;
 use zwipe_ui::stores::catalog::{Catalog, Kind};
 use zwipe_ui::toast::{Toast, ToastKind};
 
-use self::rows::{SectionRows, bump};
+use self::rows::{PendingNumber, SectionRows, bump};
 
 /// The sheet's header.
 const TITLE: &str = "Filter";
@@ -115,9 +115,18 @@ pub fn CardFilterPanel(
     #[props(default)] dictionary: Option<Callback<DictionarySlot, Element>>,
 ) -> Element {
     let layer = use_overlay_back(open);
+    let pending = PendingNumber::provide();
 
-    let config_for_draft = config.clone();
-    let mut draft = use_signal(|| FilterDraft::new(&filter.peek(), config_for_draft));
+    // The host's config as it stands: props reach the effects below only
+    // through a signal, so a host that changes it (Add's source, its deck
+    // loading) opens the next draft with the new one.
+    let mut current_config = use_signal(|| config.clone());
+    use_effect(use_reactive!(|config| {
+        if *current_config.peek() != config {
+            current_config.set(config);
+        }
+    }));
+    let mut draft = use_signal(|| FilterDraft::new(&filter.peek(), current_config.peek().clone()));
     // Whether `draft` belongs to an opening.
     let mut armed = use_signal(|| false);
     let epoch = use_signal(|| 0u32);
@@ -137,12 +146,10 @@ pub fn CardFilterPanel(
     let mut dict_open = use_signal(|| false);
     let mut dict_field: Signal<Option<PickerField>> = use_signal(|| None);
 
-    let config_for_open = config.clone();
     let mut reseed_for_open = move |applied: &CardQueryBuilder| {
-        draft.set(FilterDraft::new(applied, config_for_open.clone()));
+        draft.set(FilterDraft::new(applied, current_config.peek().clone()));
         bump(epoch);
     };
-    let needs = config.sources.needs();
 
     // Opening and closing. A close that was not Apply drops the edits with
     // `Filter unchanged`.
@@ -157,7 +164,7 @@ pub fn CardFilterPanel(
                     Toast::normal(ToastKind::Warning, "Filter lists didn't load, trying again"),
                 );
             }
-            on_need.call(needs);
+            on_need.call(current_config.peek().sources.needs());
             if *NAME_ON_OPEN.peek() {
                 *NAME_ON_OPEN.write() = false;
                 set_open(Some(Section::Name));
@@ -165,6 +172,7 @@ pub fn CardFilterPanel(
             }
         } else if !live && *armed.peek() {
             armed.set(false);
+            pending.discard();
             let dropped = draft.peek().back();
             if let Some(t) = dropped {
                 raise(on_toast, t);
@@ -176,7 +184,6 @@ pub fn CardFilterPanel(
     // The host changed its filter while the sheet is open (Synergy, a
     // source switch): an untouched draft follows it; an edited one keeps
     // its edits over the new filter, with the host's synergy.
-    let config_for_follow = config.clone();
     use_effect(move || {
         let applied = filter();
         if !*armed.peek() {
@@ -184,11 +191,11 @@ pub fn CardFilterPanel(
         }
         let old = draft.peek().clone();
         if old.unchanged() {
-            draft.set(FilterDraft::new(&applied, config_for_follow.clone()));
+            draft.set(FilterDraft::new(&applied, current_config.peek().clone()));
             bump(epoch);
             return;
         }
-        let mut next = FilterDraft::new(&applied, config_for_follow.clone());
+        let mut next = FilterDraft::new(&applied, current_config.peek().clone());
         next.draft = old.draft;
         next.draft.set_synergy(applied.synergy());
         next.modes = old.modes;
@@ -215,11 +222,13 @@ pub fn CardFilterPanel(
     };
 
     let mut apply = move || {
+        pending.flush();
         let outcome = draft.peek().apply();
         apply_outcome(outcome);
     };
 
     let mut reset = move || {
+        pending.discard();
         if quiet_reset {
             // The toast is the one thing a quiet Reset leaves out.
             let _ = draft.write().reset();
@@ -261,9 +270,10 @@ pub fn CardFilterPanel(
         })
     });
 
-    let unchanged = draft.read().unchanged();
+    // A number still settling counts as an edit, so Apply is live to flush it.
+    let unchanged = draft.read().unchanged() && !pending.is_waiting();
     let shown_sections = Section::shown(config.show_format);
-    let sources = config.sources.clone();
+    let sources = config.sources;
     let body = rsx! {
         div { class: "accordion card-filter-accordion", id: "filter-accordion",
             for section in shown_sections {

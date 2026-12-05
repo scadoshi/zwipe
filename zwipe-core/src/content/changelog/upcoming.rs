@@ -16,5 +16,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "A swipe card's details have an Image button that lifts the card, and I does the same on the web",
         "A lifted foil or etched printing shows its foil, and so does a surge, galaxy or other foil treatment",
         "A Foil effect setting shows every lifted card as a nonfoil when turned off",
+        "In the card filter, Apply works right after typing a number, without leaving the box first",
     ],
 }];
