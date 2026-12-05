@@ -2,8 +2,9 @@
 //! to focus its search.
 //!
 //! Screens and overlays stack: the newest one registered takes the keys
-//! until it unmounts. No key reaches a screen while a dialog or a sheet is
-//! open, or with Ctrl, Alt or Meta held.
+//! until it unmounts. A fallback, such as the nav search's `/`, sits under
+//! every screen however the two mount. No key reaches a screen while a
+//! dialog or a sheet is open, or with Ctrl, Alt or Meta held.
 
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -17,7 +18,14 @@ use crate::keys::guard;
 /// except for the keys that open Quick add and the filter's name box, which
 /// never type themselves into the field they open.
 pub fn use_page_keys(on_key: Callback<String>) {
-    use_keys_under_guard(guard::guard_js(), on_key);
+    use_keys_under_guard(guard::guard_js(), Place::Top, on_key);
+}
+
+/// [`use_page_keys`] for keys that answer only while nothing else registered does, such as the
+/// nav search's `/`: it goes under every registration, so a screen mounted before it on a fresh
+/// page load still takes the keys.
+pub fn use_fallback_page_keys(on_key: Callback<String>) {
+    use_keys_under_guard(guard::guard_js(), Place::Bottom, on_key);
 }
 
 /// [`use_page_keys`], except that while the open sheet is the one with `sheet_class`, `keys`
@@ -28,21 +36,34 @@ pub fn use_page_keys_through(
     keys: &'static [&'static str],
     on_key: Callback<String>,
 ) {
-    use_keys_under_guard(guard::guard_js_through(sheet_class, keys), on_key);
+    use_keys_under_guard(
+        guard::guard_js_through(sheet_class, keys),
+        Place::Top,
+        on_key,
+    );
 }
 
 /// Calls `on_key` with each key pressed while this registration is the newest and the modal
 /// `modal` (a selector) is the topmost open one ([`guard::top_modal_guard_js`]), for a modal that
 /// opens over a sheet and answers its own keys, such as the Oracle tags dictionary.
 pub fn use_modal_keys(modal: &'static str, on_key: Callback<String>) {
-    use_keys_under_guard(guard::top_modal_guard_js(modal), on_key);
+    use_keys_under_guard(guard::top_modal_guard_js(modal), Place::Top, on_key);
 }
 
-/// Registers `on_key` for the keys `guard` (a browser expression) lets reach the screen.
-fn use_keys_under_guard(guard: String, on_key: Callback<String>) {
+/// Where a registration joins the stack of screens answering keys.
+#[derive(Clone, Copy)]
+enum Place {
+    /// Newest, taking the keys from every one before it.
+    Top,
+    /// Under every one, answering only while it is alone.
+    Bottom,
+}
+
+/// Registers `on_key` at `place` for the keys `guard` (a browser expression) lets reach the screen.
+fn use_keys_under_guard(guard: String, place: Place, on_key: Callback<String>) {
     let id = use_hook(Uuid::new_v4);
     use_hook(move || {
-        let script = page_keys_js(&guard, id);
+        let script = page_keys_js(&guard, place, id);
         spawn(async move {
             let mut keys = document::eval(&script);
             while let Ok(key) = keys.recv::<String>().await {
@@ -61,13 +82,17 @@ const FIELD_KEYS: [&str; 2] = [shortcuts::QUICK_ADD_KEY, shortcuts::FILTER_NAME_
 
 /// Registers one screen's key listener, registration `id`, which answers while it is the newest
 /// and `guard` (a browser expression) holds.
-fn page_keys_js(guard: &str, id: Uuid) -> String {
+fn page_keys_js(guard: &str, place: Place, id: Uuid) -> String {
     let key = guard::PRESSED_KEY;
+    let join = match place {
+        Place::Top => "push",
+        Place::Bottom => "unshift",
+    };
     let field_keys = format!("{FIELD_KEYS:?}");
     format!(
         r"
 window.__zwipePageKeys = window.__zwipePageKeys || [];
-window.__zwipePageKeys.push('{id}');
+window.__zwipePageKeys.{join}('{id}');
 const onKey = (e) => {{
     const stack = window.__zwipePageKeys;
     if (!stack.length || stack[stack.length - 1] !== '{id}') return;
@@ -218,7 +243,7 @@ mod tests {
 
     #[test]
     fn quick_add_and_filter_keys_never_type_into_the_field_they_open() {
-        let js = page_keys_js("true", Uuid::nil());
+        let js = page_keys_js("true", Place::Top, Uuid::nil());
         assert!(
             js.contains(&format!(
                 "if ([\"{}\", \"{}\"].includes(",
@@ -232,5 +257,13 @@ mod tests {
             1,
             "every other key keeps the browser's default: {js}"
         );
+    }
+
+    #[test]
+    fn a_fallback_joins_under_every_screen_and_a_screen_on_top() {
+        assert!(
+            page_keys_js("true", Place::Bottom, Uuid::nil()).contains("__zwipePageKeys.unshift('")
+        );
+        assert!(page_keys_js("true", Place::Top, Uuid::nil()).contains("__zwipePageKeys.push('"));
     }
 }
