@@ -7,6 +7,8 @@
 //!
 //! [`counts_store`]: crate::outbound::counts_store
 
+use crate::outbound::device_store;
+
 /// Whose counts the home hero shows.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum CountScope {
@@ -55,7 +57,7 @@ impl CountScope {
 
     /// Saves the scope, logging errors instead of returning them.
     pub fn infallible_save(self) {
-        if let Err(e) = platform::save(self.as_stored()) {
+        if let Err(e) = device_store::save(KEY, self.as_stored()) {
             tracing::error!("failed to save the count scope: {e}");
         }
     }
@@ -63,7 +65,7 @@ impl CountScope {
     /// The saved scope, or everyone's counts when none is saved or it cannot
     /// be read.
     pub fn restored() -> Self {
-        match platform::load() {
+        match device_store::load(KEY) {
             Ok(bytes) => bytes.map_or(Self::AllUsers, |b| Self::from_stored(&b)),
             Err(e) => {
                 tracing::error!("failed to load the count scope: {e}");
@@ -73,56 +75,11 @@ impl CountScope {
     }
 }
 
-// Apple / desktop: OS store via keyring (same service as the session).
-#[cfg(not(target_os = "android"))]
-mod platform {
-    use crate::outbound::keyring_entry::{self, Entry};
-
-    const SERVICE: &str = concat!(env!("CARGO_PKG_NAME"), "-service");
-    const USERNAME: &str = concat!(env!("CARGO_PKG_NAME"), "-count-scope");
-
-    fn entry() -> Result<Entry, keyring::Error> {
-        keyring_entry::entry(SERVICE, USERNAME)
-    }
-
-    pub(crate) fn save(bytes: &[u8]) -> anyhow::Result<()> {
-        entry()?.set_secret(bytes)?;
-        Ok(())
-    }
-
-    pub(crate) fn load() -> anyhow::Result<Option<Vec<u8>>> {
-        match entry()?.get_secret() {
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(e.into()),
-            Ok(bytes) => Ok(Some(bytes)),
-        }
-    }
-}
-
-// Android: a file in the app's private internal storage.
-#[cfg(target_os = "android")]
-mod platform {
-    use std::path::PathBuf;
-
-    use crate::outbound::android_fs;
-
-    fn scope_path() -> anyhow::Result<PathBuf> {
-        Ok(android_fs::files_dir()?.join("count_scope"))
-    }
-
-    pub(crate) fn save(bytes: &[u8]) -> anyhow::Result<()> {
-        std::fs::write(scope_path()?, bytes)?;
-        Ok(())
-    }
-
-    pub(crate) fn load() -> anyhow::Result<Option<Vec<u8>>> {
-        match std::fs::read(scope_path()?) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(e.into()),
-            Ok(bytes) => Ok(Some(bytes)),
-        }
-    }
-}
+/// Where the scope is kept.
+const KEY: device_store::Key = device_store::Key {
+    keyring: concat!(env!("CARGO_PKG_NAME"), "-count-scope"),
+    file: "count_scope",
+};
 
 #[cfg(test)]
 mod tests {

@@ -10,6 +10,8 @@
 
 use zwipe_core::http::contracts::metrics::HttpPublicMetrics;
 
+use crate::outbound::device_store;
+
 /// Persisting the last public counters across application restarts.
 pub trait PersistCounts {
     /// Saves the counters, logging errors instead of returning them.
@@ -26,13 +28,13 @@ pub trait PersistCounts {
 
 impl PersistCounts for HttpPublicMetrics {
     fn infallible_save(&self) {
-        if let Err(e) = platform::save(self) {
+        if let Err(e) = save(self) {
             tracing::error!("failed to save public counters: {e}");
         }
     }
 
     fn load() -> anyhow::Result<Option<HttpPublicMetrics>> {
-        platform::load()
+        load()
     }
 
     fn infallible_load() -> Option<HttpPublicMetrics> {
@@ -46,55 +48,20 @@ impl PersistCounts for HttpPublicMetrics {
     }
 }
 
-// Apple / desktop: OS store via keyring (same service as the session).
-#[cfg(not(target_os = "android"))]
-mod platform {
-    use super::HttpPublicMetrics;
-    use crate::outbound::keyring_entry::{self, Entry};
+/// Where the counters are kept.
+const KEY: device_store::Key = device_store::Key {
+    keyring: concat!(env!("CARGO_PKG_NAME"), "-counts"),
+    file: "counts.json",
+};
 
-    const SERVICE: &str = concat!(env!("CARGO_PKG_NAME"), "-service");
-    const USERNAME: &str = concat!(env!("CARGO_PKG_NAME"), "-counts");
-
-    fn entry() -> Result<Entry, keyring::Error> {
-        keyring_entry::entry(SERVICE, USERNAME)
-    }
-
-    pub(crate) fn save(counts: &HttpPublicMetrics) -> anyhow::Result<()> {
-        entry()?.set_secret(&serde_json::to_vec(counts)?)?;
-        Ok(())
-    }
-
-    pub(crate) fn load() -> anyhow::Result<Option<HttpPublicMetrics>> {
-        match entry()?.get_secret() {
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(e.into()),
-            Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes)?)),
-        }
-    }
+/// Stores `counts` as JSON under [`KEY`].
+fn save(counts: &HttpPublicMetrics) -> anyhow::Result<()> {
+    device_store::save(KEY, &serde_json::to_vec(counts)?)
 }
 
-// Android: a JSON file in the app's private internal storage.
-#[cfg(target_os = "android")]
-mod platform {
-    use std::path::PathBuf;
-
-    use super::HttpPublicMetrics;
-    use crate::outbound::android_fs;
-
-    fn counts_path() -> anyhow::Result<PathBuf> {
-        Ok(android_fs::files_dir()?.join("counts.json"))
-    }
-
-    pub(crate) fn save(counts: &HttpPublicMetrics) -> anyhow::Result<()> {
-        std::fs::write(counts_path()?, serde_json::to_vec(counts)?)?;
-        Ok(())
-    }
-
-    pub(crate) fn load() -> anyhow::Result<Option<HttpPublicMetrics>> {
-        match std::fs::read(counts_path()?) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(e.into()),
-            Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes)?)),
-        }
-    }
+/// The counters stored under [`KEY`], or `None` when none are.
+fn load() -> anyhow::Result<Option<HttpPublicMetrics>> {
+    Ok(device_store::load(KEY)?
+        .map(|bytes| serde_json::from_slice(&bytes))
+        .transpose()?)
 }
