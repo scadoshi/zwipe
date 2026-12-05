@@ -158,10 +158,7 @@ impl Driver {
                 claim,
             } => {
                 let taken = undo_store.take_newest(deck_id, |a| claims(claim, a));
-                self.dispatch(Action::Taken {
-                    ticket,
-                    taken: taken.map(into_shared),
-                });
+                self.dispatch(Action::Taken { ticket, taken });
             }
             Effect::RestoreDeckCard {
                 ticket,
@@ -181,7 +178,7 @@ impl Driver {
                 self.restore_mark(&mark);
             }
             Effect::RecordUndo { deck_id, action } => {
-                undo_store.push(deck_id, from_shared(action));
+                undo_store.push(deck_id, action);
             }
             Effect::Enter(side) => entering.set(Some(direction(side))),
             Effect::Navigate(Destination::Previous) | Effect::Replace(Destination::Previous) => {
@@ -397,172 +394,6 @@ fn claims(claim: UndoClaim, action: &UndoAction) -> bool {
             },
         ) => *moved == card_id && *left == from,
         _ => false,
-    }
-}
-
-/// The app's undo log entry as zwipe-ui's.
-fn into_shared(action: UndoAction) -> shared_undo::UndoAction {
-    match action {
-        UndoAction::Added { card_id, card_name } => {
-            shared_undo::UndoAction::Added { card_id, card_name }
-        }
-        UndoAction::Removed { entry, baseline } => shared_undo::UndoAction::Removed {
-            entry: Box::new(entry),
-            baseline,
-        },
-        UndoAction::QuantityChanged {
-            card_id,
-            card_name,
-            net,
-            baseline,
-        } => shared_undo::UndoAction::QuantityChanged {
-            card_id,
-            card_name,
-            net,
-            baseline,
-        },
-        UndoAction::MovedBoard {
-            card_id,
-            card_name,
-            from,
-            starred,
-        } => shared_undo::UndoAction::MovedBoard {
-            card_id,
-            card_name,
-            from,
-            starred,
-        },
-        UndoAction::MvpToggled {
-            card_id,
-            card_name,
-            before,
-        } => shared_undo::UndoAction::MvpToggled {
-            card_id,
-            card_name,
-            before,
-        },
-        UndoAction::FlagToggled {
-            card_id,
-            card_name,
-            before,
-        } => shared_undo::UndoAction::FlagToggled {
-            card_id,
-            card_name,
-            before,
-        },
-        UndoAction::PrintingChanged { old_card, new_id } => {
-            shared_undo::UndoAction::PrintingChanged {
-                old_card: Box::new(old_card),
-                new_id,
-            }
-        }
-        UndoAction::CommandZonePrintingChanged {
-            slot,
-            old_card,
-            new_id,
-        } => shared_undo::UndoAction::CommandZonePrintingChanged {
-            slot,
-            old_card: Box::new(old_card),
-            new_id,
-        },
-        UndoAction::SentTo {
-            card_id,
-            card_name,
-            deck_id,
-            deck_name,
-            board,
-            copies,
-        } => shared_undo::UndoAction::SentTo {
-            card_id,
-            card_name,
-            deck_id,
-            deck_name,
-            board,
-            copies,
-        },
-    }
-}
-
-/// zwipe-ui's undo log entry as the app's.
-fn from_shared(action: shared_undo::UndoAction) -> UndoAction {
-    match action {
-        shared_undo::UndoAction::Added { card_id, card_name } => {
-            UndoAction::Added { card_id, card_name }
-        }
-        shared_undo::UndoAction::Removed { entry, baseline } => UndoAction::Removed {
-            entry: *entry,
-            baseline,
-        },
-        shared_undo::UndoAction::QuantityChanged {
-            card_id,
-            card_name,
-            net,
-            baseline,
-        } => UndoAction::QuantityChanged {
-            card_id,
-            card_name,
-            net,
-            baseline,
-        },
-        shared_undo::UndoAction::MovedBoard {
-            card_id,
-            card_name,
-            from,
-            starred,
-        } => UndoAction::MovedBoard {
-            card_id,
-            card_name,
-            from,
-            starred,
-        },
-        shared_undo::UndoAction::MvpToggled {
-            card_id,
-            card_name,
-            before,
-        } => UndoAction::MvpToggled {
-            card_id,
-            card_name,
-            before,
-        },
-        shared_undo::UndoAction::FlagToggled {
-            card_id,
-            card_name,
-            before,
-        } => UndoAction::FlagToggled {
-            card_id,
-            card_name,
-            before,
-        },
-        shared_undo::UndoAction::PrintingChanged { old_card, new_id } => {
-            UndoAction::PrintingChanged {
-                old_card: *old_card,
-                new_id,
-            }
-        }
-        shared_undo::UndoAction::CommandZonePrintingChanged {
-            slot,
-            old_card,
-            new_id,
-        } => UndoAction::CommandZonePrintingChanged {
-            slot,
-            old_card: *old_card,
-            new_id,
-        },
-        shared_undo::UndoAction::SentTo {
-            card_id,
-            card_name,
-            deck_id,
-            deck_name,
-            board,
-            copies,
-        } => UndoAction::SentTo {
-            card_id,
-            card_name,
-            deck_id,
-            deck_name,
-            board,
-            copies,
-        },
     }
 }
 

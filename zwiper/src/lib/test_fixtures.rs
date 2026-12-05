@@ -13,28 +13,12 @@ use uuid::Uuid;
 use zwipe_core::domain::auth::models::access_token::{AccessToken, Jwt};
 use zwipe_core::domain::auth::models::refresh_token::RefreshToken;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::deck::DeckEntry;
 use zwipe_core::domain::deck::deck_name::DeckName;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
-use zwipe_core::domain::deck::quantity::Quantity;
 use zwipe_core::domain::user::models::User;
 use zwipe_core::domain::user::models::email::Email;
 use zwipe_core::domain::user::models::settings::UserSettings;
 use zwipe_core::domain::user::models::username::Username;
-
-/// A deck entry for `name` holding `quantity` copies on the main deck, with
-/// fresh card ids so entries never collide.
-pub(crate) fn deck_entry(name: &str, quantity: i32) -> DeckEntry {
-    let mut entry: DeckEntry = serde_json::from_str(include_str!("test_fixtures/deck_entry.json"))
-        .expect("the fixture matches DeckEntry");
-    let id = Uuid::new_v4();
-    entry.card.card_profile.scryfall_data_id = id;
-    entry.card.scryfall_data.id = id;
-    entry.deck_card.scryfall_data_id = id;
-    name.clone_into(&mut entry.card.scryfall_data.name);
-    entry.deck_card.quantity = Quantity::new(quantity).expect("a valid test quantity");
-    entry
-}
 
 /// An empty, formatless deck profile with no command zone and no cards.
 pub(crate) fn deck_profile() -> DeckProfile {
