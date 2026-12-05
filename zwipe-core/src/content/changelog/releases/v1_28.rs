@@ -12,6 +12,7 @@ pub(crate) const V1_28_0: Release = Release {
         "A card's Image button lifts it to the middle of the screen, where dragging tilts it and a double-faced card turns over",
         "Double tap a swipe card, or press I on the web, to lift it up close",
         "A swipe card's details have an Image button too",
+        "Flick a lifted card to toss it away, tumbling over to show its back",
         "A lifted foil or etched printing shows its foil, and so does a surge, galaxy or other foil treatment",
         "A Foil effect setting shows every lifted card as a nonfoil when turned off",
         "Adding cards shows the deck's count against its format's size, with a warning when the deck is full",
