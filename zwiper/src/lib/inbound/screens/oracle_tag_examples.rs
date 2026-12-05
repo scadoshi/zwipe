@@ -264,18 +264,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
             }
 
             // Card details as the action dock.
-            div { "data-lift-source": ".swipe-stack-card.top", class: "action-dock action-dock-right",
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": components::IMAGE_LABEL,
-                    "data-action": components::data_action::IMAGE,
-                    disabled: no_card,
-                    onclick: move |_| {
-                        let mut lift = lift_top;
-                        lift.set(true);
-                    },
-                    components::icons::DockIcon { path: components::IMAGE_ICON }
-                }
+            div { class: "action-dock action-dock-right",
                 button {
                     class: "action-dock-btn",
                     "aria-label": "Card details",
@@ -293,6 +282,10 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
             // browse (deck-free, so it never mutates anything).
             if let Some(card) = current {
                 CardDetailsSheet {
+                    on_image: move |()| {
+                        let mut lift = lift_top;
+                        lift.set(true);
+                    },
                     open: show_details,
                     card: card.clone(),
                     on_printings: move |()| printing_open.set(true),

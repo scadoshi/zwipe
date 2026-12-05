@@ -51,6 +51,10 @@ pub(crate) fn CardDetailsSheet(
     /// panel's foot.
     #[props(default)]
     on_printings: Option<EventHandler<()>>,
+    /// Lifts the card, as a swipe screen's top card is lifted off its stack. When set, an Image
+    /// button shows in the panel's foot.
+    #[props(default)]
+    on_image: Option<EventHandler<()>>,
     /// Host content shown in the panel's foot.
     #[props(default)]
     footer: Option<Element>,
@@ -99,6 +103,7 @@ pub(crate) fn CardDetailsSheet(
                 describe_tag: Some(describe_tag),
                 on_examples,
                 on_printings,
+                on_image,
                 footer,
                 body_end: rsx! {
                     {body_end}

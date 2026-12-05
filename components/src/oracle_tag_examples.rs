@@ -168,7 +168,7 @@ pub fn OracleTagExamples(
             return;
         }
         if matches!(key.as_str(), "i" | "I") {
-            swipe_stack::lift_top_card();
+            control.lift();
             return;
         }
         match shortcuts::card_key(&key) {
@@ -274,6 +274,7 @@ pub fn OracleTagExamples(
                             card: card.clone(),
                             describe_tag,
                             on_printings: move |()| printing_open.set(true),
+                            on_image: move |()| control.lift(),
                             body_end: (docked() && !column()).then(|| rsx! {
                                 div { class: "card-details-stats",
                                     CardStatsFolds { card }
@@ -300,6 +301,7 @@ pub fn OracleTagExamples(
             ExamplesHint { open: hint_open }
             if let Some(card) = current {
                 CardDetailsSheet {
+                    on_image: move |_| control.lift(),
                     open: show_details,
                     card: card.clone(),
                     on_printings: move |()| printing_open.set(true),
