@@ -1,0 +1,20 @@
+//! The 1.28 releases, newest first.
+
+use chrono::NaiveDate;
+
+use crate::content::changelog::Release;
+use crate::version::Version;
+
+pub(crate) const V1_28_0: Release = Release {
+    version: Version::new(1, 28, 0),
+    date: NaiveDate::from_ymd_opt(2026, 12, 5),
+    entries: &[
+        "A card's Image button lifts it to the middle of the screen, where dragging tilts it and a double-faced card turns over",
+        "Double tap a swipe card, or press I on the web, to lift it up close",
+        "A swipe card's details have an Image button too",
+        "A lifted foil or etched printing shows its foil, and so does a surge, galaxy or other foil treatment",
+        "A Foil effect setting shows every lifted card as a nonfoil when turned off",
+        "Adding cards shows the deck's count against its format's size, with a warning when the deck is full",
+        "Adding cards puts From and the source above the card instead of beside the buttons",
+    ],
+};
