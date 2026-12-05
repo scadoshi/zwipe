@@ -135,7 +135,7 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
     fn record_zervice_metrics(
         &self,
         zervice_metrics: &ZerviceMetrics,
-    ) -> impl Future<Output = Result<ZerviceMetrics, anyhow::Error>> + Send;
+    ) -> impl Future<Output = Result<(), anyhow::Error>> + Send;
 
     /// Refreshes the `latest_cards` materialized view.
     ///

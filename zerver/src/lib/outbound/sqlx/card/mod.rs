@@ -6,7 +6,6 @@ pub mod helpers;
 pub mod models;
 pub mod oracle_tag;
 mod printing_removal;
-pub mod zervice_metrics;
 
 use std::collections::HashMap;
 
@@ -14,7 +13,7 @@ use anyhow::Context;
 use chrono::{DateTime, Utc};
 use sqlx::query_builder::Separated;
 use sqlx::types::Json;
-use sqlx::{Postgres, QueryBuilder, Row, query_as, query_scalar};
+use sqlx::{Postgres, QueryBuilder, Row, query, query_as, query_scalar};
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::oracle_tag::OracleTag;
@@ -69,7 +68,6 @@ use crate::outbound::sqlx::card::helpers::upsert_card::{
 };
 use crate::outbound::sqlx::card::models::DatabaseScryfallData;
 use crate::outbound::sqlx::card::oracle_tag::DatabaseOracleTag;
-use crate::outbound::sqlx::card::zervice_metrics::DatabaseZerviceMetrics;
 use crate::outbound::sqlx::postgres::Postgres as MyPostgres;
 
 /// Hard ceiling on rows returned by a single card search.
@@ -1436,12 +1434,12 @@ impl CardRepository for MyPostgres {
     async fn record_zervice_metrics(
         &self,
         zervice_metrics: &ZerviceMetrics,
-    ) -> Result<ZerviceMetrics, anyhow::Error> {
+    ) -> Result<(), anyhow::Error> {
         let mut tx = self.pool.begin().await?;
         let query_sql = "INSERT INTO zervice_metrics \
              (started_at, ended_at, duration_in_seconds, status, received_count, upserted_count, skipped_count, error_count, errors) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *";
-        let database_zervice_metrics: DatabaseZerviceMetrics = query_as(query_sql)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)";
+        query(query_sql)
             .bind(zervice_metrics.started_at())
             .bind(zervice_metrics.ended_at())
             .bind(zervice_metrics.duration_in_seconds())
@@ -1450,13 +1448,12 @@ impl CardRepository for MyPostgres {
             .bind(zervice_metrics.upserted_count())
             .bind(zervice_metrics.skipped_count())
             .bind(zervice_metrics.error_count())
-            .bind(zervice_metrics.errors())
-            .fetch_one(&mut *tx)
+            .bind(Json(zervice_metrics.errors()))
+            .execute(&mut *tx)
             .await?;
-        let zervice_metrics: ZerviceMetrics = database_zervice_metrics.try_into()?;
         // A dry run records no sync row, so a preview never reads as a real night.
         self.finish(tx).await?;
-        Ok(zervice_metrics)
+        Ok(())
     }
 
     async fn fetch_scryfall_load(

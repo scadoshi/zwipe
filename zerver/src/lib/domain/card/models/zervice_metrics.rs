@@ -4,7 +4,6 @@
 
 use std::collections::HashSet;
 
-use anyhow::anyhow;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -70,19 +69,6 @@ impl std::fmt::Display for SyncStatus {
     }
 }
 
-impl TryFrom<&str> for SyncStatus {
-    type Error = anyhow::Error;
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        match value.to_lowercase().as_str() {
-            "success" => Ok(Self::Success),
-            "partial_success" => Ok(Self::PartialSuccess),
-            "in_progress" => Ok(Self::InProgress),
-            "failure" => Ok(Self::Failure),
-            x => Err(anyhow!("failed to parse SyncStatus from {x}")),
-        }
-    }
-}
-
 /// Error details for a failed card insertion during sync.
 ///
 /// Records which card failed, its name, and the error message
@@ -115,38 +101,6 @@ impl std::fmt::Display for ErrorMetrics {
             "name: {} | id: {} | error: \"{}\"",
             self.card_name, self.card_id, self.error
         )
-    }
-}
-
-/// Wrapper for `Vec<ErrorMetrics>` to implement custom traits.
-///
-/// Provides `Deref` to `Vec<ErrorMetrics>` for easy access while
-/// allowing custom serialization and database encoding.
-#[derive(Debug, Clone)]
-pub struct VecErrorMetrics(Vec<ErrorMetrics>);
-
-impl Serialize for VecErrorMetrics {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        self.0.serialize(serializer)
-    }
-}
-
-impl<'de> Deserialize<'de> for VecErrorMetrics {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        Vec::<ErrorMetrics>::deserialize(deserializer).map(VecErrorMetrics)
-    }
-}
-
-impl std::ops::Deref for VecErrorMetrics {
-    type Target = Vec<ErrorMetrics>;
-    fn deref(&self) -> &Self::Target {
-        &self.0
     }
 }
 
@@ -213,30 +167,6 @@ impl ZerviceMetrics {
         Self::default()
     }
 
-    /// Sets the sync status.
-    pub fn set_status(&mut self, status: SyncStatus) -> &mut Self {
-        self.status = status;
-        self
-    }
-
-    /// Sets the sync start time.
-    pub fn set_started_at(&mut self, started_at: DateTime<Utc>) -> &mut Self {
-        self.started_at = started_at;
-        self
-    }
-
-    /// Sets the sync end time.
-    pub fn set_ended_at(&mut self, ended_at: Option<DateTime<Utc>>) -> &mut Self {
-        self.ended_at = ended_at;
-        self
-    }
-
-    /// Sets the sync duration in seconds.
-    pub fn set_duration_in_seconds(&mut self, duration_in_seconds: i32) -> &mut Self {
-        self.duration_in_seconds = duration_in_seconds;
-        self
-    }
-
     /// Sets the total number of cards received from Scryfall.
     pub fn set_received_count(&mut self, count: i32) -> &mut Self {
         self.received_count = count;
@@ -256,21 +186,9 @@ impl ZerviceMetrics {
         self
     }
 
-    /// Sets the total number of cards skipped (already up-to-date).
-    pub fn set_skipped_count(&mut self, count: i32) -> &mut Self {
-        self.skipped_count = count;
-        self
-    }
-
     /// Increments the skipped count by the specified amount.
     pub fn add_skipped_count(&mut self, count: i32) -> &mut Self {
         self.skipped_count = self.skipped_count.saturating_add(count);
-        self
-    }
-
-    /// Sets the total error count.
-    pub fn set_error_count(&mut self, count: i32) -> &mut Self {
-        self.error_count = count;
         self
     }
 
@@ -278,15 +196,6 @@ impl ZerviceMetrics {
     pub fn add_error(&mut self, error: ErrorMetrics) -> &mut Self {
         self.errors.push(error);
         self.error_count = count_column(self.errors.len());
-        self
-    }
-
-    /// Sets the complete error list (replacing existing errors).
-    pub fn set_errors<I>(&mut self, error_metrics: I) -> &mut Self
-    where
-        I: IntoIterator<Item = ErrorMetrics>,
-    {
-        self.errors = error_metrics.into_iter().collect();
         self
     }
 
@@ -353,8 +262,8 @@ impl ZerviceMetrics {
     }
 
     /// Returns detailed error information for all failed cards.
-    pub fn errors(&self) -> VecErrorMetrics {
-        VecErrorMetrics(self.errors.clone())
+    pub fn errors(&self) -> &[ErrorMetrics] {
+        &self.errors
     }
 
     /// Evaluates final status based on success rate.
