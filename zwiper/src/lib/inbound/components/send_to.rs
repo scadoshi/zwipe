@@ -104,7 +104,7 @@ pub(crate) fn SendToHost(send_to: SendTo) -> Element {
                                 &sent.scryfall_data.name,
                             ) {
                                 let mut undo_store = undo_store;
-                                undo_store.record(from, entry.into());
+                                undo_store.record(from, entry);
                             }
                             toast.info(
                                 done,

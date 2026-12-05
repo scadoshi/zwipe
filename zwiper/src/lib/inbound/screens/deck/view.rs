@@ -31,7 +31,7 @@ use zwipe_ui::screens::deck_view::{
 };
 use zwipe_ui::write_repeat::{Unconfirmed, Verdict, WriteKey};
 
-use super::card::components::undo_log::{UndoAction, UndoStore};
+use super::card::components::undo_log::UndoStore;
 use super::components::clone_deck_dialog::CloneDeckDialog;
 use super::components::collapsible_section::CollapsibleSection;
 use super::components::deck_budget_section::DeckBudgetSection;
@@ -159,7 +159,7 @@ impl Driver {
             }
             Effect::RecordUndo { deck_id, action } => {
                 let mut store = self.undo_store;
-                store.push(deck_id, UndoAction::from(*action));
+                store.push(deck_id, *action);
             }
             Effect::SetQuantity {
                 ticket,

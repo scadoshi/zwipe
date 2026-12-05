@@ -161,10 +161,7 @@ impl Driver {
                 claim,
             } => {
                 let taken = undo_store.take_newest(deck_id, |a| claims(claim, a));
-                self.dispatch(Action::Taken {
-                    ticket,
-                    taken: taken.map(Into::into),
-                });
+                self.dispatch(Action::Taken { ticket, taken });
             }
             Effect::UndoAdd {
                 ticket,
@@ -178,7 +175,7 @@ impl Driver {
                 card_id,
             } => self.undo_promote(ticket, deck_id, card_id),
             Effect::RecordUndo { deck_id, action } => {
-                undo_store.push(deck_id, action.into());
+                undo_store.push(deck_id, action);
             }
             Effect::Enter { pile, from } => self.entering(pile).set(Some(direction(from))),
             Effect::StopEnter(pile) => self.entering(pile).set(None),

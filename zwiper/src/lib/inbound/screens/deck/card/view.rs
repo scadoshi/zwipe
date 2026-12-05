@@ -35,7 +35,6 @@ use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_cards::{self, Action, Destination, Effect, Op, StackGroup, State};
 use zwipe_ui::send_to::{self, SendUndo};
-use zwipe_ui::stores::undo::UndoAction as SharedUndo;
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
 
 use super::components::card_row::{
@@ -62,164 +61,6 @@ use crate::inbound::screens::deck::missing_deck;
 use crate::inbound::screens::deck::view::{HeldDeck, OpenOnCards};
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 use crate::outbound::{cards_view_store, timer};
-
-/// The app's copy of a shared undo entry, for the screen's live log.
-fn to_app_undo(action: SharedUndo) -> UndoAction {
-    match action {
-        SharedUndo::Added { card_id, card_name } => UndoAction::Added { card_id, card_name },
-        SharedUndo::Removed { entry, baseline } => UndoAction::Removed {
-            entry: *entry,
-            baseline,
-        },
-        SharedUndo::QuantityChanged {
-            card_id,
-            card_name,
-            net,
-            baseline,
-        } => UndoAction::QuantityChanged {
-            card_id,
-            card_name,
-            net,
-            baseline,
-        },
-        SharedUndo::MovedBoard {
-            card_id,
-            card_name,
-            from,
-            starred,
-        } => UndoAction::MovedBoard {
-            card_id,
-            card_name,
-            from,
-            starred,
-        },
-        SharedUndo::MvpToggled {
-            card_id,
-            card_name,
-            before,
-        } => UndoAction::MvpToggled {
-            card_id,
-            card_name,
-            before,
-        },
-        SharedUndo::FlagToggled {
-            card_id,
-            card_name,
-            before,
-        } => UndoAction::FlagToggled {
-            card_id,
-            card_name,
-            before,
-        },
-        SharedUndo::PrintingChanged { old_card, new_id } => UndoAction::PrintingChanged {
-            old_card: *old_card,
-            new_id,
-        },
-        SharedUndo::CommandZonePrintingChanged {
-            slot,
-            old_card,
-            new_id,
-        } => UndoAction::CommandZonePrintingChanged {
-            slot,
-            old_card: *old_card,
-            new_id,
-        },
-        SharedUndo::SentTo {
-            card_id,
-            card_name,
-            deck_id,
-            deck_name,
-            board,
-            copies,
-        } => UndoAction::SentTo {
-            card_id,
-            card_name,
-            deck_id,
-            deck_name,
-            board,
-            copies,
-        },
-    }
-}
-
-/// The shared copy of an app undo entry, for the model's Undo.
-fn to_shared_undo(action: UndoAction) -> SharedUndo {
-    match action {
-        UndoAction::Added { card_id, card_name } => SharedUndo::Added { card_id, card_name },
-        UndoAction::Removed { entry, baseline } => SharedUndo::Removed {
-            entry: Box::new(entry),
-            baseline,
-        },
-        UndoAction::QuantityChanged {
-            card_id,
-            card_name,
-            net,
-            baseline,
-        } => SharedUndo::QuantityChanged {
-            card_id,
-            card_name,
-            net,
-            baseline,
-        },
-        UndoAction::MovedBoard {
-            card_id,
-            card_name,
-            from,
-            starred,
-        } => SharedUndo::MovedBoard {
-            card_id,
-            card_name,
-            from,
-            starred,
-        },
-        UndoAction::MvpToggled {
-            card_id,
-            card_name,
-            before,
-        } => SharedUndo::MvpToggled {
-            card_id,
-            card_name,
-            before,
-        },
-        UndoAction::FlagToggled {
-            card_id,
-            card_name,
-            before,
-        } => SharedUndo::FlagToggled {
-            card_id,
-            card_name,
-            before,
-        },
-        UndoAction::PrintingChanged { old_card, new_id } => SharedUndo::PrintingChanged {
-            old_card: Box::new(old_card),
-            new_id,
-        },
-        UndoAction::CommandZonePrintingChanged {
-            slot,
-            old_card,
-            new_id,
-        } => SharedUndo::CommandZonePrintingChanged {
-            slot,
-            old_card: Box::new(old_card),
-            new_id,
-        },
-        UndoAction::SentTo {
-            card_id,
-            card_name,
-            deck_id,
-            deck_name,
-            board,
-            copies,
-        } => SharedUndo::SentTo {
-            card_id,
-            card_name,
-            deck_id,
-            deck_name,
-            board,
-            copies,
-        },
-    }
-}
 
 /// The deck cards view's model with the handles that perform its effects.
 /// Copy, so every handler and task holds its own.
@@ -321,7 +162,7 @@ impl Driver {
             Effect::RecordRemoval { deck_id, oracle_id } => {
                 usage_buffer.peek().record_removal(deck_id, oracle_id);
             }
-            Effect::RecordUndo(action) => undo_log.push(to_app_undo(*action)),
+            Effect::RecordUndo(action) => undo_log.push(*action),
             Effect::PrintingSwapped { old_id, new_id } => {
                 let mut reveal = self.reveal;
                 reveal.write().rekey(old_id, new_id);
@@ -1679,7 +1520,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         let mut log = undo_log.0;
                         let popped = log.write().pop();
                         if let Some(action) = popped {
-                            driver.dispatch(Action::Undo(Box::new(to_shared_undo(action))));
+                            driver.dispatch(Action::Undo(Box::new(action)));
                         }
                     },
                 }
@@ -1733,35 +1574,5 @@ pub fn View(deck_id: Uuid) -> Element {
                 OracleTagExamples { open: otag_examples_open, slug: otag_examples_slug() }
             }
             }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::test_fixtures;
-
-    #[test]
-    fn undo_entries_survive_the_round_trip_to_the_model() {
-        let entry = test_fixtures::deck_entry("Sol Ring", 2);
-        let card_id = entry.card.scryfall_data.id;
-        let removed = to_app_undo(to_shared_undo(UndoAction::Removed {
-            entry: entry.clone(),
-            baseline: 3,
-        }));
-        assert!(
-            matches!(&removed, UndoAction::Removed { entry: e, baseline: 3 } if *e == entry),
-            "{card_id}"
-        );
-        let moved = to_app_undo(to_shared_undo(UndoAction::MovedBoard {
-            card_id,
-            card_name: "Sol Ring".to_owned(),
-            from: Board::Sideboard,
-            starred: None,
-        }));
-        assert!(matches!(
-            moved,
-            UndoAction::MovedBoard { card_id: c, from: Board::Sideboard, .. } if c == card_id
-        ));
     }
 }
