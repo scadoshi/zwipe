@@ -8,6 +8,7 @@ use components::{
     DialogHostView, ThemeConfig, ToastStack, use_dialog_host, use_overlay_back_stack,
 };
 use dioxus::prelude::*;
+use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::logo;
 use zwipe_core::domain::user::models::settings::PipStyle;
 use zwipe_ui::deck_cards::cursor::MOVE_KEYS;
@@ -412,8 +413,14 @@ fn ThemeShell(splash: bool, children: Element) -> Element {
         document::eval(ROOT_THEME_JS);
     });
     let pips = components::pip_style_class(use_context::<Signal<PipStyle>>()());
+    let session = try_use_context::<Signal<Option<Session>>>();
+    let foil = components::foil_effect_class(
+        session
+            .and_then(|s| s.read().as_ref().map(|s| s.settings.foil_effect))
+            .unwrap_or_default(),
+    );
     rsx! {
-        div { class: "app-shell {class} {pips}",
+        div { class: "app-shell {class} {pips} {foil}",
             components::GridCells { still: true }
             // The opening: the field rains in under the mark, then fades to
             // the first screen while it mounts underneath.

@@ -10,7 +10,7 @@ mod tests;
 use std::mem;
 
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_core::domain::user::settings::{PipStyle, SwipeConfirmations, UserSettings};
+use zwipe_core::domain::user::settings::{FoilEffect, PipStyle, SwipeConfirmations, UserSettings};
 
 use crate::filter::fields;
 use crate::generation::{Generation, Ticket};
@@ -69,6 +69,18 @@ pub fn swipe_confirmations_label(value: SwipeConfirmations) -> &'static str {
         SwipeConfirmations::Chip => "Chip",
         SwipeConfirmations::Toasts => "Toasts",
         SwipeConfirmations::Off => "Off",
+    }
+}
+
+/// The Foil effect row's label: whether a lifted foil card draws as foil.
+pub const FOIL_EFFECT: &str = "Foil effect";
+
+/// The Foil effect button's text for `value`.
+#[must_use]
+pub fn foil_effect_label(value: FoilEffect) -> &'static str {
+    match value {
+        FoilEffect::On => "On",
+        FoilEffect::Off => "Off",
     }
 }
 
@@ -171,6 +183,8 @@ pub enum Action {
     },
     /// Presses the Swipe confirmations button: Chip, then Toasts, then Off. Does nothing until the settings load.
     CycleSwipeConfirmations,
+    /// Presses the Foil effect button: On, then Off. Does nothing until the settings load.
+    ToggleFoilEffect,
     /// Presses the Universes Beyond button. Does nothing until the settings load.
     ToggleUniversesBeyond,
     /// Presses the Exceptions row's Change, seeding the draft from the saved list. Does nothing unless the settings loaded and Universes Beyond is hidden.
@@ -223,6 +237,8 @@ pub enum Effect {
     PipsSaved(PipStyle),
     /// The server took this swipe confirmations value: keep it where the swipe screens read it.
     SwipeConfirmationsSaved(SwipeConfirmations),
+    /// The server took this foil effect value: keep it where lifted cards read it.
+    FoilEffectSaved(FoilEffect),
     /// Opens this sheet.
     OpenSheet(Sheet),
     /// Closes this sheet.
@@ -264,6 +280,7 @@ struct Waiting {
 pub struct State {
     load: Load,
     swipe_confirmations: SwipeConfirmations,
+    foil_effect: FoilEffect,
     hide_universes_beyond: bool,
     exceptions: Vec<String>,
     /// The Exceptions sheet's picks: the open sheet's, or the ones it closed on.
@@ -320,6 +337,7 @@ impl State {
                 ]
             }
             Action::CycleSwipeConfirmations => self.cycle_swipe_confirmations(),
+            Action::ToggleFoilEffect => self.toggle_foil_effect(),
             Action::ToggleUniversesBeyond => self.toggle_universes_beyond(),
             Action::OpenExceptions => self.open_exceptions(),
             Action::ToggleException(slug) => {
@@ -367,6 +385,18 @@ impl State {
     /// Whether the Swipe confirmations button works: once the settings loaded.
     #[must_use]
     pub fn swipe_confirmations_enabled(&self) -> bool {
+        self.load == Load::Loaded
+    }
+
+    /// What the Foil effect button shows.
+    #[must_use]
+    pub fn foil_effect(&self) -> FoilEffect {
+        self.foil_effect
+    }
+
+    /// Whether the Foil effect button works: once the settings loaded.
+    #[must_use]
+    pub fn foil_effect_enabled(&self) -> bool {
         self.load == Load::Loaded
     }
 
@@ -461,6 +491,7 @@ impl State {
         }
         self.load = Load::Loaded;
         self.swipe_confirmations = settings.swipe_confirmations;
+        self.foil_effect = settings.foil_effect;
         self.hide_universes_beyond = settings.exclude_universes_beyond;
         self.exceptions = settings.universes_beyond_exceptions;
         vec![Effect::ShowPips(settings.pip_style)]
@@ -498,6 +529,20 @@ impl State {
             Slot::Toggle(Toggle::SwipeConfirmations),
             SettingChange::SwipeConfirmations(shown.next()),
             SettingChange::SwipeConfirmations(shown),
+        )]
+    }
+
+    /// Flips Foil effect at once and saves it, once the settings loaded.
+    fn toggle_foil_effect(&mut self) -> Vec<Effect> {
+        if self.load != Load::Loaded {
+            return Vec::new();
+        }
+        let shown = self.foil_effect;
+        self.foil_effect = shown.toggled();
+        vec![self.send(
+            Slot::Toggle(Toggle::FoilEffect),
+            SettingChange::FoilEffect(shown.toggled()),
+            SettingChange::FoilEffect(shown),
         )]
     }
 
@@ -625,6 +670,10 @@ impl State {
             SettingChange::SwipeConfirmations(value) => {
                 self.swipe_confirmations = value;
                 saved.then_some(Effect::SwipeConfirmationsSaved(value))
+            }
+            SettingChange::FoilEffect(value) => {
+                self.foil_effect = value;
+                saved.then_some(Effect::FoilEffectSaved(value))
             }
             SettingChange::HideUniversesBeyond(hide) => {
                 self.hide_universes_beyond = hide;

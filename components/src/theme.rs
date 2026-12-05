@@ -7,7 +7,7 @@
 //! join two foreign types (the orphan rule), so the conversion is a function.
 
 use orangui::ThemeConfig;
-use zwipe_core::domain::user::models::settings::{PipStyle, UserSettings};
+use zwipe_core::domain::user::models::settings::{FoilEffect, PipStyle, UserSettings};
 
 /// The theme a user's saved settings select. A retired slug moves to its
 /// replacement, and one this build does not know (a theme added after it)
@@ -30,6 +30,16 @@ pub const fn pip_style_class(color: PipStyle) -> &'static str {
     match color {
         PipStyle::Themed => "",
         PipStyle::Classic => "pips-classic",
+    }
+}
+
+/// The class the foil effect adds beside the theme class: `foil-effect-off`
+/// draws every lifted card as a nonfoil, and the default needs no class.
+#[must_use]
+pub const fn foil_effect_class(effect: FoilEffect) -> &'static str {
+    match effect {
+        FoilEffect::On => "",
+        FoilEffect::Off => "foil-effect-off",
     }
 }
 

@@ -3954,6 +3954,11 @@ button {
     visibility: hidden;
 }
 
+/* Foil effect off in Config: every lifted card draws as a nonfoil. */
+.foil-effect-off .card-lift-shine {
+    display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .card-lift-backdrop.closing {
         transition: none;

@@ -254,7 +254,7 @@ pub use share_url::{ShareUrl, shared_link_actions};
 pub use site_footer::SiteFooter;
 pub use stacks_ghost::DeckStacksGhost;
 pub use staple_decks_chip::StapleDecksChip;
-pub use theme::{pip_style_class, theme_from_settings};
+pub use theme::{foil_effect_class, pip_style_class, theme_from_settings};
 pub use toast_screen::moving_screen;
 
 /// The `JetBrains Mono` faces at 400, 500 and 700, from the complete font files,

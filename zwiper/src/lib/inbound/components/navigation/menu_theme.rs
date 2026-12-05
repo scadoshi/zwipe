@@ -93,6 +93,7 @@ impl Driver {
             | Effect::ShowPips(_)
             | Effect::PipsSaved(_)
             | Effect::SwipeConfirmationsSaved(_)
+            | Effect::FoilEffectSaved(_)
             | Effect::OpenSheet(Sheet::Exceptions)
             | Effect::CloseSheet(Sheet::Exceptions)
             | Effect::Navigate(_) => {}

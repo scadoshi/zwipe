@@ -100,6 +100,7 @@ pub fn sync_settings(
                     universes_beyond_exceptions: None,
                     pip_style: None,
                     swipe_confirmations: None,
+                    foil_effect: None,
                 };
                 match http.update_settings(request, &current).await {
                     Ok(saved) => {

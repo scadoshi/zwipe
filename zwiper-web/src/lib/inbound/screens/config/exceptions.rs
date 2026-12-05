@@ -70,6 +70,7 @@ pub(super) fn ExceptionsSheet(
             universes_beyond_exceptions: Some(draft()),
             pip_style: None,
             swipe_confirmations: None,
+            foil_effect: None,
         };
         open.set(false);
         spawn(async move {

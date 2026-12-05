@@ -21,6 +21,8 @@ pub enum HintTopic {
     Theme,
     /// How mana symbols are colored.
     Pips,
+    /// Whether a lifted foil card draws as foil.
+    FoilEffect,
     /// What the swipe screens say after a swipe.
     SwipeConfirmations,
     /// The app icon picker, which only the app has.
@@ -109,12 +111,13 @@ pub enum HintTopic {
 
 impl HintTopic {
     /// Every topic, in the app's order.
-    pub const ALL: [Self; 46] = [
+    pub const ALL: [Self; 47] = [
         Self::Password,
         Self::Email,
         Self::Verification,
         Self::Theme,
         Self::Pips,
+        Self::FoilEffect,
         Self::SwipeConfirmations,
         Self::AppIcon,
         Self::UniversesBeyond,
@@ -167,6 +170,7 @@ impl HintTopic {
             Self::Verification => "Verification",
             Self::Theme => "Theme",
             Self::Pips => "Pips",
+            Self::FoilEffect => "Foil effect",
             Self::SwipeConfirmations => "Swipe confirmations",
             Self::AppIcon => "App icon",
             Self::UniversesBeyond => "Universes Beyond",
@@ -270,6 +274,13 @@ impl HintTopic {
                     text(" pops up a message for each swipe"),
                 ]),
                 bullet(vec![key("Off"), text(" says nothing")]),
+            ],
+            Self::FoilEffect => vec![
+                bullet(vec![
+                    key("On"),
+                    text(" shows a foil printing's foil when you hold the card up close"),
+                ]),
+                bullet(vec![key("Off"), text(" shows every card as a nonfoil")]),
             ],
             Self::Pips => vec![
                 bullet(vec![

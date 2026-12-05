@@ -233,6 +233,62 @@ impl FromStr for SwipeConfirmations {
     }
 }
 
+/// Whether a lifted card printed in foil draws with the foil's moving light.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FoilEffect {
+    /// A foil printing draws as foil.
+    #[default]
+    On,
+    /// Every printing draws as plain paper.
+    Off,
+}
+
+impl FoilEffect {
+    /// Both values, in the order the setting offers them.
+    pub const ALL: [Self; 2] = [Self::On, Self::Off];
+
+    /// The other value, for a button that toggles it.
+    #[must_use]
+    pub const fn toggled(self) -> Self {
+        match self {
+            Self::On => Self::Off,
+            Self::Off => Self::On,
+        }
+    }
+
+    /// The stored and wire name: `on` or `off`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::On => "on",
+            Self::Off => "off",
+        }
+    }
+}
+
+impl fmt::Display for FoilEffect {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// A foil effect name that is neither `on` nor `off`, carrying the name refused.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("unknown foil effect {0:?}")]
+pub struct ParseFoilEffectError(pub String);
+
+impl FromStr for FoilEffect {
+    type Err = ParseFoilEffectError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::ALL
+            .into_iter()
+            .find(|value| value.as_str() == s)
+            .ok_or_else(|| ParseFoilEffectError(s.to_owned()))
+    }
+}
+
 /// User display settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UserSettings {
@@ -259,6 +315,10 @@ pub struct UserSettings {
     /// column, read as [`SwipeConfirmations::Chip`].
     #[serde(default)]
     pub swipe_confirmations: SwipeConfirmations,
+    /// Whether a lifted foil card draws as foil. Claims and payloads without
+    /// the field, and every row before the column, read as [`FoilEffect::On`].
+    #[serde(default)]
+    pub foil_effect: FoilEffect,
 }
 
 impl Default for UserSettings {
@@ -270,6 +330,7 @@ impl Default for UserSettings {
             universes_beyond_exceptions: Vec::new(),
             pip_style: PipStyle::Themed,
             swipe_confirmations: SwipeConfirmations::Chip,
+            foil_effect: FoilEffect::On,
         }
     }
 }
@@ -294,6 +355,8 @@ pub struct UpdateSettings {
     pub pip_style: Option<PipStyle>,
     /// New swipe confirmations, or `None` to leave unchanged.
     pub swipe_confirmations: Option<SwipeConfirmations>,
+    /// New foil effect, or `None` to leave unchanged.
+    pub foil_effect: Option<FoilEffect>,
 }
 
 impl UpdateSettings {
@@ -309,6 +372,7 @@ impl UpdateSettings {
             universes_beyond_exceptions: None,
             pip_style: None,
             swipe_confirmations: None,
+            foil_effect: None,
         }
     }
 }
@@ -325,6 +389,7 @@ pub struct UpdateSettingsBuilder {
     universes_beyond_exceptions: Option<Vec<String>>,
     pip_style: Option<PipStyle>,
     swipe_confirmations: Option<SwipeConfirmations>,
+    foil_effect: Option<FoilEffect>,
 }
 
 impl UpdateSettingsBuilder {
@@ -370,6 +435,13 @@ impl UpdateSettingsBuilder {
         self
     }
 
+    /// Whether a lifted foil card draws as foil.
+    #[must_use]
+    pub fn foil_effect(mut self, foil_effect: Option<FoilEffect>) -> Self {
+        self.foil_effect = foil_effect;
+        self
+    }
+
     /// Validates the request. A slug in [`RENAMED_THEMES`] becomes the theme
     /// it maps to.
     ///
@@ -406,6 +478,7 @@ impl UpdateSettingsBuilder {
             universes_beyond_exceptions: self.universes_beyond_exceptions,
             pip_style: self.pip_style,
             swipe_confirmations: self.swipe_confirmations,
+            foil_effect: self.foil_effect,
         })
     }
 }
@@ -757,6 +830,29 @@ mod tests {
             let read: FloorSettings = serde_json::from_str(&json).unwrap();
             assert_eq!(read.pip_style, floor, "{json}");
         }
+    }
+
+    // == foil effect ==
+
+    #[test]
+    fn a_payload_without_foil_effect_reads_as_on() {
+        let settings: UserSettings =
+            serde_json::from_str(r#"{"theme":"gruvbox","dark_mode":true}"#).unwrap();
+        assert_eq!(settings.foil_effect, FoilEffect::On);
+    }
+
+    #[test]
+    fn foil_effect_round_trips_through_its_names() {
+        for value in FoilEffect::ALL {
+            assert_eq!(value.as_str().parse::<FoilEffect>(), Ok(value));
+            let json = serde_json::to_string(&value).unwrap();
+            assert_eq!(json, format!("\"{}\"", value.as_str()));
+            assert_eq!(value.toggled().toggled(), value);
+        }
+        assert_eq!(
+            "bogus".parse::<FoilEffect>(),
+            Err(ParseFoilEffectError("bogus".to_owned()))
+        );
     }
 
     // == swipe confirmations ==
