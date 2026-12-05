@@ -23,7 +23,10 @@
 use std::collections::{HashMap, HashSet};
 
 use chrono::Utc;
-use components::{GhostCard, share_face, use_shared_face};
+use components::swipe_stack::Swipe;
+use components::{
+    Gesture, GhostCard, PhysicsSwipe, Throw, share_face, use_physics_swipe, use_shared_face,
+};
 use dioxus::html::geometry::euclid::{Point2D, UnknownUnit};
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -70,6 +73,8 @@ struct ExitingCard {
     from_y: f64,
     /// Tilt at release, degrees.
     from_rot: f64,
+    /// The physics throw it flies on, or none for the keyframe exit.
+    throw: Option<Throw>,
 }
 
 /// The stack's swipe callbacks, one per direction.
@@ -161,6 +166,37 @@ fn dispatch_latest(
         from_x,
         from_y,
         from_rot: from_x * TILT_PER_PX,
+        throw: None,
+    });
+    on_exit.call(card.clone());
+}
+
+/// Plays a physics throw of `card` toward `dir`: a down throw is the undo, and any other flies its
+/// exiting card on from the throw as the handler runs.
+fn throw_card(
+    mut exiting_overlay: Signal<Vec<ExitingCard>>,
+    handlers: SwipeHandlers,
+    card: &Card,
+    dir: Direction,
+    throw: Throw,
+) {
+    let on_exit = match dir {
+        Direction::Down => {
+            handlers.down.call(card.clone());
+            return;
+        }
+        Direction::Left => handlers.left,
+        Direction::Right => handlers.right,
+        Direction::Up => handlers.up,
+    };
+    exiting_overlay.write().push(ExitingCard {
+        id: card.scryfall_data.id,
+        direction: dir,
+        card: card.clone(),
+        from_x: throw.x,
+        from_y: throw.y,
+        from_rot: throw.rot,
+        throw: Some(throw),
     });
     on_exit.call(card.clone());
 }
@@ -206,6 +242,10 @@ pub fn SwipeStack(
     /// clears it.
     #[props(default)]
     lift: Option<Signal<bool>>,
+    /// Gives the top card the physics swipe ([`use_physics_swipe`]) unless motion is reduced:
+    /// it moves and turns with the finger and flies off as thrown.
+    #[props(default)]
+    physics: bool,
 ) -> Element {
     // The cards whose image has loaded and decoded, failed, or has no art,
     // and the top whose image came in while it was the top, while it paints.
@@ -273,6 +313,44 @@ pub fn SwipeStack(
         up: on_swipe_up,
         down: on_swipe_down,
     };
+    // A physics gesture: a throw plays as a swipe whose exiting card flies on from it, and a tap
+    // counts toward the double tap that lifts the card.
+    let top_for_gesture = visible.first().cloned();
+    let allowed = config.allowed_directions.clone();
+    let on_gesture = use_callback(move |gesture: Gesture| {
+        let Some(card) = top_for_gesture.clone() else {
+            return;
+        };
+        match gesture {
+            Gesture::Thrown(swipe, throw) => {
+                let dir = Direction::from(swipe);
+                if allowed.contains(&dir) {
+                    throw_card(exiting_overlay, handlers, &card, dir, throw);
+                }
+            }
+            Gesture::Tapped { from, to, touch } => {
+                let pointer = if touch {
+                    Pointer::Touch
+                } else {
+                    Pointer::Mouse
+                };
+                if taps.write().release(pointer, from, to, Utc::now()) {
+                    let face = faces.map_or(0, |f| {
+                        f.peek().get(&card.scryfall_data.id).copied().unwrap_or(0)
+                    });
+                    lifted.set(Some((card.scryfall_data, face)));
+                }
+            }
+        }
+    });
+    let physics = use_physics_swipe(physics, on_gesture);
+    let physics_allowed = PhysicsSwipe::allowed(
+        &config
+            .allowed_directions
+            .iter()
+            .map(|&d| Swipe::from(d))
+            .collect::<Vec<_>>(),
+    );
     let top_touch = visible.first().map(|c| (c.clone(), config.clone()));
     let top_mouse = top_touch.clone();
     let layers = visible.into_iter().enumerate().rev().map(|(i, card)| {
@@ -372,7 +450,13 @@ pub fn SwipeStack(
 
     rsx! {
         div {
-            class: if held { "swipe-stack ghost-held" } else { "swipe-stack" },
+            class: format!(
+                "swipe-stack{}{}",
+                if held { " ghost-held" } else { "" },
+                if physics.on { " physics-swipe" } else { "" },
+            ),
+            "data-physics-host": "{physics.host}",
+            "data-allowed": "{physics_allowed}",
             // The cards under the top have no pointer, so a gesture that
             // misses the top card while it comes back from an undo lands
             // here. It ends the return ([`take_hold`]), the card at rest, and
@@ -526,15 +610,21 @@ pub fn SwipeStack(
                     // The keyframes read these custom properties for their
                     // `from` frame, the card departs from where it was
                     // released instead of clipping back to rest.
-                    let style = format!(
-                        "z-index: 100; --exit-from-x: {}px; --exit-from-y: {}px; --exit-from-rot: {}deg;",
-                        exiting.from_x, exiting.from_y, exiting.from_rot
+                    let style = exiting.throw.map_or_else(
+                        || format!(
+                            "z-index: 100; --exit-from-x: {}px; --exit-from-y: {}px; --exit-from-rot: {}deg;",
+                            exiting.from_x, exiting.from_y, exiting.from_rot
+                        ),
+                        |t| t.style(),
                     );
+                    let exit_class = if exiting.throw.is_some() { "physics-exit" } else { exit_class };
+                    let throw = exiting.throw.map(|t| t.data());
                     rsx! {
                         div {
                             key: "exit-{id}",
                             class: "swipe-stack-card swipe-stack-exiting {exit_class}",
                             style: "{style}",
+                            "data-throw": throw,
                             onanimationend: move |_| {
                                 exiting_overlay.write().retain(|e| e.id != id);
                             },

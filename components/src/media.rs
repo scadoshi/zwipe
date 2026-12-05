@@ -70,7 +70,7 @@ fn crossed(last: Option<bool>, now: bool) -> bool {
 
 /// True while the window matches the media `query`, kept current as it changes. Off the browser
 /// it stays false.
-fn use_media(query: String) -> Signal<bool> {
+pub(crate) fn use_media(query: String) -> Signal<bool> {
     let mut matches = use_signal(|| false);
     watch_media(query, move |now| matches.set(now));
     matches
