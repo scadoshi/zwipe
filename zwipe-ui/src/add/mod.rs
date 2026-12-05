@@ -1,4 +1,4 @@
-//! The Add screen's view of its deck and the rules around its search: what the deck already holds, its land and price running totals, the filter it starts from, and the messages a search answers with.
+//! The Add screen's view of its deck and the rules around its search: what the deck already holds, its card count, land and price running totals, the filter it starts from, and the messages a search answers with.
 
 use std::collections::HashSet;
 
@@ -11,9 +11,9 @@ use zwipe_core::domain::deck::deck_metrics::deck_price;
 use zwipe_core::domain::deck::{Deck, DeckEntry, Format};
 use zwipe_core::http::contracts::deck::HttpDeckCardSearch;
 
-use crate::deck_signals::land_count;
+use crate::deck_signals::{self, DeckFill, Level, land_count};
 use crate::filter::{AddContext, ensure_lands_excluded};
-use crate::timing;
+use crate::{deck, timing};
 
 /// The deck as Add sees it.
 #[derive(Debug, Clone, PartialEq)]
@@ -30,6 +30,8 @@ pub struct AddDeck {
     pub in_deck: HashSet<Uuid>,
     /// The maybeboard, which the Maybeboard source swipes.
     pub maybeboard: Vec<DeckEntry>,
+    /// The main deck plus the command zone, counting copies, as the deck list counts it. The maybeboard and sideboard stay out.
+    pub card_count: i64,
     /// Lands on the main board, counting copies.
     pub land_count: i32,
     /// The deck's own land target, which the toast uses; the format default only stops lands.
@@ -72,12 +74,31 @@ impl AddDeck {
                 .filter(|e| e.deck_card.board.is_maybeboard())
                 .cloned()
                 .collect(),
+            card_count: main_count(deck).saturating_add(deck::command_zone_size(profile)),
             land_count: land_count(&deck.entries),
             land_target: profile.land_target,
             total_price: deck_price(&deck.entries, &deck.command_zone_cards, currency),
             budget: profile.price_target,
             currency,
         }
+    }
+
+    /// The card count against the format's fixed size, which the dock shows. `None` when the format has no fixed size.
+    #[must_use]
+    pub fn fill(&self) -> Option<DeckFill> {
+        DeckFill::new(self.format, self.card_count)
+    }
+
+    /// Counts one more card on the main deck, returning the warning when it fills the deck.
+    pub fn count_in(&mut self) -> Option<(Level, String)> {
+        let before = self.card_count;
+        self.card_count = before.saturating_add(1);
+        deck_signals::full_crossing(self.format, before, self.card_count)
+    }
+
+    /// Counts one card off the main deck, never below zero.
+    pub fn count_out(&mut self) {
+        self.card_count = self.card_count.saturating_sub(1).max(0);
     }
 
     /// Whether the main board reached its land target, or the format's default when the deck sets none.
@@ -127,6 +148,16 @@ impl AddDeck {
             .oracle_id
             .is_some_and(|id| self.in_deck.contains(&id))
     }
+}
+
+/// Cards on the main board, counting copies.
+fn main_count(deck: &Deck) -> i64 {
+    deck.entries
+        .iter()
+        .filter(|e| e.deck_card.board.is_active())
+        .fold(0, |total, e| {
+            total.saturating_add(i64::from(*e.deck_card.quantity))
+        })
 }
 
 /// The combined, sorted color identity of the commander, partner and background.
@@ -187,6 +218,35 @@ mod tests {
 
     use super::*;
     use crate::test_support::{card, deck, deck_profile};
+
+    #[test]
+    fn the_count_is_the_main_deck_and_command_zone_and_warns_on_filling() {
+        let mut profile = deck_profile("Count");
+        profile.format = Some(Format::Commander);
+        profile.commander_id = Some(uuid::Uuid::new_v4());
+        let mut d = deck(
+            profile,
+            vec![card("Elf"), card("Bear"), card("Maybe"), card("Side")],
+        );
+        d.entries[0].deck_card.quantity = zwipe_core::domain::deck::Quantity::new(97).unwrap();
+        d.entries[2].deck_card.board = Board::Maybeboard;
+        d.entries[3].deck_card.board = Board::Sideboard;
+        let mut add = AddDeck::from_deck(&d);
+        assert_eq!(add.card_count, 99, "97 + 1 on the main deck, 1 commander");
+        assert_eq!(add.fill().map(|f| f.label()).as_deref(), Some("99/100"));
+        assert_eq!(
+            add.count_in().map(|(_, text)| text).as_deref(),
+            Some("Deck is full: 100/100")
+        );
+        assert_eq!(add.count_in(), None, "over the size, no second toast");
+        add.count_out();
+        add.count_out();
+        assert_eq!(add.card_count, 99);
+
+        let mut open = d.clone();
+        open.deck_profile.format = Some(Format::Modern);
+        assert_eq!(AddDeck::from_deck(&open).fill(), None, "no fixed size");
+    }
 
     fn commander_context() -> AddContext {
         AddContext {

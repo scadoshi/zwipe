@@ -21,7 +21,7 @@ use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCa
 use zwipe_core::http::contracts::metrics::PileEndKind;
 
 use crate::add::{self, AddDeck};
-use crate::deck_signals::{self, Crossing, Level};
+use crate::deck_signals::{self, Crossing, DeckFill, Level};
 use crate::filter::AddContext;
 use crate::generation::{Generation, Ticket};
 use crate::stack::{
@@ -958,7 +958,7 @@ impl State {
         }]
     }
 
-    /// Puts `card` back on the maybeboard this screen keeps of the deck, off the deck.
+    /// Puts `card` back on the maybeboard this screen keeps of the deck, off the deck and out of its count.
     fn back_on_maybeboard(&mut self, deck_id: Uuid, card: Card) {
         let card_id = card.scryfall_data.id;
         let oracle_id = card.scryfall_data.oracle_id;
@@ -966,6 +966,7 @@ impl State {
             if let Some(oracle_id) = oracle_id {
                 add_deck.in_deck.remove(&oracle_id);
             }
+            add_deck.count_out();
             add_deck.maybeboard.push(DeckEntry {
                 card,
                 deck_card: DeckCard {
@@ -1279,12 +1280,13 @@ impl State {
         effects
     }
 
-    /// Raises the land count and the running price for a main board add, with their crossing toasts. The price only runs with a budget set.
+    /// Raises the card count, the land count and the running price for a main board add, with their crossing toasts. The price only runs with a budget set.
     fn count_add(&mut self, card: &Card) -> Vec<Effect> {
         let Some(add_deck) = &mut self.deck else {
             return Vec::new();
         };
         let mut signals = Vec::new();
+        signals.extend(add_deck.count_in());
         if card.scryfall_data.is_land() {
             let before = add_deck.land_count;
             add_deck.land_count = before.saturating_add(1);
@@ -1311,11 +1313,12 @@ impl State {
             .collect()
     }
 
-    /// Lowers the land count and the running price for an undone main board add.
+    /// Lowers the card count, the land count and the running price for an undone main board add.
     fn rewind_counts(&mut self, card: &Card) {
         let Some(add_deck) = &mut self.deck else {
             return;
         };
+        add_deck.count_out();
         if card.scryfall_data.is_land() {
             add_deck.land_count = add_deck.land_count.saturating_sub(1).max(0);
         }
@@ -1388,6 +1391,7 @@ impl State {
         };
         let card_id = card.scryfall_data.id;
         let card_name = card.scryfall_data.name.clone();
+        let mut full = None;
         if let Some(add_deck) = &mut self.deck {
             add_deck
                 .maybeboard
@@ -1395,6 +1399,7 @@ impl State {
             if let Some(oracle_id) = card.scryfall_data.oracle_id {
                 add_deck.in_deck.insert(oracle_id);
             }
+            full = add_deck.count_in();
         }
         self.maybeboard.record(MaybeboardAction::Promote {
             card: Box::new(card),
@@ -1416,6 +1421,9 @@ impl State {
                     .with_chip(MOVED_TO_MAINBOARD_CHIP),
             ),
         ]
+        .into_iter()
+        .chain(full.map(|(level, text)| Effect::Toast(Toast::normal(kind_of(level), text))))
+        .collect()
     }
 
     /// Undoes the newest Search swipe: steps back onto its card, then reverses it. An add still in flight is parked for its reply to delete; a landed one first asks the client for its undo log entry.
@@ -1654,6 +1662,12 @@ impl State {
     #[must_use]
     pub fn filter(&self) -> &CardQueryBuilder {
         &self.filter
+    }
+
+    /// The deck's count against its format's fixed size, which the dock shows. `None` before the deck loads or when its format has no fixed size.
+    #[must_use]
+    pub fn fill(&self) -> Option<DeckFill> {
+        self.deck.as_ref().and_then(AddDeck::fill)
     }
 
     /// The deck facts the Search filter is built from; empty before the deck is in.

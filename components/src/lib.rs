@@ -77,6 +77,7 @@ mod deck_page;
 mod deck_stats;
 mod details_clear;
 mod details_eye;
+mod dock_count;
 mod drawer_sheet;
 mod drawer_swap;
 pub mod featured_strip;
@@ -189,6 +190,7 @@ pub use details_eye::{
     DETAILS_HIDDEN_CLASS, DetailsEye, DetailsEyeHost, DockEye, EyePress, Surface, beside_fits,
     eye_lit, starts_hidden, use_details_eye,
 };
+pub use dock_count::DockCount;
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
 pub use flagged::{Flagged, is_flagged};
 pub use flippable_card_image::{FlippableCardImage, reset_image_ease};

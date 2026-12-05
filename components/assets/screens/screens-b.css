@@ -1641,6 +1641,13 @@
     pointer-events: none;
 }
 
+/* Where the From and source chips hold the top left, the words take the
+   same line's right end. */
+.screen-content:has(> .swipe-source-row) > .swipe-confirm {
+    left: auto;
+    right: 1rem;
+}
+
 .chip-note.swipe-confirm-chip {
     display: inline-block;
     padding: var(--space-1) var(--space-2);

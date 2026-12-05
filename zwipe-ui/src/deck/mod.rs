@@ -18,9 +18,17 @@ use zwipe_core::domain::deck::DeckProfile;
 /// The deck's size as the app shows it: the cards in the deck, plus each command-zone card it has. The commander counts only in formats that have one.
 #[must_use]
 pub fn card_count(profile: &DeckProfile) -> i64 {
+    profile
+        .card_count
+        .saturating_add(command_zone_size(profile))
+}
+
+/// The command-zone cards the deck has, as [`card_count`] counts them: the commander only in formats that have one, then the partner, background and signature spell.
+#[must_use]
+pub fn command_zone_size(profile: &DeckProfile) -> i64 {
     let commander =
         profile.commander_id.is_some() && profile.format.is_some_and(|f| f.has_commander());
-    let command_zone = [
+    let present = [
         commander,
         profile.partner_commander_id.is_some(),
         profile.background_id.is_some(),
@@ -29,9 +37,7 @@ pub fn card_count(profile: &DeckProfile) -> i64 {
     .into_iter()
     .filter(|&has| has)
     .count();
-    profile
-        .card_count
-        .saturating_add(i64::try_from(command_zone).unwrap_or_default())
+    i64::try_from(present).unwrap_or_default()
 }
 
 /// `1 card`, `2 cards`.
