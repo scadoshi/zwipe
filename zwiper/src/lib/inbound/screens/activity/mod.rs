@@ -253,7 +253,6 @@ pub fn Activity() -> Element {
                                 line: passes_line,
                                 expanded_card,
                                 preview_card,
-                                preview_dismissing,
                                 on_printing: move |c: Card| {
                                     printing_card.set(Some(c));
                                     printing_open.set(true);

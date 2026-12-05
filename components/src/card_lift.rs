@@ -1,14 +1,15 @@
 //! Card lift: a card taken up off the screen to look at. It grows out of the Image button that
 //! opened it, or off its swipe stack for a double tap on the top card, to the middle of the window,
-//! large, over a dimmed screen. A drag on it tilts it in 3D, and letting go eases
-//! it back to face the viewer; a double-faced card dragged far enough turns over and rests on its
-//! other face. Letting go mid-flick throws it off the screen and ends the view. A clear tap on the
-//! dimmed screen sets it back down into where it came from.
+//! large, over a dimmed screen. A drag carries it and turns it in 3D as far as it goes, its back
+//! coming round, and letting go springs it home to face the viewer; a double-faced card dragged
+//! far enough turns over and rests on its other face. Letting go mid-flick throws it on off the
+//! screen and ends the view. A clear tap on the dimmed screen sets it back down into where it came
+//! from.
 //!
 //! Rust only mounts it and says when it closes. The motion runs in [`LIFT_JS`], installed once
-//! per page: a pointer move notes where the pointer is, and one animation frame writes the tilt
-//! into the card's CSS variables. Reduced motion lifts and sets it down at once, rests a tilt at
-//! once and closes on a flick with no flight; a drag still tilts it.
+//! per page: a pointer move notes where the pointer is, and one animation frame writes the card's
+//! place and turn into its CSS variables. Reduced motion lifts and sets it down at once, rests it
+//! at once and closes on a flick with no flight; a drag still carries it.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -49,30 +50,29 @@ fn card_back_url(sd: &ScryfallData) -> String {
 /// comes forward off the stack and sets back onto it, hidden while its card is up; a button stays
 /// as it is the whole time. `drop` shows a hidden swipe card again at once. A tap on the dim that
 /// sets the card down swallows the press and the click a touch screen sends after it, so nothing
-/// under the dim takes the tap. A press on the card captures the pointer: each move notes the tilt
-/// the pointer asks for, and the next animation frame draws it, so a frame draws once however many
-/// moves came in. Letting go rests the tilt on a gentle spring: face on for a single-faced card,
-/// which can tilt only so far that its back never shows, and on the nearer face for a double-faced
-/// one. Letting go mid-flick (fast, straight and still moving) throws the card instead: it flies
-/// off the screen from where it is in an arc, spinning by how far off center it was grabbed and
-/// tumbling over to show its back (a single-faced card's is the card back it was printed with),
-/// more turns the harder the flick; the dim fades as it goes, and the host is told to close it. The lift and the set-down both ease out: the card moves at once and settles. It stays solid
+/// under the dim takes the tap. A press on the card captures the pointer: each move notes where the
+/// pointer has carried the card and how far that turns it, and the next animation frame draws it,
+/// so a frame draws once however many moves came in. The turn has no limit, so the back comes
+/// round (a single-faced card's is the card back it was printed with). Letting go springs it home:
+/// face on for a single-faced card, on the nearer face for a double-faced one. Letting go mid-flick
+/// (fast, straight and still moving) throws the card on instead, from that frame at that speed and
+/// turn, in an arc off the screen; the dim fades as it goes, and the host is told to close it. The lift and the set-down both ease out: the card moves at once and settles. It stays solid
 /// through a set-down and fades only in its last stretch, as it reaches its box. A face whose
 /// image is still loading as the card lifts grows as a pulsing ghost of the card, and the image
 /// eases in over it once loaded and decoded; one that never loads keeps the ghost.
 const LIFT_JS: &str = r"if (!window.__zwipeLift) {
-  const L = window.__zwipeLift = { anchor: null, at: 0, src: null, end: null, watcher: null, rx: 0, ry: 0, tx: 0, ty: 0, vx: 0, vy: 0 };
+  const L = window.__zwipeLift = { anchor: null, at: 0, src: null, end: null, watcher: null, per: 0, rx: 0, ry: 0, x: 0, y: 0, tx: 0, ty: 0, v: { rx: 0, ry: 0, x: 0, y: 0 } };
   const MS = 400, TAP = 10, SWALLOW_MS = 700, EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)', FADE_MS = 400;
   // How far into a grow the card is fully shown, and into a set-down it starts to fade.
   const SHOW = 0.15, HIDE = 0.8;
-  const PER_PX = 0.4, MAX_X = 22, MAX_Y = 32, STIFF = 120, DAMP = 14;
+  // A drag carries the card with the pointer and turns it a quarter turn for each QUARTER_WIDTHS
+  // of the card's width it goes, with no limit, so its back comes round as soon on a phone as on a
+  // wide screen; let go, it springs home on STIFF and DAMP.
+  const QUARTER_WIDTHS = 0.45, STIFF = 120, DAMP = 14;
   // A flick: a release moving at least FLICK px/s over its last WINDOW ms, at least FLICK_PX far,
-  // on a near-straight path. It flies on its release velocity and arcs down under GRAVITY px/s²,
-  // spinning up to SPIN deg/s when grabbed by a corner, and tumbles end over end: half a turn at
-  // FLICK, TURN_PER_SPEED more turns per px/s faster, up to MAX_TURNS. The flight takes FLY_MS
-  // plus MS_PER_TURN for each turn past the first half.
-  const FLICK = 1000, FLICK_PX = 36, WINDOW = 80, STRAIGHT = 0.85, SPIN = 540, GRAVITY = 3000;
-  const FLY_MS = 380, MS_PER_TURN = 40, MAX_TURNS = 3, TURN_PER_SPEED = 2.5 / 3000;
+  // on a near-straight path. It flies on from where it was let go, at the speed and turn it was
+  // let go with, arcing down under GRAVITY px/s², for FLY_MS.
+  const FLICK = 800, FLICK_PX = 36, WINDOW = 80, STRAIGHT = 0.85, GRAVITY = 3000, FLY_MS = 420;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const onScreen = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   const card = () => document.querySelector('.card-lift .card-lift-card');
@@ -82,6 +82,13 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   document.addEventListener('click', mark, true);
   // A key lifts with nothing pressed; a key that presses a button notes it again in its click.
   document.addEventListener('keydown', () => { L.anchor = null; }, true);
+  // I, the key that lifts a card, sets it down again, as Esc does, before the screen behind hears it.
+  document.addEventListener('keydown', (e) => {
+    const lift = document.querySelector('.card-lift');
+    if (!/^[iI]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || !lift || lift.classList.contains('dismissing') || L.flying || !L.onClose) return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]')) return;
+    e.preventDefault(); e.stopPropagation(); L.onClose();
+  }, true);
   // The box a lift grows out of and sets back into: a swipe card's art, inside the card's larger
   // box, else the source itself.
   const boxOf = (el) => {
@@ -138,12 +145,14 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   L.free = (left = FREE_FRAMES) => requestAnimationFrame(() => {
     if (!lifted()) free(); else if (left > 0) L.free(left - 1);
   });
-  // The tilt as the card's variables: its two angles, and the sheen's offset, which follows the
-  // tilt of the face toward the viewer.
+  // The card's place and turn as its variables: how far it has moved, its two angles, and the
+  // sheen's offset, which follows the tilt of the face toward the viewer.
   const draw = () => {
     const c = card();
     if (!c) return;
     const facing = ((L.ry % 180) + 270) % 180 - 90;
+    c.style.setProperty('--lift-x', L.x.toFixed(1) + 'px');
+    c.style.setProperty('--lift-y', L.y.toFixed(1) + 'px');
     c.style.setProperty('--lift-rx', L.rx.toFixed(2) + 'deg');
     c.style.setProperty('--lift-ry', L.ry.toFixed(2) + 'deg');
     c.style.setProperty('--lift-sx', (facing - L.rx).toFixed(2));
@@ -151,21 +160,25 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   let drag = null, raf = 0, last = 0;
   const tick = (t) => {
     raf = 0;
-    if (drag) { L.rx = drag.rx; L.ry = drag.ry; draw(); return; }
+    if (drag) { Object.assign(L, drag.at); draw(); return; }
     const dt = last ? Math.min(0.032, (t - last) / 1000) : 1 / 60;
     last = t;
-    L.vx += (-STIFF * (L.rx - L.tx) - DAMP * L.vx) * dt;
-    L.vy += (-STIFF * (L.ry - L.ty) - DAMP * L.vy) * dt;
-    L.rx += L.vx * dt; L.ry += L.vy * dt;
-    if (Math.abs(L.rx - L.tx) + Math.abs(L.ry - L.ty) < 0.05 && Math.abs(L.vx) + Math.abs(L.vy) < 0.05) {
-      L.rx = L.tx; L.ry = L.ty; L.vx = 0; L.vy = 0; last = 0; draw(); return;
+    let off = 0;
+    for (const [k, to] of homes()) {
+      L.v[k] += (-STIFF * (L[k] - to) - DAMP * L.v[k]) * dt;
+      L[k] += L.v[k] * dt;
+      off += Math.abs(L[k] - to) + Math.abs(L.v[k]);
     }
+    if (off < 0.1) { settle(); last = 0; return; }
     draw();
     raf = requestAnimationFrame(tick);
   };
+  // Where each of the card's axes comes to rest: back in its place, facing the viewer.
+  const homes = () => [['rx', L.tx], ['ry', L.ty], ['x', 0], ['y', 0]];
+  const settle = () => { for (const [k, to] of homes()) { L[k] = to; L.v[k] = 0; } draw(); };
   const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
   const rest = () => {
-    if (still()) { L.rx = L.tx; L.ry = L.ty; L.vx = 0; L.vy = 0; draw(); return; }
+    if (still()) { settle(); return; }
     last = 0; kick();
   };
   document.addEventListener('pointerdown', (e) => {
@@ -174,15 +187,15 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     if (L.flying || c.closest('.card-lift').classList.contains('dismissing')) return;
     e.preventDefault();
     c.setPointerCapture(e.pointerId);
-    const r = place().getBoundingClientRect(), half = Math.hypot(r.width, r.height) / 2;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, rx0: L.rx, ry0: L.ry, rx: L.rx, ry: L.ry, two: c.classList.contains('card-lift-two'), gx: (e.clientX - r.left - r.width / 2) / half, gy: (e.clientY - r.top - r.height / 2) / half, trail: [[e.timeStamp, e.clientX, e.clientY]] };
-    L.vx = 0; L.vy = 0;
+    const at = { rx: L.rx, ry: L.ry, x: L.x, y: L.y };
+    L.per = 90 / (QUARTER_WIDTHS * Math.max(1, place().offsetWidth));
+    drag = { id: e.pointerId, px: e.clientX, py: e.clientY, from: { ...at }, at, two: c.classList.contains('card-lift-two'), trail: [[e.timeStamp, e.clientX, e.clientY]] };
+    L.v = { rx: 0, ry: 0, x: 0, y: 0 };
   });
   document.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    drag.rx = Math.max(-MAX_X, Math.min(MAX_X, drag.rx0 - (e.clientY - drag.y) * PER_PX));
-    const ry = drag.ry0 + (e.clientX - drag.x) * PER_PX;
-    drag.ry = drag.two ? ry : Math.max(-MAX_Y, Math.min(MAX_Y, ry));
+    const dx = e.clientX - drag.px, dy = e.clientY - drag.py, f = drag.from;
+    drag.at = { x: f.x + dx, y: f.y + dy, rx: f.rx - dy * L.per, ry: f.ry + dx * L.per };
     note(drag, e);
     kick();
   });
@@ -192,12 +205,18 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     while (d.trail.length > 2 && e.timeStamp - d.trail[0][0] > WINDOW * 2) d.trail.shift();
   };
   // The release's velocity in px/s when it is a flick, else null: a pause before letting go, a
-  // short stroke or a wobble that turns back inside the window is not one.
+  // short stroke or a wobble that turns back inside the window is not one. It is read over the
+  // last WINDOW ms of moves, from the one at or before that span starts, so a steady stroke reads
+  // its own speed. A release where the last move was, as a touch's is, adds time and no
+  // distance, so it counts only if it moved.
   const flickOf = (d, e) => {
-    note(d, e);
-    const now = e.timeStamp, s = d.trail.filter(([t]) => now - t <= WINDOW);
-    if (s.length < 2) return null;
-    const [t0, x0, y0] = s[0], [t1, x1, y1] = s[s.length - 1], dt = (t1 - t0) / 1000;
+    const tr = d.trail, [, lx, ly] = tr[tr.length - 1];
+    if (e.clientX !== lx || e.clientY !== ly) note(d, e);
+    const [t1, x1, y1] = tr[tr.length - 1];
+    if (e.timeStamp - t1 > WINDOW / 2) return null;
+    let i = tr.length - 1;
+    while (i > 0 && t1 - tr[i][0] < WINDOW) i--;
+    const s = tr.slice(i), [t0, x0, y0] = s[0], dt = (t1 - t0) / 1000;
     if (dt < 0.012) return null;
     const dx = x1 - x0, dy = y1 - y0, dist = Math.hypot(dx, dy);
     let path = 0;
@@ -206,60 +225,60 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     if (speed < FLICK || dist < FLICK_PX || dist < STRAIGHT * path) return null;
     return { vx: dx / dt, vy: dy / dt, speed };
   };
-  // Throws the card off the screen from where it is, along the release, arcing down under
-  // gravity strong enough that it has left by the end, spinning by how far off center it was
-  // grabbed and tumbling over in 3D about the line across its path, so its back shows. The dim
-  // fades over the flight, and the host is told to close it so that its clear, CARD_LIFT_MS after,
-  // lands as the flight ends; the view ends as a tap on the dim ends it.
+  // Throws the card on from where it was let go, at the speed it was moving and turning, so the
+  // flight picks up the drag's last frame: it keeps turning at the drag's rate for each px it travels,
+  // so its back comes round, and arcs down under gravity. A push along the throw, growing from
+  // nothing, carries it out through the edge it was thrown at by the end, as a throw up that
+  // gravity would bring back. The first frame is drawn at once, in the release. The dim fades over
+  // the flight, and the host is told to close it so that its clear, CARD_LIFT_MS after, lands as
+  // the flight ends; the view ends as a tap on the dim ends it.
   let flyRaf = 0;
-  const fly = (f, gx, gy) => {
+  const fly = (f) => {
     const p = place(), c = card(), lift = p && p.closest('.card-lift');
-    if (!p || !c || !L.onFlick || lift.classList.contains('dismissing')) return false;
-    const tell = L.onFlick;
+    if (!p || !c || !L.onClose || lift.classList.contains('dismissing')) return false;
+    const tell = L.onClose;
     L.flying = true;
     // The swipe card it came off shows again at once, so the stack under the flight is unchanged.
     L.drop();
     if (still()) { tell(); return true; }
-    let base = getComputedStyle(p).transform;
-    if (base === 'none' || !p.getAnimations().length) base = '';
+    const base = getComputedStyle(p).transform, growing = base !== 'none' && p.getAnimations().length > 0;
     if (L.end) L.end();
-    const turns = Math.min(MAX_TURNS, 0.5 + Math.max(0, f.speed - FLICK) * TURN_PER_SPEED);
-    const ms = FLY_MS + (turns - 0.5) * MS_PER_TURN, T = ms / 1000;
+    if (growing) p.style.transform = base;
+    const T = FLY_MS / 1000;
     const bd = lift.previousElementSibling;
-    if (bd && bd.matches('.card-lift-backdrop')) { bd.style.transition = 'opacity ' + Math.round(ms) + 'ms ease-out'; bd.style.opacity = '0'; }
-    setTimeout(tell, Math.max(0, ms - MS));
+    if (bd && bd.matches('.card-lift-backdrop')) { bd.style.transition = 'opacity ' + FLY_MS + 'ms ease-out'; bd.style.opacity = '0'; }
+    setTimeout(tell, Math.max(0, FLY_MS - MS));
     const r = p.getBoundingClientRect(), ux = f.vx / f.speed, uy = f.vy / f.speed;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2, half = Math.hypot(r.width, r.height) / 2 + 8;
-    const gone = (x, y) => cx + x < -half || cx + x > innerWidth + half || cy + y < -half || cy + y > innerHeight + half;
-    // At least fast enough to matter, and no faster than takes it out of the window 70% of the way
-    // through, so a hard flick's turns show before it is gone.
     const out = (at, u, size) => (u > 0 ? (size + half - at) / u : u < 0 ? (-half - at) / u : Infinity);
-    const far = Math.min(out(cx, ux, innerWidth), out(cy, uy, innerHeight));
-    const speed = Math.min(Math.max(f.speed, 900), far / (0.7 * T));
-    const vx = ux * speed, vy = uy * speed, turn = SPIN * (gx * uy - gy * ux);
-    let g = GRAVITY;
-    for (let i = 0; i < 12 && !gone(vx * T, vy * T + g * T * T / 2); i++) g *= 1.5;
-    const tumble = 'rotate3d(' + (-uy).toFixed(3) + ', ' + ux.toFixed(3) + ', 0, ';
+    const across = out(cx + L.x, ux, innerWidth) <= out(cy + L.y, uy, innerHeight);
+    const past = ([x, y]) => (across ? (ux > 0 ? cx + x > innerWidth + half : cx + x < -half) : uy > 0 ? cy + y > innerHeight + half : cy + y < -half);
+    const from = { x: L.x, y: L.y, rx: L.rx, ry: L.ry };
+    const at = (push, s) => [from.x + f.vx * s + push * ux * s * s / 2, from.y + f.vy * s + (GRAVITY + push * uy) * s * s / 2];
+    let push = 0;
+    for (let i = 0; i < 16 && !past(at(push, T)); i++) push = push * 1.5 + 1000;
     const t0 = performance.now();
     const step = (t) => {
-      const s = Math.min(T, (t - t0) / 1000), over = turns * 360 * s / T;
-      p.style.transform = 'translate(' + (vx * s).toFixed(1) + 'px, ' + (vy * s + g * s * s / 2).toFixed(1) + 'px) ' + base + ' rotate(' + (turn * s).toFixed(1) + 'deg)';
-      c.style.transform = tumble + over.toFixed(1) + 'deg) rotateX(var(--lift-rx, 0deg)) rotateY(var(--lift-ry, 0deg))';
-      c.style.setProperty('--lift-sx', ((((over % 180) + 270) % 180) - 90).toFixed(2));
+      // A frame timestamp can come before t0, which would step the card back from the release.
+      const s = Math.max(0, Math.min(T, (t - t0) / 1000));
+      [L.x, L.y] = at(push, s);
+      L.rx = from.rx - (L.y - from.y) * L.per;
+      L.ry = from.ry + (L.x - from.x) * L.per;
+      draw();
       if (s < T) { flyRaf = requestAnimationFrame(step); return; }
       flyRaf = 0;
       p.style.visibility = 'hidden';
     };
-    flyRaf = requestAnimationFrame(step);
+    step(t0);
     return true;
   };
   const release = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    L.rx = drag.rx; L.ry = drag.ry;
-    const two = drag.two, f = e.type === 'pointerup' ? flickOf(drag, e) : null, { gx, gy } = drag;
+    Object.assign(L, drag.at);
+    const two = drag.two, f = e.type === 'pointerup' ? flickOf(drag, e) : null;
     drag = null;
-    if (f && fly(f, gx, gy)) return;
-    L.tx = 0; L.ty = two ? Math.round(L.ry / 180) * 180 : 0;
+    if (f && fly(f)) return;
+    L.tx = Math.round(L.rx / 360) * 360; L.ty = Math.round(L.ry / (two ? 180 : 360)) * (two ? 180 : 360);
     rest();
   };
   document.addEventListener('pointerup', release);
@@ -323,7 +342,7 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     const bd = p.closest('.card-lift').previousElementSibling;
     if (bd) { bd.style.transition = ''; bd.style.opacity = ''; }
     L.rx = 0; L.ry = c.classList.contains('card-lift-two') && c.dataset.liftFace === '1' ? 180 : 0;
-    L.tx = L.rx; L.ty = L.ry; L.vx = 0; L.vy = 0;
+    L.x = 0; L.y = 0; L.tx = L.rx; L.ty = L.ry; L.v = { rx: 0, ry: 0, x: 0, y: 0 };
     draw();
     watch(c);
     const pressed = L.anchor && performance.now() - L.at < 2000 && onScreen(L.anchor) ? L.anchor : null;
@@ -358,9 +377,10 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   L.drop = () => { if (L.src) L.src.classList.remove('card-lift-source'); L.src = null; };
 }";
 
-/// Lifts the card that just mounted, and sends `true` each time it is flicked away. See
+/// Lifts the card that just mounted, and sends `true` each time it is flicked away or I sets it
+/// down. See
 /// [`LIFT_JS`].
-const OPEN_JS: &str = "if (window.__zwipeLift) { window.__zwipeLift.onFlick = () => dioxus.send(true); window.__zwipeLift.open(); }";
+const OPEN_JS: &str = "if (window.__zwipeLift) { window.__zwipeLift.onClose = () => dioxus.send(true); window.__zwipeLift.open(); }";
 
 /// Sets the lifted card down. See [`LIFT_JS`].
 const CLOSE_JS: &str = "window.__zwipeLift && window.__zwipeLift.close();";
@@ -382,12 +402,57 @@ pub fn use_card_lift() {
     });
 }
 
+/// What a host lifts: the card and the face it opens on.
+type Lifted = Signal<Option<(ScryfallData, usize)>>;
+
+/// A host's lift as it sets down, from [`use_lift_reopen`]: a card the host opened again while the
+/// last one was still setting down opens afresh once the set-down ends, instead of being cleared
+/// with it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LiftReopen {
+    card: Lifted,
+    dismissing: Signal<bool>,
+    noted: Signal<bool>,
+}
+
+impl LiftReopen {
+    /// Ends the set-down, `CARD_LIFT_MS` after it began: clears the card, then, a frame later so
+    /// the lift unmounts first, opens the one the host asked for meanwhile.
+    pub async fn end(mut self) {
+        let again = std::mem::take(&mut *self.noted.write()).then(|| self.card.peek().clone());
+        self.card.set(None);
+        self.dismissing.set(false);
+        if let Some(Some(card)) = again {
+            let _ = document::eval(FRAME_JS).recv::<bool>().await;
+            self.card.set(Some(card));
+        }
+    }
+}
+
+/// Answers on the next animation frame.
+const FRAME_JS: &str = "requestAnimationFrame(() => dioxus.send(true));";
+
+/// Notes each card the host puts in `card` while `dismissing` holds, for [`LiftReopen::end`].
+pub fn use_lift_reopen(card: Lifted, dismissing: Signal<bool>) -> LiftReopen {
+    let mut noted = use_signal(|| false);
+    use_effect(move || {
+        if card.read().is_some() && *dismissing.peek() {
+            noted.set(true);
+        }
+    });
+    LiftReopen {
+        card,
+        dismissing,
+        noted,
+    }
+}
+
 /// The card `sd` lifted over a dimmed screen, opened on face `face` (0 = front): a printed card,
 /// matte with an edge shadow, with a light sheen only when [`Finish::of`] says the printing
-/// shines. A drag tilts it, a double-faced card turns over when dragged far enough or by its Flip
-/// button, and a flick that throws it off the screen or a clear tap on the dimmed screen calls
-/// `on_close`. The host keeps it mounted with
-/// `closing` set for [`CARD_LIFT_MS`] after that, while it sets down. `style` goes on both
+/// shines. A drag carries and turns it, a double-faced card turns over when dragged far enough or
+/// by its Flip button, and a flick that throws it off the screen, a clear tap on the dimmed screen
+/// or I calls `on_close`. The host keeps it mounted with `closing` set for [`CARD_LIFT_MS`] after
+/// that, while it sets down. `style` goes on both
 /// layers, for the host's overlay stacking. The layers keep the last `style` the host gave while
 /// open for as long as the lift stays mounted, since a host's overlay place goes as the card sets
 /// down (on Back, a render before `closing` arrives) and the card would otherwise set down under
@@ -517,7 +582,7 @@ pub fn CardLift(
                             }
                         }
                     }
-                    // A single-faced card's back, seen only as a flicked card tumbles over.
+                    // A single-faced card's back, seen as a drag or a flick turns it over.
                     if let Some(url) = card_back {
                         div { class: "card-lift-face card-lift-back",
                             img { src: "{url}", alt: "Card back", draggable: false }
@@ -564,14 +629,13 @@ mod tests {
             .expect("the script names it")
     }
 
-    /// The longest flight, at the most turns, stays under half a second, and the host is told to
-    /// close it so its clear lands as the flight ends.
+    /// The flight stays under half a second, and the host is told to close it so its clear lands as
+    /// the flight ends.
     #[test]
     fn a_flicked_card_is_gone_as_the_host_clears_it() {
-        let longest = script_number("FLY_MS")
-            + (script_number("MAX_TURNS") - 0.5) * script_number("MS_PER_TURN");
-        assert!(longest < 500.0, "{longest}");
-        assert!(LIFT_JS.contains("setTimeout(tell, Math.max(0, ms - MS));"));
+        let flight = script_number("FLY_MS");
+        assert!(flight < 500.0, "{flight}");
+        assert!(LIFT_JS.contains("setTimeout(tell, Math.max(0, FLY_MS - MS));"));
     }
 
     #[test]
@@ -587,10 +651,28 @@ mod tests {
         );
     }
 
+    /// A drag turns the card by how far it carries it against the card's width, with no limit,
+    /// and a flick's first frame is drawn in the release, from where the drag left it, never
+    /// before it.
+    #[test]
+    fn a_drag_turns_the_card_freely_and_a_flick_picks_up_its_last_frame() {
+        assert!(LIFT_JS.contains("rx: f.rx - dy * L.per, ry: f.ry + dx * L.per"));
+        assert!(LIFT_JS.contains("90 / (QUARTER_WIDTHS * Math.max(1, place().offsetWidth))"));
+        assert!(LIFT_JS.contains("Math.max(0, Math.min(T, (t - t0) / 1000))"));
+        assert!(LIFT_JS.contains("step(t0);"));
+    }
+
     #[test]
     fn a_flick_closes_the_view_through_the_host() {
-        assert!(OPEN_JS.contains("onFlick = () => dioxus.send(true)"));
-        assert!(LIFT_JS.contains("const tell = L.onFlick;"));
+        assert!(OPEN_JS.contains("onClose = () => dioxus.send(true)"));
+        assert!(LIFT_JS.contains("const tell = L.onClose;"));
+    }
+
+    /// I sets an open lift down through the host, as Esc does, and the screen behind never hears
+    /// it to lift another card.
+    #[test]
+    fn the_i_key_closes_the_view_through_the_host() {
+        assert!(LIFT_JS.contains("e.preventDefault(); e.stopPropagation(); L.onClose();"));
     }
 
     /// A lift holds the scrollers it sits in from the moment it opens, cancels the touches and

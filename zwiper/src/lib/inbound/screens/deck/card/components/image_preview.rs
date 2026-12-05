@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_overlay_back_action};
+use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_lift_reopen, use_overlay_back_action};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
@@ -9,7 +9,8 @@ use crate::outbound::timer;
 /// The card in `card` lifted over the screen ([`CardLift`]), on the face the
 /// payload names (0 = front), so it opens on whichever side the caller was
 /// showing. A clear tap beside it or the OS back sets it down, back going to
-/// the lift before the screen under it; `dismissing` holds while it sets down.
+/// the lift before the screen under it; `dismissing` holds while it sets down,
+/// and a card opened meanwhile lifts once it has.
 /// `full` fills most of the screen, for a swipe card lifted off its stack.
 #[component]
 pub(crate) fn ImagePreview(
@@ -18,6 +19,7 @@ pub(crate) fn ImagePreview(
     #[props(default)] full: bool,
 ) -> Element {
     use_card_lift();
+    let reopen = use_lift_reopen(card, dismissing);
     let dismiss = use_callback(move |()| {
         if *dismissing.peek() {
             return;
@@ -25,8 +27,7 @@ pub(crate) fn ImagePreview(
         dismissing.set(true);
         spawn(async move {
             timer::sleep(Duration::from_millis(CARD_LIFT_MS)).await;
-            card.set(None);
-            dismissing.set(false);
+            reopen.end().await;
         });
     });
     let open = use_memo(move || card.read().is_some() && !dismissing());

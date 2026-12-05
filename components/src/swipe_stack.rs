@@ -515,6 +515,7 @@ pub fn SwipeStack(
 #[component]
 fn StackLift(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
     let mut dismissing = use_signal(|| false);
+    let reopen = crate::use_lift_reopen(card, dismissing);
     let mut open = use_signal(|| false);
     let layer = crate::use_overlay_back(open);
     use_effect(move || {
@@ -528,8 +529,7 @@ fn StackLift(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
             dismissing.set(true);
             spawn(async move {
                 sleep(std::time::Duration::from_millis(crate::CARD_LIFT_MS)).await;
-                card.set(None);
-                dismissing.set(false);
+                reopen.end().await;
             });
         }
     });

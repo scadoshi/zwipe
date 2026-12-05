@@ -69,7 +69,6 @@ fn MaybeboardRow(
     card: Card,
     expanded_card: Signal<Option<Uuid>>,
     preview_card: Signal<Option<(ScryfallData, usize)>>,
-    preview_dismissing: Signal<bool>,
     on_create: EventHandler<Card>,
     on_remove: EventHandler<Uuid>,
     on_printing: EventHandler<Card>,
@@ -82,7 +81,6 @@ fn MaybeboardRow(
             qty: 1,
             expanded_card,
             preview_card,
-            preview_dismissing,
             on_printing: move |c: Card| on_printing.call(c),
             extra_actions: rsx! {
                 button {
@@ -547,7 +545,6 @@ pub fn CommanderMaybeboard() -> Element {
                                                 card,
                                                 expanded_card,
                                                 preview_card,
-                                                preview_dismissing,
                                                 on_create,
                                                 on_remove,
                                                 on_printing: move |c: Card| {
@@ -594,7 +591,6 @@ pub fn CommanderMaybeboard() -> Element {
                         deck_count: suggested_deck_count,
                         expanded_card,
                         preview_card,
-                        preview_dismissing,
                         on_printing: move |c: Card| {
                             printing_card.set(Some(c));
                             printing_open.set(true);
