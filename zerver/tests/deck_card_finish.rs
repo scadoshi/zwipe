@@ -1,7 +1,8 @@
 //! A deck card's finish: an add stores the one asked for where the printing is sold in it and
 //! the printing's default otherwise, a finish the printing isn't sold in is a 422, a patch sets it
 //! alone or with a printing, a new printing keeps the finish where it is sold in it, an import
-//! keeps a line's `*F*` or `*E*` where it can, and a clone copies every finish.
+//! keeps a line's `*F*` or `*E*` where it can, a clone copies every finish, and the deck list's
+//! total prices each copy in its finish.
 //!
 //! Requires `DATABASE_URL`: `set -a; source zerver/.env; set +a`.
 
@@ -17,7 +18,8 @@ use common::{CardFixture, TestApp, card, seed_cards};
 use serde_json::{Value, json};
 use uuid::Uuid;
 use zwipe_core::http::paths::{
-    clone_deck_route, create_deck_card_route, import_deck_cards_route, update_deck_card_route,
+    DECK_ROUTE, clone_deck_route, create_deck_card_route, import_deck_cards_route,
+    update_deck_card_route,
 };
 
 /// A verified user's commander deck holding nothing, and its token.
@@ -233,4 +235,38 @@ async fn a_clone_copies_each_card_s_finish(pool: sqlx::PgPool) {
     assert_eq!(status, StatusCode::CREATED, "clone: {cloned}");
     let clone_id: Uuid = cloned["deck_id"].as_str().unwrap().parse().unwrap();
     assert_eq!(stored_finish(&pool, clone_id).await, "foil");
+}
+
+#[sqlx::test]
+async fn the_deck_list_total_prices_each_copy_in_its_finish(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (both, _) = two_printings();
+    let both = both.usd("1.00").usd_finished(Some("5.00"), None);
+    let etched = card("Etched Relic")
+        .finishes(&["etched"])
+        .usd_finished(None, Some("4.00"));
+    let foil_only = card("Mox Amber")
+        .finishes(&["foil"])
+        .usd_finished(Some("3.00"), None);
+    seed_cards(&pool, &[both.clone(), etched.clone(), foil_only.clone()]).await;
+    let (token, deck_id) = deck_for(&app, "pricefin").await;
+    add(&app, &token, deck_id, &both, Some("foil")).await;
+    add(&app, &token, deck_id, &foil_only, None).await;
+    // A stored nonfoil on a printing sold only in etched reads as its etched copy.
+    let (status, body) = add(&app, &token, deck_id, &etched, None).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    sqlx::query("UPDATE deck_cards SET finish = 'nonfoil' WHERE scryfall_data_id = $1")
+        .bind(etched.id())
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let (_, list) = app.get(DECK_ROUTE, Some(&token)).await;
+    let total = list.as_array().unwrap()[0]["total_price_usd"]
+        .as_f64()
+        .unwrap();
+    assert!(
+        (total - 12.0).abs() < 1e-9,
+        "5 foil + 3 foil + 4 etched: {total}"
+    );
 }

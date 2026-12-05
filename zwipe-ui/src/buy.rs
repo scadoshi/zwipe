@@ -1,6 +1,8 @@
 //! Retailer links for buying a whole deck or one card, ported from the app's `buy_links.rs`.
 
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::domain::deck::{Deck, DeckEntry, deck_metrics};
@@ -266,14 +268,19 @@ pub fn links(deck: &Deck) -> (String, String) {
     )
 }
 
-/// The total of a deck page group's `rows` in `currency`, each card's price times its copies;
-/// `None` when no card has a price in it.
+/// The total of a deck page group's `rows` in `currency`, each card's price in its copy's finish
+/// (`finish_of`, as its row reads it) times its copies; `None` when no card has a price in it.
 #[must_use]
-pub fn group_price(rows: &[RowInfo], currency: PriceCurrency) -> Option<String> {
+pub fn group_price(
+    rows: &[RowInfo],
+    currency: PriceCurrency,
+    finish_of: impl Fn(&ScryfallData) -> CardFinish,
+) -> Option<String> {
     let mut priced = false;
     let mut sum = 0.0_f64;
     for row in rows {
-        if let Some(each) = deck_metrics::card_price(&row.card.scryfall_data, currency) {
+        let sd = &row.card.scryfall_data;
+        if let Some(each) = deck_metrics::copy_price(sd, currency, finish_of(sd)) {
             priced = true;
             // A row holds at least one copy (`Quantity` is positive; a zone or token row is 1).
             sum += each * f64::from(row.qty.max(1));
@@ -454,14 +461,22 @@ mod tests {
             qty,
             kind: RowKind::Main { mvp: false },
         };
+        let printed = CardFinish::default_for;
         assert_eq!(
-            group_price(&[row(1), row(12)], PriceCurrency::Usd).as_deref(),
+            group_price(&[row(1), row(12)], PriceCurrency::Usd, printed).as_deref(),
             Some("$1.04"),
             "13 copies at $0.08"
         );
+        let mut foil = row(2);
+        foil.card.scryfall_data.prices.usd_foil = Some("3.00".to_owned());
+        assert_eq!(
+            group_price(&[foil], PriceCurrency::Usd, |_| CardFinish::Foil).as_deref(),
+            Some("$6.00"),
+            "each copy at its finish's price"
+        );
         let mut unpriced = row(1);
         unpriced.card.scryfall_data.prices.usd = None;
-        assert_eq!(group_price(&[unpriced], PriceCurrency::Usd), None);
-        assert_eq!(group_price(&[], PriceCurrency::Usd), None);
+        assert_eq!(group_price(&[unpriced], PriceCurrency::Usd, printed), None);
+        assert_eq!(group_price(&[], PriceCurrency::Usd, printed), None);
     }
 }

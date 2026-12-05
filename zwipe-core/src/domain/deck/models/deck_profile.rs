@@ -116,7 +116,7 @@ pub struct DeckProfile {
     /// When the deck last changed: its profile, or a card added, edited or removed. `None` from a server that predates the field, which leaves it out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updated_at: Option<DateTime<Utc>>,
-    /// The deck's total price in USD, counted as [`DeckMetrics::total_price_usd`](crate::domain::deck::DeckMetrics) counts it: main board copies at each printing's nonfoil price, plus command zone cards not already on the main board. `None` when no card has a USD price, outside the deck list, or from a server that predates the field.
+    /// The deck's total price in USD, counted as [`DeckMetrics::total_price_usd`](crate::domain::deck::DeckMetrics) counts it: main board copies at each copy's price in its finish, plus command zone cards not already on the main board. `None` when no card has a USD price, outside the deck list, or from a server that predates the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total_price_usd: Option<f64>,
     /// The deck's total price in EUR, counted as [`Self::total_price_usd`] is.

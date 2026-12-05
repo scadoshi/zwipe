@@ -7,7 +7,7 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_ui::buy::{group_cards, group_price};
 use zwipe_ui::deck_cards::keys::RowInfo;
 
-use crate::{CartButton, GroupBuy, IdentityPips, Pressable};
+use crate::{CartButton, CopyFinishes, GroupBuy, IdentityPips, Pressable};
 
 /// A group's header with the card row's disclosure arrow (down while expanded, sideways while
 /// shut, on the same eased turn) over a body that opens and closes with the `.collapsible`
@@ -89,7 +89,10 @@ pub fn group_tail(
     currency: PriceCurrency,
     group_buy: GroupBuy,
 ) -> Option<Element> {
-    let price = group_price(&rows, currency);
+    let copies = try_consume_context::<CopyFinishes>();
+    let price = group_price(&rows, currency, |card| {
+        CopyFinishes::finish_of(copies, card)
+    });
     let buyable = !group_cards(&rows).is_empty();
     (price.is_some() || buyable).then(|| {
         rsx! {

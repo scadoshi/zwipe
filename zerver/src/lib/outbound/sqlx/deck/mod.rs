@@ -383,22 +383,35 @@ impl DeckRepository for Postgres {
                                            || ARRAY(SELECT dc2.scryfall_data_id FROM deck_cards dc2 WHERE dc2.deck_id = d.id AND dc2.board = 'deck'))) as "color_identity?: Vec<String>"
                FROM decks d
                -- The deck's prices as DeckMetrics counts them: main board copies at
-               -- their nonfoil price, then the command zone cards not already on the
-               -- main board, one copy each. NULL in a currency nothing is priced in.
+               -- their price in the copy's finish (the printing's default copy where
+               -- the stored finish isn't one it is sold in), then the command zone
+               -- cards not already on the main board, one default copy each. `key`
+               -- is the finish's suffix on a price name. NULL in a currency nothing
+               -- is priced in.
                LEFT JOIN LATERAL (
-                   SELECT SUM(usd) AS usd, SUM(eur) AS eur, SUM(tix) AS tix
-                     FROM (SELECT mc.quantity * CASE WHEN mp.prices->>'usd' ~ '^[0-9]+(\.[0-9]+)?$' THEN (mp.prices->>'usd')::float8 END AS usd,
-                                  mc.quantity * CASE WHEN mp.prices->>'eur' ~ '^[0-9]+(\.[0-9]+)?$' THEN (mp.prices->>'eur')::float8 END AS eur,
-                                  mc.quantity * CASE WHEN mp.prices->>'tix' ~ '^[0-9]+(\.[0-9]+)?$' THEN (mp.prices->>'tix')::float8 END AS tix
+                   SELECT SUM(n * CASE WHEN prices->>('usd' || key) ~ '^[0-9]+(\.[0-9]+)?$' THEN (prices->>('usd' || key))::float8 END) AS usd,
+                          SUM(n * CASE WHEN prices->>('eur' || key) ~ '^[0-9]+(\.[0-9]+)?$' THEN (prices->>('eur' || key))::float8 END) AS eur,
+                          SUM(n * CASE WHEN prices->>'tix' ~ '^[0-9]+(\.[0-9]+)?$' THEN (prices->>'tix')::float8 END) AS tix
+                     FROM (SELECT mc.quantity AS n, mp.prices,
+                                  CASE WHEN mc.finish = ANY(mp.finishes) THEN mc.finish
+                                       WHEN 'nonfoil' = ANY(mp.finishes) THEN 'nonfoil'
+                                       WHEN 'foil' = ANY(mp.finishes) THEN 'foil'
+                                       WHEN 'etched' = ANY(mp.finishes) THEN 'etched'
+                                       ELSE 'nonfoil' END AS finish
                              FROM deck_cards mc
                              JOIN scryfall_data mp ON mp.id = mc.scryfall_data_id
                             WHERE mc.deck_id = d.id AND mc.board = 'deck'
                            UNION ALL
-                           SELECT CASE WHEN zp.prices->>'usd' ~ '^[0-9]+(\.[0-9]+)?$' THEN (zp.prices->>'usd')::float8 END, CASE WHEN zp.prices->>'eur' ~ '^[0-9]+(\.[0-9]+)?$' THEN (zp.prices->>'eur')::float8 END, CASE WHEN zp.prices->>'tix' ~ '^[0-9]+(\.[0-9]+)?$' THEN (zp.prices->>'tix')::float8 END
+                           SELECT 1, zp.prices,
+                                  CASE WHEN 'nonfoil' = ANY(zp.finishes) THEN 'nonfoil'
+                                       WHEN 'foil' = ANY(zp.finishes) THEN 'foil'
+                                       WHEN 'etched' = ANY(zp.finishes) THEN 'etched'
+                                       ELSE 'nonfoil' END
                              FROM scryfall_data zp
                             WHERE zp.id = ANY(ARRAY[d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id])
                               AND NOT EXISTS (SELECT 1 FROM deck_cards zc
-                                               WHERE zc.deck_id = d.id AND zc.board = 'deck' AND zc.scryfall_data_id = zp.id)) AS priced
+                                               WHERE zc.deck_id = d.id AND zc.board = 'deck' AND zc.scryfall_data_id = zp.id)) AS copies
+                    CROSS JOIN LATERAL (SELECT CASE copies.finish WHEN 'nonfoil' THEN '' ELSE '_' || copies.finish END AS key) AS keyed
                ) totals ON true
                LEFT JOIN deck_cards dc ON d.id = dc.deck_id
                LEFT JOIN scryfall_data sd ON d.commander_id = sd.id

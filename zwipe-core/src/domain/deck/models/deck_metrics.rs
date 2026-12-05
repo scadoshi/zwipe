@@ -429,19 +429,20 @@ impl DeckMetrics {
                 toughness_copies += qty_f;
             }
 
-            if let Some(p) = card_price(&card.scryfall_data, PriceCurrency::Usd) {
+            let finish = entry.deck_card.shown_finish(&card.scryfall_data);
+            if let Some(p) = copy_price(&card.scryfall_data, PriceCurrency::Usd, finish) {
                 usd_sum += p * qty_f;
                 usd_copies += qty_f;
             }
-            if let Some(p) = card_price(&card.scryfall_data, PriceCurrency::Eur) {
+            if let Some(p) = copy_price(&card.scryfall_data, PriceCurrency::Eur, finish) {
                 eur_sum += p * qty_f;
                 eur_copies += qty_f;
             }
-            if let Some(p) = card_price(&card.scryfall_data, PriceCurrency::Tix) {
+            if let Some(p) = copy_price(&card.scryfall_data, PriceCurrency::Tix, finish) {
                 tix_sum += p * qty_f;
                 tix_copies += qty_f;
             }
-            count_unpriced(&mut unpriced, &card.scryfall_data, qty);
+            count_unpriced(&mut unpriced, &card.scryfall_data, finish, qty);
         }
 
         let mana_balance: [(usize, usize); 5] = std::array::from_fn(|i| {
@@ -483,7 +484,12 @@ impl DeckMetrics {
                 tix_sum += p;
                 tix_copies += 1.0;
             }
-            count_unpriced(&mut unpriced, &card.scryfall_data, 1);
+            count_unpriced(
+                &mut unpriced,
+                &card.scryfall_data,
+                CardFinish::default_for(&card.scryfall_data),
+                1,
+            );
         }
         let [unpriced_usd, unpriced_eur, unpriced_tix] = unpriced;
 
@@ -727,11 +733,16 @@ fn produced_color_index(s: &str) -> Option<usize> {
 }
 
 /// Adds `copies` to each currency's slot in `unpriced` (USD, EUR, tix) the
-/// printing has no price in.
-fn count_unpriced(unpriced: &mut [usize; 3], scryfall_data: &ScryfallData, copies: usize) {
+/// printing has no price in, in `finish`.
+fn count_unpriced(
+    unpriced: &mut [usize; 3],
+    scryfall_data: &ScryfallData,
+    finish: CardFinish,
+    copies: usize,
+) {
     let currencies = [PriceCurrency::Usd, PriceCurrency::Eur, PriceCurrency::Tix];
     for (slot, currency) in unpriced.iter_mut().zip(currencies) {
-        if card_price(scryfall_data, currency).is_none() {
+        if copy_price(scryfall_data, currency, finish).is_none() {
             *slot = slot.saturating_add(copies);
         }
     }
@@ -742,12 +753,26 @@ fn parse_price(price: Option<&str>) -> Option<f64> {
     price.and_then(|s| s.parse::<f64>().ok())
 }
 
-/// Price of a single card in the given currency: the printing's own nonfoil
-/// price. `None` when the printing has no price in that currency; its foil and
-/// etched prices never stand in.
+/// Price of a single card in the given currency where no copy records a finish:
+/// the price of the printing's default copy ([`CardFinish::default_for`]), so a
+/// foil-only printing is priced as a foil. `None` when that copy has no price in
+/// that currency.
 #[must_use]
 pub fn card_price(scryfall_data: &ScryfallData, currency: PriceCurrency) -> Option<f64> {
-    copy_price(scryfall_data, currency, CardFinish::Nonfoil)
+    copy_price(
+        scryfall_data,
+        currency,
+        CardFinish::default_for(scryfall_data),
+    )
+}
+
+/// Price of one copy of a deck entry in the given currency: its printing's price
+/// in the copy's finish ([`crate::domain::deck::DeckCard::shown_finish`]), as its
+/// row shows it.
+#[must_use]
+pub fn entry_price(entry: &DeckEntry, currency: PriceCurrency) -> Option<f64> {
+    let sd = &entry.card.scryfall_data;
+    copy_price(sd, currency, entry.deck_card.shown_finish(sd))
 }
 
 /// Price of one copy of a printing in `finish`, in the given currency: the
@@ -793,10 +818,7 @@ pub fn mainboard_total_price(entries: &[DeckEntry], currency: PriceCurrency) -> 
     entries
         .iter()
         .filter(|e| e.deck_card.board.is_active())
-        .map(|e| {
-            card_price(&e.card.scryfall_data, currency).unwrap_or(0.0)
-                * f64::from(*e.deck_card.quantity)
-        })
+        .map(|e| entry_price(e, currency).unwrap_or(0.0) * f64::from(*e.deck_card.quantity))
         .sum()
 }
 
@@ -1275,19 +1297,35 @@ mod tests {
         assert_eq!(metrics.unpriced(PriceCurrency::Usd), 2);
     }
 
+    /// An entry sold in `finishes` priced $1 nonfoil, $5 foil and $4 etched, its copy in `finish`.
+    fn finished(name: &str, finishes: &[&str], finish: CardFinish) -> DeckEntry {
+        let mut entry = make_entry(name, 1);
+        let sd = &mut entry.card.scryfall_data;
+        sd.finishes = finishes.iter().map(|f| (*f).to_owned()).collect();
+        sd.prices.usd = finishes.contains(&"nonfoil").then(|| "1.00".to_owned());
+        sd.prices.usd_foil = Some("5.00".to_owned());
+        sd.prices.usd_etched = Some("4.00".to_owned());
+        entry.deck_card.finish = finish;
+        entry
+    }
+
     #[test]
-    fn a_foil_only_printing_has_no_price() {
-        let mut entry = make_entry("Foil Only", 1);
-        entry.card.scryfall_data.prices.usd = None;
-        entry.card.scryfall_data.prices.usd_foil = Some("5.00".to_string());
-        entry.card.scryfall_data.prices.usd_etched = Some("4.00".to_string());
+    fn totals_price_each_copy_in_its_finish() {
+        let foil = finished("Shiny", &["nonfoil", "foil"], CardFinish::Foil);
+        let plain = finished("Plain", &["nonfoil", "foil"], CardFinish::Nonfoil);
+        let etched = finished("Etched", &["foil", "etched"], CardFinish::Etched);
+        // A finish the printing isn't sold in falls back to its default copy, as the row does.
+        let foil_only = finished("Foil Only", &["foil"], CardFinish::Nonfoil);
+        let entries = [foil, plain, etched, foil_only];
 
         assert_eq!(
-            card_price(&entry.card.scryfall_data, PriceCurrency::Usd),
-            None
+            card_price(&entries[3].card.scryfall_data, PriceCurrency::Usd),
+            Some(5.0)
         );
-        let metrics = DeckMetrics::from_entries(&[entry]);
-        assert_eq!(metrics.total_price_usd, None);
+        let metrics = DeckMetrics::from_entries(&entries);
+        assert_eq!(metrics.total_price_usd, Some(15.0));
+        assert_eq!(metrics.unpriced(PriceCurrency::Usd), 0);
+        assert!((deck_price(&entries, &[], PriceCurrency::Usd) - 15.0).abs() < f64::EPSILON);
     }
 
     #[test]

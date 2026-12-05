@@ -53,10 +53,7 @@ pub fn use_shown_finish(card: &ScryfallData, finish: Option<Finish>) -> Finish {
 /// The finish of the copy of `card` the page's deck holds ([`CopyFinishes`]), else the printing's
 /// default copy, whose prices a price chip shows. Call it unconditionally, as a hook.
 pub fn use_copy_finish(card: &ScryfallData) -> CardFinish {
-    let copies = try_use_context::<CopyFinishes>();
-    copies
-        .and_then(|c| c.copy_of(card))
-        .unwrap_or_else(|| CardFinish::default_for(card))
+    CopyFinishes::finish_of(try_use_context::<CopyFinishes>(), card)
 }
 
 impl CopyFinishes {
@@ -65,6 +62,15 @@ impl CopyFinishes {
     #[must_use]
     pub fn shown(copies: Option<Self>, card: &ScryfallData, finish: Option<Finish>) -> Finish {
         finish.unwrap_or_else(|| Finish::shown(card, copies.and_then(|c| c.copy_of(card))))
+    }
+
+    /// [`use_copy_finish`] for a host that read the context already: the copy's finish in
+    /// `copies`, else the printing's default copy.
+    #[must_use]
+    pub fn finish_of(copies: Option<Self>, card: &ScryfallData) -> CardFinish {
+        copies
+            .and_then(|c| c.copy_of(card))
+            .unwrap_or_else(|| CardFinish::default_for(card))
     }
 
     /// The finish of the deck's copy of `card`, `None` where the deck doesn't hold that printing.
