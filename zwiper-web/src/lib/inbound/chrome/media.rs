@@ -106,6 +106,19 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_stats_column_scrolls_rather_than_squeezing_its_widgets() {
+        let at = WEB_CSS
+            .find("\n.web-card-stats > * {")
+            .expect("a rule for the stats column's widgets");
+        let rule = WEB_CSS.get(at..).unwrap();
+        let rule = rule.get(..rule.find('}').unwrap()).unwrap();
+        assert!(
+            rule.contains("flex-shrink: 0"),
+            "a capped column shrinks its folds, and they clip their last rows: {rule}"
+        );
+    }
+
     /// The body of `selector`'s rule inside the block that opens with `query`.
     fn rule_in(query: &str, selector: &str) -> &'static str {
         rule_of(WEB_CSS, query, selector)

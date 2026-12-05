@@ -3175,6 +3175,12 @@ body {
     gap: var(--space-3);
 }
 
+/* Each widget keeps its full height, so a column capped in height scrolls
+   instead of squeezing its folds and clipping their last rows. */
+.web-card-stats > * {
+    flex-shrink: 0;
+}
+
 /* Several cards that share a name, or no card: one centered column. */
 .web-card-list {
     width: 100%;
