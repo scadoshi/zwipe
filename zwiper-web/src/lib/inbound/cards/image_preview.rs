@@ -16,7 +16,7 @@ const FOCUS_JS: &str = "document.querySelector('.web-card-lift')?.focus({ preven
 const DISMISS: Duration = Duration::from_millis(CARD_LIFT_MS);
 
 /// The card in `card` lifted over everything ([`CardLift`]), opened on its
-/// face (0 = front). A clear click beside it or Esc sets it down; a drag
+/// face (0 = front). A clear click beside it, Esc or I sets it down; a drag
 /// tilts it, the flip control turns a double-faced card, and F flips it too.
 #[component]
 pub fn ImagePreview(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {

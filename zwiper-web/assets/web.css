@@ -1190,14 +1190,6 @@ body {
     }
 }
 
-/* An entrance animation, running or holding its end state, makes its
-   block the containing block of the preview's fixed layers. While a
-   preview is open the block has no animation, so the preview fills the
-   window. */
-:is(.content-enter, .content-enter-delayed, .row-enter):has(.image-preview-container) {
-    animation: none;
-}
-
 /* ---- Printing sheet ---- */
 
 /* The cover flow, out through the sheet's side padding to its edges, then
