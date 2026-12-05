@@ -422,6 +422,14 @@
 
 /* ---- The accordion the sections fold in ---- */
 
+/* The sections end with room to scroll the last one clear of the sheet's
+   dock, as a docked sheet's column does: 5rem, off the scale. */
+.card-filter-accordion::after {
+  content: "";
+  display: block;
+  height: calc(5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
+}
+
 /* Animation for accordion opening (element is newly inserted into DOM) */
 @keyframes accordion-open {
   from {

@@ -386,28 +386,28 @@ pub const OPEN_SECTION_SCROLL_JS: &str = "(() => { const acc = document.getEleme
 
 /// How long a section takes to ease shut, in milliseconds: the accordion's
 /// 300ms collapse.
-#[cfg_attr(
-    not(target_arch = "wasm32"),
-    expect(dead_code, reason = "only the browser times the collapse")
-)]
 const SECTION_CLOSE_MS: u32 = 300;
 
 /// Keeps `section`'s rows drawn for its collapse, unless another section
 /// starts closing meanwhile.
-#[cfg(target_arch = "wasm32")]
 fn keep_while_closing(mut closing: Signal<Option<Section>>, section: Section) {
     closing.set(Some(section));
     spawn(async move {
-        gloo_timers::future::TimeoutFuture::new(SECTION_CLOSE_MS).await;
+        sleep_ms(SECTION_CLOSE_MS).await;
         if *closing.peek() == Some(section) {
             closing.set(None);
         }
     });
 }
 
-/// Off the browser nothing is timed: the rows drop at once.
-#[cfg(not(target_arch = "wasm32"))]
-fn keep_while_closing(_closing: Signal<Option<Section>>, _section: Section) {}
+/// Waits `ms` milliseconds: the browser's timer on the web, tokio's in the
+/// app.
+async fn sleep_ms(ms: u32) {
+    #[cfg(target_arch = "wasm32")]
+    gloo_timers::future::TimeoutFuture::new(ms).await;
+    #[cfg(not(target_arch = "wasm32"))]
+    tokio::time::sleep(std::time::Duration::from_millis(u64::from(ms))).await;
+}
 
 #[cfg(test)]
 mod tests {

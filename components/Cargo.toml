@@ -37,6 +37,11 @@ orangui-core = { git = "https://github.com/scadoshi/orangui", branch = "main" }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 gloo-timers.workspace = true
 
+# The filter's timers off the browser (a section easing shut, a number box
+# settling), on the app's runtime.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { workspace = true }
+
 [features]
 # ToastStack and TOAST_CSS, for the apps.
 toast = ["orangui/toast"]
@@ -48,5 +53,3 @@ links = ["orangui/links"]
 dioxus-ssr = "0.7"
 # Builds card fixtures for the golden test.
 serde_json = { workspace = true }
-# The runtime the kit's sheets time their entrance on, off the browser, in the printing sheet's test.
-tokio = { workspace = true }
