@@ -154,16 +154,18 @@ pub(crate) fn PrintingSheet(
     let oracle_id = card.scryfall_data.oracle_id;
 
     // Fetch printings when the sheet opens; the model reuses the last fetch
-    // when it was for this oracle_id.
-    use_effect(move || {
+    // when it was for this oracle_id. The card and its finish are read as
+    // they are at each opening, which a save since the last may have changed.
+    use_effect(use_reactive!(|current_scryfall_id, oracle_id, mode| {
         if !open() {
             return;
         }
         driver.dispatch(Action::Open {
             printing_id: current_scryfall_id,
             oracle_id,
+            mode,
         });
-    });
+    }));
 
     let current_idx = index();
     let (status, printings, visible_card, can_save, shows_save, picks_copy, shown_finish, copy) = {
@@ -230,7 +232,7 @@ pub(crate) fn PrintingSheet(
                         } else if let Some(card) = visible_card {
                             PrintingChips { card: card.clone(), at: current_idx, count: printings_count, finish: shown_finish }
                             if picks_copy && let Some(finish) = shown_finish {
-                                FinishChips { card, finish, on_choose: choose }
+                                FinishChips { card, finish, on_choose: choose, hold: model::holds_finishes(&printings) }
                             }
                         }
                     } else if let Some(card) = visible_card {
@@ -250,7 +252,7 @@ pub(crate) fn PrintingSheet(
 
                         PrintingChips { card: card.clone(), at: 0, count: 1, finish: shown_finish }
                         if picks_copy && let Some(finish) = shown_finish {
-                            FinishChips { card, finish, on_choose: choose }
+                            FinishChips { card, finish, on_choose: choose, hold: model::holds_finishes(&printings) }
                         }
                     }
                 }

@@ -51,6 +51,16 @@ pub enum Mode {
     ReadOnly,
 }
 
+impl Mode {
+    /// The entry's finish in [`Mode::PickCopy`], which the sheet shows until a chip changes it.
+    const fn finish(self) -> Option<CardFinish> {
+        match self {
+            Self::PickCopy(finish) => Some(finish),
+            Self::Pick | Self::ReadOnly => None,
+        }
+    }
+}
+
 /// What the sheet draws in its body.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Status {
@@ -76,6 +86,9 @@ pub enum Action {
         printing_id: Uuid,
         /// The card's oracle id, whose printings the sheet lists.
         oracle_id: Option<Uuid>,
+        /// How the sheet picks this time; in [`Mode::PickCopy`], the copy's finish now, which a
+        /// save made since the sheet last opened may have changed.
+        mode: Mode,
     },
     /// The printings arrived for the fetch holding `ticket`.
     Loaded {
@@ -178,10 +191,7 @@ impl State {
             failed: None,
             loading: false,
             initial: 0,
-            chosen: match mode {
-                Mode::PickCopy(finish) => Some(finish),
-                Mode::Pick | Mode::ReadOnly => None,
-            },
+            chosen: mode.finish(),
             generation: Generation::default(),
         }
     }
@@ -195,7 +205,12 @@ impl State {
             Action::Open {
                 printing_id,
                 oracle_id,
-            } => self.open(printing_id, oracle_id),
+                mode,
+            } => {
+                self.mode = mode;
+                self.chosen = mode.finish();
+                self.open(printing_id, oracle_id)
+            }
             Action::Loaded { ticket, printings } => self.loaded(ticket, printings),
             Action::Failed { ticket } => {
                 if self.generation.is_current(ticket) {
@@ -384,9 +399,18 @@ impl CopyView {
     #[must_use]
     pub fn of(card: &ScryfallData, chosen: Option<CardFinish>) -> Self {
         let finish = CardFinish::or_default_for(chosen, card);
-        let shine = Finish::shown(card, Some(finish));
+        let shine = Finish::from(finish);
         Self { finish, shine }
     }
+}
+
+/// Whether any of `printings` comes in more than one finish, so a copy picker holds the height of
+/// the finish chips' row on the printings that come in one.
+#[must_use]
+pub fn holds_finishes(printings: &[Card]) -> bool {
+    printings
+        .iter()
+        .any(|p| CardFinish::sold(&p.scryfall_data).len() > 1)
 }
 
 /// The printings of `all` a sheet lists, in their order: those with an image URL, plus `keep`

@@ -856,6 +856,11 @@ i.ms.ms-cost.ms-gp {
     margin-top: var(--space-2);
 }
 
+/* The row's height, kept on a printing sold in one finish. */
+.printing-finishes-held {
+    visibility: hidden;
+}
+
 .printing-chips-set {
     min-width: 0;
     max-width: 100%;

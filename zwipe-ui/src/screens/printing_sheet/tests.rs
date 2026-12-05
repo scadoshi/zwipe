@@ -19,9 +19,14 @@ fn printings() -> Vec<Card> {
 }
 
 fn open(state: &mut State, card: &Card) -> Vec<Effect> {
+    open_as(state, card, Mode::Pick)
+}
+
+fn open_as(state: &mut State, card: &Card, mode: Mode) -> Vec<Effect> {
     state.update(Action::Open {
         printing_id: card.scryfall_data.id,
         oracle_id: card.scryfall_data.oracle_id,
+        mode,
     })
 }
 
@@ -35,7 +40,7 @@ fn ticket_of(effects: &[Effect]) -> Ticket {
 /// A sheet opened on `all[at]` with every printing loaded.
 fn loaded_on(mode: Mode, all: &[Card], at: usize) -> State {
     let mut state = State::new(mode, SAVED);
-    let ticket = ticket_of(&open(&mut state, &all[at]));
+    let ticket = ticket_of(&open_as(&mut state, &all[at], mode));
     let effects = state.update(Action::Loaded {
         ticket,
         printings: all.to_vec(),
@@ -443,6 +448,20 @@ fn a_finish_chosen_on_the_opened_printing_is_a_change_saved_as_a_copy() {
             CardFinish::Foil
         ))
     );
+}
+
+#[test]
+fn reopening_on_the_finish_just_saved_is_no_change() {
+    let all = finished_printings();
+    let mut state = loaded_on(Mode::PickCopy(CardFinish::Nonfoil), &all, 0);
+    let _ = state.update(Action::ChooseFinish(CardFinish::Foil));
+    let _ = state.update(Action::Save { at: 0 });
+
+    let _ = open_as(&mut state, &all[0], Mode::PickCopy(CardFinish::Foil));
+    assert_eq!(state.shown_finish(0), Some(CardFinish::Foil));
+    assert!(!state.can_save(0), "the copy is foil already");
+    let _ = state.update(Action::ChooseFinish(CardFinish::Nonfoil));
+    assert!(state.can_save(0), "back to nonfoil is a change");
 }
 
 #[test]

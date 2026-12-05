@@ -166,8 +166,9 @@ pub fn PrintingSheet(
     let face = use_opening_face(face, open);
     let picks_copy = on_save_copy.is_some();
     let read_only = on_save.is_none() && !picks_copy;
-    // The finish chosen last; each printing shows it where it is sold in it.
-    let mut chosen = use_signal(|| finish);
+    // The finish a chip picked since the sheet opened, else the copy's; each printing shows it
+    // where it is sold in it.
+    let mut picked = use_signal(|| None::<CardFinish>);
     let opened_finish = CardFinish::or_default_for(finish, &card.scryfall_data);
     let source = try_use_context::<PrintingsSource>();
     // From the kit's modal width on, the picker is the cover flow.
@@ -186,6 +187,7 @@ pub fn PrintingSheet(
         if !open() {
             return;
         }
+        picked.set(None);
         let (Some(source), Some(oracle_id)) = (source, oracle_id) else {
             return;
         };
@@ -229,13 +231,14 @@ pub fn PrintingSheet(
     let count = all.len();
     let at = index();
     let visible = all.get(at).cloned();
-    let in_view = (visible.as_ref()).map(|c| model::CopyView::of(&c.scryfall_data, chosen()));
+    let in_view =
+        (visible.as_ref()).map(|c| model::CopyView::of(&c.scryfall_data, picked().or(finish)));
     let shown_finish = in_view.map(|c| c.finish);
     let copy = in_view.filter(|_| picks_copy);
     let changed = count > 0 && (at != initial() || copy.is_some_and(|c| c.finish != opened_finish));
     // The middle card shines as the copy is: a foil printing picked nonfoil stays matte.
     let flow_finish = copy.map(|c| c.shine);
-    let choose = use_callback(move |f: CardFinish| chosen.set(Some(f)));
+    let choose = use_callback(move |f: CardFinish| picked.set(Some(f)));
     let printing_face = use_printing_face(&card, face, open, &all);
     let turns = printing_face.turn != FaceTurn::None;
     let shown = printing_face.shown(&all);
@@ -401,7 +404,7 @@ pub fn PrintingSheet(
                             if let Some(card) = visible.filter(|_| !loading) {
                                 PrintingChips { card: card.clone(), at, count, finish: shown_finish }
                                 if picks_copy && let Some(finish) = shown_finish {
-                                    FinishChips { card, finish, on_choose: choose }
+                                    FinishChips { card, finish, on_choose: choose, hold: model::holds_finishes(&all) }
                                 }
                             } else {
                                 PrintingChipsGhost {}
@@ -555,7 +558,7 @@ fn CoverFlowSheet(
                                 div { class: "web-flow-info",
                                     PrintingChips { card: card.clone(), at, count, finish }
                                     if picks_copy && let Some(finish) = finish {
-                                        FinishChips { card, finish, on_choose }
+                                        FinishChips { card, finish, on_choose, hold: model::holds_finishes(&printings) }
                                     }
                                     PrintingDock {
                                         class: "web-printing-save",
@@ -662,11 +665,27 @@ pub(crate) fn keep_enter_here(e: Event<KeyboardData>) {
     }
 }
 
+/// The finishes `card`, a printing, is sold in as chips, `finish` selected, choosing one through
+/// `on_choose`. Nothing for a printing sold in one finish, or an invisible row of the same height
+/// where `hold` is set, so a sheet whose printings differ keeps its height as they change.
 #[component]
-pub fn FinishChips(card: Card, finish: CardFinish, on_choose: Callback<CardFinish>) -> Element {
+pub fn FinishChips(
+    card: Card,
+    finish: CardFinish,
+    on_choose: Callback<CardFinish>,
+    #[props(default)] hold: bool,
+) -> Element {
     let sold = CardFinish::sold(&card.scryfall_data);
     if sold.len() < 2 {
-        return rsx! {};
+        return if hold {
+            rsx! {
+                div { class: "chip-row printing-finishes printing-finishes-held", "aria-hidden": "true",
+                    Chip { selected: false, onclick: |_| {}, {CardFinish::Nonfoil.label()} }
+                }
+            }
+        } else {
+            rsx! {}
+        };
     }
     rsx! {
         div {
