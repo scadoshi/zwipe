@@ -2164,7 +2164,8 @@ impl State {
             baseline,
             create_board_field(entry.deck_card.board),
         )
-        .with_mvp_at(entry.deck_card.mvp_at);
+        .with_mvp_at(entry.deck_card.mvp_at)
+        .with_finish(Some(entry.deck_card.finish));
         let flagged = entry.deck_card.flagged;
         let mut restored = entry;
         if let Ok(quantity) = Quantity::new(baseline) {

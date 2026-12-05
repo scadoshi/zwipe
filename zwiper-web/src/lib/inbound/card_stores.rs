@@ -11,6 +11,7 @@ use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::deck::Board;
 use zwipe_ui::stack::{AddAction, CardStack};
@@ -35,6 +36,8 @@ pub struct Restore {
     pub mvp_at: Option<DateTime<Utc>>,
     /// Whether it was flagged.
     pub flagged: bool,
+    /// The copy's finish.
+    pub finish: CardFinish,
 }
 
 /// The shared card stores. `Copy`; read with `stores.undo.read()`.

@@ -10,6 +10,7 @@ mod tests;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -304,6 +305,8 @@ pub enum Effect {
         quantity: i32,
         /// When it was starred as an MVP, if it was.
         mvp_at: Option<DateTime<Utc>>,
+        /// The copy's finish.
+        finish: CardFinish,
     },
     /// Stars the card again (`HttpPatchDeckCard::with_mvp(true)`) once an undo has moved it back to the main board, in a write of its own so a refused star can't take the move with it; answers with [`Action::Landed`] or [`Action::Failed`]. On a failure the client shows the server's word; the card stays back, unstarred.
     RestoreStar {
@@ -376,14 +379,15 @@ fn toast_line(effect: &Effect) -> Option<Line<'_>> {
     }
 }
 
-/// The create request that puts `quantity` copies of `card` back on `board`, starred at `mvp_at`
-/// when it was an MVP.
+/// The create request that puts `quantity` copies of `card` back on `board` in `finish`, starred
+/// at `mvp_at` when it was an MVP.
 #[must_use]
 pub fn restore_request(
     card: &Card,
     board: Board,
     quantity: i32,
     mvp_at: Option<DateTime<Utc>>,
+    finish: CardFinish,
 ) -> HttpCreateDeckCard {
     HttpCreateDeckCard::new(
         &card.scryfall_data,
@@ -391,6 +395,7 @@ pub fn restore_request(
         undo::create_board_field(board),
     )
     .with_mvp_at(mvp_at)
+    .with_finish(Some(finish))
 }
 
 /// The update request that moves a card to `board`.
@@ -465,6 +470,7 @@ struct HeldUndo {
     quantity: i32,
     mvp_at: Option<DateTime<Utc>>,
     flagged: bool,
+    finish: CardFinish,
 }
 
 /// Remove cards for one visit. Starts loading with no card; send [`Action::Load`] with the deck.
@@ -702,6 +708,7 @@ impl State {
             quantity,
             mvp_at,
             flagged,
+            finish,
         }) = self.take_held_undo(card_id)
         {
             self.stack.record(RemoveAction::Remove {
@@ -710,26 +717,29 @@ impl State {
                 quantity,
                 mvp_at,
                 flagged,
+                finish,
             });
             self.stack.remove_current_wrapping();
             return vec![Effect::Confirm(Toast::quick(ToastKind::Success, REMOVED))];
         }
         let entry = self.entry(card_id).cloned();
-        let (board, quantity, mvp_at, flagged) =
-            entry.as_ref().map_or((Board::Deck, 1, None, false), |e| {
-                (
-                    e.deck_card.board,
-                    *e.deck_card.quantity,
-                    e.deck_card.mvp_at,
-                    e.deck_card.flagged,
-                )
-            });
+        let (board, quantity, mvp_at, flagged, finish) = entry.as_ref().map_or_else(
+            || {
+                let finish = CardFinish::default_for(&card.scryfall_data);
+                (Board::Deck, 1, None, false, finish)
+            },
+            |e| {
+                let d = &e.deck_card;
+                (d.board, *d.quantity, d.mvp_at, d.flagged, d.finish)
+            },
+        );
         self.stack.record(RemoveAction::Remove {
             card: Box::new(card),
             board,
             quantity,
             mvp_at,
             flagged,
+            finish,
         });
         let ticket = self.wait(Pending::Remove {
             card_id,
@@ -838,6 +848,7 @@ impl State {
                 quantity,
                 mvp_at,
                 flagged,
+                finish,
             } = action
             else {
                 return Vec::new();
@@ -850,6 +861,7 @@ impl State {
                     quantity,
                     mvp_at,
                     flagged,
+                    finish,
                 });
             }
             return vec![Effect::Enter(entered)];
@@ -897,6 +909,7 @@ impl State {
                 quantity,
                 mvp_at,
                 flagged,
+                finish,
             } => {
                 let card_id = card.scryfall_data.id;
                 if taken.is_none() && self.entry(card_id).is_some() {
@@ -917,6 +930,7 @@ impl State {
                         board,
                         quantity,
                         mvp_at,
+                        finish,
                     },
                 ]
             }
@@ -981,6 +995,7 @@ impl State {
                     quantity,
                     mvp_at,
                     flagged,
+                    finish,
                 } = held;
                 let ticket = self.wait(Pending::UndoRemove {
                     card: card.clone(),
@@ -994,6 +1009,7 @@ impl State {
                     board,
                     quantity,
                     mvp_at,
+                    finish,
                 }]
             }
             Some(Pending::Remove {

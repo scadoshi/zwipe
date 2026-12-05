@@ -931,7 +931,8 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                     baseline,
                     create_board_field(entry.deck_card.board),
                 )
-                .with_mvp_at(entry.deck_card.mvp_at);
+                .with_mvp_at(entry.deck_card.mvp_at)
+                .with_finish(Some(entry.deck_card.finish));
                 let flagged = entry.deck_card.flagged;
                 entries.write().push(entry);
                 spawn_write(async move {

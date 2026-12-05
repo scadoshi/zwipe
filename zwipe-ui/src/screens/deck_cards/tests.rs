@@ -1590,11 +1590,12 @@ fn the_copy_matches_the_app() {
 }
 
 #[test]
-fn remove_then_undo_keeps_the_star_quantity_board_and_printing() {
+fn remove_then_undo_keeps_the_star_quantity_board_printing_and_finish() {
     let (mut state, cards) = loaded();
     let ring = id(&cards[0]);
     let starred_at: DateTime<Utc> = "2026-01-02T03:04:05Z".parse().unwrap();
     state.entries[0].deck_card.mvp_at = Some(starred_at);
+    state.entries[0].deck_card.finish = CardFinish::Foil;
     let before = state.row(ring).unwrap();
     assert!(before.mvp);
 
@@ -1619,6 +1620,7 @@ fn remove_then_undo_keeps_the_star_quantity_board_and_printing() {
     );
     assert_eq!(request.quantity, before.quantity);
     assert_eq!(request.board, create_board_field(before.board));
+    assert_eq!(request.finish, Some(CardFinish::Foil), "the same copy");
     assert_eq!(
         request.scryfall_data_id,
         ring.to_string(),
