@@ -9,6 +9,9 @@
 //! into the card's CSS variables. Reduced motion lifts and sets it down at once and rests a tilt
 //! at once; a drag still tilts it.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::card::finish::Finish;
@@ -18,7 +21,7 @@ use crate::{FlippableCardImage, data_action};
 
 /// How long the lift and the set-down run, in milliseconds. A host waits this long after a close
 /// before it clears the card, so the set-down plays out.
-pub const CARD_LIFT_MS: u64 = 560;
+pub const CARD_LIFT_MS: u64 = 400;
 
 /// How far a press may move, in CSS pixels, and still count as a tap that sets the card down.
 const TAP_SLOP: f64 = 10.0;
@@ -35,13 +38,13 @@ const TAP_SLOP: f64 = 10.0;
 /// the card captures the pointer: each move notes the tilt the pointer asks for, and the next
 /// animation frame draws it, so a frame draws once however many moves came in. Letting go rests the
 /// tilt on a gentle spring: face on for a single-faced card, which can tilt only so far that its
-/// back never shows, and on the nearer face for a double-faced one. The lift eases out as it grows
-/// and eases in as it sets down. A face whose image is still loading as the card lifts grows as a
+/// back never shows, and on the nearer face for a double-faced one. The lift and the set-down both
+/// ease out: the card moves at once and settles. A face whose image is still loading as the card lifts grows as a
 /// pulsing ghost of the card, and the image eases in over it once loaded and decoded; one that
 /// never loads keeps the ghost.
 const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   const L = window.__zwipeLift = { anchor: null, at: 0, src: null, end: null, rx: 0, ry: 0, tx: 0, ty: 0, vx: 0, vy: 0 };
-  const MS = 560, TAP = 10, SWALLOW_MS = 700, EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)', BACK_EASE = 'cubic-bezier(0.55, 0.06, 0.68, 0.19)', FADE_MS = 400;
+  const MS = 400, TAP = 10, SWALLOW_MS = 700, EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)', FADE_MS = 400;
   const PER_PX = 0.4, MAX_X = 22, MAX_Y = 32, STIFF = 120, DAMP = 14;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const onScreen = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
@@ -136,8 +139,10 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   document.addEventListener('pointercancel', release);
   L.flip = () => { L.tx = 0; L.ty = (Math.round(L.ry / 180) + 1) * 180; rest(); };
   // Grows the card out of `from` (`open`) or shrinks it back in (`close`). With no `from` it
-  // rises into place, or sinks away.
-  const morph = (p, from, way) => {
+  // rises into place, or sinks away. `start`, when given, is where a set-down begins: the frame a
+  // grow still running had reached, so a close mid-grow turns back from there instead of jumping
+  // to full size first.
+  const morph = (p, from, way, start) => {
     const opening = way === 'open', to = p.getBoundingClientRect();
     let small;
     if (from) {
@@ -148,7 +153,7 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
       small = { transform: 'translateY(24px) scale(0.96)', opacity: 0 };
     }
     const full = { transform: 'none', opacity: 1 };
-    const a = p.animate(opening ? [small, full] : [full, small], { duration: MS, easing: opening ? EASE : BACK_EASE, fill: 'forwards' });
+    const a = p.animate(opening ? [small, full] : [start || full, small], { duration: MS, easing: EASE, fill: 'forwards' });
     let done = false;
     const end = () => {
       if (done) return; done = true;
@@ -194,12 +199,14 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     const p = place();
     if (!p || p.dataset.closing) return;
     p.dataset.closing = '1';
+    const growing = p.getAnimations().length > 0, now = getComputedStyle(p);
+    const start = growing ? { transform: now.transform, opacity: now.opacity } : null;
     if (L.end) L.end();
     drag = null;
     const shown = L.src && onScreen(L.src);
     if (still()) { L.drop(); return; }
     L.tx = 0; L.ty = Math.round(L.ry / 180) * 180; rest();
-    morph(p, shown ? boxOf(L.src) : null, 'close');
+    morph(p, shown ? boxOf(L.src) : null, 'close', start);
   };
   L.drop = () => { if (L.src) L.src.classList.remove('card-lift-source'); L.src = null; };
 }";
@@ -230,7 +237,9 @@ pub fn use_card_lift() {
 /// shines. A drag tilts it, a double-faced card turns over when dragged far enough or by its Flip
 /// button, and a clear tap on the dimmed screen calls `on_close`. The host keeps it mounted with
 /// `closing` set for [`CARD_LIFT_MS`] after that, while it sets down. `style` goes on both
-/// layers, for the host's overlay stacking. `full` draws it to fill most of the screen, as a
+/// layers, for the host's overlay stacking; while closing, the layers keep the last `style` they
+/// had open, since a host's overlay place goes once the card starts to set down, and without it
+/// the card would set down under the sheet it was lifted from. `full` draws it to fill most of the screen, as a
 /// swipe card comes forward off its stack. The layer keeps the `image-preview-container` class,
 /// which the keyboard guards and the flip key look for.
 #[component]
@@ -252,6 +261,13 @@ pub fn CardLift(
         }
     }));
     let mut pressed: Signal<Option<(f64, f64)>> = use_signal(|| None);
+    let open_style: Rc<RefCell<Option<String>>> = use_hook(|| Rc::new(RefCell::new(None)));
+    let style = if closing {
+        open_style.borrow().clone().or(style)
+    } else {
+        open_style.replace(style.clone());
+        style
+    };
 
     let finish = Finish::of(&sd);
     let shines = finish != Finish::Matte;
@@ -376,8 +392,53 @@ mod tests {
     #[test]
     fn the_backdrop_fades_for_as_long_as_the_card_sets_down() {
         let css = include_str!("../assets/screens/screens-b.css");
-        let rule = format!("transition: opacity {CARD_LIFT_MS}ms ease;");
+        let rule = format!("transition: opacity {CARD_LIFT_MS}ms ease-out;");
         assert!(css.contains(&rule), "{rule}");
+    }
+
+    /// The host's overlay place, gone once the card starts to set down, as a host's back-stack
+    /// place goes when its overlay closes.
+    #[derive(Clone, Copy)]
+    struct Host {
+        closing: Signal<bool>,
+    }
+
+    thread_local! {
+        static HOST: std::cell::Cell<Option<Host>> = const { std::cell::Cell::new(None) };
+    }
+
+    fn host() -> Element {
+        let closing = use_signal(|| false);
+        HOST.with(|h| h.set(Some(Host { closing })));
+        let card: zwipe_core::domain::card::Card =
+            serde_json::from_str(include_str!("../../zwipe-ui/src/test_support/card.json"))
+                .expect("the fixture parses");
+        let style = (!closing()).then(|| "--overlay-z: 1005;".to_owned());
+        rsx! {
+            CardLift { sd: card.scryfall_data, closing: closing(), style, on_close: |()| {} }
+        }
+    }
+
+    #[test]
+    fn the_card_sets_down_at_the_overlay_place_it_had_open() {
+        let mut dom = VirtualDom::new(host);
+        dom.rebuild_in_place();
+        let open = dioxus_ssr::render(&dom);
+        assert_eq!(open.matches("--overlay-z: 1005;").count(), 2, "{open}");
+
+        let mut closing = HOST
+            .with(std::cell::Cell::get)
+            .expect("the host rendered")
+            .closing;
+        dom.in_runtime(|| closing.set(true));
+        dom.render_immediate_to_vec();
+        let setting_down = dioxus_ssr::render(&dom);
+        assert!(setting_down.contains("dismissing"), "{setting_down}");
+        assert_eq!(
+            setting_down.matches("--overlay-z: 1005;").count(),
+            2,
+            "both layers stay over the sheet: {setting_down}"
+        );
     }
 
     #[test]
