@@ -108,6 +108,36 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
       if (type === 'click') L.swallow = 0;
     }, true);
   }
+  // The screen behind a lift holds still: each scroller the lift sits in stops where it is, and
+  // a touch or wheel that would scroll or bounce the page is cancelled, until no lift is left.
+  // Each scroller gets back its own overflow and scroll position.
+  const lifted = () => document.querySelector('.card-lift');
+  let held = [];
+  const free = () => {
+    for (const [el, overflow, top, left] of held) { el.style.overflow = overflow; el.scrollTop = top; el.scrollLeft = left; }
+    held = [];
+  };
+  const hold = (lift) => {
+    free();
+    for (let el = lift.parentElement; el; el = el.parentElement) {
+      const s = getComputedStyle(el);
+      if (el !== document.scrollingElement && !/auto|scroll/.test(s.overflowY + s.overflowX)) continue;
+      held.push([el, el.style.overflow, el.scrollTop, el.scrollLeft]);
+      el.style.overflow = 'hidden';
+    }
+  };
+  for (const type of ['touchmove', 'wheel']) {
+    document.addEventListener(type, (e) => {
+      if (!held.length) return;
+      if (!lifted()) free(); else if (e.cancelable) e.preventDefault();
+    }, { capture: true, passive: false });
+  }
+  // Frees the screen once the lift has left the page, looking each frame for up to FREE_FRAMES,
+  // since the script that asks can run before the lift leaves.
+  const FREE_FRAMES = 60;
+  L.free = (left = FREE_FRAMES) => requestAnimationFrame(() => {
+    if (!lifted()) free(); else if (left > 0) L.free(left - 1);
+  });
   // The tilt as the card's variables: its two angles, and the sheen's offset, which follows the
   // tilt of the face toward the viewer.
   const draw = () => {
@@ -302,6 +332,7 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     // the card leaves in the frame the dim starts to fade instead of waiting a frame or more for
     // the host's close script.
     const lift = p.closest('.card-lift');
+    hold(lift);
     if (L.watcher) L.watcher.disconnect();
     L.watcher = new MutationObserver(() => { if (lift.classList.contains('dismissing')) L.close(); });
     L.watcher.observe(lift, { attributes: true, attributeFilter: ['class'] });
@@ -334,8 +365,10 @@ const OPEN_JS: &str = "if (window.__zwipeLift) { window.__zwipeLift.onFlick = ()
 /// Sets the lifted card down. See [`LIFT_JS`].
 const CLOSE_JS: &str = "window.__zwipeLift && window.__zwipeLift.close();";
 
-/// Shows the card image the lift came out of again, at once, as the lift unmounts.
-const DROP_JS: &str = "window.__zwipeLift && window.__zwipeLift.drop();";
+/// Shows the card image the lift came out of again, at once, as the lift unmounts, and lets the
+/// screen behind scroll again.
+const DROP_JS: &str =
+    "if (window.__zwipeLift) { window.__zwipeLift.drop(); window.__zwipeLift.free(); }";
 
 /// Turns a double-faced card over to its other face.
 const FLIP_JS: &str = "window.__zwipeLift && window.__zwipeLift.flip();";
@@ -558,6 +591,15 @@ mod tests {
     fn a_flick_closes_the_view_through_the_host() {
         assert!(OPEN_JS.contains("onFlick = () => dioxus.send(true)"));
         assert!(LIFT_JS.contains("const tell = L.onFlick;"));
+    }
+
+    /// A lift holds the scrollers it sits in from the moment it opens, cancels the touches and
+    /// wheels that would scroll the page, and frees them as it unmounts.
+    #[test]
+    fn the_screen_behind_a_lift_holds_still_until_it_unmounts() {
+        assert!(LIFT_JS.contains("hold(lift);"));
+        assert!(LIFT_JS.contains("{ capture: true, passive: false }"));
+        assert!(DROP_JS.contains("window.__zwipeLift.free();"));
     }
 
     #[test]
