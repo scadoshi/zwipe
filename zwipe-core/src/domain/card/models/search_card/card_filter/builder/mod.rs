@@ -436,38 +436,12 @@ impl CardQueryBuilder {
         }
     }
 
-    /// Creates builder matching cards legal in any of the provided formats (OR logic on legalities JSONB).
-    pub fn with_legalities_contains_any<I, S>(legalities_contains_any: I) -> CardQueryBuilder
-    where
-        I: IntoIterator<Item = S>,
-        S: Into<String>,
-    {
-        CardQueryBuilder {
-            legalities_contains_any: Some(
-                legalities_contains_any
-                    .into_iter()
-                    .map(Into::into)
-                    .collect(),
-            ),
-            ..CardQueryBuilder::default()
-        }
-    }
-
     /// Creates builder with oracle text filter (ability text substring match).
     pub fn with_oracle_text_contains(oracle_text_contains: impl Into<String>) -> CardQueryBuilder {
         let s = oracle_text_contains.into();
         CardQueryBuilder {
             oracle_text_contains: if s.is_empty() { None } else { Some(s) },
             ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder with flavor text filter.
-    pub fn with_flavor_text_contains(flavor_text_contains: impl Into<String>) -> Self {
-        let s: String = flavor_text_contains.into();
-        Self {
-            flavor_text_contains: if s.is_empty() { None } else { Some(s) },
-            ..Self::default()
         }
     }
 
@@ -485,55 +459,6 @@ impl CardQueryBuilder {
         let s = type_line_contains.into();
         CardQueryBuilder {
             type_line_contains: if s.is_empty() { None } else { Some(s) },
-            ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder matching any of the provided type line substrings.
-    pub fn with_type_line_contains_any<I, S>(type_line_contains_any: I) -> CardQueryBuilder
-    where
-        I: IntoIterator<Item = S>,
-        S: Into<String>,
-    {
-        let v: Vec<String> = type_line_contains_any.into_iter().map(Into::into).collect();
-        CardQueryBuilder {
-            type_line_contains_any: if v.is_empty() { None } else { Some(v) },
-            ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder matching any of the provided card types (Creature, Instant, etc.).
-    pub fn with_card_type_contains_any<I>(card_type_contains_any: I) -> CardQueryBuilder
-    where
-        I: IntoIterator<Item = CardType>,
-    {
-        CardQueryBuilder {
-            card_type_contains_any: Some(card_type_contains_any.into_iter().collect()),
-            ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder requiring all provided type line substrings to be present (AND logic).
-    pub fn with_type_line_contains_all<I, S>(type_line_contains_all: I) -> CardQueryBuilder
-    where
-        I: IntoIterator<Item = S>,
-        S: Into<String>,
-    {
-        CardQueryBuilder {
-            type_line_contains_all: Some(
-                type_line_contains_all.into_iter().map(Into::into).collect(),
-            ),
-            ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder requiring all provided card types to be present (AND logic).
-    pub fn with_card_type_contains_all<I>(card_type_contains_all: I) -> CardQueryBuilder
-    where
-        I: IntoIterator<Item = CardType>,
-    {
-        CardQueryBuilder {
-            card_type_contains_all: Some(card_type_contains_all.into_iter().collect()),
             ..CardQueryBuilder::default()
         }
     }
@@ -651,83 +576,11 @@ impl CardQueryBuilder {
         }
     }
 
-    /// Creates builder with power range filter (inclusive).
-    #[must_use]
-    pub fn with_power_range(power_range: (i32, i32)) -> CardQueryBuilder {
-        CardQueryBuilder {
-            power_range: Some(power_range),
-            ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder with exact toughness filter.
-    #[must_use]
-    pub fn with_toughness_equals(toughness_equals: i32) -> CardQueryBuilder {
-        CardQueryBuilder {
-            toughness_equals: Some(toughness_equals),
-            ..CardQueryBuilder::default()
-        }
-    }
-
     /// Creates builder with toughness range filter (inclusive).
     #[must_use]
     pub fn with_toughness_range(toughness_range: (i32, i32)) -> CardQueryBuilder {
         CardQueryBuilder {
             toughness_range: Some(toughness_range),
-            ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder filtering by token status (tokens vs. real cards).
-    #[must_use]
-    pub fn with_is_token(is_token: bool) -> CardQueryBuilder {
-        CardQueryBuilder {
-            is_token: Some(is_token),
-            ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder filtering by playability (excludes un-cards, silver-bordered).
-    #[must_use]
-    pub fn with_is_playable(is_playable: bool) -> CardQueryBuilder {
-        CardQueryBuilder {
-            is_playable: Some(is_playable),
-            ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder filtering by digital-only status (Arena/MTGO exclusives).
-    #[must_use]
-    pub fn with_digital(digital: bool) -> CardQueryBuilder {
-        CardQueryBuilder {
-            digital: Some(digital),
-            ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder filtering by oversized card status.
-    #[must_use]
-    pub fn with_oversized(oversized: bool) -> CardQueryBuilder {
-        CardQueryBuilder {
-            oversized: Some(oversized),
-            ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder filtering by promotional card status.
-    #[must_use]
-    pub fn with_promo(promo: bool) -> CardQueryBuilder {
-        CardQueryBuilder {
-            promo: Some(promo),
-            ..CardQueryBuilder::default()
-        }
-    }
-
-    /// Creates builder filtering by content warning flag.
-    #[must_use]
-    pub fn with_content_warning(content_warning: bool) -> CardQueryBuilder {
-        CardQueryBuilder {
-            content_warning: Some(content_warning),
             ..CardQueryBuilder::default()
         }
     }
