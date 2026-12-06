@@ -685,10 +685,11 @@ fn an_empty_page_ends_the_results() {
         "the reply that ends the pile under the cursor leaves the saying to the ghost: {effects:?}"
     );
     assert_eq!(state.pile(), Pile::End);
+    assert_eq!(state.end_spans(), end_note(Source::Search));
     let _back = state.update(Action::Undo);
     let effects = state.update(Action::Swipe(Direction::Left));
     assert!(
-        !toasts(&effects).contains(&Toast::quick(ToastKind::Info, NO_CARDS_LEFT)),
+        !toasts(&effects).contains(&Toast::quick(ToastKind::Info, crate::stack::NO_CARDS_LEFT)),
         "the end's note says it, not a toast"
     );
 }
@@ -1402,7 +1403,7 @@ fn the_source_toggle_flips_between_the_two() {
 }
 
 #[test]
-fn the_maybeboard_pile_running_out_under_a_swipe_says_no_cards_left_alone() {
+fn the_maybeboard_pile_running_out_says_so_on_its_ghost() {
     let mut built = commander_deck(&["Main", "Maybe A"]);
     built.entries[1].deck_card.board = Board::Maybeboard;
     let (mut state, _) = with_deck(&built);
@@ -1412,12 +1413,16 @@ fn the_maybeboard_pile_running_out_under_a_swipe_says_no_cards_left_alone() {
     });
     let _filtered = state.update(Action::Filter(state.filter().clone()));
     assert_eq!(state.pile(), Pile::Cards);
+    assert!(state.end_spans().is_empty(), "cards left: nothing to say");
     let effects = state.update(Action::Swipe(Direction::Right));
     assert_eq!(state.pile(), Pile::Empty);
+    assert!(
+        !toasts(&effects).contains(&Toast::quick(ToastKind::Info, crate::stack::NO_CARDS_LEFT)),
+        "the ghost says it, not a toast"
+    );
     assert_eq!(
-        toasts(&effects),
-        [Toast::quick(ToastKind::Info, NO_CARDS_LEFT)],
-        "the move's own line gives way"
+        state.end_spans(),
+        [Span::Text("No cards left in the Maybeboard.".to_owned())]
     );
 }
 
@@ -1684,7 +1689,7 @@ fn a_format_with_no_fixed_size_has_no_fill() {
 /// The end of the pile points at the filter and refresh buttons as their icons, never at Undo.
 #[test]
 fn the_end_note_offers_the_filter_and_refresh() {
-    let note = end_note();
+    let note = end_note(Source::Search);
     let plain: String = note.iter().map(Span::text).collect();
     assert_eq!(
         plain,

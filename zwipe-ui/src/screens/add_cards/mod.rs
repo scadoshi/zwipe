@@ -28,7 +28,7 @@ use crate::generation::{Generation, Ticket};
 use crate::hint::{KeyIcon, Span, icon_key};
 use crate::stack::{
     AddAction, CARDS_WARNING_THRESHOLD, CardStack, Direction, MAX_CARDS_IN_STACK, MaybeboardAction,
-    NO_CARDS_LEFT, NO_CARDS_MATCH, STACK_WARNING_EVERY, StackAction,
+    NO_CARDS_MATCH, STACK_WARNING_EVERY, StackAction,
 };
 use crate::stores::in_flight::{AddOutcome, InFlightAdds};
 use crate::stores::parked::ParkedStack;
@@ -110,17 +110,20 @@ pub const STACK_LIMIT_REACHED: &str = "Card stack limit reached. Start a new sea
 pub const STACK_LIMIT_NEAR: &str =
     "Approaching the card stack limit. Start a new search to continue.";
 
-/// What the pile's ghost says once the last card is swiped: the filter and refresh buttons, as
-/// their icons, and what each does.
+/// What a pile's ghost says once it has no cards left: for Search, the filter and refresh
+/// buttons, as their icons, and what each does; for the maybeboard, that it is empty.
 #[must_use]
-pub fn end_note() -> Vec<Span> {
-    vec![
-        Span::Text("No cards left. Change the ".to_owned()),
-        icon_key(KeyIcon::Funnel),
-        Span::Text(" filter or ".to_owned()),
-        icon_key(KeyIcon::Refresh),
-        Span::Text(" to refresh.".to_owned()),
-    ]
+pub fn end_note(source: Source) -> Vec<Span> {
+    match source {
+        Source::Search => vec![
+            Span::Text("No cards left. Change the ".to_owned()),
+            icon_key(KeyIcon::Funnel),
+            Span::Text(" filter or ".to_owned()),
+            icon_key(KeyIcon::Refresh),
+            Span::Text(" to refresh.".to_owned()),
+        ],
+        Source::Maybeboard => vec![Span::Text("No cards left in the Maybeboard.".to_owned())],
+    }
 }
 
 /// The toast when Search has nothing to serve without a filter.
@@ -648,15 +651,12 @@ impl State {
         Self::default()
     }
 
-    /// Applies `action` and returns what the client must do, in order. When a swipe runs the
-    /// maybeboard's pile out, it says [`NO_CARDS_LEFT`] in place of the swipe's own line; the
-    /// search's pile says it on its ghost ([`end_note`]).
+    /// Applies `action` and returns what the client must do, in order. A pile that runs out says
+    /// so on its ghost ([`State::end_spans`]), not with a toast.
     ///
     /// A reply whose request is no longer waiting changes nothing.
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
-        let ran_out_by = matches!(action, Action::Swipe(_) | Action::Searched { .. });
-        let before = self.pile();
         let mut effects = match action {
             Action::Load {
                 deck_id,
@@ -719,12 +719,6 @@ impl State {
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
         };
         effects.extend(self.announce_related());
-        let after = self.pile();
-        let ran_out =
-            self.source == Source::Maybeboard && before == Pile::Cards && after == Pile::Empty;
-        if ran_out_by && ran_out {
-            effects.push(Effect::Toast(Toast::quick(ToastKind::Info, NO_CARDS_LEFT)));
-        }
         keep_one(&mut effects, toast_line);
         effects
     }
@@ -1741,6 +1735,23 @@ impl State {
             }
         };
         matched_none.then_some(NO_CARDS_MATCH)
+    }
+
+    /// What the ghost says where the pile has run out ([`end_note`]): Search past its last card,
+    /// or a loaded deck's maybeboard with nothing to deal and no filter to blame. Empty otherwise.
+    #[must_use]
+    pub fn end_spans(&self) -> Vec<Span> {
+        let ran_out = match self.source {
+            Source::Search => self.pile() == Pile::End,
+            Source::Maybeboard => {
+                self.pile() == Pile::Empty && self.deck.is_some() && self.ghost_note().is_none()
+            }
+        };
+        if ran_out {
+            end_note(self.source)
+        } else {
+            Vec::new()
+        }
     }
 
     /// The line under [`Self::ghost_note`] after an empty search with Synergy on, from
