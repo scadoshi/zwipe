@@ -1,5 +1,5 @@
-//! The account's settings fetched and applied: the pips and the swipe
-//! confirmations as they are, and the theme by
+//! The account's settings fetched and applied: the pips, the swipe
+//! confirmations, the foil effect and the swipe style as they are, and the theme by
 //! [`zwipe_ui::theme_sync::reconcile`], so the latest choice wins between
 //! this device and the server. Home runs it as it loads, and the root
 //! each time the app comes back to the foreground, so a theme chosen on
@@ -14,7 +14,7 @@ use components::ThemeConfig;
 use dioxus::prelude::*;
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::user::models::settings::PipStyle;
+use zwipe_core::domain::user::models::settings::{PipStyle, UserSettings};
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::theme_sync::{ThemeSync, reconcile};
 
@@ -73,13 +73,10 @@ pub fn sync_settings(
             },
         };
         pip_style.set(settings.pip_style);
-        // A swipe confirmations choice made on another device: keep it in the
-        // stored session, where the swipe screens read it.
         let held = session.peek().clone();
         if let Some(mut held) = held
-            && held.settings.swipe_confirmations != settings.swipe_confirmations
+            && take_session_reads(&mut held.settings, &settings)
         {
-            held.settings.swipe_confirmations = settings.swipe_confirmations;
             held.infallible_save();
             session.set(Some(held));
         }
@@ -112,4 +109,41 @@ pub fn sync_settings(
             }
         }
     });
+}
+
+/// Copies into `held` the fetched choices the app reads from the stored
+/// session (swipe confirmations, the foil effect and the swipe style), so a
+/// choice made on another device takes effect here. Whether any changed.
+fn take_session_reads(held: &mut UserSettings, fetched: &UserSettings) -> bool {
+    let changed = held.swipe_confirmations != fetched.swipe_confirmations
+        || held.foil_effect != fetched.foil_effect
+        || held.swipe_style != fetched.swipe_style;
+    held.swipe_confirmations = fetched.swipe_confirmations;
+    held.foil_effect = fetched.foil_effect;
+    held.swipe_style = fetched.swipe_style;
+    changed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_swipe_style_chosen_elsewhere_reaches_the_session() {
+        let mut held = UserSettings::default();
+        let fetched = UserSettings {
+            swipe_style: held.swipe_style.toggled(),
+            foil_effect: held.foil_effect.toggled(),
+            ..UserSettings::default()
+        };
+        assert!(take_session_reads(&mut held, &fetched));
+        assert_eq!(held.swipe_style, fetched.swipe_style);
+        assert_eq!(held.foil_effect, fetched.foil_effect);
+    }
+
+    #[test]
+    fn the_same_choices_save_nothing() {
+        let mut held = UserSettings::default();
+        assert!(!take_session_reads(&mut held, &UserSettings::default()));
+    }
 }
