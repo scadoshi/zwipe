@@ -809,6 +809,11 @@ impl State {
                 self.failed.deck = false;
                 let add_deck = AddDeck::from_deck(deck);
                 add_deck.seed(&mut self.filter, self.remembered);
+                // A resumed stack drops the adds taken back elsewhere, such as the deck cards view's Undo.
+                self.stack.retain_swiped(|card, action| match action {
+                    AddAction::Skip => true,
+                    AddAction::Add | AddAction::Maybe => add_deck.holds(card),
+                });
                 self.deck = Some(add_deck);
                 let mut effects = vec![Effect::SetFilter(self.filter.clone())];
                 if !self.stack.has_served() {
@@ -1069,9 +1074,14 @@ impl State {
                 }
                 if board.is_maybeboard() {
                     if let Some(add_deck) = &mut self.deck {
+                        let before = add_deck.maybeboard.len();
                         add_deck
                             .maybeboard
                             .retain(|e| e.card.scryfall_data.id != card_id);
+                        // Promoted since: the delete took it off the main deck.
+                        if add_deck.maybeboard.len() == before {
+                            add_deck.count_out();
+                        }
                     }
                     vec![confirm(ToastKind::Success, UNDID_MAYBEBOARD)]
                 } else {

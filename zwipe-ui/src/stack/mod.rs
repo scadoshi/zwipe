@@ -7,6 +7,7 @@ pub mod throws;
 
 use std::collections::HashSet;
 use std::hash::BuildHasher;
+use std::mem;
 
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
@@ -393,6 +394,27 @@ impl<A> CardStack<A> {
         true
     }
 
+    /// Drops from a linear stack each swiped card, with its history entry, that `keep` turns down, so undo steps past it. The newest swipes sit just behind the cursor, one card each.
+    pub fn retain_swiped(&mut self, mut keep: impl FnMut(&Card, &A) -> bool) {
+        let Some(first) = self.index.checked_sub(self.history.len()) else {
+            return;
+        };
+        let swiped = self.cards.drain(first..self.index).collect::<Vec<Card>>();
+        let history = mem::take(&mut self.history);
+        let (mut cards, mut actions) = (Vec::new(), Vec::new());
+        for (at, (card, action)) in (first..).zip(swiped.into_iter().zip(history)) {
+            if keep(&card, &action) {
+                cards.push(card);
+                actions.push(action);
+            } else if at < self.kept {
+                self.kept = self.kept.saturating_sub(1);
+            }
+        }
+        self.index = first.saturating_add(cards.len());
+        self.cards.splice(first..first, cards);
+        self.history = actions;
+    }
+
     /// Records a committed swipe for undo.
     pub fn record(&mut self, action: A) {
         self.history.push(action);
@@ -530,6 +552,25 @@ mod tests {
         assert_eq!(stack.current(), None, "a failed undo goes forward again");
         assert_eq!(stack.history(), [AddAction::Add, AddAction::Skip]);
         assert_eq!(stack.entering(), None);
+    }
+
+    #[test]
+    fn dropping_a_swiped_card_takes_its_history_entry_and_keeps_the_rest() {
+        let mut stack = stack(&["A", "B", "C", "D"]);
+        for action in [AddAction::Skip, AddAction::Add, AddAction::Maybe] {
+            stack.record(action);
+            assert!(stack.advance());
+        }
+        stack.retain_swiped(|card, _| card.scryfall_data.name != "B");
+        assert_eq!(stack.history(), [AddAction::Skip, AddAction::Maybe]);
+        assert_eq!(name(stack.current()), Some("D"), "the top card stays");
+
+        let action = stack.pop_action().unwrap();
+        assert!(stack.step_back(&action));
+        assert_eq!(name(stack.current()), Some("C"));
+        let action = stack.pop_action().unwrap();
+        assert!(stack.step_back(&action));
+        assert_eq!(name(stack.current()), Some("A"), "undo steps past B");
     }
 
     #[test]
