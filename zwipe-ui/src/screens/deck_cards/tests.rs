@@ -365,6 +365,33 @@ fn back_to_the_screen_brings_the_view_back_over_a_fresh_load() {
 }
 
 #[test]
+fn flagged_comes_back_on_when_the_return_lands_before_the_deck() {
+    let (mut left, _) = loaded();
+    left.entries[2].deck_card.flagged = true;
+    let _ = left.update(Action::ToggleFlaggedOnly);
+    assert!(left.flagged_only());
+    let place = left.place();
+
+    let (mut state, _, ticket, _) = loading(blank());
+    let _ = state.update(Action::Return(Box::new(place)));
+    assert!(
+        state.flagged_only(),
+        "the deck hasn't loaded, so its flags aren't known yet"
+    );
+    let mut d = deck(deck_profile("Deck"), library());
+    d.entries[2].deck_card.flagged = true;
+    let _ = state.update(Action::Loaded {
+        ticket,
+        deck: Box::new(d),
+        zone: Box::default(),
+    });
+    assert!(
+        state.flagged_only(),
+        "the flagged card is there once it lands"
+    );
+}
+
+#[test]
 fn boards_keep_one_on_and_gray_out_when_empty() {
     let (mut state, _) = loaded_with(vec![card("Main")], deck_profile("D"));
     assert!(!state.board_enabled(Board::Maybeboard));

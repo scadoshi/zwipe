@@ -787,8 +787,8 @@ pub fn View(deck_id: Uuid) -> Element {
         }
     });
 
-    // List or Stacks, as last left on this device.
-    let view = use_signal(cards_view_store::restored);
+    // List or Stacks, as last left on this device, and as left on this screen for Back.
+    let view = components::use_kept("deck view", cards_view_store::restored);
     // The stacks' reveal and open card, the face each card shows, and the
     // folds as the model holds them, which the stack headers read.
     let details_open = components::use_kept("deck details_open", || false);
@@ -833,7 +833,14 @@ pub fn View(deck_id: Uuid) -> Element {
             .map(|row| row.card.scryfall_data.id)
             .collect::<Vec<_>>()
     });
-    use_stack_details_sync(reveal, details_open, listed_ids);
+    let known_ids = use_memo(move || {
+        driver
+            .model
+            .read()
+            .is_loaded()
+            .then(|| listed_ids.read().clone())
+    });
+    use_stack_details_sync(reveal, details_open, known_ids);
     // A card the Profile's Unpriced entry sent opens its details once the deck is in: at once
     // when it is listed, and it is let go either way.
     let open_on_cards = try_use_context::<OpenOnCards>();

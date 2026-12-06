@@ -982,7 +982,9 @@ impl State {
             self.hint = HintOffer::Offered;
             effects.push(Effect::OfferHint(OneTimeHint::DeckCards));
         }
-        if self.shown.flagged_only
+        // Flagged turns itself off once the last flag goes. It waits for the deck, since a kept Flagged on a return meets an empty list until the deck lands.
+        if self.loaded
+            && self.shown.flagged_only
             && !deck_cards::flagged_only_stays(true, deck_cards::flagged_ids(&self.entries).len())
         {
             self.shown.flagged_only = false;

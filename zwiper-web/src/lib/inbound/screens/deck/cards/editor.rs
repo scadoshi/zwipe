@@ -305,8 +305,12 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
         deck_cards::pass(&shown, &zone, &filter.read(), group_by())
     });
     let flagged = use_memo(move || deck_cards::flagged_ids(&entries.read()));
-    // Flagged turns itself off once the last flag goes, so the deck shows again.
+    // Flagged turns itself off once the last flag goes, so the deck shows again. It waits for the
+    // deck, since a kept Flagged on a return meets an empty list until the fetch lands.
     use_effect(move || {
+        if !loaded() {
+            return;
+        }
         let count = flagged.read().len();
         let on = *flagged_only.peek();
         if on && !deck_cards::flagged_only_stays(on, count) {

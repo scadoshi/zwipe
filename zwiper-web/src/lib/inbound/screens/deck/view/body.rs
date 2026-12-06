@@ -191,7 +191,10 @@ pub(crate) fn DeckPageBody(
         .iter()
         .map(|r| r.card.scryfall_data.id)
         .collect::<Vec<_>>()));
-    use_stack_details_sync(details.reveal, details.details_open, listed_ids);
+    let known_ids = use_memo(use_reactive!(
+        |loaded| loaded.then(|| listed_ids.read().clone())
+    ));
+    use_stack_details_sync(details.reveal, details.details_open, known_ids);
     // The featured cards with their image bytes in hand. The row stays unseen until every card
     // reports in, or the wait runs out, then deals.
     let mut featured_loaded = use_signal(|| 0usize);

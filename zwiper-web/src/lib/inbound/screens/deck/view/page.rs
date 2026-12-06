@@ -28,7 +28,7 @@ use super::panels::{DangerZonePanel, DataPanel};
 use super::profile::{DeckFoot, DeckProfilePhone};
 use super::sections::{UnpricedEntry, WarningActions, WarningFixes};
 use crate::inbound::card_stores::CardStores;
-use crate::inbound::cards::card_row::use_card_overlays;
+use crate::inbound::cards::card_row::use_kept_card_overlays;
 use crate::inbound::cards::otag::use_otag_reveals;
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::stack_view::{use_cards_view, use_stack_details_sync};
@@ -67,7 +67,7 @@ pub fn DeckWidePage(
     } = dialogs;
     // Quiet: the deck view's own profile fetch raises the one toast.
     // Before the editor, whose `i` opens the image preview.
-    let overlays = use_card_overlays();
+    let overlays = use_kept_card_overlays("deck view printing");
     // The stacks' reveal and the open card, before the editor, whose `d` moves them as a click.
     let reveal = components::use_kept("deck reveal", Reveal::default);
     let details_open = components::use_kept("deck details_open", || false);
@@ -115,11 +115,12 @@ pub fn DeckWidePage(
     // List or Stacks, as last left.
     let view = use_cards_view();
     let listed_ids = use_memo(move || {
-        listing()
+        let ids: Vec<Uuid> = listing()
             .rows
             .iter()
             .map(|r| r.card.scryfall_data.id)
-            .collect::<Vec<_>>()
+            .collect();
+        loaded().then_some(ids)
     });
     use_stack_details_sync(reveal, details_open, listed_ids);
     // The host's rows follow the editor's, the one fetch the page makes and every edit since.
