@@ -338,7 +338,7 @@ pub(crate) fn DeckPageBody(
                 }
             }
         } else {
-            DeckHeadGhost {}
+            DeckHeadGhost { phone }
         }
     };
     // The page's controls, on the wide page or in the phone's Cards layer.
