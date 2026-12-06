@@ -22,8 +22,6 @@ uuid = { workspace = true }
 # also decodes compressed bodies itself, so only the native build asks for them.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 reqwest = { workspace = true, features = ["gzip", "brotli"] }
-# Only for the SKELETON_DELAY_MS audit hold in call.rs.
-tokio = { workspace = true }
 
 # The paused clock for the timeout tests.
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
