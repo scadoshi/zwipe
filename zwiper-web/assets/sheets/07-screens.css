@@ -1571,6 +1571,21 @@ button {
     pointer-events: auto;
 }
 
+/* Where a card is swiped, a held finger is the start of a drag: no long-press
+   image menu (iOS's Share / Save to Photos, which takes every touch after it
+   until it closes) and no text selection. The swipe stack, the Printings
+   cover flow and the deck's featured strip; images elsewhere keep the menu. */
+.swipe-stack-card,
+.swipe-stack-card img,
+.cover-flow-card,
+.cover-flow-card img,
+.deck-featured-card,
+.deck-featured-card img {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
 /* Undo enter animations — the restored card slides in from the direction
    it originally exited. `forwards` keeps the final frame in sync with the
    element's normal (origin) inline transform after the animation ends. */
