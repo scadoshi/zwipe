@@ -5,6 +5,12 @@ use chrono::NaiveDate;
 use crate::content::changelog::Release;
 use crate::version::Version;
 
+pub(crate) const V1_33_1: Release = Release {
+    version: Version::new(1, 33, 1),
+    date: NaiveDate::from_ymd_opt(2026, 12, 6),
+    entries: &["Long mouse drags and fast flicks swipe cards on wide screens"],
+};
+
 pub(crate) const V1_33_0: Release = Release {
     version: Version::new(1, 33, 0),
     date: NaiveDate::from_ymd_opt(2026, 12, 6),
