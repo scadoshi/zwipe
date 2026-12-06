@@ -32,7 +32,8 @@ use crate::inbound::cards::card_info::{
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::catalog::CatalogCache;
-use crate::inbound::chrome::shortcuts::{self, Shortcut};
+use crate::inbound::chrome::shortcuts::{self, Shortcut, ShortcutsScreen};
+use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
 use crate::inbound::session::return_to;
@@ -49,7 +50,8 @@ pub fn Sets() -> Element {
     let model = use_kept("set-list model", set_list::State::new);
     let years_open = use_signal(|| false);
     let search = use_kept("set-list search", String::new);
-    // `f` opens the year picker, as it opens the filter on the card screens.
+    // `f` opens the Year popout, as it opens the filter on the card screens; Shift+H lists it.
+    use_offer_shortcuts(ShortcutsScreen::Sets);
     use_page_keys(Callback::new(move |key: String| {
         if shortcuts::card_key(&key) == Some(shortcuts::CardKey::Filter) {
             let mut years_open = years_open;

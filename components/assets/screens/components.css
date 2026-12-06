@@ -278,6 +278,16 @@
     visibility: hidden;
 }
 
+/* A picked chip's own color outranks the ghost's, and an × chip's button
+   unsets everything, visibility included, so both are restated here. */
+.chip.selected.ghost-box {
+    color: transparent;
+}
+
+.ghost-box > .chip-remove {
+    visibility: hidden;
+}
+
 /* The stack's slot: .swipe-stack-card's padding and centering. */
 .skeleton-stack {
     flex: 1;

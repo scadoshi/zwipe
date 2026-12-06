@@ -1,0 +1,142 @@
+//! The Sets page's controls: the search always on top, the Year chip that opens the Year popout,
+//! a chip with an × per picked year (or All years with none picked), and the popout's year chips.
+//! Its ghost draws the same row from the live classes.
+
+use dioxus::dioxus_core::NoOpMutations;
+use dioxus::prelude::*;
+use zwipe_ui::screens::set_list::{Body, Listing, Year, YearChoice};
+
+fn render(app: fn() -> Element) -> String {
+    let mut dom = VirtualDom::new(app);
+    dom.rebuild_in_place();
+    dom.render_immediate(&mut NoOpMutations);
+    dioxus_ssr::render(&dom)
+}
+
+fn choice(heading: &str, picked: bool) -> YearChoice {
+    YearChoice {
+        heading: heading.to_owned(),
+        picked,
+    }
+}
+
+fn listing(picked: &[&str], open: bool) -> Element {
+    let years_open = use_signal(|| open);
+    let search = use_signal(String::new);
+    let body = Body::Years(Listing {
+        years: vec![Year {
+            heading: "2026".to_owned(),
+            expanded: true,
+            rows: Vec::new(),
+        }],
+        picked: picked.iter().map(|&year| year.to_owned()).collect(),
+        choices: ["2027", "2026", "2025"]
+            .iter()
+            .map(|&year| choice(year, picked.contains(&year)))
+            .collect(),
+        searching: false,
+    });
+    rsx! {
+        components::SetList { body, class: "", years_open, search, on_action: |_| {} }
+    }
+}
+
+/// Whether `first` shows in `html` ahead of `then`, both there.
+fn ahead(html: &str, first: &str, then: &str) -> bool {
+    matches!((html.find(first), html.find(then)), (Some(a), Some(b)) if a < b)
+}
+
+#[test]
+fn the_search_sits_over_the_year_row() {
+    let html = render(|| listing(&["2026"], false));
+    assert!(
+        ahead(&html, r#"id="set-search""#, "set-year-open"),
+        "{html}"
+    );
+}
+
+#[test]
+fn each_picked_year_is_a_chip_with_an_x() {
+    let html = render(|| listing(&["2027", "2026"], false));
+    assert!(html.contains(r#"aria-label="Remove 2027""#), "{html}");
+    assert!(html.contains(r#"aria-label="Remove 2026""#), "{html}");
+    assert!(!html.contains("Remove 2025"), "{html}");
+}
+
+#[test]
+fn nothing_picked_reads_all_years() {
+    let html = render(|| listing(&[], false));
+    assert!(
+        html.contains(r#"<span class="chip-unselected">All years</span>"#),
+        "{html}"
+    );
+    assert!(!html.contains("chip-remove"), "{html}");
+}
+
+#[test]
+fn the_year_chip_opens_the_popout_out_of_itself() {
+    let html = render(|| listing(&["2026"], false));
+    assert!(html.contains(r#"data-action="set-year""#), "{html}");
+    assert!(html.contains(r#"aria-expanded="false""#), "{html}");
+    // The popout stays mounted while closed, so it can run back into the chip.
+    assert!(html.contains(r#"id="set-year-popout""#), "{html}");
+    assert!(html.contains(r#"aria-hidden="true""#), "{html}");
+    assert!(!html.contains("set-year-backdrop"), "{html}");
+}
+
+#[test]
+fn the_open_popout_holds_all_years_then_every_year_picked_or_not() {
+    let html = render(|| listing(&["2026"], true));
+    assert!(html.contains(r#"aria-expanded="true""#), "{html}");
+    assert!(html.contains("set-year-backdrop"), "{html}");
+    let choices = html
+        .split_once("set-year-choices")
+        .map_or("", |(_, rest)| rest);
+    assert!(ahead(choices, ">All years<", ">2027<"), "{choices}");
+    assert!(
+        choices.contains(r#"class="chip selected">2026<"#),
+        "the picked year shows picked: {choices}"
+    );
+    assert!(
+        choices.contains(r#"class="chip">2027<"#),
+        "a year not picked shows unpicked: {choices}"
+    );
+    assert!(
+        choices.contains(r#"class="chip">All years<"#),
+        "All years is unpicked while a year is: {choices}"
+    );
+}
+
+#[test]
+fn the_ghost_draws_the_search_and_the_year_row_from_the_live_classes() {
+    fn ghost() -> Element {
+        let years_open = use_signal(|| false);
+        let search = use_signal(String::new);
+        rsx! {
+            components::SetList { body: Body::Loading, class: "", years_open, search, on_action: |_| {} }
+        }
+    }
+    let html = render(ghost);
+    assert!(
+        html.contains(r#"class="stat-chip stat-chip-p1 chip-row-label ghost-box">Search<"#),
+        "{html}"
+    );
+    assert!(
+        html.contains(r#"class="input input-compact ghost-box""#),
+        "{html}"
+    );
+    assert!(
+        html.contains(r#"class="chip-row set-year-filter""#),
+        "{html}"
+    );
+    assert_eq!(
+        html.matches("chip selected flex items-center gap-05 ghost-box")
+            .count(),
+        2,
+        "{html}"
+    );
+    assert!(
+        ahead(&html, "set-year-filter", "skeleton-deck-list-header"),
+        "{html}"
+    );
+}

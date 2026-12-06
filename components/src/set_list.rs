@@ -21,7 +21,10 @@ pub fn SetList(
     rsx! {
         div { class: "flex-col deck-list-stack set-list {class}",
             match body {
-                Body::Loading => rsx! { SetListGhost {} },
+                Body::Loading => rsx! {
+                    ControlsGhost {}
+                    SetListGhost {}
+                },
                 Body::Failed(line) => rsx! {
                     LoadFailed { message: line, on_retry: move |()| on_action.call(Action::Retry) }
                 },
@@ -202,6 +205,44 @@ fn SetRow(row: Row, onopen: EventHandler<String>) -> Element {
                         }
                         span { class: "stat-chip", "{row.count}" }
                     }
+                }
+            }
+        }
+    }
+}
+
+/// The picked year chips the ghost draws: the newest year and the one previewing ahead of it, as
+/// the page opens on most of the year.
+const GHOST_PICKED: [&str; 2] = ["2027", "2026"];
+
+/// The search and the Year row while the catalog loads, from the live classes: the label chips,
+/// the field's box and the picked year chips, their text kept for size and drawn invisible.
+#[component]
+fn ControlsGhost() -> Element {
+    rsx! {
+        div { class: "chip-row", "aria-hidden": "true",
+            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", "Search" }
+            div { class: "input-clear-wrap",
+                input {
+                    class: "input input-compact ghost-box",
+                    r#type: "text",
+                    tabindex: "-1",
+                    readonly: true,
+                    disabled: true,
+                }
+            }
+        }
+        div { class: "chip-row set-year-filter", "aria-hidden": "true",
+            button {
+                r#type: "button",
+                class: "stat-chip stat-chip-p1 chip-row-label ghost-box",
+                tabindex: "-1",
+                {set_list::YEARS_TITLE}
+            }
+            for heading in GHOST_PICKED {
+                div { key: "{heading}", class: "chip selected flex items-center gap-05 ghost-box",
+                    "{heading}"
+                    button { r#type: "button", class: "chip-remove", tabindex: "-1", "\u{00d7}" }
                 }
             }
         }
