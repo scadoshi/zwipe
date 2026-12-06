@@ -165,6 +165,31 @@ pub enum ShortcutsScreen {
     SearchResults,
     /// The Sets page: `f` for the Year popout and `/` for the card search.
     Sets,
+    /// A set's cards grid: the cursor over the grid, `i` for the cursor's card and the filter.
+    SetCards,
+}
+
+/// What a key does on a set's cards grid, to the cursor's card, else the hovered one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SetGridKey {
+    /// Lifts the card up close.
+    Image,
+    /// Opens the filter.
+    Filter,
+    /// Opens the filter at the name.
+    FilterByName,
+}
+
+/// The set grid key `key` (a `KeyboardEvent.key`) stands for: `i` the image as on the card
+/// search's results, `f` and `/` the filter as every screen reads them ([`card_key`]).
+#[must_use]
+pub fn set_grid_key(key: &str) -> Option<SetGridKey> {
+    match card_key(key) {
+        Some(CardKey::Filter) => Some(SetGridKey::Filter),
+        Some(CardKey::FilterByName) => Some(SetGridKey::FilterByName),
+        Some(CardKey::Details | CardKey::Flip) => None,
+        None => matches!(key, "i" | "I").then_some(SetGridKey::Image),
+    }
 }
 
 /// What a key does on the card search's results page, to the cursor's card, else the hovered one.
@@ -265,6 +290,7 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
         ShortcutsScreen::CommanderMaybeboard => commander_maybeboard_groups(),
         ShortcutsScreen::SearchResults => search_results_groups(),
         ShortcutsScreen::Sets => shortcuts::sets_groups(),
+        ShortcutsScreen::SetCards => shortcuts::set_cards_groups(),
     }
 }
 
@@ -284,7 +310,8 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
         | ShortcutsScreen::Examples
         | ShortcutsScreen::CardRows(_)
         | ShortcutsScreen::CommanderMaybeboard
-        | ShortcutsScreen::SearchResults => true,
+        | ShortcutsScreen::SearchResults
+        | ShortcutsScreen::SetCards => true,
         ShortcutsScreen::EditDeck | ShortcutsScreen::CardPage | ShortcutsScreen::Sets => false,
     }
 }
@@ -295,6 +322,35 @@ mod tests {
     use zwipe_ui::shortcuts::{PRINTINGS_SHEET_ROWS, THEME_SHEET_ROWS};
 
     use super::*;
+
+    #[test]
+    fn the_set_grid_answers_the_keys_its_sheet_lists() {
+        for (key, does) in [
+            ("i", SetGridKey::Image),
+            ("I", SetGridKey::Image),
+            ("f", SetGridKey::Filter),
+            ("/", SetGridKey::FilterByName),
+        ] {
+            assert_eq!(set_grid_key(key), Some(does), "{key}");
+        }
+        for key in ["p", "d", "v", "s", "H", "Enter"] {
+            assert_eq!(set_grid_key(key), None, "{key}");
+        }
+        let listed: Vec<&str> = sheet_rows(&ShortcutsScreen::SetCards)
+            .into_iter()
+            .flat_map(|(keys, _)| keys.iter().copied())
+            .collect();
+        for key in ["i", "f", "/", "Enter", "Home", "h", "Shift+H"] {
+            assert!(listed.contains(&key), "{key}");
+        }
+        for key in ["p", "d", "Shift+P"] {
+            assert!(!listed.contains(&key), "{key} does nothing on the grid");
+        }
+        assert!(
+            claims_steps(&ShortcutsScreen::SetCards),
+            "the cursor keeps j and k"
+        );
+    }
 
     #[test]
     fn the_search_results_answer_the_keys_their_sheet_lists() {

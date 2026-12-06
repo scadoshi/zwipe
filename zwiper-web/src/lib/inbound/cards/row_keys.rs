@@ -67,6 +67,14 @@ pub(crate) fn key_card_js() -> String {
         .replace("__KEYED__", &components::deck_cursor::keyed_js())
 }
 
+/// The card the keys act on in a grid of `cards`: the cursor's after a key, else the hovered one.
+pub(crate) async fn keyed_card(cards: &[Card]) -> Option<Card> {
+    let found = document::eval(&key_card_js()).recv::<String>().await.ok()?;
+    let (_, id) = found.split_once(':')?;
+    let id = Uuid::try_parse(id).ok()?;
+    cards.iter().find(|c| c.scryfall_data.id == id).cloned()
+}
+
 /// Answers [`ROW_KEYS`] on a screen listing `cards` as rows (expanding `expanded_card`), as
 /// stacks, or both in different sections, and offers the screen's shortcuts on Shift+H. A key
 /// acts on the card under the cursor, a stack card or a row, else on the open stack card, else

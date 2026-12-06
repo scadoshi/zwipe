@@ -260,17 +260,39 @@ pub fn sets_groups() -> Vec<SheetGroup> {
 #[must_use]
 pub fn search_results_groups() -> Vec<SheetGroup> {
     sheet_groups(ScreenKeys {
-        moves: vec![
-            (&["↑", "↓", "←", "→"], "Move between cards"),
-            (&["h", "j", "k", "l"], "Move between cards"),
-            (&["Home", "End"], "First or last card"),
-        ],
-        open: Some((&["Enter"], "Open the card")),
+        moves: grid_moves(),
+        open: Some(GRID_OPEN_ROW),
         card: card_read_rows_with_send_to(),
         page: vec![CARD_SEARCH_ROW],
         ..ScreenKeys::default()
     })
 }
+
+/// A set's cards grid: the cursor's moves over the grid and Enter as on the card search's
+/// results, `i` lifting the cursor's card under Card, and the filter's keys under Page.
+#[must_use]
+pub fn set_cards_groups() -> Vec<SheetGroup> {
+    sheet_groups(ScreenKeys {
+        moves: grid_moves(),
+        open: Some(GRID_OPEN_ROW),
+        card: vec![(&["i"], IMAGE_ROW)],
+        page: vec![(&["f"], "Filter"), FILTER_NAME_ROW],
+        ..ScreenKeys::default()
+    })
+}
+
+/// The cursor's moves over a grid of cards: its four ways, both ways of writing them, and the
+/// ends.
+fn grid_moves() -> Vec<SheetRow> {
+    vec![
+        (&["↑", "↓", "←", "→"], "Move between cards"),
+        (&["h", "j", "k", "l"], "Move between cards"),
+        (&["Home", "End"], "First or last card"),
+    ]
+}
+
+/// Enter on a grid of cards: it opens the cursor's card.
+const GRID_OPEN_ROW: SheetRow = (&["Enter"], "Open the card");
 
 /// The key that opens the Printings sheet for the card the keys act on.
 pub const PRINTINGS_KEY: &str = "p";
