@@ -165,42 +165,45 @@ pub enum ShortcutsScreen {
     SearchResults,
     /// The Sets page: `f` for the Year popout and `/` for the card search.
     Sets,
+    /// A set's cards grid: the card search results' keys, with `f` and `/` for the filter.
+    SetCards,
+    /// A set's swipe mode: Next and Back one, and the keys that read the card on top.
+    SetSwipe,
 }
 
-/// What a key does on the card search's results page, to the cursor's card, else the hovered one.
+/// What a card key does on a grid of cards (the card search's results, a set's cards), to the
+/// cursor's card, else the hovered one, else the one whose details are open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SearchResultsKey {
+pub enum CardGridKey {
     /// Opens the card's Printings sheet.
     Printings,
     /// Opens the card's Send to, or the login page for a visitor.
     SendTo,
     /// Opens or closes the card's details drawer.
     Details,
-    /// Opens the card's full image.
+    /// Lifts the card up close.
     Image,
     /// Flips the card to its other face, or toggles a meld half's Meld.
     Flip,
-    /// Puts the cursor in the card search box that shows.
-    Search,
 }
 
-/// The results page key `key` (a `KeyboardEvent.key`) stands for: `p` Printings, Shift+P Send to
-/// and `/` the card search as on the card page, `i` the image as on the deck page, `d` and `v` as
-/// every screen reads them ([`card_key`]).
+/// The card grid key `key` (a `KeyboardEvent.key`) stands for: `p` Printings and Shift+P Send to
+/// as on the card page, `i` the image as on the deck page, `d` and `v` as every screen reads them
+/// ([`card_key`]).
 #[must_use]
-pub fn search_results_key(key: &str) -> Option<SearchResultsKey> {
+pub fn card_grid_key(key: &str) -> Option<CardGridKey> {
     match card_key(key) {
-        Some(CardKey::Details) => return Some(SearchResultsKey::Details),
-        Some(CardKey::Flip) => return Some(SearchResultsKey::Flip),
+        Some(CardKey::Details) => return Some(CardGridKey::Details),
+        Some(CardKey::Flip) => return Some(CardGridKey::Flip),
         Some(CardKey::Filter | CardKey::FilterByName) | None => {}
     }
     if matches!(key, "i" | "I") {
-        return Some(SearchResultsKey::Image);
+        return Some(CardGridKey::Image);
     }
     match card_page_key(key)? {
-        CardPageKey::Printings => Some(SearchResultsKey::Printings),
-        CardPageKey::SendTo => Some(SearchResultsKey::SendTo),
-        CardPageKey::Search => Some(SearchResultsKey::Search),
+        CardPageKey::Printings => Some(CardGridKey::Printings),
+        CardPageKey::SendTo => Some(CardGridKey::SendTo),
+        CardPageKey::Search => None,
     }
 }
 
@@ -265,6 +268,8 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
         ShortcutsScreen::CommanderMaybeboard => commander_maybeboard_groups(),
         ShortcutsScreen::SearchResults => search_results_groups(),
         ShortcutsScreen::Sets => shortcuts::sets_groups(),
+        ShortcutsScreen::SetCards => shortcuts::set_cards_groups(),
+        ShortcutsScreen::SetSwipe => shortcuts::set_swipe_groups(),
     }
 }
 
@@ -284,7 +289,9 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
         | ShortcutsScreen::Examples
         | ShortcutsScreen::CardRows(_)
         | ShortcutsScreen::CommanderMaybeboard
-        | ShortcutsScreen::SearchResults => true,
+        | ShortcutsScreen::SearchResults
+        | ShortcutsScreen::SetCards
+        | ShortcutsScreen::SetSwipe => true,
         ShortcutsScreen::EditDeck | ShortcutsScreen::CardPage | ShortcutsScreen::Sets => false,
     }
 }
@@ -297,45 +304,51 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_search_results_answer_the_keys_their_sheet_lists() {
+    fn the_card_grids_answer_the_card_keys_their_sheets_list() {
         for (key, does) in [
-            ("p", SearchResultsKey::Printings),
-            ("P", SearchResultsKey::SendTo),
-            ("d", SearchResultsKey::Details),
-            ("D", SearchResultsKey::Details),
-            ("v", SearchResultsKey::Flip),
-            ("V", SearchResultsKey::Flip),
-            ("/", SearchResultsKey::Search),
-            ("i", SearchResultsKey::Image),
-            ("I", SearchResultsKey::Image),
+            ("p", CardGridKey::Printings),
+            ("P", CardGridKey::SendTo),
+            ("d", CardGridKey::Details),
+            ("D", CardGridKey::Details),
+            ("v", CardGridKey::Flip),
+            ("V", CardGridKey::Flip),
+            ("i", CardGridKey::Image),
+            ("I", CardGridKey::Image),
         ] {
-            assert_eq!(search_results_key(key), Some(does), "{key}");
+            assert_eq!(card_grid_key(key), Some(does), "{key}");
         }
-        for key in ["f", "m", "s", "u", "H", "Enter"] {
-            assert_eq!(search_results_key(key), None, "{key}");
+        for key in ["/", "f", "m", "s", "u", "H", "Enter"] {
+            assert_eq!(card_grid_key(key), None, "{key}");
         }
-        let listed: Vec<&str> = sheet_rows(&ShortcutsScreen::SearchResults)
-            .into_iter()
-            .flat_map(|(keys, _)| keys.iter().copied())
-            .collect();
-        for key in [
-            "p", "Shift+P", "i", "d", "v", "/", "Enter", "Home", "h", "Shift+H",
+        for (screen, page) in [
+            (ShortcutsScreen::SearchResults, &["/"][..]),
+            (ShortcutsScreen::SetCards, &["f", "/"][..]),
         ] {
-            assert!(listed.contains(&key), "{key}");
+            let listed: Vec<&str> = sheet_rows(&screen)
+                .into_iter()
+                .flat_map(|(keys, _)| keys.iter().copied())
+                .collect();
+            for key in [
+                "p", "Shift+P", "i", "d", "v", "Enter", "Home", "h", "Shift+H",
+            ]
+            .iter()
+            .chain(page)
+            {
+                assert!(listed.contains(key), "{screen:?}: {key}");
+            }
+            assert!(
+                claims_steps(&screen),
+                "{screen:?}: the cursor keeps j and k"
+            );
         }
         for byte in b' '..=b'~' {
             let key = char::from(byte).to_string();
-            let card_key = search_results_key(&key).is_some_and(|k| k != SearchResultsKey::Search);
             assert_eq!(
-                card_key,
+                card_grid_key(&key).is_some(),
                 crate::inbound::cards::row_keys::ROW_KEYS.contains(&key.as_str()),
                 "{key}: every card key reaches the page through the drawer"
             );
         }
-        assert!(
-            claims_steps(&ShortcutsScreen::SearchResults),
-            "the cursor keeps j and k"
-        );
     }
 
     #[test]
@@ -801,5 +814,50 @@ mod tests {
         assert!(rows.contains(&(&["p"][..], "Printings")), "{rows:?}");
         assert!(rows.contains(&shortcuts::SEND_TO_ROW), "{rows:?}");
         assert!(!claims_steps(&ShortcutsScreen::CardPage));
+    }
+
+    /// The set swipe's sheet lists its own swipes as its dock names them and the keys that read the
+    /// card on top, each one a key the set swipe acts on; up and right, which no drag plays there,
+    /// are no row.
+    #[test]
+    fn the_set_swipe_lists_next_back_one_and_the_card_keys() {
+        let rows = sheet_rows(&ShortcutsScreen::SetSwipe);
+        assert!(rows.contains(&(&["←", "h"][..], "Next")), "{rows:?}");
+        assert!(
+            rows.contains(&(&["↓", "j", "u"][..], "Back one")),
+            "{rows:?}"
+        );
+        // Its own rows: the Printings and Themes sheets' keys, listed under their own heads,
+        // answer inside those sheets.
+        let own: Vec<_> = rows
+            .iter()
+            .filter(|row| !PRINTINGS_SHEET_ROWS.contains(row) && !THEME_SHEET_ROWS.contains(row))
+            .collect();
+        for key in ["→", "↑", "l", "k"] {
+            assert!(
+                !own.iter().any(|(keys, _)| keys.contains(&key)),
+                "{key} is no set swipe key: {rows:?}"
+            );
+        }
+        for key in ["p", "Shift+P", "i", "v", "d"] {
+            assert!(
+                rows.iter().any(|(keys, _)| keys.contains(&key)),
+                "{key}: {rows:?}"
+            );
+        }
+        for key in ["h", "j", "u", "p", "i", "v", "d", shortcuts::SEND_TO_KEY] {
+            assert!(swipe_screen_shortcut(key).is_some(), "{key} acts");
+        }
+        assert!(
+            claims_steps(&ShortcutsScreen::SetSwipe),
+            "j and k never scroll it"
+        );
+        let sheet = sheet_groups(&ShortcutsScreen::SetSwipe);
+        assert!(
+            !rows
+                .iter()
+                .any(|(_, does)| does.contains("Filter") || does.contains("Refresh")),
+            "no tools the set swipe lacks: {sheet:?}"
+        );
     }
 }

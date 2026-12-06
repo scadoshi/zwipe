@@ -6,6 +6,7 @@
 use orangui_core::page_keys;
 
 use crate::hint::KeyIcon;
+use crate::screens::set_cards;
 
 /// Whether the deck page on show can be edited: the owner's own deck, or a shared deck read by
 /// anyone. A read-only page answers no key that changes the deck.
@@ -254,11 +255,38 @@ pub fn sets_groups() -> Vec<SheetGroup> {
     })
 }
 
-/// The card search's results page: the cursor's four ways over the grid, the ends and Enter
-/// under Navigation, the keys that read a card (Printings, Send to, Image, Flip and details) under
-/// Card, and `/` for the card search under Page. The cursor keeps `j` and `k`.
+/// A set's swipe mode: its two swipes under Swipe, as its dock names them (Next on the left
+/// arrow and `h`, Back one on the down arrow, `j` and `u`), and the keys that read the card on
+/// top under Card. Up and right are no swipe here, as no drag goes up or right.
+#[must_use]
+pub fn set_swipe_groups() -> Vec<SheetGroup> {
+    sheet_groups(ScreenKeys {
+        swipe: vec![
+            (&["←", "h"], set_cards::NEXT),
+            (&["↓", "j", "u"], set_cards::BACK_ONE),
+        ],
+        card: card_read_rows_with_send_to(),
+        ..ScreenKeys::default()
+    })
+}
+
+/// The card search's results: the cursor's moves over the grid with Enter under Navigation, the
+/// keys that read a card (Printings, Send to, Image, Flip and details) under Card, and `/` for
+/// the card search under Page.
 #[must_use]
 pub fn search_results_groups() -> Vec<SheetGroup> {
+    card_grid_groups(vec![CARD_SEARCH_ROW])
+}
+
+/// A set's cards grid: the card search results' keys, with the filter's under Page.
+#[must_use]
+pub fn set_cards_groups() -> Vec<SheetGroup> {
+    card_grid_groups(vec![(&["f"], "Filter"), FILTER_NAME_ROW])
+}
+
+/// A grid of cards the cursor walks: its four ways, both ways of writing them, the ends and Enter
+/// opening the cursor's card, the keys that read a card, and `page`, the page's own tools.
+fn card_grid_groups(page: Vec<SheetRow>) -> Vec<SheetGroup> {
     sheet_groups(ScreenKeys {
         moves: vec![
             (&["↑", "↓", "←", "→"], "Move between cards"),
@@ -267,7 +295,7 @@ pub fn search_results_groups() -> Vec<SheetGroup> {
         ],
         open: Some((&["Enter"], "Open the card")),
         card: card_read_rows_with_send_to(),
-        page: vec![CARD_SEARCH_ROW],
+        page,
         ..ScreenKeys::default()
     })
 }
