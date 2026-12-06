@@ -42,6 +42,8 @@ enum Shape {
     IfBranch,
     MatchArm,
     Children,
+    Remount,
+    RemountSameId,
 }
 
 /// One keyed [`Leaf`] in `shape`.
@@ -75,6 +77,10 @@ fn Host(shape: Shape, k: u32) -> Element {
             }}
         },
         Shape::Children => rsx! { Wrap { Leaf { key: "{k}", shape: "children", k } } },
+        Shape::Remount => rsx! { components::Remount { id: "{k}", Leaf { shape: "remount", k } } },
+        Shape::RemountSameId => {
+            rsx! { components::Remount { id: "one", Leaf { shape: "same", k } } }
+        }
     }
 }
 
@@ -112,6 +118,7 @@ fn a_key_remounts_where_it_roots_a_dynamic_slot() {
         (Shape::IfBranch, "if"),
         (Shape::MatchArm, "match"),
         (Shape::Children, "children"),
+        (Shape::Remount, "remount"),
     ] {
         assert_eq!(
             mounts(shape),
@@ -127,6 +134,7 @@ fn a_key_does_nothing_on_a_whole_render_or_under_an_element() {
         (Shape::WholeRender, "whole"),
         (Shape::InElement, "element"),
         (Shape::InFragment, "fragment"),
+        (Shape::RemountSameId, "same"),
     ] {
         assert_eq!(
             mounts(shape),

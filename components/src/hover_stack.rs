@@ -238,11 +238,9 @@ pub fn HoverStackHost(stack: HoverStack) -> Element {
     };
     rsx! {
         div { class: if (stack.on_right)() { "hover-stack pin-right" } else { "hover-stack" },
-            // A key remounts only in a list: one per entry gives each card a fresh image, never the
-            // last card's while the next one loads.
-            for entry in [entry] {
+            // A fresh image per entry, never the last card's while the next one loads.
+            crate::Remount { id: "{entry.id}",
                 div {
-                    key: "{entry.id}",
                     class: if entry.phase == HoverPhase::Leaving { "hover-stack-card leaving" } else { "hover-stack-card" },
                     img { src: "{entry.url}", alt: "{entry.name}" }
                     CardSheen { finish: entry.finish }

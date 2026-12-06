@@ -377,10 +377,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 SwipeStats { card: current.clone(), next, loading: ended }
                 if let Some(card) = current.clone().filter(|_| docked()) {
                     div { class: "web-swipe-details",
-                        // A key remounts only in a list: one per card gives each card a fresh panel.
-                        for card in [card] {
+                        components::Remount { id: "{card.scryfall_data.id}",
                             CardDetailsPanel {
-                                key: "{card.scryfall_data.id}",
                                 card: card.clone(),
                                 send_to: false,
                                 on_printings: move |()| printing_open.set(true),

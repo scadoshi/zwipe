@@ -818,11 +818,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                             open_section: open_section,
                                             header_accessory: rsx! { InfoButton { topic: HintTopic::DrawOdds } },
                                             div { class: "deck-stat-body",
-                                                // A key remounts only in a list: one per deck
-                                                // starts each deck's odds at the opening hand.
-                                                for deck_id in [deck_id] {
+                                                components::Remount { id: "{deck_id}",
                                                     DrawOdds {
-                                                        key: "{deck_id}",
                                                         deck_size: deck_size,
                                                         buckets: buckets.clone(),
                                                     }

@@ -120,6 +120,7 @@ mod press_slop;
 mod pressable;
 mod printing_face;
 mod printing_sheet;
+mod remount;
 pub mod render_count;
 pub mod results_place;
 mod role_tags;
@@ -272,6 +273,7 @@ pub use printing_sheet::{
     ArtistChip, FinishChips, PRINTING_SHEET_BODY, PickedCopy, PrintingChips, PrintingChipsGhost,
     PrintingDock, PrintingSheet, PrintingsFetch, PrintingsSource,
 };
+pub use remount::Remount;
 pub use role_tags::{OtagDef, RoleTags};
 pub use screen_task::{Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted};
 pub use send_to::{

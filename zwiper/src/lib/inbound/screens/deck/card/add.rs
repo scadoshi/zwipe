@@ -602,11 +602,8 @@ fn app_action(action: stack::AddAction) -> AddAction {
 /// the second deck gets a screen of its own, never the first deck's stack.
 #[component]
 pub fn Add(deck_id: Uuid) -> Element {
-    // A key remounts only in a list, so the one screen is a list of one.
     rsx! {
-        for deck_id in [deck_id] {
-            AddFor { key: "{deck_id}", deck_id }
-        }
+        components::Remount { id: "{deck_id}", AddFor { deck_id } }
     }
 }
 
