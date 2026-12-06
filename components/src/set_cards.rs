@@ -1,5 +1,7 @@
 //! A set's page bodies, shared by both clients over the `set_cards` model: the grid with its paging, ghost, failure and empty lines, and the swipe pile's states around the client's own stack.
 
+use std::collections::HashMap;
+
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -8,7 +10,7 @@ use zwipe_ui::screens::set_cards::{self, Action, Pile, Status};
 use crate::list_end::{ListEnd, NextPageOnEnd};
 use crate::{CardResultsGrid, CardResultsGridGhost, LoadFailed};
 
-/// The set page's grid for `status`: the cards in the results grid, paging at its end while `has_more`, or ending on the failed page's line with Retry when `page_failed`; the ghost; the failure with Retry; or `message` in `message_class`, the client's line class. Every tap goes to `on_action`.
+/// The set page's grid for `status`: the cards in the results grid, paging at its end while `has_more`, or ending on the failed page's line with Retry when `page_failed`; the ghost; the failure with Retry; or `message` in `message_class`, the client's line class. Each card shows the face `faces` holds for it, else its front. Every tap goes to `on_action`.
 #[component]
 pub fn SetCardsGrid(
     status: Status,
@@ -19,12 +21,14 @@ pub fn SetCardsGrid(
     message: Option<&'static str>,
     message_class: &'static str,
     on_action: EventHandler<Action>,
+    #[props(default)] faces: HashMap<Uuid, usize>,
 ) -> Element {
     match status {
         Status::Loaded => rsx! {
             NextPageOnEnd { on_end: move |()| on_action.call(Action::LoadMore) }
             CardResultsGrid {
                 cards,
+                faces,
                 on_select: move |id: Uuid| on_action.call(Action::Pick(id)),
                 dealt_from,
             }
