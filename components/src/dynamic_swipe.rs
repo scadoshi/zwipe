@@ -307,6 +307,15 @@ impl DynamicSwipe {
     }
 }
 
+/// The signed-in user's swipe style, read again on each render; signed out, the default,
+/// [`SwipeStyle::Dynamic`]. The card motion that follows the style (swipe stacks, focus strips)
+/// reads it here.
+pub(crate) fn use_swipe_style() -> SwipeStyle {
+    try_use_context::<Signal<Option<Session>>>()
+        .and_then(|session| session.read().as_ref().map(|s| s.settings.swipe_style))
+        .unwrap_or_default()
+}
+
 /// The next host's number, one per stack, so each stack hears its own gestures.
 static NEXT_HOST: AtomicU32 = AtomicU32::new(1);
 
@@ -315,9 +324,7 @@ static NEXT_HOST: AtomicU32 = AtomicU32::new(1);
 /// `on_gesture` with what each gesture on its top card comes to. Call it every render.
 pub fn use_dynamic_swipe(on_gesture: Callback<Gesture>) -> DynamicSwipe {
     crate::use_card_motion();
-    let style = try_use_context::<Signal<Option<Session>>>()
-        .and_then(|session| session.read().as_ref().map(|s| s.settings.swipe_style))
-        .unwrap_or_default();
+    let style = use_swipe_style();
     let reduced = crate::media::use_media("(prefers-reduced-motion: reduce)".to_owned());
     let host = use_hook(|| NEXT_HOST.fetch_add(1, Ordering::Relaxed));
     use_hook(move || {

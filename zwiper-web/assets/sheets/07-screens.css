@@ -3429,13 +3429,40 @@ img.card-ghost {
     display: none;
 }
 
-/* Every card takes one width whatever the count, half the row, so the
-   strip's height holds when a card joins or leaves and two fill the row on
-   any phone: each scroll stop, the end included, lands on a card's start,
-   with no sliver of the card before it. A third and later card scrolls in
-   from the faded edge. The 14rem cap only binds past a phone's width. */
+/* Under the Dynamic style the row clips and the focus motion carries its
+   cards (dynamic_focus.rs): a sideways drag is the motion's, an up or down
+   one still scrolls the page. The clipped row never scrolls, so its edge
+   fade follows the motion's place (the motion sets the fade widths). */
+.deck-featured-row.dynamic-focus {
+    --fade-left: 0px;
+    --fade-right: 1.5rem;
+    overflow-x: hidden;
+    scroll-snap-type: none;
+    touch-action: pan-y;
+    user-select: none;
+    animation: none;
+}
+
+/* A mouse drags the row in either style (Classic's drag-to-scroll), so it
+   shows the grab cursor and its text never selects on a drag. */
+@media (hover: hover) and (pointer: fine) {
+    .deck-featured-row:is(.dynamic-focus, .drag-scroll) {
+        cursor: grab;
+        user-select: none;
+    }
+
+    .deck-featured-row:is(.dynamic-focus, .drag-scroll):active {
+        cursor: grabbing;
+    }
+}
+
+/* Every card takes one width whatever the count, so the strip's height
+   holds when a card joins or leaves: two and a quarter to the row, so past
+   two cards the third peeks in at the faded edge and says there are more.
+   Each scroll stop lands on a card's start; the last one shows the last
+   card whole. The 14rem cap only binds past a phone's width. */
 .deck-featured-card {
-    flex: 0 0 min(14rem, calc((100% - 0.5rem) / 2));
+    flex: 0 0 min(14rem, calc((100% - 2 * var(--space-2)) / 2.25));
     min-width: 0;
     scroll-snap-align: start;
     text-align: center;

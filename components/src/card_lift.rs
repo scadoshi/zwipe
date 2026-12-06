@@ -60,7 +60,7 @@ fn card_back_url(sd: &ScryfallData) -> String {
 /// through a set-down and fades only in its last stretch, as it reaches its box. A face whose
 /// image is still loading as the card lifts grows as a pulsing ghost of the card, and the image
 /// eases in over it once loaded and decoded; one that never loads keeps the ghost.
-const LIFT_JS: &str = r"if (!window.__zwipeLift) {
+pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   const L = window.__zwipeLift = { anchor: null, at: 0, src: null, end: null, watcher: null, w: 1, per: { x: 0, y: 0 }, hx: 0, hy: 0, rx: 0, ry: 0, x: 0, y: 0, tx: 0, ty: 0, v: { rx: 0, ry: 0, x: 0, y: 0 } };
   const MS = 400, TAP = 10, SWALLOW_MS = 700, EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)', FADE_MS = 400;
   // How far into a grow the card is fully shown, and into a set-down it starts to fade.

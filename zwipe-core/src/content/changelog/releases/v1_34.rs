@@ -18,5 +18,8 @@ pub(crate) const V1_34_0: Release = Release {
         "Card images hold their card-shaped space with a loading shimmer until the picture arrives",
         "Settings shows Retry when it can't load your settings",
         "A cancelled drag springs the card back instead of throwing it",
+        "Dynamic focus: Printings and the featured strip follow your finger in Dynamic swipes",
+        "Drag the featured strip with a mouse; a third card peeks to show there's more",
+        "A drag on a printing or a deck card never picks or opens it",
     ],
 };

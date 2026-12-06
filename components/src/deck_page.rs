@@ -287,6 +287,8 @@ pub fn FeaturedCard(
     let face = use_shared_face(faces, id).unwrap_or(own_face);
     let sd_open = sd.clone();
     let sd_key = sd.clone();
+    // A press past the slop is a drag, so its click opens nothing.
+    let press = crate::press_slop::use_press_slop();
     let role_class = if role == "MVP" {
         "stat-chip deck-head-card-role-mvp"
     } else {
@@ -320,9 +322,22 @@ pub fn FeaturedCard(
                             }
                         }
                     },
+                    onpointerdown: move |e: Event<PointerData>| {
+                        let p = e.client_coordinates();
+                        press.down((p.x, p.y));
+                    },
+                    onpointermove: move |e: Event<PointerData>| {
+                        let p = e.client_coordinates();
+                        press.moved((p.x, p.y));
+                    },
+                    onpointerup: move |_| press.up(),
+                    onpointercancel: move |_| press.up(),
                     // The click stops at the card, so a page's tap-off never closes what it opens.
                     onclick: move |event: MouseEvent| {
                         event.stop_propagation();
+                        if press.dragged() {
+                            return;
+                        }
                         if let Some(select) = on_select {
                             select.call(id);
                         } else if let Some(open) = on_open {

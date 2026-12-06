@@ -78,29 +78,25 @@ fn wheel_px(delta: &WheelDelta) -> f64 {
     along * scale
 }
 
-/// The steps a wheel movement of `px` makes from the `carried` pixels
-/// toward the next one, at most `limit`, and what it leaves carried: one
-/// step for each [`WHEEL_STEP_PX`], forward when positive. A movement that
-/// is not finite makes none and leaves the carry as it was.
-fn wheel_steps(carried: f64, px: f64, limit: usize) -> (Option<Step>, usize, f64) {
+/// The step a wheel movement of `px` makes from the `carried` pixels toward
+/// the next one, and what it leaves carried. One movement steps at most one
+/// printing, forward when positive, once the carry reaches
+/// [`WHEEL_STEP_PX`], and a step starts the carry over, so a mouse notch is
+/// one printing however many pixels it reports and a trackpad's run of small
+/// movements steps once per [`WHEEL_STEP_PX`]. A movement that is not finite
+/// makes none and leaves the carry as it was.
+fn wheel_step(carried: f64, px: f64) -> (Option<Step>, f64) {
     if !px.is_finite() {
-        return (None, 0, carried);
+        return (None, carried);
     }
-    let mut rest = carried + px;
-    let way = if rest >= WHEEL_STEP_PX {
-        Step::Forward
+    let rest = carried + px;
+    if rest >= WHEEL_STEP_PX {
+        (Some(Step::Forward), 0.0)
     } else if rest <= -WHEEL_STEP_PX {
-        Step::Back
+        (Some(Step::Back), 0.0)
     } else {
-        return (None, 0, rest);
-    };
-    let mut steps = 0_usize;
-    while rest.abs() >= WHEEL_STEP_PX && steps < limit {
-        steps = steps.saturating_add(1);
-        rest -= WHEEL_STEP_PX.copysign(rest);
+        (None, rest)
     }
-    // Past the limit, what is left is less than a step.
-    (Some(way), steps, rest % WHEEL_STEP_PX)
 }
 
 /// How far one printing's image has come.
@@ -220,9 +216,12 @@ pub fn CoverFlow(
     #[props(default)] finish: Option<Finish>,
 ) -> Element {
     crate::use_hover_tilt();
+    let dynamic = crate::dynamic_focus::use_dynamic_focus();
+    let stage_id = use_hook(|| format!("cover-flow-{}", uuid::Uuid::new_v4()));
     let mut wheel = use_signal(|| 0.0_f64);
     let mut drag_from: Signal<Option<f64>> = use_signal(|| None);
-    let mut dragged = use_signal(|| false);
+    // A press past the slop is a drag in either style, so its click picks nothing.
+    let press = crate::press_slop::use_press_slop();
     // How far each image URL has come; every card ghosts on its own until
     // its own image has loaded and decoded, then keeps the ghost under it.
     let mut arrived: Signal<Arrivals> = use_signal(Arrivals::default);
@@ -300,6 +299,13 @@ pub fn CoverFlow(
             Step::Back => current.saturating_sub(1),
         });
     };
+    // The Dynamic style's motion takes the drag and draws the cards; the host keeps the selection.
+    let bound = stage_id.clone();
+    use_effect(use_reactive!(|dynamic| {
+        if dynamic {
+            crate::dynamic_focus::bind_flow(bound.clone(), move |n| index.set(n));
+        }
+    }));
     let cards = flow_window(at, count)
         .into_iter()
         .filter_map(|(i, offset)| printings.get(i).map(|card| (i, offset, card.clone())));
@@ -339,43 +345,62 @@ pub fn CoverFlow(
                 }
             }
             div {
-                class: if shown { "cover-flow-stage" } else { "cover-flow-stage priming" },
+                id: "{stage_id}",
+                class: match (shown, dynamic) {
+                    (true, false) => "cover-flow-stage",
+                    (true, true) => "cover-flow-stage dynamic-focus",
+                    (false, false) => "cover-flow-stage priming",
+                    (false, true) => "cover-flow-stage priming dynamic-focus",
+                },
+                "data-at": "{at}",
+                "data-count": "{count}",
                 onwheel: move |e: Event<WheelData>| {
-                    let (way, steps, rest) = wheel_steps(*wheel.peek(), wheel_px(&e.delta()), count);
+                    let (way, rest) = wheel_step(*wheel.peek(), wheel_px(&e.delta()));
                     if let Some(way) = way {
-                        for _ in 0..steps {
-                            step(way);
-                        }
+                        step(way);
                     }
                     wheel.set(rest);
                 },
                 onpointerdown: move |e: Event<PointerData>| {
-                    drag_from.set(Some(e.client_coordinates().x));
-                    dragged.set(false);
+                    let p = e.client_coordinates();
+                    press.down((p.x, p.y));
+                    if dynamic {
+                        return;
+                    }
+                    drag_from.set(Some(p.x));
                 },
                 onpointermove: move |e: Event<PointerData>| {
+                    let p = e.client_coordinates();
+                    press.moved((p.x, p.y));
                     let Some(from) = *drag_from.peek() else {
                         return;
                     };
-                    let x = e.client_coordinates().x;
+                    let x = p.x;
                     let run = x - from;
                     if run.abs() >= DRAG_STEP_PX {
                         // Dragging left brings the next printing in.
                         step(if run < 0.0 { Step::Forward } else { Step::Back });
                         drag_from.set(Some(x));
-                        dragged.set(true);
                     }
                 },
-                onpointerup: move |_| drag_from.set(None),
-                onpointercancel: move |_| drag_from.set(None),
+                onpointerup: move |_| {
+                    drag_from.set(None);
+                    press.up();
+                },
+                onpointercancel: move |_| {
+                    drag_from.set(None);
+                    press.up();
+                },
                 onpointerleave: move |_| drag_from.set(None),
                 for (i, offset, card) in cards {
                     div {
                         key: "{card.card_profile.scryfall_data_id}",
                         class: if offset == 0 { "cover-flow-card selected" } else { "cover-flow-card" },
-                        style: flow_slot(offset).style(),
+                        "data-i": "{i}",
+                        // Under Dynamic the motion draws the card's place.
+                        style: if dynamic { String::new() } else { flow_slot(offset).style() },
                         onclick: move |_| {
-                            if *dragged.peek() {
+                            if press.dragged() {
                                 return;
                             }
                             if offset == 0 {
@@ -495,6 +520,23 @@ const MIN_SHADE: f64 = 0.25;
 /// The selected card's stacking layer; each step out is one lower.
 const TOP_LAYER: i32 = 100;
 
+/// The slots' constants by name, for the Dynamic motion, which draws the same slots between
+/// whole places.
+pub(crate) fn slot_constants() -> [(&'static str, String); 10] {
+    [
+        ("SHIFT0", FIRST_SHIFT_PCT.to_string()),
+        ("SHIFT", STEP_SHIFT_PCT.to_string()),
+        ("SCALE0", FIRST_SCALE.to_string()),
+        ("SCALE", STEP_SCALE.to_string()),
+        ("MIN_SCALE", MIN_SCALE.to_string()),
+        ("TURN", TURN_DEG.to_string()),
+        ("SHADE0", FIRST_SHADE.to_string()),
+        ("SHADE", STEP_SHADE.to_string()),
+        ("MIN_SHADE", MIN_SHADE.to_string()),
+        ("TOP", TOP_LAYER.to_string()),
+    ]
+}
+
 /// A printing's place in the flow.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct FlowSlot {
@@ -602,35 +644,54 @@ mod tests {
 
     use super::*;
 
+    /// Off the browser the style is Classic: each card carries its index for the Dynamic motion
+    /// and draws its Classic slot, and the stage carries the selection and the count.
+    #[test]
+    fn a_classic_flow_draws_its_slots_and_marks_its_places() {
+        fn app() -> Element {
+            let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+            let card: Card = serde_json::from_str(json).expect("the fixture card parses");
+            let index = use_signal(|| 0_usize);
+            rsx! { CoverFlow { printings: vec![card], index } }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains(r#"data-at="0""#), "{html}");
+        assert!(html.contains(r#"data-count="1""#), "{html}");
+        assert!(html.contains(r#"data-i="0""#), "{html}");
+        assert!(!html.contains("dynamic-focus"), "{html}");
+        assert!(html.contains(&flow_slot(0).style()), "{html}");
+    }
+
     #[test]
     fn a_line_wheel_notch_steps_one_printing() {
         let notch = WheelDelta::Lines(LinesVector::new(0.0, 3.0, 0.0));
-        let (way, steps, rest) = wheel_steps(0.0, wheel_px(&notch), 10);
-        assert_eq!((way, steps), (Some(Step::Forward), 1));
-        assert!(rest.abs() < f64::EPSILON, "{rest}");
+        assert_eq!(
+            wheel_step(0.0, wheel_px(&notch)),
+            (Some(Step::Forward), 0.0)
+        );
+    }
+
+    #[test]
+    fn a_pixel_notch_steps_one_printing_with_a_carry_or_without() {
+        assert_eq!(wheel_step(0.0, 100.0), (Some(Step::Forward), 0.0));
+        assert_eq!(wheel_step(40.0, 100.0), (Some(Step::Forward), 0.0));
+        assert_eq!(wheel_step(0.0, -130.0), (Some(Step::Back), 0.0));
+        assert_eq!(wheel_step(0.0, 1.0e12), (Some(Step::Forward), 0.0));
     }
 
     #[test]
     fn a_small_scroll_carries_until_it_makes_a_step() {
-        assert_eq!(wheel_steps(0.0, 40.0, 10), (None, 0, 40.0));
-        let (way, steps, rest) = wheel_steps(40.0, 30.0, 10);
-        assert_eq!((way, steps), (Some(Step::Forward), 1));
-        assert!((rest - 10.0).abs() < f64::EPSILON, "{rest}");
-        let (way, steps, _) = wheel_steps(0.0, -130.0, 10);
-        assert_eq!((way, steps), (Some(Step::Back), 2));
-    }
-
-    #[test]
-    fn a_huge_scroll_steps_at_most_the_limit_and_keeps_less_than_a_step() {
-        let (way, steps, rest) = wheel_steps(0.0, 1.0e12, 5);
-        assert_eq!((way, steps), (Some(Step::Forward), 5));
-        assert!(rest.abs() < WHEEL_STEP_PX, "{rest}");
+        assert_eq!(wheel_step(0.0, 40.0), (None, 40.0));
+        assert_eq!(wheel_step(40.0, 30.0), (Some(Step::Forward), 0.0));
+        assert_eq!(wheel_step(-40.0, 30.0), (None, -10.0));
     }
 
     #[test]
     fn a_scroll_that_is_not_finite_changes_nothing() {
-        assert_eq!(wheel_steps(12.0, f64::NAN, 10), (None, 0, 12.0));
-        assert_eq!(wheel_steps(12.0, f64::INFINITY, 10), (None, 0, 12.0));
+        assert_eq!(wheel_step(12.0, f64::NAN), (None, 12.0));
+        assert_eq!(wheel_step(12.0, f64::INFINITY), (None, 12.0));
     }
 
     fn near(a: f64, b: f64) -> bool {
