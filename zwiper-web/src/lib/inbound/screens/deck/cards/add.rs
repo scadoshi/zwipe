@@ -1131,6 +1131,15 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     // The swipe screen's letter keys, each the same action as its dock
     // button; the swipes come through the swipe keys above. `v` also turns
     // the card from its open details drawer.
+    // The card on top of the pile on show, none while Search reveals.
+    let on_top = move || match *source.peek() {
+        AddSource::Search => stack
+            .peek()
+            .current()
+            .filter(|_| revealing.peek().is_none())
+            .cloned(),
+        AddSource::Maybeboard => mb_stack.peek().current_wrapping().cloned(),
+    };
     use_page_keys_through(
         DETAILS_DRAWER_CLASS,
         &THROUGH_DRAWER_KEYS,
@@ -1146,41 +1155,19 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                 }
                 Some(Shortcut::SendTo) => {
                     // As the details' Send to, on either pile.
-                    let card = match *source.peek() {
-                        AddSource::Search => stack
-                            .peek()
-                            .current()
-                            .filter(|_| revealing.peek().is_none())
-                            .cloned(),
-                        AddSource::Maybeboard => mb_stack.peek().current_wrapping().cloned(),
-                    };
-                    if let (Some(send_to), Some(card)) = (send_to, card) {
+                    if let (Some(send_to), Some(card)) = (send_to, on_top()) {
                         send_to.open_for(card);
                     }
                 }
                 Some(Shortcut::Details) => {
                     // As the eye button, which is off while no card shows.
-                    let has_card = match *source.peek() {
-                        AddSource::Search => {
-                            stack.peek().current().is_some() && revealing.peek().is_none()
-                        }
-                        AddSource::Maybeboard => mb_stack.peek().current_wrapping().is_some(),
-                    };
-                    if has_card {
+                    if on_top().is_some() {
                         eye.press();
                     }
                 }
                 Some(Shortcut::Image) => control.lift(),
                 Some(Shortcut::Flip) => {
-                    let card = match *source.peek() {
-                        AddSource::Search => stack
-                            .peek()
-                            .current()
-                            .filter(|_| revealing.peek().is_none())
-                            .cloned(),
-                        AddSource::Maybeboard => mb_stack.peek().current_wrapping().cloned(),
-                    };
-                    let Some(card) = card else {
+                    let Some(card) = on_top() else {
                         return;
                     };
                     let id = card.scryfall_data.id;
