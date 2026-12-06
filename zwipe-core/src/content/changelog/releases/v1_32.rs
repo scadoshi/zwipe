@@ -5,6 +5,14 @@ use chrono::NaiveDate;
 use crate::content::changelog::Release;
 use crate::version::Version;
 
+pub(crate) const V1_32_9: Release = Release {
+    version: Version::new(1, 32, 9),
+    date: NaiveDate::from_ymd_opt(2026, 12, 6),
+    entries: &[
+        "On wide screens the deck page splits its dock in two: card actions and deck actions",
+    ],
+};
+
 pub(crate) const V1_32_8: Release = Release {
     version: Version::new(1, 32, 8),
     date: NaiveDate::from_ymd_opt(2026, 12, 6),

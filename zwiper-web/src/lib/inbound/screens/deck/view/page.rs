@@ -309,7 +309,8 @@ pub fn DeckWidePage(
             }),
             phone_profile,
             profile_dock,
-            // The Cards layer's undo, after the filter.
+            // The card dock's undo, after the filter. Undo puts a card back, so the page settles
+            // around it.
             cards_dock_tail: rsx! {
                 button {
                     class: "action-dock-btn",
@@ -361,18 +362,8 @@ pub fn DeckWidePage(
                     DockIcon { path: MINUS }
                 }
             },
-            // Undo after the filter, then the deck's own: edit, clone and share.
+            // The deck's own: edit, clone and share, in the wide page's deck dock.
             dock_tail: rsx! {
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": "Undo",
-                    "data-action": components::data_action::UNDO,
-                    // Undo puts a card back, so the page settles around it.
-                    "data-settle": "",
-                    disabled: !undo_ready,
-                    onclick: move |_| apply_undo.call(()),
-                    DockIcon { path: UNDO }
-                }
                 button {
                     class: "action-dock-btn",
                     "aria-label": EDIT,
