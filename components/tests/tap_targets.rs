@@ -71,35 +71,3 @@ fn a_phone_s_card_action_reaches_half_the_gap_past_its_border() {
         "{height}px tall, {border}px border, {inset}px reach: {reached}px"
     );
 }
-
-#[test]
-fn a_phone_s_card_actions_keep_their_spacing() {
-    let media = MAGIC
-        .find("@media (max-width: 899px) {\n    /* A card's actions on a phone")
-        .expect("the phone block");
-    let button = rule(MAGIC, media, ".card-action-btn {").expect("the button rule");
-    assert!(button.contains("min-height: 2rem;"), "{button}");
-    assert!(button.contains("position: relative;"), "{button}");
-    let reach = rule(MAGIC, media, ".card-action-btn::before {").expect("the reach rule");
-    for want in [
-        "content: \"\";",
-        "position: absolute;",
-        "inset: calc(-1 * var(--space-1) - 1px);",
-    ] {
-        assert!(reach.contains(want), "{want} in {reach}");
-    }
-    let row = rule(MAGIC, media, ".card-action-row {").expect("the row rule");
-    assert!(
-        row.contains("gap: var(--space-2);"),
-        "two 4px reaches meet in an 8px gap: {row}"
-    );
-    assert!(
-        row.contains("margin-top: var(--space-2);"),
-        "a stacked row stands as far from the one above: {row}"
-    );
-    let last = rule(MAGIC, media, ".card-action-row:last-child {").expect("the last row's rule");
-    assert!(
-        last.contains("margin-bottom: var(--space-1);"),
-        "the bottom row's reach stays inside a clipping row: {last}"
-    );
-}

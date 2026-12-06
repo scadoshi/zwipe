@@ -201,19 +201,3 @@ pub fn Search(q: String) -> Element {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    /// The page's source, for its grid.
-    const SOURCE: &str = include_str!("search.rs");
-
-    #[test]
-    fn the_results_are_the_shared_card_grid() {
-        assert!(SOURCE.contains("screen: ShortcutsScreen::SearchResults,"));
-        assert!(SOURCE.contains("CardGridHost { grid }"));
-        assert!(
-            SOURCE.contains("focus_card_search();"),
-            "/ puts the cursor in the card search"
-        );
-    }
-}

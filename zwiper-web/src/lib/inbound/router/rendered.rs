@@ -1,0 +1,428 @@
+//! The whole app rendered to HTML at a route, with the root's contexts and no server: each screen
+//! draws what it draws before its first answer lands, its loading ghost where it has one. The
+//! tests here check what the screens render.
+
+use std::rc::Rc;
+
+use components::ThemeConfig;
+use dioxus::history::{History, MemoryHistory};
+use dioxus::prelude::*;
+use reqwest::Url;
+use uuid::Uuid;
+use zwipe_client::ZwipeClient;
+use zwipe_core::domain::auth::models::platform::ClientPlatform;
+use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::user::models::settings::PipStyle;
+use zwipe_ui::deck::view::DeckView;
+use zwipe_ui::telemetry::SharedUsageBuffer;
+
+use super::Route;
+use crate::config::APP_VERSION;
+use crate::inbound::chrome::hint_topic::HintTopic;
+use crate::inbound::screens::auth::login::LoginPrefill;
+use crate::inbound::shell::{DeckOpener, MenuOpen, use_footer_lift};
+use crate::inbound::{caches, card_stores, catalog};
+use crate::test_fixtures;
+
+/// The app's root contexts and the router, opening at `/account`, with `session` as the session.
+#[component]
+fn Root(session: Option<Session>) -> Element {
+    let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path("/account"));
+    use_hook(|| provide_context(history));
+    use_context_provider(|| Signal::new(session));
+    use_context_provider(|| {
+        Signal::new(ZwipeClient::new(Url::parse("http://127.0.0.1:9").unwrap()))
+    });
+    use_context_provider(|| SharedUsageBuffer::new(ClientPlatform::Web, APP_VERSION));
+    use_context_provider(|| Signal::new(ThemeConfig::default()));
+    use_context_provider(|| Signal::new(PipStyle::default()));
+    caches::use_root_caches();
+    catalog::use_catalog_cache();
+    card_stores::use_card_stores();
+    let overlays = components::use_overlay_back_stack();
+    use_context_provider(|| overlays);
+    let dialogs = components::use_dialog_host();
+    use_context_provider(|| dialogs);
+    use_context_provider(|| Signal::new(None::<HintTopic>));
+    use_context_provider(|| components::SplashGate(Signal::new(true)));
+    use_context_provider(|| MenuOpen(Signal::new(false)));
+    use_context_provider(|| LoginPrefill(Signal::new(None)));
+    DeckOpener::use_provider();
+    use_footer_lift();
+    rsx! {
+        components::ToastStack { default_duration: components::TOAST_NORMAL, Router::<Route> {} }
+    }
+}
+
+/// The app at `/account` with `session`, rendered.
+pub(super) fn app(session: Option<Session>) -> VirtualDom {
+    let mut dom = VirtualDom::new_with_props(Root, RootProps { session });
+    dom.rebuild_in_place();
+    dom
+}
+
+/// Navigates to `route` and renders what it draws.
+pub(super) fn go(dom: &mut VirtualDom, route: Route) {
+    dom.in_scope(ScopeId::APP, || {
+        dioxus::router::root_router().unwrap().push(route);
+    });
+    // The router repaints once queued events run; this renders the new route now.
+    dom.mark_all_dirty();
+    dom.render_immediate_to_vec();
+}
+
+/// Each route's path and the HTML the app draws there, visited in turn by one app, signed in as a
+/// made-up user or signed out. A test thread holds one signed-in app: the leave guard keeps its
+/// signals in the thread, so a second signed-in app would read the first one's.
+fn pages(signed_in: bool, routes: impl IntoIterator<Item = Route>) -> Vec<(String, String)> {
+    let mut dom = app(signed_in.then(test_fixtures::session));
+    routes
+        .into_iter()
+        .map(|route| {
+            let path = route.to_string();
+            go(&mut dom, route);
+            (path, dioxus_ssr::render(&dom))
+        })
+        .collect()
+}
+
+/// The HTML the app draws at `route`, signed in as a made-up user or signed out.
+fn page(signed_in: bool, route: Route) -> String {
+    pages(signed_in, [route])
+        .pop()
+        .map(|(_, html)| html)
+        .unwrap()
+}
+
+/// A deck id for the deck routes; no deck answers to it, so its screens stay on their ghosts.
+fn deck_id() -> Uuid {
+    Uuid::from_u128(7)
+}
+
+/// The opening tag of the element whose `id` is `id`.
+fn tag_with_id<'html>(html: &'html str, id: &str) -> &'html str {
+    let at = html
+        .find(&format!("id=\"{id}\""))
+        .unwrap_or_else(|| panic!("no #{id}"));
+    let start = html.get(..at).and_then(|head| head.rfind('<')).unwrap();
+    let tail = html.get(start..).unwrap();
+    tail.get(..=tail.find('>').unwrap()).unwrap()
+}
+
+/// The `<div` depth of the point `to` relative to the point `from`, which comes first: 0 when
+/// the two sit at one level, as siblings do.
+fn depth_between(html: &str, from: usize, to: usize) -> i64 {
+    let span = html.get(from..to).unwrap();
+    let opened = i64::try_from(span.matches("<div").count()).unwrap();
+    let closed = i64::try_from(span.matches("</div>").count()).unwrap();
+    opened.saturating_sub(closed)
+}
+
+// Off the browser, screens start their timers on tokio.
+#[tokio::test]
+async fn every_sign_in_and_account_field_shows_its_label_and_no_placeholder() {
+    let signed_out = pages(
+        false,
+        [
+            Route::Login {},
+            Route::Register {},
+            Route::ForgotPassword {},
+        ],
+    );
+    let signed_in = pages(true, [Route::Account {}]);
+    let fields: [&[&str]; 4] = [
+        &["identity", "password"],
+        &["username", "email", "password", "confirm_password"],
+        &["email"],
+        &[
+            "new_username",
+            "username_password",
+            "new_email",
+            "email_password",
+            "current_password",
+            "new_password",
+            "confirm_password",
+        ],
+    ];
+    for ((path, html), ids) in signed_out.iter().chain(&signed_in).zip(fields) {
+        for id in ids {
+            assert!(
+                html.contains(&format!("<label class=\"label\" for=\"{id}\">")),
+                "{path}: #{id} has its label"
+            );
+            let input = tag_with_id(html, id);
+            assert!(
+                !input.contains("placeholder"),
+                "{path}: #{id} repeats its label as a placeholder: {input}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
+    let signed_out = pages(
+        false,
+        [
+            Route::Login {},
+            Route::Register {},
+            Route::ForgotPassword {},
+        ],
+    );
+    let signed_in = pages(
+        true,
+        [
+            Route::Account {},
+            Route::CreateDeck {},
+            Route::ImportDeck { deck_id: deck_id() },
+        ],
+    );
+    let mut forms = 0_usize;
+    for (path, html) in signed_out.iter().chain(&signed_in) {
+        let opened: Vec<&str> = html.split("<form ").skip(1).collect();
+        assert!(!opened.is_empty(), "{path} draws a form");
+        for form in &opened {
+            let (tag, body) = form.split_once('>').unwrap();
+            assert!(
+                tag.contains("novalidate=true"),
+                "{path}: the browser's checks would block Enter on an invalid email: <form {tag}>"
+            );
+            assert!(
+                body.starts_with("<button type=\"submit\" hidden=true></button>"),
+                "{path}: a form opens with its hidden default button: {body:.200}"
+            );
+        }
+        assert_eq!(
+            html.matches("type=\"submit\"").count(),
+            opened.len(),
+            "{path}: the hidden default button is each form's one submit button"
+        );
+        forms = forms.saturating_add(opened.len());
+    }
+    assert_eq!(
+        forms, 8,
+        "the sign-in screens, the three account sheets, the deck form and Import"
+    );
+}
+
+#[tokio::test]
+async fn the_header_holds_no_sets_button_and_the_menu_lists_sets() {
+    for signed_in in [false, true] {
+        let html = page(signed_in, Route::About {});
+        assert_eq!(
+            html.matches("href=\"/sets\"").count(),
+            1,
+            "one way to Sets, signed in {signed_in}"
+        );
+        let menu = html
+            .split_once("<ul class=\"nav-links\"")
+            .and_then(|(_, rest)| rest.split_once("</ul>"))
+            .map(|(menu, _)| menu)
+            .unwrap();
+        assert!(
+            menu.contains("<a href=\"/sets\">Sets</a>"),
+            "the menu lists Sets, signed in {signed_in}: {menu}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn the_cards_layer_ends_its_column_with_the_footer_above_its_dock() {
+    let html = page(
+        true,
+        Route::ViewDeck {
+            deck_id: deck_id(),
+            view: Some(DeckView::Cards),
+        },
+    );
+    let (_, layer) = html.split_once("web-cards-layer").unwrap();
+    let content = layer.find("web-deck-cards-view").unwrap();
+    let footer = layer.find("web-site-footer").unwrap();
+    let dock = layer.find("action-dock action-dock-right").unwrap();
+    assert!(
+        content < footer && footer < dock,
+        "the layer ends as a screen does, with the site footer, before its dock"
+    );
+}
+
+#[tokio::test]
+async fn about_is_the_changelog_and_the_footer_carries_privacy_and_the_credits() {
+    for signed_in in [false, true] {
+        let html = page(signed_in, Route::About {});
+        let (screen, footer) = html.split_once("web-site-footer").unwrap();
+        assert!(
+            screen.contains("changelog-screen"),
+            "About is the Changelog"
+        );
+        for footer_only in ["href=\"/privacy\"", "Scryfall", "Fan Content Policy"] {
+            assert!(
+                !screen.contains(footer_only),
+                "About draws no {footer_only}, signed in {signed_in}"
+            );
+            assert!(
+                footer.contains(footer_only),
+                "the footer carries {footer_only}, signed in {signed_in}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_deck_form_holds_its_panels_and_each_opens_on_its_first_field() {
+    let [(_, form), (_, ghost)] = <[_; 2]>::try_from(pages(
+        true,
+        [Route::CreateDeck {}, Route::EditDeck { deck_id: deck_id() }],
+    ))
+    .unwrap();
+    let (_, inside) = form
+        .split_once("<form class=\"container-sm web-deck-form\"")
+        .unwrap();
+    let inside = inside.split_once("</form>").unwrap().0;
+    assert_eq!(
+        inside.matches("<div class=\"web-form-panel\">").count(),
+        3,
+        "Profile, Budget and Tags sit inside the one form, which Enter finds around them"
+    );
+    for (name, html) in [("the form", &form), ("its ghost", &ghost)] {
+        let firsts: Vec<&str> = html
+            .split("<div class=\"web-form-fields\">")
+            .skip(1)
+            .filter_map(|rest| rest.split_once('>').map(|(tag, _)| tag))
+            .collect();
+        assert_eq!(firsts.len(), 3, "{name}: three panels");
+        for first in firsts {
+            assert!(
+                !first.contains("margin-top"),
+                "{name}: a panel's first field sits the fields' own padding under its rule: {first}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_not_found_page_names_itself_once() {
+    let html = page(
+        true,
+        Route::NotFound {
+            segments: vec!["nowhere".to_owned()],
+        },
+    );
+    assert_eq!(html.matches("<h1").count(), 1, "{html}");
+    assert!(html.contains("<h1 class=\"panel-title\">Page not found</h1>"));
+}
+
+#[tokio::test]
+async fn clone_and_share_wait_for_the_deck() {
+    let html = page(
+        true,
+        Route::ViewDeck {
+            deck_id: deck_id(),
+            view: None,
+        },
+    );
+    for label in ["Clone", "Share"] {
+        assert!(
+            html.contains(&format!("aria-label=\"{label}\" disabled=true")),
+            "{label} stays off until the deck has loaded"
+        );
+    }
+    assert!(
+        html.contains("aria-label=\"Edit\">"),
+        "Edit needs nothing the deck sends"
+    );
+}
+
+#[tokio::test]
+async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_and_show_more() {
+    let html = page(true, Route::CommanderMaybeboard {});
+    let (maybeboard, suggested) = html.split_once("web-suggested").unwrap();
+    let maybeboard = maybeboard.split_once("web-maybeboard").unwrap().1;
+    // Show and its one Art chip, selected, as the loaded row holds.
+    let show_row = concat!(
+        "<span class=\"stat-chip stat-chip-p1 chip-row-label web-ghost-chip\">",
+        "<span class=\"skeleton-bar web-ghost-text\" style=\"width: 4ch;\"></span></span>",
+        "<div class=\"chip selected web-ghost-chip web-ghost-button\">",
+        "<span class=\"skeleton-bar web-ghost-text\" style=\"width: 3ch;\"></span></div></div>",
+    );
+    for (list, ghost) in [("Maybeboard", maybeboard), ("Suggested", suggested)] {
+        assert!(ghost.contains(show_row), "{list}'s Show row: {ghost}");
+    }
+
+    let (_, header) = suggested
+        .split_once("card-group-header card-group-header-with-hint")
+        .unwrap();
+    let title = header.find("width: 9ch;").unwrap();
+    let hint = header.find("card-list-fold-hint").unwrap();
+    let swipe = header.find("card-group-header-actions").unwrap();
+    assert!(
+        title < hint && hint < swipe,
+        "the title, its ?, then Swipe: {header:.600}"
+    );
+
+    let panel = html.find("<div class=\"card-group\">").unwrap();
+    let more = html.find("<div class=\"card-list-more\">").unwrap();
+    assert!(panel < more, "Show more follows the list");
+    assert_eq!(
+        depth_between(&html, panel, more),
+        0,
+        "Show more sits under the panel, not as a row in it"
+    );
+}
+
+#[tokio::test]
+async fn a_list_ghost_s_hint_follows_its_title() {
+    for (path, html) in pages(true, [Route::Activity {}, Route::Playstyle {}]) {
+        let headers: Vec<&str> = html
+            .split("card-group-header card-group-header-with-hint\">")
+            .skip(1)
+            .collect();
+        assert!(!headers.is_empty(), "{path} ghosts a list with a ?");
+        for header in headers {
+            let (title, rest) = header.split_once("</span></span>").unwrap();
+            assert!(title.contains("web-ghost-text"), "{path}: {header:.300}");
+            assert!(
+                rest.starts_with("<span class=\"card-list-fold-hint\">"),
+                "{path}: the ? follows the title: {header:.300}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_staples_ghost_puts_its_chip_rows_above_the_panel() {
+    let html = page(true, Route::Playstyle {});
+    let (_, staples) = html
+        .split_once("web-playstyle-cell web-playstyle-staples\">")
+        .unwrap();
+    assert!(
+        staples.starts_with("<div class=\"deck-controls\"><div class=\"chip-row\">"),
+        "the Type and Color rows open the cell, over the panel: {staples:.300}"
+    );
+    assert!(
+        !html.contains("web-card-group-filters"),
+        "never inside the panel"
+    );
+}
+
+#[tokio::test]
+async fn add_and_remove_name_themselves_in_text_then_show_their_from_row_over_the_card() {
+    let routes = [
+        Route::AddDeckCard { deck_id: deck_id() },
+        Route::RemoveDeckCard { deck_id: deck_id() },
+    ];
+    for (path, html) in pages(true, routes) {
+        let title = html
+            .find("<div class=\"web-screen-chips\"><span class=\"web-screen-title\"")
+            .unwrap_or_else(|| panic!("{path}: the title is text, not a chip"));
+        let from = html.find("<div class=\"swipe-source-row\">").unwrap();
+        let card = html.find("swipe-stack").unwrap();
+        assert!(
+            title < from && from < card,
+            "{path}: the title, then the From row, above the card"
+        );
+        assert!(
+            !html.contains("swipe-bottom-chips"),
+            "{path}: no chips by the dock"
+        );
+    }
+}

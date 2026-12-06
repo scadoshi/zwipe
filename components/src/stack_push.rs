@@ -149,12 +149,6 @@ mod tests {
     #[test]
     fn the_push_and_the_page_s_settle_never_both_move_a_card() {
         assert!(PUSH_JS.contains("if (fresh(a)) a.cancel();"), "{PUSH_JS}");
-        assert!(
-            include_str!("settle.rs").contains(
-                "if (cur.el.getAnimations().some((a) => a.id === 'stack-push')) continue;"
-            ),
-            "settle leaves a pushed card to the push"
-        );
     }
 
     #[test]

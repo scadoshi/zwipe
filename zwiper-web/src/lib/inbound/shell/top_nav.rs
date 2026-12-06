@@ -393,28 +393,7 @@ mod tests {
     }
 
     #[test]
-    fn the_header_has_no_sets_button_and_the_menu_lists_sets() {
-        let src = include_str!("top_nav.rs");
-        let css = include_str!("../../../../assets/web.css");
-        let brands: Vec<&str> = src
-            .split(concat!("brand", ": rsx! {"))
-            .skip(1)
-            .filter_map(|rest| {
-                rest.split_once(concat!("persistent", ":"))
-                    .map(|(brand, _)| brand)
-            })
-            .collect();
-        assert_eq!(brands.len(), 2, "the signed-in and signed-out navs");
-        for brand in brands {
-            assert!(
-                !brand.contains("Sets"),
-                "the header holds no Sets button: {brand}"
-            );
-        }
-        assert!(
-            !css.contains("nav-sets"),
-            "no rules for a header Sets button"
-        );
+    fn the_signed_in_menu_lists_sets_and_a_set_s_page_lights_it() {
         assert!(
             Section::LISTED.contains(&Section::Sets),
             "the signed-in menu lists Sets"

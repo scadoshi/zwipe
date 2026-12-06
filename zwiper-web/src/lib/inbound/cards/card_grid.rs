@@ -194,37 +194,3 @@ pub fn CardGridHost(grid: CardGrid) -> Element {
         CardOverlaysHost { overlays }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    /// The grid's source, for the wiring it shares with the deck page.
-    const SOURCE: &str = include_str!("card_grid.rs");
-
-    #[test]
-    fn d_opens_the_deck_page_s_stacks_drawer_that_the_cursor_keys_pass_through() {
-        assert!(
-            SOURCE.contains("DeckStackDrawer {"),
-            "the Stacks drawer, not a copy"
-        );
-        assert!(
-            SOURCE.contains("use_card_grid_cursor(Some(details));"),
-            "the drawer follows the cursor"
-        );
-        assert!(
-            SOURCE.contains("STACK_DETAILS_CLASS,\n        &ROW_KEYS,"),
-            "the card keys reach the page through the drawer, as on the deck page"
-        );
-        assert!(
-            SOURCE.contains("CardGridKey::Details => details.click(id),"),
-            "d opens the card's details, or closes them where they are open"
-        );
-    }
-
-    #[test]
-    fn i_lifts_the_card_in_the_face_it_shows() {
-        assert!(SOURCE.contains("CardOverlaysHost { overlays }"));
-        assert!(
-            SOURCE.contains("CardGridKey::Image => preview.set(Some((card.scryfall_data, face))),")
-        );
-    }
-}

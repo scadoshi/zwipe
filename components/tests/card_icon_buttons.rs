@@ -33,32 +33,6 @@ fn the_image_button_is_the_card_art_icon_named_image() {
 }
 
 #[test]
-fn its_icon_takes_the_text_buttons_line_so_the_heights_match() {
-    let css = components::MAGIC_CSS;
-    let at = css.find(".card-action-icon > .action-dock-icon {").unwrap();
-    let rule = css.get(at..).unwrap();
-    let rule = rule.get(..rule.find('}').unwrap()).unwrap();
-    assert!(
-        rule.contains("width: 1.2em;") && rule.contains("height: 1.2em;"),
-        "{rule}"
-    );
-    let at = css.find(".card-action-btn.card-action-icon {").unwrap();
-    let button = css.get(at..).unwrap();
-    let button = button.get(..button.find('}').unwrap()).unwrap();
-    assert!(
-        button.contains("padding: calc(var(--space-1) - 0.1em) var(--space-2);"),
-        "the larger icon takes its room from the text button's padding, so the height stays the text's: {button}"
-    );
-    let at = css.find("\n.card-action-btn {").unwrap();
-    let text = css.get(at..).unwrap();
-    let text = text.get(..text.find('}').unwrap()).unwrap();
-    assert!(
-        text.contains("padding: var(--space-1) var(--space-2);"),
-        "the text button's padding, the icon's less its 0.1em: {text}"
-    );
-}
-
-#[test]
 fn a_card_s_details_open_its_image_with_the_icon() {
     fn app() -> Element {
         let card: zwipe_core::domain::card::Card =
@@ -113,16 +87,35 @@ fn flip_and_meld_are_icons_named_for_a_screen_reader_and_never_alike() {
 
 #[test]
 fn the_printings_sheet_selects_with_a_check_named_select() {
-    let src = include_str!("../src/printing_sheet.rs");
-    assert!(src.contains("path: CHECK"), "the check icon");
-    assert!(src.contains(r#"pick_label: "Select""#), "named Select");
+    fn app() -> Element {
+        let card: zwipe_core::domain::card::Card =
+            serde_json::from_str(include_str!("../../zwipe-ui/src/test_support/card.json"))
+                .unwrap();
+        let open = use_signal(|| true);
+        let printing_face = components::use_printing_face(&card, 0, open, &[]);
+        rsx! {
+            components::PrintingDock {
+                class: "web-printing-save",
+                printing_face,
+                turns: false,
+                lift: None,
+                pick: Some(Callback::new(move |()| {})),
+                pick_label: "Select",
+                changed: true,
+            }
+        }
+    }
+    let html = render(app);
+    for part in [
+        r#"aria-label="Select""#,
+        r#"title="Select""#,
+        components::icons::CHECK,
+    ] {
+        assert!(html.contains(part), "{part} in {html}");
+    }
     assert!(
-        src.contains(r#""aria-label": pick_label"#),
-        "the name is the label"
-    );
-    assert!(
-        !src.contains("\"Select\"\n"),
-        "no Select word on the button"
+        !html.contains(">Select<"),
+        "no Select word on the button: {html}"
     );
 }
 
@@ -153,14 +146,6 @@ fn the_star_is_one_toggle_outline_off_and_filled_on() {
     assert!(
         !html.contains(">Unstar<") && !html.contains(">Star<"),
         "{html}"
-    );
-    assert!(
-        components::MAGIC_CSS.contains(".card-action-icon:is([data-action=\"star\"], [data-action=\"flag\"])[aria-pressed=\"true\"] > .action-dock-icon {\n    fill: currentColor;"),
-        "the starred star is filled, by the rule it shares with the flag"
-    );
-    assert!(
-        components::MAGIC_CSS.contains(".card-action-btn.card-action-icon[data-action=\"star\"][aria-pressed=\"true\"] {\n    border-color: var(--color-star);\n    color: var(--ink-color-star, var(--color-star));"),
-        "in the star color"
     );
 }
 
@@ -195,20 +180,6 @@ fn the_flag_is_named_flag_off_and_unflag_on_as_the_star_is() {
 }
 
 #[test]
-fn every_star_wears_the_star_color() {
-    for selector in [".card-row-mvp {", ".stat-chip.deck-head-card-role-mvp {"] {
-        let at = components::MAGIC_CSS.find(selector).unwrap();
-        let rule = components::MAGIC_CSS.get(at..).unwrap();
-        let rule = rule.get(..rule.find('}').unwrap()).unwrap();
-        assert!(
-            rule.contains("var(--ink-color-star, var(--color-star))"),
-            "{rule}"
-        );
-        assert!(!rule.contains("palette-6"), "{rule}");
-    }
-}
-
-#[test]
 fn the_image_icon_is_lucide_s_image_with_its_license_beside_it() {
     assert_eq!(
         components::IMAGE_ICON,
@@ -223,10 +194,6 @@ fn the_image_icon_is_lucide_s_image_with_its_license_beside_it() {
         "Permission to use, copy, modify",
     ] {
         assert!(notice.contains(part), "{part} in the notice");
-    }
-    let source = include_str!("../src/card_icon_button.rs");
-    for part in ["LICENSE-LUCIDE", "Lucide's `image`", "Lucide's `merge`"] {
-        assert!(source.contains(part), "{part} named in card_icon_button.rs");
     }
 }
 

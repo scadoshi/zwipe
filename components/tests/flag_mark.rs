@@ -1,117 +1,76 @@
 //! A stack card's flag and quantity badge sit side by side at its top right, in one holder, so a
-//! flagged card with copies shows both cleanly. The flag is the quantity badge's twin: the same
-//! translucent box at the same size, with its icon at the badge's text size.
+//! flagged card with copies shows both cleanly, a starred card's star leading them. The star is
+//! the Star button's icon, not a font glyph whose size depends on the fonts present. The Magic
+//! sheet's rules for the holder and the badges are in `magic_rules.rs`.
 
-#![expect(
-    clippy::string_slice,
-    clippy::arithmetic_side_effects,
-    reason = "a test: slices the stylesheet after a match it found"
-)]
+#![expect(clippy::panic, reason = "a test: a missing part fails the test")]
 
-const MAGIC: &str = include_str!("../assets/magic.css");
-const CARD_STACK: &str = include_str!("../src/card_stack.rs");
+use std::collections::HashSet;
 
-/// The body of the first rule whose selector, on its own line, is `selector`.
-fn rule(selector: &str) -> &'static str {
-    let open = format!("\n{selector} {{");
-    let Some(at) = MAGIC.find(&open) else {
-        return "";
+use components::{CardStack, Flagged, StackCard};
+use dioxus::prelude::*;
+use zwipe_core::domain::card::Card;
+
+/// A real card as the API serves it, shared with zwipe-ui's tests.
+fn card() -> Card {
+    let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+    serde_json::from_str(json).unwrap_or_else(|e| panic!("the fixture card: {e}"))
+}
+
+/// A starred, flagged card with two copies, its badges as the stack draws them.
+fn badges() -> String {
+    fn app() -> Element {
+        let card = card();
+        let id = card.scryfall_data.id;
+        let flagged = use_signal(move || HashSet::from([id]));
+        use_context_provider(|| Flagged(flagged.into()));
+        rsx! {
+            CardStack {
+                cards: vec![StackCard { card, qty: 2, face: 0, board: None, starred: true }],
+                on_select: |_| {},
+            }
+        }
+    }
+    let mut dom = VirtualDom::new(app);
+    dom.rebuild_in_place();
+    let html = dioxus_ssr::render(&dom);
+    let (_, holder) = html
+        .split_once(r#"<div class="card-stack-badges">"#)
+        .unwrap_or_else(|| panic!("the badges' holder: {html}"));
+    holder.to_owned()
+}
+
+#[test]
+fn star_flag_and_quantity_share_one_holder_in_that_order() {
+    let holder = badges();
+    let at = |class: &str| {
+        holder
+            .find(&format!(r#"class="{class}""#))
+            .unwrap_or_else(|| panic!("{class} in the holder: {holder}"))
     };
-    MAGIC[at + open.len()..]
-        .split_once('}')
-        .map_or("", |(body, _)| body)
-}
-
-#[test]
-fn the_flag_and_the_quantity_share_one_holder_at_the_top_right() {
-    let holder = rule(".card-stack-badges");
-    for declaration in [
-        "position: absolute;",
-        "top: 0.35rem;",
-        "right: 0.35rem;",
-        "display: flex;",
-        "gap: var(--space-1);",
-    ] {
-        assert!(holder.contains(declaration), "{declaration} in {holder:?}");
-    }
-    let badges = rule(".card-stack-qty,\n.card-stack-flag,\n.card-stack-star");
-    assert!(
-        !badges.contains("position: absolute"),
-        "neither badge places itself, so they cannot overlap: {badges:?}"
-    );
-    let (_, after_holder) = CARD_STACK
-        .split_once("div { class: \"card-stack-badges\",")
-        .unwrap_or_default();
-    let (flag, qty) = (
-        after_holder.find("class: \"card-stack-flag\""),
-        after_holder.find("class: \"card-stack-qty\""),
-    );
-    assert!(
-        flag.is_some() && qty.is_some(),
-        "both badges render inside the holder"
-    );
-}
-
-#[test]
-fn the_flag_wears_the_quantity_badge_s_box() {
-    let badges = rule(".card-stack-qty,\n.card-stack-flag,\n.card-stack-star");
-    for declaration in [
-        "padding: 0.05rem var(--space-2);",
-        "border: 1px solid var(--border-secondary);",
-        "border-radius: var(--chip-radius);",
-        "font-size: 0.75rem;",
-        "background-color: color-mix(in srgb, var(--bg-primary) 85%, transparent);",
-    ] {
-        assert!(badges.contains(declaration), "{declaration} in {badges:?}");
-    }
-    let icon = rule(".card-stack-flag > .action-dock-icon,\n.card-stack-star > .action-dock-icon");
-    assert!(
-        icon.contains("width: 1em;") && icon.contains("height: 1em;"),
-        "the flag's icon is the badge's text size: {icon:?}"
-    );
-}
-
-#[test]
-fn a_starred_card_s_star_leads_the_badge_row_in_the_badges_box_and_its_star_color() {
-    let (_, after_holder) = CARD_STACK
-        .split_once("div { class: \"card-stack-badges\",")
-        .unwrap_or_default();
-    let at = |class: &str| after_holder.find(&format!("class: \"{class}\""));
     let (star, flag, qty) = (
         at("card-stack-star"),
         at("card-stack-flag"),
         at("card-stack-qty"),
     );
     assert!(
-        star.is_some() && star < flag && flag < qty,
-        "star, then flag, then quantity: {star:?} {flag:?} {qty:?}"
-    );
-    let badges = rule(".card-stack-qty,\n.card-stack-flag,\n.card-stack-star");
-    assert!(
-        badges
-            .contains("background-color: color-mix(in srgb, var(--bg-primary) 85%, transparent);"),
-        "the star wears the badges' box: {badges:?}"
-    );
-    assert!(
-        MAGIC.contains(
-            "*/\n.card-stack-star {\n    color: var(--ink-color-star, var(--color-star));\n}"
-        ),
-        "in the star color List's star uses"
+        star < flag && flag < qty,
+        "star, then flag, then quantity: {holder}"
     );
 }
 
 #[test]
-fn the_star_badge_draws_the_star_button_s_icon_at_the_flag_s_size() {
+fn the_star_badge_draws_the_star_button_s_icon() {
+    let holder = badges();
+    let (_, star) = holder
+        .split_once(r#"class="card-stack-star""#)
+        .unwrap_or_else(|| panic!("the star badge: {holder}"));
+    let (star, _) = star
+        .split_once("</span>")
+        .unwrap_or_else(|| panic!("its end: {holder}"));
     assert!(
-        CARD_STACK.contains("crate::StarMark { class: \"card-stack-star\" }"),
-        "the Star button's SVG, not a font glyph whose size depends on the fonts present"
+        star.contains(components::STAR),
+        "the Star button's SVG: {star}"
     );
-    assert!(!CARD_STACK.contains("\\u{2605}"), "no star glyph left");
-    let icon = rule(".card-stack-flag > .action-dock-icon,\n.card-stack-star > .action-dock-icon");
-    for declaration in ["width: 1em;", "height: 1em;", "vertical-align: -0.125em;"] {
-        assert!(
-            icon.contains(declaration),
-            "{declaration}: the star's icon is the flag's size: {icon:?}"
-        );
-    }
+    assert!(!star.contains('\u{2605}'), "no star glyph: {star}");
 }

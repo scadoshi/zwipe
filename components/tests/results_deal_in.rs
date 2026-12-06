@@ -1,60 +1,63 @@
-//! A results page's next page deals its cards in from below, a little apart, with the kit's
-//! enter duration and easing, by transform and opacity alone; under reduced motion they fade in.
+//! A results page's next page deals its cards in from below, a little apart: the grid marks each
+//! card of the page that just landed with its place in that page, which the Magic sheet's deal
+//! staggers by. The rules that move it, and fade it in only under reduced motion, are in
+//! `magic_rules.rs`.
 
-const MAGIC: &str = include_str!("../assets/magic.css");
-const GRID: &str = include_str!("../src/card_results_grid.rs");
+#![expect(clippy::panic, reason = "a test: a missing part fails the test")]
 
-/// The body of the rule whose selector line is `selector`, at the top level or nested once.
-fn rule(selector: &str) -> &'static str {
-    let open = format!("{selector} {{\n");
-    MAGIC
-        .split_once(&format!("\n{open}"))
-        .or_else(|| MAGIC.split_once(&format!("\n    {open}")))
-        .and_then(|(_, rest)| rest.split_once('}'))
-        .map_or("", |(body, _)| body)
-}
+use components::CardResultsGrid;
+use dioxus::prelude::*;
+use uuid::Uuid;
+use zwipe_core::domain::card::Card;
 
-#[test]
-fn a_next_page_deals_up_a_little_apart_with_the_kit_s_enter_motion() {
-    let dealt = rule(".card-list-results > .card-list-dealt");
-    assert!(
-        dealt.contains(
-            "animation: card-list-fade var(--enter-duration) var(--ease-enter) calc(min(var(--deal-n), 15) * 30ms) backwards;"
-        ),
-        "{dealt:?}"
-    );
-    let keyframes = MAGIC
-        .split_once("@keyframes card-list-deal {")
-        .and_then(|(_, rest)| rest.split_once("\n}"))
-        .map_or("", |(body, _)| body);
-    assert!(keyframes.contains("opacity: 0;"), "{keyframes}");
-    assert!(
-        keyframes.contains("transform: translateY(1.5rem);"),
-        "{keyframes}"
-    );
-    for layout in ["top", "height", "margin", "width"] {
-        assert!(
-            !keyframes.contains(&format!("{layout}:")),
-            "transform and opacity only, no {layout}: {keyframes}"
-        );
-    }
-}
-
-#[test]
-fn the_deal_runs_only_without_reduced_motion_and_a_fade_otherwise() {
-    let marker = "@media (prefers-reduced-motion: no-preference) {\n    .card-list-results > .card-list-dealt {";
-    let (_, moving) = MAGIC.split_once(marker).unwrap_or_default();
-    assert!(
-        moving
-            .trim_start()
-            .starts_with("animation-name: card-list-deal;"),
-        "{moving:.120}"
-    );
-    assert!(MAGIC.contains("@keyframes card-list-fade {"));
+/// A real card as the API serves it, shared with zwipe-ui's tests.
+fn card() -> Card {
+    let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+    serde_json::from_str(json).unwrap_or_else(|e| panic!("the fixture card: {e}"))
 }
 
 #[test]
 fn the_grid_marks_the_newest_page_s_cards_with_their_place_in_it() {
-    assert!(GRID.contains("\"card-list-dealt\""), "{GRID}");
-    assert!(GRID.contains("--deal-n: {n}"), "{GRID}");
+    fn app() -> Element {
+        let card = card();
+        let cards: Vec<Card> = (1..=3_u128)
+            .map(|n| {
+                let mut card = card.clone();
+                card.scryfall_data.id = Uuid::from_u128(n);
+                card
+            })
+            .collect();
+        rsx! {
+            CardResultsGrid { title: None, cards, on_select: |_| {}, dealt_from: Some(1) }
+        }
+    }
+    let mut dom = VirtualDom::new(app);
+    dom.rebuild_in_place();
+    let html = dioxus_ssr::render(&dom);
+    let (_, grid) = html
+        .split_once(r#"class="deck-stacks card-list-results""#)
+        .unwrap_or_else(|| panic!("the grid: {html}"));
+    let dealt: Vec<&str> = grid
+        .match_indices(r#"class="card-list-dealt""#)
+        .map(|(at, _)| grid.get(at..).unwrap_or_default())
+        .collect();
+    assert_eq!(
+        dealt.len(),
+        2,
+        "the second page's two cards deal in: {grid}"
+    );
+    for (n, card) in dealt.iter().enumerate() {
+        let (tag, _) = card.split_once('>').unwrap_or_default();
+        assert!(
+            tag.contains(&format!(r#"style="--deal-n: {n}""#)),
+            "card {n} of the page: {tag}"
+        );
+    }
+    let (first, _) = grid
+        .split_once(r#"class="card-list-dealt""#)
+        .unwrap_or_default();
+    assert!(
+        !first.contains("--deal-n"),
+        "the first page's card stays put: {first}"
+    );
 }

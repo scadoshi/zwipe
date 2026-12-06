@@ -1,0 +1,668 @@
+//! Declarations in zwipe's shared sheets that guard a fixed bug or an accessibility rule: a
+//! keyboard focus ring, a finger-sized tap box, 16px fields that stop iOS zooming, and layout or
+//! paint rules that keep things from clipping, flashing, jumping or swallowing taps, text in the
+//! star's ink, a stack card's badges that never overlap, and motion that stops under reduced
+//! motion. Each sheet has one table of rows, and one test checks every row of it.
+
+#[path = "support/sheet_rows.rs"]
+mod sheet_rows;
+
+use sheet_rows::{Row, Want};
+
+/// The phone block holding a card's action buttons.
+const PHONE_CARD_ACTIONS: &str = "@media (max-width: 899px) {\n    /* A card's actions on a phone";
+
+/// The narrow Home panel's container query.
+const NARROW_PANEL: &str = "@container (max-width: 36rem) {";
+
+/// The reduced-motion block.
+const REDUCED: &str = "@media (prefers-reduced-motion: reduce) {";
+
+/// The block where motion is welcome.
+const MOTION_OK: &str = "@media (prefers-reduced-motion: no-preference) {";
+
+/// The touch-screen block.
+const COARSE: &str = "@media (pointer: coarse) {";
+
+/// The selector that slides the page's docks away under an open form drawer.
+const DRAWER_DOCKS: &str = "body:has(.sheet-form-drawer > .bottom-sheet.show) .action-dock:not(.sheet-dock, .web-printing-save, .screen .screen *, .web-large-modal *)";
+
+const MAGIC_ROWS: &[Row] = &[
+    (
+        "",
+        ".card-search-nav.card-search-header",
+        Want::Has("pointer-events: none;"),
+        "180e5633c: the header's bar lets taps through where nothing of it shows",
+    ),
+    (
+        "",
+        ".card-search-header .card-search-slot:focus-within .card-search-drop",
+        Want::Has("pointer-events: auto;"),
+        "180e5633c: the result chips under an open header search take taps",
+    ),
+    (
+        "",
+        ".card-search-chip",
+        Want::Has("animation: card-search-chip-in 0.25s ease-out backwards;"),
+        "917e5bdc6: the entry lets go of its transform, so a hover lift shows",
+    ),
+    (
+        "",
+        ".card-search .card-search-input:focus",
+        Want::Has("border-color: var(--accent-primary);"),
+        "focus ring: a focused search box shows the input outline",
+    ),
+    (
+        "",
+        ".changelog-panel > .settings-list-header",
+        Want::Has("min-height: calc(2 * var(--space-3) + 1.75rem);"),
+        "74b72e036: the Changelog header holds one height with or without its chip",
+    ),
+    (
+        "",
+        ".changelog-panel .home-panel-header-title > .stat-chip",
+        Want::Has("margin: 0;"),
+        "74b72e036: the version chip fits the title line with no negative margins",
+    ),
+    (
+        "",
+        ".changelog-panel .home-panel-header-title > .stat-chip",
+        Want::Has("padding-block: 0.125rem;"),
+        "74b72e036: 25.2px of chip inside the title's 25.6px line",
+    ),
+    (
+        "",
+        ".changelog-panel .home-panel-header-title > .stat-chip",
+        Want::Has("line-height: 1.6;"),
+        "74b72e036: 25.2px of chip inside the title's 25.6px line",
+    ),
+    (
+        NARROW_PANEL,
+        ".home-flavor.home-decks > .settings-list-header.home-decks-header-create",
+        Want::Has("flex-wrap: wrap;"),
+        "9355ca95c: a narrow Decks header wraps so its title never clips",
+    ),
+    (
+        NARROW_PANEL,
+        ".home-flavor.home-decks > .settings-list-header.home-decks-header-create",
+        Want::Has("padding-right: var(--space-4);"),
+        "9355ca95c: no room reserved for buttons that sit in the flow",
+    ),
+    (
+        NARROW_PANEL,
+        ".home-decks > .home-decks-header-create > .home-panel-header-action",
+        Want::Has("position: static;"),
+        "9355ca95c: the buttons sit in the flow",
+    ),
+    (
+        NARROW_PANEL,
+        ".home-decks > .home-decks-header-create > .home-panel-header-action",
+        Want::Has("margin-left: auto;"),
+        "9355ca95c: the buttons keep the right end",
+    ),
+    (
+        "",
+        ".deck-head-card-image:focus-visible img",
+        Want::Has("outline: 2px solid var(--accent-primary);"),
+        "focus ring: a featured card in the wide head rings its image",
+    ),
+    (
+        "",
+        ".deck-head-card-image:focus-visible img",
+        Want::Has("outline-offset: 2px;"),
+        "focus ring: offset as a stack card's ring is",
+    ),
+    (
+        "",
+        ".card-flip-button",
+        Want::Has("animation: flip-button-in 250ms ease;"),
+        "de8b05f19: Flip and Meld fade in with the image, never over an empty card",
+    ),
+    (
+        "",
+        ".home-panel-header-action",
+        Want::Lacks("transform"),
+        "4d0c8515c: a half-height translate smears the buttons' borders on a 1x screen",
+    ),
+    (
+        "",
+        ".home-panel-header-action",
+        Want::Has("align-items: center;"),
+        "4d0c8515c: the box spans the header and centers on whole pixels",
+    ),
+    (
+        "",
+        ".home-panel-header-action",
+        Want::Has("top: 0;"),
+        "4d0c8515c: the box spans the header",
+    ),
+    (
+        "",
+        ".home-panel-header-action",
+        Want::Has("bottom: 0;"),
+        "4d0c8515c: the box spans the header",
+    ),
+    (
+        "@media (min-width: 60rem) {",
+        DRAWER_DOCKS,
+        Want::Has("visibility: hidden;"),
+        "933005122, 4095acb85: an open drawer hides only the page's docks, sparing a nested \
+         screen's, a large modal's and the Printings sheet's (the exceptions are the selector)",
+    ),
+    (
+        "",
+        ".cover-flow-ghost",
+        Want::Has("will-change: opacity;"),
+        "7e7f251ff: a printing's ghost keeps its layer, so arriving images never flash the page",
+    ),
+    (
+        "",
+        ".cover-flow-ghost:has(+ img.shown)",
+        Want::Has("animation: none;"),
+        "7e7f251ff: a ghost under a shown image holds still",
+    ),
+    (
+        "",
+        ".screen.profile-covered > :not(.app-cards-layer)",
+        Want::Has("visibility: hidden !important;"),
+        "93c372e82: a covered Profile hides its children, never the Cards layer inside it",
+    ),
+    (
+        "",
+        ".card-proxy .card-action-btn[data-action]",
+        Want::Has("z-index: 1;"),
+        "tap target: a stock card's Flip area sits over the text beside it",
+    ),
+    (
+        "",
+        ".card-proxy .card-action-btn[data-action]::after",
+        Want::Has("inset: -0.75rem;"),
+        "tap target: a stock card's Flip reaches past its shrunken icon, in rem",
+    ),
+    (
+        "",
+        ".card-row.expanded",
+        Want::Has("will-change: transform;"),
+        "a3d4118e3: an open row repaints whole in Android's WebView 133",
+    ),
+    (
+        "",
+        ".card-row",
+        Want::Lacks("will-change"),
+        "a3d4118e3: a closed row costs no layer of its own",
+    ),
+    (
+        "",
+        ":where(:has(> .tag-data-table))",
+        Want::Has("container-type: inline-size;"),
+        "966dbd852: the tag table sizes to its panel, never past it",
+    ),
+    (
+        "",
+        ".tag-data-table tbody th::before",
+        Want::Has("width: 6.25rem;"),
+        "966dbd852: the tag column keeps a floor in a narrow panel",
+    ),
+    (
+        "",
+        ".tag-data-table tbody th .chip",
+        Want::Has("overflow-wrap: anywhere;"),
+        "966dbd852: only a word too long for the cell breaks, so the table never overflows",
+    ),
+    (
+        PHONE_CARD_ACTIONS,
+        ".card-action-btn",
+        Want::Has("min-height: 2rem;"),
+        "tap target: a phone's card action stands 2rem high",
+    ),
+    (
+        PHONE_CARD_ACTIONS,
+        ".card-action-btn",
+        Want::Has("position: relative;"),
+        "tap target: the reach is placed from the button",
+    ),
+    (
+        PHONE_CARD_ACTIONS,
+        ".card-action-btn::before",
+        Want::Has("inset: calc(-1 * var(--space-1) - 1px);"),
+        "tap target: each action reaches half the gap past its edges",
+    ),
+    (
+        PHONE_CARD_ACTIONS,
+        ".card-action-row",
+        Want::Has("gap: var(--space-2);"),
+        "tap target: two 4px reaches meet in an 8px gap",
+    ),
+    (
+        PHONE_CARD_ACTIONS,
+        ".card-action-row:last-child",
+        Want::Has("margin-bottom: var(--space-1);"),
+        "tap target: the bottom row's reach stays inside a clipping row",
+    ),
+    (
+        COARSE,
+        ".guide-search-input",
+        Want::Has("font-size: 1rem;"),
+        "input zoom: the guides' search reads at 16px on a touch screen",
+    ),
+    (
+        REDUCED,
+        ".card-stack.dealing .card-stack-card",
+        Want::Has("animation: none;"),
+        "reduced motion: a dealing stack shows its cards at once",
+    ),
+    (
+        "",
+        ".card-stack",
+        Want::Lacks("will-change"),
+        "8cce27fb3: a promoted stack at a fractional x is drawn a pixel off",
+    ),
+    (
+        "",
+        ".card-stack:hover",
+        Want::Lacks("will-change"),
+        "8cce27fb3: hovering a stack promotes nothing",
+    ),
+    (
+        "",
+        ".card-stack-slot",
+        Want::Lacks("will-change"),
+        "8cce27fb3: a stack's slots stay off their own layers",
+    ),
+    (
+        "",
+        ".card-stack-card",
+        Want::Lacks("will-change"),
+        "8cce27fb3: a stack's cards stay off their own layers",
+    ),
+    (
+        "",
+        r#".card-action-btn.card-action-icon[data-action="star"][aria-pressed="true"]"#,
+        Want::Has("color: var(--ink-color-star, var(--color-star));"),
+        "text contrast: the pressed star reads in the star's ink",
+    ),
+    (
+        "",
+        ".card-row-mvp",
+        Want::Has("color: var(--ink-color-star, var(--color-star));"),
+        "text contrast: a starred row's mark reads in the star's ink",
+    ),
+    (
+        "",
+        ".stat-chip.deck-head-card-role-mvp",
+        Want::Has("color: var(--ink-color-star, var(--color-star));"),
+        "text contrast: the MVP chip reads in the star's ink",
+    ),
+    (
+        "",
+        ".card-stack-star",
+        Want::Has("color: var(--ink-color-star, var(--color-star));"),
+        "text contrast: a stack card's star badge reads in the star's ink",
+    ),
+    (
+        "",
+        ".card-stack-badges",
+        Want::Has("position: absolute;"),
+        "d03c55324: one holder places the badges at the top right",
+    ),
+    (
+        "",
+        ".card-stack-badges",
+        Want::Has("display: flex;"),
+        "d03c55324: the flag and the quantity sit side by side",
+    ),
+    (
+        "",
+        ".card-stack-qty",
+        Want::Lacks("position: absolute"),
+        "d03c55324: no badge places itself, so none lies over another",
+    ),
+    (
+        "",
+        ".card-stack-flag",
+        Want::Lacks("position: absolute"),
+        "d03c55324: no badge places itself, so none lies over another",
+    ),
+    (
+        "",
+        ".card-stack-star",
+        Want::Lacks("position: absolute"),
+        "d03c55324: no badge places itself, so none lies over another",
+    ),
+    (
+        "",
+        ".card-stack-flag > .action-dock-icon",
+        Want::Has("width: 1em;"),
+        "9cc00963b: the star badge's icon is the flag's size whatever fonts the device has",
+    ),
+    (
+        "",
+        ".card-stack-star > .action-dock-icon",
+        Want::Has("width: 1em;"),
+        "9cc00963b: the star badge's icon is the flag's size whatever fonts the device has",
+    ),
+    (
+        "",
+        ".card-stack-flag > .action-dock-icon",
+        Want::Has("height: 1em;"),
+        "9cc00963b: the star badge's icon is the flag's size whatever fonts the device has",
+    ),
+    (
+        "",
+        ".card-stack-star > .action-dock-icon",
+        Want::Has("height: 1em;"),
+        "9cc00963b: the star badge's icon is the flag's size whatever fonts the device has",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-pending",
+        Want::Has("position: absolute;"),
+        "e909b8470: a loading image lies over its ghost, which holds the card's box",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered",
+        Want::Has("position: absolute;"),
+        "e909b8470: a loading image lies over its ghost, which holds the card's box",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-pending",
+        Want::Has("inset: 0;"),
+        "e909b8470: the image and the covered ghost fill the other's box",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered",
+        Want::Has("inset: 0;"),
+        "e909b8470: the image and the covered ghost fill the other's box",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-pending",
+        Want::Has("width: 100%;"),
+        "e909b8470: the image and the covered ghost fill the other's box",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered",
+        Want::Has("width: 100%;"),
+        "e909b8470: the image and the covered ghost fill the other's box",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-pending",
+        Want::Has("height: 100%;"),
+        "e909b8470: the image and the covered ghost fill the other's box",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered",
+        Want::Has("height: 100%;"),
+        "e909b8470: the image and the covered ghost fill the other's box",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-loaded",
+        Want::Has("position: relative;"),
+        "e909b8470: a loaded image paints over its ghost and takes the box",
+    ),
+    (
+        REDUCED,
+        ".flippable-card-wrapper img.card-image-ghost",
+        Want::Has("animation: none;"),
+        "reduced motion: a loading image's ghost holds still",
+    ),
+    (
+        "",
+        ".card-list-results > .card-list-dealt",
+        Want::Has(
+            "animation: card-list-fade var(--enter-duration) var(--ease-enter) calc(min(var(--deal-n), 15) * 30ms) backwards;",
+        ),
+        "reduced motion: a results page's next page only fades in",
+    ),
+    (
+        MOTION_OK,
+        ".card-list-results > .card-list-dealt",
+        Want::Has("animation-name: card-list-deal;"),
+        "reduced motion: the cards deal up only where motion is welcome",
+    ),
+];
+
+const FILTER_ROWS: &[Row] = &[
+    (
+        "",
+        ".chip-remove:focus-visible",
+        Want::Has("outline: 2px solid var(--accent-primary);"),
+        "focus ring: the unset x button rings on keyboard focus",
+    ),
+    (
+        "",
+        ".chip-remove:focus-visible",
+        Want::Has("outline-offset: 2px;"),
+        "focus ring",
+    ),
+    (
+        "",
+        ".clear-btn:focus-visible",
+        Want::Has("outline: 2px solid var(--accent-primary);"),
+        "focus ring: the unset clear button rings on keyboard focus",
+    ),
+    (
+        "",
+        ".clear-btn:focus-visible",
+        Want::Has("outline-offset: 2px;"),
+        "focus ring",
+    ),
+    (
+        "",
+        ".accordion-trigger:focus-visible",
+        Want::Has("outline: 2px solid var(--accent-primary);"),
+        "focus ring: an accordion trigger rings on keyboard focus",
+    ),
+    (
+        "",
+        ".accordion-trigger:focus-visible",
+        Want::Has("outline-offset: 2px;"),
+        "focus ring",
+    ),
+    (
+        COARSE,
+        ".input-compact",
+        Want::Has("font-size: 1rem;"),
+        "input zoom: a compact field reads at 16px on a touch screen",
+    ),
+    (
+        "",
+        ".label-row > .clear-btn",
+        Want::Has("width: var(--label-clear-w)"),
+        "47228cd68: a label row's clear has a fixed width",
+    ),
+    (
+        "",
+        ".label-row > .clear-btn",
+        Want::Has(
+            "margin-right: calc(-1 * (var(--label-clear-w) + var(--space-1) + var(--space-1)))",
+        ),
+        "47228cd68: and gives the row that width back, so the label never moves",
+    ),
+    (
+        "",
+        ".label-row > .label-chip-folded",
+        Want::Has("max-width: 0"),
+        "e89839e9a: a pick chip folds instead of jumping the label",
+    ),
+    (
+        "",
+        ".label-row > .label-chip",
+        Want::Has("transition: all var(--enter-duration) var(--ease-enter)"),
+        "e89839e9a: and eases open",
+    ),
+    (
+        "",
+        ".input-clear-wrap:has(> #quick-add, > #commander-maybeboard-search) > .input-clear-btn",
+        Want::Has("width: 2.2rem;"),
+        "4f84a1c21: the x keeps its room, so Quick add holds its width when it appears",
+    ),
+    (
+        "@media (max-width: 59.99rem) {",
+        ".sheet-form-drawer > .bottom-sheet.drawer-every-width *",
+        Want::Has("touch-action: pan-y;"),
+        "eec4e11be (466): a phone's drawer pulls from anywhere, its scrollers included",
+    ),
+    (
+        "",
+        ".bottom-sheet.drawer-edge-jump",
+        Want::Has("transition: none !important;"),
+        "ca11f33bf (481): a closed drawer changing edge jumps instead of sweeping the page",
+    ),
+];
+
+const BASE_ROWS: &[Row] = &[
+    (
+        "",
+        ".about-panel:first-child",
+        Want::Has("margin-top: 0;"),
+        "74b72e036: About's first panel starts under the nav as every screen's does",
+    ),
+    (
+        COARSE,
+        ":is(button, [role=\"button\"], .chip, .chip-xs, a.nav-cta, a.panel-action, a.nav-brand, \
+         .card-search-label)::after",
+        Want::Has("width: max(100%, 44px);"),
+        "tap target: every button, chip and the card search's glass takes a 44px tap box",
+    ),
+    (
+        COARSE,
+        ":is(button, [role=\"button\"], .chip, .chip-xs, a.nav-cta, a.panel-action, a.nav-brand, \
+         .card-search-label)::after",
+        Want::Has("height: max(100%, 44px);"),
+        "tap target: 44px tall",
+    ),
+    (
+        "",
+        ".dock-count-ghost > .skeleton-bar",
+        Want::Has("width: 6ch;"),
+        "aa224f7c3: the loading dock holds the count's width, so it lands at its size",
+    ),
+];
+
+const SCREENS_A_ROWS: &[Row] = &[
+    (
+        "",
+        ".swipe-stack.ghost-held .card-flip-button",
+        Want::Has("display: none;"),
+        "de8b05f19: no Flip or Meld paints its layer over a held ghost or a hidden card",
+    ),
+    (
+        "",
+        ".swipe-reveal.revealing .card-flip-button",
+        Want::Has("display: none;"),
+        "de8b05f19: no Flip or Meld paints its layer over a held ghost or a hidden card",
+    ),
+    (
+        "",
+        ".swipe-reveal > .swipe-stack .card-flip-button",
+        Want::Has("animation: none;"),
+        "de8b05f19: where the stack shows images without a fade, its buttons show without one",
+    ),
+    (
+        "",
+        ".card-ghost-note",
+        Want::Has("line-height: 1.6;"),
+        "a89bb8782: a wrapped ghost note keeps its lines apart over the wrapper's line-height 0",
+    ),
+    (
+        "",
+        ".swipe-stack-card.top > *",
+        Want::Has("pointer-events: auto;"),
+        "0e10ef45d: only the card takes the pointer, so the gutters and the screen's left edge \
+         stay the page's",
+    ),
+    (
+        "",
+        ".dynamic-swipe > .swipe-stack-card.top",
+        Want::Lacks("touch-action"),
+        "0e10ef45d: the card's box leaves the system's back swipe alone",
+    ),
+    (
+        "",
+        ".dynamic-swipe > .swipe-stack-card.top > *",
+        Want::Has("touch-action: none;"),
+        "0e10ef45d: a drag on the card itself is the swipe's",
+    ),
+];
+
+const SCREENS_B_ROWS: &[Row] = &[
+    (
+        "",
+        ".ub-chips-disabled .info-button",
+        Want::Has("pointer-events: auto;"),
+        "710f1eb65: a grayed row's ? still opens its hint",
+    ),
+    (
+        "",
+        ".deck-featured-card:focus-visible .deck-featured-image",
+        Want::Has("outline: 2px solid var(--accent-primary);"),
+        "focus ring: a featured card in the phone strip rings its image",
+    ),
+    (
+        "",
+        ".deck-featured-card:focus-visible .deck-featured-image",
+        Want::Has("outline-offset: 2px;"),
+        "focus ring: offset as a stack card's ring is",
+    ),
+    (
+        "",
+        ".popout-source",
+        Want::Has("transition: none;"),
+        "e63be0437: the source chip hides at once instead of showing through the popout",
+    ),
+    (
+        "",
+        ".send-to-body > .panel-body",
+        Want::Has("scrollbar-gutter: stable both-edges;"),
+        "c7a3d7d6a: Send to's decks hold still when the scrollbar shows",
+    ),
+];
+
+#[test]
+fn magic_css_guards() {
+    sheet_rows::check("magic.css", components::MAGIC_CSS, MAGIC_ROWS);
+}
+
+#[test]
+fn filter_css_guards() {
+    sheet_rows::check(
+        "filter.css",
+        include_str!("../assets/filter.css"),
+        FILTER_ROWS,
+    );
+}
+
+#[test]
+fn base_css_guards() {
+    sheet_rows::check(
+        "screens/base.css",
+        include_str!("../assets/screens/base.css"),
+        BASE_ROWS,
+    );
+}
+
+#[test]
+fn screens_a_css_guards() {
+    sheet_rows::check(
+        "screens/screens-a.css",
+        include_str!("../assets/screens/screens-a.css"),
+        SCREENS_A_ROWS,
+    );
+}
+
+#[test]
+fn screens_b_css_guards() {
+    sheet_rows::check(
+        "screens/screens-b.css",
+        include_str!("../assets/screens/screens-b.css"),
+        SCREENS_B_ROWS,
+    );
+}

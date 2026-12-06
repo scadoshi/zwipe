@@ -167,74 +167,16 @@ pub enum Route {
 }
 
 #[cfg(test)]
+mod rendered;
+
+#[cfg(test)]
 mod tests {
-    use std::rc::Rc;
     use std::str::FromStr;
 
-    use components::ThemeConfig;
-    use dioxus::history::{History, MemoryHistory};
-    use reqwest::Url;
-    use zwipe_client::ZwipeClient;
-    use zwipe_core::domain::auth::models::platform::ClientPlatform;
-    use zwipe_core::domain::auth::models::session::Session;
-    use zwipe_core::domain::user::models::settings::PipStyle;
-    use zwipe_ui::telemetry::SharedUsageBuffer;
-
+    use super::rendered::{app, go};
     use super::*;
-    use crate::config::APP_VERSION;
-    use crate::inbound::chrome::hint_topic::HintTopic;
     use crate::inbound::chrome::leave_guard;
-    use crate::inbound::shell::{DeckOpener, MenuOpen, use_footer_lift};
-    use crate::inbound::{caches, card_stores, catalog};
     use crate::test_fixtures;
-
-    /// The app's root contexts and the router, opening at `/account`, with
-    /// `session` as the session.
-    #[component]
-    fn Root(session: Option<Session>) -> Element {
-        let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path("/account"));
-        use_hook(|| provide_context(history));
-        use_context_provider(|| Signal::new(session));
-        use_context_provider(|| {
-            Signal::new(ZwipeClient::new(Url::parse("http://127.0.0.1:9").unwrap()))
-        });
-        use_context_provider(|| SharedUsageBuffer::new(ClientPlatform::Web, APP_VERSION));
-        use_context_provider(|| Signal::new(ThemeConfig::default()));
-        use_context_provider(|| Signal::new(PipStyle::default()));
-        caches::use_root_caches();
-        catalog::use_catalog_cache();
-        card_stores::use_card_stores();
-        let overlays = components::use_overlay_back_stack();
-        use_context_provider(|| overlays);
-        let dialogs = components::use_dialog_host();
-        use_context_provider(|| dialogs);
-        use_context_provider(|| Signal::new(None::<HintTopic>));
-        use_context_provider(|| components::SplashGate(Signal::new(true)));
-        use_context_provider(|| MenuOpen(Signal::new(false)));
-        DeckOpener::use_provider();
-        use_footer_lift();
-        rsx! {
-            components::ToastStack { default_duration: components::TOAST_NORMAL, Router::<Route> {} }
-        }
-    }
-
-    /// The app at `/account` with `session`, rendered.
-    fn app(session: Option<Session>) -> VirtualDom {
-        let mut dom = VirtualDom::new_with_props(Root, RootProps { session });
-        dom.rebuild_in_place();
-        dom
-    }
-
-    /// Navigates to `route` and renders what it draws.
-    fn go(dom: &mut VirtualDom, route: Route) {
-        dom.in_scope(ScopeId::APP, || {
-            dioxus::router::root_router().unwrap().push(route);
-        });
-        // The router repaints once queued events run; this renders the new
-        // route now.
-        dom.mark_all_dirty();
-        dom.render_immediate_to_vec();
-    }
 
     // Off the browser, screens start their timers on tokio.
     #[tokio::test]

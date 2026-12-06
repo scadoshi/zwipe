@@ -182,38 +182,6 @@ mod tests {
         }
     }
 
-    /// The page carries an entrance animation, which makes it the containing block of any fixed
-    /// layer inside it, so each list's overlays render at the screen's root, after the frame.
-    #[test]
-    fn each_list_s_overlays_render_outside_the_page() {
-        let source = include_str!("screen.rs");
-        let root = source
-            .split("OneTimeHintDialog { hint: OneTimeHint::Commanders")
-            .nth(1)
-            .and_then(|rest| rest.split("#[cfg(test)]").next())
-            .unwrap_or_default();
-        for overlays in ["MaybeboardOverlays {", "SuggestedOverlays {"] {
-            assert!(root.contains(overlays), "{overlays} renders at the root");
-        }
-        for (panel, source) in [
-            ("suggested.rs", include_str!("suggested.rs")),
-            ("maybeboard.rs", include_str!("maybeboard.rs")),
-        ] {
-            let body = source.split("#[cfg(test)]").next().unwrap_or_default();
-            for overlay in ["SuggestedOverlays {", "SwipeSelect {", "AlertDialog {"] {
-                let inside_panel = body
-                    .split("fn MaybeboardOverlays(")
-                    .next()
-                    .unwrap_or_default()
-                    .contains(overlay);
-                assert!(
-                    !inside_panel,
-                    "{panel} renders no {overlay} inside its panel"
-                );
-            }
-        }
-    }
-
     #[test]
     fn shift_h_lists_the_filter_and_quick_add_keys_that_work_here() {
         let listed: Vec<&str> = shortcuts::sheet_rows(&ShortcutsScreen::CommanderMaybeboard)

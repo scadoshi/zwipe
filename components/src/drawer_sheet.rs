@@ -288,41 +288,22 @@ fn close_after_slide(open: ReadSignal<bool>, mut content_up: Signal<bool>) {
 mod tests {
     use super::*;
 
-    /// The sheet's own source, for the open's order.
-    const SOURCE: &str = include_str!("drawer_sheet.rs");
     /// The sheet's rules.
     const FILTER_CSS: &str = include_str!("../assets/filter.css");
 
     #[test]
-    fn a_sheet_keeps_its_content_until_the_slide_out_has_run_everywhere() {
+    fn the_slide_out_wait_runs_the_slide_s_length() {
         assert!(
             SLID_OUT_JS.contains("setTimeout(done, __MS__)"),
             "{SLID_OUT_JS}"
         );
-        assert_eq!(
-            SOURCE.matches(concat!("fn ", "close_after_slide(")).count(),
-            1,
-            "one slide out for the app and the browser alike"
-        );
-        assert!(
-            SOURCE.contains("let _ = document::eval(&wait).join::<bool>().await;"),
-            "the content drops only after the wait"
-        );
     }
 
     #[test]
-    fn a_sheet_slides_in_a_painted_frame_after_its_content_mounts() {
+    fn a_sheet_slides_in_a_painted_frame_on_its_own_layer() {
         assert!(
             PAINTED_JS.contains("requestAnimationFrame(() => requestAnimationFrame(done))"),
             "{PAINTED_JS}"
-        );
-        assert!(
-            SOURCE.contains("let _ = document::eval(PAINTED_JS).join::<bool>().await;"),
-            "the open waits for the painted frame"
-        );
-        assert!(
-            SOURCE.contains("{jump}{priming} {class}"),
-            "the closed sheet holding new content is primed"
         );
         assert!(
             FILTER_CSS.contains(".sheet-form-drawer > .bottom-sheet.drawer-priming {\n    will-change: transform;\n}"),

@@ -510,61 +510,38 @@ mod tests {
         ));
     }
 
-    /// The clipped Dynamic row never scrolls, so its edge fade follows the motion's place: a side
-    /// fades while more cards lie past it.
-    #[test]
-    fn the_dynamic_strip_fades_the_edge_with_more_past_it() {
-        assert!(
-            FOCUS_JS.contains("el.style.setProperty('--fade-left', m.s.x > 1 ? FADE : '0px');")
-        );
-        assert!(
-            FOCUS_JS.contains(
-                "el.style.setProperty('--fade-right', end() - m.s.x > 1 ? FADE : '0px');"
-            )
-        );
-        let screens = include_str!("../assets/screens/screens-b.css");
-        let (_, rule) = screens
-            .split_once(".deck-featured-row.dynamic-focus {")
-            .expect("the strip's Dynamic rule");
-        let (rule, _) = rule.split_once('}').expect("its end");
-        assert!(
-            rule.contains("animation: none;"),
-            "the scroll-driven fade is off: {rule}"
-        );
+    /// Mounts `app` and renders it.
+    fn render(app: fn() -> Element) -> String {
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
     }
 
-    /// Past two cards the third peeks in at the edge, at the same card width whatever the count.
+    /// Prints the swipe style the strips read and whether they focus in the Dynamic style.
+    #[component]
+    fn Reads() -> Element {
+        let style = crate::dynamic_swipe::use_swipe_style();
+        let focus = use_dynamic_focus();
+        rsx! { "{style:?} {focus}" }
+    }
+
+    /// The focus strips read the user's swipe style, as the swipe stacks do: Dynamic signed out,
+    /// the provided style once signed in, and Classic slots until the browser answers on motion.
     #[test]
-    fn a_third_featured_card_peeks_in() {
-        let screens = include_str!("../assets/screens/screens-b.css");
-        assert!(
-            screens.contains("flex: 0 0 min(14rem, calc((100% - 2 * var(--space-2)) / 2.25));")
+    fn the_focus_follows_the_swipe_style() {
+        fn signed_out() -> Element {
+            rsx! { Reads {} }
+        }
+        fn classic() -> Element {
+            let style = use_memo(|| SwipeStyle::Classic);
+            use_context_provider(|| crate::dynamic_swipe::SwipeStyleSetting(style));
+            rsx! { Reads {} }
+        }
+        assert_eq!(
+            render(signed_out),
+            "Dynamic false",
+            "the first frame draws the Classic slots"
         );
-    }
-
-    /// Under Dynamic nothing eases between the motion's frames, and the strip leaves up and down
-    /// to the page.
-    #[test]
-    fn the_stylesheets_hand_the_motion_its_cards() {
-        let magic = include_str!("../assets/magic.css");
-        assert!(magic.contains(".cover-flow-stage.dynamic-focus .cover-flow-card,\n.cover-flow-stage.dynamic-focus .cover-flow-card::after {\n    transition: none;"));
-        let screens = include_str!("../assets/screens/screens-b.css");
-        let (_, rule) = screens
-            .split_once(".deck-featured-row.dynamic-focus {")
-            .expect("the strip's Dynamic rule");
-        let (rule, _) = rule.split_once('}').expect("its end");
-        assert!(rule.contains("overflow-x: hidden;"), "{rule}");
-        assert!(rule.contains("touch-action: pan-y;"), "{rule}");
-    }
-
-    /// The focus strips follow the user's swipe style, as the swipe stacks do, and reduced motion
-    /// turns them Classic.
-    #[test]
-    fn the_focus_follows_the_swipe_style_and_reduced_motion_is_classic() {
-        let source = include_str!("dynamic_focus.rs");
-        assert!(source.contains("let style = crate::dynamic_swipe::use_swipe_style();"));
-        assert!(source.contains("style == SwipeStyle::Dynamic && free()"));
-        let swipe = include_str!("dynamic_swipe.rs");
-        assert!(swipe.contains("let style = use_swipe_style();"));
+        assert_eq!(render(classic), "Classic false");
     }
 }

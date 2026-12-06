@@ -246,14 +246,28 @@ mod tests {
         assert!(tag.contains(r#"role="button""#), "{tag}");
     }
 
-    /// A mouse drags the row in either style: the strip binds the Dynamic motion or Classic's
-    /// drag-to-scroll, and a Classic row carries the class the drag reads.
+    /// Until the browser answers on motion the strip is Classic, its row carrying the class a
+    /// mouse's drag-to-scroll reads, the same row id the drag binds to.
     #[test]
-    fn the_strip_binds_a_mouse_drag_in_either_style() {
-        let src = include_str!("featured_strip.rs");
-        assert!(src.contains("crate::dynamic_focus::bind_strip(&bound);"));
-        assert!(src.contains("crate::dynamic_focus::bind_drag_scroll(&bound);"));
-        assert!(src.contains(r#""deck-featured-row scroll-fade-x drag-scroll""#));
+    fn a_classic_strip_s_row_takes_the_mouse_drag() {
+        fn app() -> Element {
+            let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+            let card: Card = serde_json::from_str(json).expect("the fixture card parses");
+            rsx! {
+                FeaturedStrip { cards: vec![(card, "MVP".to_owned())], loaded: true, on_tap: |_: Card| {} }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (_, row) = html
+            .split_once(r#"id="deck-featured-"#)
+            .expect("the strip's row");
+        let (row, _) = row.split_once('>').expect("its tag");
+        assert!(
+            row.contains(r#"class="deck-featured-row scroll-fade-x drag-scroll""#),
+            "{row}"
+        );
     }
 
     #[test]

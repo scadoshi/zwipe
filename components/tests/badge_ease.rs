@@ -4,23 +4,13 @@
 //! details drawer's count and Flag pop the same way. Transform and opacity only, on the kit's
 //! entrance curve, and none of it under reduced motion.
 
-const DECK_CARDS_VIEW: &str = include_str!("../src/deck_cards_view.rs");
-
 #[test]
-fn the_badges_script_is_installed_by_the_stacks_and_the_drawer() {
+fn the_badges_script_installs_once_a_page() {
     let js = components::BADGE_EASE_JS;
     assert!(
         js.contains("if (window.__zwipeBadgeEase) return;"),
         "once a page: {js}"
     );
-    for component in ["pub fn DeckStacks(", "pub fn DeckStackDrawer("] {
-        let (_, body) = DECK_CARDS_VIEW.split_once(component).unwrap_or_default();
-        let body = body.split("\n#[component]").next().unwrap_or_default();
-        assert!(
-            body.contains("crate::badge_ease::use_badge_ease();"),
-            "{component} installs it"
-        );
-    }
 }
 
 #[test]

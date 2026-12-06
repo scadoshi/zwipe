@@ -382,26 +382,6 @@ fn DeckRow(profile: DeckProfile) -> Element {
 
 #[cfg(test)]
 mod tests {
-    /// The bodies of every rule in web.css whose selector names `selector`.
-    fn rules_for(selector: &str) -> Vec<&'static str> {
-        include_str!("../../../../../assets/web.css")
-            .split('}')
-            .filter_map(|rule| rule.split_once('{'))
-            .filter(|(head, _)| head.contains(selector))
-            .map(|(_, body)| body)
-            .collect()
-    }
-
-    #[test]
-    fn the_tags_fold_chip_shows_at_every_width() {
-        let rules = rules_for(".web-deck-tags-fold");
-        assert!(!rules.is_empty(), "web.css has no rule for the fold chip");
-        assert!(
-            rules.iter().all(|body| !body.contains("display: none")),
-            "a web.css rule hides the Tags fold chip: {rules:?}"
-        );
-    }
-
     /// Opening or shutting the Tags fold only grows or shrinks it, so it must not start the
     /// page's settle: a watch would slide the deck rows from where they were while the fold's
     /// height transition is still pushing them, which jitters.

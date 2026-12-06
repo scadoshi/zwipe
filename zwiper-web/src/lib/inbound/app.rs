@@ -526,14 +526,6 @@ mod tests {
 
     #[test]
     fn enter_with_nothing_focused_finds_the_deck_form_around_its_panels() {
-        let fields = include_str!("screens/deck/form/fields.rs");
-        let deck_form = fields
-            .split_once("form {\n            class: \"container-sm web-deck-form\",")
-            .map_or("", |(_, rest)| rest);
-        assert!(
-            deck_form.contains("div { class: \"web-form-panel\","),
-            "the deck form holds its panels, where every other form sits in one"
-        );
         assert!(
             KEYS_JS.contains(
                 "document.querySelectorAll('.web-form-panel form, form:has(.web-form-panel)')"
@@ -662,16 +654,6 @@ mod tests {
     }
 
     #[test]
-    fn a_header_pushed_up_keeps_its_closed_sheets_out_of_the_page() {
-        // translateY makes the header the containing block of the fixed theme drawer inside it,
-        // whose layout then overflows the window: a scrollbar, a narrower page, rewrapped text.
-        assert!(
-            HEADER_HIDE_JS.contains("nav.style.overflow = pushed ? \"clip\" : \"\";"),
-            "{HEADER_HIDE_JS}"
-        );
-    }
-
-    #[test]
     fn every_card_cursor_key_starts_keyboard_mode_and_only_a_real_mouse_move_ends_it() {
         let script = keyboard_pointer_js();
         for key in MOVE_KEYS.iter().chain(KEYBOARD_POINTER_JUMPS.iter()) {
@@ -690,25 +672,6 @@ mod tests {
             script.contains("root.classList.add('keyboard-nav');"),
             "{script}"
         );
-    }
-
-    #[test]
-    fn keyboard_mode_hides_the_pointer_and_lets_it_through_the_cards() {
-        let css = include_str!("../../../assets/web.css");
-        assert!(
-            css.contains(
-                ":root.keyboard-nav,\n:root.keyboard-nav * {\n    cursor: none !important;"
-            ),
-            "the pointer hides"
-        );
-        for card in components::deck_cursor::STOP_SELECTOR.split(", ") {
-            let class = card.split(['[', ':', ' ']).next().unwrap_or_default();
-            assert!(
-                css.lines()
-                    .any(|line| line.starts_with(":root.keyboard-nav :is(") && line.contains(class)),
-                "{class} lets the pointer through"
-            );
-        }
     }
 
     #[test]
