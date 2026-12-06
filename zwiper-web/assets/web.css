@@ -2332,6 +2332,20 @@ body {
     }
 }
 
+/* From the full header to the stats column, the title's line sits in the
+   card's column over the card, in flow as the From row does, so the title
+   keeps with it instead of the window's top left. */
+@media (min-width: 1240px) and (max-width: 1279px) {
+    .form-container > .web-screen-chips {
+        position: static;
+        align-self: stretch;
+        /* The From row's inset, so a title with no From row starts where
+           one with it does. */
+        padding: 0 var(--space-4);
+        margin-bottom: var(--space-3);
+    }
+}
+
 /* Below the stats column, Swipe select's From row spans the card's column,
    as Add's does, not the window. */
 @media (min-width: 900px) and (max-width: 1279px) {

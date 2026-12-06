@@ -66,7 +66,7 @@ use crate::inbound::cards::swipe_confirm::{
     SwipeScreenChips, SwipeSourceRow, Tone, use_swipe_confirm,
 };
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::media::{STATS_COLUMN_PX, use_min_width};
+use crate::inbound::chrome::media::{FULL_NAV_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
@@ -1235,14 +1235,15 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
     };
     let buttons = ADD_LABELS.buttons();
     let fill = deck.read().as_ref().and_then(AddDeck::fill);
-    let column = use_min_width(STATS_COLUMN_PX);
+    // From the full header up the title sits on the line over the card.
+    let titled = use_min_width(FULL_NAV_PX);
 
     rsx! {
         ScreenFrame {
             title: add_cards::TITLE,
             on_hint: move |()| hint_open.set(true),
             div { class: "screen-content card-swipe content-enter web-cards-swipe {eye.body_class()}",
-                if !column() {
+                if !titled() {
                     SwipeScreenChips { title: add_cards::TITLE, tone: Role::Success, confirm: None }
                 }
                 div { class: "web-cards-swipe-main",
@@ -1253,7 +1254,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                         SwipeSourceRow {
                             title: add_cards::TITLE,
                             tone: Role::Success,
-                            titled: column(),
+                            titled: titled(),
                             confirm,
                             at_end: current.is_none(),
                             Chip {
