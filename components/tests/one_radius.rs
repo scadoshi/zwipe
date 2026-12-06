@@ -89,6 +89,7 @@ const OUT_OF_SCOPE: &[&str] = &[
     // Mana pips.
     "i.ms.ms-cost",
     ".identity-pips i.ms.ms-cost",
+    ".identity-pips .skeleton-bar.web-ghost-pip",
     ".card-row-colors i.ms.ms-cost",
     // Inline code in zwipe.net's prose.
     "code",
