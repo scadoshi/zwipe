@@ -12,5 +12,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Export lists each board A to Z",
         "On Sets and Decks the arrow keys and h j k l pick a row and Enter opens it",
         "Commander swipe and tag examples keep the card clear of the side panels on narrower windows",
+        "Remove no longer resumes on a stale card after a filter change",
     ],
 }];

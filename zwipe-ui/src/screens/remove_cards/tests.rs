@@ -1354,6 +1354,32 @@ fn coming_back_resumes_where_it_was_left() {
     assert!(!back.can_undo());
 }
 
+/// Another filter handed in before the deck lands makes the parked place stale: the deck deals
+/// from its first card under the new filter, with nothing to undo, and nothing old parks again.
+#[test]
+fn another_filter_before_the_deck_lands_drops_the_parked_place() {
+    let first = deck_of(&["a", "b", "c"]);
+    let mut state = loaded(first.clone());
+    let _ = state.update(Action::Keep);
+    let parked = state.parked().expect("a swipe parks");
+    let (mut back, ticket) = loading(&first.deck_profile);
+    let _ = back.update(Action::Resume(Box::new(parked.clone())));
+    let mut narrowed = CardQueryBuilder::default();
+    narrowed.set_name_contains("c");
+    let _ = back.update(Action::Filter(narrowed));
+    assert_ne!(
+        back.parked(),
+        Some(parked),
+        "the stale place doesn't park again"
+    );
+    let _ = back.update(Action::Loaded {
+        ticket,
+        deck: Box::new(first),
+    });
+    assert_eq!(top(&back), Some("c".into()), "dealt under the new filter");
+    assert!(!back.can_undo(), "no swipes from the old place to undo");
+}
+
 /// The board picked rides along with the place.
 #[test]
 fn coming_back_keeps_the_board() {

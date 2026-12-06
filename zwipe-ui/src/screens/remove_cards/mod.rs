@@ -556,6 +556,11 @@ impl State {
             Action::Failed { ticket } => self.failed(ticket),
             Action::Gone { ticket } => self.gone(ticket),
             Action::Filter(filter) => {
+                // A place parked under another filter is stale, even while the deck is still on
+                // its way.
+                if self.resume.as_ref().is_some_and(|p| p.filter != filter) {
+                    self.resume = None;
+                }
                 // The same filter again deals the same cards: the card on top stays on top.
                 let top = (filter == self.filter)
                     .then(|| self.stack.current_wrapping().map(|c| c.scryfall_data.id))

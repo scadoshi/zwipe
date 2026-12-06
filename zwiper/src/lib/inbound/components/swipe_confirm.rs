@@ -46,10 +46,11 @@ pub(crate) fn confirm(
 /// The last confirmation at the swipe screen's top: a `Last` label chip, as
 /// From labels the source chip, then the action's word in the source chip's
 /// style. A screen with the From row places it at that row's right end; one
-/// without, at its top left. It takes no click and draws nothing until a
+/// without, at its top left. It takes no click and shows nothing until a
 /// swipe says something, nor while `at_end`: the pile has run out, and the
 /// end's toast replaces the last swipe's line, so the chip would only repeat
-/// the swipe before it.
+/// the swipe before it. Its place is held either way, at the widest word's
+/// width.
 #[component]
 pub(crate) fn SwipeConfirmChip(said: Said, #[props(default)] at_end: bool) -> Element {
     rsx! {

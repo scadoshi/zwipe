@@ -1189,7 +1189,6 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         },
         ..SheetConfig::default()
     };
-    let panel_key = format!("{at:?}-{}-{}", deck.read().is_some(), ctx.lands_at_target);
     let on_apply = move |applied: CardQueryBuilder| {
         filter.set(applied);
         bump();
@@ -1438,17 +1437,12 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                 }
             }
         }
-        // The key never remounts the panel: inside a Fragment it is the
-        // Fragment's whole render, where a key does nothing. The panel follows
-        // a source switch itself, keeping an edited draft over the new filter.
-        Fragment {
-            CardFilterPanel {
-                key: "{panel_key}",
-                open: filter_open,
-                filter,
-                config: panel_config,
-                on_apply,
-                }
+        // The panel follows a source switch itself, keeping an edited draft over the new filter.
+        CardFilterPanel {
+            open: filter_open,
+            filter,
+            config: panel_config,
+            on_apply,
         }
         OneTimeHintDialog { hint: OneTimeHint::AddDeckCards, open: hint_open }
     }
