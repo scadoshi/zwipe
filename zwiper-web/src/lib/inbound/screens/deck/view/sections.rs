@@ -25,42 +25,50 @@ use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
 use crate::inbound::chrome::section::CollapsibleSection;
 use crate::inbound::router::Route;
 
-/// The Profile card: name, card count, format, the command zone and power
-/// level, and who shares a shared deck. The deck's own actions sit in the
-/// screen's dock.
+/// The Profile card: [`ProfileRows`] under its title. The deck's own actions
+/// sit in the screen's dock.
 #[component]
 pub fn ProfileCard(info: DeckInfo) -> Element {
+    rsx! {
+        div { class: "settings-list",
+            div { class: "settings-list-header",
+                span { class: "settings-list-title", "Profile" }
+            }
+            ProfileRows { info }
+        }
+    }
+}
+
+/// The Profile's rows: name, card count, format, the command zone and power
+/// level, and who shares a shared deck.
+#[component]
+pub fn ProfileRows(info: DeckInfo) -> Element {
     let label = Slot::Commander.label(info.format);
     let commander_name = info.commander.clone().unwrap_or_else(|| "None".to_owned());
     let format = info
         .format
         .map_or_else(|| "None".to_owned(), |f| f.display_name().to_owned());
     rsx! {
-        div { class: "settings-list",
-            div { class: "settings-list-header",
-                span { class: "settings-list-title", "Profile" }
-            }
-            InfoRow { label: "Name", value: info.name.clone() }
-            if let Some(owner) = info.owner.clone() {
-                InfoRow { label: "Shared by", value: owner }
-            }
-            InfoRow { label: "Cards", value: info.cards.to_string() }
-            InfoRow { label: "Format", value: format }
-            if info.format.is_some_and(|f| f.has_commander()) {
-                InfoRow { label, value: commander_name }
-            }
-            if let Some(name) = info.partner.clone() {
-                InfoRow { label: Slot::Partner.label(info.format), value: name }
-            }
-            if let Some(name) = info.background.clone() {
-                InfoRow { label: Slot::Background.label(info.format), value: name }
-            }
-            if let Some(name) = info.signature_spell.clone() {
-                InfoRow { label: Slot::SignatureSpell.label(info.format), value: name }
-            }
-            if let Some(power) = info.power_level {
-                InfoRow { label: "Power level", value: power.display_name() }
-            }
+        InfoRow { label: "Name", value: info.name.clone() }
+        if let Some(owner) = info.owner.clone() {
+            InfoRow { label: "Shared by", value: owner }
+        }
+        InfoRow { label: "Cards", value: info.cards.to_string() }
+        InfoRow { label: "Format", value: format }
+        if info.format.is_some_and(|f| f.has_commander()) {
+            InfoRow { label, value: commander_name }
+        }
+        if let Some(name) = info.partner.clone() {
+            InfoRow { label: Slot::Partner.label(info.format), value: name }
+        }
+        if let Some(name) = info.background.clone() {
+            InfoRow { label: Slot::Background.label(info.format), value: name }
+        }
+        if let Some(name) = info.signature_spell.clone() {
+            InfoRow { label: Slot::SignatureSpell.label(info.format), value: name }
+        }
+        if let Some(power) = info.power_level {
+            InfoRow { label: "Power level", value: power.display_name() }
         }
     }
 }
