@@ -641,6 +641,26 @@ mod tests {
 
     use super::*;
 
+    /// Off the browser the style is Classic: each card carries its index for the Dynamic motion
+    /// and draws its Classic slot, and the stage carries the selection and the count.
+    #[test]
+    fn a_classic_flow_draws_its_slots_and_marks_its_places() {
+        fn app() -> Element {
+            let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+            let card: Card = serde_json::from_str(json).expect("the fixture card parses");
+            let index = use_signal(|| 0_usize);
+            rsx! { CoverFlow { printings: vec![card], index } }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains(r#"data-at="0""#), "{html}");
+        assert!(html.contains(r#"data-count="1""#), "{html}");
+        assert!(html.contains(r#"data-i="0""#), "{html}");
+        assert!(!html.contains("dynamic-focus"), "{html}");
+        assert!(html.contains(&flow_slot(0).style()), "{html}");
+    }
+
     #[test]
     fn a_line_wheel_notch_steps_one_printing() {
         let notch = WheelDelta::Lines(LinesVector::new(0.0, 3.0, 0.0));

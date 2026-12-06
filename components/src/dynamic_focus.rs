@@ -27,7 +27,7 @@ const DYNAMIC_CHOSEN: bool = true;
 /// `strip(id)` binds a featured strip's row, which then clips instead of scrolling: the cards ride
 /// a sideways offset the drag sets, and letting go springs it to the nearest card's start, the
 /// stops the row's own scroll snapped to. A sideways wheel moves it too and springs once the wheel
-/// rests, and a keyboard cursor that scrolls the row is turned into a spring to its card.
+/// rests, and a card the keyboard cursor focuses springs into view.
 ///
 /// Both take a drag only once it goes sideways; an up or down one still scrolls the page. A drag
 /// swallows the click that follows it, so it never picks or opens a card.
@@ -202,13 +202,19 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
       m.wheel = setTimeout(() => { m.held = false; m.to = near(m.s.x); run(m); }, 140);
       run(m);
     }, { passive: false });
-    // A keyboard cursor's focus scrolls the clipped row; that scroll becomes a spring to its stop.
-    el.addEventListener('scroll', () => {
-      const sl = el.scrollLeft;
-      if (!sl) return;
-      el.scrollLeft = 0;
-      m.to = near(Math.min(end(), sl)); run(m);
+    // A card the keyboard cursor focuses springs into view: to the stop nearest the current one
+    // that shows it whole. The row itself never scrolls; a scroll the focus starts is undone.
+    el.addEventListener('focusin', (e) => {
+      const c = e.target.closest && e.target.closest('.deck-featured-card');
+      const cs = cards();
+      if (!c || !cs.length) return;
+      const pad = parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight);
+      const o = c.offsetLeft - cs[0].offsetLeft, w = c.offsetWidth, view = el.clientWidth - pad + 1;
+      const whole = stops().filter((p) => p <= o && o + w <= p + view);
+      m.to = whole.length ? whole.reduce((b, p) => Math.abs(p - m.to) < Math.abs(b - m.to) ? p : b) : near(o);
+      run(m);
     });
+    el.addEventListener('scroll', () => { if (el.scrollLeft) el.scrollLeft = 0; });
   };
 }";
 
@@ -271,5 +277,68 @@ mod tests {
     fn the_spring_is_the_lifts() {
         assert!(FOCUS_JS.contains("const STIFF = 120, DAMP = 14;"));
         assert!(crate::card_lift::LIFT_JS.contains("STIFF = 120, DAMP = 14;"));
+    }
+
+    /// An up or down drag is the page's: the motion lets go of a press that moves up or down
+    /// first, and only captures the pointer once it goes sideways.
+    #[test]
+    fn only_a_sideways_drag_is_taken() {
+        assert!(FOCUS_JS.contains(
+            "if (Math.abs(dy) > SLOP && Math.abs(dy) >= Math.abs(dx)) { p = null; return; }"
+        ));
+        let (before, after) = FOCUS_JS
+            .split_once("if (Math.abs(dx) <= SLOP) return;")
+            .expect("the sideways test");
+        assert!(!before.contains("setPointerCapture"));
+        assert!(after.contains("setPointerCapture"));
+    }
+
+    /// A drag picks and opens nothing: the click after it stops at the strip.
+    #[test]
+    fn the_click_after_a_drag_is_swallowed() {
+        assert!(FOCUS_JS.contains(
+            "if (m.dragged) { e.preventDefault(); e.stopPropagation(); }\n      m.dragged = false;\n    }, true);"
+        ));
+    }
+
+    /// The keyboard cursor's card springs into view, and the clipped row never scrolls under the
+    /// cursor's `scrollIntoView`, which would fight the motion.
+    #[test]
+    fn a_focused_strip_card_springs_into_view() {
+        assert!(FOCUS_JS.contains("el.addEventListener('focusin',"));
+        assert!(
+            FOCUS_JS.contains("const whole = stops().filter((p) => p <= o && o + w <= p + view);")
+        );
+        assert!(FOCUS_JS.contains(
+            "el.addEventListener('scroll', () => { if (el.scrollLeft) el.scrollLeft = 0; });"
+        ));
+    }
+
+    /// The flow's place for a whole offset is the Classic slot: the near side interpolates from
+    /// the middle to the first side slot, and further out steps as `flow_slot` does.
+    #[test]
+    fn the_flow_draws_the_classic_slots_at_whole_places() {
+        assert!(FOCUS_JS.contains("shift: side * (SHIFT0 * near + SHIFT * far),"));
+        assert!(FOCUS_JS.contains(
+            "scale: a < 1 ? 1 - (1 - SCALE0) * a : Math.max(MIN_SCALE, SCALE0 - SCALE * far),"
+        ));
+        assert!(FOCUS_JS.contains("turn: -side * TURN * near,"));
+        assert!(FOCUS_JS.contains("layer: TOP - Math.round(a),"));
+        assert!(FOCUS_JS.contains("translateX(${(k.shift - 50).toFixed(2)}%)"));
+    }
+
+    /// Under Dynamic nothing eases between the motion's frames, and the strip leaves up and down
+    /// to the page.
+    #[test]
+    fn the_stylesheets_hand_the_motion_its_cards() {
+        let magic = include_str!("../assets/magic.css");
+        assert!(magic.contains(".cover-flow-stage.dynamic-focus .cover-flow-card,\n.cover-flow-stage.dynamic-focus .cover-flow-card::after {\n    transition: none;"));
+        let screens = include_str!("../assets/screens/screens-b.css");
+        let (_, rule) = screens
+            .split_once(".deck-featured-row.dynamic-focus {")
+            .expect("the strip's Dynamic rule");
+        let (rule, _) = rule.split_once('}').expect("its end");
+        assert!(rule.contains("overflow-x: hidden;"), "{rule}");
+        assert!(rule.contains("touch-action: pan-y;"), "{rule}");
     }
 }
