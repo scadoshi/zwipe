@@ -614,7 +614,7 @@ pub enum Effect {
         /// The removed card's oracle id, if it had one.
         oracle_id: Option<Uuid>,
     },
-    /// Takes back a removal an undo reversed, while it still waits to flush: the deck and the card's oracle id.
+    /// Takes back a removal an undo reversed, pending or already flushed: the deck and the card's oracle id.
     TakeBackRemoval {
         /// The deck.
         deck_id: Uuid,

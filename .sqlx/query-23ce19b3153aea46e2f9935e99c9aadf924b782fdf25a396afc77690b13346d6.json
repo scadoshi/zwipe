@@ -1,0 +1,102 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT commander_oracle_id, card_oracle_id, shown, added, skipped, maybed, removed\n                   FROM user_card_signal\n                   WHERE user_id = $1\n                     AND (commander_oracle_id, card_oracle_id) IN\n                         (SELECT * FROM UNNEST($2::uuid[], $3::uuid[]))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "commander_oracle_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "user_card_signal",
+            "name": "commander_oracle_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "card_oracle_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "user_card_signal",
+            "name": "card_oracle_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "shown",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_card_signal",
+            "name": "shown"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "added",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_card_signal",
+            "name": "added"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "skipped",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_card_signal",
+            "name": "skipped"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "maybed",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_card_signal",
+            "name": "maybed"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "removed",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_card_signal",
+            "name": "removed"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "23ce19b3153aea46e2f9935e99c9aadf924b782fdf25a396afc77690b13346d6"
+}

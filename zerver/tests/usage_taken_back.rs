@@ -40,6 +40,34 @@ const COUNTS: &str = "SELECT
     (SELECT removed FROM card_swipe_signal WHERE card_oracle_id = $3),
     (SELECT selected FROM commander_select_signal WHERE commander_oracle_id = $2)";
 
+/// A Commander deck led by `commander` for the account signed in as `token`.
+async fn commander_deck(app: &TestApp, pool: &sqlx::PgPool, token: &str, commander: Uuid) -> Uuid {
+    let (status, deck) = app
+        .post(
+            DECK_ROUTE,
+            json!({ "name": "Undo", "format": "commander" }),
+            Some(token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "create: {deck}");
+    let deck_id = Uuid::parse_str(deck.get("id").and_then(Value::as_str).unwrap()).unwrap();
+    sqlx::query("UPDATE decks SET commander_id = $1 WHERE id = $2")
+        .bind(commander)
+        .bind(deck_id)
+        .execute(pool)
+        .await
+        .unwrap();
+    deck_id
+}
+
+/// Bolt's signal in `deck`: `added` adds and `removed` removals.
+fn bolt_in(bolt: Uuid, deck: Uuid, added: u32, removed: u32) -> Value {
+    json!({
+        "card_oracle_id": bolt, "deck_id": deck,
+        "shown": added, "added": added, "skipped": 0, "maybed": 0, "removed": removed
+    })
+}
+
 /// One account with a Commander deck led by Atraxa, and Lightning Bolt to swipe.
 struct Fixture {
     app: TestApp,
@@ -47,6 +75,7 @@ struct Fixture {
     token: String,
     user_id: Uuid,
     deck_id: Uuid,
+    atraxa_id: Uuid,
     atraxa: Uuid,
     bolt: Uuid,
 }
@@ -61,27 +90,14 @@ impl Fixture {
         let bolt = card("Lightning Bolt");
         let bolt_oracle = bolt.oracle_id().unwrap();
         seed_cards(&pool, &[atraxa, bolt]).await;
-        let (status, deck) = app
-            .post(
-                DECK_ROUTE,
-                json!({ "name": "Undo", "format": "commander" }),
-                Some(&token),
-            )
-            .await;
-        assert_eq!(status, StatusCode::CREATED, "create: {deck}");
-        let deck_id = Uuid::parse_str(deck.get("id").and_then(Value::as_str).unwrap()).unwrap();
-        sqlx::query("UPDATE decks SET commander_id = $1 WHERE id = $2")
-            .bind(atraxa_id)
-            .bind(deck_id)
-            .execute(&pool)
-            .await
-            .unwrap();
+        let deck_id = commander_deck(&app, &pool, &token, atraxa_id).await;
         Self {
             app,
             pool,
             token,
             user_id: Uuid::parse_str(&uid).unwrap(),
             deck_id,
+            atraxa_id,
             atraxa: atraxa_oracle,
             bolt: bolt_oracle,
         }
@@ -89,10 +105,7 @@ impl Fixture {
 
     /// Bolt's signal in the deck: `added` adds and `removed` removals.
     fn bolt_signal(&self, added: u32, removed: u32) -> Value {
-        json!({
-            "card_oracle_id": self.bolt, "deck_id": self.deck_id,
-            "shown": added, "added": added, "skipped": 0, "maybed": 0, "removed": removed
-        })
+        bolt_in(self.bolt, self.deck_id, added, removed)
     }
 
     /// Atraxa picked `selected` times on swipe select.
@@ -102,18 +115,20 @@ impl Fixture {
 
     /// Sends `right` right swipes with Bolt's and Atraxa's signals, taking back `taken_back`.
     async fn flush(&self, right: u32, signals: Value, select: Value, taken_back: Value) {
-        let (status, body) = self
-            .app
-            .post(
-                RECORD_USAGE_ROUTE,
-                json!({
-                    "swipes_right": right, "swipes_left": 0, "swipes_up": 0, "swipes_down": 0,
-                    "searches": 0, "signals": signals, "select_signals": select,
-                    "taken_back": taken_back
-                }),
-                Some(&self.token),
-            )
-            .await;
+        self.post(
+            &self.token,
+            json!({
+                "swipes_right": right, "swipes_left": 0, "swipes_up": 0, "swipes_down": 0,
+                "searches": 0, "signals": signals, "select_signals": select,
+                "taken_back": taken_back
+            }),
+        )
+        .await;
+    }
+
+    /// Posts `batch` as the account signed in as `token`.
+    async fn post(&self, token: &str, batch: Value) {
+        let (status, body) = self.app.post(RECORD_USAGE_ROUTE, batch, Some(token)).await;
         assert_eq!(status, StatusCode::NO_CONTENT, "usage flush: {body}");
     }
 
@@ -188,4 +203,69 @@ async fn a_correction_stops_at_zero_and_makes_no_row(pool: sqlx::PgPool) {
         "every count stops at zero: {counts:?}"
     );
     assert_eq!(*select, None, "no select row is made");
+}
+
+#[sqlx::test]
+async fn a_batch_from_an_app_without_taken_back_counts_as_before(pool: sqlx::PgPool) {
+    let f = Fixture::new(pool, "oldapp").await;
+    let before = f.counts().await;
+    f.post(
+        &f.token,
+        json!({
+            "swipes_right": 1, "swipes_left": 0, "swipes_up": 0, "swipes_down": 0,
+            "searches": 0, "signals": [f.bolt_signal(1, 0)]
+        }),
+    )
+    .await;
+    let after = f.counts().await;
+    assert_eq!(
+        after.first(),
+        Some(&Some(1)),
+        "the swipe counts: {before:?} -> {after:?}"
+    );
+    assert_eq!(after.get(7), Some(&Some(1)), "and Bolt's add: {after:?}");
+}
+
+#[sqlx::test]
+async fn a_take_back_never_lowers_what_another_user_swiped(pool: sqlx::PgPool) {
+    let f = Fixture::new(pool, "takesback").await;
+    let (other, _) = f.app.register("keepsswipes").await;
+    let other_deck = commander_deck(&f.app, &f.pool, &other, f.atraxa_id).await;
+    let swipe = |deck, added| {
+        json!({
+            "swipes_right": added, "swipes_left": 0, "swipes_up": 0, "swipes_down": 0,
+            "searches": 0, "signals": [bolt_in(f.bolt, deck, added, 0)]
+        })
+    };
+    f.post(&other, swipe(other_deck, 3)).await;
+    f.post(&f.token, swipe(f.deck_id, 1)).await;
+
+    f.flush(
+        0,
+        json!([]),
+        json!([]),
+        json!({ "swipes_right": 5, "signals": [f.bolt_signal(5, 0)] }),
+    )
+    .await;
+    let pooled: (i64, i64) = sqlx::query_as(
+        "SELECT (SELECT added FROM commander_card_signal
+                  WHERE commander_oracle_id = $1 AND card_oracle_id = $2),
+                (SELECT added FROM card_swipe_signal WHERE card_oracle_id = $2)",
+    )
+    .bind(f.atraxa)
+    .bind(f.bolt)
+    .fetch_one(&f.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        pooled,
+        (3, 3),
+        "only this user's one add comes off the pool"
+    );
+    let counts = f.counts().await;
+    assert_eq!(
+        counts.get(8),
+        Some(&Some(0)),
+        "its own row empties: {counts:?}"
+    );
 }

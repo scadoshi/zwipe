@@ -4,9 +4,7 @@ use std::future::Future;
 
 use uuid::Uuid;
 use zwipe_core::domain::auth::models::platform::ClientPlatform;
-use zwipe_core::http::contracts::metrics::{
-    AnonymousEventKind, Corrections, HttpCrashReport, HttpUsageBatch,
-};
+use zwipe_core::http::contracts::metrics::{AnonymousEventKind, HttpCrashReport, HttpUsageBatch};
 
 use crate::domain::metrics::models::card_stats::CardStats;
 use crate::domain::metrics::models::errors::MetricsError;
@@ -18,23 +16,18 @@ use crate::domain::metrics::models::public_metrics::PublicMetrics;
 pub trait MetricsRepository: Clone + Send + Sync + 'static {
     /// Increments lifetime + daily counters for `user_id` by the batch values,
     /// and the day's totals for the session's `platform` (`None` counts as
-    /// unknown).
+    /// unknown), in one transaction.
+    ///
+    /// The batch's `taken_back` lowers the same counters and signals in that
+    /// transaction, never below zero and never making a row, on today's day and
+    /// week rows. A pooled row drops by no more than the user's own row holds;
+    /// a swipe select take-back spends the daily signal budget instead. The
+    /// otag-context and weekly facet signals aren't lowered.
     fn apply_usage(
         &self,
         user_id: Uuid,
         platform: Option<ClientPlatform>,
         batch: &HttpUsageBatch,
-    ) -> impl Future<Output = Result<(), MetricsError>> + Send;
-
-    /// Subtracts what an undo took back after its flush from the counters and
-    /// signals [`Self::apply_usage`] raised, never below zero and never
-    /// inserting a row. Today's day and week rows take it, whatever day the
-    /// swipe was counted on.
-    fn apply_corrections(
-        &self,
-        user_id: Uuid,
-        platform: Option<ClientPlatform>,
-        back: &Corrections,
     ) -> impl Future<Output = Result<(), MetricsError>> + Send;
 
     /// Inserts the lifetime counter row for a new user (idempotent).
@@ -139,8 +132,7 @@ pub trait MetricsRepository: Clone + Send + Sync + 'static {
 
 /// Service port for metrics business logic.
 pub trait MetricsService: Clone + Send + Sync + 'static {
-    /// Applies a batched usage update from a client on `platform`, then takes
-    /// back what the batch's `taken_back` names.
+    /// Applies a batched usage update from a client on `platform`.
     fn apply_usage(
         &self,
         user_id: Uuid,

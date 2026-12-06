@@ -34,13 +34,7 @@ impl<R: MetricsRepository> MetricsService for Service<R> {
         platform: Option<ClientPlatform>,
         batch: &HttpUsageBatch,
     ) -> Result<(), MetricsError> {
-        self.repo.apply_usage(user_id, platform, batch).await?;
-        if batch.taken_back.is_empty() {
-            return Ok(());
-        }
-        self.repo
-            .apply_corrections(user_id, platform, &batch.taken_back)
-            .await
+        self.repo.apply_usage(user_id, platform, batch).await
     }
 
     async fn lifetime_counters(&self, user_id: Uuid) -> Result<LifetimeCounters, MetricsError> {
