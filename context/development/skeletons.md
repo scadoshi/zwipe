@@ -12,4 +12,4 @@ A loading skeleton never renders real text, real chips or working controls. Whil
 
 The screen header and the action bar stay real: they are how the user leaves a screen that is still loading.
 
-To look at them on a device, build with `SKELETON_DELAY_MS=2000` (see `zwipe-client/src/call.rs`), which holds every GET for that long.
+To look at them, run `zcripts/development/hold.py`, which holds every GET and every card search or lookup for 4s (`HOLD_MS`), and build the web app or the app with `BACKEND_URL=http://localhost:3301`.
