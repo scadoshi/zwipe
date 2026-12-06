@@ -2,6 +2,7 @@
 //! image preview, the printing sheet, the card's info and details, the
 //! oracle tag reveals and the swipe surface.
 
+pub mod card_grid;
 pub mod card_info;
 pub mod card_row;
 pub mod card_search;

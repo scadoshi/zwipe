@@ -254,45 +254,35 @@ pub fn sets_groups() -> Vec<SheetGroup> {
     })
 }
 
-/// The card search's results page: the cursor's four ways over the grid, the ends and Enter
-/// under Navigation, the keys that read a card (Printings, Send to, Image, Flip and details) under
-/// Card, and `/` for the card search under Page. The cursor keeps `j` and `k`.
+/// The card search's results: the cursor's moves over the grid with Enter under Navigation, the
+/// keys that read a card (Printings, Send to, Image, Flip and details) under Card, and `/` for
+/// the card search under Page.
 #[must_use]
 pub fn search_results_groups() -> Vec<SheetGroup> {
-    sheet_groups(ScreenKeys {
-        moves: grid_moves(),
-        open: Some(GRID_OPEN_ROW),
-        card: card_read_rows_with_send_to(),
-        page: vec![CARD_SEARCH_ROW],
-        ..ScreenKeys::default()
-    })
+    card_grid_groups(vec![CARD_SEARCH_ROW])
 }
 
-/// A set's cards grid: the cursor's moves over the grid and Enter as on the card search's
-/// results, `i` lifting the cursor's card under Card, and the filter's keys under Page.
+/// A set's cards grid: the card search results' keys, with the filter's under Page.
 #[must_use]
 pub fn set_cards_groups() -> Vec<SheetGroup> {
+    card_grid_groups(vec![(&["f"], "Filter"), FILTER_NAME_ROW])
+}
+
+/// A grid of cards the cursor walks: its four ways, both ways of writing them, the ends and Enter
+/// opening the cursor's card, the keys that read a card, and `page`, the page's own tools.
+fn card_grid_groups(page: Vec<SheetRow>) -> Vec<SheetGroup> {
     sheet_groups(ScreenKeys {
-        moves: grid_moves(),
-        open: Some(GRID_OPEN_ROW),
-        card: vec![(&["i"], IMAGE_ROW)],
-        page: vec![(&["f"], "Filter"), FILTER_NAME_ROW],
+        moves: vec![
+            (&["↑", "↓", "←", "→"], "Move between cards"),
+            (&["h", "j", "k", "l"], "Move between cards"),
+            (&["Home", "End"], "First or last card"),
+        ],
+        open: Some((&["Enter"], "Open the card")),
+        card: card_read_rows_with_send_to(),
+        page,
         ..ScreenKeys::default()
     })
 }
-
-/// The cursor's moves over a grid of cards: its four ways, both ways of writing them, and the
-/// ends.
-fn grid_moves() -> Vec<SheetRow> {
-    vec![
-        (&["↑", "↓", "←", "→"], "Move between cards"),
-        (&["h", "j", "k", "l"], "Move between cards"),
-        (&["Home", "End"], "First or last card"),
-    ]
-}
-
-/// Enter on a grid of cards: it opens the cursor's card.
-const GRID_OPEN_ROW: SheetRow = (&["Enter"], "Open the card");
 
 /// The key that opens the Printings sheet for the card the keys act on.
 pub const PRINTINGS_KEY: &str = "p";
