@@ -321,9 +321,18 @@ pub fn CoverFlow(
                     class: "btn-action btn-icon cover-flow-step",
                     disabled: at == 0,
                     "aria-label": "Previous printing",
-                    onclick: move |_| step(Step::Back),
+                    // A press on the button itself, or a key, clears the last card drag; a click
+                    // with neither is one WebKit moved here from a card drag nearby, and steps
+                    // nothing.
+                    onpointerdown: move |_| press.clear(),
+                    onclick: move |_| {
+                        if !press.dragged() {
+                            step(Step::Back);
+                        }
+                    },
                     // Enter presses the button and stays off the host's pick.
                     onkeydown: move |e: Event<KeyboardData>| {
+                        press.clear();
                         if e.key() == Key::Enter {
                             e.stop_propagation();
                         }
@@ -482,8 +491,14 @@ pub fn CoverFlow(
                     class: "btn-action btn-icon cover-flow-step",
                     disabled: at.saturating_add(1) >= count,
                     "aria-label": "Next printing",
-                    onclick: move |_| step(Step::Forward),
+                    onpointerdown: move |_| press.clear(),
+                    onclick: move |_| {
+                        if !press.dragged() {
+                            step(Step::Forward);
+                        }
+                    },
                     onkeydown: move |e: Event<KeyboardData>| {
+                        press.clear();
                         if e.key() == Key::Enter {
                             e.stop_propagation();
                         }

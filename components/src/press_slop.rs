@@ -1,7 +1,7 @@
 //! A press on a card that may turn into a drag. Once the press travels past [`PRESS_SLOP_PX`] it
 //! is a drag, and the click it ends on picks and opens nothing, so a short hesitant drag never
 //! acts as a tap. The Printings cover flow (both styles) and a wide deck page's head cards use
-//! it.
+//! it, and the Printings arrows skip a click that a drag on a card next to them ends in.
 
 use dioxus::prelude::*;
 
@@ -52,6 +52,12 @@ impl PressSlop {
         self.from.set(None);
     }
 
+    /// Forgets the last press, drag or not, for a press or a key that starts elsewhere.
+    pub(crate) fn clear(mut self) {
+        self.from.set(None);
+        self.dragged.set(false);
+    }
+
     /// Whether the press went past the slop, so its click must pick nothing.
     pub(crate) fn dragged(self) -> bool {
         *self.dragged.peek()
@@ -73,6 +79,28 @@ mod tests {
         assert!(past_slop((100.0, 100.0), (107.0, 100.0)));
         assert!(past_slop((100.0, 100.0), (93.0, 100.0)));
         assert!(past_slop((100.0, 100.0), (100.0, 108.0)));
+    }
+
+    /// A drag stays a drag for the click after it, until a press or a key elsewhere clears it.
+    #[test]
+    fn a_drag_holds_until_cleared() {
+        fn app() -> Element {
+            let press = use_press_slop();
+            let seen = use_hook(move || {
+                press.down((100.0, 100.0));
+                press.moved((104.0, 100.0));
+                let wobble = press.dragged();
+                press.moved((120.0, 100.0));
+                press.up();
+                let dragged = press.dragged();
+                press.clear();
+                (wobble, dragged, press.dragged())
+            });
+            rsx! { "{seen:?}" }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        assert_eq!(dioxus_ssr::render(&dom), "(false, true, false)");
     }
 
     #[test]
