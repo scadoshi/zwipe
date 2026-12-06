@@ -679,3 +679,45 @@ fn a_failed_foil_effect_save_puts_the_value_back() {
     let _ = state.update(Action::SaveFailed { ticket });
     assert_eq!(state.foil_effect(), FoilEffect::On);
 }
+
+#[test]
+fn swipe_style_toggles_saves_and_keeps_the_saved_value() {
+    use zwipe_core::domain::user::settings::SwipeStyle;
+
+    let (mut idle, _) = loading();
+    assert_eq!(
+        idle.update(Action::ToggleSwipeStyle),
+        [],
+        "nothing to toggle before the settings load"
+    );
+
+    let mut state = loaded(account());
+    assert_eq!(state.swipe_style(), SwipeStyle::Dynamic);
+    let (ticket, change) = save_in(&state.update(Action::ToggleSwipeStyle));
+    assert_eq!(change, SettingChange::SwipeStyle(SwipeStyle::Classic));
+    assert_eq!(swipe_style_label(state.swipe_style()), "Classic");
+
+    let mut saved = account();
+    saved.swipe_style = SwipeStyle::Classic;
+    let effects = state.update(Action::Saved {
+        ticket,
+        settings: Box::new(saved),
+    });
+    assert!(effects.contains(&Effect::SwipeStyleSaved(SwipeStyle::Classic)));
+    assert!(
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::Toast(toast) if toast.text == "Classic swipes"))
+    );
+}
+
+#[test]
+fn a_failed_swipe_style_save_puts_the_value_back() {
+    let mut state = loaded(account());
+    let (ticket, _) = save_in(&state.update(Action::ToggleSwipeStyle));
+    let _ = state.update(Action::SaveFailed { ticket });
+    assert_eq!(
+        state.swipe_style(),
+        zwipe_core::domain::user::settings::SwipeStyle::Dynamic
+    );
+}

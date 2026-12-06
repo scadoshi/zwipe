@@ -20,6 +20,8 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use dioxus::prelude::*;
+use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::user::settings::SwipeStyle;
 
 use crate::swipe_stack::Swipe;
 
@@ -274,10 +276,14 @@ impl DynamicSwipe {
 /// The next host's number, one per stack, so each stack hears its own gestures.
 static NEXT_HOST: AtomicU32 = AtomicU32::new(1);
 
-/// Turns dynamic on for a stack when `wanted` and motion is not reduced, calling `on_gesture`
-/// with what each gesture on its top card comes to. Call it every render, `wanted` or not.
-pub fn use_dynamic_swipe(wanted: bool, on_gesture: Callback<Gesture>) -> DynamicSwipe {
+/// Turns dynamic on for a stack when the signed-in user's swipe style is
+/// [`SwipeStyle::Dynamic`] (signed out, the default, Dynamic) and motion is not reduced, calling
+/// `on_gesture` with what each gesture on its top card comes to. Call it every render.
+pub fn use_dynamic_swipe(on_gesture: Callback<Gesture>) -> DynamicSwipe {
     crate::use_card_motion();
+    let style = try_use_context::<Signal<Option<Session>>>()
+        .and_then(|session| session.read().as_ref().map(|s| s.settings.swipe_style))
+        .unwrap_or_default();
     let reduced = crate::media::use_media("(prefers-reduced-motion: reduce)".to_owned());
     let host = use_hook(|| NEXT_HOST.fetch_add(1, Ordering::Relaxed));
     use_hook(move || {
@@ -295,7 +301,7 @@ pub fn use_dynamic_swipe(wanted: bool, on_gesture: Callback<Gesture>) -> Dynamic
         });
     });
     DynamicSwipe {
-        on: wanted && !reduced(),
+        on: style == SwipeStyle::Dynamic && !reduced(),
         host,
     }
 }

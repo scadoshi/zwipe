@@ -67,6 +67,7 @@ impl HintTopic {
             | Self::Theme
             | Self::Pips
             | Self::FoilEffect
+            | Self::SwipeStyle
             | Self::SwipeConfirmations
             | Self::AppIcon
             | Self::UniversesBeyond
@@ -128,13 +129,14 @@ mod tests {
             .collect()
     }
 
-    const TOPICS: [HintTopic; 47] = [
+    const TOPICS: [HintTopic; 48] = [
         HintTopic::Password,
         HintTopic::Email,
         HintTopic::Verification,
         HintTopic::Theme,
         HintTopic::Pips,
         HintTopic::FoilEffect,
+        HintTopic::SwipeStyle,
         HintTopic::SwipeConfirmations,
         HintTopic::AppIcon,
         HintTopic::UniversesBeyond,

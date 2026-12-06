@@ -242,10 +242,6 @@ pub fn SwipeStack(
     /// clears it.
     #[props(default)]
     lift: Option<Signal<bool>>,
-    /// Gives the top card the dynamic swipe ([`use_dynamic_swipe`]) unless motion is reduced:
-    /// it moves and turns with the finger and flies off as thrown.
-    #[props(default)]
-    dynamic: bool,
 ) -> Element {
     // The cards whose image has loaded and decoded, failed, or has no art,
     // and the top whose image came in while it was the top, while it paints.
@@ -343,7 +339,7 @@ pub fn SwipeStack(
             }
         }
     });
-    let dynamic = use_dynamic_swipe(dynamic, on_gesture);
+    let dynamic = use_dynamic_swipe(on_gesture);
     let dynamic_allowed = DynamicSwipe::allowed(
         &config
             .allowed_directions

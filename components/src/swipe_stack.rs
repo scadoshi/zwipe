@@ -254,10 +254,10 @@ impl Drag {
 /// writes elsewhere turns the image. A double tap on the top card lifts it
 /// ([`CardLift`](crate::CardLift)) to fill most of the screen; a tap never
 /// moves the card far enough to swipe, and nothing waits on a single tap,
-/// which does nothing. `dynamic` gives the top card the dynamic swipe
-/// ([`use_dynamic_swipe`](crate::use_dynamic_swipe)) unless motion is reduced:
-/// it moves and turns with the finger and flies off as thrown, and keys and
-/// buttons throw it from rest.
+/// which does nothing. With the Dynamic swipe style the top card takes the
+/// dynamic swipe ([`use_dynamic_swipe`](crate::use_dynamic_swipe)) unless
+/// motion is reduced: it moves and turns with the finger and flies off as
+/// thrown, and keys and buttons throw it from rest.
 #[component]
 pub fn SwipeStack(
     cards: Vec<Card>,
@@ -270,7 +270,6 @@ pub fn SwipeStack(
     #[props(default)] ghost: bool,
     #[props(default)] hold: bool,
     #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
-    #[props(default)] dynamic: bool,
 ) -> Element {
     let mut drag: Signal<Option<Drag>> = use_signal(|| None);
     let mut taps = use_signal(DoubleTap::new);
@@ -340,7 +339,7 @@ pub fn SwipeStack(
             }
         }
     });
-    let dynamic = crate::use_dynamic_swipe(dynamic, on_gesture);
+    let dynamic = crate::use_dynamic_swipe(on_gesture);
     let dynamic_on = dynamic.on;
     let dynamic_allowed = crate::DynamicSwipe::allowed(&allowed);
 

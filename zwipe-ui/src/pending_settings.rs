@@ -28,6 +28,7 @@ enum Setting {
     Pips,
     SwipeConfirmations,
     FoilEffect,
+    SwipeStyle,
     HideUniversesBeyond,
     Exceptions,
 }
@@ -41,6 +42,7 @@ fn normalized(change: SettingChange) -> SettingChange {
         | SettingChange::Pips(_)
         | SettingChange::SwipeConfirmations(_)
         | SettingChange::FoilEffect(_)
+        | SettingChange::SwipeStyle(_)
         | SettingChange::HideUniversesBeyond(_)
         | SettingChange::Exceptions(_)) => other,
     }
@@ -52,6 +54,7 @@ fn setting(change: &SettingChange) -> Setting {
         SettingChange::Pips(_) => Setting::Pips,
         SettingChange::SwipeConfirmations(_) => Setting::SwipeConfirmations,
         SettingChange::FoilEffect(_) => Setting::FoilEffect,
+        SettingChange::SwipeStyle(_) => Setting::SwipeStyle,
         SettingChange::HideUniversesBeyond(_) => Setting::HideUniversesBeyond,
         SettingChange::Exceptions(_) => Setting::Exceptions,
     }
@@ -105,6 +108,7 @@ impl PendingSettings {
             update.pip_style = one.pip_style.or(update.pip_style);
             update.swipe_confirmations = one.swipe_confirmations.or(update.swipe_confirmations);
             update.foil_effect = one.foil_effect.or(update.foil_effect);
+            update.swipe_style = one.swipe_style.or(update.swipe_style);
             update.exclude_universes_beyond = one
                 .exclude_universes_beyond
                 .or(update.exclude_universes_beyond);
@@ -131,6 +135,9 @@ impl PendingSettings {
         }
         if let Some(value) = update.foil_effect {
             changes.push(SettingChange::FoilEffect(value));
+        }
+        if let Some(value) = update.swipe_style {
+            changes.push(SettingChange::SwipeStyle(value));
         }
         if let Some(hide) = update.exclude_universes_beyond {
             changes.push(SettingChange::HideUniversesBeyond(hide));

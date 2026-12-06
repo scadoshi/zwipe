@@ -1274,7 +1274,6 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                                     cards: window,
                                     allowed: ALL_SWIPES.to_vec(),
                                     control,
-                                    dynamic: true,
                                     entering,
                                     on_entered: move |()| match *source.peek() {
                                         AddSource::Search => stack.write().cancel_entering(),
