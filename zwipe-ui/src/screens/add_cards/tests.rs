@@ -685,7 +685,7 @@ fn an_empty_page_ends_the_results() {
         "the reply that ends the pile under the cursor leaves the saying to the ghost: {effects:?}"
     );
     assert_eq!(state.pile(), Pile::End);
-    assert_eq!(state.end_spans(), end_note(Source::Search));
+    assert_eq!(state.end_spans(), Source::Search.end_note());
     let _back = state.update(Action::Undo);
     let effects = state.update(Action::Swipe(Direction::Left));
     assert!(
@@ -1689,7 +1689,7 @@ fn a_format_with_no_fixed_size_has_no_fill() {
 /// The end of the pile points at the filter and refresh buttons as their icons, never at Undo.
 #[test]
 fn the_end_note_offers_the_filter_and_refresh() {
-    let note = end_note(Source::Search);
+    let note = Source::Search.end_note();
     let plain: String = note.iter().map(Span::text).collect();
     assert_eq!(
         plain,

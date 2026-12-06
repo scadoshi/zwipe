@@ -1240,7 +1240,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         && deck.read().is_some()
         && mb_stack.read().is_empty()
     {
-        add_cards::end_note(add_cards::Source::Maybeboard)
+        add_cards::Source::Maybeboard.end_note()
     } else {
         Vec::new()
     };
@@ -1335,7 +1335,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                             if loading_more() {
                                 CardGhost {}
                             } else {
-                                PileEnd { on_back: move |()| undo_search.call(()), CardGhost { spans: add_cards::end_note(add_cards::Source::Search) } }
+                                PileEnd { on_back: move |()| undo_search.call(()), CardGhost { spans: add_cards::Source::Search.end_note() } }
                             }
                         } else if at == AddSource::Search && loading_cards() {
                             CardGhost {}
@@ -1523,7 +1523,7 @@ mod tests {
         let (code, _) = include_str!("add.rs")
             .split_once("#[cfg(test)]")
             .unwrap_or_else(|| panic!("the screen's code"));
-        assert!(code.contains("PileEnd { on_back: move |()| undo_search.call(()), CardGhost { spans: add_cards::end_note(add_cards::Source::Search) } }"));
+        assert!(code.contains("PileEnd { on_back: move |()| undo_search.call(()), CardGhost { spans: add_cards::Source::Search.end_note() } }"));
         assert!(code.contains("let ended = end_of_pile && !loading_more();"));
         assert!(code.contains(
             "SwipeStats { card: current.clone(), next, loading: pile_loading || ended }"
