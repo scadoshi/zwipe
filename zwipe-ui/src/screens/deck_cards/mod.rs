@@ -614,6 +614,13 @@ pub enum Effect {
         /// The removed card's oracle id, if it had one.
         oracle_id: Option<Uuid>,
     },
+    /// Takes back a removal an undo reversed, while it still waits to flush: the deck and the card's oracle id.
+    TakeBackRemoval {
+        /// The deck.
+        deck_id: Uuid,
+        /// The card's oracle id, if it had one.
+        oracle_id: Option<Uuid>,
+    },
     /// Pushes this entry onto the deck's undo log.
     RecordUndo(Box<UndoAction>),
     /// A row's printing changed from `old_id` to `new_id`; the client moves what it keys by the old id (the open details, the reveal) to the new one, so the drawer stays on the card.
@@ -2087,7 +2094,15 @@ impl State {
                 ]
             }
             UndoAction::Removed { entry, baseline } => {
-                vec![Effect::Refilter, self.re_add(deck_id, *entry, baseline)]
+                let take_back = Effect::TakeBackRemoval {
+                    deck_id,
+                    oracle_id: entry.card.scryfall_data.oracle_id,
+                };
+                vec![
+                    Effect::Refilter,
+                    take_back,
+                    self.re_add(deck_id, *entry, baseline),
+                ]
             }
             UndoAction::QuantityChanged {
                 card_id,

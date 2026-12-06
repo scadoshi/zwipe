@@ -1428,6 +1428,39 @@ fn undo_re_adds_a_removal_and_drops_it_on_failure() {
 }
 
 #[test]
+fn undoing_a_removal_takes_its_removal_signal_back() {
+    let (mut state, cards) = loaded();
+    let ring = id(&cards[0]);
+    let entry = state.entries[0].clone();
+    let removal = state.update(Action::ChangeQuantity {
+        card_id: ring,
+        delta: -1,
+    });
+    let deck = removal.iter().find_map(|e| {
+        if let Effect::RecordRemoval { deck_id, .. } = e {
+            Some(*deck_id)
+        } else {
+            None
+        }
+    });
+    let effects = state.update(Action::Undo(Box::new(UndoAction::Removed {
+        entry: Box::new(entry),
+        baseline: 3,
+    })));
+    let taken_back = effects.iter().find_map(|e| {
+        if let Effect::TakeBackRemoval { deck_id, oracle_id } = e {
+            Some((*deck_id, *oracle_id))
+        } else {
+            None
+        }
+    });
+    assert_eq!(
+        taken_back,
+        deck.map(|d| (d, cards[0].scryfall_data.oracle_id))
+    );
+}
+
+#[test]
 fn undo_of_a_quantity_taps_the_inverse_without_recording() {
     let (mut state, cards) = loaded();
     let ring = id(&cards[0]);

@@ -115,6 +115,11 @@ impl UsageBuffer {
         self.inner.record_removal(deck_id, card_oracle_id);
     }
 
+    /// Takes back one removal an undo reversed, while it still waits to flush.
+    pub fn take_back_removal(&self, deck_id: Uuid, card_oracle_id: Option<Uuid>) {
+        self.inner.take_back_removal(deck_id, card_oracle_id);
+    }
+
     /// Records one time a deck's add-screen pile ran out.
     pub fn record_pile_end(&self, deck_id: Uuid, kind: PileEndKind, synergy: bool) {
         self.inner.record_pile_end(deck_id, kind, synergy);

@@ -143,6 +143,13 @@ impl SharedUsageBuffer {
         }
     }
 
+    /// Takes back one removal an undo reversed. See [`UsageBuffer::take_back_removal`].
+    pub fn take_back_removal(&self, deck_id: Uuid, card_oracle_id: Option<Uuid>) {
+        if let Some(mut buffer) = self.lock() {
+            buffer.take_back_removal(deck_id, card_oracle_id);
+        }
+    }
+
     /// Records one time a deck's Add pile ran out.
     pub fn record_pile_end(&self, deck_id: Uuid, kind: PileEndKind, synergy: bool) {
         if let Some(mut buffer) = self.lock() {

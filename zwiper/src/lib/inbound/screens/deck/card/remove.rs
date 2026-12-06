@@ -118,23 +118,7 @@ impl Driver {
                 ticket,
                 deck_id,
                 card_id,
-            } => {
-                spawn(async move {
-                    // A lost earlier try that removed it reads as removed.
-                    let reply = authed
-                        .run_write(
-                            "remove_card",
-                            WriteKey::remove_card(deck_id, card_id),
-                            |c, s| async move { c.delete_deck_card(deck_id, card_id, &s).await },
-                        )
-                        .await
-                        .or_landed(|| ());
-                    self.dispatch(match reply {
-                        Some(()) => Action::Landed { ticket },
-                        None => Action::Failed { ticket },
-                    });
-                });
-            }
+            } => self.delete_card(ticket, deck_id, card_id),
             Effect::MoveDeckCard {
                 ticket,
                 deck_id,
@@ -171,6 +155,10 @@ impl Driver {
                 mvp_at,
                 finish,
             } => {
+                // An undone removal leaves the tally it made, if it hasn't flushed yet.
+                self.usage_buffer
+                    .peek()
+                    .take_back_removal(deck_id, card.scryfall_data.oracle_id);
                 let request = remove_cards::restore_request(&card, board, quantity, mvp_at, finish);
                 self.restore_card(ticket, deck_id, request);
             }
@@ -262,6 +250,26 @@ impl Driver {
                     self.dispatch(Action::Failed { ticket });
                 }
             }
+        });
+    }
+
+    /// Deletes the card from the deck and answers with [`Action::Landed`] or [`Action::Failed`].
+    fn delete_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
+        let authed = self.authed;
+        spawn(async move {
+            // A lost earlier try that removed it reads as removed.
+            let reply = authed
+                .run_write(
+                    "remove_card",
+                    WriteKey::remove_card(deck_id, card_id),
+                    |c, s| async move { c.delete_deck_card(deck_id, card_id, &s).await },
+                )
+                .await
+                .or_landed(|| ());
+            self.dispatch(match reply {
+                Some(()) => Action::Landed { ticket },
+                None => Action::Failed { ticket },
+            });
         });
     }
 
@@ -603,7 +611,6 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                                 driver.dispatch(Action::Move);
                             },
                             on_swipe_down: move |_card: Card| {
-                                usage_buffer().record_swipe(Direction::Down);
                                 driver.dispatch(Action::Undo);
                             },
                         }
@@ -614,7 +621,6 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                         SwipeDownArea {
                             config: down_config,
                             on_down: move |()| {
-                                usage_buffer().record_swipe(Direction::Down);
                                 driver.dispatch(Action::Undo);
                             },
                             CardSkeleton { note: empty_note.map(str::to_owned) }

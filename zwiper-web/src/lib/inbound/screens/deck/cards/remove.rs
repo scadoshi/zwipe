@@ -404,6 +404,10 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                     toast.info("Already changed".to_string(), quick);
                     return;
                 }
+                // The undone removal leaves the tally it made, if it hasn't flushed yet.
+                usage
+                    .peek()
+                    .take_back_removal(deck_id, card.scryfall_data.oracle_id);
                 stack.write().insert_current(card.clone());
                 // With its delete still out, the restore waits for it to land, so
                 // the two never race; the root's store sends it even if Remove goes.

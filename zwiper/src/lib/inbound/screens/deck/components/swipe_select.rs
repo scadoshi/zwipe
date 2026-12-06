@@ -566,7 +566,6 @@ pub(crate) fn SwipeSelect(
                                 driver.dispatch(Action::Save);
                             },
                             on_swipe_down: move |_card: Card| {
-                                usage_buffer().record_swipe(Direction::Down);
                                 driver.dispatch(Action::Undo);
                             },
                         }

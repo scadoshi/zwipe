@@ -112,6 +112,27 @@ impl Driver {
         }
     }
 
+    /// Takes the newest [`UndoAction::Removed`] entry for `card_id` off the undo log, after its delete failed.
+    fn forget_removal(self, card_id: Uuid) {
+        let mut log = self.undo_log.0;
+        take_newest_in(
+            &mut log.write(),
+            |a| matches!(a, UndoAction::Removed { entry, .. } if entry.card.scryfall_data.id == card_id),
+        );
+    }
+
+    /// Takes the newest matching [`UndoAction::QuantityChanged`] entry off the undo log, after its write failed.
+    fn forget_quantity_change(self, card_id: Uuid, net: i32, baseline: i32) {
+        let mut log = self.undo_log.0;
+        take_newest_in(&mut log.write(), |a| {
+            matches!(
+                a,
+                UndoAction::QuantityChanged { card_id: id, net: n, baseline: b, .. }
+                    if *id == card_id && *n == net && *b == baseline
+            )
+        });
+    }
+
     /// Performs one effect, feeding any reply back through [`Self::dispatch`].
     fn perform(self, effect: Effect) {
         let Self {
@@ -164,32 +185,20 @@ impl Driver {
             Effect::RecordRemoval { deck_id, oracle_id } => {
                 usage_buffer.peek().record_removal(deck_id, oracle_id);
             }
+            Effect::TakeBackRemoval { deck_id, oracle_id } => {
+                usage_buffer.peek().take_back_removal(deck_id, oracle_id);
+            }
             Effect::RecordUndo(action) => undo_log.push(*action),
             Effect::PrintingSwapped { old_id, new_id } => {
                 let mut reveal = self.reveal;
                 reveal.write().rekey(old_id, new_id);
             }
-            Effect::ForgetRemoval { card_id } => {
-                let mut log = undo_log.0;
-                take_newest_in(
-                    &mut log.write(),
-                    |a| matches!(a, UndoAction::Removed { entry, .. } if entry.card.scryfall_data.id == card_id),
-                );
-            }
+            Effect::ForgetRemoval { card_id } => self.forget_removal(card_id),
             Effect::ForgetQuantityChange {
                 card_id,
                 net,
                 baseline,
-            } => {
-                let mut log = undo_log.0;
-                take_newest_in(&mut log.write(), |a| {
-                    matches!(
-                        a,
-                        UndoAction::QuantityChanged { card_id: id, net: n, baseline: b, .. }
-                            if *id == card_id && *n == net && *b == baseline
-                    )
-                });
-            }
+            } => self.forget_quantity_change(card_id, net, baseline),
             Effect::ClearFilter => {
                 filter.write().clear();
             }
@@ -285,6 +294,7 @@ impl Driver {
             | Effect::PatchProfile { .. }
             | Effect::Flush { .. }
             | Effect::RecordRemoval { .. }
+            | Effect::TakeBackRemoval { .. }
             | Effect::RecordUndo(_)
             | Effect::PrintingSwapped { .. }
             | Effect::ForgetRemoval { .. }
@@ -429,6 +439,7 @@ impl Driver {
             | Effect::FetchPrintings { .. }
             | Effect::Flush { .. }
             | Effect::RecordRemoval { .. }
+            | Effect::TakeBackRemoval { .. }
             | Effect::RecordUndo(_)
             | Effect::PrintingSwapped { .. }
             | Effect::ForgetRemoval { .. }

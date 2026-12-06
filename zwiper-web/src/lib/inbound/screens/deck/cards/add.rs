@@ -342,7 +342,6 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         let snapshot = filter.peek().clone();
         // Ahead of the deck, the deck's own load toasts a failure for both.
         let quiet = deck.peek().is_none();
-        usage.peek().record_search();
         spawn(async move {
             // Buffered usage feeds synergy ordering, so it goes out before
             // the search.
@@ -456,7 +455,6 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         loading_more.set(true);
         let ticket = searches.peek().current();
         let synergy = filter.peek().synergy();
-        usage.peek().record_search();
         spawn(async move {
             let reply = authed
                 .try_run("load_more", |c, s| async move {
@@ -1024,7 +1022,6 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         loading_cards.set(true);
         search_failed.set(false);
         let snapshot = filter.peek().clone();
-        usage.peek().record_search();
         spawn(async move {
             telemetry::flush_once(usage, session, client).await;
             let reply = authed

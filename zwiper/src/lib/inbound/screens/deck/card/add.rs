@@ -274,7 +274,6 @@ impl Driver {
             usage_buffer,
             ..
         } = self;
-        usage_buffer.peek().record_search();
         spawn(async move {
             // Buffered usage feeds synergy ordering, so it goes out
             // before the search.
@@ -293,12 +292,7 @@ impl Driver {
 
     /// Fetches the next page.
     fn load_more(self, ticket: Ticket, deck_id: Uuid, query: CardQuery) {
-        let Self {
-            authed,
-            usage_buffer,
-            ..
-        } = self;
-        usage_buffer.peek().record_search();
+        let Self { authed, .. } = self;
         spawn(async move {
             let reply = authed
                 .try_run("load_more", |c, s| async move {

@@ -58,8 +58,19 @@ struct Counts {
     right: u32,
     left: u32,
     up: u32,
-    down: u32,
     searches: u32,
+}
+
+impl Counts {
+    /// The count `direction` adds to, or `None` for Down, an undo.
+    fn of(&mut self, direction: SwipeDirection) -> Option<&mut u32> {
+        match direction {
+            SwipeDirection::Right => Some(&mut self.right),
+            SwipeDirection::Left => Some(&mut self.left),
+            SwipeDirection::Up => Some(&mut self.up),
+            SwipeDirection::Down => None,
+        }
+    }
 }
 
 /// The usage a client has counted since its last flush.
@@ -93,26 +104,18 @@ impl UsageBuffer {
         }
     }
 
-    /// Counts one swipe on any swipe surface.
+    /// Counts one swipe on any swipe surface. Down is an undo, not a swipe, and counts nothing.
     pub fn record_swipe(&mut self, direction: SwipeDirection) {
-        let counter = match direction {
-            SwipeDirection::Right => &mut self.counts.right,
-            SwipeDirection::Left => &mut self.counts.left,
-            SwipeDirection::Up => &mut self.counts.up,
-            SwipeDirection::Down => &mut self.counts.down,
-        };
-        *counter = counter.saturating_add(1);
+        if let Some(counter) = self.counts.of(direction) {
+            *counter = counter.saturating_add(1);
+        }
     }
 
     /// Takes back one swipe that an undo reversed, while it still waits to flush. A swipe already flushed stays counted.
     pub fn take_back_swipe(&mut self, direction: SwipeDirection) {
-        let counter = match direction {
-            SwipeDirection::Right => &mut self.counts.right,
-            SwipeDirection::Left => &mut self.counts.left,
-            SwipeDirection::Up => &mut self.counts.up,
-            SwipeDirection::Down => &mut self.counts.down,
-        };
-        *counter = counter.saturating_sub(1);
+        if let Some(counter) = self.counts.of(direction) {
+            *counter = counter.saturating_sub(1);
+        }
     }
 
     /// Counts one card search.
@@ -216,6 +219,21 @@ impl UsageBuffer {
         tally.removed = tally.removed.saturating_add(1);
     }
 
+    /// Takes back one removal of a card from a deck that an undo reversed, while it still waits to flush. A removal already flushed stays counted.
+    pub fn take_back_removal(&mut self, deck_id: Uuid, card_oracle_id: Option<Uuid>) {
+        let Some(card) = card_oracle_id else {
+            return;
+        };
+        let key = (card, deck_id);
+        let Some(tally) = self.signals.get_mut(&key) else {
+            return;
+        };
+        tally.removed = tally.removed.saturating_sub(1);
+        if *tally == CardTally::default() {
+            self.signals.remove(&key);
+        }
+    }
+
     /// Counts one time a deck's Add pile ran out.
     pub fn record_pile_end(&mut self, deck_id: Uuid, kind: PileEndKind, synergy: bool) {
         if self.pile_ends.len() < HttpUsageBatch::MAX_PILE_ENDS_PER_FLUSH {
@@ -308,7 +326,8 @@ impl UsageBuffer {
             swipes_right: counts.right,
             swipes_left: counts.left,
             swipes_up: counts.up,
-            swipes_down: counts.down,
+            // An undo is no swipe; the field stays for the wire format.
+            swipes_down: 0,
             searches: counts.searches,
             // Skips post one by one as they happen; the field stays for the wire format.
             deck_skips: Vec::new(),
@@ -364,7 +383,7 @@ mod tests {
     }
 
     #[test]
-    fn every_direction_counts_its_own_swipes() {
+    fn every_direction_counts_its_own_swipes_and_an_undo_none() {
         let mut buffer = buffer();
         for direction in [
             SwipeDirection::Right,
@@ -388,7 +407,7 @@ mod tests {
                 batch.swipes_down,
                 batch.searches
             ),
-            (2, 1, 3, 1, 2)
+            (2, 1, 3, 0, 2)
         );
     }
 
@@ -556,13 +575,14 @@ mod tests {
         let (deck, card, other) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
         buffer.record_swipe(SwipeDirection::Left);
         buffer.record_signal(deck, Some(card), SwipeDirection::Left);
-        // The undo itself still counts as a down swipe.
+        // The undo itself is no swipe.
         buffer.record_swipe(SwipeDirection::Down);
         buffer.take_back_swipe(SwipeDirection::Left);
         buffer.take_back_signal(deck, Some(card), SwipeDirection::Left);
-        let batch = buffer.snapshot_and_zero().unwrap();
-        assert_eq!((batch.swipes_left, batch.swipes_down), (0, 1));
-        assert_eq!(batch.signals, [], "the skip's signal is gone");
+        assert!(
+            buffer.snapshot_and_zero().is_none(),
+            "the skip, its signal and the undo leave nothing to send"
+        );
 
         // Taking back what already flushed, or was never counted, changes nothing.
         buffer.take_back_swipe(SwipeDirection::Right);
@@ -582,6 +602,29 @@ mod tests {
         assert_eq!((signal.shown, signal.added, signal.maybed), (1, 1, 0));
         let select = batch.select_signals.first().unwrap();
         assert_eq!((select.shown, select.selected, select.skipped), (1, 1, 0));
+    }
+
+    #[test]
+    fn an_undone_removal_is_taken_back_before_it_flushes() {
+        let mut buffer = buffer();
+        let (deck, card) = (Uuid::new_v4(), Uuid::new_v4());
+        buffer.record_swipe(SwipeDirection::Right);
+        buffer.record_removal(deck, Some(card));
+        buffer.take_back_swipe(SwipeDirection::Right);
+        buffer.take_back_removal(deck, Some(card));
+        assert!(buffer.snapshot_and_zero().is_none(), "the removal is gone");
+
+        // A second removal of the same card stays when only one is undone, and a removal
+        // already flushed or never counted is left alone.
+        buffer.record_removal(deck, Some(card));
+        buffer.record_removal(deck, Some(card));
+        buffer.take_back_removal(deck, Some(card));
+        buffer.take_back_removal(deck, None);
+        buffer.take_back_removal(Uuid::new_v4(), Some(card));
+        let batch = buffer.snapshot_and_zero().unwrap();
+        assert_eq!(batch.signals.first().map(|s| s.removed), Some(1));
+        buffer.take_back_removal(deck, Some(card));
+        assert!(buffer.snapshot_and_zero().is_none());
     }
 
     #[test]
