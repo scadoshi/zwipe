@@ -63,7 +63,7 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{
-    SwipeConfirmPair, SwipeScreenChips, SwipeTitleTag, Tone, use_swipe_confirm,
+    SwipeConfirmPair, SwipeScreenChips, SwipeTitleTag, Tone, WscHead, use_swipe_confirm,
 };
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::media::{STATS_COLUMN_PX, use_min_width};
@@ -1254,13 +1254,16 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                         // tag its start.
                         div { class: "swipe-source-row",
                             if column() {
+                                WscHead { title: add_cards::TITLE, tone: Role::Success }
                                 SwipeTitleTag { title: add_cards::TITLE, tone: Role::Success }
                             }
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
-                            Chip {
-                                selected: true,
-                                onclick: move |_| switch_source(at.toggled()),
-                                "{at.label()}"
+                            span { class: "wsc-from",
+                                span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
+                                Chip {
+                                    selected: true,
+                                    onclick: move |_| switch_source(at.toggled()),
+                                    "{at.label()}"
+                                }
                             }
                             SwipeConfirmPair { confirm, at_end: current.is_none() }
                         }
@@ -1349,6 +1352,14 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
             // details, the deck's count) at the right. Back is the header's
             // arrow.
             div { class: "swipe-bottom-row",
+                div { class: "swipe-bottom-chips wsc-from-bottom",
+                    span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
+                    Chip {
+                        selected: true,
+                        onclick: move |_| switch_source(at.toggled()),
+                        "{at.label()}"
+                    }
+                }
                 SwipeDock {
                     control,
                     buttons,

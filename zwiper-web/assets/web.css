@@ -3300,3 +3300,48 @@ body {
     margin-bottom: 0;
     margin-top: var(--space-2);
 }
+
+/* Scratch (wide swipe chips options), switched by html[data-wsc]: a, b or c. */
+.wsc-head, .wsc-from-bottom, .wsc-board-top, .wsc-from-label {
+    display: none;
+}
+
+.wsc-from {
+    display: contents;
+}
+
+.wsc-board-top {
+    align-items: center;
+    gap: var(--space-2);
+    pointer-events: auto;
+}
+
+.wsc-head {
+    margin-right: var(--space-2);
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    color: var(--tone-ink);
+    white-space: nowrap;
+}
+
+html[data-wsc="a"] .wsc-board-top { display: flex; }
+html[data-wsc="a"] .wsc-board { display: none; }
+html[data-wsc="b"] .wsc-from, html[data-wsc="c"] .wsc-from { display: none; }
+html[data-wsc="b"] .wsc-from-bottom, html[data-wsc="c"] .wsc-from-bottom { display: flex; }
+html[data-wsc="b"] .wsc-from-label, html[data-wsc="c"] .wsc-from-label { display: inline-block; }
+
+@media (min-width: 1180px) {
+    html[data-wsc] .stat-chip.web-screen-chip { display: none; }
+    html[data-wsc="a"] .wsc-head, html[data-wsc="b"] .wsc-head { display: inline-block; }
+}
+
+@media (min-width: 1180px) {
+    html[data-wsc="c"] .web-app-nav .nav-persistent { display: flex; align-items: center; }
+    html[data-wsc="c"] .web-app-nav .app-nav-title > button { display: none; }
+}
+
+@media (min-width: 1180px) {
+    html[data-wsc="c"] .web-app-nav .nav-persistent { flex: none; max-width: none; }
+    html[data-wsc="c"] .web-app-nav .app-nav-title::after { display: none; }
+    html[data-wsc="c"] .web-app-nav .app-nav-title > .app-nav-title-text { max-width: none; }
+}

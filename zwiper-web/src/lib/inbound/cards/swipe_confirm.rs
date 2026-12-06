@@ -163,14 +163,28 @@ pub fn SwipeScreenChips(
     tone: Role,
     confirm: Option<SwipeConfirm>,
     #[props(default)] at_end: bool,
+    #[props(default = VNode::empty())] extra: Element,
 ) -> Element {
     rsx! {
         div { class: "web-screen-chips",
+            WscHead { title: title.clone(), tone }
             SwipeTitleTag { title, tone }
+            {extra}
             if let Some(confirm) = confirm {
                 SwipeConfirmPair { confirm, at_end }
             }
         }
+    }
+}
+
+/// Scratch: the screen's title as heading text in its action color.
+#[component]
+pub fn WscHead(#[props(into)] title: String, tone: Role) -> Element {
+    let var = tone.css_var();
+    let name = var.strip_prefix("--").unwrap_or(var);
+    let paint = format!("--tone: var({var}); --tone-ink: var(--ink-{name}, var({var}));");
+    rsx! {
+        span { class: "wsc-head", style: "{paint}", "{title}" }
     }
 }
 

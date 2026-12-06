@@ -746,7 +746,26 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
     let buttons = REMOVE_LABELS.buttons();
     let column = use_min_width(STATS_COLUMN_PX);
     let chips = rsx! {
-        SwipeScreenChips { title: remove_cards::TITLE, tone: Role::Error, confirm: Some(confirm), at_end: current.is_none() }
+        SwipeScreenChips { title: remove_cards::TITLE, tone: Role::Error, confirm: Some(confirm), at_end: current.is_none(),
+        extra: rsx! { span { class: "wsc-board-top",
+            span { class: "stat-chip stat-chip-p1 chip-row-label", "From" }
+            for (label, variant) in [
+                ("Main", BoardFilter::Deck),
+                ("Maybe", BoardFilter::Maybeboard),
+                ("Side", BoardFilter::Sideboard),
+                ("All", BoardFilter::All),
+            ] {
+                Chip {
+                    key: "{label}",
+                    selected: view == variant,
+                    onclick: move |_| {
+                        board_filter.set(variant);
+                        bump();
+                    },
+                    "{label}"
+                }
+            }
+        } } }
     };
 
     rsx! {
@@ -790,7 +809,8 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
             // (filter, refresh, card details) on the right. Back is the
             // header's arrow.
             div { class: "swipe-bottom-row",
-                div { class: "swipe-bottom-chips",
+                div { class: "swipe-bottom-chips wsc-board",
+                    span { class: "stat-chip stat-chip-p1 chip-row-label wsc-from-label", "From" }
                     for (label, variant) in [
                         ("Main", BoardFilter::Deck),
                         ("Maybe", BoardFilter::Maybeboard),
