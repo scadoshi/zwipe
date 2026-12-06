@@ -5,7 +5,9 @@
 //! loaded element's own classes.
 
 use dioxus::prelude::*;
+use zwipe_ui::hint::Span;
 
+use crate::hint::HintSpans;
 use crate::icons::{self, DockIcon};
 
 /// A blank in a card image's shape (Scryfall's 672 by 936), in the place a card's image shows,
@@ -15,11 +17,13 @@ const CARD_GHOST_SRC: &str =
 
 /// The top card's ghost: a stack card holding a card-shaped blank in the card's own wrapper,
 /// drawn in a `.swipe-stack`. `note` says why there is no card (a filter left nothing to deal)
-/// and `detail`, under it, what may be the reason, inside the card's box.
+/// and `detail`, under it, what may be the reason, inside the card's box. `spans` is a note with
+/// key chips in it, such as the buttons that deal more, drawn as a hint line draws them.
 #[component]
 pub fn GhostCard(
     #[props(default)] note: Option<String>,
     #[props(default)] detail: Option<String>,
+    #[props(default)] spans: Vec<Span>,
 ) -> Element {
     rsx! {
         div { class: "swipe-stack-card swipe-stack-ghost-card", "aria-hidden": "true",
@@ -33,6 +37,10 @@ pub fn GhostCard(
                                 span { class: "skeleton-note-detail", {detail} }
                             }
                         }
+                    } else if !spans.is_empty() {
+                        div { class: "card-ghost-note",
+                            span { HintSpans { spans } }
+                        }
                     }
                 }
             }
@@ -41,16 +49,17 @@ pub fn GhostCard(
 }
 
 /// The ghost of a swipe stack's top card where no stack draws: while a pile is on its way, or
-/// where it has run out (`note` and `detail` say why). It is [`GhostCard`] in a stack of its own,
-/// so it takes the top card's box exactly and the card lands where its ghost was.
+/// where it has run out (`note` and `detail`, or `spans`, say why). It is [`GhostCard`] in a stack
+/// of its own, so it takes the top card's box exactly and the card lands where its ghost was.
 #[component]
 pub fn CardGhost(
     #[props(default)] note: Option<String>,
     #[props(default)] detail: Option<String>,
+    #[props(default)] spans: Vec<Span>,
 ) -> Element {
     rsx! {
         div { class: "swipe-stack web-swipe-stack card-ghost-stack", "aria-hidden": "true",
-            GhostCard { note, detail }
+            GhostCard { note, detail, spans }
         }
     }
 }

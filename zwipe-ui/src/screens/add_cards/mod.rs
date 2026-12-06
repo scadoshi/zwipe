@@ -25,6 +25,7 @@ use crate::add::{self, AddDeck};
 use crate::deck_signals::{self, Crossing, DeckFill, Level};
 use crate::filter::AddContext;
 use crate::generation::{Generation, Ticket};
+use crate::hint::{KeyIcon, Span, icon_key};
 use crate::stack::{
     AddAction, CARDS_WARNING_THRESHOLD, CardStack, Direction, MAX_CARDS_IN_STACK, MaybeboardAction,
     NO_CARDS_LEFT, NO_CARDS_MATCH, STACK_WARNING_EVERY, StackAction,
@@ -108,6 +109,19 @@ pub const STACK_LIMIT_REACHED: &str = "Card stack limit reached. Start a new sea
 /// The toast as the stack nears its cap.
 pub const STACK_LIMIT_NEAR: &str =
     "Approaching the card stack limit. Start a new search to continue.";
+
+/// What the pile's ghost says once the last card is swiped: the filter and refresh buttons, as
+/// their icons, deal more.
+#[must_use]
+pub fn end_note() -> Vec<Span> {
+    vec![
+        Span::Text("No cards left. Change the ".to_owned()),
+        icon_key(KeyIcon::Funnel),
+        Span::Text(" filter or ".to_owned()),
+        icon_key(KeyIcon::Refresh),
+        Span::Text(" for more.".to_owned()),
+    ]
+}
 
 /// The toast when Search has nothing to serve without a filter.
 pub const TRY_A_FILTER: &str = "Try a filter to start swiping";

@@ -60,11 +60,11 @@ pub fn HintBody(blocks: Vec<Block>) -> Element {
     rsx! {
         for group in groups(&blocks) {
             match group {
-                Group::Line(spans) => rsx! { HintLine { Spans { spans: spans.to_vec() } } },
+                Group::Line(spans) => rsx! { HintLine { HintSpans { spans: spans.to_vec() } } },
                 Group::Bullets(list) => rsx! {
                     HintBullets {
                         for spans in list {
-                            HintBullet { Spans { spans: spans.to_vec() } }
+                            HintBullet { HintSpans { spans: spans.to_vec() } }
                         }
                     }
                 },
@@ -73,9 +73,10 @@ pub fn HintBody(blocks: Vec<Block>) -> Element {
     }
 }
 
-/// One line's spans: plain text, key chips and colored words.
+/// One line's spans: plain text, key chips and colored words. A hint's lines and a swipe card's
+/// ghost note draw them.
 #[component]
-fn Spans(spans: Vec<Span>) -> Element {
+pub fn HintSpans(spans: Vec<Span>) -> Element {
     rsx! {
         for span in spans {
             match span {

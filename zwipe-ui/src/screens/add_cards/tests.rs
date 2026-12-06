@@ -1683,3 +1683,17 @@ fn a_format_with_no_fixed_size_has_no_fill() {
     let (state, _) = with_deck(&built);
     assert_eq!(state.fill(), None);
 }
+
+/// The end of the pile points at the filter and refresh buttons as their icons, never at Undo.
+#[test]
+fn the_end_note_offers_the_filter_and_refresh() {
+    let note = end_note();
+    let plain: String = note.iter().map(Span::text).collect();
+    assert_eq!(
+        plain,
+        "No cards left. Change the funnel filter or refresh for more."
+    );
+    assert_eq!(note[1], icon_key(KeyIcon::Funnel));
+    assert_eq!(note[3], icon_key(KeyIcon::Refresh));
+    assert!(!plain.to_lowercase().contains("undo"));
+}
