@@ -11,6 +11,7 @@ use zwipe_core::http::contracts::metrics::{
 };
 
 use super::handled_error::HandledError;
+use crate::stack::Direction as StackDirection;
 
 /// The way a card left a swipe surface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -23,6 +24,16 @@ pub enum SwipeDirection {
     Up,
     /// Down: undo.
     Down,
+}
+
+impl From<StackDirection> for SwipeDirection {
+    fn from(direction: StackDirection) -> Self {
+        match direction {
+            StackDirection::Left => Self::Left,
+            StackDirection::Right => Self::Right,
+            StackDirection::Up => Self::Up,
+        }
+    }
 }
 
 /// Add, skip, maybe and remove tallies for one `(card, deck)` within a flush window.
@@ -93,6 +104,17 @@ impl UsageBuffer {
         *counter = counter.saturating_add(1);
     }
 
+    /// Takes back one swipe that an undo reversed, while it still waits to flush. A swipe already flushed stays counted.
+    pub fn take_back_swipe(&mut self, direction: SwipeDirection) {
+        let counter = match direction {
+            SwipeDirection::Right => &mut self.counts.right,
+            SwipeDirection::Left => &mut self.counts.left,
+            SwipeDirection::Up => &mut self.counts.up,
+            SwipeDirection::Down => &mut self.counts.down,
+        };
+        *counter = counter.saturating_sub(1);
+    }
+
     /// Counts one card search.
     pub fn record_search(&mut self) {
         self.counts.searches = self.counts.searches.saturating_add(1);
@@ -119,6 +141,31 @@ impl UsageBuffer {
         }
     }
 
+    /// Takes back one Add-stack signal for `(card, deck)` that an undo reversed, while it still waits to flush. A signal already flushed stays counted.
+    pub fn take_back_signal(
+        &mut self,
+        deck_id: Uuid,
+        card_oracle_id: Option<Uuid>,
+        direction: SwipeDirection,
+    ) {
+        let Some(card) = card_oracle_id else {
+            return;
+        };
+        let key = (card, deck_id);
+        let Some(tally) = self.signals.get_mut(&key) else {
+            return;
+        };
+        match direction {
+            SwipeDirection::Right => tally.added = tally.added.saturating_sub(1),
+            SwipeDirection::Left => tally.skipped = tally.skipped.saturating_sub(1),
+            SwipeDirection::Up => tally.maybed = tally.maybed.saturating_sub(1),
+            SwipeDirection::Down => {}
+        }
+        if *tally == CardTally::default() {
+            self.signals.remove(&key);
+        }
+    }
+
     /// Counts one swipe select decision for the shown candidate.
     ///
     /// Right selects and Left skips. Up (a commander maybeboard save, not a pick) and Down (undo) count nothing, nor does a card with no oracle id.
@@ -135,6 +182,28 @@ impl UsageBuffer {
             SwipeDirection::Right => tally.selected = tally.selected.saturating_add(1),
             SwipeDirection::Left => tally.skipped = tally.skipped.saturating_add(1),
             SwipeDirection::Up | SwipeDirection::Down => {}
+        }
+    }
+
+    /// Takes back one swipe select decision that an undo reversed, while it still waits to flush. A decision already flushed stays counted.
+    pub fn take_back_select_signal(
+        &mut self,
+        card_oracle_id: Option<Uuid>,
+        direction: SwipeDirection,
+    ) {
+        let Some(card) = card_oracle_id else {
+            return;
+        };
+        let Some(tally) = self.select_signals.get_mut(&card) else {
+            return;
+        };
+        match direction {
+            SwipeDirection::Right => tally.selected = tally.selected.saturating_sub(1),
+            SwipeDirection::Left => tally.skipped = tally.skipped.saturating_sub(1),
+            SwipeDirection::Up | SwipeDirection::Down => {}
+        }
+        if *tally == SelectTally::default() {
+            self.select_signals.remove(&card);
         }
     }
 
@@ -479,6 +548,40 @@ mod tests {
         assert_eq!(delta.shown, 3);
 
         assert!(buffer.snapshot_and_zero().is_none());
+    }
+
+    #[test]
+    fn an_undone_swipe_is_taken_back_before_it_flushes() {
+        let mut buffer = buffer();
+        let (deck, card, other) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+        buffer.record_swipe(SwipeDirection::Left);
+        buffer.record_signal(deck, Some(card), SwipeDirection::Left);
+        // The undo itself still counts as a down swipe.
+        buffer.record_swipe(SwipeDirection::Down);
+        buffer.take_back_swipe(SwipeDirection::Left);
+        buffer.take_back_signal(deck, Some(card), SwipeDirection::Left);
+        let batch = buffer.snapshot_and_zero().unwrap();
+        assert_eq!((batch.swipes_left, batch.swipes_down), (0, 1));
+        assert_eq!(batch.signals, [], "the skip's signal is gone");
+
+        // Taking back what already flushed, or was never counted, changes nothing.
+        buffer.take_back_swipe(SwipeDirection::Right);
+        buffer.take_back_signal(deck, Some(card), SwipeDirection::Right);
+        buffer.take_back_select_signal(Some(other), SwipeDirection::Right);
+        assert!(buffer.snapshot_and_zero().is_none());
+
+        // Only the undone swipe goes: an earlier add on the same card stays.
+        buffer.record_signal(deck, Some(card), SwipeDirection::Right);
+        buffer.record_signal(deck, Some(card), SwipeDirection::Up);
+        buffer.take_back_signal(deck, Some(card), SwipeDirection::Up);
+        buffer.record_select_signal(Some(other), SwipeDirection::Right);
+        buffer.record_select_signal(Some(other), SwipeDirection::Left);
+        buffer.take_back_select_signal(Some(other), SwipeDirection::Left);
+        let batch = buffer.snapshot_and_zero().unwrap();
+        let signal = batch.signals.first().unwrap();
+        assert_eq!((signal.shown, signal.added, signal.maybed), (1, 1, 0));
+        let select = batch.select_signals.first().unwrap();
+        assert_eq!((select.shown, select.selected, select.skipped), (1, 1, 0));
     }
 
     #[test]

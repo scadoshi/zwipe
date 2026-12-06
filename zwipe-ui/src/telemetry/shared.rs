@@ -103,6 +103,32 @@ impl SharedUsageBuffer {
         }
     }
 
+    /// Takes back one swipe an undo reversed. See [`UsageBuffer::take_back_swipe`].
+    pub fn take_back_swipe(&self, direction: SwipeDirection) {
+        if let Some(mut buffer) = self.lock() {
+            buffer.take_back_swipe(direction);
+        }
+    }
+
+    /// Takes back one Add swipe's signal an undo reversed. See [`UsageBuffer::take_back_signal`].
+    pub fn take_back_signal(
+        &self,
+        deck_id: Uuid,
+        card_oracle_id: Option<Uuid>,
+        direction: SwipeDirection,
+    ) {
+        if let Some(mut buffer) = self.lock() {
+            buffer.take_back_signal(deck_id, card_oracle_id, direction);
+        }
+    }
+
+    /// Takes back one Swipe select decision an undo reversed. See [`UsageBuffer::take_back_select_signal`].
+    pub fn take_back_select_signal(&self, card_oracle_id: Option<Uuid>, direction: SwipeDirection) {
+        if let Some(mut buffer) = self.lock() {
+            buffer.take_back_select_signal(card_oracle_id, direction);
+        }
+    }
+
     /// Records one Swipe select decision. See [`UsageBuffer::record_select_signal`].
     pub fn record_select_signal(&self, card_oracle_id: Option<Uuid>, direction: SwipeDirection) {
         if let Some(mut buffer) = self.lock() {

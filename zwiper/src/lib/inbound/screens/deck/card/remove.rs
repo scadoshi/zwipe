@@ -184,7 +184,12 @@ impl Driver {
             Effect::RecordUndo { deck_id, action } => {
                 undo_store.push(deck_id, action);
             }
-            Effect::Enter(side) => entering.set(Some(direction(side))),
+            Effect::Enter(side) => {
+                // An undo brought the card back: its swipe leaves the count it made, if it
+                // hasn't flushed yet.
+                self.usage_buffer.peek().take_back_swipe(side);
+                entering.set(Some(direction(side)));
+            }
             Effect::Navigate(Destination::Previous) | Effect::Replace(Destination::Previous) => {
                 navigator.go_back();
             }

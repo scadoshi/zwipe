@@ -848,6 +848,17 @@ fn SwipeSelectBody(
             }
             return;
         };
+        // The undone swipe leaves the counts it made, if they haven't flushed yet: a left swipe
+        // was a skip decision on the card it brings back.
+        let exited = action.exited();
+        usage.peek().take_back_swipe(exited.into());
+        if exited == Direction::Left {
+            let card = stack
+                .peek()
+                .current()
+                .and_then(|c| c.scryfall_data.oracle_id);
+            usage.peek().take_back_select_signal(card, exited.into());
+        }
         match action {
             SelectSwipe::Maybe(oracle_id) => {
                 spawn_write_in_order(oracle_id, async move {

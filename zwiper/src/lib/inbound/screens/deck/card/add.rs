@@ -105,6 +105,21 @@ impl Driver {
         }
     }
 
+    /// Takes back the swipe an undo just reversed on `pile`, which left by `from`, while its
+    /// counts still wait to flush; only Search swipes made a signal.
+    fn take_back(self, pile: Source, from: stack::Direction) {
+        let usage = self.usage_buffer.peek();
+        usage.take_back_swipe(from);
+        if pile == Source::Search {
+            let card = self
+                .model
+                .peek()
+                .current()
+                .and_then(|c| c.scryfall_data.oracle_id);
+            usage.take_back_signal(self.deck_id, card, from);
+        }
+    }
+
     /// Performs one effect, feeding any reply back through [`Self::dispatch`].
     fn perform(self, effect: Effect) {
         let Self {
@@ -177,7 +192,10 @@ impl Driver {
             Effect::RecordUndo { deck_id, action } => {
                 undo_store.push(deck_id, action);
             }
-            Effect::Enter { pile, from } => self.entering(pile).set(Some(direction(from))),
+            Effect::Enter { pile, from } => {
+                self.take_back(pile, from);
+                self.entering(pile).set(Some(direction(from)));
+            }
             Effect::StopEnter(pile) => self.entering(pile).set(None),
             Effect::SetFilter(filter) => filter_builder.set(filter),
             Effect::Rerun => {
