@@ -17,5 +17,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Undoing a removed card no longer fails on foil-only printings",
         "Every page's keyboard hints list exactly the keys that work there",
         "Switching Add to the Maybeboard no longer shows a stray 'Try a filter' toast",
+        "Undo in Add skips cards you already took back on the deck page, and the deck count stays right after undoing a promoted maybe",
     ],
 }];

@@ -7,6 +7,7 @@ pub mod throws;
 
 use std::collections::HashSet;
 use std::hash::BuildHasher;
+use std::mem;
 
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
@@ -391,6 +392,27 @@ impl<A> CardStack<A> {
             None => len.saturating_sub(1),
         };
         true
+    }
+
+    /// Drops from a linear stack each swiped card, with its history entry, that `keep` turns down, so undo steps past it. The newest swipes sit just behind the cursor, one card each.
+    pub fn retain_swiped(&mut self, mut keep: impl FnMut(&Card, &A) -> bool) {
+        let Some(first) = self.index.checked_sub(self.history.len()) else {
+            return;
+        };
+        let swiped = self.cards.drain(first..self.index).collect::<Vec<Card>>();
+        let history = mem::take(&mut self.history);
+        let (mut cards, mut actions) = (Vec::new(), Vec::new());
+        for (at, (card, action)) in (first..).zip(swiped.into_iter().zip(history)) {
+            if keep(&card, &action) {
+                cards.push(card);
+                actions.push(action);
+            } else if at < self.kept {
+                self.kept = self.kept.saturating_sub(1);
+            }
+        }
+        self.index = first.saturating_add(cards.len());
+        self.cards.splice(first..first, cards);
+        self.history = actions;
     }
 
     /// Records a committed swipe for undo.

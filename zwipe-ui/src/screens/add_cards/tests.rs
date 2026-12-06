@@ -117,7 +117,12 @@ fn shown(state: &mut State) {
 
 /// A commander deck's screen serving `served`, the client having applied the seeded filter and shown its top card.
 fn serving(served: &[Card]) -> State {
-    let (mut state, _) = with_deck(&commander_deck(&[]));
+    serving_on(&commander_deck(&[]), served)
+}
+
+/// [`serving`] on `built`.
+fn serving_on(built: &Deck, served: &[Card]) -> State {
+    let (mut state, _) = with_deck(built);
     let effects = state.update(Action::Filter(state.filter().clone()));
     let ticket = ticket_of(&effects);
     let effects = state.update(Action::Searched {
@@ -1796,4 +1801,98 @@ fn a_filter_applied_on_the_maybeboard_searches_nothing_and_asks_for_nothing() {
     let effects = state.update(Action::Filter(CardQueryBuilder::default()));
     assert_eq!(effects, NOTHING, "no search, no Try a filter");
     assert_eq!(top(&state).as_deref(), Some("Maybe A"));
+}
+
+#[test]
+fn undoing_a_search_maybe_counts_it_off_the_deck_only_once_promoted() {
+    for promoted in [false, true] {
+        let mut built = commander_deck(&["Main"]);
+        built.entries[0].deck_card.quantity = Quantity::new(98).unwrap();
+        let maybe = card("Maybe");
+        let mut state = serving_on(&built, &[maybe.clone(), card("Next")]);
+        let effects = state.update(Action::Swipe(Direction::Up));
+        let recorded = state.update(Action::Added {
+            ticket: ticket_of(&effects),
+            deck_card: Box::new(serving_deck_card(&maybe)),
+        });
+        let [Effect::RecordUndo { action: added, .. }] = recorded.as_slice() else {
+            panic!("{recorded:?}");
+        };
+        if promoted {
+            for source in [Source::Maybeboard, Source::Search] {
+                let _picked = state.update(Action::PickSource {
+                    source,
+                    remembered: None,
+                });
+                if source == Source::Maybeboard {
+                    let _filtered = state.update(Action::Filter(state.filter().clone()));
+                    let moved = state.update(Action::Swipe(Direction::Right));
+                    let _landed = state.update(Action::Landed {
+                        ticket: ticket_of(&moved),
+                    });
+                }
+            }
+        }
+        let undo = state.update(Action::Undo);
+        let deleting = state.update(Action::Taken {
+            ticket: ticket_of(&undo),
+            taken: Some(added.clone()),
+        });
+        let effects = state.update(Action::Landed {
+            ticket: ticket_of(&deleting),
+        });
+        assert_eq!(words(&effects), [UNDID_MAYBEBOARD], "promoted {promoted}");
+        assert_eq!(
+            state.fill().map(|f| f.label()).as_deref(),
+            Some("99/100"),
+            "promoted {promoted}"
+        );
+    }
+}
+
+#[test]
+fn a_resumed_stack_forgets_adds_the_deck_no_longer_holds() {
+    for held in [false, true] {
+        let added = card("Added");
+        let mut state = serving(&[added.clone(), card("Skipped"), card("Next")]);
+        let effects = state.update(Action::Swipe(Direction::Right));
+        let _recorded = state.update(Action::Added {
+            ticket: ticket_of(&effects),
+            deck_card: Box::new(serving_deck_card(&added)),
+        });
+        let _skipped = state.update(Action::Swipe(Direction::Left));
+        let mut deck_now = commander_deck(&[]);
+        if held {
+            deck_now.entries = deck(deck_now.deck_profile.clone(), vec![added]).entries;
+        }
+        let mut back = State::new();
+        let effects = back.update(Action::Load {
+            deck_id: deck_now.deck_profile.id,
+            filter: Some(state.filter().clone()),
+            parked: state.parked().map(Box::new),
+        });
+        let _loaded = back.update(Action::DeckLoaded {
+            ticket: ticket_of(&effects),
+            deck: Box::new(deck_now),
+        });
+        assert_eq!(
+            words(&back.update(Action::Undo)),
+            [UNDID_SKIP],
+            "held {held}"
+        );
+        let effects = back.update(Action::Undo);
+        let claims_the_add = effects.iter().any(|e| {
+            matches!(
+                e,
+                Effect::TakeUndo {
+                    claim: UndoClaim::Added { .. },
+                    ..
+                }
+            )
+        });
+        assert_eq!(claims_the_add, held, "held {held}: {effects:?}");
+        if !held {
+            assert_eq!(words(&effects), [NOTHING_TO_UNDO]);
+        }
+    }
 }
