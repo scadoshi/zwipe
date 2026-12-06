@@ -923,6 +923,38 @@ button {
     display: contents;
 }
 
+/* A row led by its art: the art floats in the row's corner and the name,
+   pips and chips run as one wrapping line beside it, then under it at the
+   row's full width, so a long chip list leaves no empty column under the
+   art. The items keep the row's gaps through their margins: 4px above and
+   below, so lines sit 8px apart with each item centered on its line, and
+   8px after each. The text box gives the outer 4px back. The name stays
+   inline, so a long one wraps beside the art. */
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) {
+    display: flow-root;
+}
+
+.deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art) {
+    float: left;
+    margin-right: var(--space-2);
+}
+
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) > .deck-row-text {
+    display: block;
+    margin: calc(-1 * var(--space-1)) 0;
+}
+
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) .deck-list-name {
+    display: inline;
+    margin-right: calc(var(--space-1) + var(--space-2));
+    vertical-align: middle;
+}
+
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) .deck-row-chips > * {
+    vertical-align: middle;
+    margin: var(--space-1) var(--space-2) var(--space-1) 0;
+}
+
 /* Tag chips inside a deck-detail info row wrap instead of forcing one line. */
 .info-row-tags {
     display: flex;
