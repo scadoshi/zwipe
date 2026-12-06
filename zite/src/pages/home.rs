@@ -210,14 +210,13 @@ pub fn Home() -> Element {
                         a { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
                         " deck builder for phone and web. Swipe through cards for any format, and pick a commander to get the best synergy first."
                     }
-                    // The web app is the way in; the stores and the price tags
-                    // sit under it.
-                    div { class: "hero-cta-row",
-                        a { class: "hero-cta", href: "{APP_BASE}", "Open the web app" }
-                    }
                     div { class: "hero-chips",
                         span { class: "hero-chip chip-value", "Free" }
                         span { class: "hero-chip chip-value", "No ads" }
+                        a { class: "panel-action", href: "{APP_BASE}",
+                            "Web app"
+                            span { class: "ext", "\u{2197}" }
+                        }
                         a {
                             class: "panel-action",
                             href: "https://apps.apple.com/us/app/zwipe-tcg/id6761341603",
