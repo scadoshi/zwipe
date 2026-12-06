@@ -187,7 +187,7 @@ pub use charts::{
     ManaCurve, ManaFulfillment,
 };
 pub use clone_name_input::CloneNameInput;
-pub use color_bars::{ColorBars, ColorBarsGhost};
+pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
 pub use confirm_words::ConfirmWords;
 pub use copy_room::{CopyRoom, can_add_copy};
 pub use cover_flow::CoverFlow;

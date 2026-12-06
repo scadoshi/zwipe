@@ -20,7 +20,7 @@ const COLORLESS_FILL: &str = "var(--text-muted)";
 /// The CSS custom property holding `color`'s mana fill, `--mana-white` through
 /// `--mana-green`: what the color bars fill with.
 #[must_use]
-pub(crate) fn mana_var(color: Color) -> &'static str {
+pub fn mana_var(color: Color) -> &'static str {
     match color {
         Color::White => "--mana-white",
         Color::Blue => "--mana-blue",
