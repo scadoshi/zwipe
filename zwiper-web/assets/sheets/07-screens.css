@@ -2843,9 +2843,7 @@ button {
 }
 
 /* The head: the close button where a sheet's sits, the boards at the
-   row's end, and the title centered in the gap between them. The
-   finishes, where the card comes in more than one, take a row of their
-   own under it. */
+   row's end, and the title centered in the gap between them. */
 .send-to-head {
     display: flex;
     flex-wrap: wrap;
@@ -2868,11 +2866,6 @@ button {
 
 .send-to-head > .send-to-boards {
     flex-wrap: nowrap;
-    margin: 0;
-}
-
-.send-to-head > .printing-finishes {
-    flex-basis: 100%;
     margin: 0;
 }
 

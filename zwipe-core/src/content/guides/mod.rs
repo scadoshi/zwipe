@@ -519,7 +519,7 @@ pub static GUIDES: &[Guide] = &[
             ]),
             Block::H2("Foil copies"),
             Block::P(
-                "A foil or etched copy shines wherever its image shows, and so do foil treatments like surge and galaxy. Send to, import, and export keep a card's finish.",
+                "A foil or etched copy shines wherever its image shows, and so do foil treatments like surge and galaxy. Import and export keep a card's finish. Send to adds a nonfoil copy where the printing comes in one; pick a finish in `Printings`.",
             ),
             Block::Note(
                 "Foil effect in Settings turns the shine off: `Off` shows every card as a nonfoil.",
