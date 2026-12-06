@@ -226,6 +226,11 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             .as_ref()
             .map_or(BoardFilter::Deck, |parked| parked.board)
     });
+    use_hook(move || {
+        if let Some(word) = resume.peek().as_ref().and_then(|p| p.last.clone()) {
+            confirm.say_again(word);
+        }
+    });
     let mut counter = use_signal(|| 0u32);
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details, Surface::Window);
@@ -260,9 +265,12 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             board_filter.try_peek(),
             filter.try_peek(),
         ) {
-            let place = pending
+            let mut place = pending
                 .clone()
                 .or_else(|| ParkedRemove::of(&dealt, *board, &applied));
+            if let Some(place) = place.as_mut() {
+                place.last = confirm.last();
+            }
             remove_parking.write().park(deck_id, place);
         }
     });

@@ -477,19 +477,33 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     let mut entering = driver.entering;
 
     // Offers the hint on the first render and loads the deck, once per mount, coming back to the
-    // place this deck's Remove was left under the same filter; leaving parks the place again.
+    // place this deck's Remove was left under the same filter, its last word in the chip; leaving
+    // parks the place again.
     let mut remove_parking: Signal<RemoveParking> = use_context();
+    let mut said = driver.said;
     use_hook(move || {
         let filter = filter_builder.peek().clone();
         let parked = remove_parking.write().take(deck_id, &filter);
         driver.dispatch(Action::Load { deck_id, filter });
         if let Some(parked) = parked {
+            if let Some(word) = parked.last.clone()
+                && said.peek().is_none()
+            {
+                said.set(Some((0, word)));
+            }
             driver.dispatch(Action::Resume(Box::new(parked)));
         }
     });
     use_drop(move || {
         if let Ok(model) = driver.model.try_peek() {
-            remove_parking.write().park(deck_id, model.parked());
+            let mut place = model.parked();
+            if let Some(place) = place.as_mut() {
+                place.last = said
+                    .try_peek()
+                    .ok()
+                    .and_then(|s| s.as_ref().map(|(_, word)| word.clone()));
+            }
+            remove_parking.write().park(deck_id, place);
         }
     });
 

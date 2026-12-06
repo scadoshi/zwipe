@@ -25,6 +25,9 @@ pub struct ParkedRemove {
     pub board: BoardFilter,
     /// The filter the stack was dealt under; another filter makes the park stale.
     pub filter: CardQueryBuilder,
+    /// The last swipe's word in the screen's chip, which the client sets as it parks and shows
+    /// again on the way back.
+    pub last: Option<String>,
 }
 
 impl ParkedRemove {
@@ -54,6 +57,7 @@ impl ParkedRemove {
             history,
             board,
             filter: filter.clone(),
+            last: None,
         })
     }
 
@@ -222,5 +226,24 @@ mod tests {
         let parked =
             ParkedRemove::of(&stack, BoardFilter::Deck, &CardQueryBuilder::default()).unwrap();
         assert_eq!(parked.history.len(), PARKED_BEHIND_CARDS);
+    }
+
+    /// The chip's last word rides with the place, and a place read off a stack starts with none.
+    #[test]
+    fn the_last_word_comes_back_with_the_place() {
+        let mut stack = dealt(&cards(&["a", "b"]));
+        stack.record(RemoveAction::Keep);
+        stack.advance_wrapping();
+        let filter = CardQueryBuilder::default();
+        let mut place = ParkedRemove::of(&stack, BoardFilter::Deck, &filter).unwrap();
+        assert_eq!(place.last, None);
+        place.last = Some("Kept".into());
+        let mut parking = RemoveParking::default();
+        let deck = Uuid::new_v4();
+        parking.park(deck, Some(place));
+        assert_eq!(
+            parking.take(deck, &filter).and_then(|p| p.last),
+            Some("Kept".into())
+        );
     }
 }
