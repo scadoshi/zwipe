@@ -138,11 +138,17 @@ pub enum KeyIcon {
     Dark,
     /// The card search's magnifying glass, as the header and the nav draw it.
     Search,
+    /// The Sets button's stacked cards, beside the card search.
+    Sets,
+    /// A set page's Swipe button: layered sheets.
+    Layers,
+    /// The Create deck button's person with a plus.
+    UserPlus,
 }
 
 impl KeyIcon {
     /// Every icon, in [`KeyIcon::name`] order.
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 31] = [
         Self::Plus,
         Self::Minus,
         Self::Funnel,
@@ -171,6 +177,9 @@ impl KeyIcon {
         Self::Light,
         Self::Dark,
         Self::Search,
+        Self::Sets,
+        Self::Layers,
+        Self::UserPlus,
     ];
 
     /// The icon whose [`KeyIcon::name`] is `name`, or `None` for a name no
@@ -213,6 +222,9 @@ impl KeyIcon {
             Self::Light => "light",
             Self::Dark => "dark",
             Self::Search => "search",
+            Self::Sets => "sets",
+            Self::Layers => "layers",
+            Self::UserPlus => "user-plus",
         }
     }
 }

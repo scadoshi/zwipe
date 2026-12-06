@@ -40,6 +40,7 @@ const GUIDE_SLUGS: &[&str] = &[
     "organize-and-browse",
     "deck-card-list",
     "card-search",
+    "sets",
     "synergy",
     "commander-and-formats",
     "commander-maybeboard",
