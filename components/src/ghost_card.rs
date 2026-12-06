@@ -60,7 +60,7 @@ pub fn CardGhost(
 #[component]
 pub fn CardImageGhost() -> Element {
     rsx! {
-        div { class: "flippable-card-wrapper card-image", "aria-hidden": "true",
+        div { class: "flippable-card-wrapper", "aria-hidden": "true",
             div { class: "flip-face",
                 img { class: "img-loaded card-ghost", src: CARD_GHOST_SRC, alt: "", draggable: false }
             }

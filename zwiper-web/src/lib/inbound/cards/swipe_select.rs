@@ -123,6 +123,14 @@ impl SwipeMode {
         }
     }
 
+    /// Whether the cards it deals lead a Commander deck, so their stats show As a commander.
+    const fn leads(self) -> bool {
+        match self {
+            Self::Commander(_) | Self::Partner | Self::Commanders(_) => true,
+            Self::Background | Self::SignatureSpell => false,
+        }
+    }
+
     /// The door whose merged ranking the mode deals, if it deals one.
     fn door(self) -> Option<Door> {
         match self {
@@ -1125,7 +1133,7 @@ fn SwipeSelectBody(
                     CardGhost {}
                 }
             }
-            SwipeStats { card: current.clone(), next }
+            SwipeStats { card: current.clone(), next, loading: loading() || loading_more(), leads: mode.leads() }
             if let Some(card) = current.clone() {
                 div { class: "web-examples-details web-swipe-select-details",
                     SwipeDetailsPanel {

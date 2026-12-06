@@ -19,19 +19,20 @@ pub fn ChipRowSkeleton(label: &'static str, chips: Vec<&'static str>) -> Element
     }
 }
 
-/// A deck row ghost's chips: the card count in the bare chip's tone, the price, the format, then
-/// the commander's name, each as `(tone class, width)`.
-const DECK_ROW_GHOST_CHIPS: [(&str, &str); 4] = [
-    ("", "md"),
-    ("stat-chip-money", "md"),
-    ("stat-chip-p3", "lg"),
-    ("stat-chip-p3", "xl"),
+/// A deck row ghost's chips after its pips: the card count in the bare chip's tone, the price,
+/// the format, then the commander's name, each as `(tone class, characters)` at a loaded chip's
+/// width, so they wrap where a loaded row's do.
+const DECK_ROW_GHOST_CHIPS: [(&str, u8); 4] = [
+    ("", 9),
+    ("stat-chip-money", 7),
+    ("stat-chip-p3", 9),
+    ("stat-chip-p3", 23),
 ];
 
-/// The Decks list ghost's names, in characters, varied so the ghost reads like mixed decks: a
-/// commander deck's name wraps to two lines on a phone, as most loaded ones do. Every width shows
-/// all five, and the page grows to hold them above the footer.
-const DECK_LIST_GHOST_NAMES: [u16; 5] = [24, 18, 26, 22, 12];
+/// The Decks list ghost's names, in characters, varied so the ghost reads like mixed decks, each
+/// wrapping to two lines on a phone as a commander deck's name does. Every width shows all five,
+/// and the page grows to hold them above the footer.
+const DECK_LIST_GHOST_NAMES: [u16; 5] = [24, 28, 26, 30, 27];
 
 /// The deck list while it loads: the `All` group's header as an empty chip
 /// at the loaded one's size, then five ghost rows, each a name that wraps where a loaded one
@@ -53,8 +54,13 @@ pub fn DeckListSkeleton() -> Element {
                                 div { class: "deck-row-text",
                                     h2 { class: "font-light text-base tracking-wide deck-list-name", GhostWords { chars } }
                                     div { class: "deck-row-chips",
-                                        for (j, (tone, size)) in DECK_ROW_GHOST_CHIPS.into_iter().enumerate() {
-                                            div { key: "{j}", class: "skeleton-bar skeleton-chip skeleton-chip-{size} skeleton-tinted {tone}" }
+                                        span { class: "identity-pips",
+                                            for fill in ["white", "blue"] {
+                                                span { key: "{fill}", class: "skeleton-bar web-ghost-pip skeleton-tinted", style: "--tone: var(--mana-{fill});" }
+                                            }
+                                        }
+                                        for (j, (tone, chars)) in DECK_ROW_GHOST_CHIPS.into_iter().enumerate() {
+                                            span { key: "{j}", class: "stat-chip web-ghost-chip {tone}", GhostText { chars } }
                                         }
                                     }
                                 }

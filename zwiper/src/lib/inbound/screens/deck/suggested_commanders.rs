@@ -324,16 +324,20 @@ fn StaplesGhost() -> Element {
         div {
             ChipRowGhost {
                 label: model::TYPE,
-                chips: vec![
-                    ChipGhost::Selected(model::ALL.to_owned()),
-                    ChipGhost::Text("Creature".to_owned()),
-                    ChipGhost::Text("Land".to_owned()),
-                ],
+                // The types most staples lists hold, so the row wraps where the loaded row does.
+                chips: iter::once(ChipGhost::Selected(model::ALL.to_owned()))
+                    .chain(
+                        ["Creature", "Artifact", "Enchantment", "Sorcery", "Land"]
+                            .map(|name| ChipGhost::Text(name.to_owned())),
+                    )
+                    .collect::<Vec<_>>(),
             }
             ChipRowGhost {
                 label: model::COLOR,
+                // Every color and Colorless, as most staples lists hold.
                 chips: iter::once(ChipGhost::Selected(model::ALL.to_owned()))
-                    .chain([Color::White, Color::Blue, Color::Black].map(ChipGhost::Pip))
+                    .chain(Color::all().into_iter().map(ChipGhost::Pip))
+                    .chain(iter::once(ChipGhost::Text("Colorless".to_owned())))
                     .collect::<Vec<_>>(),
             }
         }

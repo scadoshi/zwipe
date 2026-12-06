@@ -74,7 +74,7 @@ fn ActivitySkeleton() -> Element {
                         }
                         div { class: "activity-ghost-labels",
                             for (i, chars) in [5, 7, 10, 7].into_iter().enumerate() {
-                                span { key: "{i}", class: "web-activity-ghost-label", GhostText { chars } }
+                                span { key: "{i}", class: "activity-ghost-label", GhostText { chars } }
                             }
                         }
                     }

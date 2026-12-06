@@ -4,6 +4,7 @@
 //! the foot. Nothing in them works.
 
 use dioxus::prelude::*;
+use zwipe_ui::deck_cards::stacks::CardsView;
 
 use crate::inbound::chrome::ghost::{
     GhostActionRow, GhostChip, GhostChipRow, GhostFold, GhostIconButton, GhostInfoRow, GhostList,
@@ -45,10 +46,11 @@ pub fn DeckHeadGhost() -> Element {
     }
 }
 
-/// The controls: Quick add, Group by, Boards, then Show with the fold-all
-/// button.
+/// The controls: Quick add, View with `view` selected, Group by, Boards, then
+/// Show with the fold-all button.
 #[component]
-pub fn DeckControlsGhost() -> Element {
+pub fn DeckControlsGhost(view: CardsView) -> Element {
+    let view_selected = usize::from(view == CardsView::Stacks);
     rsx! {
         div { class: "chip-row",
             span { class: "stat-chip stat-chip-p1 chip-row-label web-ghost-chip", GhostText { chars: 9 } }
@@ -62,6 +64,7 @@ pub fn DeckControlsGhost() -> Element {
                 }
             }
         }
+        GhostChipRow { label: 4, chips: vec![4, 6], selected: view_selected, class: "deck-view-switch" }
         GhostChipRow { label: 8, chips: vec![4, 10, 5, 9], selected: 0 }
         GhostChipRow { label: 6, chips: vec![4, 5, 4], selected: 0 }
         GhostChipRow { label: 4, chips: vec![12, 3], selected: 1, trailing: rsx! { GhostIconButton {} } }

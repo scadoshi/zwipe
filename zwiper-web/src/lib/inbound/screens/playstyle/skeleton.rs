@@ -6,7 +6,8 @@ use components::{CardRowGhost, DataBarGhost};
 use dioxus::prelude::*;
 
 use crate::inbound::chrome::ghost::{
-    GhostChipBars, GhostChipRow, GhostFold, GhostHint, GhostSection, GhostShowRow, GhostText,
+    GhostChip, GhostChipBars, GhostChipRow, GhostFold, GhostHint, GhostSection, GhostShowRow,
+    GhostText,
 };
 
 /// The Card roles chart's ghost chips, as wide as the roles' short labels.
@@ -15,6 +16,10 @@ const ROLE_CHIPS: [u8; 10] = [4, 4, 5, 5, 5, 5, 4, 5, 5, 5];
 const TAG_ROWS: usize = 10;
 /// The Oracle tags table's ghost tag chips, as wide as typical tag slugs.
 const TAG_CHIPS: [u8; 5] = [6, 9, 12, 8, 15];
+/// The Type row's chips: All, then Creature, Artifact, Enchantment, Sorcery and Land, the types
+/// most staples lists hold, so the row wraps where the loaded row does.
+const TYPE_CHIPS: [u8; 6] = [3, 8, 8, 11, 7, 4];
+
 /// Ghost rows in each card list.
 const LIST_ROWS: usize = 6;
 
@@ -42,15 +47,25 @@ fn GhostPanel(
     }
 }
 
-/// Summary's rows: a label and a value each.
+/// Summary's rows, each label above its value: the deck count, then the top
+/// identity and the top color, their pips tinted in their colors before the count.
 #[component]
 fn SummaryGhost() -> Element {
     rsx! {
         div { class: "flex-col",
-            for (i, (label, value)) in [(5, 2), (10, 8), (9, 10)].into_iter().enumerate() {
-                div { key: "{i}", class: "settings-row",
+            div { class: "settings-row info-row-stacked",
+                span { class: "settings-row-label", GhostText { chars: 5 } }
+                span { class: "info-row-value", GhostText { chars: 2 } }
+            }
+            for (label, pips) in [(10, &["white", "blue"][..]), (9, &["white"][..])] {
+                div { key: "{label}", class: "settings-row info-row-stacked",
                     span { class: "settings-row-label", GhostText { chars: label } }
-                    span { class: "info-row-value", GhostText { chars: value } }
+                    span { class: "info-row-value identity-pips",
+                        for fill in pips {
+                            span { key: "{fill}", class: "skeleton-bar web-ghost-pip skeleton-tinted", style: "--tone: var(--mana-{fill});" }
+                        }
+                        GhostText { chars: 2 }
+                    }
                 }
             }
         }
@@ -137,8 +152,10 @@ fn ListGhost(title: u8, swipe: bool) -> Element {
 #[component]
 pub fn PlaystyleSkeleton(wide: bool) -> Element {
     let staples = rsx! {
-        GhostChipRow { label: 4, chips: vec![3, 8, 4], selected: 0 }
-        GhostShowRow { label: 5, pips: 3, art: false }
+        GhostChipRow { label: 4, chips: TYPE_CHIPS.to_vec(), selected: 0 }
+        // Every color and Colorless, as most staples lists hold, so the row wraps where the
+        // loaded row does.
+        GhostShowRow { label: 5, art: false, trailing: rsx! { GhostChip { chars: 9, button: true } } }
     };
     rsx! {
         div { class: "web-playstyle web-playstyle-grid web-page",

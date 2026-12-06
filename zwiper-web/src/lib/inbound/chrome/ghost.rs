@@ -240,12 +240,13 @@ pub fn GhostPipChip(color: Color) -> Element {
 
 /// A row over colors: its tinted label `label` wide (`Show` by default),
 /// `All`, selected, the first `pips` colors' pip chips in WUBRG order (all five by default), then
-/// `Art` when `art`.
+/// `Art` when `art`, then `trailing`.
 #[component]
 pub fn GhostShowRow(
     #[props(default = 4)] label: u8,
     #[props(default = 5)] pips: usize,
     #[props(default = true)] art: bool,
+    #[props(default)] trailing: Option<Element>,
 ) -> Element {
     rsx! {
         div { class: "chip-row",
@@ -257,6 +258,7 @@ pub fn GhostShowRow(
             if art {
                 GhostChip { chars: 3, button: true }
             }
+            {trailing}
         }
     }
 }

@@ -166,7 +166,7 @@ pub use card_sheen::{
 pub use card_skeleton::CardSkeleton;
 pub use card_stack::{CardStack, StackCard};
 pub use card_stats_widget::{
-    CardStatsFolds, CardStatsList, CardStatsSource, CardStatsWidget, StatsPlace,
+    CardStatsFolds, CardStatsGhost, CardStatsList, CardStatsSource, CardStatsWidget, StatsPlace,
 };
 pub use changelog::{
     Changelog, ChangelogCollapseAll, ChangelogFilters, ChangelogReleases, Filter as ChangelogFilter,

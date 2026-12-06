@@ -348,14 +348,6 @@
     font-size: 1.17rem;
 }
 
-/* Deck stats + chart skeleton (deck view) */
-.skeleton-stats {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-    width: 100%;
-}
-
 /* Row art thumbnail (the real rows lead with a landscape art crop). */
 .skeleton-card-thumb {
     width: 2.6rem;
@@ -478,29 +470,6 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: var(--space-2);
-}
-
-/* Shared "settings-list" skeleton — bordered box with row pulses inside.
-   Matches dimensions of real .settings-list / .settings-row. */
-.skeleton-info-list {
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    overflow: hidden;
-    width: 100%;
-    box-shadow: var(--shadow-sm);
-}
-
-.skeleton-chart-box {
-    width: 100%;
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
-    padding: var(--panel-pad);
-    display: flex;
-    flex-direction: column;
     gap: var(--space-2);
 }
 

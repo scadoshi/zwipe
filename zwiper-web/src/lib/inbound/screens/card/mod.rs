@@ -16,9 +16,9 @@ use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, SEND, ShareIcon};
 use components::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardImageGhost, CardPageDockGhost, CardResultsGrid,
-    CardStatsFolds, DockEye, FlippableCardImage, LoadFailed, SEND_TO_ACTION, STATS_COLUMN_PX,
-    SendTo, SheenMotion, SheetFrame, SheetWide, StatsPlace, Surface, USER_PLUS, focus_card_search,
-    use_details_eye, use_min_width, use_wide,
+    CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, LoadFailed, SEND_TO_ACTION,
+    STATS_COLUMN_PX, SendTo, SheenMotion, SheetFrame, SheetWide, StatsPlace, Surface, USER_PLUS,
+    focus_card_search, use_details_eye, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -335,6 +335,9 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
             div { class: "screen-content web-cards-swipe web-card-page {eye.body_class()}",
                 div { class: "web-cards-swipe-main",
                     div { class: "web-card-image", CardImageGhost {} }
+                }
+                if column() {
+                    div { class: "web-card-stats web-swipe-stats", CardStatsGhost { leads: false } }
                 }
                 if docked() {
                     div { class: "web-swipe-details", CardDetailsPanelSkeleton {} }

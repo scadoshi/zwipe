@@ -118,6 +118,21 @@ pub fn CardStatsFolds(
     }
 }
 
+/// A stats column while its card loads: every widget ghost, As a commander only when the card
+/// to come `leads` a Commander deck.
+#[component]
+pub fn CardStatsGhost(leads: bool) -> Element {
+    rsx! {
+        CardStatsList {
+            stats: CardStats::Loading,
+            leads,
+            rank: Some(1),
+            folded: COLUMN_FOLDED.signal(),
+            on_retry: |()| {},
+        }
+    }
+}
+
 /// The stats widgets over `stats`, `leads` when the card can lead a Commander deck, Decks ending
 /// with the card's EDHREC `rank` when it has one, with the folds `folded` holds shut, or [`stats::LOAD_FAILED`] with Retry, which calls `on_retry`.
 #[component]

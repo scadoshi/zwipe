@@ -1504,16 +1504,6 @@
     margin-bottom: 0;
 }
 
-/* The Activity section's body while the screen loads, in its loaded
-   shape: the section's padding and gap around the empty grid, its tags, the
-   rule and Totals, so the loaded section lands where the ghost stood. */
-.activity-ghost-body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-2) 0 var(--space-3);
-}
-
 /* A tag's size, so the row sits where the loaded tags do. */
 .activity-ghost-tag {
     width: 6.5rem;
@@ -1559,10 +1549,11 @@
     gap: var(--space-1);
 }
 
+/* A Totals column label's ghost, centered on the label's own text line. */
 .activity-ghost-label {
     flex: 1;
-    height: 0.65rem;
-    margin: 0 var(--space-3);
+    text-align: center;
+    font-size: 0.65rem;
 }
 
 /* The full-bleed rule between the heatmap's tags and Totals. */

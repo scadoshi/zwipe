@@ -344,7 +344,7 @@ pub(crate) fn DeckPageBody(
     // The page's controls, on the wide page or in the phone's Cards layer.
     let controls: Element = rsx! {
         if !loaded {
-            DeckControlsGhost {}
+            DeckControlsGhost { view: view() }
         } else {
             DeckControls {
                 group_by,

@@ -10,8 +10,8 @@ pub mod remove;
 use std::collections::HashMap;
 
 use components::{
-    CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, StatsPlace, TOAST_NORMAL,
-    share_face, use_min_width, use_shared_face, use_wide,
+    CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, CardStatsGhost, StatsPlace,
+    TOAST_NORMAL, share_face, use_min_width, use_shared_face, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts};
@@ -173,16 +173,25 @@ pub(crate) fn SwipeDetailsPanel(
 
 /// A swipe screen's stats column at the left of the card, from [`STATS_COLUMN_PX`] up: the top
 /// card's stats widgets, as on the card page, with `next`'s fetched too so the next swipe lands
-/// on loaded figures. Nothing narrower, or with no card on top.
+/// on loaded figures, or their ghost while the card is `loading` (As a commander when the card
+/// to come `leads`). Nothing narrower, or with no card on top.
 #[component]
-pub(crate) fn SwipeStats(card: Option<Card>, next: Option<Card>) -> Element {
+pub(crate) fn SwipeStats(
+    card: Option<Card>,
+    next: Option<Card>,
+    #[props(default)] loading: bool,
+    #[props(default)] leads: bool,
+) -> Element {
     let column = use_min_width(STATS_COLUMN_PX);
-    let Some(card) = card.filter(|_| column()) else {
+    if !column() || (card.is_none() && !loading) {
         return rsx! {};
-    };
+    }
     rsx! {
         div { class: "web-card-stats web-swipe-stats",
-            CardStatsFolds { card, place: StatsPlace::Column, next }
+            match card {
+                Some(card) => rsx! { CardStatsFolds { card, place: StatsPlace::Column, next } },
+                None => rsx! { CardStatsGhost { leads } },
+            }
         }
     }
 }

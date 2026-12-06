@@ -355,23 +355,24 @@ pub(crate) fn DeckProfileSkeleton() -> Element {
     }
 }
 
-/// A deck row ghost's chips: the card count in the bare chip's tone, the price, the format, then
-/// the commander's name, each as `(tone class, width)`.
+/// A deck row ghost's chips after its pips: the card count in the bare chip's tone, the price,
+/// the format, then the commander's name, each as `(tone class, words as wide as a loaded
+/// chip's)`, so they wrap where a loaded row's do.
 const DECK_ROW_GHOST_CHIPS: [(&str, &str); 4] = [
-    ("", "md"),
-    ("stat-chip-money", "md"),
-    ("stat-chip-p3", "lg"),
-    ("stat-chip-p3", "xl"),
+    ("", "100 cards"),
+    ("stat-chip-money", "$000.00"),
+    ("stat-chip-p3", "Commander"),
+    ("stat-chip-p3", "Atraxa, Praetors' Voice"),
 ];
 
 /// The deck list ghost's names, each its words' widths in characters, varied so the list reads
-/// like real mixed decks: a commander deck's name wraps to two lines on a phone, as most do.
+/// like real mixed decks, each wrapping to two lines on a phone as a commander deck's name does.
 const DECK_LIST_GHOST_NAMES: [&[u8]; 5] = [
     &[6, 8, 9, 1],
-    &[5, 3, 7],
+    &[7, 3, 9, 8],
     &[8, 2, 3, 8, 2],
-    &[7, 9, 6],
-    &[4, 6],
+    &[9, 6, 10],
+    &[5, 7, 4, 9],
 ];
 
 #[component]
@@ -405,8 +406,12 @@ pub(crate) fn DeckListSkeleton() -> Element {
                                         }
                                     }
                                     div { class: "deck-row-chips",
-                                        for (j , (tone , size)) in DECK_ROW_GHOST_CHIPS.into_iter().enumerate() {
-                                            div { key: "{j}", class: "skeleton-bar skeleton-chip skeleton-chip-{size} skeleton-tinted {tone}" }
+                                        span { class: "identity-pips ghost-box",
+                                            i { class: "ms ms-w ms-cost" }
+                                            i { class: "ms ms-u ms-cost" }
+                                        }
+                                        for (tone , words) in DECK_ROW_GHOST_CHIPS {
+                                            span { key: "{words}", class: "stat-chip ghost-box {tone}", span { {words} } }
                                         }
                                     }
                                 }

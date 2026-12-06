@@ -9,7 +9,7 @@
 /// The screen's accordion sections and hard passes group.
 pub(crate) mod sections;
 
-use components::{CardRowGhost, HeatCellsGhost};
+use components::{CardListFoldHeaderGhost, CardRowGhost, HeatCellsGhost};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -35,6 +35,7 @@ use crate::inbound::screens::deck::card::components::card_row::{
 };
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
+use crate::inbound::screens::deck::components::skeletons::SectionGhost;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 
 /// Activity's model with the handles that perform its effects. Copy, so
@@ -94,71 +95,62 @@ impl Driver {
 /// Words as wide as a loaded year's readout tags, each drawn invisible in its tag's box.
 const READOUT_GHOST_TAGS: [&str; 3] = ["0,000 swipes", "0,000 searches", "Last year"];
 
-/// The screen while its first fetch is out, in the deck view's skeleton
-/// grammar: the Activity section open on its loaded shape, the year's grid
-/// as empty cells ([`HeatCellsGhost`]), its three tags at a loaded year's widths, a rule, then
-/// Totals, its title chip in its tone over four bars and their labels; Card
-/// roles and Oracle tags collapsed to their headers; then the Most skipped
-/// group as Playstyle's list ghosts it, its header a bar and its rows a
-/// thumb and a bar.
+/// The screen while its first fetch is out, in the loaded sections' own boxes
+/// ([`SectionGhost`]): Activity open on the year's grid as empty cells
+/// ([`HeatCellsGhost`]), its three tags at a loaded year's widths, a rule, then
+/// Totals, its title chip in its tone over four bars and their labels' lines;
+/// Card roles and Oracle tags shut; then the Most skipped group as Playstyle's
+/// list ghosts it, its header the fold's own and its rows a thumb and a bar.
 #[component]
 fn ActivitySkeleton() -> Element {
     rsx! {
         div { style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
-            div { class: "skeleton-stats",
-                div { class: "skeleton-info-list",
-                    div { class: "skeleton-card-header card-group-header-with-hint",
-                        div { class: "skeleton-bar skeleton-section-label" }
-                        div { class: "skeleton-bar skeleton-chip skeleton-info-button" }
-                    }
-                    div { class: "activity-ghost-body",
-                        HeatCellsGhost { columns: GHOST_COLUMNS }
-                        div { class: "heat-readout",
-                            div { class: "heat-readout-row",
-                                for words in READOUT_GHOST_TAGS {
-                                    span { key: "{words}", class: "tag heat-readout-tag ghost-box", {words} }
-                                }
-                            }
-                        }
-                        hr { class: "card-row-rule card-row-rule-muted activity-rule" }
-                        div { class: "activity-outcomes activity-ghost-chart",
-                            span { class: "chart-label",
-                                span { class: "stat-chip chart-label-chip ghost-box", {model::TOTALS} }
-                            }
-                            div { class: "activity-ghost-bars",
-                                for (i, pct) in [70, 100, 20, 35].into_iter().enumerate() {
-                                    div { key: "{i}", class: "activity-ghost-column",
-                                        div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;" }
-                                    }
-                                }
-                            }
-                            div { class: "activity-ghost-labels",
-                                for i in 0..4 {
-                                    div { key: "{i}", class: "skeleton-bar activity-ghost-label" }
-                                }
-                            }
+            SectionGhost { chars: ghost_chars(Section::Activity.title()), open: true, hint: true,
+                HeatCellsGhost { columns: GHOST_COLUMNS }
+                div { class: "heat-readout",
+                    div { class: "heat-readout-row",
+                        for words in READOUT_GHOST_TAGS {
+                            span { key: "{words}", class: "tag heat-readout-tag ghost-box", {words} }
                         }
                     }
                 }
-                for i in 0..2 {
-                    div { key: "{i}", class: "skeleton-chart-box",
-                        div { class: "skeleton-bar skeleton-section-label" }
+                hr { class: "card-row-rule card-row-rule-muted activity-rule" }
+                div { class: "activity-outcomes activity-ghost-chart",
+                    span { class: "chart-label",
+                        span { class: "stat-chip chart-label-chip ghost-box", {model::TOTALS} }
+                    }
+                    div { class: "activity-ghost-bars",
+                        for (i, pct) in [70, 100, 20, 35].into_iter().enumerate() {
+                            div { key: "{i}", class: "activity-ghost-column",
+                                div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;" }
+                            }
+                        }
+                    }
+                    div { class: "activity-ghost-labels",
+                        for (i, chars) in [5, 7, 10, 7].into_iter().enumerate() {
+                            span { key: "{i}", class: "activity-ghost-label",
+                                span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                            }
+                        }
                     }
                 }
             }
+            for section in [Section::Roles, Section::Tags] {
+                SectionGhost { key: "{section.title()}", chars: ghost_chars(section.title()), open: false, hint: true }
+            }
             div { class: "maybeboard-list card-group row-enter",
-                div { class: "card-group-header card-group-header-with-hint",
-                    div { class: "skeleton-bar skeleton-card-bar-header-wide" }
-                    span { class: "card-list-fold-hint",
-                        div { class: "skeleton-bar skeleton-chip skeleton-info-button" }
-                    }
-                }
+                CardListFoldHeaderGhost { chars: model::PASSES_TITLE.len(), hint: true }
                 for i in 0..10 {
                     CardRowGhost { key: "{i}" }
                 }
             }
         }
     }
+}
+
+/// A title's ghost width: its length in characters.
+fn ghost_chars(title: &str) -> u8 {
+    u8::try_from(title.chars().count()).unwrap_or(u8::MAX)
 }
 
 /// How the user picks: the Activity, Card roles and Oracle tags sections in
