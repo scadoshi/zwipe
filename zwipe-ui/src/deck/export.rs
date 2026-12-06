@@ -81,11 +81,16 @@ fn zone_line(printing: &ScryfallData) -> String {
     line(1, printing, CardFinish::default_for(printing))
 }
 
-/// One line for each entry on `board`, in served order.
+/// One line for each entry on `board`, A to Z by name, ignoring case. Printings of one card keep
+/// the order they're served in.
 fn board_lines(entries: &[DeckEntry], board: Board) -> Vec<String> {
-    entries
+    let mut on_board: Vec<&DeckEntry> = entries
         .iter()
         .filter(|e| e.deck_card.board == board)
+        .collect();
+    on_board.sort_by_cached_key(|e| e.card.scryfall_data.name.to_lowercase());
+    on_board
+        .into_iter()
         .map(|e| {
             let printing = &e.card.scryfall_data;
             line(
@@ -290,6 +295,38 @@ mod tests {
     }
 
     #[test]
+    fn each_board_lists_a_to_z_whatever_order_the_server_sends() {
+        let mut old_bolt = card("Lightning Bolt");
+        old_bolt.scryfall_data.collector_number = "1".to_owned();
+        let mut new_bolt = card("Lightning Bolt");
+        new_bolt.scryfall_data.collector_number = "2".to_owned();
+        // Most recent first, as the server sends them.
+        let mut built = deck(
+            deck_profile("Burn"),
+            vec![
+                card("Zap"),
+                new_bolt,
+                card("aether Vial"),
+                old_bolt,
+                card("Opt"),
+                card("Brainstorm"),
+            ],
+        );
+        built.entries[4].deck_card.board = Board::Maybeboard;
+        built.entries[5].deck_card.board = Board::Maybeboard;
+        let all = Boards {
+            deck: true,
+            maybe: true,
+            side: false,
+        };
+        assert_eq!(
+            text(&built, all),
+            "// Deck\n1 aether Vial (M15) 77\n1 Lightning Bolt (M15) 2\n1 Lightning Bolt (M15) 1\n1 Zap (M15) 77\n\n// Maybeboard\n1 Brainstorm (M15) 77\n1 Opt (M15) 77",
+            "A to Z ignoring case, and one card's printings in served order"
+        );
+    }
+
+    #[test]
     fn a_carried_command_zone_card_writes_its_printing() {
         let commander = card("Krenko, Mob Boss");
         let mut profile = deck_profile("Krenko");
@@ -335,8 +372,8 @@ mod tests {
         assert_eq!(
             lines,
             vec![
-                ("Delver of Secrets", printing("51a")),
                 ("Bloodline Keeper // Lord of Lineage", printing("90")),
+                ("Delver of Secrets", printing("51a")),
             ]
         );
     }
