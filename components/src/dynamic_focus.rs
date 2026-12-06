@@ -139,6 +139,7 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
       }
     };
     m.frame = (dt) => {
+      if (!el.classList.contains('dynamic-focus')) return false;
       if (m.held) { draw(); return true; }
       if (m.asked !== null && at() === m.asked) m.asked = null;
       const to = m.asked ?? at();
@@ -168,7 +169,7 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
   F.strip = (id) => {
     const el = document.getElementById(id);
     if (!el || (el.__focus && el.__focus.kind === 'strip')) return;
-    const m = el.__focus = { kind: 'strip', el, s: { x: 0, v: 0 }, raf: 0, held: false, to: 0, from: 0, wheel: 0 };
+    const m = el.__focus = { kind: 'strip', el, s: { x: 0, v: 0 }, raf: 0, held: false, to: 0, from: 0, wheel: 0, on: el.classList.contains('dynamic-focus') };
     const cards = () => [...el.querySelectorAll('.deck-featured-card')];
     const stops = () => {
       const cs = cards(), end = Math.max(0, el.scrollWidth - el.clientWidth);
@@ -177,6 +178,14 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
       return [...new Set(cs.map((c) => Math.min(end, c.offsetLeft - first)))];
     };
     const near = (x) => stops().reduce((b, p) => Math.abs(p - x) < Math.abs(b - x) ? p : b, 0);
+    // A wheel moves at least a card: where it would spring back to its start, it takes the next
+    // stop its way.
+    const settle = (from, x) => {
+      const to = near(x);
+      if (to !== from || Math.abs(x - from) < WHEEL_STEP) return to;
+      const ahead = stops().filter((p) => (x > from ? p > from : p < from));
+      return ahead.length ? (x > from ? Math.min(...ahead) : Math.max(...ahead)) : to;
+    };
     const draw = () => {
       const cs = cards();
       if (!cs.length) return;
@@ -193,6 +202,7 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
       el.style.setProperty('--fade-right', end() - m.s.x > 1 ? FADE : '0px');
     };
     m.frame = (dt) => {
+      if (!el.classList.contains('dynamic-focus')) return false;
       if (m.held) { draw(); return true; }
       spring(m.s, m.to, dt);
       const moving = !rest(m.s, m.to, 0.2);
@@ -214,18 +224,33 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
       const d = sideways(e);
       if (!d || end() <= 0 || !el.classList.contains('dynamic-focus')) return;
       e.preventDefault();
+      if (!m.held) m.from = m.to;
       m.held = true;
       m.s.x = band(m.s.x + d, 0, end());
       clearTimeout(m.wheel);
-      m.wheel = setTimeout(() => { m.held = false; m.to = near(m.s.x); run(m); }, 140);
+      m.wheel = setTimeout(() => { m.held = false; m.to = settle(m.from, m.s.x); run(m); }, 140);
       run(m);
     }, { passive: false });
+    // A style change hands the place over: Classic takes the shift as its scroll, Dynamic the
+    // scroll as its shift, so the row stays put.
+    new MutationObserver(() => {
+      const on = el.classList.contains('dynamic-focus');
+      if (on === m.on) return;
+      m.on = on;
+      cancelAnimationFrame(m.raf); m.raf = 0; clearTimeout(m.wheel); m.held = false;
+      if (on) { m.s.x = m.to = near(el.scrollLeft); m.s.v = 0; el.scrollLeft = 0; draw(); return; }
+      const x = m.to;
+      m.s.x = m.s.v = m.to = 0;
+      for (const c of cards()) c.style.transform = '';
+      el.style.removeProperty('--fade-left'); el.style.removeProperty('--fade-right');
+      el.scrollLeft = x;
+    }).observe(el, { attributes: true, attributeFilter: ['class'] });
     // A card the keyboard cursor focuses springs into view: to the stop nearest the current one
     // that shows it whole. The row itself never scrolls; a scroll the focus starts is undone.
     el.addEventListener('focusin', (e) => {
       const c = e.target.closest && e.target.closest('.deck-featured-card');
       const cs = cards();
-      if (!c || !cs.length) return;
+      if (!c || !cs.length || !el.classList.contains('dynamic-focus')) return;
       const pad = parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight);
       const o = c.offsetLeft - cs[0].offsetLeft, w = c.offsetWidth, view = el.clientWidth - pad + 1;
       const whole = stops().filter((p) => p <= o && o + w <= p + view);
@@ -233,6 +258,7 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
       run(m);
     });
     el.addEventListener('scroll', () => { if (el.scrollLeft && el.classList.contains('dynamic-focus')) el.scrollLeft = 0; });
+    if (m.on && el.scrollLeft) { m.s.x = m.to = near(el.scrollLeft); el.scrollLeft = 0; }
     draw();
   };
   F.dragScroll = (id) => {
@@ -435,6 +461,35 @@ mod tests {
         ));
         assert!(FOCUS_JS.contains("const d = sideways(e);"));
         assert!(FOCUS_JS.contains("el.scrollBy({ left: Math.sign(carry) * pitch,"));
+    }
+
+    /// One wheel notch is less than half a wide card, so a wheel that would spring back to its
+    /// start takes the next stop its way instead.
+    #[test]
+    fn a_wheel_notch_moves_the_dynamic_strip_a_card() {
+        assert!(
+            FOCUS_JS.contains("if (to !== from || Math.abs(x - from) < WHEEL_STEP) return to;")
+        );
+        assert!(FOCUS_JS.contains("m.to = settle(m.from, m.s.x);"));
+    }
+
+    /// Switching styles keeps the row where it was and leaves no Dynamic shift on a Classic card.
+    #[test]
+    fn a_style_change_hands_the_place_over() {
+        assert!(FOCUS_JS.contains("for (const c of cards()) c.style.transform = '';"));
+        assert!(FOCUS_JS.contains("if (!el.classList.contains('dynamic-focus')) return false;"));
+        assert!(
+            FOCUS_JS.contains(
+                "if (!c || !cs.length || !el.classList.contains('dynamic-focus')) return;"
+            )
+        );
+        assert!(FOCUS_JS.contains("el.scrollLeft = x;"));
+        assert!(FOCUS_JS.contains(
+            "if (on) { m.s.x = m.to = near(el.scrollLeft); m.s.v = 0; el.scrollLeft = 0; draw(); return; }"
+        ));
+        assert!(FOCUS_JS.contains(
+            "if (m.on && el.scrollLeft) { m.s.x = m.to = near(el.scrollLeft); el.scrollLeft = 0; }"
+        ));
     }
 
     /// The clipped Dynamic row never scrolls, so its edge fade follows the motion's place: a side
