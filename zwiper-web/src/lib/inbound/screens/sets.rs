@@ -3,7 +3,7 @@
 //! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter and Swipe going through the same cards one at a time (`?swipe=1`). Swipe mode draws as the card page does: the card in the middle and its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
 
 use components::icons::{DockIcon, LAYERS, SEND};
-use components::keys::use_page_keys_through;
+use components::keys::{use_page_keys, use_page_keys_through};
 use components::results_place::{self, use_results_scroll};
 use components::swipe_stack::{
     self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
@@ -11,7 +11,7 @@ use components::swipe_stack::{
 use components::{
     CREATE_DECK, CardDetailsPanel, CardSkeleton, CreateDeckFrom, DockEye, DockFilter,
     SEND_TO_ACTION, SendTo, SetCardsGrid, SetList, SetPile, SheetFrame, SheetWide, Surface,
-    USER_PLUS, use_details_eye, use_kept, use_wide,
+    USER_PLUS, use_details_eye, use_kept, use_picker_search, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -46,7 +46,16 @@ pub fn Sets() -> Element {
     let navigator = use_navigator();
     let cache: CatalogCache = use_context();
     let client: Signal<ZwipeClient> = use_context();
-    let model = use_signal(set_list::State::new);
+    let model = use_kept("set-list model", set_list::State::new);
+    let years_open = use_signal(|| false);
+    let search = use_picker_search(years_open.into());
+    // `f` opens the year picker, as it opens the filter on the card screens.
+    use_page_keys(Callback::new(move |key: String| {
+        if shortcuts::card_key(&key) == Some(shortcuts::CardKey::Filter) {
+            let mut years_open = years_open;
+            years_open.set(true);
+        }
+    }));
     let dispatch = move |action: set_list::Action| {
         let mut model = model;
         let effects = model.write().update(action);
@@ -61,11 +70,11 @@ pub fn Sets() -> Element {
     };
     use_hook(move || dispatch(set_list::Action::Load));
 
-    let body = model.read().body(Catalog::from(&*cache.0.read()));
+    let body = model.read().body(Catalog::from(&*cache.0.read()), &search.read());
     rsx! {
         ScreenFrame { title: set_list::TITLE.to_owned(),
             div { class: "screen-content content-enter",
-                SetList { body, class: "web-deck-list", on_action: dispatch }
+                SetList { body, class: "web-deck-list", years_open, search, on_action: dispatch }
             }
         }
     }
