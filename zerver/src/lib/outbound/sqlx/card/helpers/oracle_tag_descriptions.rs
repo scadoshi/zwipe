@@ -18041,6 +18041,30 @@ pub const ORACLE_TAG_DESCRIPTIONS: &[(&str, &str)] = &[
         "synergy-emerge",
         "Gives some of your spells emerge, so you can sacrifice a creature to lower their cost.",
     ),
+    (
+        "cast-check",
+        "Works only if you cast it: put onto the battlefield another way, it does nothing or backfires.",
+    ),
+    (
+        "contested",
+        "A title or card that changes hands when a player's creatures deal you combat damage.",
+    ),
+    (
+        "face-down",
+        "Puts cards onto the battlefield face down as 2/2 creatures, as manifest does.",
+    ),
+    (
+        "face-down-self",
+        "Can be cast face down as a 2/2 for three mana and turned face up later.",
+    ),
+    (
+        "pick-and-lose",
+        "Each player chooses some permanents to keep and loses the rest.",
+    ),
+    (
+        "theft-face-down",
+        "Puts other players' cards onto the battlefield face down under your control.",
+    ),
 ];
 
 /// Flatten [`ORACLE_TAG_DESCRIPTIONS`] into parallel `(slug, description)` arrays
