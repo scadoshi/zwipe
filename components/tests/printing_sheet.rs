@@ -161,7 +161,7 @@ fn the_narrow_sheet_shows_its_printing_as_one_row_of_chips() {
         row.find(needle)
             .unwrap_or_else(|| panic!("{needle:?} in the row: {row}"))
     };
-    let set = at(r#"class="set-chip stat-chip stat-chip-p3 printing-chips-set""#);
+    let set = at(r#"class="set-chip card-action-btn card-set-btn printing-chips-set""#);
     at(&format!(
         r#"class="set-chip-code">{}<"#,
         data.set.to_uppercase()
