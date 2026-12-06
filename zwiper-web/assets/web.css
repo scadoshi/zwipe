@@ -2348,24 +2348,54 @@ body {
 }
 
 /* From the stats column's 1280px (media.rs's STATS_COLUMN_PX), the column
-   covers the window's top left, so Remove and Swipe select mount their
-   chips in the card column, a line at its top as wide as Add's From row:
-   the title tag at the left and the last swipe's pair at the right end.
-   Add puts its title tag at the From row's start. */
+   covers the window's top left, so every swipe screen's chips line up
+   against it instead: at its top, a gap as wide as its inset from the
+   window's edge to its right, left aligned. Remove and Swipe select show the
+   title tag, Add its From row with the title tag at its start, and on each
+   the last swipe's pair follows, set apart as a group. The line stays out
+   of the card column's flow, which keeps its room, so the card sits where
+   it did. */
 @media (min-width: 1280px) {
-    .form-container > .web-screen-chips {
-        position: static;
+    .form-container > :is(.web-screen-chips, .swipe-source-row) {
+        position: fixed;
+        top: var(--web-dock-panel-top);
+        left: calc(2rem + var(--web-dock-panel-width));
+        z-index: 1;
         box-sizing: border-box;
-        width: 100%;
-        max-width: 30rem;
+        width: auto;
+        max-width: calc(100vw - 2 * (2rem + var(--web-dock-panel-width)));
         min-width: 0;
-        padding: 0 var(--space-4);
-        margin-bottom: var(--space-3);
+        padding: 0;
+        margin: 0;
+        animation: web-swipe-body-in 0.3s ease-out both;
     }
 
-    .form-container > .web-screen-chips > .swipe-confirm-pair {
+    /* The line's room in the column: a chip's height (its 0.75rem text, a
+       space-1 pad and a 1px edge each side) and the gap under it. */
+    .form-container:has(> :is(.web-screen-chips, .swipe-source-row)) {
+        padding-top: calc(0.75rem * 1.6 + 2 * var(--space-1) + 2px + var(--space-3));
+    }
+
+    /* A transform on the column, even its held entrance, makes it the
+       containing block of the fixed line, so the column only holds still
+       and the rest of it rises in on its own. */
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :has(> .form-container > :is(.web-screen-chips, .swipe-source-row)),
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > .form-container:has(> :is(.web-screen-chips, .swipe-source-row)) {
+        animation: none;
+    }
+
+    .form-container:has(> :is(.web-screen-chips, .swipe-source-row)) > :not(.web-screen-chips, .swipe-source-row) {
+        animation: content-enter 0.3s ease-out both;
+    }
+
+    /* As the column's own rule does: a lifted top card fills the window. */
+    .form-container:has(> :is(.web-screen-chips, .swipe-source-row)) > :not(.web-screen-chips, .swipe-source-row):has(.image-preview-container) {
+        animation: none;
+    }
+
+    .form-container > :is(.web-screen-chips, .swipe-source-row) > .swipe-confirm-pair {
         min-width: 0;
-        margin-left: auto;
+        margin-left: var(--space-3);
     }
 
     /* Add's title tag starts its From row, set apart from From. */
