@@ -35,7 +35,7 @@ use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::cards::swipe_confirm::SwipeScreenChips;
 use crate::inbound::catalog::CatalogCache;
-use crate::inbound::chrome::media::STATS_COLUMN_PX;
+use crate::inbound::chrome::media::{FULL_NAV_PX, STATS_COLUMN_PX};
 use crate::inbound::chrome::shortcuts::{self, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
@@ -220,6 +220,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let mut printing_open = use_signal(|| false);
     let control = use_swipe_control();
     let column = use_min_width(STATS_COLUMN_PX);
+    // From the full header up the title sits on the line over the card.
+    let titled = use_min_width(FULL_NAV_PX);
     // The grid's cards, keyed as the card search's results are.
     let grid = use_card_grid(
         use_memo(move || driver.model.read().cards().to_vec()),
@@ -279,14 +281,14 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         rsx! {
             // Add's layout: the stats column at the left from its width up, the card, its details
             // docked at the right, and the set's name as Add names itself, at the window's top left
-            // or, beside the stats column, on the line over the card, never on it.
+            // or, from the full header up, on the line over the card, never on it.
             div { class: "screen-content card-swipe content-enter web-cards-swipe {eye.body_class()}",
-                if !column() {
+                if !titled() {
                     SwipeScreenChips { title: title.clone(), tone: Role::Primary, confirm: None }
                 }
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container web-set-swipe",
-                        if column() {
+                        if titled() {
                             SwipeScreenChips { title: title.clone(), tone: Role::Primary, confirm: None }
                         }
                         SetPile {
@@ -458,7 +460,7 @@ mod tests {
 
     /// A card picked opens swipe mode on it, so the dock has no Swipe button; Back finds the grid's
     /// cursor on the last card seen; swipe mode draws Add's stats column and keeps the set's name
-    /// off the card, at the window's top left or on the line beside the column.
+    /// off the card, at the window's top left or, from the full header up, on the line over it.
     #[test]
     fn a_picked_card_opens_set_swipe_in_add_s_layout() {
         let (code, _) = SOURCE
@@ -479,11 +481,11 @@ mod tests {
             .split_once("div { class: \"form-container web-set-swipe\",")
             .unwrap_or_else(|| panic!("the card column"));
         assert!(
-            outside.contains("if !column() {\n                    SwipeScreenChips"),
+            outside.contains("if !titled() {\n                    SwipeScreenChips"),
             "{outside}"
         );
         assert!(
-            inside.contains("if column() {\n                            SwipeScreenChips"),
+            inside.contains("if titled() {\n                            SwipeScreenChips"),
             "{inside}"
         );
     }
