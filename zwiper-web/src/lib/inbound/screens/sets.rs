@@ -9,9 +9,9 @@ use components::swipe_stack::{
     self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_browse_keys, use_swipe_control,
 };
 use components::{
-    CREATE_DECK, CardDetailsPanel, CardSkeleton, CreateDeckFrom, DockEye, DockFilter,
-    SEND_TO_ACTION, SendTo, SetCardsGrid, SetList, SetPile, SheetFrame, SheetWide, Surface,
-    USER_PLUS, use_details_eye, use_kept, use_min_width, use_wide,
+    CREATE_DECK, CardDetailsPanel, CardSkeleton, CardStatsFolds, CreateDeckFrom, DockEye,
+    DockFilter, SEND_TO_ACTION, SendTo, SetCardsGrid, SetList, SetPile, SheetFrame, SheetWide,
+    Surface, USER_PLUS, use_details_eye, use_kept, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -319,10 +319,19 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     div { class: "web-swipe-details",
                         CardDetailsPanel {
                             key: "{card.scryfall_data.id}",
-                            card,
+                            card: card.clone(),
                             send_to: false,
                             on_printings: move |()| printing_open.set(true),
                             on_image: move |()| control.lift(),
+                            // Docked but too narrow for the stats column, the stats end the
+                            // details, as on Add.
+                            body_end: rsx! {
+                                if !column() {
+                                    div { class: "card-details-stats",
+                                        CardStatsFolds { card }
+                                    }
+                                }
+                            },
                         }
                     }
                 }
@@ -459,6 +468,10 @@ mod tests {
         assert!(SOURCE.contains("Destination::Swipe => Route::SetCards {"));
         assert!(SOURCE.contains("cursor_at: seen,"));
         assert!(SOURCE.contains("SwipeStats { card: current.clone(), next }"));
+        assert!(
+            SOURCE.contains("if !column() {\n                                    div { class: \"card-details-stats\","),
+            "below the column the stats end the details"
+        );
         let (_, swipe) = SOURCE
             .split_once("screen-content card-swipe content-enter web-cards-swipe")
             .unwrap_or_else(|| panic!("Add's swipe classes"));
