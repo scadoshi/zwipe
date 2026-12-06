@@ -255,6 +255,30 @@ body {
     }
 }
 
+/* The footer is the scrolling screen's last child, so an always-shown
+   scroll bar runs beside it and its bar would stop short of the window's
+   edge. A strip in the footer's dress waits under the window's foot and
+   rises with the footer, pixel for pixel, behind the scrolling screen,
+   which covers it everywhere but the bar's clear track: there the footer
+   runs on under the bar. Overlay bars leave no track, so the footer hides
+   it whole. */
+@supports (animation-timeline: view()) {
+    .web-main::before {
+        content: "";
+        position: fixed;
+        top: 100vh;
+        right: 0;
+        left: 0;
+        height: 100vh;
+        background-color: var(--bg-primary);
+        border-top: 1px solid var(--accent-primary);
+        pointer-events: none;
+        animation: footer-rise linear both;
+        animation-timeline: --site-footer;
+        animation-range: entry 0px entry 100vh;
+    }
+}
+
 /* ---- Page grammar ----
 
    zite's page on a wide window: the content is one centered column at
