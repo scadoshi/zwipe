@@ -10,6 +10,7 @@ pub(crate) const V1_31_2: Release = Release {
     date: NaiveDate::from_ymd_opt(2026, 12, 6),
     entries: &[
         "Coming back to a deck finds it as you left it: grouping, boards, toggles, folds, the open card, drawers and scroll",
+        "On a wide window, the swipe screens' chips sit beside the stats column",
     ],
 };
 

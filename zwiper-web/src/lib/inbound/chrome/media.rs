@@ -91,14 +91,21 @@ mod tests {
     }
 
     #[test]
-    fn the_card_column_s_chips_take_a_line_beside_the_stats_column() {
+    fn the_swipe_chips_sit_against_the_stats_column() {
+        let selector = ".form-container > :is(.web-screen-chips, .swipe-source-row)";
         let row = rule_in(
-            &format!(
-                "@media (min-width: {STATS_COLUMN_PX}px) {{\n    .form-container > .web-screen-chips {{"
-            ),
-            ".form-container > .web-screen-chips",
+            &format!("@media (min-width: {STATS_COLUMN_PX}px) {{\n    {selector} {{"),
+            selector,
         );
-        assert!(row.contains("position: static"), "{row}");
+        assert!(row.contains("position: fixed"), "{row}");
+        assert!(
+            row.contains("top: var(--web-dock-panel-top)"),
+            "level with the column's top: {row}"
+        );
+        assert!(
+            row.contains("left: calc(2rem + var(--web-dock-panel-width))"),
+            "the column's 1rem inset, its width, then a gap as wide as the inset: {row}"
+        );
     }
 
     #[test]
