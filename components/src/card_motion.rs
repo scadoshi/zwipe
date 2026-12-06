@@ -1,4 +1,4 @@
-//! Card motion shared by the lift and the physics swipe: reading a release as a flick, and the
+//! Card motion shared by the lift and the dynamic swipe: reading a release as a flick, and the
 //! path a thrown card flies off the screen on.
 //!
 //! [`MOTION_JS`] installs it once per page as `window.__zwipeMotion`. A gesture keeps a trail of

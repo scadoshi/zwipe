@@ -25,7 +25,7 @@ use std::collections::{HashMap, HashSet};
 use chrono::Utc;
 use components::swipe_stack::Swipe;
 use components::{
-    Gesture, GhostCard, PhysicsSwipe, Throw, share_face, use_physics_swipe, use_shared_face,
+    DynamicSwipe, Gesture, GhostCard, Throw, share_face, use_dynamic_swipe, use_shared_face,
 };
 use dioxus::html::geometry::euclid::{Point2D, UnknownUnit};
 use dioxus::prelude::*;
@@ -73,7 +73,7 @@ struct ExitingCard {
     from_y: f64,
     /// Tilt at release, degrees.
     from_rot: f64,
-    /// The physics throw it flies on, or none for the keyframe exit.
+    /// The dynamic throw it flies on, or none for the keyframe exit.
     throw: Option<Throw>,
 }
 
@@ -171,7 +171,7 @@ fn dispatch_latest(
     on_exit.call(card.clone());
 }
 
-/// Plays a physics throw of `card` toward `dir`: a down throw is the undo, and any other flies its
+/// Plays a dynamic throw of `card` toward `dir`: a down throw is the undo, and any other flies its
 /// exiting card on from the throw as the handler runs.
 fn throw_card(
     mut exiting_overlay: Signal<Vec<ExitingCard>>,
@@ -242,10 +242,10 @@ pub fn SwipeStack(
     /// clears it.
     #[props(default)]
     lift: Option<Signal<bool>>,
-    /// Gives the top card the physics swipe ([`use_physics_swipe`]) unless motion is reduced:
+    /// Gives the top card the dynamic swipe ([`use_dynamic_swipe`]) unless motion is reduced:
     /// it moves and turns with the finger and flies off as thrown.
     #[props(default)]
-    physics: bool,
+    dynamic: bool,
 ) -> Element {
     // The cards whose image has loaded and decoded, failed, or has no art,
     // and the top whose image came in while it was the top, while it paints.
@@ -313,7 +313,7 @@ pub fn SwipeStack(
         up: on_swipe_up,
         down: on_swipe_down,
     };
-    // A physics gesture: a throw plays as a swipe whose exiting card flies on from it, and a tap
+    // A dynamic gesture: a throw plays as a swipe whose exiting card flies on from it, and a tap
     // counts toward the double tap that lifts the card.
     let top_for_gesture = visible.first().cloned();
     let allowed = config.allowed_directions.clone();
@@ -343,8 +343,8 @@ pub fn SwipeStack(
             }
         }
     });
-    let physics = use_physics_swipe(physics, on_gesture);
-    let physics_allowed = PhysicsSwipe::allowed(
+    let dynamic = use_dynamic_swipe(dynamic, on_gesture);
+    let dynamic_allowed = DynamicSwipe::allowed(
         &config
             .allowed_directions
             .iter()
@@ -453,10 +453,10 @@ pub fn SwipeStack(
             class: format!(
                 "swipe-stack{}{}",
                 if held { " ghost-held" } else { "" },
-                if physics.on { " physics-swipe" } else { "" },
+                if dynamic.on { " dynamic-swipe" } else { "" },
             ),
-            "data-physics-host": "{physics.host}",
-            "data-allowed": "{physics_allowed}",
+            "data-dynamic-host": "{dynamic.host}",
+            "data-allowed": "{dynamic_allowed}",
             // The cards under the top have no pointer, so a gesture that
             // misses the top card while it comes back from an undo lands
             // here. It ends the return ([`take_hold`]), the card at rest, and
@@ -617,7 +617,7 @@ pub fn SwipeStack(
                         ),
                         |t| t.style(),
                     );
-                    let exit_class = if exiting.throw.is_some() { "physics-exit" } else { exit_class };
+                    let exit_class = if exiting.throw.is_some() { "dynamic-exit" } else { exit_class };
                     let throw = exiting.throw.map(|t| t.data());
                     rsx! {
                         div {

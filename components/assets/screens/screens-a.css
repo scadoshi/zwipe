@@ -258,15 +258,15 @@
     animation: card-stack-exit-up 0.18s ease-out forwards;
 }
 
-/* Physics swipe: the script carries and turns the top card through its stack's variables, and
+/* Dynamic swipe: the script carries and turns the top card through its stack's variables, and
    springs it home with the same overshoot a short drag gets. */
-.physics-swipe > .swipe-stack-card.top {
-    translate: var(--phys-x, 0px) var(--phys-y, 0px);
-    rotate: var(--phys-rot, 0deg);
+.dynamic-swipe > .swipe-stack-card.top {
+    translate: var(--dyn-x, 0px) var(--dyn-y, 0px);
+    rotate: var(--dyn-rot, 0deg);
     touch-action: none;
 }
 
-.physics-swipe.phys-spring > .swipe-stack-card.top {
+.dynamic-swipe.dyn-spring > .swipe-stack-card.top {
     transition:
         translate 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
         rotate 300ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
@@ -765,7 +765,7 @@
         animation-duration: 1ms;
     }
 
-    .physics-swipe.phys-spring > .swipe-stack-card.top {
+    .dynamic-swipe.dyn-spring > .swipe-stack-card.top {
         transition: none;
     }
 }

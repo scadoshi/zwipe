@@ -82,6 +82,7 @@ mod details_eye;
 mod dock_count;
 mod drawer_sheet;
 mod drawer_swap;
+mod dynamic_swipe;
 pub mod featured_strip;
 mod flagged;
 mod flippable_card_image;
@@ -110,7 +111,6 @@ mod menu_section;
 mod more_ghost_rows;
 mod oracle_tag_examples;
 mod oracle_text;
-mod physics_swipe;
 mod picker_search;
 mod picker_sheet;
 mod pressable;
@@ -205,6 +205,7 @@ pub use details_eye::{
 };
 pub use dock_count::DockCount;
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
+pub use dynamic_swipe::{DynamicSwipe, Gesture, Throw, use_dynamic_swipe};
 pub use flagged::{Flagged, is_flagged};
 pub use flippable_card_image::{FlippableCardImage, reset_image_ease};
 pub use fold::{FOLD_AT, Fold, SEE_LESS, SEE_MORE, SeeMore, fold_split};
@@ -254,7 +255,6 @@ pub use orangui::{
 pub use orangui::{OpenUrlError, open_url, use_in_app_links};
 #[cfg(feature = "toast")]
 pub use orangui::{TOAST_CSS, ToastOptions, ToastStack, Toasts, use_toast};
-pub use physics_swipe::{Gesture, PhysicsSwipe, Throw, use_physics_swipe};
 pub use picker_search::use_picker_search;
 pub use picker_sheet::{PICKER_DRAWER_PX, PickerChoice, PickerSearch, PickerSheet};
 pub use pressable::{Pressable, is_press};

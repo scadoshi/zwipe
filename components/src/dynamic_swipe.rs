@@ -1,9 +1,9 @@
-//! Physics swipe: the top card of a swipe stack moves like a card in the hand. It follows the
+//! Dynamic swipe: the top card of a swipe stack moves like a card in the hand. It follows the
 //! finger on both axes and turns in its plane as it goes, and a release throws it off the screen
 //! in the direction thrown, on the lift's flight ([`MOTION_JS`](crate::MOTION_JS)).
 //!
-//! The gesture runs in [`SWIPE_JS`], on a stack whose root has the `physics-swipe` class and the
-//! `data-physics-host` and `data-allowed` attributes from [`PhysicsSwipe`]. It takes the top
+//! The gesture runs in [`SWIPE_JS`], on a stack whose root has the `dynamic-swipe` class and the
+//! `data-dynamic-host` and `data-allowed` attributes from [`DynamicSwipe`]. It takes the top
 //! card's pointer from the stack, so the stack's own drag never starts, and reports to Rust only
 //! what the gesture came to ([`Gesture`]): a throw, which the stack plays as a swipe whose exiting
 //! card carries the [`Throw`], or a tap, which the stack reads for its double tap. A release reads
@@ -12,7 +12,7 @@
 //! neither a flick nor [`COMMIT_PX`] from where it started. A down throw is the host's undo: the
 //! card springs back and the stack is told.
 //!
-//! An exiting card with a throw (`physics-exit`, its `data-throw` from [`Throw::data`]) is flown by
+//! An exiting card with a throw (`dynamic-exit`, its `data-throw` from [`Throw::data`]) is flown by
 //! the script from where the throw left it, at the throw's velocity, turning on as it goes, and
 //! ends with an `animationend`, as a keyframe exit does. Reduced motion turns it all off: the stack
 //! swipes as it always has.
@@ -33,19 +33,19 @@ pub(crate) const SECTOR_DEG: f64 = 35.0;
 /// How fast a key or a dock button throws the card, in pixels per second.
 const KEY_THROW: f64 = 1800.0;
 
-/// Installs `window.__zwipePhysics` once per page, then makes this eval a host the gesture reports
-/// to (see the module docs). A host's stack root names it with `data-physics-host`. The report is
+/// Installs `window.__zwipeDynamic` once per page, then makes this eval a host the gesture reports
+/// to (see the module docs). A host's stack root names it with `data-dynamic-host`. The report is
 /// a [`Report`]: `[0, direction, x, y, rot, vx, vy, turn]` for a throw (directions in [`Swipe`]'s
 /// order of left, right, up, down) and `[1, touch, x0, y0, x1, y1, 0, 0]` for a tap.
-const SWIPE_JS: &str = r"if (!window.__zwipePhysics) {
-  const M = window.__zwipeMotion, S = window.__zwipePhysics = { hosts: {} };
+const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
+  const M = window.__zwipeMotion, S = window.__zwipeDynamic = { hosts: {} };
   // A drag turns the card TURN_PER_WIDTH degrees for each card width it goes, one way when it was
   // grabbed above its middle and the other below. A slow release past COMMIT_PX throws it at
   // THROW px/s. Its flight lasts FLY_MS.
   const TURN_PER_WIDTH = 24, COMMIT_PX = __COMMIT__, SECTOR = __SECTOR__, THROW = 1400, FLY_MS = 420, TAP = 10;
   const DIRS = ['left', 'right', 'up', 'down'];
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const topOf = (t) => (t instanceof Element && !t.closest('button') ? t.closest('.physics-swipe > .swipe-stack-card.top') : null);
+  const topOf = (t) => (t instanceof Element && !t.closest('button') ? t.closest('.dynamic-swipe > .swipe-stack-card.top') : null);
   // The direction a release points, or null in the dead zone between two.
   const sector = (x, y) => {
     const a = (Math.atan2(-y, x) * 180) / Math.PI;
@@ -54,17 +54,17 @@ const SWIPE_JS: &str = r"if (!window.__zwipePhysics) {
   };
   let drag = null, raf = 0;
   const place = (root, x, y, rot) => {
-    root.style.setProperty('--phys-x', x.toFixed(1) + 'px');
-    root.style.setProperty('--phys-y', y.toFixed(1) + 'px');
-    root.style.setProperty('--phys-rot', rot.toFixed(2) + 'deg');
+    root.style.setProperty('--dyn-x', x.toFixed(1) + 'px');
+    root.style.setProperty('--dyn-y', y.toFixed(1) + 'px');
+    root.style.setProperty('--dyn-rot', rot.toFixed(2) + 'deg');
   };
   const draw = () => { raf = 0; if (drag) place(drag.root, drag.x, drag.y, drag.rot); };
   const spring = (root) => {
-    root.classList.add('phys-spring');
+    root.classList.add('dyn-spring');
     place(root, 0, 0, 0);
-    setTimeout(() => root.classList.remove('phys-spring'), 320);
+    setTimeout(() => root.classList.remove('dyn-spring'), 320);
   };
-  const tell = (root, report) => { const host = S.hosts[root.dataset.physicsHost]; if (host) host(report); };
+  const tell = (root, report) => { const host = S.hosts[root.dataset.dynamicHost]; if (host) host(report); };
   // Every other handler on the page misses the top card's input while the gesture has it.
   for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup']) {
     addEventListener(type, (e) => {
@@ -79,7 +79,7 @@ const SWIPE_JS: &str = r"if (!window.__zwipePhysics) {
     e.stopPropagation();
     el.setPointerCapture(e.pointerId);
     const r = el.getBoundingClientRect(), root = el.parentElement;
-    root.classList.remove('phys-spring');
+    root.classList.remove('dyn-spring');
     const turn = (TURN_PER_WIDTH / Math.max(1, el.offsetWidth)) * (e.clientY < r.top + r.height / 2 ? 1 : -1);
     drag = { el, root, id: e.pointerId, px: e.clientX, py: e.clientY, x: 0, y: 0, rot: 0, turn, touch: e.pointerType === 'touch', trail: [[e.timeStamp, e.clientX, e.clientY]] };
   }, true);
@@ -132,12 +132,12 @@ const SWIPE_JS: &str = r"if (!window.__zwipePhysics) {
   new MutationObserver((records) => {
     for (const r of records) for (const n of r.addedNodes) {
       if (!(n instanceof Element)) continue;
-      if (n.matches('.physics-exit')) fly(n);
-      n.querySelectorAll('.physics-exit').forEach(fly);
+      if (n.matches('.dynamic-exit')) fly(n);
+      n.querySelectorAll('.dynamic-exit').forEach(fly);
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
 }
-window.__zwipePhysics.hosts[__HOST__] = (report) => dioxus.send(report);";
+window.__zwipeDynamic.hosts[__HOST__] = (report) => dioxus.send(report);";
 
 /// Where a thrown card was let go and how fast it was going: its offset and in-plane turn from
 /// rest, its velocity in pixels per second, and the degrees it turns for each pixel it moves
@@ -194,7 +194,7 @@ impl Throw {
     }
 }
 
-/// What a physics gesture on the top card came to.
+/// What a dynamic gesture on the top card came to.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Gesture {
     /// Thrown in a direction the stack allows. Down is the undo, with a throw at rest.
@@ -245,16 +245,16 @@ impl Gesture {
     }
 }
 
-/// A stack's physics swipe, from [`use_physics_swipe`]: what its root carries.
+/// A stack's dynamic swipe, from [`use_dynamic_swipe`]: what its root carries.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PhysicsSwipe {
-    /// Whether physics is on: asked for, and motion not reduced.
+pub struct DynamicSwipe {
+    /// Whether dynamic is on: asked for, and motion not reduced.
     pub on: bool,
-    /// The root's `data-physics-host`.
+    /// The root's `data-dynamic-host`.
     pub host: u32,
 }
 
-impl PhysicsSwipe {
+impl DynamicSwipe {
     /// The root's `data-allowed`: the directions a throw may take.
     #[must_use]
     pub fn allowed(allowed: &[Swipe]) -> String {
@@ -274,9 +274,9 @@ impl PhysicsSwipe {
 /// The next host's number, one per stack, so each stack hears its own gestures.
 static NEXT_HOST: AtomicU32 = AtomicU32::new(1);
 
-/// Turns physics on for a stack when `wanted` and motion is not reduced, calling `on_gesture`
+/// Turns dynamic on for a stack when `wanted` and motion is not reduced, calling `on_gesture`
 /// with what each gesture on its top card comes to. Call it every render, `wanted` or not.
-pub fn use_physics_swipe(wanted: bool, on_gesture: Callback<Gesture>) -> PhysicsSwipe {
+pub fn use_dynamic_swipe(wanted: bool, on_gesture: Callback<Gesture>) -> DynamicSwipe {
     crate::use_card_motion();
     let reduced = crate::media::use_media("(prefers-reduced-motion: reduce)".to_owned());
     let host = use_hook(|| NEXT_HOST.fetch_add(1, Ordering::Relaxed));
@@ -294,7 +294,7 @@ pub fn use_physics_swipe(wanted: bool, on_gesture: Callback<Gesture>) -> Physics
             }
         });
     });
-    PhysicsSwipe {
+    DynamicSwipe {
         on: wanted && !reduced(),
         host,
     }
