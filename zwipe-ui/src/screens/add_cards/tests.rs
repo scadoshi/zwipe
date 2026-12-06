@@ -637,6 +637,13 @@ fn adds_toast_the_land_target_and_the_budget_bands() {
         [Toast::normal(ToastKind::Info, "Land target reached (1)")],
         "one toast per action: the first of two equal bands, in place of the swipe's own line"
     );
+    assert!(
+        effects.contains(&Effect::Quiet(Toast::quick(
+            ToastKind::Success,
+            ADDED_TO_DECK
+        ))),
+        "the swipe's own words still go in the chip: {effects:?}"
+    );
     let effects = state.update(Action::Swipe(Direction::Right));
     assert!(
         !words(&effects).iter().any(|w| w.starts_with("Land target")),
@@ -1056,10 +1063,13 @@ fn the_maybeboard_source_cycles_promotes_and_undoes() {
     assert_eq!(state.pile(), Pile::Cards);
     assert_eq!(top(&state).as_deref(), Some("Maybe A"));
 
+    assert!(!state.takes_up(), "its cards are on the maybeboard already");
     assert_eq!(
-        toasts(&state.update(Action::Swipe(Direction::Up))),
-        [Toast::quick(ToastKind::Info, ALREADY_ON_MAYBEBOARD)]
+        state.update(Action::Swipe(Direction::Up)),
+        NOTHING,
+        "a stray up swipe does nothing"
     );
+    assert_eq!(top(&state).as_deref(), Some("Maybe A"));
     assert_eq!(
         toasts(&state.update(Action::Swipe(Direction::Left))),
         [Toast::quick(ToastKind::Info, SKIPPED)]
@@ -1345,7 +1355,6 @@ fn the_copy_matches_the_app() {
             ADDED_TO_DECK,
             ADDED_TO_MAYBEBOARD,
             MOVED_TO_MAINBOARD,
-            ALREADY_ON_MAYBEBOARD,
             NOTHING_TO_UNDO,
             NO_PREVIOUS_CARD,
             UNDID_SKIP,
@@ -1363,7 +1372,6 @@ fn the_copy_matches_the_app() {
             "Added to deck",
             "Added to maybeboard",
             "Moved to mainboard",
-            "Already on maybeboard",
             "Nothing to undo",
             "No previous card",
             "Undid skip",
@@ -1720,4 +1728,72 @@ fn the_end_note_offers_the_filter_and_refresh() {
     assert_eq!(note[1], icon_key(KeyIcon::Funnel));
     assert_eq!(note[3], icon_key(KeyIcon::Refresh));
     assert!(!plain.to_lowercase().contains("undo"));
+}
+
+#[test]
+fn a_swipe_with_no_other_toast_confirms_out_loud() {
+    let mut state = serving(&[card("A"), card("B")]);
+    let effects = state.update(Action::Swipe(Direction::Left));
+    assert!(
+        effects.contains(&Effect::Confirm(Toast::quick(ToastKind::Info, SKIPPED))),
+        "{effects:?}"
+    );
+    assert!(!effects.iter().any(|e| matches!(e, Effect::Quiet(_))));
+}
+
+#[test]
+fn next_and_undo_follow_the_live_pile() {
+    let mut state = serving(&[card("A"), card("B"), card("C")]);
+    assert_eq!(
+        state.next().map(|c| c.scryfall_data.name.as_str()),
+        Some("B")
+    );
+    assert!(!state.can_undo(), "nothing swiped yet");
+    let _skipped = state.update(Action::Swipe(Direction::Left));
+    assert_eq!(
+        state.next().map(|c| c.scryfall_data.name.as_str()),
+        Some("C")
+    );
+    assert!(state.can_undo());
+    let _picked = state.update(Action::PickSource {
+        source: Source::Maybeboard,
+        remembered: None,
+    });
+    assert!(!state.can_undo(), "the maybeboard has no swipes of its own");
+}
+
+#[test]
+fn a_new_pile_hides_its_next_card_until_its_top_shows() {
+    let (mut state, _) = with_deck(&commander_deck(&[]));
+    let ticket = ticket_of(&state.update(Action::Filter(state.filter().clone())));
+    let _served = state.update(Action::Searched {
+        ticket,
+        page: page(vec![card("A"), card("B")]),
+    });
+    assert_eq!(state.next(), None, "behind the ghost");
+    shown(&mut state);
+    assert_eq!(
+        state.next().map(|c| c.scryfall_data.name.as_str()),
+        Some("B")
+    );
+}
+
+#[test]
+fn search_takes_an_up_swipe() {
+    let state = serving(&[card("A")]);
+    assert!(state.takes_up());
+}
+
+#[test]
+fn a_filter_applied_on_the_maybeboard_searches_nothing_and_asks_for_nothing() {
+    let mut built = commander_deck(&["Maybe A"]);
+    built.entries[0].deck_card.board = Board::Maybeboard;
+    let (mut state, _) = with_deck(&built);
+    let _picked = state.update(Action::PickSource {
+        source: Source::Maybeboard,
+        remembered: None,
+    });
+    let effects = state.update(Action::Filter(CardQueryBuilder::default()));
+    assert_eq!(effects, NOTHING, "no search, no Try a filter");
+    assert_eq!(top(&state).as_deref(), Some("Maybe A"));
 }

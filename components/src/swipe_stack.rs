@@ -99,8 +99,10 @@ impl Swipe {
         }
     }
 
-    /// The direction a card leaves by, for the exit keyframe; `None` for down.
-    fn exit(self) -> Option<Direction> {
+    /// The direction a card leaves by, for the exit keyframe and the screen's model; `None` for
+    /// down, which undoes.
+    #[must_use]
+    pub fn exit(self) -> Option<Direction> {
         match self {
             Self::Left => Some(Direction::Left),
             Self::Right => Some(Direction::Right),

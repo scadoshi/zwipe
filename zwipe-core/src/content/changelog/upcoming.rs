@@ -16,5 +16,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "The browser's Forward button brings the deck page back where you left it",
         "Undoing a removed card no longer fails on foil-only printings",
         "Every page's keyboard hints list exactly the keys that work there",
+        "Switching Add to the Maybeboard no longer shows a stray 'Try a filter' toast",
     ],
 }];

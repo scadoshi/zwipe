@@ -79,9 +79,6 @@ pub use crate::screens::deck_cards::MOVED_TO_MAINBOARD;
 /// the deck, as an add from Search does.
 pub const MOVED_TO_MAINBOARD_CHIP: &str = "Added";
 
-/// The toast for an up swipe on Maybeboard.
-pub const ALREADY_ON_MAYBEBOARD: &str = "Already on maybeboard";
-
 /// The toast for an undo with no swipe to undo.
 pub const NOTHING_TO_UNDO: &str = "Nothing to undo";
 
@@ -502,6 +499,9 @@ pub enum Effect {
     /// confirmations setting says: this toast's words in the screen's chip,
     /// the toast itself, or nothing.
     Confirm(Toast),
+    /// A confirmation whose toast gave way to another one the same action raised: its words go
+    /// in the screen's chip when the setting shows the chip, and no toast is raised.
+    Quiet(Toast),
 }
 
 /// Which of an action's effects raise a toast, for [`keep_one`].
@@ -531,7 +531,21 @@ fn toast_line(effect: &Effect) -> Option<Line<'_>> {
         | Effect::EaseImages
         | Effect::PileEnd { .. }
         | Effect::Navigate(_)
-        | Effect::Replace(_) => None,
+        | Effect::Replace(_)
+        | Effect::Quiet(_) => None,
+    }
+}
+
+/// Turns each confirmation into [`Effect::Quiet`] when the same action also raises a toast,
+/// which [`keep_one`] would keep over it: the chip still says what the swipe did.
+fn quiet_beaten_confirms(effects: &mut [Effect]) {
+    if !effects.iter().any(|e| matches!(e, Effect::Toast(_))) {
+        return;
+    }
+    for effect in effects.iter_mut() {
+        if let Effect::Confirm(toast) = effect {
+            *effect = Effect::Quiet(toast.clone());
+        }
     }
 }
 
@@ -689,11 +703,15 @@ impl State {
             Action::Gone { ticket } => self.gone(ticket),
             Action::Filter(filter) => {
                 self.filter = filter;
-                let effects = self.fresh_search();
-                if self.source == Source::Maybeboard {
-                    self.refilter_maybeboard();
+                match self.source {
+                    Source::Search => self.fresh_search(),
+                    // The maybeboard filters on the device: nothing is searched, and nothing asks
+                    // for a filter.
+                    Source::Maybeboard => {
+                        self.refilter_maybeboard();
+                        Vec::new()
+                    }
                 }
-                effects
             }
             Action::PickSource { source, remembered } => {
                 self.revealing = None;
@@ -735,6 +753,7 @@ impl State {
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
         };
         effects.extend(self.announce_related());
+        quiet_beaten_confirms(&mut effects);
         keep_one(&mut effects, toast_line);
         effects
     }
@@ -1251,9 +1270,9 @@ impl State {
                 vec![confirm(ToastKind::Info, SKIPPED)]
             }
             (Source::Maybeboard, Direction::Right) => self.promote(),
-            (Source::Maybeboard, Direction::Up) => {
-                vec![confirm(ToastKind::Info, ALREADY_ON_MAYBEBOARD)]
-            }
+            // The maybeboard pile takes no up swipe (see [`State::takes_up`]): its cards are on the
+            // maybeboard already.
+            (Source::Maybeboard, Direction::Up) => Vec::new(),
         }
     }
 
@@ -1814,6 +1833,32 @@ impl State {
         match self.source {
             Source::Search => self.printing_card(),
             Source::Maybeboard => self.maybeboard.current_wrapping(),
+        }
+    }
+
+    /// The card under [`Self::current`], whose stats load ahead. `None` while [`Self::revealing`]
+    /// holds the ghost over the pile.
+    #[must_use]
+    pub fn next(&self) -> Option<&Card> {
+        match self.source {
+            Source::Search => self.stack.next().filter(|_| self.revealing.is_none()),
+            Source::Maybeboard => self.maybeboard.next_wrapping(),
+        }
+    }
+
+    /// Whether the live pile takes an up swipe, which its dock, keys and shortcuts sheet offer: Search
+    /// sends the card to the maybeboard; the maybeboard pile's cards are there already.
+    #[must_use]
+    pub fn takes_up(&self) -> bool {
+        self.source == Source::Search
+    }
+
+    /// Whether the live pile has a swipe to undo, which lights the dock's Undo.
+    #[must_use]
+    pub fn can_undo(&self) -> bool {
+        match self.source {
+            Source::Search => self.stack.has_history(),
+            Source::Maybeboard => self.maybeboard.has_history(),
         }
     }
 

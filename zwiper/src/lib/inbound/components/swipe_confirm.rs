@@ -18,21 +18,13 @@ pub(crate) type Said = Signal<Option<(u32, String)>>;
 
 /// Confirms a swipe's `toast` as the session's setting says: its short word
 /// in the screen's chip (`said`), a toast saying that word, or nothing.
-pub(crate) fn confirm(
-    session: Signal<Option<Session>>,
-    toasts: Toasts,
-    mut said: Said,
-    toast: Toast,
-) {
+pub(crate) fn confirm(session: Signal<Option<Session>>, toasts: Toasts, said: Said, toast: Toast) {
     let setting = session
         .peek()
         .as_ref()
         .map_or_default(|s| s.settings.swipe_confirmations);
     match setting {
-        SwipeConfirmations::Chip => {
-            let count = said.peek().as_ref().map_or(0, |(n, _)| n.wrapping_add(1));
-            said.set(Some((count, toast.chip_word().to_owned())));
-        }
+        SwipeConfirmations::Chip => say(said, toast.chip_word()),
         SwipeConfirmations::Toasts => {
             let word = toast.chip_word().to_owned();
             let mut short = toast;
@@ -41,6 +33,24 @@ pub(crate) fn confirm(
         }
         SwipeConfirmations::Off => {}
     }
+}
+
+/// Puts a confirmation whose toast gave way to another in the screen's chip (`said`), when the
+/// session's setting shows the chip; it raises no toast in any setting.
+pub(crate) fn quietly(session: Signal<Option<Session>>, said: Said, toast: &Toast) {
+    let chip = session
+        .peek()
+        .as_ref()
+        .is_some_and(|s| s.settings.swipe_confirmations == SwipeConfirmations::Chip);
+    if chip {
+        say(said, toast.chip_word());
+    }
+}
+
+/// Shows `word` in the chip, easing in again even when it repeats.
+fn say(mut said: Said, word: &str) {
+    let count = said.peek().as_ref().map_or(0, |(n, _)| n.wrapping_add(1));
+    said.set(Some((count, word.to_owned())));
 }
 
 /// The last confirmation at the swipe screen's top: a `Last` label chip, as
