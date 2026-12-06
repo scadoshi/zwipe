@@ -2,8 +2,9 @@
 //! so each keeps the app's shapes. Skeletons hold no real text or controls.
 
 use dioxus::prelude::*;
+use zwipe_core::domain::card::scryfall_data::colors::Color;
 
-use crate::inbound::chrome::ghost::{GhostChip, GhostHint, GhostText, GhostWords};
+use crate::inbound::chrome::ghost::{GhostChip, GhostHint, GhostPip, GhostText, GhostWords};
 
 /// A chip row while its screen loads: the label as a tinted bare chip, then
 /// bare chips of the given sizes (`sm`, `md`, `lg`, `xl`).
@@ -55,8 +56,8 @@ pub fn DeckListSkeleton() -> Element {
                                     h2 { class: "font-light text-base tracking-wide deck-list-name", GhostWords { chars } }
                                     div { class: "deck-row-chips",
                                         span { class: "identity-pips",
-                                            for fill in ["white", "blue"] {
-                                                span { key: "{fill}", class: "skeleton-bar web-ghost-pip skeleton-tinted", style: "--tone: var(--mana-{fill});" }
+                                            for color in [Color::White, Color::Blue] {
+                                                GhostPip { key: "{color:?}", color }
                                             }
                                         }
                                         for (j, (tone, chars)) in DECK_ROW_GHOST_CHIPS.into_iter().enumerate() {

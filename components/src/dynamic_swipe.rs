@@ -27,6 +27,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use dioxus::prelude::*;
 use zwipe_core::domain::user::settings::SwipeStyle;
+use zwipe_ui::stack::Direction;
 
 use crate::swipe_stack::Swipe;
 
@@ -256,6 +257,48 @@ impl Throw {
     }
 }
 
+/// How a card flying off the stack draws: its class, its style and its `data-throw`. A throw flies
+/// on its own flight from where the throw left it; otherwise the side's keyframe exit departs from
+/// where the card was let go, never clipping back to rest first.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExitLook {
+    /// The exit's class: `dynamic-exit` for a throw, else the side's keyframe.
+    pub class: &'static str,
+    /// The card's style at the start of its exit.
+    pub style: String,
+    /// The throw the flight reads, for a throw only.
+    pub throw: Option<String>,
+}
+
+impl ExitLook {
+    /// A card let go at (`x`, `y`) px from rest, turned `rot` degrees, leaving on `throw` or by
+    /// `side`'s keyframe; `None` for the undo, which has no exit of its own.
+    #[must_use]
+    pub fn new(throw: Option<Throw>, side: Option<Direction>, x: f64, y: f64, rot: f64) -> Self {
+        let class = match (throw, side) {
+            (Some(_), _) => "dynamic-exit",
+            (None, Some(Direction::Left)) => "card-stack-exit-left",
+            (None, Some(Direction::Right)) => "card-stack-exit-right",
+            (None, Some(Direction::Up)) => "card-stack-exit-up",
+            (None, None) => "",
+        };
+        // The keyframes read these custom properties for their `from` frame.
+        let style = throw.map_or_else(
+            || {
+                format!(
+                    "z-index: 100; --exit-from-x: {x}px; --exit-from-y: {y}px; --exit-from-rot: {rot}deg;"
+                )
+            },
+            |t| t.style(),
+        );
+        Self {
+            class,
+            style,
+            throw: throw.map(|t| t.data()),
+        }
+    }
+}
+
 /// What a dynamic gesture on the top card came to.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Gesture {
@@ -386,6 +429,28 @@ pub fn use_dynamic_swipe(on_gesture: Callback<Gesture>) -> DynamicSwipe {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_keyframe_exit_departs_from_where_the_card_was_let_go() {
+        let look = ExitLook::new(None, Some(Direction::Left), -40.0, 5.0, -3.0);
+        assert_eq!(look.class, "card-stack-exit-left");
+        assert!(
+            look.style
+                .contains("--exit-from-x: -40px; --exit-from-y: 5px; --exit-from-rot: -3deg;"),
+            "{}",
+            look.style
+        );
+        assert_eq!(look.throw, None);
+    }
+
+    #[test]
+    fn a_throw_flies_on_its_own_flight() {
+        let throw = Throw::from_rest(Swipe::Right);
+        let look = ExitLook::new(Some(throw), Some(Direction::Right), 0.0, 0.0, 0.0);
+        assert_eq!(look.class, "dynamic-exit");
+        assert_eq!(look.style, throw.style());
+        assert_eq!(look.throw, Some(throw.data()));
+    }
 
     /// A cancel (a system gesture, an alert) springs the card back before any distance or flick
     /// is read, so only a release throws or taps.

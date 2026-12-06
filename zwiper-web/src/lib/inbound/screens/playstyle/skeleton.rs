@@ -4,9 +4,11 @@
 
 use components::{CardRowGhost, DataBarGhost};
 use dioxus::prelude::*;
+use zwipe_core::domain::card::scryfall_data::colors::Color;
 
 use crate::inbound::chrome::ghost::{
-    GhostChipBars, GhostChipRow, GhostFold, GhostHint, GhostSection, GhostShowRow, GhostText,
+    GhostChipBars, GhostChipRow, GhostFold, GhostHint, GhostPip, GhostSection, GhostShowRow,
+    GhostText,
 };
 
 /// The Card roles chart's ghost chips, as wide as the roles' short labels.
@@ -59,12 +61,12 @@ fn SummaryGhost() -> Element {
                 span { class: "settings-row-label", GhostText { chars: 5 } }
                 span { class: "info-row-value", GhostText { chars: 2 } }
             }
-            for (label, pips) in [(10, &["white", "blue"][..]), (9, &["white"][..])] {
+            for (label, pips) in [(10, &[Color::White, Color::Blue][..]), (9, &[Color::White][..])] {
                 div { key: "{label}", class: "settings-row info-row-stacked",
                     span { class: "settings-row-label", GhostText { chars: label } }
                     span { class: "info-row-value identity-pips",
-                        for fill in pips {
-                            span { key: "{fill}", class: "skeleton-bar web-ghost-pip skeleton-tinted", style: "--tone: var(--mana-{fill});" }
+                        for &color in pips {
+                            GhostPip { key: "{color:?}", color }
                         }
                         GhostText { chars: 2 }
                     }

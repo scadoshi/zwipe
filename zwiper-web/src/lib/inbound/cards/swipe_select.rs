@@ -1147,10 +1147,8 @@ fn SwipeSelectBody(
             SwipeStats { card: current.clone(), next, loading: loading() || loading_more(), leads: mode.leads() }
             if let Some(card) = current.clone() {
                 div { class: "web-examples-details web-swipe-select-details",
-                    // A key remounts only in a list: one per card gives each card a fresh panel.
-                    for card in [card] {
+                    components::Remount { id: "{card.scryfall_data.id}",
                         SwipeDetailsPanel {
-                            key: "{card.scryfall_data.id}",
                             card,
                             describe_tag: Some(describe_tag),
                             on_printings: move |()| printing_open.set(true),

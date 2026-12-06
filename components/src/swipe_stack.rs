@@ -705,19 +705,19 @@ fn StackCardImage(
 /// takes the id once the flight ends.
 #[component]
 fn ExitingCard(gone: Exiting, on_end: EventHandler<Uuid>) -> Element {
-    let exit_class = match (gone.throw, gone.direction) {
-        (Some(_), _) => "dynamic-exit",
-        (None, Direction::Left) => "card-stack-exit-left",
-        (None, Direction::Right) => "card-stack-exit-right",
-        (None, Direction::Up) => "card-stack-exit-up",
-    };
     let key = gone.key;
     let rot = gone.from_x * TILT_PER_PX;
-    let style = gone.throw.map_or_else(
-        || format!("z-index: 100; --exit-from-x: {}px; --exit-from-y: {}px; --exit-from-rot: {rot}deg;", gone.from_x, gone.from_y),
-        |t| t.style(),
+    let crate::ExitLook {
+        class: exit_class,
+        style,
+        throw,
+    } = crate::ExitLook::new(
+        gone.throw,
+        Some(gone.direction),
+        gone.from_x,
+        gone.from_y,
+        rot,
     );
-    let throw = gone.throw.map(|t| t.data());
     rsx! {
         div {
             class: "swipe-stack-card swipe-stack-exiting {exit_class}",

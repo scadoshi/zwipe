@@ -10,7 +10,7 @@ use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::settings::SwipeConfirmations;
-use zwipe_ui::confirm::{LAST, WORD_WIDTH, chip_word};
+use zwipe_ui::confirm::chip_word;
 use zwipe_ui::hint::Role;
 use zwipe_ui::screens::add_cards;
 
@@ -145,49 +145,11 @@ pub fn use_swipe_confirm(slot: &str) -> SwipeConfirm {
     }
 }
 
-/// The last confirmation: a `Last` label chip, as From labels the source
-/// chip, then the action's word in the source chip's style. It takes no click
-/// and shows nothing until a swipe says something, nor while `at_end`: the
-/// pile has run out, and the end's toast replaces the last swipe's line, so
-/// the chips would only repeat the swipe before it. Its place is held either
-/// way, at the widest word's width.
+/// The last confirmation, [`components::ConfirmWords`], for this screen's confirmations.
 #[component]
 pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -> Element {
     rsx! {
-        ConfirmWords { said: (confirm.said)(), at_end }
-    }
-}
-
-/// [`SwipeConfirmPair`]'s chips for what the last swipe `said`.
-#[component]
-fn ConfirmWords(said: Option<(u32, String)>, at_end: bool) -> Element {
-    rsx! {
-        if let (false, Some((count, text))) = (at_end, said) {
-            span { class: "swipe-confirm-pair",
-                span { class: "stat-chip stat-chip-p1 chip-row-label", "{LAST}" }
-                // A one-item list keyed by the count, so each confirmation mounts
-                // a new word and its fade plays again.
-                for (count, text) in [(count, text)] {
-                    span {
-                        key: "{count}",
-                        class: "chip selected swipe-confirm-word",
-                        style: "min-width: {WORD_WIDTH}ch; box-sizing: content-box; text-align: center;",
-                        "{text}"
-                    }
-                }
-            }
-        } else {
-            // Nothing to say yet: the pair holds its place unseen, so the first word lands
-            // without moving the row.
-            span { class: "swipe-confirm-pair swipe-confirm-held", "aria-hidden": "true",
-                span { class: "stat-chip stat-chip-p1 chip-row-label", "{LAST}" }
-                span {
-                    class: "chip selected swipe-confirm-word",
-                    style: "min-width: {WORD_WIDTH}ch; box-sizing: content-box; text-align: center;",
-                    "\u{a0}"
-                }
-            }
-        }
+        components::ConfirmWords { said: (confirm.said)(), at_end }
     }
 }
 
@@ -250,44 +212,5 @@ pub fn SwipeTitle(#[props(into)] title: String, tone: Role) -> Element {
     let paint = format!("--tone-ink: var(--ink-{name}, var({var}));");
     rsx! {
         span { class: "web-screen-title", style: "{paint}", "{title}" }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use dioxus::prelude::*;
-
-    use super::ConfirmWords;
-
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
-
-    /// The pair holds the widest word's place before the first swipe and with any word after
-    /// it, so no word moves the From row's wrap or the card under it.
-    #[test]
-    fn the_pair_holds_its_place_whatever_it_says() {
-        let held = render(|| rsx! { ConfirmWords { said: None, at_end: false } });
-        let short =
-            render(|| rsx! { ConfirmWords { said: Some((0, "Kept".to_owned())), at_end: false } });
-        let long = render(
-            || rsx! { ConfirmWords { said: Some((1, "Removed".to_owned())), at_end: false } },
-        );
-        let ended =
-            render(|| rsx! { ConfirmWords { said: Some((2, "Kept".to_owned())), at_end: true } });
-        assert!(held.contains("swipe-confirm-held"), "{held}");
-        assert!(ended.contains("swipe-confirm-held"), "{ended}");
-        for html in [&held, &short, &long, &ended] {
-            assert!(
-                html.contains("min-width: 7ch; box-sizing: content-box;"),
-                "{html}"
-            );
-        }
-        assert!(
-            short.contains(">Kept<") && !short.contains("swipe-confirm-held"),
-            "{short}"
-        );
     }
 }

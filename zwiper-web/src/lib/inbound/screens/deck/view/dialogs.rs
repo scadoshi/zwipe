@@ -8,7 +8,6 @@ use dioxus_primitives::toast::{ToastOptions, use_toast};
 use uuid::Uuid;
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::deck::deck_name;
 use zwipe_core::http::contracts::deck::HttpCloneDeck;
 use zwipe_ui::screens::deck_view;
 use zwipe_ui::telemetry::vocabulary::component;
@@ -325,9 +324,9 @@ fn CloneDeckDialog(source_deck_id: Uuid, default_name: String, open: Signal<bool
         taken.set(None);
     });
     let held = use_memo(move || !deck_view::can_clone(&name(), taken().as_deref()));
-    let save = ActionButton::new("Save")
+    let save = ActionButton::new(deck_view::CLONE_SAVE)
         .disabled(held)
-        .busy("Cloning…", move || {
+        .busy(deck_view::CLONE_BUSY, move || {
             let new_name = name.peek().trim().to_owned();
             let id = clone_id.write().id_for(new_name.clone(), Uuid::new_v4);
             async move {
@@ -364,34 +363,10 @@ fn CloneDeckDialog(source_deck_id: Uuid, default_name: String, open: Signal<bool
     rsx! {
         AlertDialog {
             open,
-            title: "Clone deck",
-            actions: vec![DialogAction::Dismiss("Cancel".into()), save.into()],
-            "Make an exact copy of your deck under a new name."
-            CloneNameInput { name, taken }
-        }
-    }
-}
-
-/// The new name field and its line, its own component so it reads the name
-/// where the dialog host draws it.
-#[component]
-fn CloneNameInput(mut name: Signal<String>, taken: ReadSignal<Option<String>>) -> Element {
-    let error = deck_view::clone_name_error(&name(), taken().as_deref());
-    let error_shown = error.is_some();
-    rsx! {
-        input {
-            r#type: "text",
-            class: if error_shown { "input input-error" } else { "input" },
-            placeholder: "New deck name",
-            maxlength: deck_name::MAX_LENGTH.to_string(),
-            value: "{name}",
-            autocapitalize: "none",
-            autocorrect: "off",
-            spellcheck: "false",
-            oninput: move |evt| name.set(evt.value()),
-        }
-        if let Some(error) = error {
-            div { class: "message-error", "{error}" }
+            title: deck_view::Dialog::Clone.title().to_string(),
+            actions: vec![DialogAction::Dismiss(deck_view::CANCEL.into()), save.into()],
+            {deck_view::CLONE_BODY}
+            components::CloneNameInput { name, taken }
         }
     }
 }

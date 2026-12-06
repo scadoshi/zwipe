@@ -65,7 +65,9 @@ mod card_stack;
 mod card_stats_widget;
 mod changelog;
 mod charts;
+mod clone_name_input;
 mod color_bars;
+mod confirm_words;
 mod copy_room;
 mod cover_flow;
 mod danger_zone;
@@ -120,6 +122,7 @@ mod press_slop;
 mod pressable;
 mod printing_face;
 mod printing_sheet;
+mod remount;
 pub mod render_count;
 pub mod results_place;
 mod role_tags;
@@ -183,7 +186,9 @@ pub use charts::{
     Bar, BarChart, BarOrientation, ChartLabel, ColorChart, DeckCharts, DrawOdds, LabelCase,
     ManaCurve, ManaFulfillment,
 };
-pub use color_bars::{ColorBars, ColorBarsGhost};
+pub use clone_name_input::CloneNameInput;
+pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
+pub use confirm_words::ConfirmWords;
 pub use copy_room::{CopyRoom, can_add_copy};
 pub use cover_flow::CoverFlow;
 pub use danger_zone::{DangerZoneAction, DangerZoneGhost};
@@ -210,7 +215,9 @@ pub use details_eye::{
 };
 pub use dock_count::{DockButtonGhost, DockCount, DockCountGhost};
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
-pub use dynamic_swipe::{DynamicSwipe, Gesture, SwipeStyleSetting, Throw, use_dynamic_swipe};
+pub use dynamic_swipe::{
+    DynamicSwipe, ExitLook, Gesture, SwipeStyleSetting, Throw, use_dynamic_swipe,
+};
 pub use flagged::{Flagged, is_flagged};
 pub use flippable_card_image::{FlippableCardImage, reset_image_ease};
 pub use fold::{FOLD_AT, Fold, SEE_LESS, SEE_MORE, SeeMore, fold_split};
@@ -272,6 +279,7 @@ pub use printing_sheet::{
     ArtistChip, FinishChips, PRINTING_SHEET_BODY, PickedCopy, PrintingChips, PrintingChipsGhost,
     PrintingDock, PrintingSheet, PrintingsFetch, PrintingsSource,
 };
+pub use remount::Remount;
 pub use role_tags::{OtagDef, RoleTags};
 pub use screen_task::{Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted};
 pub use send_to::{

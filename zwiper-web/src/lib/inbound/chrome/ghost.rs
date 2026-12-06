@@ -226,15 +226,20 @@ pub fn GhostList(
     }
 }
 
-/// A chip holding `color`'s mana pip, in the kit's `Chip` box, the pip tinted in the color's
-/// mana fill. It does nothing.
+/// A chip holding `color`'s mana pip ([`GhostPip`]), in the kit's `Chip` box. It does nothing.
 #[component]
 pub fn GhostPipChip(color: Color) -> Element {
-    let fill = color.to_long_name().to_lowercase();
     rsx! {
-        div { class: "chip web-ghost-chip web-ghost-button",
-            span { class: "skeleton-bar web-ghost-pip skeleton-tinted", style: "--tone: var(--mana-{fill});" }
-        }
+        div { class: "chip web-ghost-chip web-ghost-button", GhostPip { color } }
+    }
+}
+
+/// `color`'s mana pip, tinted in the color's mana fill.
+#[component]
+pub fn GhostPip(color: Color) -> Element {
+    let fill = components::mana_var(color);
+    rsx! {
+        span { class: "skeleton-bar web-ghost-pip skeleton-tinted", style: "--tone: var({fill});" }
     }
 }
 

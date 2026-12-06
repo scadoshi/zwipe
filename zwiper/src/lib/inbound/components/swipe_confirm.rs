@@ -7,7 +7,6 @@ use components::Toasts;
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::settings::SwipeConfirmations;
-use zwipe_ui::confirm::{LAST, WORD_WIDTH};
 use zwipe_ui::toast::Toast;
 
 use crate::inbound::components::ui_toast;
@@ -53,40 +52,13 @@ fn say(mut said: Said, word: &str) {
     said.set(Some((count, word.to_owned())));
 }
 
-/// The last confirmation at the swipe screen's top: a `Last` label chip, as
-/// From labels the source chip, then the action's word in the source chip's
-/// style. A screen with the From row places it at that row's right end; one
-/// without, at its top left. It takes no click and shows nothing until a
-/// swipe says something, nor while `at_end`: the pile has run out, and the
-/// end's toast replaces the last swipe's line, so the chip would only repeat
-/// the swipe before it. Its place is held either way, at the widest word's
-/// width.
+/// The last confirmation at the swipe screen's top, [`components::ConfirmWords`]. A screen with
+/// the From row places it at that row's right end; one without, at its top left.
 #[component]
 pub(crate) fn SwipeConfirmChip(said: Said, #[props(default)] at_end: bool) -> Element {
     rsx! {
         div { class: "swipe-confirm",
-            if let (false, Some((count, text))) = (at_end, said()) {
-                span { class: "swipe-confirm-pair",
-                    span { class: "stat-chip stat-chip-p1 chip-row-label", "{LAST}" }
-                    // A one-item list keyed by the count, so each confirmation mounts
-                    // a new word and its fade plays again.
-                    for (count, text) in [(count, text)] {
-                        span {
-                            key: "{count}",
-                            class: "chip selected swipe-confirm-word",
-                            style: "min-width: {WORD_WIDTH}ch; box-sizing: content-box; text-align: center;",
-                            "{text}"
-                        }
-                    }
-                }
-            } else {
-                // Nothing to say yet: the pair holds its place unseen, so the first word
-                // lands without moving the row.
-                span { class: "swipe-confirm-pair swipe-confirm-held", "aria-hidden": "true",
-                    span { class: "stat-chip stat-chip-p1 chip-row-label", "{LAST}" }
-                    span { class: "chip selected swipe-confirm-word", style: "min-width: {WORD_WIDTH}ch; box-sizing: content-box; text-align: center;", "\u{a0}" }
-                }
-            }
+            components::ConfirmWords { said: said(), at_end }
         }
     }
 }

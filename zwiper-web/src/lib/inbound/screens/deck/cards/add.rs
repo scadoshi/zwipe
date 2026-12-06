@@ -592,11 +592,8 @@ fn scope(source: Source) -> FilterScope {
 /// it goes.
 #[component]
 pub fn AddDeckCard(deck_id: Uuid) -> Element {
-    // A key remounts only in a list, so the one screen is a list of one.
     rsx! {
-        for deck_id in [deck_id] {
-            AddDeckCardFor { key: "{deck_id}", deck_id }
-        }
+        components::Remount { id: "{deck_id}", AddDeckCardFor { deck_id } }
     }
 }
 

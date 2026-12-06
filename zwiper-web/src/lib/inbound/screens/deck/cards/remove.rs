@@ -176,11 +176,8 @@ impl Restorer {
 /// on the deck, the second deck gets a screen of its own, never the first deck's cards.
 #[component]
 pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
-    // A key remounts only in a list, so the one screen is a list of one.
     rsx! {
-        for deck_id in [deck_id] {
-            RemoveDeckCardFor { key: "{deck_id}", deck_id }
-        }
+        components::Remount { id: "{deck_id}", RemoveDeckCardFor { deck_id } }
     }
 }
 

@@ -628,26 +628,18 @@ fn ExitingLayer(
     faces: Option<Signal<HashMap<Uuid, usize>>>,
     on_end: EventHandler<Uuid>,
 ) -> Element {
-    let exit_class = match (exiting.throw, exiting.direction) {
-        (Some(_), _) => "dynamic-exit",
-        (None, Direction::Left) => "card-stack-exit-left",
-        (None, Direction::Right) => "card-stack-exit-right",
-        (None, Direction::Up) => "card-stack-exit-up",
-        (None, Direction::Down) => "",
-    };
     let (key, id) = (exiting.key, exiting.id);
-    // The keyframes read these custom properties for their `from` frame, so the card departs
-    // from where it was released instead of clipping back to rest.
-    let style = exiting.throw.map_or_else(
-        || {
-            format!(
-                "z-index: 100; --exit-from-x: {}px; --exit-from-y: {}px; --exit-from-rot: {}deg;",
-                exiting.from_x, exiting.from_y, exiting.from_rot
-            )
-        },
-        |t| t.style(),
+    let components::ExitLook {
+        class: exit_class,
+        style,
+        throw,
+    } = components::ExitLook::new(
+        exiting.throw,
+        components::swipe_stack::Swipe::from(exiting.direction).exit(),
+        exiting.from_x,
+        exiting.from_y,
+        exiting.from_rot,
     );
-    let throw = exiting.throw.map(|t| t.data());
     rsx! {
         div {
             class: "swipe-stack-card swipe-stack-exiting {exit_class}",
