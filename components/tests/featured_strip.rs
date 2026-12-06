@@ -19,8 +19,8 @@ fn card_rule() -> &'static str {
 fn a_featured_card_never_grows_or_shrinks_with_the_count() {
     let rule = card_rule();
     assert!(
-        rule.contains("flex: 0 0 min(14rem, calc((100% - 0.5rem) / 2));"),
-        "each card is half the row, so two fill it on any phone (up to 14rem), neither growing nor shrinking: {rule}"
+        rule.contains("flex: 0 0 min(14rem, calc((100% - 2 * var(--space-2)) / 2.25));"),
+        "two cards and a quarter of a third share the row on any phone (up to 14rem), neither growing nor shrinking: {rule}"
     );
     assert!(
         !rule.contains("transition: flex-grow"),
@@ -29,14 +29,13 @@ fn a_featured_card_never_grows_or_shrinks_with_the_count() {
 }
 
 #[test]
-fn two_cards_fill_the_row_on_any_phone_so_every_scroll_stop_is_a_card_start() {
-    // At 412px the row's content is 380px (the page's 16px gutters and the row's 12px shadow
-    // room each side); a cap under half of it leaves a sliver of the card before at the scroll's
-    // end. 14rem (224px) is over half of any phone's row.
+fn a_third_card_peeks_in_so_the_row_reads_as_more_and_every_stop_is_a_card_start() {
+    // At 390px each card is 152px and the third shows its first 50px or so. Past the cap (a
+    // narrow window), more of the third shows.
     let rule = card_rule();
     assert!(rule.contains("scroll-snap-align: start;"), "{rule}");
     assert!(
-        rule.contains("min(14rem,"),
-        "the cap stays above half of a 448px phone's row: {rule}"
+        rule.contains("/ 2.25)"),
+        "two and a quarter cards to the row: {rule}"
     );
 }

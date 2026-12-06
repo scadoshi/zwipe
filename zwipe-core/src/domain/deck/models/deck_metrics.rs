@@ -102,16 +102,15 @@ impl DeckMetrics {
         }
     }
 
-    /// The type chart's word for a type: the type's singular, or a short
-    /// word for the long ones, so each fits its column on a phone.
+    /// The type chart's word for a type: the type's singular.
     #[must_use]
-    pub fn abbreviate_type(label: &str) -> &str {
+    pub fn type_label(label: &str) -> &str {
         match label {
             "lands" => "Land",
             "creatures" => "Creature",
-            "planeswalkers" => "Walker",
+            "planeswalkers" => "Planeswalker",
             "artifacts" => "Artifact",
-            "enchantments" => "Enchant",
+            "enchantments" => "Enchantment",
             "instants" => "Instant",
             "sorceries" => "Sorcery",
             "other" => "Other",
@@ -149,26 +148,14 @@ impl DeckMetrics {
         })
     }
 
-    /// Chart-ready type distribution: `(label, count, height pct)`, each
-    /// label abbreviated unless the deck has a single type, whose one bar has
-    /// the chart's width to itself.
+    /// Chart-ready type distribution: `(label, count, bar pct)`, each label
+    /// the type's singular ([`Self::type_label`]).
     #[must_use]
     pub fn type_bars(&self) -> Vec<(&'static str, usize, u32)> {
         let max = self.type_counts.iter().map(|(_, c)| *c).max().unwrap_or(0);
-        let single = self.type_counts.len() == 1;
         self.type_counts
             .iter()
-            .map(|(label, count)| {
-                (
-                    if single {
-                        label
-                    } else {
-                        Self::abbreviate_type(label)
-                    },
-                    *count,
-                    Self::bar_pct(*count, max),
-                )
-            })
+            .map(|(label, count)| (Self::type_label(label), *count, Self::bar_pct(*count, max)))
             .collect()
     }
 
@@ -879,12 +866,12 @@ mod tests {
     }
 
     #[test]
-    fn a_single_type_keeps_its_full_label() {
+    fn each_type_reads_as_its_singular() {
         let one = DeckMetrics {
             type_counts: vec![("creatures", 5)],
             ..DeckMetrics::from_entries(&[])
         };
-        assert_eq!(one.type_bars(), vec![("creatures", 5, 100)]);
+        assert_eq!(one.type_bars(), vec![("Creature", 5, 100)]);
         let two = DeckMetrics {
             type_counts: vec![("creatures", 4), ("lands", 2)],
             ..DeckMetrics::from_entries(&[])

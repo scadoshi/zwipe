@@ -82,6 +82,7 @@ mod details_eye;
 mod dock_count;
 mod drawer_sheet;
 mod drawer_swap;
+mod dynamic_focus;
 mod dynamic_swipe;
 pub mod featured_strip;
 mod flagged;

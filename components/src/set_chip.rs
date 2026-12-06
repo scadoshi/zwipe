@@ -14,7 +14,7 @@ pub struct SetChips {
     pub open: Callback<String>,
 }
 
-/// The stacked-cards glyph the nav's Sets button draws: three cards fanned behind one another. A generic mark, drawn in the text color like the search glass.
+/// The stacked-cards glyph that stands for Sets: three cards fanned behind one another. A generic mark, drawn in the text color like the search glass.
 pub const SETS_GLYPH: [&str; 3] = [
     "M8 3h11a2 2 0 0 1 2 2v12",
     "M5.5 5.5h11a2 2 0 0 1 2 2v12",

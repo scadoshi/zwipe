@@ -220,6 +220,8 @@ pub fn CoverFlow(
     #[props(default)] finish: Option<Finish>,
 ) -> Element {
     crate::use_hover_tilt();
+    let dynamic = crate::dynamic_focus::use_dynamic_focus();
+    let stage_id = use_hook(|| format!("cover-flow-{}", uuid::Uuid::new_v4()));
     let mut wheel = use_signal(|| 0.0_f64);
     let mut drag_from: Signal<Option<f64>> = use_signal(|| None);
     let mut dragged = use_signal(|| false);
@@ -300,6 +302,13 @@ pub fn CoverFlow(
             Step::Back => current.saturating_sub(1),
         });
     };
+    // The Dynamic style's motion takes the drag and draws the cards; the host keeps the selection.
+    let bound = stage_id.clone();
+    use_effect(use_reactive!(|dynamic| {
+        if dynamic {
+            crate::dynamic_focus::bind_flow(bound.clone(), move |n| index.set(n));
+        }
+    }));
     let cards = flow_window(at, count)
         .into_iter()
         .filter_map(|(i, offset)| printings.get(i).map(|card| (i, offset, card.clone())));
@@ -339,7 +348,15 @@ pub fn CoverFlow(
                 }
             }
             div {
-                class: if shown { "cover-flow-stage" } else { "cover-flow-stage priming" },
+                id: "{stage_id}",
+                class: match (shown, dynamic) {
+                    (true, false) => "cover-flow-stage",
+                    (true, true) => "cover-flow-stage dynamic-focus",
+                    (false, false) => "cover-flow-stage priming",
+                    (false, true) => "cover-flow-stage priming dynamic-focus",
+                },
+                "data-at": "{at}",
+                "data-count": "{count}",
                 onwheel: move |e: Event<WheelData>| {
                     let (way, steps, rest) = wheel_steps(*wheel.peek(), wheel_px(&e.delta()), count);
                     if let Some(way) = way {
@@ -350,6 +367,9 @@ pub fn CoverFlow(
                     wheel.set(rest);
                 },
                 onpointerdown: move |e: Event<PointerData>| {
+                    if dynamic {
+                        return;
+                    }
                     drag_from.set(Some(e.client_coordinates().x));
                     dragged.set(false);
                 },
@@ -373,7 +393,9 @@ pub fn CoverFlow(
                     div {
                         key: "{card.card_profile.scryfall_data_id}",
                         class: if offset == 0 { "cover-flow-card selected" } else { "cover-flow-card" },
-                        style: flow_slot(offset).style(),
+                        "data-i": "{i}",
+                        // Under Dynamic the motion draws the card's place.
+                        style: if dynamic { String::new() } else { flow_slot(offset).style() },
                         onclick: move |_| {
                             if *dragged.peek() {
                                 return;
@@ -495,6 +517,23 @@ const MIN_SHADE: f64 = 0.25;
 /// The selected card's stacking layer; each step out is one lower.
 const TOP_LAYER: i32 = 100;
 
+/// The slots' constants by name, for the Dynamic motion, which draws the same slots between
+/// whole places.
+pub(crate) fn slot_constants() -> [(&'static str, String); 10] {
+    [
+        ("SHIFT0", FIRST_SHIFT_PCT.to_string()),
+        ("SHIFT", STEP_SHIFT_PCT.to_string()),
+        ("SCALE0", FIRST_SCALE.to_string()),
+        ("SCALE", STEP_SCALE.to_string()),
+        ("MIN_SCALE", MIN_SCALE.to_string()),
+        ("TURN", TURN_DEG.to_string()),
+        ("SHADE0", FIRST_SHADE.to_string()),
+        ("SHADE", STEP_SHADE.to_string()),
+        ("MIN_SHADE", MIN_SHADE.to_string()),
+        ("TOP", TOP_LAYER.to_string()),
+    ]
+}
+
 /// A printing's place in the flow.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct FlowSlot {
@@ -601,6 +640,26 @@ mod tests {
     use dioxus::html::geometry::LinesVector;
 
     use super::*;
+
+    /// Off the browser the style is Classic: each card carries its index for the Dynamic motion
+    /// and draws its Classic slot, and the stage carries the selection and the count.
+    #[test]
+    fn a_classic_flow_draws_its_slots_and_marks_its_places() {
+        fn app() -> Element {
+            let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+            let card: Card = serde_json::from_str(json).expect("the fixture card parses");
+            let index = use_signal(|| 0_usize);
+            rsx! { CoverFlow { printings: vec![card], index } }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains(r#"data-at="0""#), "{html}");
+        assert!(html.contains(r#"data-count="1""#), "{html}");
+        assert!(html.contains(r#"data-i="0""#), "{html}");
+        assert!(!html.contains("dynamic-focus"), "{html}");
+        assert!(html.contains(&flow_slot(0).style()), "{html}");
+    }
 
     #[test]
     fn a_line_wheel_notch_steps_one_printing() {

@@ -138,7 +138,7 @@ pub enum KeyIcon {
     Dark,
     /// The card search's magnifying glass, as the header and the nav draw it.
     Search,
-    /// The Sets button's stacked cards, beside the card search.
+    /// The stacked cards that stand for Sets.
     Sets,
     /// A set page's Swipe button: layered sheets.
     Layers,

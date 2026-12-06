@@ -2446,6 +2446,13 @@ html.keyboard-up .web-dock-pair {
     }
 }
 
+/* Under the Dynamic style the focus motion draws every card each frame
+   (dynamic_focus.rs), so nothing eases between its frames. */
+.cover-flow-stage.dynamic-focus .cover-flow-card,
+.cover-flow-stage.dynamic-focus .cover-flow-card::after {
+    transition: none;
+}
+
 /* ---- DrawerSheet (components::DrawerSheet): a page's docks step aside ----
    While a drawer is open its own dock sits at the bottom right, where the
    page's floating dock is, which would show behind it as a second rounded
@@ -3320,7 +3327,9 @@ html.keyboard-up .web-dock-pair {
 
 /* A stat panel's body: its blocks stacked at the app's section rhythm, a
    chart that opens it 1rem under the rule, and room at its foot. A row that
-   opens it carries its own padding, and rows stack on their own borders. */
+   opens it carries its own padding, rows stack on their own borders, and a
+   row that ends it gives up its bottom padding, so the foot under its last
+   content is the body's own, as under a chart. */
 .deck-stat-body {
     display: flex;
     flex-direction: column;
@@ -3334,6 +3343,10 @@ html.keyboard-up .web-dock-pair {
 
 .deck-stat-body > .settings-row + .settings-row {
     margin-top: calc(-1 * var(--space-3));
+}
+
+.deck-stat-body > .settings-row:last-child {
+    padding-bottom: 0;
 }
 
 @media (max-width: 56rem) {

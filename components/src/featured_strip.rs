@@ -2,9 +2,10 @@
 //! board's MVPs as card images on one line, each labeled, the deck's identity at a glance. The
 //! app draws it, and the web does at phone width, so both are the same strip.
 //!
-//! Every card takes the same width, two to the strip's width up to 11rem, whatever the count, so
-//! the strip's height never changes when a card joins or leaves; a third and later card scrolls
-//! in from the faded edge. The strip holds that height from its first frame, each image box
+//! Every card takes the same width, two and a quarter to the strip's width up to 14rem, whatever
+//! the count, so the strip's height never changes when a card joins or leaves; a third and later
+//! card peeks in at the faded edge, and a drag (a mouse's too), a sideways wheel or a shifted one
+//! brings it in. The strip holds that height from its first frame, each image box
 //! ghosted until its art fades in, so nothing under it moves while the deck and its images land.
 
 use std::collections::HashMap;
@@ -108,6 +109,20 @@ pub fn FeaturedStrip(
     #[props(default)]
     faces: Option<Signal<HashMap<Uuid, usize>>>,
 ) -> Element {
+    let dynamic = crate::dynamic_focus::use_dynamic_focus();
+    let row_id = use_hook(|| format!("deck-featured-{}", Uuid::new_v4()));
+    let bound = row_id.clone();
+    let shown = loaded && !cards.is_empty();
+    // A mouse drags the row in either style: the Dynamic motion, or Classic's drag-to-scroll.
+    use_effect(use_reactive!(|dynamic, shown| {
+        if shown {
+            if dynamic {
+                crate::dynamic_focus::bind_strip(&bound);
+            } else {
+                crate::dynamic_focus::bind_drag_scroll(&bound);
+            }
+        }
+    }));
     let mut dealing = use_signal(|| true);
     let mut landed = use_signal(|| 0usize);
     let returns = try_use_context::<ScreenReturns>().map_or(0, |ScreenReturns(r)| r());
@@ -139,7 +154,10 @@ pub fn FeaturedStrip(
                     }
                 }
             },
-            div { class: "deck-featured-row scroll-fade-x", "data-settle-scope": "",
+            div {
+                id: "{row_id}",
+                class: if dynamic { "deck-featured-row scroll-fade-x dynamic-focus" } else { "deck-featured-row scroll-fade-x drag-scroll" },
+                "data-settle-scope": "",
                 for (card, role) in cards {
                     StripCard { key: "{card.scryfall_data.id}", card, role, on_tap, faces }
                 }
@@ -226,6 +244,16 @@ mod tests {
         assert!(tag.contains("data-row="), "{tag}");
         assert!(tag.contains(r#"tabindex="0""#), "{tag}");
         assert!(tag.contains(r#"role="button""#), "{tag}");
+    }
+
+    /// A mouse drags the row in either style: the strip binds the Dynamic motion or Classic's
+    /// drag-to-scroll, and a Classic row carries the class the drag reads.
+    #[test]
+    fn the_strip_binds_a_mouse_drag_in_either_style() {
+        let src = include_str!("featured_strip.rs");
+        assert!(src.contains("crate::dynamic_focus::bind_strip(&bound);"));
+        assert!(src.contains("crate::dynamic_focus::bind_drag_scroll(&bound);"));
+        assert!(src.contains(r#""deck-featured-row scroll-fade-x drag-scroll""#));
     }
 
     #[test]
