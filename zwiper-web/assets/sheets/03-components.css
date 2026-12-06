@@ -945,6 +945,12 @@ a.nav-dropdown-item.active:visited {
    bar that stays at the top of the sheet's scroll. The bar spans the sheet body's padding in
    the sheet's own fill, which its body shows, so the themes pass under it; the first group's
    chip sits under it as it would under the title bar. */
+/* The theme sheet's scroller keeps the search bar's height clear at its top, so a row the
+   cursor brings into view, and the group heading above it, land below the bar. */
+.sheet-content:has(.theme-search-bar) {
+    scroll-padding-top: calc(var(--panel-pad) + 2.25rem + var(--space-3));
+}
+
 .theme-search-bar {
     position: sticky;
     top: calc(-1 * var(--panel-pad));
@@ -957,6 +963,7 @@ a.nav-dropdown-item.active:visited {
 .theme-search {
     display: block;
     width: 100%;
+    height: 2.25rem;
     box-sizing: border-box;
     margin: 0;
     padding: var(--space-2) var(--space-4);
