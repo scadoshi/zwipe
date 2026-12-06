@@ -44,7 +44,7 @@ use zwipe_ui::hint::Role;
 use zwipe_ui::screens::add_cards;
 use zwipe_ui::stack::{
     AddAction, CARDS_WARNING_THRESHOLD, CardStack, MAX_CARDS_IN_STACK, MaybeboardAction,
-    NO_CARDS_LEFT, NO_CARDS_MATCH, STACK_WARNING_EVERY, StackAction,
+    NO_CARDS_MATCH, STACK_WARNING_EVERY, StackAction,
 };
 use zwipe_ui::stores::filters::FilterScope;
 use zwipe_ui::stores::in_flight::AddOutcome;
@@ -481,13 +481,6 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                     usage
                         .peek()
                         .record_pile_end(deck_id, PileEndKind::Empty, synergy);
-                    // The cursor waits past the last card: the stack has run out.
-                    if stack.peek().index() >= stack.peek().len() {
-                        toast.info(
-                            NO_CARDS_LEFT.to_owned(),
-                            ToastOptions::default().duration(TOAST_QUICK),
-                        );
-                    }
                 } else {
                     stack.write().append(fresh);
                 }
@@ -497,7 +490,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     });
 
     // Moves past the swiped card and returns what that says: the stack
-    // nearing its cap, or that it ran out.
+    // nearing its cap.
     let advance = use_callback(move |()| {
         let mut said = Vec::new();
         let total = stack.peek().len();
@@ -510,9 +503,9 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         {
             said.push((Level::Info, add_cards::STACK_LIMIT_NEAR.to_owned()));
         }
-        if index >= total && *exhausted.peek() {
-            said.push((Level::Info, NO_CARDS_LEFT.to_owned()));
-        } else if total > 0 && index.saturating_add(1) >= total.saturating_sub(LOAD_MORE_AT) {
+        // Past the last card of a search with nothing more to page, the end's note says so.
+        let ran_out = index >= total && *exhausted.peek();
+        if !ran_out && total > 0 && index.saturating_add(1) >= total.saturating_sub(LOAD_MORE_AT) {
             load_more.call(());
         }
         said

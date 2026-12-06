@@ -111,7 +111,7 @@ pub const STACK_LIMIT_NEAR: &str =
     "Approaching the card stack limit. Start a new search to continue.";
 
 /// What the pile's ghost says once the last card is swiped: the filter and refresh buttons, as
-/// their icons, deal more.
+/// their icons, and what each does.
 #[must_use]
 pub fn end_note() -> Vec<Span> {
     vec![
@@ -119,7 +119,7 @@ pub fn end_note() -> Vec<Span> {
         icon_key(KeyIcon::Funnel),
         Span::Text(" filter or ".to_owned()),
         icon_key(KeyIcon::Refresh),
-        Span::Text(" for more.".to_owned()),
+        Span::Text(" to refresh.".to_owned()),
     ]
 }
 
@@ -648,8 +648,9 @@ impl State {
         Self::default()
     }
 
-    /// Applies `action` and returns what the client must do, in order. When a swipe or a page
-    /// reply runs the pile out, it says [`NO_CARDS_LEFT`] in place of the swipe's own line.
+    /// Applies `action` and returns what the client must do, in order. When a swipe runs the
+    /// maybeboard's pile out, it says [`NO_CARDS_LEFT`] in place of the swipe's own line; the
+    /// search's pile says it on its ghost ([`end_note`]).
     ///
     /// A reply whose request is no longer waiting changes nothing.
     #[must_use = "the client performs the effects"]
@@ -719,10 +720,8 @@ impl State {
         };
         effects.extend(self.announce_related());
         let after = self.pile();
-        let ran_out = match self.source {
-            Source::Search => before != Pile::End && after == Pile::End,
-            Source::Maybeboard => before == Pile::Cards && after == Pile::Empty,
-        };
+        let ran_out =
+            self.source == Source::Maybeboard && before == Pile::Cards && after == Pile::Empty;
         if ran_out_by && ran_out {
             effects.push(Effect::Toast(Toast::quick(ToastKind::Info, NO_CARDS_LEFT)));
         }
