@@ -68,9 +68,9 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   // A drag carries the card with the pointer and turns it, with no limit, by how far it goes
   // against the card's width, so its back comes round as soon on a phone as on a wide screen. It
   // starts at a quarter turn for each QUARTER_WIDTHS and quickens, so a short drag only tips it
-  // while a drag of FLIP_WIDTHS turns it right over, inside a phone's width; let go, it springs
+  // while a drag of FLIP_WIDTHS turns it right over, about a phone's width; let go, it springs
   // home on STIFF and DAMP.
-  const QUARTER_WIDTHS = 0.7, FLIP_WIDTHS = 0.9, STIFF = 120, DAMP = 14;
+  const QUARTER_WIDTHS = 0.875, FLIP_WIDTHS = 1.125, STIFF = 120, DAMP = 14;
   // A mouse over the card, with no button down, leans it toward the pointer by at most HOVER
   // degrees each way.
   const HOVER = 4;
@@ -701,7 +701,7 @@ mod tests {
     #[test]
     fn a_drag_turns_the_card_freely_and_a_flick_picks_up_its_last_frame() {
         assert!(LIFT_JS.contains("rx: f.rx - turn(dy), ry: f.ry + turn(dx)"));
-        assert!(LIFT_JS.contains("QUARTER_WIDTHS = 0.7, FLIP_WIDTHS = 0.9"));
+        assert!(LIFT_JS.contains("QUARTER_WIDTHS = 0.875, FLIP_WIDTHS = 1.125"));
         assert!(LIFT_JS.contains("L.w = Math.max(1, place().offsetWidth);"));
         assert!(LIFT_JS.contains("Math.max(0, Math.min(T, (t - t0) / 1000))"));
         assert!(LIFT_JS.contains("step(t0);"));

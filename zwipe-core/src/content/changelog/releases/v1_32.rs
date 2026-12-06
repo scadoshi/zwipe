@@ -5,6 +5,12 @@ use chrono::NaiveDate;
 use crate::content::changelog::Release;
 use crate::version::Version;
 
+pub(crate) const V1_32_2: Release = Release {
+    version: Version::new(1, 32, 2),
+    date: NaiveDate::from_ymd_opt(2026, 12, 6),
+    entries: &["A lifted card takes a longer drag to turn all the way over"],
+};
+
 pub(crate) const V1_32_1: Release = Release {
     version: Version::new(1, 32, 1),
     date: NaiveDate::from_ymd_opt(2026, 12, 6),
