@@ -25,8 +25,6 @@ pub(crate) fn use_send_to() -> SendTo {
         open: use_signal(|| false),
         card: use_signal(|| None::<Card>),
         picked: use_signal(|| false),
-        finish: use_signal(|| None),
-        copies: use_signal(|| None),
     };
     use_context_provider(|| send_to)
 }
@@ -35,11 +33,7 @@ pub(crate) fn use_send_to() -> SendTo {
 #[component]
 pub(crate) fn SendToHost(send_to: SendTo) -> Element {
     let SendTo {
-        open,
-        card,
-        picked,
-        finish,
-        ..
+        open, card, picked, ..
     } = send_to;
     let route = use_route::<Router>();
     let current = deck_of(&route);
@@ -71,8 +65,6 @@ pub(crate) fn SendToHost(send_to: SendTo) -> Element {
             open,
             decks: decks(),
             current,
-            card: card(),
-            finish,
             on_send: move |(target, board): (Target, Board)| {
                 let Some(sent) = card.peek().clone() else {
                     return;

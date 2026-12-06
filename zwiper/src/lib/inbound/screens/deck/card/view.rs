@@ -775,8 +775,7 @@ pub fn View(deck_id: Uuid) -> Element {
 
     // Each deck card's image shines as its copy is.
     let finishes = use_memo(move || components::copy_finishes(driver.model.read().entries()));
-    let copies = use_context_provider(|| components::CopyFinishes(finishes));
-    components::use_send_to_copies(copies);
+    use_context_provider(|| components::CopyFinishes(finishes));
 
     // The rows' prices read the model's currency through their own context
     // signal.

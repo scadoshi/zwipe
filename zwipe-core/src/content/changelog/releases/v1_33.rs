@@ -15,5 +15,6 @@ pub(crate) const V1_33_0: Release = Release {
         "Swipe screens show their title in its color, with From and every source on top",
         "Edit deck: Budget and Tags sit as close under their titles as Profile",
         "On wide card and swipe screens the stats column scrolls edge to edge, from the header to the footer",
+        "Send to adds a card's usual finish; pick foil or etched in Printings",
     ],
 };
