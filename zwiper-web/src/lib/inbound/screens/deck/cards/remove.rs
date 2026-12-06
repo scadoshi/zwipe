@@ -557,7 +557,8 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                     },
                     |e| {
                         let d = &e.deck_card;
-                        (d.board, *d.quantity, d.mvp_at, d.flagged, d.finish)
+                        let finish = d.shown_finish(&e.card.scryfall_data);
+                        (d.board, *d.quantity, d.mvp_at, d.flagged, finish)
                     },
                 );
                 stack.write().record(RemoveAction::Remove {

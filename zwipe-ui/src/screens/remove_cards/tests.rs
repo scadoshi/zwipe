@@ -1058,6 +1058,29 @@ fn undo_puts_a_removed_card_back_with_its_star_and_finish() {
 }
 
 #[test]
+fn undo_puts_back_a_copy_stored_nonfoil_on_a_foil_only_printing_as_foil() {
+    let mut built = deck_of(&["Sliver Hive", "Shock"]);
+    built.entries[0].card.scryfall_data.finishes = vec!["foil".to_owned()];
+    built.entries[0].deck_card.finish = CardFinish::Nonfoil;
+    let mut state = loaded(built);
+    let recorded = swipe_and_land(&mut state, Action::Remove);
+
+    let effects = state.update(Action::Undo);
+    let effects = state.update(Action::Taken {
+        ticket: ticket_of(&effects),
+        taken: Some(recorded),
+    });
+    let Some(Effect::RestoreDeckCard { finish, .. }) = effects.last() else {
+        panic!("undo restores the card: {effects:?}");
+    };
+    assert_eq!(
+        *finish,
+        CardFinish::Foil,
+        "the re-add asks for the finish the row shows, which the printing is sold in"
+    );
+}
+
+#[test]
 fn a_starred_card_swiped_to_the_maybeboard_gets_its_star_back_on_undo() {
     let mut built = deck_of(&["Adriana", "Shock"]);
     let starred_at: DateTime<Utc> = "2026-01-02T03:04:05Z".parse().unwrap();

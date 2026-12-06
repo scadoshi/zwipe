@@ -14,5 +14,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Commander swipe and tag examples keep the card clear of the side panels on narrower windows",
         "Remove no longer resumes on a stale card after a filter change",
         "The browser's Forward button brings the deck page back where you left it",
+        "Undoing a removed card no longer fails on foil-only printings",
     ],
 }];
