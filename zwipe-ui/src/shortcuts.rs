@@ -240,6 +240,20 @@ pub fn card_page_groups() -> Vec<SheetGroup> {
     })
 }
 
+/// `f` on the Sets page: it opens the Year popout, as it opens the filter on the card screens.
+pub const SETS_YEARS_ROW: SheetRow = (&["f"], "Pick years");
+
+/// The Sets page's groups: `f` for the Year popout and `/` for the card search, beside the keys
+/// every page has ([`everywhere_groups`]).
+#[must_use]
+pub fn sets_groups() -> Vec<SheetGroup> {
+    sheet_groups(ScreenKeys {
+        page: vec![SETS_YEARS_ROW, CARD_SEARCH_ROW],
+        steps: true,
+        ..ScreenKeys::default()
+    })
+}
+
 /// The card search's results page: the cursor's four ways over the grid, the ends and Enter
 /// under Navigation, the keys that read a card (Printings, Send to, Image, Flip and details) under
 /// Card, and `/` for the card search under Page. The cursor keeps `j` and `k`.
@@ -744,6 +758,19 @@ mod tests {
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
+    }
+
+    #[test]
+    fn the_sets_page_lists_f_for_its_years_beside_the_keys_every_page_has() {
+        assert_eq!(
+            outline(&sets_groups()),
+            vec![
+                ("Navigation", vec!["gg", "Shift+G", "j", "k"]),
+                ("Page", vec!["f", "/", "t", "?", "Shift+H", "Esc"]),
+                ("In themes", vec!["↑", "h", "gg", "Enter"]),
+            ]
+        );
+        assert_eq!(card_key(SETS_YEARS_ROW.0[0]), Some(CardKey::Filter));
     }
 
     #[test]
