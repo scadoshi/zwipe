@@ -94,6 +94,7 @@ mod home_decks;
 mod hover_stack;
 mod identity_pips;
 mod kept;
+mod kept_scroll;
 pub mod keys;
 mod keyword_chips;
 mod layer_presence;
@@ -211,13 +212,14 @@ pub use home_decks::HomeDecks;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
 pub use identity_pips::IdentityPips;
 pub use kept::{KeptHistory, use_kept, use_kept_open};
+pub use kept_scroll::use_kept_scroll;
 pub use keyword_chips::{KeywordChips, KeywordReminders};
 pub use layer_presence::{LAYER_OUT, LayerPresence, use_layer_presence};
 pub use list_more::{ListMore, ends_list_more_leave};
 pub use load_failed::LoadFailed;
 pub use media::{
     COMPUTER_QUERY, KIT_MODAL_PX, POINTER_QUERY, STATS_COLUMN_PX, WIDE_PX, use_computer,
-    use_min_width, use_pointer, use_wide,
+    use_min_width, use_pointer, use_wide, use_wide_crossing,
 };
 pub use media_frame::{MediaFrame, MediaSize};
 pub use meld::{MeldFetch, MeldSource, MeldToggle, use_meld};

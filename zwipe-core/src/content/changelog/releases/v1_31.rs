@@ -5,6 +5,14 @@ use chrono::NaiveDate;
 use crate::content::changelog::Release;
 use crate::version::Version;
 
+pub(crate) const V1_31_2: Release = Release {
+    version: Version::new(1, 31, 2),
+    date: NaiveDate::from_ymd_opt(2026, 12, 6),
+    entries: &[
+        "Coming back to a deck finds it as you left it: grouping, boards, toggles, folds, the open card, drawers and scroll",
+    ],
+};
+
 pub(crate) const V1_31_1: Release = Release {
     version: Version::new(1, 31, 1),
     date: NaiveDate::from_ymd_opt(2026, 12, 5),

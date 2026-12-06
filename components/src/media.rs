@@ -50,10 +50,35 @@ pub fn use_min_width(px: u32) -> Signal<bool> {
     use_media(format!("(min-width: {px}px)"))
 }
 
+/// Calls `on_cross(wide)` when the window crosses [`WIDE_PX`], never for its first report, so a
+/// screen that comes back with a form drawn for its width keeps it, where [`use_wide`] starting
+/// false would read a wide window's first report as a crossing.
+pub fn use_wide_crossing(mut on_cross: impl FnMut(bool) + 'static) {
+    let mut last: Option<bool> = None;
+    watch_media(format!("(min-width: {WIDE_PX}px)"), move |now| {
+        if crossed(last, now) {
+            on_cross(now);
+        }
+        last = Some(now);
+    });
+}
+
+/// Whether a report of `now` crosses from `last`, the report before it, none on the first.
+fn crossed(last: Option<bool>, now: bool) -> bool {
+    last.is_some_and(|was| was != now)
+}
+
 /// True while the window matches the media `query`, kept current as it changes. Off the browser
 /// it stays false.
 fn use_media(query: String) -> Signal<bool> {
     let mut matches = use_signal(|| false);
+    watch_media(query, move |now| matches.set(now));
+    matches
+}
+
+/// Calls `on_report` with whether the window matches the media `query`, then again on each
+/// change, while the caller is up. Off the browser it never calls.
+fn watch_media(query: String, mut on_report: impl FnMut(bool) + 'static) {
     let id = use_hook(Uuid::new_v4);
     use_hook(move || {
         let script = MEDIA_JS
@@ -62,14 +87,13 @@ fn use_media(query: String) -> Signal<bool> {
         spawn(async move {
             let mut changes = document::eval(&script);
             while let Ok(now) = changes.recv::<bool>().await {
-                matches.set(now);
+                on_report(now);
             }
         });
     });
     use_drop(move || {
         document::eval(&MEDIA_DROP_JS.replace("__ID__", &id.to_string()));
     });
-    matches
 }
 
 /// Sends whether the window matches, then again on each change.
@@ -99,5 +123,14 @@ mod tests {
             "{MEDIA_JS}"
         );
         assert!(COMPUTER_QUERY.starts_with(POINTER_QUERY));
+    }
+
+    #[test]
+    fn a_first_report_is_no_crossing_whatever_the_width() {
+        assert!(!crossed(None, true), "a wide window's first report");
+        assert!(!crossed(None, false), "a phone's first report");
+        assert!(!crossed(Some(true), true), "a resize within wide");
+        assert!(crossed(Some(false), true), "phone to wide");
+        assert!(crossed(Some(true), false), "wide to phone");
     }
 }
