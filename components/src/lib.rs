@@ -65,6 +65,7 @@ mod card_stack;
 mod card_stats_widget;
 mod changelog;
 mod charts;
+mod clone_name_input;
 mod color_bars;
 mod copy_room;
 mod cover_flow;
@@ -184,6 +185,7 @@ pub use charts::{
     Bar, BarChart, BarOrientation, ChartLabel, ColorChart, DeckCharts, DrawOdds, LabelCase,
     ManaCurve, ManaFulfillment,
 };
+pub use clone_name_input::CloneNameInput;
 pub use color_bars::{ColorBars, ColorBarsGhost};
 pub use copy_room::{CopyRoom, can_add_copy};
 pub use cover_flow::CoverFlow;
