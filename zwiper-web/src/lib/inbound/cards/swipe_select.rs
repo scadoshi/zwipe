@@ -1307,11 +1307,11 @@ mod tests {
     }
 
     #[test]
-    fn every_swipe_names_itself_and_the_maybeboard_s_by_its_screen() {
+    fn every_swipe_names_itself_and_the_maybeboard_s_by_its_list() {
         let commander = SwipeMode::Commander(Format::Commander);
         assert_eq!(
             overlay_mode(commander, true).title(),
-            "Commander maybeboard",
+            "Maybeboard",
             "the Commanders screen's Maybeboard Swipe"
         );
         assert_eq!(overlay_mode(commander, false).title(), "Swipe select");

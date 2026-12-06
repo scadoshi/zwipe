@@ -29,13 +29,13 @@ pub enum SwipeSelectMode {
 }
 
 impl SwipeSelectMode {
-    /// The overlay's title on its screen: the Commander maybeboard's swipe takes that screen's
-    /// name, the suggested ranking its own, and a command-zone pick the overlay's.
+    /// The overlay's title on its screen: the Commander maybeboard's swipe takes its list's
+    /// header, the suggested ranking its own, and a command-zone pick the overlay's.
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
             Self::Picking(_) => crate::screens::swipe_select::TITLE,
-            Self::StartsDeck => crate::screens::commander_maybeboard::TITLE,
+            Self::StartsDeck => crate::screens::commander_maybeboard::BOARD_TITLE,
             Self::Suggested { .. } => crate::screens::swipe_select::SUGGESTED_TITLE,
         }
     }
@@ -633,8 +633,8 @@ mod tests {
     use crate::deck::form::Slot;
 
     #[test]
-    fn the_maybeboard_s_swipe_is_titled_commander_maybeboard() {
-        assert_eq!(SwipeSelectMode::StartsDeck.title(), "Commander maybeboard");
+    fn the_maybeboard_s_swipe_is_titled_maybeboard() {
+        assert_eq!(SwipeSelectMode::StartsDeck.title(), "Maybeboard");
         assert_eq!(SwipeSelectMode::Picking("partner").title(), "Swipe select");
         assert_eq!(
             SwipeSelectMode::Suggested { has_filter: true }.title(),
@@ -715,7 +715,7 @@ mod tests {
     #[test]
     fn from_the_maybeboard_left_skips_up_saves_and_right_starts_a_deck() {
         let hint = swipe_select(SwipeSelectMode::StartsDeck);
-        assert_eq!(hint.title, "Commander maybeboard", "the screen's own title");
+        assert_eq!(hint.title, "Maybeboard", "the swipe's own title");
         let lines: Vec<String> = hint.blocks.iter().take(4).map(Block::plain).collect();
         assert_eq!(
             lines,

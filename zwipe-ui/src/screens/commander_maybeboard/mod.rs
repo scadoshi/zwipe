@@ -24,14 +24,12 @@ use crate::generation::{Generation, Ticket};
 use crate::toast::{Toast, ToastKind};
 use crate::{deck, timing};
 
-/// The screen's title, also the hint's.
-pub const TITLE: &str = "Commander maybeboard";
-
 /// The Commanders screen's title, the screen that holds the maybeboard and the suggested
 /// commanders.
 pub const SCREEN_TITLE: &str = "Commanders";
 
-/// The maybeboard list's header on the Commanders screen.
+/// The maybeboard list's header on the Commanders screen, and the title of its swipe and the
+/// swipe's hint.
 pub const BOARD_TITLE: &str = "Maybeboard";
 
 /// The Quick add row's label.
