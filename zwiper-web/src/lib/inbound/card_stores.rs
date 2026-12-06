@@ -1,6 +1,6 @@
 //! The stores the card screens share for the visit, zwipe-ui's, held in
 //! root signals: each screen's filter per deck, Add's parked stacks and its
-//! live search stack, the per-deck undo log, the adds still in flight and a
+//! live search stack, Remove's parked places, the per-deck undo log, the adds still in flight and a
 //! count of the commander maybeboard writes that landed.
 //!
 //! They live in the root because work outlives the screen that started it:
@@ -14,6 +14,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::deck::Board;
+use zwipe_ui::screens::remove_cards::parked::RemoveParking;
 use zwipe_ui::stack::{AddAction, CardStack};
 use zwipe_ui::stores::filters::FilterStore;
 use zwipe_ui::stores::in_flight::InFlightAdds;
@@ -47,6 +48,8 @@ pub struct CardStores {
     pub filters: Signal<FilterStore>,
     /// Add's search stacks parked per deck.
     pub stacks: Signal<AddStackCache>,
+    /// Remove's place parked per deck: the card left on top, the board and the swipes.
+    pub remove_parking: Signal<RemoveParking>,
     /// The per-deck undo log.
     pub undo: Signal<UndoStore>,
     /// Adds whose create call has not answered.
@@ -78,6 +81,7 @@ pub fn use_card_stores() {
     let stores = CardStores {
         filters: use_root_signal(FilterStore::default),
         stacks: use_root_signal(AddStackCache::default),
+        remove_parking: use_root_signal(RemoveParking::default),
         undo: use_root_signal(UndoStore::default),
         in_flight: use_root_signal(InFlightAdds::default),
         promotes: use_root_signal(InFlightAdds::default),

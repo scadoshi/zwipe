@@ -7,6 +7,8 @@
     reason = "test helpers: a missing rule fails the test"
 )]
 
+use zwipe_ui::screens::remove_cards::BoardFilter;
+
 const ADD: &str = include_str!("../src/lib/inbound/screens/deck/cards/add.rs");
 const REMOVE: &str = include_str!("../src/lib/inbound/screens/deck/cards/remove.rs");
 const SELECT: &str = include_str!("../src/lib/inbound/cards/swipe_select.rs");
@@ -33,9 +35,15 @@ fn each_source_sits_in_the_from_row_above_the_card() {
     let (_, row) = REMOVE
         .split_once("SwipeSourceRow {")
         .unwrap_or_else(|| panic!("Remove's From row"));
-    for board in ["\"Main\"", "\"Maybe\"", "\"Side\"", "\"All\""] {
-        assert!(row.contains(board), "{board} is in Remove's From row");
-    }
+    let row = row.split_once("SwipeDock").map_or(row, |(row, _)| row);
+    assert!(
+        row.contains("BoardFilter::ALL"),
+        "every board chip is in Remove's From row"
+    );
+    assert_eq!(
+        BoardFilter::ALL.map(BoardFilter::label),
+        ["Main", "Maybe", "Side", "All"]
+    );
 }
 
 #[test]

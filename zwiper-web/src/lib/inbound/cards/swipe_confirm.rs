@@ -48,6 +48,22 @@ impl PartialEq for SwipeConfirm {
 }
 
 impl SwipeConfirm {
+    /// The word the chip shows, if any, for a screen to keep as it goes.
+    pub fn last(self) -> Option<String> {
+        self.said
+            .try_peek()
+            .ok()
+            .and_then(|said| said.as_ref().map(|(_, word)| word.clone()))
+    }
+
+    /// Shows `word` in the chip again on the way back to a screen, unless it already shows one.
+    pub fn say_again(self, word: String) {
+        let mut said = self.said;
+        if said.peek().is_none() {
+            said.set(Some((0, word)));
+        }
+    }
+
     /// Confirms a neutral action: skipped, kept, moved, undone.
     pub fn info(self, text: impl Into<String>) {
         self.say(Tone::Info, &text.into(), None, TOAST_QUICK);
