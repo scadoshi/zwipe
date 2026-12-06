@@ -235,6 +235,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                         message,
                         on_action: dispatch,
                         loading: rsx! { CardSkeleton {} },
+                        end: rsx! { CardSkeleton { note: set_cards::END.to_owned() } },
                         stack: rsx! {
                             SwipeStack {
                                 lift: Some(lift_top),

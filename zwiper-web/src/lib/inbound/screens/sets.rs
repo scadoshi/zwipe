@@ -9,9 +9,9 @@ use components::swipe_stack::{
     self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CREATE_DECK, CardDetailsPanel, CardSkeleton, CardStatsFolds, CreateDeckFrom, DockEye,
-    DockFilter, SEND_TO_ACTION, SendTo, SetCardsGrid, SetList, SetPile, SheetFrame, SheetWide,
-    Surface, USER_PLUS, use_details_eye, use_kept, use_min_width, use_wide,
+    CREATE_DECK, CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, CreateDeckFrom,
+    DockEye, DockFilter, SEND_TO_ACTION, SendTo, SetCardsGrid, SetList, SetPile, SheetFrame,
+    SheetWide, Surface, USER_PLUS, use_details_eye, use_kept, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -41,7 +41,7 @@ use crate::inbound::chrome::shortcuts::{self, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
-use crate::inbound::screens::deck::cards::SwipeStats;
+use crate::inbound::screens::deck::cards::{SwipeDetailsGhost, SwipeStats};
 use crate::inbound::session::return_to;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -289,6 +289,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let dealt_from = state.dealt_from();
     let message = state.message();
     let pile = state.pile();
+    let ended = pile == set_cards::Pile::End;
     let window = state.window().to_vec();
     let next = window.get(1).cloned();
     let current = state.current().cloned();
@@ -348,6 +349,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                             message,
                             on_action: dispatch,
                             loading: rsx! { CardSkeleton {} },
+                            end: rsx! { CardGhost { note: set_cards::END.to_owned() } },
                             stack: rsx! {
                                 SwipeStack {
                                     cards: window,
@@ -368,7 +370,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                         }
                     }
                 }
-                SwipeStats { card: current.clone(), next }
+                // Past the last card the stats and details hold their ghosts, so the page keeps its
+                // layout around the pile's end.
+                SwipeStats { card: current.clone(), next, loading: ended }
                 if let Some(card) = current.clone().filter(|_| docked()) {
                     div { class: "web-swipe-details",
                         // A key remounts only in a list: one per card gives each card a fresh panel.
@@ -391,6 +395,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                             }
                         }
                     }
+                } else if ended && docked() {
+                    div { class: "web-swipe-details", SwipeDetailsGhost { leads: false } }
                 }
             }
             SetSwipeKeys { control, card_on_top, on_undo: back_one, on_key }
@@ -550,7 +556,12 @@ mod tests {
             code.contains("driver.navigator.replace(driver.swipe_route());"),
             "the address follows the card on screen, in place"
         );
-        assert!(code.contains("SwipeStats { card: current.clone(), next }"));
+        assert!(code.contains("SwipeStats { card: current.clone(), next, loading: ended }"));
+        assert!(
+            code.contains("SwipeDetailsGhost { leads: false }")
+                && code.contains("end: rsx! { CardGhost { note: set_cards::END.to_owned() } },"),
+            "past the last card the panes and the card hold their ghosts"
+        );
         assert!(
             code.contains("if !column() {\n                                        div { class: \"card-details-stats\","),
             "below the column the stats end the details"
