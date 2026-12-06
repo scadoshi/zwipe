@@ -3,6 +3,7 @@
 use dioxus::prelude::*;
 use zwipe_ui::screens::set_list::{self, Action, Body, Listing, Row, Year, YearChoice};
 
+use crate::popout::{Align, Popout, use_popout};
 use crate::{Chip, LoadFailed, Panel, PickerSearch, Pressable, SetSymbol, use_overlay_back_action};
 
 /// The page's search field.
@@ -47,7 +48,18 @@ pub fn SetList(
     }
 }
 
-/// The Year row: the Year chip, which opens the popout of every year anchored to it, then a chip per picked year whose × takes it off, or [`set_list::ALL_YEARS`] when none is.
+/// The Year popout, as the popout shell runs it: it opens out of the Year chip, lined up on its
+/// left edge. Only the click-away layer closes it at a tap, so years toggle with it open.
+const YEARS_POPOUT: Popout = Popout {
+    id: "set-year-popout",
+    action: "set-year",
+    dock: "",
+    body: ".send-to-body",
+    closers: ".set-year-backdrop",
+    align: Align::Start,
+};
+
+/// The Year row: the Year chip, which opens the popout of every year out of itself, then a chip per picked year whose × takes it off, or [`set_list::ALL_YEARS`] when none is. The popout stays mounted while closed, so it can run back into the chip.
 #[component]
 fn YearRow(
     open: Signal<bool>,
@@ -57,42 +69,50 @@ fn YearRow(
 ) -> Element {
     let close = use_callback(move |()| open.set(false));
     let layer = use_overlay_back_action(open.into(), close);
+    use_popout(YEARS_POPOUT, open.into(), "");
     let z = layer().map(|z| format!("--overlay-z: {z};"));
+    let all_picked = picked.is_empty();
     rsx! {
         div { class: "chip-row set-year-filter",
-            div { class: "set-year-anchor", style: z,
-                button {
-                    r#type: "button",
-                    class: "stat-chip stat-chip-p1 chip-row-label set-year-open",
-                    "aria-expanded": if open() { "true" } else { "false" },
-                    onclick: move |_| open.toggle(),
-                    {set_list::YEARS_TITLE}
-                }
-                if open() {
-                    div { class: "nav-dropdown-backdrop set-year-backdrop", onclick: move |_| close.call(()) }
-                    div { class: "set-year-popout", role: "dialog", "aria-label": set_list::YEARS_TITLE,
-                        Panel {
-                            class: "send-to-body",
-                            title: set_list::YEARS_TITLE.to_owned(),
-                            div { class: "send-to-list set-year-choices",
-                                Chip {
-                                    selected: picked.is_empty(),
-                                    onclick: move |_| on_action.call(Action::AllYears),
-                                    {set_list::ALL_YEARS}
-                                }
-                                for choice in choices {
-                                    YearChip { key: "{choice.heading}", choice, on_action }
-                                }
-                            }
-                        }
-                    }
-                }
+            button {
+                r#type: "button",
+                class: "stat-chip stat-chip-p1 chip-row-label set-year-open",
+                "data-action": YEARS_POPOUT.action,
+                "aria-expanded": if open() { "true" } else { "false" },
+                onclick: move |_| open.toggle(),
+                {set_list::YEARS_TITLE}
             }
-            if picked.is_empty() {
+            if all_picked {
                 span { class: "chip-unselected", {set_list::ALL_YEARS} }
             }
             for heading in picked {
                 PickedYear { key: "{heading}", heading, on_action }
+            }
+            div { class: if open() { "set-year-layer nav-dropdown-open" } else { "set-year-layer" }, style: z,
+                if open() {
+                    div { class: "nav-dropdown-backdrop set-year-backdrop", onclick: move |_| close.call(()) }
+                }
+                div {
+                    id: YEARS_POPOUT.id,
+                    class: "popout set-year-popout",
+                    role: "dialog",
+                    "aria-label": set_list::YEARS_TITLE,
+                    "aria-hidden": if open() { "false" } else { "true" },
+                    Panel {
+                        class: "send-to-body",
+                        title: set_list::YEARS_TITLE.to_owned(),
+                        div { class: "send-to-list set-year-choices",
+                            Chip {
+                                selected: all_picked,
+                                onclick: move |_| on_action.call(Action::AllYears),
+                                {set_list::ALL_YEARS}
+                            }
+                            for choice in choices {
+                                YearChip { key: "{choice.heading}", choice, on_action }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

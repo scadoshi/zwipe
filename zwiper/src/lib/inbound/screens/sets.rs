@@ -60,7 +60,9 @@ pub fn Sets() -> Element {
     };
     use_hook(move || dispatch(set_list::Action::Load));
 
-    let body = model.read().body(Catalog::from(&*cache.0.read()), &search.read());
+    let body = model
+        .read()
+        .body(Catalog::from(&*cache.0.read()), &search.read());
     rsx! {
         div { class: "screen",
             ScreenHeader { title: set_list::TITLE, back: move |()| navigator.go_back() }

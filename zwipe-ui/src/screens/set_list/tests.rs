@@ -129,7 +129,12 @@ fn the_page_opens_on_the_newest_year_with_previews_above() {
         .collect();
     assert_eq!(
         picked,
-        [("2027", true), ("2026", true), ("2024", false), ("2019", false)]
+        [
+            ("2027", true),
+            ("2026", true),
+            ("2024", false),
+            ("2019", false)
+        ]
     );
 }
 
@@ -161,7 +166,7 @@ fn all_years_then_a_chip_shows_that_year_alone() {
     assert_eq!(headings(&page), ["2024"]);
     assert_eq!(page.picked, ["2024"]);
     let _ = state.update(Action::PickYear("2024".to_owned()));
-    assert!(listing(&state, &sets, "").picked.is_empty());
+    assert_eq!(listing(&state, &sets, "").picked, Vec::<String>::new());
 }
 
 #[test]
@@ -177,5 +182,5 @@ fn the_search_finds_sets_by_name_or_code_in_every_year() {
 
     let by_name = listing(&state, &sets, "SET DS");
     assert_eq!(headings(&by_name), ["2024"], "names match in any case");
-    assert!(listing(&state, &sets, "zzz").years.is_empty());
+    assert_eq!(listing(&state, &sets, "zzz").years, Vec::new());
 }

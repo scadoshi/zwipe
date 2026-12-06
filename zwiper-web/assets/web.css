@@ -509,7 +509,7 @@ body {
         animation-fill-mode: backwards;
     }
 
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .send-to-popup) *),
+    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *),
     .web-shell :is(.web-swipe-details, .web-examples-details) > .card-details-panel:hover,
     .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold:hover {
         box-shadow: var(--shadow-md);
@@ -518,7 +518,7 @@ body {
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .send-to-popup) *):not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, .heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group):hover)),
+    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *):not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, .heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group):hover)),
     .web-shell :is(.web-swipe-details, .web-examples-details) > .card-details-panel:hover:not(:has(.deck-fold:hover)),
     .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold:hover {
         transform: translateY(-3px);

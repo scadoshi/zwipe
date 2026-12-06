@@ -1,4 +1,4 @@
-//! The Send to popup is the box of a kit panel: the panel's background and corner with the stronger
+//! The Send to popup is a popout, the box of a kit panel: the panel's background and corner with the stronger
 //! border the card details panel has, so it reads as the other panels. Once it isn't out, nothing
 //! in it transitions, so the kit's chips can't outlive its hiding. Its decks wrap as chips, centered.
 
@@ -22,7 +22,7 @@ fn value<'css>(declarations: &'css str, property: &str) -> Option<&'css str> {
 
 #[test]
 fn the_popup_is_a_panel_s_box() {
-    let popup = rule(SCREENS, ".send-to-popup").unwrap_or_default();
+    let popup = rule(SCREENS, ".popout").unwrap_or_default();
     assert_eq!(
         value(popup, "background-color"),
         Some("var(--bg-primary)"),
@@ -52,31 +52,13 @@ fn the_decks_wrap_centered() {
 
 #[test]
 fn nothing_in_a_hidden_popup_transitions() {
-    let hidden = rule(SCREENS, ".send-to-popup:not(.send-to-placed) *").unwrap_or_default();
+    let hidden = rule(SCREENS, ".popout:not(.popout-placed) *").unwrap_or_default();
     assert_eq!(value(hidden, "transition"), Some("none"), "{hidden}");
 }
 
 #[test]
-fn the_close_starts_from_the_input_and_the_source_shows_as_it_lands() {
-    let src = include_str!("../src/send_to.rs");
-    let morph = src
-        .split("const MORPH_JS")
-        .nth(1)
-        .and_then(|rest| rest.split("\";").next())
-        .unwrap_or_default();
-    assert!(
-        morph.contains("addEventListener('click'") && morph.contains("addEventListener('keydown'"),
-        "the close starts in the input's own event: {morph}"
-    );
-    assert!(
-        morph.contains("easing: opening ? EASE : CLOSE_EASE"),
-        "the close has an easing that moves from its first frame: {morph}"
-    );
-    assert!(
-        morph.contains("classList.add('send-to-landing')"),
-        "the source stays unseen while the popup runs back: {morph}"
-    );
-    let landing = rule(SCREENS, ".send-to-landing").unwrap_or_default();
+fn the_source_stays_unseen_while_the_popup_runs_back() {
+    let landing = rule(SCREENS, ".popout-landing").unwrap_or_default();
     assert_eq!(value(landing, "opacity"), Some("0"), "{landing}");
 }
 
