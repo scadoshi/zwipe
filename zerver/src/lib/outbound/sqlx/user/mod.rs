@@ -10,8 +10,8 @@ use zwipe_core::domain::Email;
 use zwipe_core::domain::user::User;
 use zwipe_core::domain::user::models::hints::MarkHintShown;
 use zwipe_core::domain::user::settings::{
-    FoilEffect, ParseFoilEffectError, ParsePipStyleError, ParseSwipeConfirmationsError, PipStyle,
-    SwipeConfirmations, UpdateSettings, UserSettings,
+    FoilEffect, ParseFoilEffectError, ParsePipStyleError, ParseSwipeConfirmationsError,
+    ParseSwipeStyleError, PipStyle, SwipeConfirmations, SwipeStyle, UpdateSettings, UserSettings,
 };
 
 use crate::domain::auth::models::account_lock::AccountLock;
@@ -40,6 +40,7 @@ struct DatabaseUserSettings {
     pip_style: String,
     swipe_confirmations: String,
     foil_effect: String,
+    swipe_style: String,
 }
 
 /// A settings row holding a value the domain does not know.
@@ -54,6 +55,9 @@ enum SettingsRowError {
     /// The foil effect.
     #[error(transparent)]
     FoilEffect(#[from] ParseFoilEffectError),
+    /// The swipe style.
+    #[error(transparent)]
+    SwipeStyle(#[from] ParseSwipeStyleError),
 }
 
 impl TryFrom<DatabaseUserSettings> for UserSettings {
@@ -68,6 +72,7 @@ impl TryFrom<DatabaseUserSettings> for UserSettings {
             pip_style: db.pip_style.parse()?,
             swipe_confirmations: db.swipe_confirmations.parse()?,
             foil_effect: db.foil_effect.parse()?,
+            swipe_style: db.swipe_style.parse()?,
         })
     }
 }
@@ -181,7 +186,7 @@ impl UserRepository for Postgres {
         let result = query_as!(
             DatabaseUserSettings,
             "SELECT user_id, theme, dark_mode, exclude_universes_beyond, universes_beyond_exceptions, \
-             pip_style, swipe_confirmations, foil_effect FROM user_settings WHERE user_id = $1",
+             pip_style, swipe_confirmations, foil_effect, swipe_style FROM user_settings WHERE user_id = $1",
             user_id
         )
         .fetch_optional(&self.pool)
@@ -210,11 +215,11 @@ impl UserRepository for Postgres {
             r#"INSERT INTO user_settings
                    (user_id, theme, dark_mode, exclude_universes_beyond,
                     universes_beyond_exceptions, pip_style, swipe_confirmations,
-                    foil_effect, updated_at)
+                    foil_effect, swipe_style, updated_at)
                VALUES ($1, COALESCE($2, 'zwipe'), COALESCE($3, true),
                        COALESCE($4, false), COALESCE($5::text[], '{}'::text[]),
                        COALESCE($6, 'themed'), COALESCE($7, 'chip'),
-                       COALESCE($8, 'on'), NOW())
+                       COALESCE($8, 'on'), COALESCE($9, 'dynamic'), NOW())
                ON CONFLICT (user_id)
                DO UPDATE SET
                    theme = COALESCE($2, user_settings.theme),
@@ -227,10 +232,11 @@ impl UserRepository for Postgres {
                    swipe_confirmations =
                        COALESCE($7, user_settings.swipe_confirmations),
                    foil_effect = COALESCE($8, user_settings.foil_effect),
+                   swipe_style = COALESCE($9, user_settings.swipe_style),
                    updated_at = NOW()
                RETURNING user_id, theme, dark_mode, exclude_universes_beyond,
                          universes_beyond_exceptions, pip_style, swipe_confirmations,
-                         foil_effect"#,
+                         foil_effect, swipe_style"#,
             request.user_id,
             request.theme,
             request.dark_mode,
@@ -238,7 +244,8 @@ impl UserRepository for Postgres {
             request.universes_beyond_exceptions.as_deref(),
             request.pip_style.map(PipStyle::as_str),
             request.swipe_confirmations.map(SwipeConfirmations::as_str),
-            request.foil_effect.map(FoilEffect::as_str)
+            request.foil_effect.map(FoilEffect::as_str),
+            request.swipe_style.map(SwipeStyle::as_str)
         )
         .fetch_one(&mut *tx)
         .await

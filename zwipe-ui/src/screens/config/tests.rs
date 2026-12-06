@@ -22,6 +22,7 @@ fn account() -> UserSettings {
         pip_style: PipStyle::Themed,
         swipe_confirmations: SwipeConfirmations::Chip,
         foil_effect: FoilEffect::On,
+        swipe_style: zwipe_core::domain::user::settings::SwipeStyle::Dynamic,
     }
 }
 

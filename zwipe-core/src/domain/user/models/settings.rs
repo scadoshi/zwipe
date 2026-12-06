@@ -289,6 +289,62 @@ impl FromStr for FoilEffect {
     }
 }
 
+/// How a swipe stack's top card moves under a swipe.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SwipeStyle {
+    /// The card follows the finger and turns like a card in the hand, and a throw flies it off.
+    #[default]
+    Dynamic,
+    /// The card slides along a track and leaves by a keyframe exit.
+    Classic,
+}
+
+impl SwipeStyle {
+    /// Both values, in the order the setting offers them.
+    pub const ALL: [Self; 2] = [Self::Dynamic, Self::Classic];
+
+    /// The other value, for a button that toggles it.
+    #[must_use]
+    pub const fn toggled(self) -> Self {
+        match self {
+            Self::Dynamic => Self::Classic,
+            Self::Classic => Self::Dynamic,
+        }
+    }
+
+    /// The stored and wire name: `dynamic` or `classic`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Dynamic => "dynamic",
+            Self::Classic => "classic",
+        }
+    }
+}
+
+impl fmt::Display for SwipeStyle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// A swipe style name that is neither `dynamic` nor `classic`, carrying the name refused.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("unknown swipe style {0:?}")]
+pub struct ParseSwipeStyleError(pub String);
+
+impl FromStr for SwipeStyle {
+    type Err = ParseSwipeStyleError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::ALL
+            .into_iter()
+            .find(|value| value.as_str() == s)
+            .ok_or_else(|| ParseSwipeStyleError(s.to_owned()))
+    }
+}
+
 /// User display settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UserSettings {
@@ -319,6 +375,10 @@ pub struct UserSettings {
     /// the field, and every row before the column, read as [`FoilEffect::On`].
     #[serde(default)]
     pub foil_effect: FoilEffect,
+    /// How a swipe stack's top card moves. Claims and payloads without the
+    /// field, and every row before the column, read as [`SwipeStyle::Dynamic`].
+    #[serde(default)]
+    pub swipe_style: SwipeStyle,
 }
 
 impl Default for UserSettings {
@@ -331,6 +391,7 @@ impl Default for UserSettings {
             pip_style: PipStyle::Themed,
             swipe_confirmations: SwipeConfirmations::Chip,
             foil_effect: FoilEffect::On,
+            swipe_style: SwipeStyle::Dynamic,
         }
     }
 }
@@ -357,6 +418,8 @@ pub struct UpdateSettings {
     pub swipe_confirmations: Option<SwipeConfirmations>,
     /// New foil effect, or `None` to leave unchanged.
     pub foil_effect: Option<FoilEffect>,
+    /// New swipe style, or `None` to leave unchanged.
+    pub swipe_style: Option<SwipeStyle>,
 }
 
 impl UpdateSettings {
@@ -373,6 +436,7 @@ impl UpdateSettings {
             pip_style: None,
             swipe_confirmations: None,
             foil_effect: None,
+            swipe_style: None,
         }
     }
 }
@@ -390,6 +454,7 @@ pub struct UpdateSettingsBuilder {
     pip_style: Option<PipStyle>,
     swipe_confirmations: Option<SwipeConfirmations>,
     foil_effect: Option<FoilEffect>,
+    swipe_style: Option<SwipeStyle>,
 }
 
 impl UpdateSettingsBuilder {
@@ -442,6 +507,13 @@ impl UpdateSettingsBuilder {
         self
     }
 
+    /// How a swipe stack's top card moves.
+    #[must_use]
+    pub fn swipe_style(mut self, swipe_style: Option<SwipeStyle>) -> Self {
+        self.swipe_style = swipe_style;
+        self
+    }
+
     /// Validates the request. A slug in [`RENAMED_THEMES`] becomes the theme
     /// it maps to.
     ///
@@ -479,6 +551,7 @@ impl UpdateSettingsBuilder {
             pip_style: self.pip_style,
             swipe_confirmations: self.swipe_confirmations,
             foil_effect: self.foil_effect,
+            swipe_style: self.swipe_style,
         })
     }
 }
@@ -852,6 +925,29 @@ mod tests {
         assert_eq!(
             "bogus".parse::<FoilEffect>(),
             Err(ParseFoilEffectError("bogus".to_owned()))
+        );
+    }
+
+    // == swipe style ==
+
+    #[test]
+    fn a_payload_without_swipe_style_reads_as_dynamic() {
+        let settings: UserSettings =
+            serde_json::from_str(r#"{"theme":"gruvbox","dark_mode":true}"#).unwrap();
+        assert_eq!(settings.swipe_style, SwipeStyle::Dynamic);
+    }
+
+    #[test]
+    fn swipe_style_round_trips_through_its_names() {
+        for value in SwipeStyle::ALL {
+            assert_eq!(value.as_str().parse::<SwipeStyle>(), Ok(value));
+            let json = serde_json::to_string(&value).unwrap();
+            assert_eq!(json, format!("\"{}\"", value.as_str()));
+            assert_eq!(value.toggled().toggled(), value);
+        }
+        assert_eq!(
+            "bogus".parse::<SwipeStyle>(),
+            Err(ParseSwipeStyleError("bogus".to_owned()))
         );
     }
 

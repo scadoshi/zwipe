@@ -166,6 +166,7 @@ impl From<SettingChange> for HttpUpdateSettings {
             pip_style: None,
             swipe_confirmations: None,
             foil_effect: None,
+            swipe_style: None,
         };
         match change {
             SettingChange::Theme { theme, dark_mode }
@@ -290,6 +291,7 @@ mod tests {
             pip_style: PipStyle::Themed,
             swipe_confirmations: SwipeConfirmations::Chip,
             foil_effect: FoilEffect::On,
+            swipe_style: zwipe_core::domain::user::settings::SwipeStyle::Dynamic,
         }
     }
 

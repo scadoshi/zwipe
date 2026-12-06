@@ -159,6 +159,7 @@ fn empty_update() -> HttpUpdateSettings {
         pip_style: None,
         swipe_confirmations: None,
         foil_effect: None,
+        swipe_style: None,
     }
 }
 

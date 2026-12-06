@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO user_settings\n                   (user_id, theme, dark_mode, exclude_universes_beyond,\n                    universes_beyond_exceptions, pip_style, swipe_confirmations,\n                    foil_effect, updated_at)\n               VALUES ($1, COALESCE($2, 'zwipe'), COALESCE($3, true),\n                       COALESCE($4, false), COALESCE($5::text[], '{}'::text[]),\n                       COALESCE($6, 'themed'), COALESCE($7, 'chip'),\n                       COALESCE($8, 'on'), NOW())\n               ON CONFLICT (user_id)\n               DO UPDATE SET\n                   theme = COALESCE($2, user_settings.theme),\n                   dark_mode = COALESCE($3, user_settings.dark_mode),\n                   exclude_universes_beyond =\n                       COALESCE($4, user_settings.exclude_universes_beyond),\n                   universes_beyond_exceptions =\n                       COALESCE($5::text[], user_settings.universes_beyond_exceptions),\n                   pip_style = COALESCE($6, user_settings.pip_style),\n                   swipe_confirmations =\n                       COALESCE($7, user_settings.swipe_confirmations),\n                   foil_effect = COALESCE($8, user_settings.foil_effect),\n                   updated_at = NOW()\n               RETURNING user_id, theme, dark_mode, exclude_universes_beyond,\n                         universes_beyond_exceptions, pip_style, swipe_confirmations,\n                         foil_effect",
+  "query": "INSERT INTO user_settings\n                   (user_id, theme, dark_mode, exclude_universes_beyond,\n                    universes_beyond_exceptions, pip_style, swipe_confirmations,\n                    foil_effect, swipe_style, updated_at)\n               VALUES ($1, COALESCE($2, 'zwipe'), COALESCE($3, true),\n                       COALESCE($4, false), COALESCE($5::text[], '{}'::text[]),\n                       COALESCE($6, 'themed'), COALESCE($7, 'chip'),\n                       COALESCE($8, 'on'), COALESCE($9, 'dynamic'), NOW())\n               ON CONFLICT (user_id)\n               DO UPDATE SET\n                   theme = COALESCE($2, user_settings.theme),\n                   dark_mode = COALESCE($3, user_settings.dark_mode),\n                   exclude_universes_beyond =\n                       COALESCE($4, user_settings.exclude_universes_beyond),\n                   universes_beyond_exceptions =\n                       COALESCE($5::text[], user_settings.universes_beyond_exceptions),\n                   pip_style = COALESCE($6, user_settings.pip_style),\n                   swipe_confirmations =\n                       COALESCE($7, user_settings.swipe_confirmations),\n                   foil_effect = COALESCE($8, user_settings.foil_effect),\n                   swipe_style = COALESCE($9, user_settings.swipe_style),\n                   updated_at = NOW()\n               RETURNING user_id, theme, dark_mode, exclude_universes_beyond,\n                         universes_beyond_exceptions, pip_style, swipe_confirmations,\n                         foil_effect, swipe_style",
   "describe": {
     "columns": [
       {
@@ -90,6 +90,17 @@
             "name": "foil_effect"
           }
         }
+      },
+      {
+        "ordinal": 8,
+        "name": "swipe_style",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_settings",
+            "name": "swipe_style"
+          }
+        }
       }
     ],
     "parameters": {
@@ -99,6 +110,7 @@
         "Bool",
         "Bool",
         "TextArray",
+        "Text",
         "Text",
         "Text",
         "Text"
@@ -112,8 +124,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "edb4396b4c3887e666a2c5133b41a00968630ec918ccbff50a1b2e04a5305106"
+  "hash": "2836bec62adcdda1a684f90ec449822b6996889b6a7d0d90c99277a9b5b3d571"
 }
