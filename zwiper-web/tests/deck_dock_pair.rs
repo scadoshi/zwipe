@@ -14,7 +14,7 @@ fn the_wide_deck_dock_pairs_the_deck_dock_then_the_cards_dock() {
         .split_once("CardFilterPanel {")
         .unwrap_or_else(|| panic!("the pair ends before the filter panel"));
     let (deck, cards) = pair
-        .split_once("buy::CART_LABEL")
+        .split_once("CartDockButton {")
         .unwrap_or_else(|| panic!("the deck's dock holds the cart"));
     assert!(
         deck.contains(r#"div { class: "action-dock","#) && deck.contains("{dock_tail}"),
