@@ -215,7 +215,9 @@ pub use details_eye::{
 };
 pub use dock_count::{DockButtonGhost, DockCount, DockCountGhost};
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
-pub use dynamic_swipe::{DynamicSwipe, Gesture, SwipeStyleSetting, Throw, use_dynamic_swipe};
+pub use dynamic_swipe::{
+    DynamicSwipe, ExitLook, Gesture, SwipeStyleSetting, Throw, use_dynamic_swipe,
+};
 pub use flagged::{Flagged, is_flagged};
 pub use flippable_card_image::{FlippableCardImage, reset_image_ease};
 pub use fold::{FOLD_AT, Fold, SEE_LESS, SEE_MORE, SeeMore, fold_split};
