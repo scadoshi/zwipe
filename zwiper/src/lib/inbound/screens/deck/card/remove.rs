@@ -23,6 +23,7 @@ use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::add_cards;
+use zwipe_ui::screens::remove_cards::parked::RemoveParking;
 use zwipe_ui::screens::remove_cards::{
     self, Action, BoardFilter, Destination, Effect, State, Status, UndoClaim,
 };
@@ -475,10 +476,21 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     let usage_buffer = driver.usage_buffer;
     let mut entering = driver.entering;
 
-    // Offers the hint on the first render and loads the deck, once per mount.
+    // Offers the hint on the first render and loads the deck, once per mount, coming back to the
+    // place this deck's Remove was left under the same filter; leaving parks the place again.
+    let mut remove_parking: Signal<RemoveParking> = use_context();
     use_hook(move || {
         let filter = filter_builder.peek().clone();
+        let parked = remove_parking.write().take(deck_id, &filter);
         driver.dispatch(Action::Load { deck_id, filter });
+        if let Some(parked) = parked {
+            driver.dispatch(Action::Resume(Box::new(parked)));
+        }
+    });
+    use_drop(move || {
+        if let Ok(model) = driver.model.try_peek() {
+            remove_parking.write().park(deck_id, model.parked());
+        }
     });
 
     // Reruns the filter whenever the counter moves.

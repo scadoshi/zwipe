@@ -1310,3 +1310,87 @@ fn undo_of_an_unflagged_remove_sends_no_flag() {
         "{effects:?}"
     );
 }
+
+/// Leaving and coming back resumes: the card left on top, the board, and the swipes to undo,
+/// a removed card gone from the refetched deck staying gone.
+#[test]
+fn coming_back_resumes_where_it_was_left() {
+    let first = deck_of(&["a", "b", "c", "d"]);
+    let mut state = loaded(first.clone());
+    let _ = state.update(Action::Keep);
+    let removed = swipe_and_land(&mut state, Action::Remove);
+    assert_eq!(top(&state), Some("c".into()));
+    let parked = state.parked().expect("two swipes park");
+
+    // Back again: the deck comes from the server without b.
+    let mut built = first;
+    built.entries.retain(|e| e.card.scryfall_data.name != "b");
+    let (mut back, ticket) = loading(&built.deck_profile);
+    let _ = back.update(Action::Resume(Box::new(parked.clone())));
+    assert_eq!(
+        back.parked(),
+        Some(parked),
+        "still waiting, the place holds"
+    );
+    let _ = back.update(Action::Loaded {
+        ticket,
+        deck: Box::new(built),
+    });
+    assert_eq!(top(&back), Some("c".into()));
+    assert_eq!(names(&back), ["a", "c", "d"]);
+    assert!(back.can_undo());
+
+    // The remove undoes through the undo log, then the keep steps back onto a.
+    let effects = undo_with(&mut back, Some(removed));
+    assert!(
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::RestoreDeckCard { .. })),
+        "{effects:?}"
+    );
+    assert_eq!(top(&back), Some("b".into()));
+    let _ = back.update(Action::Undo);
+    assert_eq!(top(&back), Some("a".into()));
+    assert!(!back.can_undo());
+}
+
+/// The board picked rides along with the place.
+#[test]
+fn coming_back_keeps_the_board() {
+    let first = deck_of(&["a", "b"]);
+    let mut state = loaded(first.clone());
+    let _ = state.update(Action::PickBoard(BoardFilter::All));
+    let _ = state.update(Action::Keep);
+    let parked = state.parked().expect("a swipe parks");
+    let built = first;
+    let (mut back, ticket) = loading(&built.deck_profile);
+    let _ = back.update(Action::Resume(Box::new(parked)));
+    let _ = back.update(Action::Loaded {
+        ticket,
+        deck: Box::new(built),
+    });
+    assert_eq!(back.board(), BoardFilter::All);
+    assert_eq!(top(&back), Some("b".into()));
+}
+
+/// The app hands the filter in again once the deck lands; the same filter keeps the card on
+/// top, so a resumed place survives it, and another filter still deals from the first card.
+#[test]
+fn the_same_filter_again_keeps_the_card_on_top() {
+    let mut state = loaded(deck_of(&["a", "b", "c"]));
+    let _ = state.update(Action::Keep);
+    let _ = state.update(Action::Filter(CardQueryBuilder::default()));
+    assert_eq!(top(&state), Some("b".into()));
+    assert!(state.can_undo());
+
+    let mut narrowed = CardQueryBuilder::default();
+    narrowed.set_name_contains("c");
+    let _ = state.update(Action::Filter(narrowed));
+    assert_eq!(top(&state), Some("c".into()));
+    let _ = state.update(Action::Filter(CardQueryBuilder::default()));
+    assert_eq!(
+        top(&state),
+        Some("a".into()),
+        "a filter change deals from the first"
+    );
+}

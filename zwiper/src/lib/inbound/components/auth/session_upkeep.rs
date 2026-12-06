@@ -17,6 +17,7 @@ use zwipe_core::http::contracts::metrics::AnonymousEventKind;
 use zwipe_core::version;
 pub use zwipe_ui::changelog::ChangelogCache;
 use zwipe_ui::deck::list::Sort;
+use zwipe_ui::screens::remove_cards::parked::RemoveParking;
 
 use crate::config::Config;
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
@@ -190,6 +191,11 @@ fn use_screen_state() {
     // parks the live stack here; returning to that deck restores it.
     let add_stack_cache = use_add_stack_cache();
     use_context_provider(|| add_stack_cache);
+
+    // Remove's place per deck (MRU-capped): leaving Remove parks it, coming back to that deck
+    // with the same filter resumes it.
+    let remove_parking: Signal<RemoveParking> = use_signal(RemoveParking::default);
+    use_context_provider(|| remove_parking);
 
     // One-shot commander seed for CreateDeck: set by the commander
     // maybeboard's "Create deck" action, taken by CreateDeck at mount. Above

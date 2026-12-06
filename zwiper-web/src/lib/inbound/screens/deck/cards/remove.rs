@@ -34,6 +34,8 @@ use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::hint::Role;
 use zwipe_ui::screens::remove_cards;
+use zwipe_ui::screens::remove_cards::BoardFilter;
+use zwipe_ui::screens::remove_cards::parked::ParkedRemove;
 use zwipe_ui::stack::{CardStack, RemoveAction, StackAction};
 use zwipe_ui::stores::filters::FilterScope;
 use zwipe_ui::stores::undo;
@@ -59,31 +61,6 @@ use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
-
-/// Which board Remove trims.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BoardFilter {
-    /// The main deck.
-    Deck,
-    /// The maybeboard.
-    Maybeboard,
-    /// The sideboard.
-    Sideboard,
-    /// Every board.
-    All,
-}
-
-impl BoardFilter {
-    /// Whether an entry on `board` is in this view.
-    fn holds(self, board: Board) -> bool {
-        match self {
-            Self::Deck => board.is_active(),
-            Self::Maybeboard => board.is_maybeboard(),
-            Self::Sideboard => board.is_sideboard(),
-            Self::All => true,
-        }
-    }
-}
 
 /// The swipe directions Remove takes.
 const ALL_SWIPES: [Swipe; 4] = [Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down];
@@ -221,6 +198,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
         mut filters,
         mut undo,
         mut removes,
+        mut remove_parking,
         ..
     } = use_context();
     // An undo's write runs in the root and lands even after the screen goes;
@@ -238,7 +216,16 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
     let mut profile: Signal<Option<DeckProfile>> = use_signal(|| None);
     let mut loaded = use_signal(|| false);
     let mut stack: Signal<CardStack<RemoveAction>> = use_signal(CardStack::default);
-    let mut board_filter = use_signal(|| BoardFilter::Deck);
+    // The place this deck's Remove was left under the same filter, put on the stack once the
+    // deck is in; leaving parks the place again.
+    let mut resume: Signal<Option<ParkedRemove>> =
+        use_signal(|| remove_parking.write().take(deck_id, &filter.peek()));
+    let mut board_filter = use_signal(|| {
+        resume
+            .peek()
+            .as_ref()
+            .map_or(BoardFilter::Deck, |parked| parked.board)
+    });
     let mut counter = use_signal(|| 0u32);
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details, Surface::Window);
@@ -266,6 +253,17 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             filters
                 .write()
                 .park(FilterScope::Remove, deck_id, applied.clone());
+        }
+        if let (Ok(pending), Ok(dealt), Ok(board), Ok(applied)) = (
+            resume.try_peek(),
+            stack.try_peek(),
+            board_filter.try_peek(),
+            filter.try_peek(),
+        ) {
+            let place = pending
+                .clone()
+                .or_else(|| ParkedRemove::of(&dealt, *board, &applied));
+            remove_parking.write().park(deck_id, place);
         }
     });
 
@@ -313,6 +311,14 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
         stack
             .write()
             .replace(zwipe_ui::deck_cards::flagged_first(sorted, &entries.peek()));
+        let parked = if resume.peek().is_some() {
+            resume.write().take()
+        } else {
+            None
+        };
+        if let Some(parked) = parked {
+            parked.resume(&mut stack.write());
+        }
     });
 
     // The land signal on a downward crossing and the budget signal, from the
@@ -780,12 +786,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                             titled: titled(),
                             confirm,
                             at_end: current.is_none(),
-                            for (label, variant) in [
-                                ("Main", BoardFilter::Deck),
-                                ("Maybe", BoardFilter::Maybeboard),
-                                ("Side", BoardFilter::Sideboard),
-                                ("All", BoardFilter::All),
-                            ] {
+                            for (label, variant) in BoardFilter::ALL.map(|b| (b.label(), b)) {
                                 if !loaded() {
                                     GhostChip {
                                         key: "{label}",

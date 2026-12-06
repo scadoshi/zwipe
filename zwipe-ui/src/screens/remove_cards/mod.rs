@@ -7,6 +7,8 @@
 #[cfg(test)]
 mod tests;
 
+pub mod parked;
+
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -196,6 +198,10 @@ pub enum Action {
         /// The card filter as the screen opens.
         filter: CardQueryBuilder,
     },
+    /// Comes back to the place parked when this deck's Remove was left ([`State::parked`]): its
+    /// board, the card it left on top and its swipes. Sent right after [`Action::Load`]; it waits
+    /// for the deck.
+    Resume(Box<parked::ParkedRemove>),
     /// The deck arrived for the fetch holding `ticket`.
     Loaded {
         /// The ticket from the [`Effect::FetchDeck`] this answers.
@@ -489,6 +495,8 @@ pub struct State {
     budget: Option<f64>,
     currency: PriceCurrency,
     stack: CardStack<RemoveAction>,
+    /// The parked place to put on the stack once the deck is in.
+    resume: Option<parked::ParkedRemove>,
     waiting: Vec<(Ticket, Pending)>,
     generation: Generation,
     hint: HintOffer,
@@ -537,7 +545,20 @@ impl State {
             Action::Failed { ticket } => self.failed(ticket),
             Action::Gone { ticket } => self.gone(ticket),
             Action::Filter(filter) => {
+                // The same filter again deals the same cards: the card on top stays on top.
+                let top = (filter == self.filter)
+                    .then(|| self.stack.current_wrapping().map(|c| c.scryfall_data.id))
+                    .flatten();
                 self.filter = filter;
+                self.rerun();
+                if let Some(id) = top {
+                    self.stack.seek(id);
+                }
+                Vec::new()
+            }
+            Action::Resume(parked) => {
+                self.board = parked.board;
+                self.resume = Some(*parked);
                 self.rerun();
                 Vec::new()
             }
@@ -653,7 +674,7 @@ impl State {
         }
     }
 
-    /// Builds the stack from the picked board, then the filter and its sort, the flagged cards dealt first, from the first card. The swipes stay for undo. Waits for the deck.
+    /// Builds the stack from the picked board, then the filter and its sort, the flagged cards dealt first, from the first card, or from a parked place's top card. The swipes stay for undo. Waits for the deck.
     fn rerun(&mut self) {
         if self.fetch != Fetch::Loaded {
             return;
@@ -678,6 +699,9 @@ impl State {
             .into();
         self.stack
             .replace(crate::deck_cards::flagged_first(sorted, &self.entries));
+        if let Some(parked) = self.resume.take() {
+            parked.resume(&mut self.stack);
+        }
     }
 
     /// Keeps the top card and cycles past it.
@@ -1226,6 +1250,15 @@ impl State {
     #[must_use]
     pub fn board(&self) -> BoardFilter {
         self.board
+    }
+
+    /// The place to park as the screen goes, for [`Action::Resume`] on the way back: a place
+    /// still waiting for the deck stays as it was.
+    #[must_use]
+    pub fn parked(&self) -> Option<parked::ParkedRemove> {
+        self.resume
+            .clone()
+            .or_else(|| parked::ParkedRemove::of(&self.stack, self.board, &self.filter))
     }
 
     /// The card filter the stack was last built with.

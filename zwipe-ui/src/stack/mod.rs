@@ -325,6 +325,17 @@ impl<A> CardStack<A> {
         self.kept = 0;
     }
 
+    /// Moves the cursor onto the card `id`, keeping the history. Returns false, the cursor
+    /// unmoved, when the stack doesn't hold it.
+    pub fn seek(&mut self, id: Uuid) -> bool {
+        let Some(at) = self.cards.iter().position(|c| c.scryfall_data.id == id) else {
+            return false;
+        };
+        self.index = at;
+        self.entering = None;
+        true
+    }
+
     /// Drops the card under a cycling stack's cursor so the next one slides in, wrapping to the
     /// first card when it was the last, as [`CardStack::advance_wrapping`] does. Does nothing past
     /// the end.
