@@ -40,6 +40,7 @@ Read-only usage reports you run against the production database, then paste the 
 | `commander_search_check.sql` | Why does search/commanders hit its 10s statement timeout under load? The memory and timeout settings, cache hit rates for the database and the tables the search reads, the commander pool it ranks, its times from pg_stat_statements (when installed) and what is running now | When the commander swipe stack shows Couldn't load cards, or zerver logs statement timeouts |
 | `jit_check.sql` | Does Postgres spend longer compiling zerver's per-user queries (JIT) than running them? The JIT settings, then fetch_profiled_decks for the user with the most decks, as configured and with JIT off | Before turning JIT off for zerver (631) |
 | `oracle_tags_check.sql` | Why is the Activity screen's Oracle tags panel empty while Card roles has data? The tag columns across the catalog, the nightly steps that write them, and for one account (`-v who=<username>`, never printed) how many swiped cards carry tags, how many tags pass the bar of 10, where its swipes went and the daily signal budget | When the Oracle tags panel looks wrong |
+| `finish_mismatch.sql` | How many deck cards store a finish their printing isn't sold in (the 'nonfoil' default on foil-only printings)? Totals, then by stored finish and sold finishes | Before deciding on a finish cleanup |
 
 All of them are **read-only** (no writes, no locks) and print `── header ──` sections so the output is self-describing. Run any of them the same way:
 
