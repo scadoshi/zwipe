@@ -35,7 +35,7 @@ use zwipe_ui::screens::card_results::{self, Action, Effect, State, Status};
 
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost, use_card_overlays};
 use crate::inbound::cards::card_search::{lookup_cards, route_of};
-use crate::inbound::cards::row_keys::{ROW_KEYS, key_card_js};
+use crate::inbound::cards::row_keys::{ROW_KEYS, keyed_card};
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::cards::stack_view::use_stack_details_sync;
 use crate::inbound::chrome::shortcuts::{
@@ -345,14 +345,6 @@ fn SearchResultsKeys(
         }),
     );
     rsx! {}
-}
-
-/// The card the keys act on: the cursor's after a key, else the hovered one, from `cards`.
-async fn keyed_card(cards: &[Card]) -> Option<Card> {
-    let found = document::eval(&key_card_js()).recv::<String>().await.ok()?;
-    let (_, id) = found.split_once(':')?;
-    let id = Uuid::try_parse(id).ok()?;
-    cards.iter().find(|c| c.scryfall_data.id == id).cloned()
 }
 
 #[cfg(test)]
