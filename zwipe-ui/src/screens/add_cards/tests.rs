@@ -637,6 +637,13 @@ fn adds_toast_the_land_target_and_the_budget_bands() {
         [Toast::normal(ToastKind::Info, "Land target reached (1)")],
         "one toast per action: the first of two equal bands, in place of the swipe's own line"
     );
+    assert!(
+        effects.contains(&Effect::Quiet(Toast::quick(
+            ToastKind::Success,
+            ADDED_TO_DECK
+        ))),
+        "the swipe's own words still go in the chip: {effects:?}"
+    );
     let effects = state.update(Action::Swipe(Direction::Right));
     assert!(
         !words(&effects).iter().any(|w| w.starts_with("Land target")),
@@ -1720,4 +1727,52 @@ fn the_end_note_offers_the_filter_and_refresh() {
     assert_eq!(note[1], icon_key(KeyIcon::Funnel));
     assert_eq!(note[3], icon_key(KeyIcon::Refresh));
     assert!(!plain.to_lowercase().contains("undo"));
+}
+
+#[test]
+fn a_swipe_with_no_other_toast_confirms_out_loud() {
+    let mut state = serving(&[card("A"), card("B")]);
+    let effects = state.update(Action::Swipe(Direction::Left));
+    assert!(
+        effects.contains(&Effect::Confirm(Toast::quick(ToastKind::Info, SKIPPED))),
+        "{effects:?}"
+    );
+    assert!(!effects.iter().any(|e| matches!(e, Effect::Quiet(_))));
+}
+
+#[test]
+fn next_and_undo_follow_the_live_pile() {
+    let mut state = serving(&[card("A"), card("B"), card("C")]);
+    assert_eq!(
+        state.next().map(|c| c.scryfall_data.name.as_str()),
+        Some("B")
+    );
+    assert!(!state.can_undo(), "nothing swiped yet");
+    let _skipped = state.update(Action::Swipe(Direction::Left));
+    assert_eq!(
+        state.next().map(|c| c.scryfall_data.name.as_str()),
+        Some("C")
+    );
+    assert!(state.can_undo());
+    let _picked = state.update(Action::PickSource {
+        source: Source::Maybeboard,
+        remembered: None,
+    });
+    assert!(!state.can_undo(), "the maybeboard has no swipes of its own");
+}
+
+#[test]
+fn a_new_pile_hides_its_next_card_until_its_top_shows() {
+    let (mut state, _) = with_deck(&commander_deck(&[]));
+    let ticket = ticket_of(&state.update(Action::Filter(state.filter().clone())));
+    let _served = state.update(Action::Searched {
+        ticket,
+        page: page(vec![card("A"), card("B")]),
+    });
+    assert_eq!(state.next(), None, "behind the ghost");
+    shown(&mut state);
+    assert_eq!(
+        state.next().map(|c| c.scryfall_data.name.as_str()),
+        Some("B")
+    );
 }
