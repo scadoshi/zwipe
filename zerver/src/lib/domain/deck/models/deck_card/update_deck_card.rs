@@ -24,9 +24,6 @@ pub enum UpdateDeckCardError {
     /// The new printing is missing or belongs to a different card.
     #[error("printing belongs to a different card")]
     PrintingMismatch,
-    /// The finish asked for is one the target printing isn't sold in.
-    #[error("this printing doesn't come in that finish")]
-    FinishNotSold,
     /// A raised quantity would take the deck past its card limit.
     #[error("card limit reached (mainboard, maybeboard, and sideboard all count toward it)")]
     LimitReached,
