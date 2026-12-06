@@ -39,6 +39,9 @@ pub const LOAD_FAILED: &str = "Couldn't load deck";
 /// The toast for Save on Edit deck with nothing changed.
 pub const NO_CHANGES: &str = "No changes to save";
 
+/// The line under a deck name the server turned down as one of the user's own deck names, on Create, Edit and Clone.
+pub const NAME_TAKEN: &str = "You already have a deck with that name";
+
 /// The Back button.
 pub const BACK: &str = "Back";
 
@@ -238,6 +241,11 @@ pub enum Action {
     /// The request holding `ticket` failed. The client has already reported it, and raised its error toast unless it was a search.
     Failed {
         /// The ticket from the effect this answers.
+        ticket: Ticket,
+    },
+    /// The save holding `ticket` was turned down because the user already has a deck with that name. The client has reported it and raised no toast: the name field's line says it until the name changes.
+    NameTaken {
+        /// The ticket from the save this answers.
         ticket: Ticket,
     },
     /// The request holding `ticket` found no deck: the server no longer has it. The client has already reported it and raised its toast.
@@ -637,6 +645,10 @@ impl State {
                 self.failed(ticket);
                 Vec::new()
             }
+            Action::NameTaken { ticket } => {
+                self.name_taken(ticket);
+                Vec::new()
+            }
             Action::Gone { ticket } => {
                 self.failed(ticket);
                 vec![Effect::Replace(Destination::DeckList)]
@@ -998,6 +1010,15 @@ impl State {
         }
     }
 
+    /// The save holding `ticket` was turned down as a name the user already has: the name field's line says so, and the save settles as a failure.
+    fn name_taken(&mut self, ticket: Ticket) {
+        if self.waiting.contains(&(ticket, Request::Save)) {
+            self.name_touched = true;
+            self.name_error = Some(NAME_TAKEN.to_owned());
+        }
+        self.failed(ticket);
+    }
+
     /// The form fields with no request or toast behind them.
     fn field(&mut self, action: Action) {
         match action {
@@ -1031,6 +1052,7 @@ impl State {
             | Action::Loaded { .. }
             | Action::CardLoaded { .. }
             | Action::Failed { .. }
+            | Action::NameTaken { .. }
             | Action::Gone { .. }
             | Action::Catalog(_)
             | Action::SetName(_)
@@ -1087,6 +1109,7 @@ impl State {
             | Action::Loaded { .. }
             | Action::CardLoaded { .. }
             | Action::Failed { .. }
+            | Action::NameTaken { .. }
             | Action::Gone { .. }
             | Action::Catalog(_)
             | Action::SetName(_)
@@ -1168,6 +1191,7 @@ impl State {
             | Action::Loaded { .. }
             | Action::CardLoaded { .. }
             | Action::Failed { .. }
+            | Action::NameTaken { .. }
             | Action::Gone { .. }
             | Action::Catalog(_)
             | Action::SetName(_)

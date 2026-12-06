@@ -71,6 +71,8 @@ enum Report {
     Toast,
     /// Log only, for work the user never waits on.
     Quiet,
+    /// As [`Report::Toast`], except a taken deck name, which the caller shows on its name field.
+    NameOnField,
 }
 
 impl Authed {
@@ -103,6 +105,22 @@ impl Authed {
         Fut: Future<Output = Result<T, ClientError>>,
     {
         self.execute(op, Report::Toast, f).await
+    }
+
+    /// [`try_run`](Self::try_run) for a deck name save (Create, Edit, Clone): a taken name raises no toast, since the caller shows it on the name field ([`ClientError::is_deck_name_taken`]). Any other failure toasts as usual.
+    ///
+    /// # Errors
+    ///
+    /// The refresh's or the call's [`ClientError`], already logged, and toasted unless it is a taken name.
+    pub async fn try_run_name_field<T, Fut>(
+        &self,
+        op: &'static str,
+        f: impl FnOnce(ZwipeClient, Session) -> Fut,
+    ) -> Result<T, ClientError>
+    where
+        Fut: Future<Output = Result<T, ClientError>>,
+    {
+        self.execute(op, Report::NameOnField, f).await
     }
 
     /// [`run`](Self::run) with no toast, for loads the user never asked for
@@ -248,7 +266,12 @@ impl Authed {
         self.usage
             .peek()
             .report_error(self.screen, self.component, op, &telemetry::failure(e));
-        if report == Report::Toast {
+        let toast = match report {
+            Report::Toast => true,
+            Report::Quiet => false,
+            Report::NameOnField => !e.is_deck_name_taken(),
+        };
+        if toast {
             self.toast_error(e);
         }
     }

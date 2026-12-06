@@ -306,23 +306,27 @@ async fn fetch_share_state(authed: Authed, deck_id: Uuid) -> ShareRead {
 /// Clone deck: a copy of the deck under a new name, prefilled with
 /// `{name} (clone)` on every open. The name is judged like Create's, with
 /// its line under the field, and `Save` stays off until it passes; a failure
-/// keeps the dialog open.
+/// keeps the dialog open, and a name the user already has says so on that
+/// line until it changes.
 #[component]
 fn CloneDeckDialog(source_deck_id: Uuid, default_name: String, open: Signal<bool>) -> Element {
     let navigator = use_navigator();
     let authed = use_authed();
     let toast = use_toast();
     let mut name = use_signal(String::new);
+    // The last name the server turned down as one of the user's own decks.
+    let mut taken = use_signal(|| None::<String>);
     // The copy's id Save sends, kept while the same name is saved again after a failure.
     let mut clone_id = use_signal(WriteId::<String>::new);
     use_effect(move || {
         // Opening and closing both start the form over.
         let _open = open();
         name.set(default_name.clone());
+        taken.set(None);
     });
-    let blank = use_memo(move || !deck_view::can_clone(&name()));
+    let held = use_memo(move || !deck_view::can_clone(&name(), taken().as_deref()));
     let save = ActionButton::new("Save")
-        .disabled(blank)
+        .disabled(held)
         .busy("Cloning…", move || {
             let new_name = name.peek().trim().to_owned();
             let id = clone_id.write().id_for(new_name.clone(), Uuid::new_v4);
@@ -331,13 +335,19 @@ fn CloneDeckDialog(source_deck_id: Uuid, default_name: String, open: Signal<bool
                     new_name: new_name.clone(),
                     id: Some(id),
                 };
-                let Some(cloned) = authed
-                    .run("clone_deck", |c, s| async move {
+                let cloned = match authed
+                    .try_run_name_field("clone_deck", |c, s| async move {
                         c.clone_deck(source_deck_id, &body, &s).await
                     })
                     .await
-                else {
-                    return false;
+                {
+                    Ok(cloned) => cloned,
+                    Err(e) => {
+                        if e.is_deck_name_taken() {
+                            taken.set(Some(new_name));
+                        }
+                        return false;
+                    }
                 };
                 clone_id.write().landed();
                 toast.info(
@@ -357,7 +367,7 @@ fn CloneDeckDialog(source_deck_id: Uuid, default_name: String, open: Signal<bool
             title: "Clone deck",
             actions: vec![DialogAction::Dismiss("Cancel".into()), save.into()],
             "Make an exact copy of your deck under a new name."
-            CloneNameInput { name }
+            CloneNameInput { name, taken }
         }
     }
 }
@@ -365,8 +375,8 @@ fn CloneDeckDialog(source_deck_id: Uuid, default_name: String, open: Signal<bool
 /// The new name field and its line, its own component so it reads the name
 /// where the dialog host draws it.
 #[component]
-fn CloneNameInput(mut name: Signal<String>) -> Element {
-    let error = deck_view::clone_name_error(&name());
+fn CloneNameInput(mut name: Signal<String>, taken: ReadSignal<Option<String>>) -> Element {
+    let error = deck_view::clone_name_error(&name(), taken().as_deref());
     let error_shown = error.is_some();
     rsx! {
         input {

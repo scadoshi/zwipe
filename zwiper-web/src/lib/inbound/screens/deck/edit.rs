@@ -128,12 +128,17 @@ pub fn EditDeck(deck_id: Uuid) -> Element {
         };
         saving.set(true);
         spawn(async move {
+            // A taken name shows on the name field instead of as a toast.
             let saved = authed
-                .try_run("save_profile", |c, s| async move {
+                .try_run_name_field("save_profile", |c, s| async move {
                     c.update_deck_profile(deck_id, &request, &s).await
                 })
                 .await;
             saving.set(false);
+            if saved.as_ref().is_err_and(ClientError::is_deck_name_taken) {
+                let mut error = form.name_error;
+                error.set(Some(deck_form::NAME_TAKEN.to_owned()));
+            }
             if saved.is_ok() {
                 guard.release();
                 nav::back_or(

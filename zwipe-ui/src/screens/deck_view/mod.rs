@@ -571,16 +571,17 @@ pub fn fix_buttons(warning: &DeckWarning) -> Vec<(String, Action)> {
     warning::labels(fix).into_iter().zip(actions).collect()
 }
 
-/// The line under the Clone dialog's name, from the same check as Create and Edit ([`deck_form::name_error`]), or `None` when the name is a deck name.
+/// The line under the Clone dialog's name: the same check as Create and Edit ([`deck_form::name_error`]), then [`deck_form::NAME_TAKEN`] while the name is the one `taken` holds, the last name the server turned down as already the user's. `None` when the name can be sent.
 #[must_use]
-pub fn clone_name_error(name: &str) -> Option<String> {
+pub fn clone_name_error(name: &str, taken: Option<&str>) -> Option<String> {
     deck_form::name_error(name)
+        .or_else(|| (taken == Some(name.trim())).then(|| deck_form::NAME_TAKEN.to_owned()))
 }
 
 /// Whether the Clone dialog's Save is on: the name passes [`clone_name_error`].
 #[must_use]
-pub fn can_clone(name: &str) -> bool {
-    clone_name_error(name).is_none()
+pub fn can_clone(name: &str, taken: Option<&str>) -> bool {
+    clone_name_error(name, taken).is_none()
 }
 
 /// One fetch's last result, and the ticket of the request still out for it.

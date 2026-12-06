@@ -378,6 +378,64 @@ fn a_failed_create_turns_save_back_on() {
 }
 
 #[test]
+fn a_taken_name_shows_on_the_name_field_and_holds_save_until_it_changes() {
+    let mut state = create();
+    let _ = state.update(Action::SetName("Burn".to_owned()));
+    let effects = state.update(Action::Save);
+    let [Effect::CreateDeck { ticket, .. }] = effects.as_slice() else {
+        panic!("{effects:?}");
+    };
+    let effects = state.update(Action::NameTaken { ticket: *ticket });
+    assert!(
+        toasts(&effects).is_empty(),
+        "the field says it, not a toast"
+    );
+    assert!(!state.is_saving());
+    assert_eq!(
+        state.name_error(),
+        Some("You already have a deck with that name")
+    );
+    assert!(
+        state.submit_held(),
+        "the same name would be turned down again"
+    );
+
+    let _ = state.update(Action::SetName("Burn 2".to_owned()));
+    assert_eq!(state.name_error(), None);
+    assert!(!state.submit_held());
+}
+
+#[test]
+fn edit_s_taken_name_shows_on_the_name_field_too() {
+    let mut state = edit_loaded(deck_profile("Burn"), &[]);
+    let _ = state.update(Action::SetName("Sligh".to_owned()));
+    let effects = state.update(Action::Save);
+    let [Effect::UpdateDeck { ticket, .. }] = effects.as_slice() else {
+        panic!("{effects:?}");
+    };
+    let _ = state.update(Action::NameTaken { ticket: *ticket });
+    assert!(!state.is_saving());
+    assert_eq!(
+        state.name_error(),
+        Some("You already have a deck with that name")
+    );
+}
+
+#[test]
+fn a_taken_name_for_a_request_no_longer_waiting_changes_nothing() {
+    let mut state = create();
+    let _ = state.update(Action::SetName("Burn".to_owned()));
+    let effects = state.update(Action::Save);
+    let [Effect::CreateDeck { ticket, .. }] = effects.as_slice() else {
+        panic!("{effects:?}");
+    };
+    let ticket = *ticket;
+    let _ = state.update(Action::Failed { ticket });
+    let _ = state.update(Action::NameTaken { ticket });
+    assert_eq!(state.name_error(), None);
+}
+
+#[test]
 fn edit_sends_only_what_changed_and_returns_to_the_deck() {
     let profile = deck_profile("Burn");
     let deck_id = profile.id;

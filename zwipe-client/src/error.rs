@@ -88,6 +88,12 @@ impl ClientError {
         }
     }
 
+    /// Whether the server turned a deck name down as one of the user's own deck names: Create, Edit and Clone's 409. Those screens show it on the name field instead of as a toast.
+    #[must_use]
+    pub fn is_deck_name_taken(&self) -> bool {
+        matches!(self, ClientError::Conflict(m) if m == messages::DECK_NAME_TAKEN || m == messages::CLONE_NAME_TAKEN)
+    }
+
     /// Returns a safe, user-facing message in sentence case: never leaks internal details like URLs or stack traces. The server's own lowercase message gets its first letter capitalized.
     #[must_use]
     pub fn to_user_message(&self) -> String {
@@ -182,6 +188,16 @@ impl From<(StatusCode, String)> for ClientError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_taken_deck_name_is_create_edit_and_clone_s_conflict_only() {
+        assert!(ClientError::Conflict(messages::DECK_NAME_TAKEN.to_owned()).is_deck_name_taken());
+        assert!(ClientError::Conflict(messages::CLONE_NAME_TAKEN.to_owned()).is_deck_name_taken());
+        assert!(!ClientError::Conflict(messages::USERNAME_TAKEN.to_owned()).is_deck_name_taken());
+        assert!(
+            !ClientError::BadRequest(messages::DECK_NAME_TAKEN.to_owned()).is_deck_name_taken()
+        );
+    }
 
     #[test]
     fn every_user_fixable_message_has_plain_words() {
