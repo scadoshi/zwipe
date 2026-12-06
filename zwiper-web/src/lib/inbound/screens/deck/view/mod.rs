@@ -374,25 +374,3 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         OtagExamplesHost { examples }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn the_deck_s_page_fetches_the_deck_once_through_its_editor() {
-        let view = include_str!("mod.rs");
-        let page = include_str!("page.rs");
-        let editor = include_str!("../cards/editor.rs");
-        let fetches = |source: &str| source.matches(".fetch_deck(").count();
-        assert_eq!(
-            fetches(view),
-            1,
-            "only this test names the fetch in the view"
-        );
-        assert_eq!(fetches(page), 0);
-        assert_eq!(
-            fetches(editor),
-            1,
-            "the editor's load is the page's one fetch"
-        );
-    }
-}

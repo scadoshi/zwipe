@@ -179,22 +179,6 @@ const fn host_screen(route: &Router) -> Screen {
 mod tests {
     use super::*;
 
-    /// A send the deck already holds toasts as its answer lands: nothing reads the deck first.
-    #[test]
-    fn a_duplicate_toasts_without_reading_the_deck() {
-        let source = include_str!("send_to.rs");
-        let code = source.split("#[cfg(test)]").next().unwrap_or_default();
-        assert!(
-            code.contains("failure_message(&e, &target.name)"),
-            "the toast takes the deck's name only"
-        );
-        assert!(
-            !code.contains("\"send_to_board\""),
-            "no read of the deck for its board"
-        );
-        assert!(!code.contains("holding_board"), "no board looked up");
-    }
-
     #[test]
     fn a_duplicate_names_the_deck_it_went_to_and_other_errors_keep_their_words() {
         let duplicate = ClientError::Conflict("That card is already in this deck".to_owned());

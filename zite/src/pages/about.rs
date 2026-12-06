@@ -407,7 +407,12 @@ pub fn About() -> Element {
 
 #[cfg(test)]
 mod tests {
-    const SOURCE: &str = include_str!("about.rs");
+    use std::rc::Rc;
+
+    use dioxus::history::{MemoryHistory, provide_history_context};
+    use dioxus::prelude::*;
+
+    use crate::Route;
 
     /// The workspace's members, read from its root `Cargo.toml`.
     fn workspace() -> Vec<&'static str> {
@@ -419,19 +424,36 @@ mod tests {
         names
     }
 
-    /// The System architecture section: its summary, then the crate cards
-    /// up to the next section.
-    fn section() -> &'static str {
-        let (_, after) = SOURCE.split_once("title: \"System architecture\"").unwrap();
-        after.split_once("title: \"Under the hood\"").unwrap().0
+    /// The site's page at `path` as it renders.
+    fn page(path: &'static str) -> String {
+        #[component]
+        fn Site(path: &'static str) -> Element {
+            provide_history_context(Rc::new(MemoryHistory::with_initial_path(path)));
+            use_context_provider(|| Signal::new(::components::ThemeConfig::default()));
+            use_context_provider(|| ::components::Replay(Signal::new(0_u32)));
+            rsx! { Router::<Route> {} }
+        }
+        let mut dom = VirtualDom::new_with_props(Site, SiteProps { path });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    /// The About page's System architecture section: its summary, the diagram, then the crate
+    /// cards up to the next section.
+    fn section() -> String {
+        let html = page("/about/");
+        let (_, after) = html.split_once(">System architecture<").unwrap();
+        after.split_once(">Under the hood<").unwrap().0.to_owned()
     }
 
     #[test]
     fn the_crate_cards_are_the_workspace_members() {
-        let mut cards: Vec<&str> = section()
-            .split("title: \"")
+        let section = section();
+        let (_, grid) = section.split_once(r#"class="card-grid""#).unwrap();
+        let mut cards: Vec<&str> = grid
+            .split(r#"<h2 class="panel-title">"#)
             .skip(1)
-            .filter_map(|rest| rest.split('"').next())
+            .filter_map(|rest| rest.split('<').next())
             .collect();
         cards.sort_unstable();
         assert_eq!(cards, workspace(), "one card per workspace crate");
@@ -444,8 +466,50 @@ mod tests {
         ];
         let count = words.get(workspace().len()).unwrap();
         assert!(
-            section().contains(&format!("\"{count} Rust crates in one workspace")),
+            section().contains(&format!(
+                r#"<p class="card-summary">{count} Rust crates in one workspace"#
+            )),
             "the summary says {count}"
         );
+    }
+
+    /// The changelog, under About, names itself with one h1, the panel's title.
+    #[test]
+    fn the_changelog_page_s_title_is_its_h1() {
+        let html = page("/about/changelog/");
+        assert!(
+            html.contains(r#"<h1 class="settings-list-title">Changelog</h1>"#),
+            "{html}"
+        );
+        assert_eq!(html.matches("<h1").count(), 1, "one h1: {html}");
+    }
+
+    /// The Changelog lives at /about/changelog/, linked from the About page's header beside
+    /// Privacy policy and nowhere else on it: not the top nav, not the footer.
+    #[test]
+    fn about_links_changelog_beside_privacy_policy_and_nowhere_else() {
+        let html = page("/about/");
+        let changelog = r#"href="/about/changelog/""#;
+        assert_eq!(html.matches(changelog).count(), 1, "one link: {html}");
+        let (header, _) = html.split_once(r#"<div class="section">"#).unwrap();
+        let privacy = header.find(r#"href="/privacy/""#).unwrap();
+        let link = header.find(changelog).unwrap();
+        assert!(link > privacy, "Changelog follows Privacy policy: {header}");
+        let (_, footer) = html.split_once("<footer").unwrap();
+        for page in ["/privacy/", "/community/", "/contribute/"] {
+            assert!(
+                footer.contains(&format!(r#"href="{page}""#)),
+                "{page} in {footer}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_changelog_lives_under_about_and_its_old_address_moves_there() {
+        assert_eq!(Route::Changelog {}.to_string(), "/about/changelog/");
+        for path in ["/about/changelog/", "/changelog"] {
+            let route: Route = path.parse().unwrap();
+            assert!(route == Route::Changelog {}, "{path} went to {route}");
+        }
     }
 }

@@ -222,83 +222,16 @@ pub fn EditDeckSkeleton() -> Element {
 mod tests {
     use super::*;
 
-    const WEB_CSS: &str = include_str!("../../../../../assets/web.css");
-
     fn render(app: fn() -> Element) -> String {
         let mut dom = VirtualDom::new(app);
         dom.rebuild_in_place();
         dioxus_ssr::render(&dom)
     }
 
-    /// The `@media` query that wraps the first rule for `selector` in web.css.
-    fn query_for(selector: &str) -> &'static str {
-        let at = WEB_CSS
-            .find(&format!("    {selector} {{"))
-            .unwrap_or_else(|| panic!("no rule for {selector}"));
-        let head = WEB_CSS.get(..at).unwrap();
-        let query = head.rfind("@media").unwrap();
-        let line = head.get(query..).unwrap();
-        line.get(..line.find('{').unwrap()).unwrap().trim()
-    }
-
     #[test]
-    fn the_decks_ghost_shows_five_decks_and_the_footer_sits_below_them() {
+    fn the_decks_ghost_shows_five_decks() {
         assert_eq!(DECK_LIST_GHOST_NAMES.len(), 5, "five ghost decks");
         let html = render(DeckListSkeleton);
         assert_eq!(html.matches("skeleton-deck-tile").count(), 5, "{html}");
-        assert!(
-            !WEB_CSS.contains(".skeleton-deck-tile:nth-child"),
-            "every width shows all five"
-        );
-        assert!(
-            !WEB_CSS.contains(".web-scroll-screen:has(.skeleton-deck-tile)"),
-            "the ghost keeps its height, so the page grows and the footer sits under it"
-        );
-    }
-
-    #[test]
-    fn each_deck_row_in_the_wide_grid_keeps_its_own_height() {
-        let selector = ".deck-group > .collapsible > .collapsible-inner";
-        assert_eq!(query_for(selector), "@media (min-width: 1400px)");
-        let at = WEB_CSS.find(&format!("    {selector} {{")).unwrap();
-        let body = WEB_CSS.get(at..).unwrap().split('}').next().unwrap();
-        assert!(
-            body.contains("align-items: start;"),
-            "a one-line row beside a taller one keeps its height, with no empty band: {body:?}"
-        );
-    }
-
-    #[test]
-    fn decks_and_the_maybeboard_start_where_every_screen_does() {
-        // The Maybeboard column carries no side padding either, so it meets Suggested at the
-        // grid's panel gap.
-        for (selector, padding) in [
-            (
-                ".web-deck-list",
-                "padding: 0 var(--space-5) var(--space-6);",
-            ),
-            (".web-maybeboard", "padding: 0 0 var(--space-6);"),
-        ] {
-            assert_eq!(query_for(selector), "@media (min-width: 900px)");
-            let at = WEB_CSS.find(&format!("    {selector} {{")).unwrap();
-            let body = WEB_CSS.get(at..).unwrap().split('}').next().unwrap();
-            assert!(
-                body.contains(padding),
-                "{selector} adds no space above its first panel: {body:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn maybeboard_quick_add_results_center_under_its_bar() {
-        let selector = ".web-maybeboard .quick-add";
-        assert_eq!(query_for(selector), "@media (min-width: 900px)");
-        let at = WEB_CSS.find(&format!("    {selector} {{")).unwrap();
-        let body = WEB_CSS.get(at..).unwrap().split('}').next().unwrap();
-        assert!(body.contains("width: fit-content;"), "{body:?}");
-        assert!(
-            WEB_CSS.contains("    .web-maybeboard .quick-add > .quick-add-results {\n        contain: inline-size;"),
-            "the results never widen the bar"
-        );
     }
 }

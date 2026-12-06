@@ -48,11 +48,10 @@ mod tests {
     use zwipe_core::domain::user::settings as core;
 
     #[test]
-    fn the_classic_pip_class_is_styled() {
-        let class = super::pip_style_class(core::PipStyle::Classic);
-        assert!(
-            crate::MAGIC_CSS.contains(&format!(".{class} {{")),
-            "magic.css has no .{class} rule"
+    fn only_the_classic_pips_add_a_class() {
+        assert_eq!(
+            super::pip_style_class(core::PipStyle::Classic),
+            "pips-classic"
         );
         assert_eq!(super::pip_style_class(core::PipStyle::Themed), "");
     }

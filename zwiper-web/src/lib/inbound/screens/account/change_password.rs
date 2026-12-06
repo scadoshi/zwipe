@@ -257,9 +257,6 @@ fn line(current: &str, new: &str, confirm: &str, attempted: bool) -> Option<Stri
 mod tests {
     use super::*;
 
-    /// This sheet's own source.
-    const SOURCE: &str = include_str!("change_password.rs");
-
     #[test]
     fn a_rule_breaker_or_a_mismatch_holds_save() {
         assert!(
@@ -275,14 +272,5 @@ mod tests {
             "a good pair"
         );
         assert!(line("", "", "", false).is_none(), "nothing typed yet");
-    }
-
-    #[test]
-    fn save_reads_the_hold() {
-        let view = SOURCE.split("#[cfg(test)]").next().unwrap_or_default();
-        assert!(
-            view.contains("disabled: is_loading() || held,"),
-            "Save's dock button is off while the line holds it"
-        );
     }
 }

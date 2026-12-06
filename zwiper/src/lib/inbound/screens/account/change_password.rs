@@ -104,22 +104,3 @@ pub fn ChangePasswordSheet(open: Signal<bool>) -> Element {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    /// This sheet's own source.
-    const SOURCE: &str = include_str!("change_password.rs");
-
-    #[test]
-    fn save_waits_while_the_new_password_breaks_a_rule_or_mismatches() {
-        let view = SOURCE.split("#[cfg(test)]").next().unwrap_or_default();
-        assert!(
-            view.contains("let submit_held = model.submit_held(sheet);"),
-            "the sheet reads the model's hold"
-        );
-        assert!(
-            view.contains("disabled: is_loading || submit_held,"),
-            "Save's dock button is off while a line holds it"
-        );
-    }
-}

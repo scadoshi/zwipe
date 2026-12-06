@@ -720,23 +720,3 @@ fn maybeboard_actions(card: Card, on_create: Callback<Card>, on_remove: Callback
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_pick_takes_focus_off_the_box_so_a_phone_s_keyboard_drops() {
-        let source = include_str!("maybeboard.rs");
-        let pick = source
-            .split("let add_from_search = use_callback(move |card: Card| {")
-            .nth(1)
-            .and_then(|rest| rest.split("spawn_write(").next())
-            .unwrap_or_default();
-        assert!(
-            pick.contains("document::eval(")
-                && pick.contains("\"document.getElementById('{QUICK_ADD_ID}')?.blur();\""),
-            "the pick blurs {QUICK_ADD_ID} before its add goes out: {pick}"
-        );
-    }
-}

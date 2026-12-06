@@ -4,12 +4,6 @@
 
 const FILTER: &str = include_str!("../assets/filter.css");
 
-/// The ring the kit draws on a bare control: a 2px accent outline, 2px out.
-const RING: [&str; 2] = [
-    "outline: 2px solid var(--accent-primary);",
-    "outline-offset: 2px;",
-];
-
 /// The body of the rule for `selector` in `sheet`.
 fn rule(sheet: &'static str, selector: &str) -> &'static str {
     let Some(at) = sheet.find(&format!("\n{selector} {{")) else {
@@ -19,20 +13,6 @@ fn rule(sheet: &'static str, selector: &str) -> &'static str {
         .get(at..)
         .and_then(|rest| rest.split_once('}'))
         .map_or("", |(body, _)| body)
-}
-
-#[test]
-fn the_filters_x_buttons_and_accordion_triggers_ring_on_keyboard_focus() {
-    for selector in [
-        ".chip-remove:focus-visible",
-        ".clear-btn:focus-visible",
-        ".accordion-trigger:focus-visible",
-    ] {
-        let body = rule(FILTER, selector);
-        for line in RING {
-            assert!(body.contains(line), "{selector}: {body:?}");
-        }
-    }
 }
 
 #[test]

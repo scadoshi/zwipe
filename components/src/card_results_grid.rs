@@ -78,14 +78,28 @@ pub fn CardResultsGridGhost(#[props(default = true)] titled: bool) -> Element {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::deck_cursor::GRID_ATTR;
 
     #[test]
     fn the_grid_is_marked_for_the_cursor() {
-        let source = include_str!("card_results_grid.rs");
+        fn app() -> Element {
+            let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+            let card: Card = serde_json::from_str(json).expect("the fixture card parses");
+            rsx! {
+                CardResultsGrid { title: None, cards: vec![card], on_select: |_: Uuid| {} }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (_, tag) = html
+            .split_once(r#"class="deck-stacks card-list-results""#)
+            .expect("the results grid");
+        let (tag, _) = tag.split_once('>').expect("its tag");
         assert!(
-            source.contains(&format!("\"{GRID_ATTR}\": \"\"")),
-            "the results grid carries the cursor's grid mark"
+            tag.contains(&format!(r#"{GRID_ATTR}="""#)),
+            "the results grid carries the cursor's grid mark: {tag}"
         );
     }
 }

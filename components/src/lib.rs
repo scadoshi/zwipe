@@ -252,10 +252,10 @@ pub use orangui::{
     SITE_CSS, SheetDim, SheetFrame, SheetWide, SiteMeta, Splash, SplashGate, StatsStrip,
     THEME_GROUPS, THEMES_CSS, TOAST_LONG, TOAST_NORMAL, TOAST_QUICK, TextInput, ThemeConfig,
     ThemePicker, ThemeSheet, carry_title, heat_span, icons, open_on_newest_js, overlay_z,
-    peak_indices, status_uses, use_app_lifecycle, use_app_lifecycle_root, use_collapse_set,
-    use_dialog_host, use_heat_pick, use_on_resume, use_open_on_newest, use_os_back,
-    use_overlay_back, use_overlay_back_action, use_overlay_back_stack, use_page_kill_recovery,
-    use_persisted_theme, use_theme_follow, use_theme_wipe, with_separators,
+    peak_indices, use_app_lifecycle, use_app_lifecycle_root, use_collapse_set, use_dialog_host,
+    use_heat_pick, use_on_resume, use_open_on_newest, use_os_back, use_overlay_back,
+    use_overlay_back_action, use_overlay_back_stack, use_page_kill_recovery, use_persisted_theme,
+    use_theme_follow, use_theme_wipe, with_separators,
 };
 #[cfg(feature = "links")]
 pub use orangui::{OpenUrlError, open_url, use_in_app_links};

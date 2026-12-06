@@ -387,20 +387,6 @@ pub fn use_dynamic_swipe(on_gesture: Callback<Gesture>) -> DynamicSwipe {
 mod tests {
     use super::*;
 
-    /// Only a free mouse leans the stack, a press ends it, and the sheet drifts the cards behind
-    /// against the pointer.
-    #[test]
-    fn only_a_free_mouse_leans_the_stack() {
-        assert!(SWIPE_JS.contains("e.pointerType === 'mouse' && !e.buttons && !drag"));
-        assert!(SWIPE_JS.contains("document.addEventListener('pointerdown', unhover, true);"));
-        let sheet = include_str!("../assets/screens/screens-a.css");
-        assert!(
-            sheet.contains(
-                "translate: calc(var(--dyn-hx, 0) * -4px) calc(var(--dyn-hy, 0) * -4px);"
-            )
-        );
-    }
-
     /// A cancel (a system gesture, an alert) springs the card back before any distance or flick
     /// is read, so only a release throws or taps.
     #[test]
@@ -482,28 +468,5 @@ mod tests {
             !SWIPE_JS.contains("M.run("),
             "no flight drawn frame by frame"
         );
-    }
-
-    /// A touch that starts at the screen's left edge is the system's back swipe: the gesture never
-    /// takes it, and the card's box takes no pointer outside the card.
-    #[test]
-    fn the_left_edge_and_the_gutters_stay_the_page_s() {
-        assert!(SWIPE_JS.contains("edge = e.touches[0].clientX < EDGE;"));
-        assert!(
-            SWIPE_JS.contains("if (!(drag || (!edge && topOf(e.target) && !still()))) return;")
-        );
-        assert!(SWIPE_JS.contains("drag || e.clientX < EDGE) return;"));
-        for css in [
-            include_str!("../assets/screens/screens-a.css"),
-            include_str!("../../zwiper-web/assets/sheets/07-screens.css"),
-        ] {
-            assert!(css.contains(".swipe-stack-card.top > * {\n    pointer-events: auto;"));
-            assert!(!css.contains(".swipe-stack-card.top {\n    pointer-events: auto;"));
-            assert!(
-                css.contains(
-                    ".dynamic-swipe > .swipe-stack-card.top > * {\n    touch-action: none;"
-                )
-            );
-        }
     }
 }

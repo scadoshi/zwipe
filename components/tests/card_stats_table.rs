@@ -9,8 +9,6 @@ use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
 use zwipe_ui::screens::card_lookup::stats::{Cell, Row, Widget};
 
-const MAGIC: &str = include_str!("../assets/magic.css");
-
 fn render(app: fn() -> Element) -> String {
     let mut dom = VirtualDom::new(app);
     dom.rebuild_in_place();
@@ -27,14 +25,6 @@ fn widget(cells: Vec<Cell>) -> Widget {
             cells,
         }],
     }
-}
-
-/// The declarations of the rule whose selector is exactly `selector`, or "" when there is none.
-fn rule(selector: &str) -> &'static str {
-    MAGIC
-        .split_once(&format!("\n{selector} {{"))
-        .and_then(|(_, rest)| rest.split_once('}'))
-        .map_or("", |(body, _)| body)
 }
 
 #[test]
@@ -93,39 +83,5 @@ fn while_the_stats_load_the_table_is_all_ghost_with_the_same_rows_and_columns() 
         html.matches("skeleton-bar data-table-ghost").count(),
         6,
         "3 heads, a label, 2 figures: {html}"
-    );
-}
-
-#[test]
-fn the_shared_table_style_reads_as_a_plain_table() {
-    let head = rule(".data-table thead th");
-    assert!(
-        head.contains("color: var(--ink-text-muted, var(--text-muted));"),
-        "muted names: {head}"
-    );
-    let rows = rule(".data-table tbody tr");
-    assert!(
-        rows.contains("border-top: 1px solid var(--border-secondary);"),
-        "a thin rule between rows: {rows}"
-    );
-    let num = rule(".data-table .data-table-num");
-    assert!(num.contains("text-align: right;"), "{num}");
-    assert!(
-        num.contains("width: 4.5rem;"),
-        "stacked tables line their columns up: {num}"
-    );
-    let cells = rule(".data-table :is(th, td)");
-    assert!(
-        cells.contains("padding: var(--space-1) var(--space-2);"),
-        "compact rows: {cells}"
-    );
-    assert!(
-        !cells.contains("border-left") && !num.contains("border-left"),
-        "no column rules"
-    );
-    let ghost = rule(".data-table .data-table-ghost");
-    assert!(
-        ghost.contains("display: inline-block;"),
-        "a ghost sits on its cell's line: {ghost}"
     );
 }

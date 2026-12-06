@@ -82,17 +82,22 @@ mod tests {
 
     #[test]
     fn every_message_here_is_user_fixable_and_only_word_for_word() {
-        let source = include_str!("messages.rs");
-        let (messages, _) = source
-            .split_once("/// Every message above")
-            .unwrap_or_default();
-        assert_eq!(
-            messages.matches("\npub const ").count(),
-            USER_FIXABLE.len(),
-            "each message declared above the list is in it"
-        );
+        for message in USER_FIXABLE {
+            assert!(is_user_fixable(message), "{message}");
+            assert!(
+                !is_user_fixable(&message.to_uppercase()),
+                "word for word: {message}"
+            );
+        }
+        let mut distinct = USER_FIXABLE.to_vec();
+        distinct.sort_unstable();
+        distinct.dedup();
+        assert_eq!(distinct.len(), USER_FIXABLE.len(), "no message twice");
         assert!(is_user_fixable(&TooManyImportLines.to_string()));
-        assert!(is_user_fixable(CARD_ALREADY_IN_DECK));
+        assert!(
+            !is_user_fixable(INVALID_CREDENTIALS),
+            "a wrong password is no message to soften"
+        );
         assert!(!is_user_fixable("card limit reached"));
         assert!(!is_user_fixable(""));
     }

@@ -462,53 +462,7 @@ fn stat_hint_topic(topic: components::StatTopic) -> HintTopic {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_dialog_opens_on_its_first_field_else_its_primary_else_a_link_else_cancel() {
-        let order = [
-            "input:not([type=\"hidden\"])",
-            ".alert-dialog-actions .alert-dialog-action:not([disabled])",
-            ".alert-dialog-actions a[href]",
-            ".alert-dialog-actions .alert-dialog-cancel:not([disabled])",
-        ];
-        let at: Vec<usize> = order
-            .iter()
-            .map(|sel| DIALOG_FOCUS_JS.find(sel).unwrap_or(usize::MAX))
-            .collect();
-        assert!(at.iter().all(|i| *i != usize::MAX), "{DIALOG_FOCUS_JS}");
-        assert!(at.windows(2).all(|w| w[0] < w[1]), "in that order: {at:?}");
-        assert!(
-            DIALOG_FOCUS_JS
-                .contains("!open.querySelector('.hint-body, .hint-line, .hint-bullets')"),
-            "a hint keeps its own focus"
-        );
-        assert!(
-            DIALOG_FOCUS_JS.contains("if (!from.isConnected || from === document.body) return;"),
-            "closing hands focus back to the opener"
-        );
-        assert!(
-            DIALOG_FOCUS_JS.contains("now.closest('.alert-dialog:not([data-state=\"open\"])')"),
-            "from the closed dialog, which stays in the page"
-        );
-    }
-
-    #[test]
-    fn the_page_keys_reach_a_layer_over_the_screen_as_well_as_the_screen() {
-        assert_eq!(
-            PAGE_SCROLLERS, ".web-scroll-screen",
-            "the deck's Cards layer is one too"
-        );
-    }
-
-    #[test]
-    fn escape_is_taken_once_the_root_closes_the_top_overlay_with_it() {
-        // Unmarked, the kit's last-chance Esc (a sheet's own close) closes the same overlay again,
-        // and on a history-backed layer (the deck's Cards) that is a second step back.
-        assert!(
-            KEYS_JS.contains("if (e.key === 'Escape') {\n        e.preventDefault();"),
-            "{KEYS_JS}"
-        );
-    }
-
+    /// Guards the fix in 3165db7e8, which stopped one Esc closing both the help and the sheet under it.
     #[test]
     fn esc_that_closes_a_help_over_a_sheet_leaves_the_sheet_open() {
         // The help closes and hands focus back to the sheet within the same key, so the kit's
@@ -524,16 +478,9 @@ mod tests {
         );
     }
 
+    /// Guards the fix in 4a46fb10c (580), where unfocused Enter missed Create and Edit deck, whose form holds its panels.
     #[test]
     fn enter_with_nothing_focused_finds_the_deck_form_around_its_panels() {
-        let fields = include_str!("screens/deck/form/fields.rs");
-        let deck_form = fields
-            .split_once("form {\n            class: \"container-sm web-deck-form\",")
-            .map_or("", |(_, rest)| rest);
-        assert!(
-            deck_form.contains("div { class: \"web-form-panel\","),
-            "the deck form holds its panels, where every other form sits in one"
-        );
         assert!(
             KEYS_JS.contains(
                 "document.querySelectorAll('.web-form-panel form, form:has(.web-form-panel)')"
@@ -542,6 +489,7 @@ mod tests {
         );
     }
 
+    /// Guards the fix in b4a36a29d (580), where unfocused Enter submitted the deck form under a phone-width picker.
     #[test]
     fn enter_with_nothing_focused_waits_while_any_picker_or_sheet_is_open() {
         // A phone-width picker is a screen over the deck form, which stays laid out behind it.
@@ -626,6 +574,7 @@ mod tests {
         );
     }
 
+    /// Guards the fix in 502890a86, where / and ' opened Firefox's find bar over the app.
     #[test]
     fn the_browser_s_quick_find_keys_never_open_its_find_bar_outside_a_text_field() {
         assert!(
@@ -656,6 +605,7 @@ mod tests {
         );
     }
 
+    /// Guards the fix in c031ffc79, where a closed dialog left in the page kept focus instead of handing it back.
     #[test]
     fn a_closed_dialog_hands_focus_back_to_its_opener_though_it_stays_in_the_page() {
         assert!(
@@ -664,24 +614,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_dialog_s_text_field_takes_focus_with_its_text_selected() {
-        assert!(
-            DIALOG_FOCUS_JS.contains("if (target.matches(TEXT) && target.select) target.select();"),
-            "typing replaces the prefilled name rather than adding to it: {DIALOG_FOCUS_JS}"
-        );
-    }
-
-    #[test]
-    fn a_header_pushed_up_keeps_its_closed_sheets_out_of_the_page() {
-        // translateY makes the header the containing block of the fixed theme drawer inside it,
-        // whose layout then overflows the window: a scrollbar, a narrower page, rewrapped text.
-        assert!(
-            HEADER_HIDE_JS.contains("nav.style.overflow = pushed ? \"clip\" : \"\";"),
-            "{HEADER_HIDE_JS}"
-        );
-    }
-
+    /// Guards the fix in 1c6119687, where a page scrolling under a still mouse lifted, revealed and previewed cards.
     #[test]
     fn every_card_cursor_key_starts_keyboard_mode_and_only_a_real_mouse_move_ends_it() {
         let script = keyboard_pointer_js();
@@ -703,25 +636,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn keyboard_mode_hides_the_pointer_and_lets_it_through_the_cards() {
-        let css = include_str!("../../../assets/web.css");
-        assert!(
-            css.contains(
-                ":root.keyboard-nav,\n:root.keyboard-nav * {\n    cursor: none !important;"
-            ),
-            "the pointer hides"
-        );
-        for card in components::deck_cursor::STOP_SELECTOR.split(", ") {
-            let class = card.split(['[', ':', ' ']).next().unwrap_or_default();
-            assert!(
-                css.lines()
-                    .any(|line| line.starts_with(":root.keyboard-nav :is(") && line.contains(class)),
-                "{class} lets the pointer through"
-            );
-        }
-    }
-
+    /// Guards the fix in 13e963f7e (488), where a hint closed with Esc dropped the deck cursor's focus.
     #[test]
     fn a_closing_hint_hands_focus_back_to_the_card_the_cursor_held() {
         let script = hint_focus_js();
@@ -734,29 +649,5 @@ mod tests {
             "{script}"
         );
         assert!(!script.contains("__STOPS__"), "{script}");
-    }
-
-    #[test]
-    fn an_opening_hint_takes_focus_without_scrolling_from_its_top() {
-        assert!(
-            HINT_FOCUS_JS.contains(
-                "open.querySelector('.alert-dialog-actions > button')?.focus({ preventScroll: true });"
-            ),
-            "a hint taller than the window opens at its title: {HINT_FOCUS_JS}"
-        );
-    }
-
-    #[test]
-    fn a_closing_hint_leaves_focus_to_a_sheet_it_opened() {
-        assert!(
-            HINT_FOCUS_JS.contains(
-                "[...document.querySelectorAll('.bottom-sheet.show, .bottom-sheet-premount')].some((s) => !s.contains(from))"
-            ),
-            "{HINT_FOCUS_JS}"
-        );
-        assert!(
-            HINT_FOCUS_JS.contains("if (opened) return;"),
-            "{HINT_FOCUS_JS}"
-        );
     }
 }

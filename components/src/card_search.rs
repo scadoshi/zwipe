@@ -157,10 +157,6 @@ pub fn use_card_search<H: SearchHost>(host: H) -> CardSearch<H> {
 /// beside it: a nav icon's in a wide nav, the back arrow's in a header, or `glass_class`, a
 /// host's own icon buttons', in both.
 #[component]
-#[expect(
-    clippy::wildcard_enum_match_arm,
-    reason = "keyboard_types::Key is a foreign enum of every key; only the keys handled act"
-)]
 pub fn CardSearchBar(
     model: Signal<State>,
     on_action: Callback<Action>,
@@ -230,20 +226,15 @@ pub fn CardSearchBar(
                 enterkeyhint: "search",
                 oninput: move |event| on_action.call(Action::Type(event.value())),
                 onkeydown: move |event: Event<KeyboardData>| {
-                    let action = match event.key() {
-                        // With no chips to step through, `↓` hands the keys back to the page's
-                        // cards where the page has a cursor over them, landing on its card
-                        // rather than moving from it.
-                        Key::ArrowDown if model.peek().results().is_empty() => {
+                    let action = match box_key(&event.key(), model.peek().results().is_empty()) {
+                        BoxKey::HandBack => {
                             event.prevent_default();
                             event.stop_propagation();
                             document::eval(HAND_BACK_JS);
                             return;
                         }
-                        Key::ArrowDown => Action::Step(Step::Down),
-                        Key::ArrowUp => Action::Step(Step::Up),
-                        Key::Enter => Action::Enter,
-                        Key::Escape => {
+                        BoxKey::Act(action) => action,
+                        BoxKey::Escape => {
                             event.prevent_default();
                             event.stop_propagation();
                             let empty = model.peek().query().is_empty();
@@ -256,7 +247,7 @@ pub fn CardSearchBar(
                             }
                             return;
                         }
-                        _ => return,
+                        BoxKey::Pass => return,
                     };
                     event.prevent_default();
                     let enter = action == Action::Enter;
@@ -399,6 +390,36 @@ fn media_drop_js(id: Uuid) -> String {
     format!(
         "const held = window['__zwipeSearchMedia{id}']; if (held) {{ held[0].removeEventListener('change', held[1]); delete window['__zwipeSearchMedia{id}']; }}"
     )
+}
+
+/// What a key pressed in the card search box does.
+#[derive(Debug, Clone, PartialEq)]
+enum BoxKey {
+    /// `↓` with no chips to step through: the keys go back to the page's cards where the page
+    /// has a cursor over them, landing on its card rather than moving from it.
+    HandBack,
+    /// A step through the chips or an Enter, for the model.
+    Act(Action),
+    /// Escape: empties the box, and lets it go where [`escape_lets_go`] says.
+    Escape,
+    /// Any other key, left to the box.
+    Pass,
+}
+
+/// What `key` does in the box, which shows no chips while `no_chips`.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "a foreign key enum: every other key passes"
+)]
+fn box_key(key: &Key, no_chips: bool) -> BoxKey {
+    match key {
+        Key::ArrowDown if no_chips => BoxKey::HandBack,
+        Key::ArrowDown => BoxKey::Act(Action::Step(Step::Down)),
+        Key::ArrowUp => BoxKey::Act(Action::Step(Step::Up)),
+        Key::Enter => BoxKey::Act(Action::Enter),
+        Key::Escape => BoxKey::Escape,
+        _ => BoxKey::Pass,
+    }
 }
 
 /// Whether Escape lets the box go: on an empty box, and always in the header, where it gives the
@@ -558,17 +579,20 @@ mod tests {
     }
 
     #[test]
-    fn down_out_of_the_box_lands_on_the_page_s_card_without_moving_it() {
-        let source = include_str!("card_search.rs");
-        let (_, branch) = source
-            .split_once("Key::ArrowDown if model.peek().results().is_empty() => {")
-            .unwrap_or_default();
-        let branch = branch.split_once("return;").map_or("", |(body, _)| body);
-        assert!(
-            branch.contains("event.stop_propagation();"),
-            "the page's cursor keys never see the same down: {branch}"
+    fn down_out_of_the_box_hands_the_keys_back_only_with_no_chips() {
+        assert_eq!(box_key(&Key::ArrowDown, true), BoxKey::HandBack);
+        assert_eq!(
+            box_key(&Key::ArrowDown, false),
+            BoxKey::Act(Action::Step(Step::Down)),
+            "with chips, down steps through them"
         );
-        assert!(branch.contains("document::eval(HAND_BACK_JS);"), "{branch}");
+        assert_eq!(
+            box_key(&Key::ArrowUp, true),
+            BoxKey::Act(Action::Step(Step::Up))
+        );
+        assert_eq!(box_key(&Key::Enter, false), BoxKey::Act(Action::Enter));
+        assert_eq!(box_key(&Key::Escape, true), BoxKey::Escape);
+        assert_eq!(box_key(&Key::Tab, true), BoxKey::Pass);
     }
 
     #[test]

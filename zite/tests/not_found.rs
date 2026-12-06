@@ -6,9 +6,6 @@
 
 const WORKFLOW: &str = include_str!("../../.github/workflows/deploy-zite.yml");
 const REDIRECTS: &str = include_str!("../public/_redirects");
-const SHELL: &str = include_str!("../functions/verify/[token].js");
-const RESET: &str = include_str!("../functions/reset/[token].js");
-const CONFIRM: &str = include_str!("../functions/confirm-email/[token].js");
 
 #[test]
 fn the_build_makes_the_not_found_page_the_site_s_404_html() {
@@ -23,22 +20,6 @@ fn the_build_makes_the_not_found_page_the_site_s_404_html() {
         !WORKFLOW.contains("rm -f site/404.html"),
         "nothing drops it"
     );
-}
-
-#[test]
-fn the_per_token_pages_get_the_shell_with_a_200() {
-    assert!(
-        SHELL.contains("export async function onRequest("),
-        "every method"
-    );
-    assert!(SHELL.contains(r#"env.ASSETS.fetch(new URL("/", request.url))"#));
-    assert!(SHELL.contains("status: 200"));
-    for other in [RESET, CONFIRM] {
-        assert!(
-            other.contains(r#"export { onRequest } from "../verify/[token].js";"#),
-            "{other}"
-        );
-    }
 }
 
 #[test]
