@@ -108,6 +108,15 @@ pub fn FeaturedStrip(
     #[props(default)]
     faces: Option<Signal<HashMap<Uuid, usize>>>,
 ) -> Element {
+    let dynamic = crate::dynamic_focus::use_dynamic_focus();
+    let row_id = use_hook(|| format!("deck-featured-{}", Uuid::new_v4()));
+    let bound = row_id.clone();
+    let shown = loaded && !cards.is_empty();
+    use_effect(use_reactive!(|dynamic, shown| {
+        if dynamic && shown {
+            crate::dynamic_focus::bind_strip(&bound);
+        }
+    }));
     let mut dealing = use_signal(|| true);
     let mut landed = use_signal(|| 0usize);
     let returns = try_use_context::<ScreenReturns>().map_or(0, |ScreenReturns(r)| r());
@@ -139,7 +148,10 @@ pub fn FeaturedStrip(
                     }
                 }
             },
-            div { class: "deck-featured-row scroll-fade-x", "data-settle-scope": "",
+            div {
+                id: "{row_id}",
+                class: if dynamic { "deck-featured-row scroll-fade-x dynamic-focus" } else { "deck-featured-row scroll-fade-x" },
+                "data-settle-scope": "",
                 for (card, role) in cards {
                     StripCard { key: "{card.scryfall_data.id}", card, role, on_tap, faces }
                 }

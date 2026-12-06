@@ -68,6 +68,13 @@ fn crossed(last: Option<bool>, now: bool) -> bool {
     last.is_some_and(|was| was != now)
 }
 
+/// True while the window has not asked for reduced motion, kept current as it changes. Off the
+/// browser, and until the browser answers, it stays false.
+#[must_use]
+pub(crate) fn use_full_motion() -> Signal<bool> {
+    use_media("(prefers-reduced-motion: no-preference)".to_owned())
+}
+
 /// True while the window matches the media `query`, kept current as it changes. Off the browser
 /// it stays false.
 fn use_media(query: String) -> Signal<bool> {

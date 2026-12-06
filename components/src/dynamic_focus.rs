@@ -1,0 +1,275 @@
+//! Dynamic focus: the motion of a strip of cards where one card is focused, the Printings' cover
+//! flow and a deck's featured strip on a phone, in the Dynamic style. A drag carries the cards
+//! with the finger, letting go springs them to the nearest card, carried on by the flick's speed,
+//! on the card lift's spring, so the focused card settles with a slight overshoot; the cards turn
+//! and shrink with the motion. The Classic style keeps each host's own motion, and reduced motion
+//! gets neither.
+//!
+//! Rust only marks the strip and binds it. The motion runs in [`FOCUS_JS`], installed once per
+//! page as `window.__zwipeFocus`: pointer moves note where the finger is and one animation frame
+//! draws every card's place.
+
+use dioxus::prelude::*;
+
+/// Whether the Dynamic style is chosen. A stand-in for the user's swipe style setting, which
+/// Dynamic is by default.
+const DYNAMIC_CHOSEN: bool = true;
+
+/// The motion, installed once per page as `window.__zwipeFocus`.
+///
+/// `flow(id)` binds a cover flow's stage: its cards carry their index in `data-i`, the stage the
+/// host's selection in `data-at` and the count in `data-count`. It draws every card at its place
+/// for a position that need not be whole, as the cover flow's slots are for whole ones, and sends
+/// the host the index nearest the position whenever that changes, so the host's selection, keys
+/// and Save follow the drag. A change of `data-at` from the host (a step button, a key, a tap on a
+/// side card) springs the cards there.
+///
+/// `strip(id)` binds a featured strip's row, which then clips instead of scrolling: the cards ride
+/// a sideways offset the drag sets, and letting go springs it to the nearest card's start, the
+/// stops the row's own scroll snapped to. A sideways wheel moves it too and springs once the wheel
+/// rests, and a keyboard cursor that scrolls the row is turned into a spring to its card.
+///
+/// Both take a drag only once it goes sideways; an up or down one still scrolls the page. A drag
+/// swallows the click that follows it, so it never picks or opens a card.
+pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
+  const F = window.__zwipeFocus = {};
+  // The card lift's spring, so a focused card settles as a lifted one does.
+  const STIFF = 120, DAMP = 14;
+  // How far a press moves before it is a drag, in px; how much of a drag past an end carries.
+  const SLOP = 6, BAND = 0.35;
+  // How far a flick's speed carries on, in seconds of it.
+  const CARRY = 0.18;
+  // The cover flow's slots (cover_flow.rs).
+  const SHIFT0 = __SHIFT0__, SHIFT = __SHIFT__, SCALE0 = __SCALE0__, SCALE = __SCALE__, MIN_SCALE = __MIN_SCALE__, TURN = __TURN__, SHADE0 = __SHADE0__, SHADE = __SHADE__, MIN_SHADE = __MIN_SHADE__, TOP = __TOP__;
+  // A featured card's turn and shrink at full speed, and the speed that is full, in px/s.
+  const STRIP_TURN = 14, STRIP_SHRINK = 0.06, FULL = 1400;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const band = (p, lo, hi) => p < lo ? lo + (p - lo) * BAND : p > hi ? hi + (p - hi) * BAND : p;
+  const spring = (s, to, dt) => { s.v += (STIFF * (to - s.x) - DAMP * s.v) * dt; s.x += s.v * dt; };
+  const rest = (s, to, eps) => Math.abs(s.x - to) < eps && Math.abs(s.v) < eps * 10;
+  const run = (m) => {
+    if (m.raf) return;
+    let last = performance.now();
+    const tick = (t) => {
+      const dt = Math.min(0.032, Math.max(0, (t - last) / 1000)); last = t;
+      if (!m.el.isConnected) { m.raf = 0; return; }
+      m.raf = m.frame(dt) ? requestAnimationFrame(tick) : 0;
+    };
+    m.raf = requestAnimationFrame(tick);
+  };
+  // Takes a sideways drag on m.el: m.grab() at its start, m.move(dx) as it goes, m.drop(vx) at
+  // its end with its speed in px/s.
+  const drag = (m) => {
+    let p = null;
+    m.el.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      p = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, trail: [[e.timeStamp, e.clientX]] };
+    });
+    m.el.addEventListener('pointermove', (e) => {
+      if (!p || e.pointerId !== p.id) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      if (!p.on) {
+        if (Math.abs(dy) > SLOP && Math.abs(dy) >= Math.abs(dx)) { p = null; return; }
+        if (Math.abs(dx) <= SLOP) return;
+        p.on = true; m.dragged = true;
+        try { m.el.setPointerCapture(e.pointerId); } catch (_) {}
+        m.grab();
+      }
+      p.trail.push([e.timeStamp, e.clientX]);
+      while (p.trail.length > 2 && e.timeStamp - p.trail[0][0] > 100) p.trail.shift();
+      m.move(dx);
+      run(m);
+    });
+    const end = (e) => {
+      if (!p || e.pointerId !== p.id) return;
+      const was = p; p = null;
+      if (!was.on) return;
+      const [t0, x0] = was.trail[0], [t1, x1] = was.trail[was.trail.length - 1];
+      const vx = t1 > t0 && e.timeStamp - t1 < 80 ? (x1 - x0) / ((t1 - t0) / 1000) : 0;
+      m.drop(vx);
+      run(m);
+    };
+    m.el.addEventListener('pointerup', end);
+    m.el.addEventListener('pointercancel', end);
+    // The click after a drag picks nothing.
+    m.el.addEventListener('click', (e) => {
+      if (m.dragged) { e.preventDefault(); e.stopPropagation(); }
+      m.dragged = false;
+    }, true);
+    m.el.addEventListener('pointerdown', () => { m.dragged = false; }, true);
+  };
+  // The cover flow's slot for a card `o` places from the position, `o` any number.
+  const slot = (o) => {
+    const a = Math.abs(o), side = Math.sign(o), near = Math.min(1, a), far = Math.max(0, a - 1);
+    return {
+      shift: side * (SHIFT0 * near + SHIFT * far),
+      scale: a < 1 ? 1 - (1 - SCALE0) * a : Math.max(MIN_SCALE, SCALE0 - SCALE * far),
+      turn: -side * TURN * near,
+      shade: a < 1 ? 1 - (1 - SHADE0) * a : Math.max(MIN_SHADE, SHADE0 - SHADE * far),
+      layer: TOP - Math.round(a),
+    };
+  };
+  F.flow = (id, send) => {
+    const el = document.getElementById(id);
+    if (!el || el.__focus) return;
+    const at = () => +el.dataset.at || 0, count = () => +el.dataset.count || 0;
+    const m = el.__focus = { el, s: { x: at(), v: 0 }, raf: 0, held: false, asked: null, sent: at(), from: 0 };
+    const pitch = () => { const c = el.querySelector('.cover-flow-card'); return Math.max(1, (c ? c.offsetWidth : 200) * SHIFT0 / 100); };
+    const tell = (n) => { if (n !== m.sent) { m.sent = n; send(n); } };
+    const draw = () => {
+      for (const c of el.querySelectorAll('.cover-flow-card')) {
+        const k = slot(+c.dataset.i - m.s.x);
+        c.style.transform = `translateX(${(k.shift - 50).toFixed(2)}%) rotateY(${k.turn.toFixed(2)}deg) scale(${k.scale.toFixed(3)})`;
+        c.style.zIndex = k.layer;
+        c.style.setProperty('--flow-dim', (1 - k.shade).toFixed(3));
+      }
+    };
+    m.frame = (dt) => {
+      if (m.held) { draw(); return true; }
+      if (m.asked !== null && at() === m.asked) m.asked = null;
+      const to = m.asked ?? at();
+      spring(m.s, to, dt);
+      const moving = !rest(m.s, to, 0.002);
+      if (!moving) { m.s.x = to; m.s.v = 0; }
+      draw();
+      return moving;
+    };
+    m.grab = () => { m.held = true; m.from = m.s.x; m.s.v = 0; };
+    m.move = (dx) => {
+      const last = Math.max(0, count() - 1);
+      m.s.x = band(m.from - dx / pitch(), 0, last);
+      tell(clamp(Math.round(m.s.x), 0, last));
+    };
+    m.drop = (vx) => {
+      const last = Math.max(0, count() - 1);
+      m.held = false;
+      m.s.v = -vx / pitch();
+      m.asked = clamp(Math.round(m.s.x + m.s.v * CARRY), 0, last);
+      tell(m.asked);
+    };
+    drag(m);
+    new MutationObserver(() => { m.sent = at(); run(m); }).observe(el, { attributes: true, attributeFilter: ['data-at'], childList: true });
+    draw();
+  };
+  F.strip = (id) => {
+    const el = document.getElementById(id);
+    if (!el || el.__focus) return;
+    const m = el.__focus = { el, s: { x: 0, v: 0 }, raf: 0, held: false, to: 0, from: 0, wheel: 0 };
+    const cards = () => [...el.querySelectorAll('.deck-featured-card')];
+    const stops = () => {
+      const cs = cards(), end = Math.max(0, el.scrollWidth - el.clientWidth);
+      if (!cs.length) return [0];
+      const first = cs[0].offsetLeft;
+      return [...new Set(cs.map((c) => Math.min(end, c.offsetLeft - first)))];
+    };
+    const near = (x) => stops().reduce((b, p) => Math.abs(p - x) < Math.abs(b - x) ? p : b, 0);
+    const draw = () => {
+      const cs = cards();
+      if (!cs.length) return;
+      const pitch = Math.max(1, cs.length > 1 ? cs[1].offsetLeft - cs[0].offsetLeft : cs[0].offsetWidth);
+      const speed = clamp(Math.abs(m.s.v) / FULL, 0, 1), first = cs[0].offsetLeft;
+      for (const c of cs) {
+        const o = (c.offsetLeft - first - m.s.x) / pitch, a = Math.min(1, Math.abs(o));
+        const turn = -Math.sign(m.s.v) * STRIP_TURN * speed * (0.4 + 0.6 * a);
+        const scale = 1 - STRIP_SHRINK * speed * a;
+        c.style.transform = m.s.x === 0 && m.s.v === 0 ? '' : `translateX(${(-m.s.x).toFixed(2)}px) perspective(900px) rotateY(${turn.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      }
+    };
+    m.frame = (dt) => {
+      if (m.held) { draw(); return true; }
+      spring(m.s, m.to, dt);
+      const moving = !rest(m.s, m.to, 0.2);
+      if (!moving) { m.s.x = m.to; m.s.v = 0; }
+      draw();
+      return moving;
+    };
+    const end = () => Math.max(0, el.scrollWidth - el.clientWidth);
+    m.grab = () => { m.held = true; m.from = m.s.x; };
+    let lastX = 0, lastT = 0;
+    m.move = (dx) => {
+      const x = band(m.from - dx, 0, end()), t = performance.now();
+      if (lastT && t > lastT) m.s.v = (x - lastX) / ((t - lastT) / 1000) * 0.5 + m.s.v * 0.5;
+      lastX = x; lastT = t; m.s.x = x;
+    };
+    m.drop = (vx) => { m.held = false; lastT = 0; m.s.v = -vx; m.to = near(clamp(m.s.x - vx * CARRY, 0, end())); };
+    drag(m);
+    el.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || end() <= 0) return;
+      e.preventDefault();
+      m.held = true;
+      m.s.x = band(m.s.x + e.deltaX, 0, end());
+      clearTimeout(m.wheel);
+      m.wheel = setTimeout(() => { m.held = false; m.to = near(m.s.x); run(m); }, 140);
+      run(m);
+    }, { passive: false });
+    // A keyboard cursor's focus scrolls the clipped row; that scroll becomes a spring to its stop.
+    el.addEventListener('scroll', () => {
+      const sl = el.scrollLeft;
+      if (!sl) return;
+      el.scrollLeft = 0;
+      m.to = near(Math.min(end(), sl)); run(m);
+    });
+  };
+}";
+
+/// Whether the cards a host focuses move in the Dynamic style: chosen, and motion not reduced.
+/// Off the browser, and until it answers, it is false, so a first frame draws the Classic slots.
+#[must_use]
+pub(crate) fn use_dynamic_focus() -> bool {
+    let free = crate::media::use_full_motion();
+    use_hook(|| {
+        document::eval(&focus_js());
+    });
+    DYNAMIC_CHOSEN && free()
+}
+
+/// [`FOCUS_JS`] with the cover flow's slots filled in.
+fn focus_js() -> String {
+    let slots = crate::cover_flow::slot_constants();
+    slots.iter().fold(FOCUS_JS.to_owned(), |js, (name, value)| {
+        js.replace(&format!("__{name}__"), value)
+    })
+}
+
+/// Binds the cover flow stage `id` to the motion, sending each index the drag comes nearest to
+/// `on_index`, for as long as the caller is up.
+pub(crate) fn bind_flow(id: String, mut on_index: impl FnMut(usize) + 'static) {
+    spawn(async move {
+        let mut eval = document::eval(
+            "const id = await dioxus.recv(); window.__zwipeFocus && window.__zwipeFocus.flow(id, (n) => dioxus.send(n)); await new Promise(() => {});",
+        );
+        let _sent = eval.send(id);
+        while let Ok(n) = eval.recv::<usize>().await {
+            on_index(n);
+        }
+    });
+}
+
+/// Binds the featured strip row `id` to the motion.
+pub(crate) fn bind_strip(id: &str) {
+    document::eval(&format!(
+        "window.__zwipeFocus && window.__zwipeFocus.strip({id:?});"
+    ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The slots in the motion are the cover flow's own.
+    #[test]
+    fn every_slot_constant_is_filled_in() {
+        let js = focus_js();
+        for (name, _) in crate::cover_flow::slot_constants() {
+            assert!(!js.contains(&format!("__{name}__")), "{name} is left");
+        }
+        assert!(js.contains("SHIFT0 = 52,"), "{js}");
+    }
+
+    /// A focused card settles on the card lift's spring.
+    #[test]
+    fn the_spring_is_the_lifts() {
+        assert!(FOCUS_JS.contains("const STIFF = 120, DAMP = 14;"));
+        assert!(crate::card_lift::LIFT_JS.contains("STIFF = 120, DAMP = 14;"));
+    }
+}

@@ -1198,6 +1198,16 @@
     display: none;
 }
 
+/* Under the Dynamic style the row clips and the focus motion carries its
+   cards (dynamic_focus.rs): a sideways drag is the motion's, an up or down
+   one still scrolls the page. */
+.deck-featured-row.dynamic-focus {
+    overflow-x: hidden;
+    scroll-snap-type: none;
+    touch-action: pan-y;
+    user-select: none;
+}
+
 /* Every card takes one width whatever the count, half the row, so the
    strip's height holds when a card joins or leaves and two fill the row on
    any phone: each scroll stop, the end included, lands on a card's start,
