@@ -1,29 +1,39 @@
 //! The wide deck page's dock is two docks side by side, as the swipe screens pair theirs: the
-//! cards' (Add, Remove, the filter, Undo), then the deck's own (Edit, Clone, Share, the cart).
+//! deck's own (Edit, Clone, Share, the cart) on the left, then the cards' (Add, Remove, the
+//! filter, Undo) on the right, nearest the edge.
 
 const BODY: &str = include_str!("../src/lib/inbound/screens/deck/view/body.rs");
 const PAGE: &str = include_str!("../src/lib/inbound/screens/deck/view/page.rs");
 
 #[test]
-fn the_wide_deck_dock_pairs_the_cards_dock_and_the_deck_dock() {
+fn the_wide_deck_dock_pairs_the_deck_dock_then_the_cards_dock() {
     let (_, wide) = BODY
         .split_once(r#"div { class: "web-dock-pair","#)
         .unwrap_or_else(|| panic!("the wide dock is a pair"));
-    let (cards, rest) = wide
-        .split_once("{cards_dock_tail}")
-        .unwrap_or_else(|| panic!("the cards' dock ends with the cards' tail"));
-    assert!(
-        cards.contains("{dock_lead}") && cards.contains("DockFilter {"),
-        "{cards}"
-    );
-    let (deck, _) = rest
+    let (pair, _) = wide
         .split_once("CardFilterPanel {")
         .unwrap_or_else(|| panic!("the pair ends before the filter panel"));
+    let (deck, cards) = pair
+        .split_once("buy::CART_LABEL")
+        .unwrap_or_else(|| panic!("the deck's dock holds the cart"));
     assert!(
-        deck.contains(r#"div { class: "action-dock","#)
-            && deck.contains("{dock_tail}")
-            && deck.contains("buy::CART_LABEL"),
-        "the deck's dock holds the deck's buttons and the cart: {deck}"
+        deck.contains(r#"div { class: "action-dock","#) && deck.contains("{dock_tail}"),
+        "the deck's dock comes first, on the left: {deck}"
+    );
+    assert!(
+        !deck.contains("{dock_lead}") && !deck.contains("DockFilter {"),
+        "nothing of the cards' sits left of the deck's buttons: {deck}"
+    );
+    let (lead, rest) = cards
+        .split_once("{dock_lead}")
+        .unwrap_or_else(|| panic!("the cards' dock comes second, on the right"));
+    assert!(
+        lead.contains(r#"div { class: "action-dock","#),
+        "the cards' dock is its own dock: {lead}"
+    );
+    assert!(
+        rest.contains("DockFilter {") && rest.contains("{cards_dock_tail}"),
+        "{rest}"
     );
 }
 

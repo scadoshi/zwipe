@@ -17,5 +17,6 @@ pub(crate) const V1_33_0: Release = Release {
         "On wide card and swipe screens the stats column scrolls edge to edge, from the header to the footer",
         "Send to adds a card's usual finish; pick foil or etched in Printings",
         "The Year popout grows out of its chip without the chip showing through",
+        "Wide deck page: the deck's dock sits left, the cards dock right",
     ],
 };
