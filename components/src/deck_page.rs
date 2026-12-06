@@ -458,11 +458,13 @@ pub fn DeckControls(
 
 /// A folding panel: a header with the disclosure arrow, the `pips` or the
 /// `title`, and the host's `accessory` at its right end, over a body that
-/// eases shut. `folded` holds the keys of the shut panels.
+/// eases shut. `folded` holds the keys of the shut panels. A `ghost` panel's
+/// title is a skeleton bar at the title's length, on the title's line.
 #[component]
 pub fn DeckFold(
     fold_key: String,
     title: String,
+    #[props(default)] ghost: bool,
     #[props(default)] pips: Option<Vec<Color>>,
     #[props(default)] accessory: Option<Element>,
     folded: Signal<HashSet<String>>,
@@ -494,7 +496,13 @@ pub fn DeckFold(
                     if let Some(pips) = pips.as_ref().filter(|p| !p.is_empty()) {
                         IdentityPips { colors: pips.clone() }
                     }
-                    "{title}"
+                    if ghost {
+                        span { class: "skeleton-bar deck-fold-ghost", style: "width: {title.chars().count()}ch;" }
+                        // Holds the title's line height.
+                        "\u{a0}"
+                    } else {
+                        "{title}"
+                    }
                 }
                 if let Some(accessory) = accessory {
                     div {

@@ -4658,6 +4658,12 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     vertical-align: middle;
 }
 
+/* A loading panel's title: a skeleton bar on the title's line. */
+.deck-fold-toggle .deck-fold-ghost {
+    display: inline-block;
+    height: 0.8em;
+}
+
 /* Number columns share one width, so tables stacked on a page line their
    columns up. */
 .data-table .data-table-num {

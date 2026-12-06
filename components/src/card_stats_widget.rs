@@ -161,8 +161,8 @@ pub fn CardStatsList(
 
 /// `widget` as a fold holding a regular table in the shared data table style: a header row of
 /// the column names, then a row per stat, its label and its figures, right-aligned. `folded`
-/// holds the folds the user shut. While the stats load, the table is all ghost: every name,
-/// label and figure a skeleton bar at its place.
+/// holds the folds the user shut. While the stats load, the panel is all ghost: its title and
+/// every name, label and figure a skeleton bar at its place.
 #[component]
 pub fn CardStatsWidget(widget: Widget, folded: Signal<HashSet<String>>) -> Element {
     let Widget { title, heads, rows } = widget;
@@ -178,7 +178,7 @@ pub fn CardStatsWidget(widget: Widget, folded: Signal<HashSet<String>>) -> Eleme
         }
     };
     rsx! {
-        DeckFold { fold_key: title, title, folded,
+        DeckFold { fold_key: title, title, ghost: loading, folded,
             table { class: "data-table",
                 thead {
                     tr {

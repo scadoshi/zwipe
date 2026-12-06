@@ -70,7 +70,11 @@ fn while_the_stats_load_the_table_is_all_ghost_with_the_same_rows_and_columns() 
             CardStatsWidget { widget: widget(vec![Cell::Loading, Cell::Loading]), folded }
         }
     });
-    for text in [">Stat<", ">Count<", ">Rate<", ">Add<", "…"] {
+    assert!(
+        html.contains(r#"<span class="skeleton-bar deck-fold-ghost" style="width: 6ch;"></span>"#),
+        "the panel's title ghosts at its length: {html}"
+    );
+    for text in [">Stat<", ">Count<", ">Rate<", ">Add<", ">Swipes<", "…"] {
         assert!(
             !html.contains(text),
             "no real text in the skeleton, {text}: {html}"
