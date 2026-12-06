@@ -298,7 +298,7 @@ pub fn About() -> Element {
 
                     Panel { title: "Testing & lint discipline",
                         p { class: "card-summary",
-                            "750+ tests, 450+ in "
+                            "4,300+ tests, 700+ in "
                             a { href: URL_ZWIPE_CORE, "zwipe-core" }
                             "."
                         }
@@ -313,7 +313,7 @@ pub fn About() -> Element {
                                 code { "dbg!" }
                                 ", and friends denied at compile time"
                             }
-                            li { "22 Clippy rules, workspace-wide" }
+                            li { "29 Clippy rules on top of pedantic, workspace-wide" }
                             li {
                                 "Compile-time SQL: "
                                 a { href: URL_SQLX, "sqlx" }
