@@ -18,7 +18,7 @@ use zwipe_ui::stack::{AddAction, CardStack};
 use zwipe_ui::stores::filters::FilterStore;
 use zwipe_ui::stores::in_flight::InFlightAdds;
 use zwipe_ui::stores::in_flight_removes::InFlightRemoves;
-use zwipe_ui::stores::parked::AddStackCache;
+use zwipe_ui::stores::parked::{AddStackCache, ParkedStack};
 use zwipe_ui::stores::undo::UndoStore;
 
 use crate::inbound::root_signal::use_root_signal;
@@ -106,12 +106,14 @@ impl CardStores {
             mut add_stack,
             mut last_search,
             mut add_stack_deck,
+            mut stacks,
             ..
         } = self;
         claim_add_stack(
             &mut add_stack.write(),
             &mut last_search.write(),
             &mut add_stack_deck.write(),
+            &mut stacks.write(),
             deck,
         );
     }
@@ -120,14 +122,36 @@ impl CardStores {
 /// Hands `deck`'s Add screen the search stack: the one it left when it is this deck's, else an
 /// empty one, so one deck's swiped cards and undo history never show in another's. `owner` is
 /// the deck the stack belongs to.
+///
+/// Going straight from one deck's Add to another's (Back or Forward) mounts the new screen
+/// before the old one leaves, so the old one can't park its stack: a stack its deck hasn't
+/// parked goes into `parked` here, not knowing whether paging had run dry.
 pub fn claim_add_stack(
     stack: &mut CardStack<AddAction>,
     last_search: &mut Option<CardQueryBuilder>,
     owner: &mut Option<Uuid>,
+    parked: &mut AddStackCache,
     deck: Uuid,
 ) {
     if *owner == Some(deck) {
         return;
+    }
+    if let Some(from) = *owner
+        && !parked.contains(from)
+        && stack.has_served()
+        && let Some(filter) = last_search.clone()
+    {
+        let (cards, index, history) = stack.park_state();
+        parked.park(
+            from,
+            ParkedStack {
+                cards,
+                index,
+                history,
+                filter,
+                exhausted: false,
+            },
+        );
     }
     stack.reset();
     *last_search = None;
@@ -137,7 +161,6 @@ pub fn claim_add_stack(
 #[cfg(test)]
 mod tests {
     use zwipe_core::domain::card::Card;
-    use zwipe_ui::stores::parked::ParkedStack;
 
     use super::*;
 
@@ -161,7 +184,7 @@ mod tests {
         deck: Uuid,
         found: Vec<Card>,
     ) {
-        claim_add_stack(stack, last_search, owner, deck);
+        claim_add_stack(stack, last_search, owner, parked, deck);
         if let Some(p) = parked.take(deck) {
             stack.restore(p.cards, p.index, p.history);
             return;
@@ -250,6 +273,126 @@ mod tests {
             stack.current().map(|c| c.scryfall_data.id),
             Some(Uuid::from_u128(3))
         );
+    }
+
+    thread_local! {
+        /// The stores of the deck-switch root, read once the switch has rendered.
+        static SWITCHED: std::cell::Cell<Option<CardStores>> = const { std::cell::Cell::new(None) };
+    }
+
+    /// The decks the switch goes between.
+    const RED: Uuid = Uuid::from_u128(0xa);
+    const BLUE: Uuid = Uuid::from_u128(0xb);
+
+    /// The root's stores over one deck's stand-in Add, which goes from `RED` to `BLUE` after the
+    /// first render, as Back or Forward between two decks' Add changes only the deck.
+    #[component]
+    fn SwitchRoot() -> Element {
+        use_card_stores();
+        SWITCHED.with(|s| s.set(Some(use_context())));
+        let mut deck = use_signal(|| RED);
+        use_effect(move || {
+            if *deck.peek() == RED {
+                deck.set(BLUE);
+            }
+        });
+        rsx! {
+            KeyedAdd { deck_id: deck() }
+        }
+    }
+
+    /// Mounts the stand-in afresh for each deck, as `AddDeckCard` does: a key remounts only in a
+    /// list.
+    #[component]
+    fn KeyedAdd(deck_id: Uuid) -> Element {
+        rsx! {
+            for deck_id in [deck_id] {
+                StandInAdd { key: "{deck_id}", deck_id }
+            }
+        }
+    }
+
+    /// Opens and leaves the way Add does: claims the stack and deals the deck's own cards, and
+    /// on leaving parks the stack while it is still this deck's.
+    #[component]
+    fn StandInAdd(deck_id: Uuid) -> Element {
+        let stores: CardStores = use_context();
+        use_hook(move || {
+            stores.claim_add_stack(deck_id);
+            let CardStores {
+                mut add_stack,
+                mut last_search,
+                ..
+            } = stores;
+            let first = deck_id.as_u128().saturating_mul(10);
+            add_stack
+                .write()
+                .replace_ahead((first..first.saturating_add(3)).map(card).collect());
+            add_stack.write().record(AddAction::Skip);
+            let _ = add_stack.write().advance();
+            last_search.set(Some(CardQueryBuilder::new()));
+        });
+        use_drop(move || {
+            let CardStores {
+                add_stack,
+                add_stack_deck,
+                mut stacks,
+                last_search,
+                ..
+            } = stores;
+            let Some(filter) = last_search.peek().clone() else {
+                return;
+            };
+            if *add_stack_deck.peek() != Some(deck_id) {
+                return;
+            }
+            let (cards, index, history) = add_stack.peek().park_state();
+            stacks.write().park(
+                deck_id,
+                ParkedStack {
+                    cards,
+                    index,
+                    history,
+                    filter,
+                    exhausted: false,
+                },
+            );
+        });
+        rsx! {}
+    }
+
+    #[test]
+    fn going_from_one_deck_s_add_to_another_s_parks_the_first_and_deals_the_second() {
+        let mut dom = VirtualDom::new(SwitchRoot);
+        dom.rebuild_in_place();
+        for _ in 0..8 {
+            dom.process_events();
+            dom.render_immediate(&mut dioxus::core::NoOpMutations);
+        }
+        let mut stores = SWITCHED.with(std::cell::Cell::get).unwrap();
+        dom.in_runtime(|| {
+            assert_eq!(
+                *stores.add_stack_deck.peek(),
+                Some(BLUE),
+                "the stack is blue's"
+            );
+            assert_eq!(
+                stores
+                    .add_stack
+                    .peek()
+                    .current()
+                    .map(|c| c.scryfall_data.id),
+                Some(Uuid::from_u128(0xb * 10 + 1)),
+                "blue's own second card, past its one skip"
+            );
+            let red = stores.stacks.write().take(RED).unwrap();
+            assert_eq!(
+                red.cards.first().map(|c| c.scryfall_data.id),
+                Some(Uuid::from_u128(0xa * 10)),
+                "red's stack waits for its return"
+            );
+            assert_eq!(red.history, [AddAction::Skip]);
+        });
     }
 
     thread_local! {

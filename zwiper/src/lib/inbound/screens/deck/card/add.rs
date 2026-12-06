@@ -595,8 +595,23 @@ fn app_action(action: stack::AddAction) -> AddAction {
     }
 }
 
+/// The Add cards screen for `deck_id`, mounted afresh for each deck.
+///
+/// Back between two decks' Add keeps the route and changes only `deck_id`. Keyed on the deck,
+/// the second deck gets a screen of its own, never the first deck's stack.
 #[component]
 pub fn Add(deck_id: Uuid) -> Element {
+    // A key remounts only in a list, so the one screen is a list of one.
+    rsx! {
+        for deck_id in [deck_id] {
+            AddFor { key: "{deck_id}", deck_id }
+        }
+    }
+}
+
+/// [`Add`] for one deck: every hook in it belongs to `deck_id`.
+#[component]
+fn AddFor(deck_id: Uuid) -> Element {
     // This screen's own filter: seeded from the per-(screen, deck) store and
     // provided as context so the filter modules bind to it. Mount always
     // starts on the Search source, so the seed is the AddSearch scope.

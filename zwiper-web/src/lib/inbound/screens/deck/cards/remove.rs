@@ -88,7 +88,6 @@ impl BoardFilter {
 /// The swipe directions Remove takes.
 const ALL_SWIPES: [Swipe; 4] = [Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down];
 
-/// The Remove cards screen for `deck_id`.
 /// Puts removed cards back on the server and, while Remove is up, in its list. `Copy`,
 /// so a remove's root task can put a card back after the screen is gone.
 #[derive(Clone, Copy)]
@@ -194,8 +193,23 @@ impl Restorer {
     }
 }
 
+/// The Remove cards screen for `deck_id`, mounted afresh for each deck.
+///
+/// Back or Forward between two decks' Remove keeps the route and changes only `deck_id`. Keyed
+/// on the deck, the second deck gets a screen of its own, never the first deck's cards.
 #[component]
 pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
+    // A key remounts only in a list, so the one screen is a list of one.
+    rsx! {
+        for deck_id in [deck_id] {
+            RemoveDeckCardFor { key: "{deck_id}", deck_id }
+        }
+    }
+}
+
+/// [`RemoveDeckCard`] for one deck: every hook in it belongs to `deck_id`.
+#[component]
+fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
     telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::CardRemove));
     let toast = use_toast();
     let confirm = use_swipe_confirm("remove");
