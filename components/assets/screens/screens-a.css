@@ -149,8 +149,10 @@ img.card-ghost {
     transition: transform 0.2s ease-out;
 }
 
-/* Only the top card receives pointer events; layers beneath just peek. */
-.swipe-stack-card.top {
+/* Only the top card receives pointer events, on the card itself: the box's gutters
+   around it, the screen's left edge among them, stay the page's, so a touch there scrolls or
+   runs the system's back swipe. Layers beneath just peek. */
+.swipe-stack-card.top > * {
     pointer-events: auto;
 }
 
@@ -278,6 +280,9 @@ img.card-ghost {
 .dynamic-swipe > .swipe-stack-card.top {
     translate: var(--dyn-x, 0px) var(--dyn-y, 0px);
     rotate: var(--dyn-rot, 0deg);
+}
+
+.dynamic-swipe > .swipe-stack-card.top > * {
     touch-action: none;
 }
 
