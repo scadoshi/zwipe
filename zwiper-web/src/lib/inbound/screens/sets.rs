@@ -21,6 +21,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::hint::Role;
 use zwipe_ui::screens::set_cards::{self, Destination, Status};
 use zwipe_ui::screens::set_list::{self, Catalog};
 use zwipe_ui::shortcuts::{CardKey, card_key};
@@ -33,6 +34,7 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
+use crate::inbound::cards::swipe_confirm::SwipeScreenChips;
 use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::shortcuts::{self, Shortcut};
 use crate::inbound::chrome::toast;
@@ -249,6 +251,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             div { class: "screen-content content-enter web-cards-swipe web-card-page {eye.body_class()}",
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container web-set-swipe",
+                        // The set's name at the card's top on a wide window, as each swipe screen
+                        // names itself.
+                        SwipeScreenChips { title: title.clone(), tone: Role::Primary, confirm: None }
                         SetPile {
                             pile,
                             message,

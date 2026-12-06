@@ -48,7 +48,7 @@ use crate::inbound::card_stores::{CardStores, Restore};
 use crate::inbound::cards::card_info::CardDetailsSheet;
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{
-    SwipeConfirm, SwipeScreenChips, Tone, use_swipe_confirm,
+    SwipeConfirm, SwipeScreenChips, SwipeSourceRow, Tone, use_swipe_confirm,
 };
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::media::{STATS_COLUMN_PX, use_min_width};
@@ -745,9 +745,6 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
     };
     let buttons = REMOVE_LABELS.buttons();
     let column = use_min_width(STATS_COLUMN_PX);
-    let chips = rsx! {
-        SwipeScreenChips { title: remove_cards::TITLE, tone: Role::Error, confirm: Some(confirm), at_end: current.is_none() }
-    };
 
     rsx! {
         ScreenFrame {
@@ -755,13 +752,34 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
             on_hint: move |()| hint_open.set(true),
             div { class: "screen-content card-swipe content-enter web-cards-swipe {eye.body_class()}",
                 if !column() {
-                    {chips.clone()}
+                    SwipeScreenChips { title: remove_cards::TITLE, tone: Role::Error, confirm: None }
                 }
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container",
-                        // Beside the stats column, a line at the card's top.
-                        if column() {
-                            {chips}
+                        // From and the board chips on their own line above
+                        // the card.
+                        SwipeSourceRow {
+                            title: remove_cards::TITLE,
+                            tone: Role::Error,
+                            titled: column(),
+                            confirm,
+                            at_end: current.is_none(),
+                            for (label, variant) in [
+                                ("Main", BoardFilter::Deck),
+                                ("Maybe", BoardFilter::Maybeboard),
+                                ("Side", BoardFilter::Sideboard),
+                                ("All", BoardFilter::All),
+                            ] {
+                                Chip {
+                                    key: "{label}",
+                                    selected: view == variant,
+                                    onclick: move |_| {
+                                        board_filter.set(variant);
+                                        bump();
+                                    },
+                                    "{label}"
+                                }
+                            }
                         }
                         if current.is_some() {
                             SwipeStack {
@@ -786,28 +804,9 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
                     on_image: move |()| control.lift(),
                 }
             }
-            // The bottom row: the board chips on the left, the action dock
-            // (filter, refresh, card details) on the right. Back is the
-            // header's arrow.
+            // The bottom row: the action dock (filter, refresh, card details)
+            // at the right. Back is the header's arrow.
             div { class: "swipe-bottom-row",
-                div { class: "swipe-bottom-chips",
-                    for (label, variant) in [
-                        ("Main", BoardFilter::Deck),
-                        ("Maybe", BoardFilter::Maybeboard),
-                        ("Side", BoardFilter::Sideboard),
-                        ("All", BoardFilter::All),
-                    ] {
-                        Chip {
-                            key: "{label}",
-                            selected: view == variant,
-                            onclick: move |_| {
-                                board_filter.set(variant);
-                                bump();
-                            },
-                            "{label}"
-                        }
-                    }
-                }
                 SwipeDock {
                     control,
                     buttons,

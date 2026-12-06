@@ -22,6 +22,7 @@ use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCa
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
+use zwipe_ui::screens::add_cards;
 use zwipe_ui::screens::remove_cards::{
     self, Action, BoardFilter, Destination, Effect, State, UndoClaim,
 };
@@ -508,7 +509,24 @@ pub fn Remove(deck_id: Uuid) -> Element {
                 ScreenHeader { title: remove_cards::TITLE, hint: swipe_hint_open, back: move |()| driver.dispatch(Action::Back) }
 
                 div { class: "screen-content card-swipe content-enter",
-                SwipeConfirmChip { said: driver.said, at_end: stack_empty }
+                // From and the board chips on their own line above the
+                // card. The last swipe's chips take the line's right end.
+                div { class: "swipe-source-row",
+                    span { class: "swipe-source-chips",
+                        span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
+                        for variant in BoardFilter::ALL {
+                            Chip {
+                                selected: board_filter == variant,
+                                onclick: move |_| {
+                                    driver.dispatch(Action::PickBoard(variant));
+                                    driver.bump_filter();
+                                },
+                                "{variant.label()}"
+                            }
+                        }
+                    }
+                    SwipeConfirmChip { said: driver.said, at_end: stack_empty }
+                }
 
                 div { class: "form-container",
                     if !stack_empty {
@@ -558,21 +576,9 @@ pub fn Remove(deck_id: Uuid) -> Element {
                 }
             }
 
-            // The bottom row: the board chips on the left, the action dock
-            // (filter, refresh, card details) on the right.
+            // The bottom row: the action dock (filter, refresh, card details)
+            // at the right.
             div { class: "swipe-bottom-row",
-                div { class: "swipe-bottom-chips",
-                    for variant in BoardFilter::ALL {
-                        Chip {
-                            selected: board_filter == variant,
-                            onclick: move |_| {
-                                driver.dispatch(Action::PickBoard(variant));
-                                driver.bump_filter();
-                            },
-                            "{variant.label()}"
-                        }
-                    }
-                }
                 div { class: "action-dock",
                     DockFilter {
                         label: remove_cards::FILTER,
