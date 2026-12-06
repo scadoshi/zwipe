@@ -136,6 +136,13 @@ fn ThemeWrapper(children: Element) -> Element {
     });
     let pips = components::pip_style_class(use_context::<Signal<PipStyle>>()());
     let session = try_use_context::<Signal<Option<Session>>>();
+    // The swipe style the card motion follows, from the session; signed out, the default.
+    let swipe_style = use_memo(move || {
+        session
+            .and_then(|s| s.read().as_ref().map(|s| s.settings.swipe_style))
+            .unwrap_or_default()
+    });
+    use_context_provider(|| components::SwipeStyleSetting(swipe_style));
     let foil = components::foil_effect_class(
         session
             .and_then(|s| s.read().as_ref().map(|s| s.settings.foil_effect))

@@ -769,6 +769,10 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
         ..SheetConfig::default()
     };
     let on_apply = move |applied: CardQueryBuilder| {
+        // A place parked under another filter is stale, even while the deck is still on its way.
+        if resume.peek().as_ref().is_some_and(|p| p.filter != applied) {
+            resume.set(None);
+        }
         filter.set(applied);
         bump();
     };

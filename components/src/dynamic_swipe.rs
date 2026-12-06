@@ -26,7 +26,6 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use dioxus::prelude::*;
-use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::settings::SwipeStyle;
 
 use crate::swipe_stack::Swipe;
@@ -334,13 +333,17 @@ impl DynamicSwipe {
     }
 }
 
-/// The signed-in user's swipe style, read again on each render; signed out, the default,
-/// [`SwipeStyle::Dynamic`]. The card motion that follows the style (swipe stacks, focus strips)
-/// reads it here.
+/// The user's swipe style, which each client provides once above its screens from its own
+/// session. The card motion that follows the style (swipe stacks, focus strips) reads it; with
+/// none provided it is [`SwipeStyle::Dynamic`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SwipeStyleSetting(pub Memo<SwipeStyle>);
+
+/// The provided swipe style ([`SwipeStyleSetting`]), read again on each render; with none
+/// provided, the default, [`SwipeStyle::Dynamic`].
 pub(crate) fn use_swipe_style() -> SwipeStyle {
-    try_use_context::<Signal<Option<Session>>>()
-        .and_then(|session| session.read().as_ref().map(|s| s.settings.swipe_style))
-        .unwrap_or_default()
+    try_use_context::<SwipeStyleSetting>()
+        .map_or_else(SwipeStyle::default, |SwipeStyleSetting(style)| style())
 }
 
 /// The next host's number, one per stack, so each stack hears its own gestures.
@@ -367,6 +370,12 @@ pub fn use_dynamic_swipe(on_gesture: Callback<Gesture>) -> DynamicSwipe {
                 }
             }
         });
+    });
+    // The stack's gestures go to its host while it is mounted, and nowhere once it goes.
+    use_drop(move || {
+        document::eval(&format!(
+            "if (window.__zwipeDynamic) delete window.__zwipeDynamic.hosts[{host}];"
+        ));
     });
     DynamicSwipe {
         on: style == SwipeStyle::Dynamic && !reduced(),
