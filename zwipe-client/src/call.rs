@@ -135,7 +135,6 @@ impl ZwipeClient {
         }
 
         info!("{} {}", E::METHOD.as_str(), url);
-        hold_for_skeleton_audit(E::METHOD).await;
         send_once_more_if_dropped(request, E::METHOD).await
     }
 }
@@ -220,24 +219,6 @@ fn made_at(headers: &HeaderMap, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
             .map(|date| date.with_timezone(&Utc))
     })
 }
-
-/// Holds every GET for `SKELETON_DELAY_MS` when the app is built with it set,
-/// so each loading skeleton stays up long enough to look at. Unset, which is
-/// every shipped build, this is nothing. Writes are never held.
-#[cfg(not(target_arch = "wasm32"))]
-async fn hold_for_skeleton_audit(method: Method) {
-    let ms = option_env!("SKELETON_DELAY_MS").and_then(|ms| ms.parse::<u64>().ok());
-    if let (Method::Get, Some(ms)) = (method, ms) {
-        tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-#[expect(
-    clippy::unused_async,
-    reason = "keeps the native version's async signature, which sleeps"
-)]
-async fn hold_for_skeleton_audit(_method: Method) {}
 
 /// A response's `Retry-After` in whole seconds, as the server's rate limiters send it; `None`
 /// when it is missing or an HTTP date.

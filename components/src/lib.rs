@@ -90,6 +90,7 @@ mod fold;
 mod ghost_card;
 mod group_buy;
 mod guides;
+mod heat_cells_ghost;
 pub mod hint;
 mod home_colors;
 mod home_decks;
@@ -132,6 +133,7 @@ mod site_footer;
 mod stack_push;
 mod stacks_ghost;
 mod staple_decks_chip;
+mod stats_strip_ghost;
 pub mod swipe_stack;
 mod theme;
 mod toast_screen;
@@ -154,7 +156,7 @@ pub use card_icon_button::{
     MELD, STAR, StarButton, StarMark, UNFLAG_LABEL, USER_PLUS,
 };
 pub use card_lift::{CARD_LIFT_MS, CardLift, LiftReopen, use_card_lift, use_lift_reopen};
-pub use card_list_fold::CardListFold;
+pub use card_list_fold::{CardListFold, CardListFoldHeaderGhost};
 pub use card_motion::{MOTION_JS, use_card_motion};
 pub use card_proxy::{CardProxy, FIT_JS as CARD_PROXY_FIT_JS, ProxyFace, use_card_proxy_fit};
 pub use card_results_grid::{CardResultsGrid, CardResultsGridGhost};
@@ -170,7 +172,7 @@ pub use card_sheen::{
 pub use card_skeleton::CardSkeleton;
 pub use card_stack::{CardStack, StackCard};
 pub use card_stats_widget::{
-    CardStatsFolds, CardStatsList, CardStatsSource, CardStatsWidget, StatsPlace,
+    CardStatsFolds, CardStatsGhost, CardStatsList, CardStatsSource, CardStatsWidget, StatsPlace,
 };
 pub use changelog::{
     Changelog, ChangelogCollapseAll, ChangelogFilters, ChangelogReleases, Filter as ChangelogFilter,
@@ -182,7 +184,7 @@ pub use charts::{
 pub use color_bars::{ColorBars, ColorBarsGhost};
 pub use copy_room::{CopyRoom, can_add_copy};
 pub use cover_flow::CoverFlow;
-pub use danger_zone::DangerZoneAction;
+pub use danger_zone::{DangerZoneAction, DangerZoneGhost};
 pub use data_bar::{DataBar, DataBarGhost};
 pub use deck_cards_view::{
     CardsViewSwitch, DRAWER_CLASSES, DeckCardsView, DeckEditActions, DeckRow, DeckRowHost,
@@ -210,9 +212,10 @@ pub use dynamic_swipe::{DynamicSwipe, Gesture, Throw, use_dynamic_swipe};
 pub use flagged::{Flagged, is_flagged};
 pub use flippable_card_image::{FlippableCardImage, reset_image_ease};
 pub use fold::{FOLD_AT, Fold, SEE_LESS, SEE_MORE, SeeMore, fold_split};
-pub use ghost_card::{CardGhost, GhostCard};
+pub use ghost_card::{CardGhost, CardImageGhost, CardPageDockGhost, CardRowGhost, GhostCard};
 pub use group_buy::{GroupBuy, GroupBuyDialog, use_group_buy};
 pub use guides::{GuideArticle, GuideIndex, GuideMissing};
+pub use heat_cells_ghost::HeatCellsGhost;
 pub use home_colors::{ColorsEmpty, HomeColors};
 pub use home_decks::HomeDecks;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
@@ -281,6 +284,7 @@ pub use share_url::{ShareUrl, shared_link_actions};
 pub use site_footer::SiteFooter;
 pub use stacks_ghost::DeckStacksGhost;
 pub use staple_decks_chip::StapleDecksChip;
+pub use stats_strip_ghost::StatsStripGhost;
 pub use theme::{foil_effect_class, pip_style_class, theme_from_settings};
 pub use toast_screen::moving_screen;
 

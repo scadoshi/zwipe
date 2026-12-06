@@ -60,6 +60,7 @@ const OUT_OF_SCOPE: &[&str] = &[
     ".card-list-results .skeleton-image",
     ".card-row-art",
     ".card-proxy.card-row-art",
+    ".skeleton-bar.card-row-art",
     ".skeleton-card-thumb",
     // The foil sheen over card art, rounded as the art it lies on.
     ".card-sheen",
@@ -88,6 +89,7 @@ const OUT_OF_SCOPE: &[&str] = &[
     // Mana pips.
     "i.ms.ms-cost",
     ".identity-pips i.ms.ms-cost",
+    ".identity-pips .skeleton-bar.web-ghost-pip",
     ".card-row-colors i.ms.ms-cost",
     // Inline code in zwipe.net's prose.
     "code",

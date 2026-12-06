@@ -338,24 +338,25 @@ pub fn DeckList() -> Element {
                     // never a selected chip that vanishes), and the
                     // deck-derived tags fold behind the Tags chip.
                     if loading {
-                        // Group by, Sort, then Show: All, the five pips, Tags.
+                        // Group by, Sort, then Show: All and the five pips; Tags shows only for
+                        // decks that carry tags.
                         ChipRowGhost {
                             label: deck_list::GROUP_BY,
-                            chips: GroupBy::ALL.map(|option| ChipGhost::Text(option.label().to_string())).to_vec(),
+                            chips: GroupBy::ALL.map(|option| ChipGhost::words(option.label(), group_by == option)).to_vec(),
                         }
                         ChipRowGhost {
                             label: deck_list::SORT,
-                            chips: SortBy::offered(&[])
+                            // Every key, as decks from the current server offer them.
+                            chips: SortBy::ALL
                                 .into_iter()
-                                .map(|by| ChipGhost::Text(by.label().to_string()))
+                                .map(|by| ChipGhost::words(by.label(), sort.by == by))
                                 .chain(iter::once(ChipGhost::Text(sort.direction.to_string())))
                                 .collect::<Vec<_>>(),
                         }
                         ChipRowGhost {
                             label: deck_list::SHOW,
-                            chips: iter::once(ChipGhost::Text(deck_list::SHOW_ALL.to_string()))
+                            chips: iter::once(ChipGhost::Selected(deck_list::SHOW_ALL.to_string()))
                                 .chain(Color::all().into_iter().map(ChipGhost::Pip))
-                                .chain(iter::once(ChipGhost::Fold(deck_list::TAGS.to_owned())))
                                 .collect::<Vec<_>>(),
                         }
                     } else if show_rows {
@@ -494,6 +495,8 @@ pub fn DeckList() -> Element {
                 DockAction {
                     label: deck_list::CREATE,
                     icon: icons::PLUS,
+                    disabled: loading,
+                    class: if loading { "ghost-box" } else { "" },
                     onclick: move |()| {
                         // Unverified users are limited to 1 deck. The backend
                         // enforces this too, but the model surfaces it first.

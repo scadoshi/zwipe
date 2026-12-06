@@ -11,5 +11,6 @@ pub(crate) const V1_34_0: Release = Release {
     entries: &[
         "Dynamic swipes: carry a card and throw it, turning in your hand; Classic keeps the straight track (Config, Swipe style)",
         "Reduced motion always swipes Classic",
+        "Loading screens ghost everything in place, the stats column included, so nothing jumps when it loads",
     ],
 };

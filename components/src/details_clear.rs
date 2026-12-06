@@ -5,8 +5,8 @@
 //! far enough to clear the panel, on the panel's own easing; with too little room it stays where
 //! it is and the panel lies over it, and a panel that misses the card moves nothing. The room
 //! left of the card ends at the stats column where one stands at the left. Hidden, the card
-//! slides back. The surfaces are the web's: Add, Remove, Commander swipe and the Oracle tag
-//! examples.
+//! slides back. A loading pile's ghost card slides as the card that lands in its place. The
+//! surfaces are the web's: Add, Remove, Commander swipe and the Oracle tag examples.
 
 use dioxus::prelude::*;
 
@@ -55,7 +55,10 @@ if (!window.__zwipeDetailsClear) {
                 // lands; the slide holds until then, and the class change as it lands runs this
                 // again with the card at rest.
                 if (card.querySelector(`.swipe-stack-card.top[class*='card-stack-enter-']`)) continue;
+                // A pile on its way shows a ghost card in the top card's box; measured by its
+                // image, the ghost slides as far as the card that lands there.
                 const top = card.querySelector('.swipe-stack-card.top img')
+                    || card.querySelector('.swipe-stack-ghost-card img')
                     || card.querySelector('.swipe-stack-card.top')
                     || card;
                 const panel = body.querySelector(panelSel);
@@ -139,6 +142,19 @@ mod tests {
         // slide the whole stack off the screen.
         let skip = "if (card.querySelector(`.swipe-stack-card.top[class*='card-stack-enter-']`)) continue;";
         assert!(DETAILS_CLEAR_JS.contains(skip), "{DETAILS_CLEAR_JS}");
+    }
+
+    #[test]
+    fn a_ghost_card_is_measured_by_its_image_as_the_top_card_is() {
+        // The whole stack is wider than its card's image, so measured by its box the ghost would
+        // slide further than the card that lands in its place.
+        let top = DETAILS_CLEAR_JS.find("'.swipe-stack-card.top img'");
+        let ghost = DETAILS_CLEAR_JS.find("'.swipe-stack-ghost-card img'");
+        let stack = DETAILS_CLEAR_JS.find("|| card;");
+        assert!(
+            matches!((top, ghost, stack), (Some(t), Some(g), Some(s)) if t < g && g < s),
+            "{DETAILS_CLEAR_JS}"
+        );
     }
 
     #[test]

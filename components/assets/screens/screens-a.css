@@ -61,13 +61,13 @@
 
 /* The app's ghost card: a stack card under the others, its blank image
    in the card's own wrapper, so it takes the top card's box by the card's
-   own rules. */
+   own rules. A card page's loading image is the same blank image. */
 .swipe-stack-card.swipe-stack-ghost-card {
     z-index: 0;
     pointer-events: none;
 }
 
-.swipe-stack-ghost-card img.card-ghost {
+img.card-ghost {
     background-color: var(--border-muted);
     box-shadow: none;
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -769,7 +769,7 @@
         transition: none;
     }
 
-    .swipe-stack-ghost-card img.card-ghost,
+    img.card-ghost,
     .dropdown,
     .image-preview-container.show .card-image {
         animation: none;

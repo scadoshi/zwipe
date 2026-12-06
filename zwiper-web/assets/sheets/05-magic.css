@@ -1844,6 +1844,13 @@ button.set-chip:focus-visible {
 }
 
 /* A list row's thumbnail without its art keeps the thumbnail's own box. */
+/* A card row ghost's art: the art's box, which the later .skeleton-bar height would shrink. */
+.skeleton-bar.card-row-art {
+    width: 4rem;
+    height: 2.9rem;
+    border-radius: 0.5rem;
+}
+
 .card-proxy.card-row-art {
     width: 4rem;
     height: 2.9rem;
@@ -2203,6 +2210,11 @@ button.set-chip:focus-visible {
     width: var(--color-bar-pip-ghost, 1.15rem);
     height: var(--color-bar-pip-ghost, 1.15rem);
     border-radius: 0.25rem;
+}
+
+/* A ghost pip keeps its color: the row's mana fill, faint, as a tinted chip's. */
+.skeleton-bar.color-bar-pip-ghost.skeleton-tinted {
+    background-color: color-mix(in srgb, var(--tone) 45%, transparent);
 }
 
 .skeleton-bar.color-bar-track {
@@ -4740,6 +4752,12 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     display: inline-block;
     height: 0.8em;
     vertical-align: middle;
+}
+
+/* A loading panel's title: a skeleton bar on the title's line. */
+.deck-fold-toggle .deck-fold-ghost {
+    display: inline-block;
+    height: 0.8em;
 }
 
 /* Number columns share one width, so tables stacked on a page line their

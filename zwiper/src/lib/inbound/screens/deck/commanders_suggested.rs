@@ -6,15 +6,17 @@
 //! Commanders screen runs on too; this file draws its state and performs its effects.
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, Chip, DialogAction, ListMore, LoadFailed,
-    MoreGhostRows, Toasts, use_toast,
+    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldHeaderGhost, CardRowGhost, Chip,
+    DangerZoneGhost, DialogAction, ListMore, LoadFailed, MoreGhostRows, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
+use zwipe_ui::commander::deal::LIST_PAGE;
 use zwipe_ui::commander::more_ghosts::MoreItem;
+use zwipe_ui::commander::more_page::SHOW_MORE;
 use zwipe_ui::screens::commander_maybeboard as maybeboard_model;
 use zwipe_ui::screens::suggested_commanders::{self as model, Action, Effect, Page, State};
 
@@ -213,22 +215,18 @@ pub(crate) fn SuggestedSection(
             if is_loading {
                 ChipRowGhost {
                     label: maybeboard_model::SHOW,
-                    chips: vec![ChipGhost::Text(maybeboard_model::ART.to_string())],
+                    chips: vec![ChipGhost::words(maybeboard_model::ART, show_row_art())],
                 }
                 div { class: "maybeboard-list card-group row-enter",
-                    div { class: "card-group-header card-group-header-with-hint",
-                        div { class: "skeleton-bar skeleton-card-bar-header" }
-                        span { class: "card-list-fold-hint",
-                            div { class: "skeleton-bar skeleton-chip skeleton-info-button" }
-                        }
-                    }
-                    for i in 0..3 {
-                        div { key: "{i}", class: "skeleton-card-row",
-                            div { class: "skeleton-bar skeleton-card-thumb" }
-                            div { class: "skeleton-bar skeleton-card-bar-row" }
-                        }
+                    CardListFoldHeaderGhost { chars: model::LIST_TITLE.len(), action: maybeboard_model::SWIPE, hint: true }
+                    for i in 0..LIST_PAGE {
+                        CardRowGhost { key: "{i}" }
                     }
                 }
+                div { class: "card-list-more",
+                    span { class: "chip ghost-box", {SHOW_MORE} }
+                }
+                DangerZoneGhost { label: model::CLEAR_SKIPS, button: maybeboard_model::CLEAR }
             } else if load_failed {
                 LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Redeal) }
             } else {

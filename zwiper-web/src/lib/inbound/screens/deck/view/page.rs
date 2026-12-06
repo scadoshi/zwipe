@@ -294,6 +294,7 @@ pub fn DeckWidePage(
             stats,
             metrics,
             land_target,
+            buy_pending: held_deck.is_none(),
             deck_buy,
             actions: Some(ed.edit_actions()),
             host: row_host,

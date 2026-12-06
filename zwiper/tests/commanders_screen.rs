@@ -49,8 +49,9 @@ fn suggested_has_its_console_swipe_question_mark_show_more_and_danger_zone() {
     let more = SUGGESTED
         .find("ListMore {")
         .expect("Show more, the web's shared chip");
+    // The last Clear skips, past the loading ghost's.
     let danger = SUGGESTED
-        .find("label: model::CLEAR_SKIPS,")
+        .rfind("label: model::CLEAR_SKIPS,")
         .expect("Clear skips");
     assert!(fold < more && more < danger, "Show more under the panel");
     assert!(
@@ -135,8 +136,9 @@ fn the_maybeboard_shows_ten_at_a_time_under_its_own_show_more() {
     );
     let ghosts = MAYBEBOARD.find("MoreGhostRows {").expect("ghost rows");
     let more = MAYBEBOARD.find("ListMore {").expect("Show more");
+    // The last Clear maybeboard, past the loading ghost's.
     let danger = MAYBEBOARD
-        .find("label: model::CLEAR_MAYBEBOARD,")
+        .rfind("label: model::CLEAR_MAYBEBOARD,")
         .expect("Clear maybeboard");
     assert!(ghosts < more && more < danger, "Show more under the panel");
 }

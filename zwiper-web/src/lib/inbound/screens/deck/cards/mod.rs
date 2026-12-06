@@ -10,8 +10,8 @@ pub mod remove;
 use std::collections::HashMap;
 
 use components::{
-    CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, StatsPlace, TOAST_NORMAL,
-    share_face, use_min_width, use_shared_face, use_wide,
+    CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, CardStatsGhost, StatsPlace,
+    TOAST_NORMAL, share_face, use_min_width, use_shared_face, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts};
@@ -126,8 +126,26 @@ fn SwipeDetails(
                     describe_tag: Some(describe_tag),
                 }
             } else if loading {
-                CardDetailsPanelSkeleton {}
+                SwipeDetailsGhost { leads: false }
             }
+        }
+    }
+}
+
+/// The ghost of a [`SwipeDetailsPanel`] while its card loads: where the pane docks beside the
+/// card but the window is too narrow for the stats column, it ends with the stats' ghost, its
+/// folds shut as the loaded pane's are, As a commander too when the card to come `leads`.
+#[component]
+pub(crate) fn SwipeDetailsGhost(leads: bool) -> Element {
+    let docked = use_wide();
+    let column = use_min_width(STATS_COLUMN_PX);
+    rsx! {
+        CardDetailsPanelSkeleton {
+            body_end: (docked() && !column()).then(|| rsx! {
+                div { class: "card-details-stats",
+                    CardStatsGhost { leads, place: StatsPlace::Details }
+                }
+            }),
         }
     }
 }
@@ -173,16 +191,25 @@ pub(crate) fn SwipeDetailsPanel(
 
 /// A swipe screen's stats column at the left of the card, from [`STATS_COLUMN_PX`] up: the top
 /// card's stats widgets, as on the card page, with `next`'s fetched too so the next swipe lands
-/// on loaded figures. Nothing narrower, or with no card on top.
+/// on loaded figures, or their ghost while the card is `loading` (As a commander when the card
+/// to come `leads`). Nothing narrower, or with no card on top.
 #[component]
-pub(crate) fn SwipeStats(card: Option<Card>, next: Option<Card>) -> Element {
+pub(crate) fn SwipeStats(
+    card: Option<Card>,
+    next: Option<Card>,
+    #[props(default)] loading: bool,
+    #[props(default)] leads: bool,
+) -> Element {
     let column = use_min_width(STATS_COLUMN_PX);
-    let Some(card) = card.filter(|_| column()) else {
+    if !column() || (card.is_none() && !loading) {
         return rsx! {};
-    };
+    }
     rsx! {
         div { class: "web-card-stats web-swipe-stats",
-            CardStatsFolds { card, place: StatsPlace::Column, next }
+            match card {
+                Some(card) => rsx! { CardStatsFolds { card, place: StatsPlace::Column, next } },
+                None => rsx! { CardStatsGhost { leads } },
+            }
         }
     }
 }

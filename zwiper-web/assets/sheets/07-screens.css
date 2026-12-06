@@ -1040,6 +1040,18 @@ button {
     visibility: hidden;
 }
 
+/* A dock button has no box of its own, so its ghost takes the card ghost's fill. */
+.action-dock-btn.ghost-box {
+    background-color: var(--border-muted);
+}
+
+/* A pip keeps its color: the mana circle shows, faint, its symbol drawn in the box's transparent
+   ink. */
+.ghost-box > .ms-cost {
+    visibility: visible;
+    opacity: 0.45;
+}
+
 /* A picked chip's own color outranks the ghost's, and an × chip's button
    unsets everything, visibility included, so both are restated here. */
 .chip.selected.ghost-box {
@@ -1106,14 +1118,6 @@ button {
    (18.7px), so it keeps the same 3:1. */
 .skeleton-note-detail {
     font-size: 1.17rem;
-}
-
-/* Deck stats + chart skeleton (deck view) */
-.skeleton-stats {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-    width: 100%;
 }
 
 /* Row art thumbnail (the real rows lead with a landscape art crop). */
@@ -1241,33 +1245,15 @@ button {
     gap: var(--space-2);
 }
 
-/* Shared "settings-list" skeleton — bordered box with row pulses inside.
-   Matches dimensions of real .settings-list / .settings-row. */
-.skeleton-info-list {
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    overflow: hidden;
-    width: 100%;
-    box-shadow: var(--shadow-sm);
-}
-
-.skeleton-chart-box {
-    width: 100%;
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
-    padding: var(--panel-pad);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
 /* A ghost that keeps its element's tint: pair it with the class that sets
    --tone (stat-chip-pN...) and drop the text. On a bare
    .skeleton-chip it paints the stat-chip's tinted fill and edge. */
 .skeleton-tinted {
+    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* The heatmap's ghost cells pulse in place of the loaded grid's sweep. */
+.skeleton-heat .heat-cell {
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
@@ -1410,6 +1396,7 @@ button {
     .ghost-box,
     .skeleton-image,
     .skeleton-tinted,
+    .skeleton-heat .heat-cell,
     .skeleton-input-compact,
     .skeleton-export-textarea {
         animation: none;
@@ -1478,13 +1465,13 @@ button {
 
 /* The app's ghost card: a stack card under the others, its blank image
    in the card's own wrapper, so it takes the top card's box by the card's
-   own rules. */
+   own rules. A card page's loading image is the same blank image. */
 .swipe-stack-card.swipe-stack-ghost-card {
     z-index: 0;
     pointer-events: none;
 }
 
-.swipe-stack-ghost-card img.card-ghost {
+img.card-ghost {
     background-color: var(--border-muted);
     box-shadow: none;
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -2186,7 +2173,7 @@ button {
         transition: none;
     }
 
-    .swipe-stack-ghost-card img.card-ghost,
+    img.card-ghost,
     .dropdown,
     .image-preview-container.show .card-image {
         animation: none;
@@ -3721,16 +3708,6 @@ button {
     margin-bottom: 0;
 }
 
-/* The Activity section's body while the screen loads, in its loaded
-   shape: the section's padding and gap around the empty grid, its tags, the
-   rule and Totals, so the loaded section lands where the ghost stood. */
-.activity-ghost-body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-2) 0 var(--space-3);
-}
-
 /* A tag's size, so the row sits where the loaded tags do. */
 .activity-ghost-tag {
     width: 6.5rem;
@@ -3776,10 +3753,11 @@ button {
     gap: var(--space-1);
 }
 
+/* A Totals column label's ghost, centered on the label's own text line. */
 .activity-ghost-label {
     flex: 1;
-    height: 0.65rem;
-    margin: 0 var(--space-3);
+    text-align: center;
+    font-size: 0.65rem;
 }
 
 /* The full-bleed rule between the heatmap's tags and Totals. */

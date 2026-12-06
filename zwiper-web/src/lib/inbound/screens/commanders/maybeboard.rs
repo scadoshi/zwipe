@@ -10,8 +10,9 @@
 use std::collections::HashSet;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, Chip, ClearWrap, DangerZoneAction,
-    DialogAction, ListMore, MoreGhostRows, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
+    AlertDialog, Button, ButtonVariant, CardListFold, CardRowGhost, Chip, ClearWrap,
+    DangerZoneAction, DialogAction, ListMore, MoreGhostRows, TOAST_LONG, TOAST_QUICK, spawn_write,
+    use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -487,18 +488,15 @@ pub(super) fn MaybeboardPanel(
                                 }
                             }
                         }
-                        GhostChipRow { label: 4, chips: vec![3] }
-                        GhostChipRow { label: 4, chips: vec![12, 4, 10, 5, 9] }
+                        GhostChipRow { label: 4, chips: vec![3], selected: 0 }
+                        GhostChipRow { label: 4, chips: vec![12, 4, 10, 5, 9], selected: 0 }
                         div { class: "maybeboard-list card-group row-enter",
                             div { class: "card-group-header card-group-header-with-hint",
                                 GhostText { chars: 10 }
                                 GhostButton { chars: 5 }
                             }
                             for i in 0..3 {
-                                div { key: "{i}", class: "skeleton-card-row web-ghost-card-row",
-                                    div { class: "skeleton-bar skeleton-card-thumb" }
-                                    div { class: "skeleton-bar skeleton-card-bar-row" }
-                                }
+                                CardRowGhost { key: "{i}" }
                             }
                         }
                         GhostList { chars: 11, class: "danger-zone",

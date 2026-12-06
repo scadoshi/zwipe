@@ -24,7 +24,7 @@ use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::add_cards;
 use zwipe_ui::screens::remove_cards::{
-    self, Action, BoardFilter, Destination, Effect, State, UndoClaim,
+    self, Action, BoardFilter, Destination, Effect, State, Status, UndoClaim,
 };
 use zwipe_ui::stack;
 use zwipe_ui::stores::undo as shared_undo;
@@ -501,6 +501,7 @@ pub fn Remove(deck_id: Uuid) -> Element {
     let window = state.window().to_vec();
     let current = state.current().cloned();
     let board_filter = state.board();
+    let loading = state.status() == Status::Loading;
     drop(state);
 
     let no_card = current.is_none();
@@ -515,13 +516,25 @@ pub fn Remove(deck_id: Uuid) -> Element {
                     span { class: "swipe-source-chips",
                         span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
                         for variant in BoardFilter::ALL {
-                            Chip {
-                                selected: board_filter == variant,
-                                onclick: move |_| {
-                                    driver.dispatch(Action::PickBoard(variant));
-                                    driver.bump_filter();
-                                },
-                                "{variant.label()}"
+                            if loading {
+                                button {
+                                    key: "{variant.label()}",
+                                    r#type: "button",
+                                    class: if board_filter == variant { "chip selected ghost-box" } else { "chip ghost-box" },
+                                    tabindex: "-1",
+                                    "aria-hidden": "true",
+                                    span { "{variant.label()}" }
+                                }
+                            } else {
+                                Chip {
+                                    key: "{variant.label()}",
+                                    selected: board_filter == variant,
+                                    onclick: move |_| {
+                                        driver.dispatch(Action::PickBoard(variant));
+                                        driver.bump_filter();
+                                    },
+                                    "{variant.label()}"
+                                }
                             }
                         }
                     }

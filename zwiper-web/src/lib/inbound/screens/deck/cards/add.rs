@@ -1198,6 +1198,9 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
             (s.window().to_vec(), s.entering(), false)
         }
     };
+    // The card still on its way: the pile's next page, or a search's first card.
+    let pile_loading = (end_of_pile && loading_more())
+        || (at == AddSource::Search && (loading_cards() || revealing().is_some()));
     // The ghost says why when the filter leaves nothing to deal: a filter
     // that gives Search nothing to serve, a search that came back empty, or
     // maybeboard cards none of which match.
@@ -1334,14 +1337,13 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                         }
                     }
                 }
-                SwipeStats { card: current.clone(), next }
+                SwipeStats { card: current.clone(), next, loading: pile_loading }
                 SwipeDetails {
                     card: current.clone(),
                     faces,
                     on_image: move |()| control.lift(),
                     on_printings: (at == AddSource::Search).then(|| EventHandler::new(move |()| printing_open.set(true))),
-                    loading: (end_of_pile && loading_more())
-                        || (at == AddSource::Search && (loading_cards() || reveal.is_some())),
+                    loading: pile_loading,
                 }
             }
             // The bottom row: the action dock (synergy, filter, refresh, card

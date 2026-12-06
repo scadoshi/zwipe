@@ -1909,13 +1909,6 @@ body {
     height: 1.725rem;
 }
 
-/* A Totals column label's ghost, centered on the label's own text line. */
-.web-activity-ghost-label {
-    flex: 1;
-    text-align: center;
-    font-size: 0.65rem;
-}
-
 /* A chip chart's ghost track at the loaded track's height. */
 .skeleton-bar.chart-track {
     height: 0.9rem;
@@ -1946,6 +1939,19 @@ body {
     height: 1.43rem;
     border-radius: 50%;
     vertical-align: middle;
+}
+
+/* A ghost pip keeps its color: its mana fill, faint, as a tinted chip's, shown in a ghost chip
+   that draws nothing else. */
+.identity-pips .skeleton-bar.web-ghost-pip {
+    width: 1.55rem;
+    height: 1.55rem;
+    border-radius: 0.5rem;
+}
+
+.skeleton-bar.web-ghost-pip.skeleton-tinted {
+    visibility: visible;
+    background-color: color-mix(in srgb, var(--tone) 45%, transparent);
 }
 
 .skeleton-bar.web-ghost-icon {

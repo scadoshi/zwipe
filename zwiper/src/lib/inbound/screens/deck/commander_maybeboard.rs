@@ -16,8 +16,9 @@ use std::collections::HashSet;
 use std::iter;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, Chip, ClearWrap, DialogAction, DockFilter,
-    ListMore, MoreGhostRows, Toasts, use_toast,
+    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldHeaderGhost, CardRowGhost, Chip,
+    ClearWrap, DangerZoneGhost, DialogAction, DockFilter, ListMore, MoreGhostRows, Toasts,
+    use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -266,6 +267,9 @@ impl Driver {
     }
 }
 
+/// How many rows the Maybeboard's list ghosts while it loads, as the web's does.
+const MAYBEBOARD_GHOST_ROWS: usize = 3;
+
 /// The Commanders screen: the Maybeboard, with search-to-add, its own commander Swipe overlay and
 /// per-entry Create deck and Remove, then the Suggested list.
 #[component]
@@ -414,27 +418,23 @@ pub fn CommanderMaybeboard() -> Element {
                         QuickAddSkeleton { label: model::QUICK_ADD }
                         ChipRowGhost {
                             label: model::SHOW,
-                            chips: vec![ChipGhost::Text(model::ART.to_string())],
+                            chips: vec![ChipGhost::words(model::ART, show_row_art())],
                         }
                         ChipRowGhost {
                             label: deck_list::SORT,
                             chips: SortBy::ALL
                                 .into_iter()
-                                .map(|by| ChipGhost::Text(by.label().to_string()))
+                                .map(|by| ChipGhost::words(by.label(), sort.by == by))
                                 .chain(iter::once(ChipGhost::Text(sort.direction.to_string())))
                                 .collect::<Vec<_>>(),
                         }
                         div { class: "maybeboard-list card-group row-enter",
-                            div { class: "card-group-header",
-                                div { class: "skeleton-bar skeleton-card-bar-header" }
-                            }
-                            for i in 0..6 {
-                                div { key: "{i}", class: "skeleton-card-row",
-                                    div { class: "skeleton-bar skeleton-card-thumb" }
-                                    div { class: "skeleton-bar skeleton-card-bar-row" }
-                                }
+                            CardListFoldHeaderGhost { chars: model::BOARD_TITLE.len(), action: model::SWIPE }
+                            for i in 0..MAYBEBOARD_GHOST_ROWS {
+                                CardRowGhost { key: "{i}" }
                             }
                         }
+                        DangerZoneGhost { label: model::CLEAR_MAYBEBOARD, button: model::CLEAR }
                     } else {
                         div {
                         div { class: "chip-row",

@@ -39,10 +39,9 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    BackArrow, CardDetailsPanelSkeleton, CardGhost, Chip, DockEye, DockFilter, LoadFailed,
-    MeldSource, PageHeader, PrintingsFace, Surface, TOAST_QUICK, open_on_shown_face,
-    spawn_write_in_order, turn_face, use_details_eye, use_kept, use_kept_open, use_mounted,
-    use_overlay_back,
+    BackArrow, CardGhost, Chip, DockEye, DockFilter, LoadFailed, MeldSource, PageHeader,
+    PrintingsFace, Surface, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face,
+    use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -80,7 +79,7 @@ use crate::inbound::chrome::media::{FULL_NAV_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, SwipeSelectHint, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, SELECT_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::{use_global_keys, use_offer_shortcuts};
-use crate::inbound::screens::deck::cards::{SwipeDetailsPanel, SwipeStats};
+use crate::inbound::screens::deck::cards::{SwipeDetailsGhost, SwipeDetailsPanel, SwipeStats};
 use crate::inbound::screens::playstyle::SuggestionReasons;
 use crate::inbound::shell::{WebFooter, use_overlay_nav};
 use crate::inbound::telemetry;
@@ -120,6 +119,14 @@ impl SwipeMode {
             Self::Background => Some((Slot::Background, None)),
             Self::SignatureSpell => Some((Slot::SignatureSpell, None)),
             Self::Commanders(_) => None,
+        }
+    }
+
+    /// Whether the cards it deals lead a Commander deck, so their stats show As a commander.
+    const fn leads(self) -> bool {
+        match self {
+            Self::Commander(_) | Self::Partner | Self::Commanders(_) => true,
+            Self::Background | Self::SignatureSpell => false,
         }
     }
 
@@ -1136,7 +1143,7 @@ fn SwipeSelectBody(
                     CardGhost {}
                 }
             }
-            SwipeStats { card: current.clone(), next }
+            SwipeStats { card: current.clone(), next, loading: loading() || loading_more(), leads: mode.leads() }
             if let Some(card) = current.clone() {
                 div { class: "web-examples-details web-swipe-select-details",
                     SwipeDetailsPanel {
@@ -1158,7 +1165,7 @@ fn SwipeSelectBody(
                 }
             } else if loading() || loading_more() {
                 div { class: "web-examples-details web-swipe-select-details",
-                    CardDetailsPanelSkeleton {}
+                    SwipeDetailsGhost { leads: mode.leads() }
                 }
             }
         }

@@ -40,7 +40,7 @@ pub(crate) fn DeckStatsSkeleton() -> Element {
 }
 
 /// Budget's USD, EUR and TIX chips while the deck loads: each the live chip's box around a
-/// ghost bar the width of its three letters.
+/// ghost bar the width of its three letters, USD in the selected chip's color as it loads.
 #[component]
 fn CurrencyChipsGhost() -> Element {
     rsx! {
@@ -48,7 +48,10 @@ fn CurrencyChipsGhost() -> Element {
             for i in 0..3 {
                 // A chip is a button, whose line height is `normal`; the ghost
                 // is no control, so it takes that line height itself.
-                span { key: "{i}", class: "chip ghost-box", style: "line-height: normal;",
+                span {
+                    key: "{i}",
+                    class: if i == 0 { "chip selected ghost-box" } else { "chip ghost-box" },
+                    style: "line-height: normal;",
                     span { class: "skeleton-bar ghost-text", style: "width: 3ch;" }
                 }
             }
@@ -116,43 +119,60 @@ pub(crate) fn BuilderProfileSkeleton() -> Element {
     }
 }
 
-/// One chip in a [`ChipRowGhost`]: a chip of words, a fold chip (the
-/// disclosure arrow, then words), or a chip holding one color's pip.
+/// One chip in a [`ChipRowGhost`]: a chip of words, selected or not, or a chip holding one
+/// color's pip.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum ChipGhost {
     /// A chip whose label is these words.
     Text(String),
-    /// A fold chip whose label is these words.
-    Fold(String),
+    /// A selected chip whose label is these words, in the selected chip's color.
+    Selected(String),
     /// A chip holding this color's pip.
     Pip(Color),
+}
+
+impl ChipGhost {
+    /// A chip of `words`, [`ChipGhost::Selected`] where the loaded chip will be selected.
+    pub(crate) fn words(words: impl Into<String>, selected: bool) -> Self {
+        if selected {
+            Self::Selected(words.into())
+        } else {
+            Self::Text(words.into())
+        }
+    }
 }
 
 /// A `chip-row` with fixed labels while its screen loads: the label chip in
 /// its p1 tint, then each of `chips`. Every chip is the live chip's own box
 /// with its words or pip kept for their size and drawn invisible, so the
-/// ghost row is the live row's size and its chips are empty.
+/// ghost row is the live row's size and its chips are empty. `trailing` ends
+/// the row, as a control after the live row's chips does.
 #[component]
-pub(crate) fn ChipRowGhost(label: &'static str, chips: Vec<ChipGhost>) -> Element {
+pub(crate) fn ChipRowGhost(
+    label: &'static str,
+    chips: Vec<ChipGhost>,
+    #[props(default)] trailing: Option<Element>,
+) -> Element {
     rsx! {
         div { class: "chip-row", "aria-hidden": "true",
             span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box",
                 span { {label} }
             }
-            for (i , chip) in chips.into_iter().enumerate() {
-                button { key: "{i}", r#type: "button", class: "chip ghost-box", tabindex: "-1",
+            for (i, (selected, chip)) in chips.into_iter().map(|c| (matches!(c, ChipGhost::Selected(_)), c)).enumerate() {
+                button {
+                    key: "{i}",
+                    r#type: "button",
+                    class: if selected { "chip selected ghost-box" } else { "chip ghost-box" },
+                    tabindex: "-1",
                     match chip {
-                        ChipGhost::Text(words) => rsx! { span { {words} } },
-                        ChipGhost::Fold(words) => rsx! {
-                            span { class: "chip-fold-arrow", "\u{25b8}" }
-                            span { {words} }
-                        },
+                        ChipGhost::Text(words) | ChipGhost::Selected(words) => rsx! { span { {words} } },
                         ChipGhost::Pip(color) => rsx! {
                             i { class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost" }
                         },
                     }
                 }
             }
+            {trailing}
         }
     }
 }
@@ -299,9 +319,11 @@ fn SkeletonPanelHeader() -> Element {
     }
 }
 
-/// The label and value widths, in ch, of the Profile ghost's rows: a Commander deck's Name,
-/// Cards, Format and Commander.
-const PROFILE_ROWS: [(u8, u8); 4] = [(4, 11), (5, 2), (6, 9), (9, 15)];
+/// The Profile ghost's rows, each its label's width and its value's words' widths, in ch: a
+/// Commander deck's Name, Cards, Format and Commander, the name and the commander wrapping to two
+/// lines as a commander's name does.
+const PROFILE_ROWS: [(u8, &[u8]); 4] =
+    [(4, &[7, 10, 7, 1]), (5, &[2]), (6, &[9]), (9, &[7, 10, 7])];
 
 /// The Profile list while the deck loads, in the loaded list's own elements: its header, then a
 /// Commander deck's four rows, each label and value a ghost bar inside the element that holds the
@@ -322,7 +344,10 @@ pub(crate) fn DeckProfileSkeleton() -> Element {
                         span { class: "skeleton-bar ghost-text", style: "width: {label}ch;" }
                     }
                     span { class: "info-row-value",
-                        span { class: "skeleton-bar ghost-text", style: "width: {value}ch;" }
+                        for (j , chars) in value.iter().enumerate() {
+                            span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                            " "
+                        }
                     }
                 }
             }
@@ -330,14 +355,24 @@ pub(crate) fn DeckProfileSkeleton() -> Element {
     }
 }
 
-/// The deck list ghost's tiles, each its chips' widths: different tag counts and widths so the
-/// list reads like real mixed decks (the xl chip stands in for a commander name).
-const DECK_LIST_GHOST_TILES: [&[&str]; 5] = [
-    &["md", "lg", "xl", "sm", "md", "sm"],
-    &["md", "xl", "sm"],
-    &["lg", "md", "sm", "md"],
-    &["xl", "sm", "md"],
-    &["md", "md", "lg", "sm", "sm"],
+/// A deck row ghost's chips after its pips: the card count in the bare chip's tone, the price,
+/// the format, then the commander's name, each as `(tone class, words as wide as a loaded
+/// chip's)`, so they wrap where a loaded row's do.
+const DECK_ROW_GHOST_CHIPS: [(&str, &str); 4] = [
+    ("", "100 cards"),
+    ("stat-chip-money", "$000.00"),
+    ("stat-chip-p3", "Commander"),
+    ("stat-chip-p3", "Atraxa, Praetors' Voice"),
+];
+
+/// The deck list ghost's names, each its words' widths in characters, varied so the list reads
+/// like real mixed decks, each wrapping to two lines on a phone as a commander deck's name does.
+const DECK_LIST_GHOST_NAMES: [&[u8]; 5] = [
+    &[11, 10, 6, 2],
+    &[7, 3, 9, 8],
+    &[8, 2, 3, 8, 2],
+    &[9, 6, 10],
+    &[5, 7, 4, 9],
 ];
 
 #[component]
@@ -357,17 +392,26 @@ pub(crate) fn DeckListSkeleton() -> Element {
             }
             div { class: "collapsible open",
                 div { class: "collapsible-inner",
-                    for (i , chips) in DECK_LIST_GHOST_TILES.iter().enumerate() {
+                    for (i , words) in DECK_LIST_GHOST_NAMES.into_iter().enumerate() {
                         div { key: "{i}", class: "card-row deck-row",
                             // One tile, like the live one: art, then the name
                             // with the chips flowing after it beside the art.
                             div { class: "deck-list-row",
                                 div { class: "skeleton-bar skeleton-deck-list-art" }
                                 div { class: "deck-row-text",
-                                    div { class: "skeleton-bar skeleton-deck-list-title" }
+                                    h2 { class: "font-light text-base tracking-wide deck-list-name",
+                                        for (j , chars) in words.iter().enumerate() {
+                                            span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                                            " "
+                                        }
+                                    }
                                     div { class: "deck-row-chips",
-                                        for (j , size) in chips.iter().enumerate() {
-                                            div { key: "{j}", class: "skeleton-bar skeleton-chip skeleton-chip-{size}" }
+                                        span { class: "identity-pips ghost-box",
+                                            i { class: "ms ms-w ms-cost" }
+                                            i { class: "ms ms-u ms-cost" }
+                                        }
+                                        for (tone , words) in DECK_ROW_GHOST_CHIPS {
+                                            span { key: "{words}", class: "stat-chip ghost-box {tone}", span { {words} } }
                                         }
                                     }
                                 }
@@ -388,7 +432,7 @@ mod tests {
 
     #[test]
     fn the_decks_ghost_shows_five_decks() {
-        assert_eq!(DECK_LIST_GHOST_TILES.len(), 5, "five ghost decks");
+        assert_eq!(DECK_LIST_GHOST_NAMES.len(), 5, "five ghost decks");
         let html = render(DeckListSkeleton);
         assert_eq!(html.matches("skeleton-deck-list-art").count(), 5, "{html}");
     }
@@ -462,9 +506,14 @@ mod tests {
             "Budget's Total price and Average card price rows: {html}"
         );
         assert_eq!(
+            html.matches(r#"class="chip selected ghost-box""#).count(),
+            1,
+            "USD, selected as it loads: {html}"
+        );
+        assert_eq!(
             html.matches(r#"class="chip ghost-box""#).count(),
-            3,
-            "the USD, EUR and TIX chips in Budget's header: {html}"
+            2,
+            "the EUR and TIX chips in Budget's header: {html}"
         );
         assert_eq!(
             html.matches(r#"class="card-row-arrow ghost-box""#).count(),

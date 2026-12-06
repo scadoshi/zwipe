@@ -1,8 +1,12 @@
-//! A swipe card's ghost: a card-shaped blank in a stack card of its own, so the card's own rules
-//! give it the top card's exact box at every width, under a stack whose top card's image is
-//! still on its way, or in a stack of its own while a pile loads or where it has run out.
+//! Card ghosts. A swipe card's ghost is a card-shaped blank in a stack card of its own, so the
+//! card's own rules give it the top card's exact box at every width, under a stack whose top
+//! card's image is still on its way, or in a stack of its own while a pile loads or where it has
+//! run out. A card page's image and dock and a card list's rows ghost here too, each in the
+//! loaded element's own classes.
 
 use dioxus::prelude::*;
+
+use crate::icons::{self, DockIcon};
 
 /// A blank in a card image's shape (Scryfall's 672 by 936), in the place a card's image shows,
 /// so it sizes as the card's image does.
@@ -47,6 +51,74 @@ pub fn CardGhost(
     rsx! {
         div { class: "swipe-stack web-swipe-stack card-ghost-stack", "aria-hidden": "true",
             GhostCard { note, detail }
+        }
+    }
+}
+
+/// A card's image while its card loads, where a [`crate::FlippableCardImage`] goes: the image's
+/// own wrapper around a card-shaped blank, so the card lands in its ghost's box.
+#[component]
+pub fn CardImageGhost() -> Element {
+    rsx! {
+        div { class: "flippable-card-wrapper", "aria-hidden": "true",
+            div { class: "flip-face",
+                img { class: "img-loaded card-ghost", src: CARD_GHOST_SRC, alt: "", draggable: false }
+            }
+        }
+    }
+}
+
+/// A card page's dock while its card loads: Send to and Share, a rule, then the details button,
+/// each a ghost in its own box, so the dock lands at its size.
+#[component]
+pub fn CardPageDockGhost() -> Element {
+    rsx! {
+        div { class: "action-dock action-dock-right", "aria-hidden": "true",
+            for i in 0..2 {
+                span { key: "{i}", class: "action-dock-btn ghost-box", DockIcon { path: icons::SEND } }
+            }
+            span { class: "action-dock-divider" }
+            span { class: "action-dock-btn ghost-box", DockIcon { path: icons::SEND } }
+        }
+    }
+}
+
+/// A [`CardRowGhost`]'s name width in ch, a commander name's.
+const CARD_ROW_GHOST_NAME: usize = 14;
+/// A [`CardRowGhost`]'s pips, a two-color commander's.
+const CARD_ROW_GHOST_PIPS: [&str; 2] = ["w", "u"];
+/// Words as wide as a [`CardRowGhost`]'s price.
+const CARD_ROW_GHOST_PRICE: &str = "$0.00";
+/// Words as wide as a [`CardRowGhost`]'s power and toughness.
+const CARD_ROW_GHOST_STAT: &str = "0/0";
+
+/// A card row while its list loads, in the loaded row's own elements: the art's box, the name's
+/// head with its arrow, then the tags, the pips, price and stat each in its own box in its own
+/// color with its words drawn invisible, so the row lands at its height.
+#[component]
+pub fn CardRowGhost() -> Element {
+    rsx! {
+        div { class: "card-row", "aria-hidden": "true",
+            div { class: "card-row-compact",
+                div { class: "skeleton-bar card-row-art" }
+                div { class: "card-row-body",
+                    div { class: "card-row-head",
+                        span { class: "card-row-arrow ghost-box", "\u{25b8}" }
+                        span { class: "card-row-name",
+                            span { class: "skeleton-bar ghost-text", style: "width: {CARD_ROW_GHOST_NAME}ch;" }
+                        }
+                    }
+                    div { class: "card-row-tags",
+                        span { class: "card-row-colors ghost-box",
+                            for code in CARD_ROW_GHOST_PIPS {
+                                i { key: "{code}", class: "ms ms-{code} ms-cost ms-shadow" }
+                            }
+                        }
+                        span { class: "card-row-price ghost-box", {CARD_ROW_GHOST_PRICE} }
+                        span { class: "card-row-stat ghost-box", {CARD_ROW_GHOST_STAT} }
+                    }
+                }
+            }
         }
     }
 }

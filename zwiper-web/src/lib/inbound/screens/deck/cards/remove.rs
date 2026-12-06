@@ -51,6 +51,7 @@ use crate::inbound::cards::swipe_confirm::{
     SwipeConfirm, SwipeScreenChips, SwipeSourceRow, Tone, use_swipe_confirm,
 };
 use crate::inbound::chrome::authed::use_authed;
+use crate::inbound::chrome::ghost::GhostChip;
 use crate::inbound::chrome::media::{FULL_NAV_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, REMOVE_LABELS, Shortcut, ShortcutsScreen};
@@ -771,14 +772,23 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
                                 ("Side", BoardFilter::Sideboard),
                                 ("All", BoardFilter::All),
                             ] {
-                                Chip {
-                                    key: "{label}",
-                                    selected: view == variant,
-                                    onclick: move |_| {
-                                        board_filter.set(variant);
-                                        bump();
-                                    },
-                                    "{label}"
+                                if !loaded() {
+                                    GhostChip {
+                                        key: "{label}",
+                                        chars: u8::try_from(label.len()).unwrap_or(u8::MAX),
+                                        button: true,
+                                        selected: view == variant,
+                                    }
+                                } else {
+                                    Chip {
+                                        key: "{label}",
+                                        selected: view == variant,
+                                        onclick: move |_| {
+                                            board_filter.set(variant);
+                                            bump();
+                                        },
+                                        "{label}"
+                                    }
                                 }
                             }
                         }
@@ -798,9 +808,10 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
                         }
                     }
                 }
-                SwipeStats { card: current.clone(), next }
+                SwipeStats { card: current.clone(), next, loading: !loaded() }
                 SwipeDetails {
                     card: current.clone(),
+                    loading: !loaded(),
                     on_printings: move |()| printing_open.set(true),
                     on_image: move |()| control.lift(),
                 }

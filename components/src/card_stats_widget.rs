@@ -118,6 +118,29 @@ pub fn CardStatsFolds(
     }
 }
 
+/// A card's stats while the card loads: every widget ghost, As a commander only when the card
+/// to come `leads` a Commander deck, the folds shut as the loaded stats at `place` keep them
+/// (the stats column by default).
+#[component]
+pub fn CardStatsGhost(
+    leads: bool,
+    #[props(default = StatsPlace::Column)] place: StatsPlace,
+) -> Element {
+    let folded = match place {
+        StatsPlace::Details => DETAILS_FOLDED.signal(),
+        StatsPlace::Column => COLUMN_FOLDED.signal(),
+    };
+    rsx! {
+        CardStatsList {
+            stats: CardStats::Loading,
+            leads,
+            rank: Some(1),
+            folded,
+            on_retry: |()| {},
+        }
+    }
+}
+
 /// The stats widgets over `stats`, `leads` when the card can lead a Commander deck, Decks ending
 /// with the card's EDHREC `rank` when it has one, with the folds `folded` holds shut, or [`stats::LOAD_FAILED`] with Retry, which calls `on_retry`.
 #[component]
@@ -146,8 +169,8 @@ pub fn CardStatsList(
 
 /// `widget` as a fold holding a regular table in the shared data table style: a header row of
 /// the column names, then a row per stat, its label and its figures, right-aligned. `folded`
-/// holds the folds the user shut. While the stats load, the table is all ghost: every name,
-/// label and figure a skeleton bar at its place.
+/// holds the folds the user shut. While the stats load, the panel is all ghost: its title and
+/// every name, label and figure a skeleton bar at its place.
 #[component]
 pub fn CardStatsWidget(widget: Widget, folded: Signal<HashSet<String>>) -> Element {
     let Widget { title, heads, rows } = widget;
@@ -163,7 +186,7 @@ pub fn CardStatsWidget(widget: Widget, folded: Signal<HashSet<String>>) -> Eleme
         }
     };
     rsx! {
-        DeckFold { fold_key: title, title, folded,
+        DeckFold { fold_key: title, title, ghost: loading, folded,
             table { class: "data-table",
                 thead {
                     tr {

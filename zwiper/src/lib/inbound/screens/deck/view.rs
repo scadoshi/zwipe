@@ -596,6 +596,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let chart_metrics = state.charted().cloned();
     let sections = state.sections();
     let stats_loading = state.stats_loading();
+    // Until the deck and its cards land the cart is a ghost holding its place in the dock.
+    let dock_ghost = (profile.is_none() && !failed) || stats_loading;
     let warnings = state.warnings().to_vec();
     let unpriced = state.unpriced_cards();
     let currency = state.currency();
@@ -857,7 +859,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 div {
                     class: "action-dock action-dock-right content-enter-delayed",
                     "inert": profile_covered.then_some(""),
-                    for item in deck_view::dock(store_links.is_some()) {
+                    for item in deck_view::dock(store_links.is_some() || dock_ghost) {
                         match item {
                             DockItem::Edit => rsx! {
                                 button {
@@ -887,8 +889,9 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                             },
                             DockItem::Buy => rsx! {
                                 button {
-                                    class: "action-dock-btn",
+                                    class: if dock_ghost { "action-dock-btn ghost-box" } else { "action-dock-btn" },
                                     "aria-label": buy::CART_LABEL,
+                                    disabled: dock_ghost,
                                     onclick: move |_| deck_buy_open.set(true),
                                     DockIcon { path: CART }
                                 }

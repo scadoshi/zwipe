@@ -73,3 +73,34 @@ pub fn CardListFold(
         }
     }
 }
+
+/// A [`CardListFold`]'s header while its list loads, open: the arrow, a title `chars` wide as a
+/// ghost bar in its own line, the `?` when `hint` and `action`, the header's button where it has
+/// one, in its own box, each drawn invisible, so the header lands at its size.
+#[component]
+pub fn CardListFoldHeaderGhost(
+    chars: usize,
+    #[props(default)] action: Option<&'static str>,
+    #[props(default)] hint: bool,
+) -> Element {
+    rsx! {
+        div { class: "card-group-header card-group-header-with-hint group-collapsible expanded",
+            span { class: "card-list-fold-title",
+                span { class: "card-row-arrow ghost-box", "\u{25b8}" }
+                span {
+                    span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                }
+            }
+            if hint {
+                span { class: "card-list-fold-hint",
+                    span { class: "info-button ghost-box", "?" }
+                }
+            }
+            if let Some(action) = action {
+                div { class: "card-group-header-actions",
+                    span { class: "btn-action ghost-box", {action} }
+                }
+            }
+        }
+    }
+}

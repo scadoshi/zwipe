@@ -19,7 +19,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::domain::user::settings::{PipStyle, UserSettings};
-use zwipe_ui::screens::config::{self as model, Action, Destination, Effect, Sheet, State};
+use zwipe_ui::screens::config::{self as model, Action, Destination, Effect, Sheet, State, Status};
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
@@ -256,6 +256,7 @@ pub fn Config() -> Element {
     let names = state.exception_names();
     let draft = state.draft().to_vec();
     let draft_unchanged = state.draft_unchanged();
+    let loading = state.status() == Status::Loading;
     drop(state);
 
     rsx! {
@@ -265,175 +266,179 @@ pub fn Config() -> Element {
                 OneTimeHintDialog { open: config_hint_open, hint: OneTimeHint::Config }
 
                 div { class: "screen-content content-enter",
-                    div { class: "settings-sections",
+                    if loading {
+                        SettingsGhost {}
+                    } else {
+                        div { class: "settings-sections",
 
-                        div { class: "settings-list",
+                            div { class: "settings-list",
 
-                            div { class: "settings-list-header",
-                                span { class: "settings-list-title", {model::APPEARANCE} }
-                            }
+                                div { class: "settings-list-header",
+                                    span { class: "settings-list-title", {model::APPEARANCE} }
+                                }
 
-                            div {
-                                class: "settings-row",
-                                span { style: "display:flex;align-items:center;",
-                                    span { class: "settings-row-label", {model::THEME} }
-                                    InfoButton { topic: HintTopic::Theme }
-                                }
-                                div { class: "settings-row-value",
-                                    span { { user::settings::display_theme_name(&theme_config().name) } }
-                                    DarkModeButton {
-                                        is_dark: theme_config().is_dark,
-                                        onclick: move |_| {
-                                            let shown = theme_of(theme_config.peek().clone());
-                                            driver.dispatch(Action::ToggleDarkMode { shown });
-                                        },
-                                    }
-                                    IconButton {
-                                        label: model::CHANGE_THEME,
-                                        path: icons::PENCIL,
-                                        onclick: move |_| driver.dispatch(Action::OpenThemes),
-                                    }
-                                }
-                            }
-
-                            div {
-                                class: "settings-row",
-                                span { style: "display:flex;align-items:center;",
-                                    span { class: "settings-row-label", {model::PIPS} }
-                                    InfoButton { topic: HintTopic::Pips }
-                                }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        onclick: move |_| {
-                                            let shown = *pip_style.peek();
-                                            driver.dispatch(Action::TogglePips { shown });
-                                        },
-                                        {model::pips_label(pip_style())}
-                                    }
-                                }
-                            }
-
-                            div {
-                                class: "settings-row",
-                                span { style: "display:flex;align-items:center;",
-                                    span { class: "settings-row-label", {model::FOIL_EFFECT} }
-                                    InfoButton { topic: HintTopic::FoilEffect }
-                                }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        disabled: !foil_enabled,
-                                        onclick: move |_| driver.dispatch(Action::ToggleFoilEffect),
-                                        {model::foil_effect_label(foil_value)}
-                                    }
-                                }
-                            }
-
-                            if app_icon::SUPPORTED {
                                 div {
                                     class: "settings-row",
                                     span { style: "display:flex;align-items:center;",
-                                        span { class: "settings-row-label", "App icon" }
-                                        InfoButton { topic: HintTopic::AppIcon }
+                                        span { class: "settings-row-label", {model::THEME} }
+                                        InfoButton { topic: HintTopic::Theme }
                                     }
                                     div { class: "settings-row-value",
-                                        if app_icon_follows() {
-                                            span { "Matches theme" }
-                                        } else {
-                                            span { { user::settings::display_theme_name(&app_icon_theme().name) } }
-                                            DarkModeButton {
-                                                is_dark: app_icon_theme().is_dark,
-                                                onclick: toggle_app_icon_dark,
-                                            }
+                                        span { { user::settings::display_theme_name(&theme_config().name) } }
+                                        DarkModeButton {
+                                            is_dark: theme_config().is_dark,
+                                            onclick: move |_| {
+                                                let shown = theme_of(theme_config.peek().clone());
+                                                driver.dispatch(Action::ToggleDarkMode { shown });
+                                            },
                                         }
                                         IconButton {
-                                            label: model::CHANGE_APP_ICON,
+                                            label: model::CHANGE_THEME,
                                             path: icons::PENCIL,
-                                            onclick: move |_| app_icon_open.set(true),
+                                            onclick: move |_| driver.dispatch(Action::OpenThemes),
+                                        }
+                                    }
+                                }
+
+                                div {
+                                    class: "settings-row",
+                                    span { style: "display:flex;align-items:center;",
+                                        span { class: "settings-row-label", {model::PIPS} }
+                                        InfoButton { topic: HintTopic::Pips }
+                                    }
+                                    div { class: "settings-row-value",
+                                        Button {
+                                            variant: ButtonVariant::Action,
+                                            onclick: move |_| {
+                                                let shown = *pip_style.peek();
+                                                driver.dispatch(Action::TogglePips { shown });
+                                            },
+                                            {model::pips_label(pip_style())}
+                                        }
+                                    }
+                                }
+
+                                div {
+                                    class: "settings-row",
+                                    span { style: "display:flex;align-items:center;",
+                                        span { class: "settings-row-label", {model::FOIL_EFFECT} }
+                                        InfoButton { topic: HintTopic::FoilEffect }
+                                    }
+                                    div { class: "settings-row-value",
+                                        Button {
+                                            variant: ButtonVariant::Action,
+                                            disabled: !foil_enabled,
+                                            onclick: move |_| driver.dispatch(Action::ToggleFoilEffect),
+                                            {model::foil_effect_label(foil_value)}
+                                        }
+                                    }
+                                }
+
+                                if app_icon::SUPPORTED {
+                                    div {
+                                        class: "settings-row",
+                                        span { style: "display:flex;align-items:center;",
+                                            span { class: "settings-row-label", "App icon" }
+                                            InfoButton { topic: HintTopic::AppIcon }
+                                        }
+                                        div { class: "settings-row-value",
+                                            if app_icon_follows() {
+                                                span { "Matches theme" }
+                                            } else {
+                                                span { { user::settings::display_theme_name(&app_icon_theme().name) } }
+                                                DarkModeButton {
+                                                    is_dark: app_icon_theme().is_dark,
+                                                    onclick: toggle_app_icon_dark,
+                                                }
+                                            }
+                                            IconButton {
+                                                label: model::CHANGE_APP_ICON,
+                                                path: icons::PENCIL,
+                                                onclick: move |_| app_icon_open.set(true),
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        div { class: "settings-list",
+                            div { class: "settings-list",
 
-                            div { class: "settings-list-header",
-                                span { class: "settings-list-title", {model::CARDS} }
-                            }
-
-                            div {
-                                class: "settings-row",
-                                span { style: "display:flex;align-items:center;",
-                                    span { class: "settings-row-label", {model::SWIPE_STYLE} }
-                                    InfoButton { topic: HintTopic::SwipeStyle }
+                                div { class: "settings-list-header",
+                                    span { class: "settings-list-title", {model::CARDS} }
                                 }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        disabled: !swipe_style_enabled,
-                                        onclick: move |_| driver.dispatch(Action::ToggleSwipeStyle),
-                                        {model::swipe_style_label(swipe_style_value)}
+
+                                div {
+                                    class: "settings-row",
+                                    span { style: "display:flex;align-items:center;",
+                                        span { class: "settings-row-label", {model::SWIPE_STYLE} }
+                                        InfoButton { topic: HintTopic::SwipeStyle }
+                                    }
+                                    div { class: "settings-row-value",
+                                        Button {
+                                            variant: ButtonVariant::Action,
+                                            disabled: !swipe_style_enabled,
+                                            onclick: move |_| driver.dispatch(Action::ToggleSwipeStyle),
+                                            {model::swipe_style_label(swipe_style_value)}
+                                        }
                                     }
                                 }
-                            }
 
-                            div {
-                                class: "settings-row",
-                                span { style: "display:flex;align-items:center;",
-                                    span { class: "settings-row-label", {model::SWIPE_CONFIRMATIONS} }
-                                    InfoButton { topic: HintTopic::SwipeConfirmations }
-                                }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        disabled: !swipe_enabled,
-                                        onclick: move |_| driver.dispatch(Action::CycleSwipeConfirmations),
-                                        {model::swipe_confirmations_label(swipe_value)}
+                                div {
+                                    class: "settings-row",
+                                    span { style: "display:flex;align-items:center;",
+                                        span { class: "settings-row-label", {model::SWIPE_CONFIRMATIONS} }
+                                        InfoButton { topic: HintTopic::SwipeConfirmations }
+                                    }
+                                    div { class: "settings-row-value",
+                                        Button {
+                                            variant: ButtonVariant::Action,
+                                            disabled: !swipe_enabled,
+                                            onclick: move |_| driver.dispatch(Action::CycleSwipeConfirmations),
+                                            {model::swipe_confirmations_label(swipe_value)}
+                                        }
                                     }
                                 }
-                            }
 
-                            div {
-                                class: "settings-row",
-                                span { style: "display:flex;align-items:center;",
-                                    span { class: "settings-row-label", {model::UNIVERSES_BEYOND} }
-                                    InfoButton { topic: HintTopic::UniversesBeyond }
-                                }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        disabled: !ub_enabled,
-                                        onclick: move |_| driver.dispatch(Action::ToggleUniversesBeyond),
-                                        {ub_label}
+                                div {
+                                    class: "settings-row",
+                                    span { style: "display:flex;align-items:center;",
+                                        span { class: "settings-row-label", {model::UNIVERSES_BEYOND} }
+                                        InfoButton { topic: HintTopic::UniversesBeyond }
+                                    }
+                                    div { class: "settings-row-value",
+                                        Button {
+                                            variant: ButtonVariant::Action,
+                                            disabled: !ub_enabled,
+                                            onclick: move |_| driver.dispatch(Action::ToggleUniversesBeyond),
+                                            {ub_label}
+                                        }
                                     }
                                 }
-                            }
 
-                            div {
-                                class: if exceptions_muted { "settings-row ub-exceptions-row ub-chips-disabled" } else { "settings-row ub-exceptions-row" },
-                                span { style: "display:flex;align-items:center;",
-                                    span { class: "settings-row-label", {model::EXCEPTIONS} }
-                                    components::InfoButton { onclick: move |_| ub_hint_open.set(true) }
-                                }
-                                div { class: "settings-row-value",
-                                    IconButton {
-                                        label: model::CHANGE_EXCEPTIONS,
-                                        path: icons::PENCIL,
-                                        disabled: !exceptions_enabled,
-                                        onclick: move |_| driver.dispatch(Action::OpenExceptions),
+                                div {
+                                    class: if exceptions_muted { "settings-row ub-exceptions-row ub-chips-disabled" } else { "settings-row ub-exceptions-row" },
+                                    span { style: "display:flex;align-items:center;",
+                                        span { class: "settings-row-label", {model::EXCEPTIONS} }
+                                        components::InfoButton { onclick: move |_| ub_hint_open.set(true) }
                                     }
-                                }
-                                if shows_chips {
-                                    div { class: "ub-exception-chips",
-                                        // Each chip eases in a beat after the one before it.
-                                        for (i, name) in names.into_iter().enumerate() {
-                                            span {
-                                                key: "{name}",
-                                                class: "stat-chip stat-chip-muted ub-exception-chip chip-in",
-                                                style: "animation-delay: {i * 45}ms",
-                                                { name }
+                                    div { class: "settings-row-value",
+                                        IconButton {
+                                            label: model::CHANGE_EXCEPTIONS,
+                                            path: icons::PENCIL,
+                                            disabled: !exceptions_enabled,
+                                            onclick: move |_| driver.dispatch(Action::OpenExceptions),
+                                        }
+                                    }
+                                    if shows_chips {
+                                        div { class: "ub-exception-chips",
+                                            // Each chip eases in a beat after the one before it.
+                                            for (i, name) in names.into_iter().enumerate() {
+                                                span {
+                                                    key: "{name}",
+                                                    class: "stat-chip stat-chip-muted ub-exception-chip chip-in",
+                                                    style: "animation-delay: {i * 45}ms",
+                                                    { name }
+                                                }
                                             }
                                         }
                                     }
@@ -461,5 +466,75 @@ pub fn Config() -> Element {
                     on: move |action| driver.dispatch(action),
                 }
             }
+    }
+}
+
+/// Both lists while the settings load, each row's label and `?` as ghosts and its controls as
+/// ghosts in their own boxes, so nothing moves when the settings land.
+#[component]
+fn SettingsGhost() -> Element {
+    rsx! {
+        div { class: "settings-sections",
+            GhostList { chars: 10,
+                GhostRow { label: 5,
+                    span { class: "skeleton-bar ghost-text", style: "width: 8ch;" }
+                    span { class: "btn-action btn-icon ghost-box" }
+                    span { class: "btn-action btn-icon ghost-box" }
+                }
+                GhostRow { label: 4, GhostButton { label: "Themed" } }
+                GhostRow { label: 11, GhostButton { label: "On" } }
+                if app_icon::SUPPORTED {
+                    GhostRow { label: 8,
+                        span { class: "skeleton-bar ghost-text", style: "width: 13ch;" }
+                        span { class: "btn-action btn-icon ghost-box" }
+                    }
+                }
+            }
+            GhostList { chars: 5,
+                GhostRow { label: 11, GhostButton { label: "Classic" } }
+                GhostRow { label: 19, GhostButton { label: "Chip" } }
+                GhostRow { label: 16, GhostButton { label: "Show" } }
+                GhostRow { label: 10, span { class: "btn-action btn-icon ghost-box" } }
+            }
+        }
+    }
+}
+
+/// A settings list while it loads: its title `chars` wide over `children`.
+#[component]
+fn GhostList(chars: u8, children: Element) -> Element {
+    rsx! {
+        div { class: "settings-list",
+            div { class: "settings-list-header",
+                span { class: "settings-list-title",
+                    span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                }
+            }
+            {children}
+        }
+    }
+}
+
+/// A settings row while it loads: its label `label` wide and its `?`, then `children`.
+#[component]
+fn GhostRow(label: u8, children: Element) -> Element {
+    rsx! {
+        div { class: "settings-row",
+            span { style: "display:flex;align-items:center;",
+                span { class: "settings-row-label",
+                    span { class: "skeleton-bar ghost-text", style: "width: {label}ch;" }
+                }
+                span { class: "info-button ghost-box", "?" }
+            }
+            div { class: "settings-row-value", {children} }
+        }
+    }
+}
+
+/// An action button while it loads: its own box around `label`, drawn invisible.
+#[component]
+fn GhostButton(label: &'static str) -> Element {
+    rsx! {
+        span { class: "btn-action ghost-box", {label} }
     }
 }

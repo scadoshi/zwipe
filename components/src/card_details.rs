@@ -689,9 +689,10 @@ fn FootButton(label: &'static str, action: &'static str, on_click: EventHandler<
 /// own order and shapes: the title bar, the type and rarity chips, the rules
 /// text's lines, the price chips, the Keywords and Card roles rows (each a
 /// label chip and two tags), then the foot's rule and the Flip, set and
-/// Printings buttons. Every chip and button is empty.
+/// Printings buttons. Every chip and button is empty. `body_end` ends the body where the
+/// panel's own `body_end` sits, for a host whose panel ends with more (a swipe screen's stats).
 #[component]
-pub fn CardDetailsPanelSkeleton() -> Element {
+pub fn CardDetailsPanelSkeleton(#[props(default)] body_end: Option<Element>) -> Element {
     rsx! {
         div { class: "panel-card card-details-panel card-details-ghost",
             div { class: "panel-head",
@@ -736,6 +737,9 @@ pub fn CardDetailsPanelSkeleton() -> Element {
                             }
                         }
                     }
+                }
+                if let Some(end) = body_end {
+                    div { class: "card-details-body-end", {end} }
                 }
             }
             hr { class: "panel-rule" }

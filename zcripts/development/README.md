@@ -34,7 +34,7 @@ zcripts/development/down.sh          # stops both and drops the copy
 KEEP=1 zcripts/development/down.sh   # stops both and keeps the copy
 ```
 
-`up.sh` copies your dev database, migrates and seeds the copy, then starts zerver on :3100 and the web app on :8100. Other ports: `ZERVER_PORT=3200 WEB_PORT=8200`, the same for `down.sh`. `stack_common.sh` holds what both share; `drive.mjs` drives Chrome for the verify skill (`.claude/skills/verify/SKILL.md`), with `login.json` its sign-in steps. The `*_test.sh` files check them.
+`up.sh` copies your dev database, migrates and seeds the copy, then starts zerver on :3100 and the web app on :8100. Other ports: `ZERVER_PORT=3200 WEB_PORT=8200`, the same for `down.sh`. `stack_common.sh` holds what both share; `drive.mjs` drives Chrome for the verify skill (`.claude/skills/verify/SKILL.md`), with `login.json` its sign-in steps. The `*_test.sh` files check them. `hold.py` holds API replies for a few seconds so loading skeletons can be checked (`context/development/skeletons.md`).
 
 ## Seed a database
 
