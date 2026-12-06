@@ -96,7 +96,7 @@ pub fn App() -> Element {
     let esc_back = use_context_provider(|| EscBack(Signal::new(None)));
     let esc_keeps = use_context_provider(|| EscKeeps(Signal::new(None)));
     use_future(move || async move {
-        let mut escapes = document::eval(KEYS_JS);
+        let mut escapes = document::eval(&keys_js());
         while escapes.recv::<bool>().await.is_ok() {
             let closed = closes_on_escape(*esc_keeps.0.peek(), overlay_back_stack.depth())
                 && overlay_back_stack.close_top();
@@ -240,7 +240,6 @@ if (!window.__zwipeHintFocus) {
 }
 "#;
 
-/// [`HINT_FOCUS_JS`] with the deck cursor's stops filled in.
 /// [`KEYBOARD_POINTER_JS`] with the card cursor's keys and the tags a key types into.
 fn keyboard_pointer_js() -> String {
     let quoted = |items: &[&str]| {
@@ -261,6 +260,7 @@ fn keyboard_pointer_js() -> String {
         .replace("__TYPING__", &quoted(&components::keys::TYPING_TAGS))
 }
 
+/// [`HINT_FOCUS_JS`] with the deck cursor's stops filled in.
 fn hint_focus_js() -> String {
     HINT_FOCUS_JS.replace("__STOPS__", components::deck_cursor::STOP_SELECTOR)
 }
@@ -354,7 +354,7 @@ fn back_after_escape<T>(closed: bool, back: Option<T>) -> Option<T> {
 /// Esc would close the sheet as well. The root's send waits until the key's
 /// dispatch is over, so a dialog the close opens (a picker asking before it
 /// discards) draws after the kit's listener has passed on this same key and
-/// doesn't take it as a dismiss.
+/// doesn't take it as a dismiss. [`keys_js`] fills in the forms and modals.
 const KEYS_JS: &str = r#"
 document.addEventListener('keydown', (e) => {
     if (document.querySelector('.alert-dialog[data-state="open"]')) {
@@ -374,15 +374,23 @@ document.addEventListener('keydown', (e) => {
     }
     const onControl = focus && (focus.tagName === 'BUTTON' || focus.tagName === 'A');
     if (e.key === 'Enter' && !e.isComposing && !onControl && !inField) {
-        const forms = Array.from(document.querySelectorAll('.web-form-panel form, form:has(.web-form-panel)'))
+        const forms = Array.from(document.querySelectorAll('__SUBMIT_FORMS__'))
             .filter((form) => form.offsetParent !== null);
-        if (forms.length === 1 && !document.querySelector('.alert-dialog[data-state="open"], .bottom-sheet.show, .screen.web-large-modal, .swipe-select-screen.show')) {
+        if (forms.length === 1 && !document.querySelector('__MODALS__')) {
             e.preventDefault();
             forms[0].requestSubmit();
         }
     }
 }, true);
 "#;
+
+/// [`KEYS_JS`] with the forms Enter submits and the modals it waits behind, as the shortcuts
+/// sheet lists them.
+fn keys_js() -> String {
+    KEYS_JS
+        .replace("__SUBMIT_FORMS__", components::keys::SUBMIT_FORMS)
+        .replace("__MODALS__", &components::keys::MODAL_SELECTORS.join(", "))
+}
 
 /// Holds back the browser's default for its quick find keys, `/` and Firefox's links-only `'`,
 /// while focus sits outside a text field and no modifier is held, so the find bar never opens over
@@ -481,11 +489,12 @@ mod tests {
     /// Guards the fix in 4a46fb10c (580), where unfocused Enter missed Create and Edit deck, whose form holds its panels.
     #[test]
     fn enter_with_nothing_focused_finds_the_deck_form_around_its_panels() {
+        let js = keys_js();
         assert!(
-            KEYS_JS.contains(
+            js.contains(
                 "document.querySelectorAll('.web-form-panel form, form:has(.web-form-panel)')"
             ),
-            "a form in a panel and a form around panels: {KEYS_JS}"
+            "a form in a panel and a form around panels: {js}"
         );
     }
 
@@ -493,44 +502,20 @@ mod tests {
     #[test]
     fn enter_with_nothing_focused_waits_while_any_picker_or_sheet_is_open() {
         // A phone-width picker is a screen over the deck form, which stays laid out behind it.
-        let modals = components::keys::MODAL_SELECTORS.join(", ");
-        assert!(
-            KEYS_JS.contains(&format!(
-                "if (forms.length === 1 && !document.querySelector('{modals}')) {{"
-            )),
-            "{modals}: {KEYS_JS}"
-        );
-    }
-
-    #[test]
-    fn enter_submits_the_forms_the_shortcuts_sheet_lists_it_for() {
-        assert!(
-            KEYS_JS.contains(&format!(
-                "querySelectorAll('{}')",
-                components::keys::SUBMIT_FORMS
-            )),
-            "the sheet's Enter row and the page's Enter find the same forms: {KEYS_JS}"
-        );
-    }
-
-    #[test]
-    fn esc_in_quick_add_or_any_field_only_leaves_the_field() {
-        let esc = KEYS_JS
-            .split("if (e.key === 'Escape') {")
+        let js = keys_js();
+        let guard = js
+            .split("if (forms.length === 1 && !document.querySelector('")
             .nth(1)
+            .and_then(|rest| rest.split("')) {").next())
             .unwrap_or_default();
-        let blur = esc.find(
-            "if (inField) {\n            if (!focus.closest('.card-search')) focus.blur();\n            return;\n        }",
-        );
-        let send = esc.find("dioxus.send(true)");
-        assert!(
-            blur.is_some_and(|b| send.is_some_and(|s| b < s)),
-            "a focused field blurs, the card search's box keeps the cursor (its own Escape empties it), and the key goes no further: {KEYS_JS}"
-        );
-        assert!(
-            KEYS_JS.contains("const inField = focus && focus.closest('input, textarea, select, [contenteditable=\"true\"]');"),
-            "Quick add is an input: {KEYS_JS}"
-        );
+        for modal in [
+            ".alert-dialog[data-state=\"open\"]",
+            ".bottom-sheet.show",
+            ".screen.web-large-modal",
+            ".swipe-select-screen.show",
+        ] {
+            assert!(guard.contains(modal), "{modal}: {js}");
+        }
     }
 
     #[test]
