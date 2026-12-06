@@ -11,7 +11,7 @@
 pub mod sections;
 
 use components::deck_cursor::use_card_list_cursor;
-use components::{HeatGhost, HoverStackHost, use_hover_stack};
+use components::{CardRowGhost, HeatCellsGhost, HoverStackHost, use_hover_stack};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpActivity;
@@ -51,7 +51,7 @@ fn ActivitySkeleton() -> Element {
             GhostSection { chars: 8, open: true,
                 div { class: "web-activity-year-body",
                     div { class: "web-activity-heat",
-                        HeatGhost { columns: GHOST_COLUMNS }
+                        HeatCellsGhost { columns: GHOST_COLUMNS }
                         div { class: "heat-readout",
                             div { class: "heat-readout-row",
                                 for i in 0..3 {
@@ -89,10 +89,7 @@ fn ActivitySkeleton() -> Element {
                         span { class: "card-list-fold-hint", GhostHint {} }
                     }
                     for i in 0..10 {
-                        div { key: "{i}", class: "skeleton-card-row web-ghost-card-row",
-                            div { class: "skeleton-bar skeleton-card-thumb" }
-                            div { class: "skeleton-bar skeleton-card-bar-row" }
-                        }
+                        CardRowGhost { key: "{i}" }
                     }
                 }
             }

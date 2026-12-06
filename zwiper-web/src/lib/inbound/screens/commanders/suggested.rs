@@ -2,13 +2,16 @@
 //! Swipe and Clear skips, its Show row over the list at every width. The
 //! screen's one filter narrows it.
 
-use components::{Chip, DangerZoneAction, LoadFailed};
+use components::{CardRowGhost, Chip, DangerZoneAction, LoadFailed};
 use dioxus::prelude::*;
 use uuid::Uuid;
+use zwipe_ui::commander::deal::LIST_PAGE;
 use zwipe_ui::screens::suggested_commanders as suggested;
 
 use crate::inbound::cards::card_row::ShowRowArt;
-use crate::inbound::chrome::ghost::{GhostButton, GhostChip, GhostChipRow, GhostHint, GhostText};
+use crate::inbound::chrome::ghost::{
+    GhostActionRow, GhostButton, GhostChip, GhostChipRow, GhostHint, GhostList, GhostText,
+};
 use crate::inbound::screens::playstyle::{SuggestedFold, Suggestions};
 
 /// The list's header.
@@ -40,21 +43,21 @@ pub(super) fn SuggestedPanel(list: Suggestions, expanded_card: Signal<Option<Uui
             "data-cursor-list": "",
             div { class: "flex-col web-suggested",
                 if list.is_loading() {
-                    GhostChipRow { label: 4, chips: vec![3] }
+                    GhostChipRow { label: 4, chips: vec![3], selected: 0 }
                     div { class: "card-group",
                         div { class: "card-group-header card-group-header-with-hint",
                             GhostText { chars: 9 }
                             span { class: "card-list-fold-hint", GhostHint {} }
                             div { class: "card-group-header-actions", GhostButton { chars: 5 } }
                         }
-                        for i in 0..3 {
-                            div { key: "{i}", class: "skeleton-card-row web-ghost-card-row",
-                                div { class: "skeleton-bar skeleton-card-thumb" }
-                                div { class: "skeleton-bar skeleton-card-bar-row" }
-                            }
+                        for i in 0..LIST_PAGE {
+                            CardRowGhost { key: "{i}" }
                         }
                     }
                     div { class: "card-list-more", GhostChip { chars: 9, button: true } }
+                    GhostList { chars: 11, class: "danger-zone",
+                        GhostActionRow { label: 11, button: 5 }
+                    }
                 } else if list.load_failed() {
                     LoadFailed { message: suggested::LOAD_FAILED, on_retry: move |()| list.retry() }
                 } else {

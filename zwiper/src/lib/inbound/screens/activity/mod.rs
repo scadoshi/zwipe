@@ -9,7 +9,7 @@
 /// The screen's accordion sections and hard passes group.
 pub(crate) mod sections;
 
-use components::HeatGhost;
+use components::{CardRowGhost, HeatCellsGhost};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -91,10 +91,13 @@ impl Driver {
     }
 }
 
+/// Words as wide as a loaded year's readout tags, each drawn invisible in its tag's box.
+const READOUT_GHOST_TAGS: [&str; 3] = ["0,000 swipes", "0,000 searches", "Last year"];
+
 /// The screen while its first fetch is out, in the deck view's skeleton
 /// grammar: the Activity section open on its loaded shape, the year's grid
-/// as empty space at its height ([`HeatGhost`]), its three tags, a rule, then Totals as
-/// its title as a plain ghost chip over four bars and their labels; Card
+/// as empty cells ([`HeatCellsGhost`]), its three tags at a loaded year's widths, a rule, then
+/// Totals, its title chip in its tone over four bars and their labels; Card
 /// roles and Oracle tags collapsed to their headers; then the Most skipped
 /// group as Playstyle's list ghosts it, its header a bar and its rows a
 /// thumb and a bar.
@@ -109,17 +112,19 @@ fn ActivitySkeleton() -> Element {
                         div { class: "skeleton-bar skeleton-chip skeleton-info-button" }
                     }
                     div { class: "activity-ghost-body",
-                        HeatGhost { columns: GHOST_COLUMNS }
+                        HeatCellsGhost { columns: GHOST_COLUMNS }
                         div { class: "heat-readout",
                             div { class: "heat-readout-row",
-                                for i in 0..3 {
-                                    div { key: "{i}", class: "skeleton-bar skeleton-chip activity-ghost-tag" }
+                                for words in READOUT_GHOST_TAGS {
+                                    span { key: "{words}", class: "tag heat-readout-tag ghost-box", {words} }
                                 }
                             }
                         }
                         hr { class: "card-row-rule card-row-rule-muted activity-rule" }
                         div { class: "activity-outcomes activity-ghost-chart",
-                            div { class: "skeleton-bar skeleton-chip activity-ghost-title" }
+                            span { class: "chart-label",
+                                span { class: "stat-chip chart-label-chip ghost-box", {model::TOTALS} }
+                            }
                             div { class: "activity-ghost-bars",
                                 for (i, pct) in [70, 100, 20, 35].into_iter().enumerate() {
                                     div { key: "{i}", class: "activity-ghost-column",
@@ -149,10 +154,7 @@ fn ActivitySkeleton() -> Element {
                     }
                 }
                 for i in 0..10 {
-                    div { key: "{i}", class: "skeleton-card-row",
-                        div { class: "skeleton-bar skeleton-card-thumb" }
-                        div { class: "skeleton-bar skeleton-card-bar-row" }
-                    }
+                    CardRowGhost { key: "{i}" }
                 }
             }
         }

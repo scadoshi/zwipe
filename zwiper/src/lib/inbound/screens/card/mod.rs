@@ -11,8 +11,8 @@ pub mod search;
 use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, EyeIcon, SEND, ShareIcon};
 use components::{
-    CardDetailsPanelSkeleton, CardResultsGrid, FlippableCardImage, LoadFailed, SEND_TO_ACTION,
-    SendTo, SheenMotion, Toasts, use_toast,
+    CardImageGhost, CardPageDockGhost, CardResultsGrid, FlippableCardImage, LoadFailed,
+    SEND_TO_ACTION, SendTo, SheenMotion, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -267,8 +267,9 @@ fn CardScreen(open: Open) -> Element {
         },
         (Status::One | Status::Loading, _) => rsx! {
             div { class: "screen-content card-page",
-                CardDetailsPanelSkeleton {}
+                div { class: "card-page-image", CardImageGhost {} }
             }
+            CardPageDockGhost {}
         },
     };
 

@@ -278,6 +278,18 @@
     visibility: hidden;
 }
 
+/* A dock button has no box of its own, so its ghost takes the card ghost's fill. */
+.action-dock-btn.ghost-box {
+    background-color: var(--border-muted);
+}
+
+/* A pip keeps its color: the mana circle shows, faint, its symbol drawn in the box's transparent
+   ink. */
+.ghost-box > .ms-cost {
+    visibility: visible;
+    opacity: 0.45;
+}
+
 /* The stack's slot: .swipe-stack-card's padding and centering. */
 .skeleton-stack {
     flex: 1;
@@ -499,6 +511,11 @@
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+/* The heatmap's ghost cells pulse in place of the loaded grid's sweep. */
+.skeleton-heat .heat-cell {
+    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
 /* The bare stat-chip's tone, at zero specificity so any tone class wins. */
 :where(.skeleton-tinted) {
     --tone: var(--accent-primary);
@@ -638,6 +655,7 @@
     .ghost-box,
     .skeleton-image,
     .skeleton-tinted,
+    .skeleton-heat .heat-cell,
     .skeleton-input-compact,
     .skeleton-export-textarea {
         animation: none;

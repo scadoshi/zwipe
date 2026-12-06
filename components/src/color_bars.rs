@@ -8,15 +8,14 @@
 //! `.color-bar*` rules in `magic.css`; each fill is one of `--mana-white`
 //! through `--mana-green`, and the colorless bar a muted neutral.
 
+use std::iter;
+
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_ui::colors::Bar;
 
 /// The fill of the colorless bar, which has no mana variable.
 const COLORLESS_FILL: &str = "var(--text-muted)";
-
-/// The rows a [`ColorBarsGhost`] draws: five colors and colorless.
-const GHOST_ROWS: u32 = 6;
 
 /// The CSS custom property holding `color`'s mana fill, `--mana-white` through
 /// `--mana-green`: what the color bars fill with.
@@ -67,16 +66,20 @@ pub fn ColorBars(bars: Vec<Bar>) -> Element {
     }
 }
 
-/// [`ColorBars`] while its counts load: six rows, each a ghost pip, an
-/// empty track and a ghost count, the loaded bars' size so the swap stays
+/// [`ColorBars`] while its counts load: a row per color then colorless, each a ghost pip tinted
+/// in the row's fill, an empty track and a ghost count, the loaded bars' size so the swap stays
 /// in place.
 #[component]
 pub fn ColorBarsGhost() -> Element {
+    let fills = Color::all()
+        .into_iter()
+        .map(|color| format!("var({})", mana_var(color)))
+        .chain(iter::once(COLORLESS_FILL.to_owned()));
     rsx! {
         div { class: "color-bars",
-            for i in 0..GHOST_ROWS {
+            for (i, fill) in fills.enumerate() {
                 div { key: "{i}", class: "color-bar-row",
-                    div { class: "skeleton-bar color-bar-pip-ghost" }
+                    div { class: "skeleton-bar color-bar-pip-ghost skeleton-tinted", style: "--tone: {fill};" }
                     div { class: "skeleton-bar color-bar-track" }
                     div { class: "skeleton-bar color-bar-count-ghost" }
                 }

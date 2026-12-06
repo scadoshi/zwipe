@@ -1087,9 +1087,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         // profile lands.
                         div { class: "deck-cards-header",
                             div { class: "skeleton-bar skeleton-deck-list-title" }
-                            div { class: "skeleton-bar skeleton-chip skeleton-chip-sm" }
-                            div { class: "skeleton-bar skeleton-chip skeleton-chip-md" }
-                            div { class: "skeleton-bar skeleton-chip skeleton-chip-sm" }
+                            span { class: "stat-chip stat-chip-p3 ghost-box", "Commander" }
                         }
                     }
 
@@ -1218,20 +1216,34 @@ pub fn View(deck_id: Uuid) -> Element {
                     } else {
                         QuickAddSkeleton { label: deck_cards::QUICK_ADD }
                         ChipRowGhost {
+                            label: zwipe_ui::deck_cards::stacks::VIEW_LABEL,
+                            chips: [CardsView::List, CardsView::Stacks]
+                                .map(|choice| ChipGhost::words(choice.label(), view() == choice))
+                                .to_vec(),
+                        }
+                        ChipRowGhost {
                             label: deck_cards::GROUP_BY,
-                            chips: GroupByOption::all().into_iter().map(|words| ChipGhost::Text(words.to_string())).collect::<Vec<_>>(),
+                            chips: GroupByOption::all().into_iter().map(|option| ChipGhost::words(option.to_string(), group_by == option)).collect::<Vec<_>>(),
                         }
                         ChipRowGhost {
                             label: deck_cards::BOARDS,
-                            chips: [Board::Deck, Board::Maybeboard, Board::Sideboard]
-                                .map(|board| ChipGhost::Text(deck_cards::board_label(board).to_string()))
+                            chips: [(Board::Deck, show_deck), (Board::Maybeboard, show_maybe), (Board::Sideboard, show_side)]
+                                .map(|(board, on)| ChipGhost::words(deck_cards::board_label(board), on))
                                 .to_vec(),
                         }
                         ChipRowGhost {
                             label: deck_cards::SHOW,
-                            chips: [deck_cards::TOKENS, deck_cards::COMMAND_ZONE, deck_cards::ART]
-                                .map(|words| ChipGhost::Text(words.to_string()))
+                            chips: [
+                                (deck_cards::TOKENS, show_tokens),
+                                (deck_cards::COMMAND_ZONE, show_command_zone),
+                                (deck_cards::ART, show_row_art()),
+                                (zwipe_ui::deck_cards::FLAGGED, flagged_only),
+                            ]
+                                .map(|(words, on)| ChipGhost::words(words, on))
                                 .to_vec(),
+                            trailing: rsx! {
+                                span { class: "btn-action btn-icon deck-fold-all ghost-box" }
+                            },
                         }
                         // The cards' ghost follows the saved view.
                         if view() == CardsView::Stacks {

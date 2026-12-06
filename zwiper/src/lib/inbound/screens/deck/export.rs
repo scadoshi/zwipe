@@ -148,7 +148,7 @@ pub fn ExportDeck(deck_id: Uuid) -> Element {
                         if status == Status::Loading {
                             ChipRowGhost {
                                 label: deck_export::BOARDS,
-                                chips: Board::ALL.map(|board| ChipGhost::Text(board.label().to_string())).to_vec(),
+                                chips: on.map(|(board, selected)| ChipGhost::words(board.label(), selected)).to_vec(),
                             }
                         } else {
                             div { class: "chip-row",

@@ -3,7 +3,7 @@
 //! fetches them itself.
 
 use chrono::Utc;
-use components::{Panel, StatsStrip};
+use components::{Panel, StatsStrip, StatsStripGhost};
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::metrics::HttpLifetimeCounters;
@@ -105,8 +105,8 @@ pub fn HomeHeroScoped(
 }
 
 /// Activity's header: the user's own counters in Home's strip without the
-/// mark, tagged `Live` once shown and `Only me`. The figures keep rolling
-/// until `ready`, so they land with the rest of the screen; they are fetched
+/// mark, tagged `Live` once shown and `Only me`. The strip is a ghost until
+/// `ready`, so the figures land with the rest of the screen; they are fetched
 /// meanwhile all the same.
 #[component]
 pub fn MyCountsPanel(ready: bool) -> Element {
@@ -123,15 +123,22 @@ pub fn MyCountsPanel(ready: bool) -> Element {
     rsx! {
         div { class: "home-hero activity-counts",
             Panel {
-                StatsStrip {
-                    figures: strip_figures(figures),
-                    compact: true,
-                    source: rsx! {
-                        if live {
-                            span { class: "stat-chip", "Live" }
-                        }
-                        span { class: "stat-chip", "{Scope::OnlyMe.label()}" }
-                    },
+                if ready {
+                    StatsStrip {
+                        figures: strip_figures(figures),
+                        compact: true,
+                        source: rsx! {
+                            if live {
+                                span { class: "stat-chip", "Live" }
+                            }
+                            span { class: "stat-chip", "{Scope::OnlyMe.label()}" }
+                        },
+                    }
+                } else {
+                    StatsStripGhost {
+                        labels: strip_figures(None).into_iter().map(|(_, label)| label).collect::<Vec<_>>(),
+                        chips: vec!["Live", Scope::OnlyMe.label()],
+                    }
                 }
             }
         }

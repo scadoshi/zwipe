@@ -143,8 +143,8 @@ pub fn DeckList() -> Element {
                 // The decks settle into place on a sort, a regroup or a filter.
                 div { class: "flex-col web-deck-list deck-list-stack", "data-settle-scope": "",
                     if loading {
-                        GhostChipRow { label: 8, chips: vec![4, 6, 5, 3] }
-                        GhostChipRow { label: 4, chips: vec![4, 4, 6, 9] }
+                        GhostChipRow { label: 8, chips: vec![4, 6, 5, 3], selected: 0 }
+                        GhostChipRow { label: 4, chips: vec![4, 4, 6, 12, 5, 9], selected: 0 }
                         GhostShowRow { art: false }
                     } else if show_rows {
                         div { class: "chip-row", "data-settle": "",
@@ -276,8 +276,9 @@ pub fn DeckList() -> Element {
             // Create as the action dock's +, pinned bottom right.
             div { class: "action-dock action-dock-right",
                 button {
-                    class: "action-dock-btn",
+                    class: if loading { "action-dock-btn ghost-box" } else { "action-dock-btn" },
                     "aria-label": "Create",
+                    disabled: loading,
                     onclick: on_create,
                     DockIcon { path: PLUS }
                 }

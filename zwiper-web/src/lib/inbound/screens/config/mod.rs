@@ -19,6 +19,9 @@ use zwipe_ui::settings::{self, SettingChange, Toggles};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
 use crate::inbound::chrome::authed::{Authed, use_authed};
+use crate::inbound::chrome::ghost::{
+    GhostButton, GhostHint, GhostIconButton, GhostList, GhostText,
+};
 use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::config::exceptions::ExceptionsSheet;
@@ -222,103 +225,107 @@ pub fn Config() -> Element {
                 hint_open.set(true);
             },
             div { class: "screen-content content-enter",
-                div { class: "settings-sections web-settings-pair",
-                    div { class: "settings-list",
-                        div { class: "settings-list-header",
-                            span { class: "settings-list-title", "Appearance" }
-                        }
-                        div { class: "settings-row",
-                            RowLabel { label: "Theme", topic: HintTopic::Theme }
-                            div { class: "settings-row-value",
-                                span { {user_settings::display_theme_name(&theme().name)} }
-                                DarkModeButton { is_dark: theme().is_dark, onclick: move |_| toggle_dark_mode.call(()) }
-                                IconButton {
-                                    label: config::CHANGE_THEME,
-                                    path: icons::PENCIL,
-                                    onclick: move |_| themes_open.set(true),
+                if !ub_loaded() {
+                    SettingsGhost {}
+                } else {
+                    div { class: "settings-sections web-settings-pair",
+                        div { class: "settings-list",
+                            div { class: "settings-list-header",
+                                span { class: "settings-list-title", "Appearance" }
+                            }
+                            div { class: "settings-row",
+                                RowLabel { label: "Theme", topic: HintTopic::Theme }
+                                div { class: "settings-row-value",
+                                    span { {user_settings::display_theme_name(&theme().name)} }
+                                    DarkModeButton { is_dark: theme().is_dark, onclick: move |_| toggle_dark_mode.call(()) }
+                                    IconButton {
+                                        label: config::CHANGE_THEME,
+                                        path: icons::PENCIL,
+                                        onclick: move |_| themes_open.set(true),
+                                    }
                                 }
                             }
-                        }
-                        div { class: "settings-row",
-                            RowLabel { label: "Pips", topic: HintTopic::Pips }
-                            div { class: "settings-row-value",
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    onclick: toggle_pips,
-                                    match pip_style() {
-                                        PipStyle::Themed => "Themed",
-                                        PipStyle::Classic => "Classic",
+                            div { class: "settings-row",
+                                RowLabel { label: "Pips", topic: HintTopic::Pips }
+                                div { class: "settings-row-value",
+                                    Button {
+                                        variant: ButtonVariant::Action,
+                                        onclick: toggle_pips,
+                                        match pip_style() {
+                                            PipStyle::Themed => "Themed",
+                                            PipStyle::Classic => "Classic",
+                                        }
+                                    }
+                                }
+                            }
+                            div { class: "settings-row",
+                                RowLabel { label: config::FOIL_EFFECT, topic: HintTopic::FoilEffect }
+                                div { class: "settings-row-value",
+                                    Button {
+                                        variant: ButtonVariant::Action,
+                                        onclick: toggle_foil_effect,
+                                        {config::foil_effect_label(foil_effect())}
                                     }
                                 }
                             }
                         }
-                        div { class: "settings-row",
-                            RowLabel { label: config::FOIL_EFFECT, topic: HintTopic::FoilEffect }
-                            div { class: "settings-row-value",
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    onclick: toggle_foil_effect,
-                                    {config::foil_effect_label(foil_effect())}
+                        div { class: "settings-list",
+                            div { class: "settings-list-header",
+                                span { class: "settings-list-title", "Cards" }
+                            }
+                            div { class: "settings-row",
+                                RowLabel { label: config::SWIPE_CONFIRMATIONS, topic: HintTopic::SwipeConfirmations }
+                                div { class: "settings-row-value",
+                                    Button {
+                                        variant: ButtonVariant::Action,
+                                        onclick: cycle_swipe_confirmations,
+                                        {config::swipe_confirmations_label(swipe_confirmations())}
+                                    }
                                 }
                             }
-                        }
-                    }
-                    div { class: "settings-list",
-                        div { class: "settings-list-header",
-                            span { class: "settings-list-title", "Cards" }
-                        }
-                        div { class: "settings-row",
-                            RowLabel { label: config::SWIPE_CONFIRMATIONS, topic: HintTopic::SwipeConfirmations }
-                            div { class: "settings-row-value",
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    onclick: cycle_swipe_confirmations,
-                                    {config::swipe_confirmations_label(swipe_confirmations())}
+                            div { class: "settings-row",
+                                RowLabel { label: "Universes Beyond", topic: HintTopic::UniversesBeyond }
+                                div { class: "settings-row-value",
+                                    Button {
+                                        variant: ButtonVariant::Action,
+                                        disabled: !ub_loaded(),
+                                        onclick: toggle_universes_beyond,
+                                        if ub_hide() { "Hide" } else { "Show" }
+                                    }
                                 }
                             }
-                        }
-                        div { class: "settings-row",
-                            RowLabel { label: "Universes Beyond", topic: HintTopic::UniversesBeyond }
-                            div { class: "settings-row-value",
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    disabled: !ub_loaded(),
-                                    onclick: toggle_universes_beyond,
-                                    if ub_hide() { "Hide" } else { "Show" }
+                            div {
+                                class: if ub_hide() { "settings-row ub-exceptions-row" } else { "settings-row ub-exceptions-row ub-chips-disabled" },
+                                span { style: "display:flex;align-items:center;",
+                                    span { class: "settings-row-label", "Exceptions" }
+                                    button {
+                                        class: "info-button",
+                                        r#type: "button",
+                                        "aria-label": "What is this?",
+                                        onclick: move |event| {
+                                            event.stop_propagation();
+                                            ub_hint_open.set(true);
+                                        },
+                                        "?"
+                                    }
                                 }
-                            }
-                        }
-                        div {
-                            class: if ub_hide() { "settings-row ub-exceptions-row" } else { "settings-row ub-exceptions-row ub-chips-disabled" },
-                            span { style: "display:flex;align-items:center;",
-                                span { class: "settings-row-label", "Exceptions" }
-                                button {
-                                    class: "info-button",
-                                    r#type: "button",
-                                    "aria-label": "What is this?",
-                                    onclick: move |event| {
-                                        event.stop_propagation();
-                                        ub_hint_open.set(true);
-                                    },
-                                    "?"
+                                div { class: "settings-row-value",
+                                    IconButton {
+                                        label: config::CHANGE_EXCEPTIONS,
+                                        path: icons::PENCIL,
+                                        disabled: !ub_loaded() || !ub_hide(),
+                                        onclick: move |_| exceptions_open.set(true),
+                                    }
                                 }
-                            }
-                            div { class: "settings-row-value",
-                                IconButton {
-                                    label: config::CHANGE_EXCEPTIONS,
-                                    path: icons::PENCIL,
-                                    disabled: !ub_loaded() || !ub_hide(),
-                                    onclick: move |_| exceptions_open.set(true),
-                                }
-                            }
-                            if !names.is_empty() {
-                                div { class: "ub-exception-chips",
-                                    for (i , name) in names.into_iter().enumerate() {
-                                        span {
-                                            key: "{name}",
-                                            class: "stat-chip stat-chip-muted ub-exception-chip chip-in",
-                                            style: "animation-delay: {i.saturating_mul(45)}ms",
-                                            "{name}"
+                                if !names.is_empty() {
+                                    div { class: "ub-exception-chips",
+                                        for (i , name) in names.into_iter().enumerate() {
+                                            span {
+                                                key: "{name}",
+                                                class: "stat-chip stat-chip-muted ub-exception-chip chip-in",
+                                                style: "animation-delay: {i.saturating_mul(45)}ms",
+                                                "{name}"
+                                            }
                                         }
                                     }
                                 }
@@ -335,6 +342,44 @@ pub fn Config() -> Element {
             open: exceptions_open,
             exceptions: ub_exceptions,
             hint_open: ub_hint_open,
+        }
+    }
+}
+
+/// Both lists while the settings load, each row's label, `?` and controls as ghosts in their own
+/// boxes, so nothing moves when the settings land.
+#[component]
+fn SettingsGhost() -> Element {
+    rsx! {
+        div { class: "settings-sections web-settings-pair",
+            GhostList { chars: 10,
+                GhostRow { label: 5,
+                    GhostText { chars: 8 }
+                    GhostIconButton {}
+                    GhostIconButton {}
+                }
+                GhostRow { label: 4, GhostButton { chars: 7 } }
+                GhostRow { label: 11, GhostButton { chars: 2 } }
+            }
+            GhostList { chars: 5,
+                GhostRow { label: 19, GhostButton { chars: 5 } }
+                GhostRow { label: 16, GhostButton { chars: 4 } }
+                GhostRow { label: 10, GhostIconButton {} }
+            }
+        }
+    }
+}
+
+/// A settings row while it loads: its label `label` wide and its `?`, then `children`.
+#[component]
+fn GhostRow(label: u8, children: Element) -> Element {
+    rsx! {
+        div { class: "settings-row",
+            span { style: "display:flex;align-items:center;",
+                span { class: "settings-row-label", GhostText { chars: label } }
+                GhostHint {}
+            }
+            div { class: "settings-row-value", {children} }
         }
     }
 }

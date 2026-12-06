@@ -60,6 +60,7 @@ const OUT_OF_SCOPE: &[&str] = &[
     ".card-list-results .skeleton-image",
     ".card-row-art",
     ".card-proxy.card-row-art",
+    ".skeleton-bar.card-row-art",
     ".skeleton-card-thumb",
     // The foil sheen over card art, rounded as the art it lies on.
     ".card-sheen",

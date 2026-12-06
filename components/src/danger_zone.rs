@@ -34,3 +34,26 @@ pub fn DangerZoneAction(
         }
     }
 }
+
+/// [`DangerZoneAction`] while its screen loads: its title and `label` as ghost bars in their own
+/// lines and its `button` in the button's own box, drawn invisible, so the panel lands at its size.
+#[component]
+pub fn DangerZoneGhost(label: &'static str, button: &'static str) -> Element {
+    rsx! {
+        div { class: "settings-list danger-zone",
+            div { class: "settings-list-header",
+                span { class: "settings-list-title danger-zone-title",
+                    span { class: "skeleton-bar ghost-text", style: "width: {DANGER_ZONE.len()}ch;" }
+                }
+            }
+            div { class: "settings-row",
+                span { class: "settings-row-label",
+                    span { class: "skeleton-bar ghost-text", style: "width: {label.len()}ch;" }
+                }
+                div { class: "settings-row-value",
+                    span { class: "btn-action btn-action-danger ghost-box", {button} }
+                }
+            }
+        }
+    }
+}

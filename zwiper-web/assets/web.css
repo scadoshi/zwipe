@@ -1992,6 +1992,13 @@ body {
     vertical-align: middle;
 }
 
+/* A ghost pip keeps its color: its mana fill, faint, as a tinted chip's, shown in a ghost chip
+   that draws nothing else. */
+.skeleton-bar.web-ghost-pip.skeleton-tinted {
+    visibility: visible;
+    background-color: color-mix(in srgb, var(--tone) 45%, transparent);
+}
+
 .skeleton-bar.web-ghost-icon {
     display: inline-block;
     width: 1rem;

@@ -54,8 +54,8 @@ fn each_list_s_loading_ghost_shows_its_show_row_as_it_loads() {
             "{list}: no ghost of the old color row's All and pips"
         );
         assert!(
-            src.contains("GhostChipRow { label: 4, chips: vec![3] }"),
-            "{list}: Show and its one Art chip"
+            src.contains("GhostChipRow { label: 4, chips: vec![3], selected: 0 }"),
+            "{list}: Show and its one Art chip, selected as it loads"
         );
     }
 }

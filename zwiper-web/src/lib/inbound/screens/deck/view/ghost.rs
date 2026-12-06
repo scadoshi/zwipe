@@ -7,13 +7,14 @@ use dioxus::prelude::*;
 
 use crate::inbound::chrome::ghost::{
     GhostActionRow, GhostChip, GhostChipRow, GhostFold, GhostIconButton, GhostInfoRow, GhostList,
-    GhostSection, GhostText,
+    GhostSection, GhostText, GhostWords,
 };
 
 /// Ghost rows in each band, the Commander band's one then a full group.
 const BAND_ROWS: [usize; 2] = [1, 5];
 
-/// The head: the deck name's bar over the facts as tinted chips, then one
+/// The head: the deck name's words, wrapping as a commander's name does, over the facts as
+/// tinted chips, the commander's at a commander name's width, then one
 /// featured card with its name and role chips. The icons sit in the dock.
 #[component]
 pub fn DeckHeadGhost() -> Element {
@@ -21,10 +22,10 @@ pub fn DeckHeadGhost() -> Element {
         div { class: "deck-head",
             div { class: "deck-head-text",
                 div { class: "deck-head-title-row",
-                    div { class: "deck-head-title", GhostText { chars: 12 } }
+                    div { class: "deck-head-title", GhostWords { chars: 24 } }
                 }
                 div { class: "deck-head-meta",
-                    for (i, (tone, chars)) in [("p5", 8), ("p3", 9), ("p3", 15), ("money", 7)].into_iter().enumerate() {
+                    for (i, (tone, chars)) in [("p5", 8), ("p3", 9), ("p3", 24), ("money", 7)].into_iter().enumerate() {
                         span { key: "{i}", class: "stat-chip stat-chip-{tone} web-ghost-chip", GhostText { chars } }
                     }
                 }
@@ -61,9 +62,9 @@ pub fn DeckControlsGhost() -> Element {
                 }
             }
         }
-        GhostChipRow { label: 8, chips: vec![4, 10, 5, 9] }
-        GhostChipRow { label: 6, chips: vec![4, 5, 4] }
-        GhostChipRow { label: 4, chips: vec![12, 3], trailing: rsx! { GhostIconButton {} } }
+        GhostChipRow { label: 8, chips: vec![4, 10, 5, 9], selected: 0 }
+        GhostChipRow { label: 6, chips: vec![4, 5, 4], selected: 0 }
+        GhostChipRow { label: 4, chips: vec![12, 3], selected: 1, trailing: rsx! { GhostIconButton {} } }
     }
 }
 
@@ -92,7 +93,7 @@ fn CurrencyGhost() -> Element {
     rsx! {
         div { class: "chip-row", style: "margin-bottom:0;",
             for i in 0..3 {
-                GhostChip { key: "{i}", chars: 3 }
+                GhostChip { key: "{i}", chars: 3, selected: i == 0 }
             }
         }
     }
@@ -152,8 +153,8 @@ pub fn StatsSectionsGhost() -> Element {
     }
 }
 
-/// The phone's page while the deck loads: Profile with its icons and five
-/// rows (name, cards, format, commander, power level), Budget open with its
+/// The phone's page while the deck loads: Profile with its four rows (name,
+/// cards, format, then a commander's two-line name), Budget open with its
 /// currency chips and Buy row, the shut stats, then Data and the Danger
 /// zone.
 #[component]
@@ -164,8 +165,10 @@ pub fn DeckViewGhost() -> Element {
                 GhostInfoRow { label: 4, value: 11 }
                 GhostInfoRow { label: 5, value: 2 }
                 GhostInfoRow { label: 6, value: 9 }
-                GhostInfoRow { label: 9, value: 15 }
-                GhostInfoRow { label: 11, value: 13 }
+                div { class: "settings-row",
+                    span { class: "settings-row-label", GhostText { chars: 9 } }
+                    span { class: "info-row-value", GhostWords { chars: 24 } }
+                }
             }
             GhostSection {
                 chars: 6,

@@ -116,6 +116,8 @@ pub(crate) fn DeckPageBody(
     land_target: Option<i32>,
     // The deck's store links, behind the dock's cart.
     deck_buy: Option<Vec<BuyLink>>,
+    // Whether the store links are still on their way, the cart a ghost meanwhile.
+    #[props(default)] buy_pending: bool,
     // The rows' edits; `None` for a shared deck, which edits nothing.
     actions: Option<DeckEditActions>,
     // The rows' buttons in the List, and in the Stacks drawer.
@@ -524,13 +526,8 @@ pub(crate) fn DeckPageBody(
                 // The Profile's dock: the caller's buttons, then Cards, the screen's main action.
                 div { class: "action-dock action-dock-right content-enter-delayed",
                     {profile_dock}
-                    if deck_buy.is_some() {
-                        button {
-                            class: "action-dock-btn",
-                            "aria-label": buy::CART_LABEL,
-                            onclick: move |_| deck_buy_open.set(true),
-                            DockIcon { path: CART }
-                        }
+                    if deck_buy.is_some() || buy_pending || !loaded {
+                        CartDockButton { loaded: deck_buy.is_some(), onclick: move |()| deck_buy_open.set(true) }
                     }
                     span { class: "action-dock-divider" }
                     Button {
@@ -554,16 +551,11 @@ pub(crate) fn DeckPageBody(
                     reset_label: "Reset filter",
                 }
                 {dock_tail}
-                if deck_buy.is_some() {
+                if deck_buy.is_some() || buy_pending || !loaded {
                     if cart_divider {
                         span { class: "action-dock-divider" }
                     }
-                    button {
-                        class: "action-dock-btn",
-                        "aria-label": buy::CART_LABEL,
-                        onclick: move |_| deck_buy_open.set(true),
-                        DockIcon { path: CART }
-                    }
+                    CartDockButton { loaded: deck_buy.is_some(), onclick: move |()| deck_buy_open.set(true) }
                 }
             }
         }
@@ -598,5 +590,20 @@ pub(crate) fn DeckPageBody(
         CardOverlaysHost { overlays, faces }
         OtagExamplesHost { examples }
         {extra}
+    }
+}
+
+/// The dock's cart, which opens the deck's stores; until the deck lands a ghost in the button's
+/// box, holding its place so the dock's icons stay put.
+#[component]
+fn CartDockButton(loaded: bool, onclick: EventHandler) -> Element {
+    rsx! {
+        button {
+            class: if loaded { "action-dock-btn" } else { "action-dock-btn ghost-box" },
+            "aria-label": buy::CART_LABEL,
+            disabled: !loaded,
+            onclick: move |_| onclick.call(()),
+            DockIcon { path: CART }
+        }
     }
 }
