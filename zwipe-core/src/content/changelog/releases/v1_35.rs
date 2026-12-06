@@ -18,5 +18,6 @@ pub(crate) const V1_35_0: Release = Release {
         "Remove's From is one chip naming the board; a tap steps to the next board, so the row fits on one line on a phone",
         "Dynamic swipes fly off without a pause",
         "A card kept around a small pile comes back at rest instead of stuck mid-throw",
+        "Fast swipes no longer replay a card's exit",
     ],
 };
