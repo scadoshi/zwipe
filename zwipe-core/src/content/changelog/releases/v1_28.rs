@@ -32,5 +32,6 @@ pub(crate) const V1_28_0: Release = Release {
         "Keyboard keys work on a set's swipe right after a page load, and its phone details drawer has the Image button",
         "A double-faced card with no image keeps its back face, and a card with no image lifts from its details",
         "Undoing a swipe takes back the swipe it undid, so your counts stay right",
+        "A lifted card turns more gently at first, and still flips all the way round on a long drag",
     ],
 };
