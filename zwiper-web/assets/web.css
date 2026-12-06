@@ -2205,30 +2205,45 @@ body {
    From 1280px (media.rs's STATS_COLUMN_PX), where two docked panels and the
    card fit side by side, the swipe screens stand the card's stats in a
    column at the left as the card page does: the details panel's mirror,
-   inset as far from the left edge, as wide and as tall, ending above the
-   bottom row and scrolling inside itself, with the same reach for its
-   panels' lift. Narrower, the stats end the
+   inset as far from the left edge and as wide, its first panel level with
+   the details panel's top. It scrolls inside itself, and since it is a
+   stack of panels with no frame of its own, its scroll box runs from the
+   nav's rule to the window's foot (the footer's top once the footer shows),
+   so a panel scrolls out of sight at an edge instead of being cut off in
+   the open. No dock sits under it, so it keeps no room for one. Its side
+   padding is the reach for its panels' lift. Narrower, the stats end the
    card's details. */
 @media (min-width: 1280px) {
     .web-card-stats.web-swipe-stats {
-        --web-dock-panel-reach: var(--space-2);
+        /* The panel insets the footer's rise reads (web-dock-panel-rise):
+           from the nav's rule, with no dock room and no reach, so the box
+           ends at the window's foot and then at the footer's top. */
+        --web-dock-panel-top: var(--web-nav-h, 4.7rem);
+        --web-dock-panel-bottom: 0px;
+        --web-dock-panel-reach: 0px;
         position: fixed;
-        top: calc(var(--web-dock-panel-top) - var(--web-dock-panel-reach));
-        left: calc(1rem - var(--web-dock-panel-reach));
+        top: var(--web-nav-h, 4.7rem);
+        left: calc(1rem - var(--space-2));
         z-index: 40;
-        width: calc(var(--web-dock-panel-width) + 2 * var(--web-dock-panel-reach));
+        width: calc(var(--web-dock-panel-width) + 2 * var(--space-2));
         max-width: none;
-        max-height: calc(100dvh - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) + var(--web-dock-panel-reach));
-        padding: var(--web-dock-panel-reach) var(--web-dock-panel-reach) 0;
+        max-height: calc(100dvh - var(--web-nav-h, 4.7rem));
+        /* The first panel starts where the details panel's does: the
+           drawer's top, the nav's height and a space-3 below it. */
+        padding: var(--space-3) var(--space-2) var(--space-4);
         overflow-y: auto;
         overscroll-behavior: contain;
         box-sizing: border-box;
     }
 
     /* The examples' modal is the column's containing block, as it is the
-       details panel's, so the column is capped to the modal's height. */
+       details panel's, and their own header covers its top, so the column
+       runs from under that header to the modal's foot. Its first panel
+       starts where the details panel's does, at the header's edge. */
     .web-examples .web-card-stats.web-swipe-stats {
-        max-height: calc(100% - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) + var(--web-dock-panel-reach));
+        top: calc(4.7rem - var(--space-2));
+        max-height: calc(100% - 4.7rem + var(--space-2));
+        padding-top: var(--space-2);
     }
 }
 
@@ -2368,7 +2383,7 @@ body {
         transition: none;
     }
 
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details) {
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats) {
         animation: none;
     }
 }

@@ -116,13 +116,11 @@ mod tests {
         );
         assert!(column.contains("position: fixed"), "{column}");
         assert!(
-            column.contains("left: calc(1rem - var(--web-dock-panel-reach))"),
+            column.contains("left: calc(1rem - var(--space-2))"),
             "{column}"
         );
         assert!(
-            column.contains(
-                "width: calc(var(--web-dock-panel-width) + 2 * var(--web-dock-panel-reach))"
-            ),
+            column.contains("width: calc(var(--web-dock-panel-width) + 2 * var(--space-2))"),
             "the details panel's width, with room for a lifted panel's outline: {column}"
         );
     }
