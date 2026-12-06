@@ -125,7 +125,7 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
     const el = document.getElementById(id);
     if (!el || el.__focus) return;
     const at = () => +el.dataset.at || 0, count = () => +el.dataset.count || 0;
-    const m = el.__focus = { el, s: { x: at(), v: 0 }, raf: 0, held: false, asked: null, sent: at(), from: 0 };
+    const m = el.__focus = { el, s: { x: at(), v: 0 }, raf: 0, held: false, asked: null, sent: at(), from: 0, on: el.classList.contains('dynamic-focus') };
     const pitch = () => { const c = el.querySelector('.cover-flow-card'); return Math.max(1, (c ? c.offsetWidth : 200) * SHIFT0 / 100); };
     const tell = (n) => { if (n !== m.sent) { m.sent = n; send(n); } };
     const draw = () => {
@@ -161,7 +161,15 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
       tell(m.asked);
     };
     drag(m);
-    new MutationObserver(() => { m.sent = at(); run(m); }).observe(el, { attributes: true, attributeFilter: ['data-at'], childList: true });
+    // Classic moves the selection without the motion; when Dynamic comes back, the motion takes
+    // the place from the host's selection, so the next drag starts where the cards are.
+    new MutationObserver(() => {
+      const on = el.classList.contains('dynamic-focus');
+      if (on && !m.on) { cancelAnimationFrame(m.raf); m.raf = 0; m.held = false; m.asked = null; m.s.x = at(); m.s.v = 0; draw(); }
+      m.on = on;
+      m.sent = at();
+      run(m);
+    }).observe(el, { attributes: true, attributeFilter: ['data-at', 'class'], childList: true });
     draw();
   };
   F.strip = (id) => {
@@ -471,6 +479,16 @@ mod tests {
             FOCUS_JS.contains("if (to !== from || Math.abs(x - from) < WHEEL_STEP) return to;")
         );
         assert!(FOCUS_JS.contains("m.to = settle(m.from, m.s.x);"));
+    }
+
+    /// Dynamic coming back to the flow takes the host's selection as its place, so a drag after
+    /// Classic moved the cards starts where they are.
+    #[test]
+    fn the_flow_takes_the_selection_when_dynamic_comes_back() {
+        assert!(FOCUS_JS.contains(
+            "if (on && !m.on) { cancelAnimationFrame(m.raf); m.raf = 0; m.held = false; m.asked = null; m.s.x = at(); m.s.v = 0; draw(); }"
+        ));
+        assert!(FOCUS_JS.contains("attributeFilter: ['data-at', 'class'], childList: true"));
     }
 
     /// Switching styles keeps the row where it was and leaves no Dynamic shift on a Classic card.
