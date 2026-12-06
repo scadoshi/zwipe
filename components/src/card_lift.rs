@@ -501,12 +501,11 @@ pub fn CardLift(
     let front = sd
         .face_image_url(0, ImageSize::Large)
         .map(|url| (url.to_owned(), name_of(0)));
-    let back = if two {
+    // A double-faced card's back: its image, or its text where it has none.
+    let back = two.then(|| {
         sd.face_image_url(1, ImageSize::Large)
             .map(|url| (url.to_owned(), name_of(1)))
-    } else {
-        None
-    };
+    });
     let shown_face = if two { face.min(1) } else { 0 };
     let card_back = (!two).then(|| card_back_url(&sd));
     let card_class = if two {
@@ -576,9 +575,23 @@ pub fn CardLift(
                             div { class: "card-lift-shine" }
                         }
                     }
-                    if let Some((url, alt)) = back {
+                    if let Some(back) = back {
                         div { class: "card-lift-face card-lift-back",
-                            img { src: "{url}", alt: "{alt}", draggable: false }
+                            match back {
+                                Some((url, alt)) => rsx! {
+                                    img { src: "{url}", alt: "{alt}", draggable: false }
+                                },
+                                None => rsx! {
+                                    FlippableCardImage {
+                                        sd: sd.clone(),
+                                        size: ImageSize::Large,
+                                        class: "card-lift-proxy".to_string(),
+                                        flippable: false,
+                                        draggable: false,
+                                        initial_face: 1,
+                                    }
+                                },
+                            }
                             if shines {
                                 div { class: "card-lift-shine" }
                             }
