@@ -1072,7 +1072,6 @@ fn SwipeSelectBody(
                     onclick: move |_| refresh.call(()),
                     DockIcon { path: REFRESH }
                 }
-                span { class: "action-dock-divider" }
                 DockEye { eye, disabled: !has_card }
             }
         }

@@ -360,7 +360,6 @@ pub fn DeckWidePage(
                     },
                     DockIcon { path: MINUS }
                 }
-                span { class: "action-dock-divider" }
             },
             // Undo after the filter, then the deck's own: edit, clone and share.
             dock_tail: rsx! {
@@ -374,7 +373,6 @@ pub fn DeckWidePage(
                     onclick: move |_| apply_undo.call(()),
                     DockIcon { path: UNDO }
                 }
-                span { class: "action-dock-divider" }
                 button {
                     class: "action-dock-btn",
                     "aria-label": EDIT,

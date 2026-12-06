@@ -893,15 +893,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     DockIcon { path: CART }
                                 }
                             },
-                            DockItem::Divider => rsx! {
-                                span { class: "action-dock-divider" }
-                            },
                             DockItem::Cards => rsx! {
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    onclick: move |_| driver.dispatch(Action::Cards),
-                                    {deck_view::CARDS}
-                                }
+                                button { class: "chip dock-chip", onclick: move |_| driver.dispatch(Action::Cards), {deck_view::CARDS} }
                             },
                         }
                     }

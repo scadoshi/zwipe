@@ -264,6 +264,13 @@ button {
     white-space: nowrap;
 }
 
+/* A word in its own chip inside an action dock, centered on the icons,
+   with half the kit chip's side padding so it sits close to them. */
+.action-dock > .dock-chip {
+    align-self: center;
+    padding-inline: var(--space-1);
+}
+
 /* A sign-in form's submit: the kit's full-width button under the last
    field, with the field's corners and padding so it reads as the form's
    last row. The field's own bottom margin is the only gap above it. */
