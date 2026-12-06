@@ -3293,6 +3293,16 @@ body {
     display: none;
 }
 
+/* The docked details panel's body scrolls the same way, with no bar. */
+:is(.web-swipe-details, .web-examples-details) .card-details-panel > .panel-body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+:is(.web-swipe-details, .web-examples-details) .card-details-panel > .panel-body::-webkit-scrollbar {
+    display: none;
+}
+
 /* Several cards that share a name, or no card: one centered column. */
 .web-card-list {
     width: 100%;

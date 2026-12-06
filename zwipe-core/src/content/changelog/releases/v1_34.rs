@@ -14,5 +14,6 @@ pub(crate) const V1_34_0: Release = Release {
         "Loading screens ghost everything in place, the stats column included, so nothing jumps when it loads",
         "Holding a card while swiping no longer opens the image menu and stops your swipes",
         "Add's dock keeps its size while the deck loads",
+        "The wide details panel scrolls without a scroll bar",
     ],
 };
