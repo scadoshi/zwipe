@@ -1,6 +1,6 @@
-//! The Sets page's controls: the search always on top, the Year chip that opens the Year popout,
-//! a chip with an × per picked year (or All years with none picked), and the popout's year chips.
-//! Its ghost draws the same row from the live classes.
+//! The Sets page's controls on Guides' filter row: the search, then the Year chip that opens the
+//! Year popout, a chip with an × per picked year (or All years with none picked), and the
+//! popout's year chips. Its ghost draws the same row from the live classes.
 
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -47,11 +47,20 @@ fn ahead(html: &str, first: &str, then: &str) -> bool {
 }
 
 #[test]
-fn the_search_sits_over_the_year_row() {
+fn the_year_chips_follow_the_search_on_guides_filter_row() {
     let html = render(|| listing(&["2026"], false));
+    let row = html
+        .split_once(r#"<div class="guide-filter set-filter">"#)
+        .map_or("", |(_, rest)| rest);
     assert!(
-        ahead(&html, r#"id="set-search""#, "set-year-open"),
-        "{html}"
+        row.contains(r#"class="guide-search-input""#),
+        "Guides' field: {html}"
+    );
+    assert!(ahead(row, r#"id="set-search""#, "set-year-open"), "{row}");
+    assert!(ahead(row, "set-year-open", "Remove 2026"), "{row}");
+    assert!(
+        !html.contains(r#"class="chip-row""#),
+        "no row of its own under the search: {html}"
     );
 }
 
@@ -130,11 +139,11 @@ fn the_ghost_draws_the_search_and_the_year_row_from_the_live_classes() {
         "{html}"
     );
     assert!(
-        html.contains(r#"class="input input-compact ghost-box""#),
+        html.contains(r#"class="guide-search-input ghost-box""#),
         "{html}"
     );
     assert!(
-        html.contains(r#"class="chip-row set-year-filter""#),
+        html.contains(r#"class="guide-filter set-filter""#),
         "{html}"
     );
     assert_eq!(
@@ -144,7 +153,7 @@ fn the_ghost_draws_the_search_and_the_year_row_from_the_live_classes() {
         "{html}"
     );
     assert!(
-        ahead(&html, "set-year-filter", "skeleton-deck-list-header"),
+        ahead(&html, "set-filter", "skeleton-deck-list-header"),
         "{html}"
     );
 }
