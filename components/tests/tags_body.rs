@@ -38,4 +38,8 @@ fn the_tags_body_is_a_stat_body_its_first_row_opens() {
             .contains(".deck-stat-body:has(> .settings-row:first-child) {\n    padding-top: 0;\n}"),
         "a stat body opened by a row gives up its top padding"
     );
+    assert!(
+        MAGIC.contains(".deck-stat-body > .settings-row:last-child {\n    padding-bottom: 0;\n}"),
+        "a row that ends a stat body gives up its bottom padding, so the foot matches a chart's"
+    );
 }
