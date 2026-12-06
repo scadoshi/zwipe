@@ -944,6 +944,20 @@ button {
     margin: calc(-1 * var(--space-1)) 0;
 }
 
+/* The first line is always a chip line tall, a name alone on it too, so
+   the line that wraps under the art starts the same distance below it on
+   every row: a zero-width strut in the chip's box. */
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) > .deck-row-text::before {
+    content: "\200b";
+    display: inline-block;
+    width: 0;
+    padding: 0.2rem 0;
+    border-block: 1px solid transparent;
+    margin: var(--space-1) 0;
+    font-size: 0.75rem;
+    vertical-align: middle;
+}
+
 .deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) .deck-list-name {
     display: inline;
     margin-right: calc(var(--space-1) + var(--space-2));
