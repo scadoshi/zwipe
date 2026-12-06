@@ -556,10 +556,21 @@ pub(crate) fn DeckPageBody(
             }
         } else {
             // The page's actions as two docks side by side at the bottom right, as the swipe
-            // screens pair theirs: the cards' (the caller's lead, the filter with its reset while
-            // a filter is on, the cards' tail), then the deck's own (the caller's tail, then the
-            // cart).
+            // screens pair theirs: the deck's own (the caller's tail, then the cart), then the
+            // cards' nearest the edge (the caller's lead, the filter with its reset while a filter
+            // is on, the cards' tail).
             div { class: "web-dock-pair",
+                div { class: "action-dock",
+                    {dock_tail}
+                    if deck_buy.is_some() {
+                        button {
+                            class: "action-dock-btn",
+                            "aria-label": buy::CART_LABEL,
+                            onclick: move |_| deck_buy_open.set(true),
+                            DockIcon { path: CART }
+                        }
+                    }
+                }
                 div { class: "action-dock",
                     {dock_lead}
                     DockFilter {
@@ -571,17 +582,6 @@ pub(crate) fn DeckPageBody(
                         reset_label: "Reset filter",
                     }
                     {cards_dock_tail}
-                }
-                div { class: "action-dock",
-                    {dock_tail}
-                    if deck_buy.is_some() {
-                        button {
-                            class: "action-dock-btn",
-                            "aria-label": buy::CART_LABEL,
-                            onclick: move |_| deck_buy_open.set(true),
-                            DockIcon { path: CART }
-                        }
-                    }
                 }
             }
         }
