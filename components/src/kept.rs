@@ -17,12 +17,12 @@ const ROUTES: usize = 4;
 /// One path's kept values by slot.
 type Slots = HashMap<String, Box<dyn Any>>;
 
-/// The last move the router made through [`KeptHistory`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The last move through [`KeptHistory`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Move {
-    /// A push or a replace to this path.
-    Opened(String),
-    /// Back or Forward.
+    /// A push or a replace.
+    Opened,
+    /// Back or Forward, the router's or the browser's.
     Returned,
 }
 
@@ -46,7 +46,7 @@ pub fn use_kept<T: Clone + 'static>(slot: &str, init: impl FnOnce() -> T) -> Sig
         taken
             .and_then(|(path, slot)| {
                 let kept = take(&path, &slot);
-                returned_to(&path).then_some(kept).flatten()
+                returned().then_some(kept).flatten()
             })
             .unwrap_or_else(init)
     });
@@ -84,13 +84,9 @@ impl KeptChips {
     }
 }
 
-/// Whether the screen on `path` came back through Back or Forward: the router's last move was one, or the browser moved (its back button) after a push to another path.
-fn returned_to(path: &str) -> bool {
-    LAST_MOVE.with_borrow(|last| match last {
-        Some(Move::Returned) => true,
-        Some(Move::Opened(to)) => to != path,
-        None => false,
-    })
+/// Whether the screen on show came back through Back or Forward: the last move was one.
+fn returned() -> bool {
+    LAST_MOVE.with_borrow(|last| *last == Some(Move::Returned))
 }
 
 /// Keeps whether the host's overlay behind `open` is up, under `slot`, and opens it again when its screen comes back on the same path, so Back from a page opened over it (a set chip) finds the overlay up. Call it before the overlay's other hooks, so their first effects see it open.
@@ -120,7 +116,7 @@ fn bare(route: &str) -> String {
     route.get(..end).unwrap_or(route).to_owned()
 }
 
-/// A history that notes whether the router's last move opened a route or returned to one, for [`use_kept`]. Everything else goes to the history under it.
+/// A history that notes whether the last move opened a route or returned to one, for [`use_kept`]: a push or a replace opens one, and Back or Forward returns, the router's or the browser's own buttons, which the history under it reports through its updater. Everything else goes to the history under it.
 pub struct KeptHistory {
     inner: Rc<dyn History>,
 }
@@ -174,12 +170,12 @@ impl History for KeptHistory {
     }
 
     fn push(&self, route: String) {
-        Self::note(Move::Opened(bare(&route)));
+        Self::note(Move::Opened);
         self.inner.push(route);
     }
 
     fn replace(&self, path: String) {
-        Self::note(Move::Opened(bare(&path)));
+        Self::note(Move::Opened);
         self.inner.replace(path);
     }
 
@@ -188,7 +184,11 @@ impl History for KeptHistory {
     }
 
     fn updater(&self, callback: Arc<dyn Fn() + Send + Sync>) {
-        self.inner.updater(callback);
+        // The history under it calls this when the browser moves (its back and forward buttons).
+        self.inner.updater(Arc::new(move || {
+            Self::note(Move::Returned);
+            callback();
+        }));
     }
 
     fn include_prevent_default(&self) -> bool {
@@ -248,17 +248,55 @@ mod tests {
         assert_eq!(KeptChips("deck").slot("charts role"), "deck charts role");
     }
 
+    /// A browser history whose back and forward buttons are [`Browser::moves`].
+    #[derive(Default)]
+    struct Browser {
+        updater: RefCell<Option<Arc<dyn Fn() + Send + Sync>>>,
+    }
+
+    impl Browser {
+        /// The browser's back or forward button.
+        fn moves(&self) {
+            if let Some(updater) = self.updater.borrow().as_ref() {
+                updater();
+            }
+        }
+    }
+
+    impl History for Browser {
+        fn current_route(&self) -> String {
+            "/".to_owned()
+        }
+
+        fn go_back(&self) {}
+
+        fn go_forward(&self) {}
+
+        fn push(&self, _route: String) {}
+
+        fn replace(&self, _path: String) {}
+
+        fn updater(&self, callback: Arc<dyn Fn() + Send + Sync>) {
+            *self.updater.borrow_mut() = Some(callback);
+        }
+    }
+
     #[test]
     fn only_a_return_brings_a_screen_back() {
-        assert!(!returned_to("/a"), "the first screen");
-        KeptHistory::note(Move::Opened("/a".to_owned()));
-        assert!(!returned_to("/a"), "a push to it");
-        KeptHistory::note(Move::Opened("/sets/khm".to_owned()));
-        assert!(
-            returned_to("/a"),
-            "the browser's back after a push elsewhere"
-        );
-        KeptHistory::note(Move::Returned);
-        assert!(returned_to("/a"), "Back");
+        assert!(!returned(), "the first screen");
+        let browser = Rc::new(Browser::default());
+        let inner: Rc<dyn History> = Rc::<Browser>::clone(&browser);
+        let kept = KeptHistory { inner };
+        kept.updater(Arc::new(|| {}));
+        kept.push("/a".to_owned());
+        assert!(!returned(), "a push");
+        kept.go_back();
+        assert!(returned(), "Back");
+        kept.replace("/b".to_owned());
+        assert!(!returned(), "a replace");
+        browser.moves();
+        assert!(returned(), "the browser's back or forward button");
+        kept.go_forward();
+        assert!(returned(), "Forward");
     }
 }
