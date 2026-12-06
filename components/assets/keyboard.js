@@ -3,8 +3,11 @@
 // root carries `keyboard-up`, which hides the floating docks, and the field
 // scrolls into view if it sits under the keyboard or the header. The
 // viewport's height with nothing focused is the reference, taken afresh
-// whenever no field has focus, so a rotation resets it. It guards itself so
-// a second load does nothing.
+// whenever no field has focus, so a rotation resets it. When the keyboard
+// goes down, the screen's content scrolls back to where it was when the
+// first field took focus, which brings back the header that slid up with
+// that scroll, so nothing stays shifted. It guards itself so a second load
+// does nothing.
 (() => {
     if (window.__zwipeKeyboard) return;
     window.__zwipeKeyboard = true;
@@ -21,6 +24,9 @@
         return el && el.matches && el.matches(FIELD) ? el : null;
     };
     let resting = height();
+    // The focused field's screen content and its scroll from before the
+    // keyboard, until no field has focus.
+    let held = null;
 
     const reveal = () => {
         const field = focusedField();
@@ -38,10 +44,18 @@
         const up = Boolean(field) && height() < resting - KEYBOARD_PX;
         document.documentElement.classList.toggle("keyboard-up", up);
         if (up) reveal();
+        if (!field && held) {
+            const { area, top } = held;
+            held = null;
+            if (area.isConnected && area.scrollTop !== top) area.scrollTo({ top });
+        }
     };
 
     (viewport || window).addEventListener("resize", update);
     document.addEventListener("focusin", () => {
+        const field = focusedField();
+        const area = field && !held ? field.closest(".screen-content") : null;
+        if (area) held = { area, top: area.scrollTop };
         update();
         // After the keyboard has come up and the page has settled.
         setTimeout(() => {
