@@ -12,6 +12,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::settings::SwipeConfirmations;
 use zwipe_ui::confirm::{LAST, chip_word};
 use zwipe_ui::hint::Role;
+use zwipe_ui::screens::add_cards;
 
 /// What a confirmation says of its swipe, which sets its toast's color.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -150,12 +151,12 @@ pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -
     }
 }
 
-/// The swipe screen's top left: its title tag ([`SwipeTitleTag`]), then the
+/// The swipe screen's top left: its title ([`SwipeTitle`]), then the
 /// last confirmation ([`SwipeConfirmPair`]). Neither takes a click. From the
 /// stats column's width up, a screen that mounts these in its card column
 /// shows them as a line at that column's top. A screen with a From row
 /// leaves `confirm` out and places the pair at that row's right end
-/// instead; from the stats column's width up it puts the title tag at that
+/// instead; from the stats column's width up it puts the title at that
 /// row's start too.
 #[component]
 pub fn SwipeScreenChips(
@@ -166,7 +167,7 @@ pub fn SwipeScreenChips(
 ) -> Element {
     rsx! {
         div { class: "web-screen-chips",
-            SwipeTitleTag { title, tone }
+            SwipeTitle { title, tone }
             if let Some(confirm) = confirm {
                 SwipeConfirmPair { confirm, at_end }
             }
@@ -174,18 +175,40 @@ pub fn SwipeScreenChips(
     }
 }
 
-/// The swipe screen's title chip, shown on a wide window and tinted in
-/// `tone`, the screen's own action color. It takes no click.
+/// A swipe screen's From row, in flow above the card: the title when `titled` (beside the stats
+/// column), then From and the source chips (`children`) as one group, then the last swipe's pair
+/// at the row's right end. Where one line is too narrow the pair wraps under the chips.
 #[component]
-pub fn SwipeTitleTag(#[props(into)] title: String, tone: Role) -> Element {
+pub fn SwipeSourceRow(
+    #[props(into)] title: String,
+    tone: Role,
+    titled: bool,
+    confirm: SwipeConfirm,
+    at_end: bool,
+    children: Element,
+) -> Element {
+    rsx! {
+        div { class: "swipe-source-row",
+            if titled {
+                SwipeTitle { title, tone }
+            }
+            span { class: "swipe-source-chips",
+                span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
+                {children}
+            }
+            SwipeConfirmPair { confirm, at_end }
+        }
+    }
+}
+
+/// The swipe screen's title, shown on a wide window as text in `tone`, the
+/// screen's own action color.
+#[component]
+pub fn SwipeTitle(#[props(into)] title: String, tone: Role) -> Element {
     let var = tone.css_var();
     let name = var.strip_prefix("--").unwrap_or(var);
-    // The label tags' own tint and outline in the screen's color, both mixed
-    // over the page surface so the tag stays opaque over the backdrop.
-    let paint = format!(
-        "--tone: var({var}); --tone-ink: var(--ink-{name}, var({var})); --tone-base: var(--bg-primary);"
-    );
+    let paint = format!("--tone-ink: var(--ink-{name}, var({var}));");
     rsx! {
-        span { class: "stat-chip chip-row-label web-screen-chip", style: "{paint}", "{title}" }
+        span { class: "web-screen-title", style: "{paint}", "{title}" }
     }
 }

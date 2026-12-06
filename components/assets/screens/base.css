@@ -191,11 +191,9 @@ button {
     width: 2.1rem;
 }
 
-/* A swipe screen's bottom row: its pile chips on the left, compact, and the
-   action dock on the right, so no chip row costs the card height up top. The
-   row floats where a dock would, its dock the kit's dock gap from the right
+/* A swipe screen's bottom row: the action dock on the right. The row floats where a dock would, its dock the kit's dock gap from the right
    and bottom edges as a lone dock sits, and lifts over the keyboard the same
-   way. The chips keep the screen's gutter on the left. */
+   way. */
 .swipe-bottom-row {
     --row-gap: calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-2));
     position: fixed;
@@ -222,34 +220,34 @@ button {
     margin: 0 0 0 auto;
 }
 
-/* The chips wrap to a second line where the dock leaves too little room,
-   rather than running under it. */
-.swipe-bottom-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-}
-
-.swipe-bottom-chips > .chip,
-.swipe-source-row > .chip,
+.swipe-source-chips > .chip,
 .swipe-confirm-pair > .chip {
     padding: var(--space-1) var(--space-2);
     white-space: nowrap;
 }
 
 /* A swipe screen's From and source chips, on their own line at the top left
-   above the card, in flow so the card starts below them. */
+   above the card, in flow so the card starts below them. Where the line is
+   too narrow the chips wrap as a group, and the last swipe's pair under them. */
 .swipe-source-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     align-self: stretch;
-    gap: var(--space-1);
+    gap: var(--space-2) var(--space-1);
     box-sizing: border-box;
     width: 100%;
     padding: 0 var(--space-4);
     margin-bottom: var(--space-3);
+}
+
+/* From and the source chips, kept together in the From row. */
+.swipe-source-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
 }
 
 /* The deck's count against its format's size, the dock's last item: plain

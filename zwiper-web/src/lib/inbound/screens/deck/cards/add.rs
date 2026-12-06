@@ -63,7 +63,7 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{
-    SwipeConfirmPair, SwipeScreenChips, SwipeTitleTag, Tone, use_swipe_confirm,
+    SwipeScreenChips, SwipeSourceRow, Tone, use_swipe_confirm,
 };
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::media::{STATS_COLUMN_PX, use_min_width};
@@ -1249,20 +1249,18 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                     div { class: "form-container",
                         // From, then the chip naming the current source, on
                         // their own line above the card; a tap switches to
-                        // the other. The last swipe's chips take the line's
-                        // right end, and beside the stats column the title
-                        // tag its start.
-                        div { class: "swipe-source-row",
-                            if column() {
-                                SwipeTitleTag { title: add_cards::TITLE, tone: Role::Success }
-                            }
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
+                        // the other.
+                        SwipeSourceRow {
+                            title: add_cards::TITLE,
+                            tone: Role::Success,
+                            titled: column(),
+                            confirm,
+                            at_end: current.is_none(),
                             Chip {
                                 selected: true,
                                 onclick: move |_| switch_source(at.toggled()),
                                 "{at.label()}"
                             }
-                            SwipeConfirmPair { confirm, at_end: current.is_none() }
                         }
                         if current.is_some() || reveal.is_some() {
                             // While the pile reveals, the stack holds its own

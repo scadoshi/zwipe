@@ -785,15 +785,17 @@ pub fn Add(deck_id: Uuid) -> Element {
                 // line above the card; a tap switches to the other. The last
                 // swipe's chips take the line's right end.
                 div { class: "swipe-source-row",
-                    span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
-                    Chip {
-                        selected: true,
-                        onclick: move |_| {
-                            let next = source.toggled();
-                            let remembered = filter_store.restore(scope(next), deck_id);
-                            driver.dispatch(Action::PickSource { source: next, remembered });
-                        },
-                        "{source.label()}"
+                    span { class: "swipe-source-chips",
+                        span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
+                        Chip {
+                            selected: true,
+                            onclick: move |_| {
+                                let next = source.toggled();
+                                let remembered = filter_store.restore(scope(next), deck_id);
+                                driver.dispatch(Action::PickSource { source: next, remembered });
+                            },
+                            "{source.label()}"
+                        }
                     }
                     SwipeConfirmChip { said: driver.said, at_end: pile == Pile::End }
                 }

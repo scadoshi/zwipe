@@ -12,5 +12,6 @@ pub(crate) const V1_33_0: Release = Release {
         "Sets: search by set name or code, pick any years as chips from a Year popout, and the page opens on the newest year",
         "Long mouse drags and fast flicks swipe cards on wide screens",
         "The wide deck page shows the deck's Profile as its first panel",
+        "Swipe screens show their title in its color, with From and every source on top",
     ],
 };

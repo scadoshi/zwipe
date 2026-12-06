@@ -1417,8 +1417,7 @@ body {
 }
 
 /* The swipes' dock and the surface's own, side by side at the bottom
-   right: in the bottom row beside the pile chips, or on their own over the
-   screen. The swipes' buttons carry the action's name beside the arrow. */
+   right: in the bottom row, or on their own over the screen. The swipes' buttons carry the action's name beside the arrow. */
 .web-dock-pair {
     --pair-gap: calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-2));
     position: fixed;
@@ -2236,11 +2235,10 @@ body {
 
    Swipe select sits under the nav as Add does: the nav names it, carries
    its `?` and closes it from the back arrow, so its own header goes. Each
-   swipe screen names itself in a tag at its top left, clear of the
-   card in the middle, the details panel at the right and the pile chips
-   at the bottom. Below the breakpoint the title bar or the folded nav
+   swipe screen names itself in its color at its top left, with its From
+   row, clear of the card in the middle and the details panel at the right. Below the breakpoint the title bar or the folded nav
    names the screen. */
-/* A swipe screen's top left: its title tag on a wide window, then the last
+/* A swipe screen's top left: its title on a wide window, then the last
    swipe's chips (`Last` and the action's word), which stay put and swap the
    word. Neither takes a click. Add's pair sits in its From row instead. */
 .web-screen-chips {
@@ -2255,8 +2253,12 @@ body {
     pointer-events: none;
 }
 
-.stat-chip.web-screen-chip {
+.web-screen-title {
     display: none;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    color: var(--tone-ink);
+    white-space: nowrap;
 }
 
 @media (min-width: 900px) {
@@ -2280,36 +2282,45 @@ body {
         left: 1.5rem;
     }
 
-    /* A label tag, the same tint and outline as the chip rows' labels, in
-       the screen's action color (set inline), with no pointer. */
-    .stat-chip.web-screen-chip {
+    /* The title as text in the screen's action color (set inline), set
+       apart from the chips after it. */
+    .web-screen-title {
         display: inline-block;
-        cursor: default;
+        margin-right: var(--space-2);
     }
 }
 
 /* From the wide layout's 900px up to the fold (media.rs's
    NAV_FOLD_MAX_PX), the folded nav lies over the window's top and names the
    screen, so on Add and Remove the last swipe's chip sits under it, at the
-   nav's height, and the title tag stays hidden as it does on a phone. Swipe
-   select already starts under the nav. */
+   nav's height, and the title stays hidden as it does on a phone, on Swipe
+   select too, which already starts under the nav. */
 @media (min-width: 900px) and (max-width: 1239px) {
     .web-cards-swipe .web-screen-chips {
         top: calc(var(--web-nav-h, 2.75rem) + var(--space-4));
         left: 1rem;
     }
 
-    .web-cards-swipe .web-screen-chips > .stat-chip.web-screen-chip {
+    :is(.web-cards-swipe, .web-swipe-select-body) .web-screen-chips > .web-screen-title {
         display: none;
+    }
+}
+
+/* Below the stats column, Swipe select's From row spans the card's column,
+   as Add's does, not the window. */
+@media (min-width: 900px) and (max-width: 1279px) {
+    .web-swipe-select-card > .swipe-source-row {
+        max-width: 30rem;
+        margin-inline: auto;
     }
 }
 
 /* From the stats column's 1280px (media.rs's STATS_COLUMN_PX), the column
    covers the window's top left, so every swipe screen's chips line up
    against it instead: at its top, a gap as wide as its inset from the
-   window's edge to its right, left aligned. Remove and Swipe select show the
-   title tag, Add its From row with the title tag at its start, and on each
-   the last swipe's pair follows, set apart as a group. The line stays out
+   window's edge to its right, left aligned. A screen with sources shows its
+   From row with the title at its start, one without just the title, and on
+   each the last swipe's pair follows, set apart as a group. The line stays out
    of the card column's flow, which keeps its room, so the card sits where
    it did. */
 @media (min-width: 1280px) {
@@ -2355,10 +2366,6 @@ body {
         margin-left: var(--space-3);
     }
 
-    /* Add's title tag starts its From row, set apart from From. */
-    .swipe-source-row > .stat-chip.web-screen-chip {
-        margin-right: var(--space-2);
-    }
 }
 
 @media (min-width: 900px) and (prefers-reduced-motion: reduce) {
