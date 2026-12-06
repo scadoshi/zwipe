@@ -548,6 +548,17 @@ mod tests {
     }
 
     #[test]
+    fn enter_submits_the_forms_the_shortcuts_sheet_lists_it_for() {
+        assert!(
+            KEYS_JS.contains(&format!(
+                "querySelectorAll('{}')",
+                components::keys::SUBMIT_FORMS
+            )),
+            "the sheet's Enter row and the page's Enter find the same forms: {KEYS_JS}"
+        );
+    }
+
+    #[test]
     fn esc_in_quick_add_or_any_field_only_leaves_the_field() {
         let esc = KEYS_JS
             .split("if (e.key === 'Escape') {")

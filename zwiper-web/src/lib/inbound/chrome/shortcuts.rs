@@ -85,6 +85,8 @@ pub struct SwipeLabels {
     pub down: &'static str,
     /// Whether the screen has Synergy, which `s` turns on or off.
     pub synergy: bool,
+    /// Whether `p` opens Printings for the card on top.
+    pub printings: bool,
     /// Whether Esc goes back from the screen once nothing is open: a deck's Add and Remove.
     pub goes_back: bool,
 }
@@ -118,6 +120,7 @@ pub const ADD_LABELS: SwipeLabels = SwipeLabels {
     up: Some("Maybeboard"),
     down: "Undo",
     synergy: true,
+    printings: true,
     goes_back: true,
 };
 
@@ -128,6 +131,7 @@ pub const REMOVE_LABELS: SwipeLabels = SwipeLabels {
     up: Some("Move"),
     down: "Undo",
     synergy: false,
+    printings: true,
     goes_back: true,
 };
 
@@ -138,6 +142,7 @@ pub const SELECT_LABELS: SwipeLabels = SwipeLabels {
     up: Some("Save"),
     down: "Undo",
     synergy: false,
+    printings: true,
     goes_back: false,
 };
 
@@ -153,7 +158,8 @@ pub enum ShortcutsScreen {
     /// A screen of card rows with no editing (Playstyle, Activity), whose keys act on the card
     /// under the cursor, else the open one, its lists laid out as the layout says.
     CardRows(ListLayout),
-    /// The Commander maybeboard: a screen of card rows in one list, with its filter and Quick add.
+    /// The Commanders screen: its Maybeboard and Suggested lists of card rows side by side, with
+    /// its filter and Quick add.
     CommanderMaybeboard,
     /// A deck's Edit: the keys every page has, and Esc going back to the deck once nothing is open.
     EditDeck,
@@ -243,18 +249,18 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
                 labels.up.map(|up| (&["↑", "k"][..], up)),
                 Some((&["↓", "j", "u", UNDO_COMBO][..], labels.down)),
             ];
-            let card: [SheetRow; 5] = [
-                (&["p"], "Printings"),
+            let printings = labels.printings.then_some(shortcuts::PRINTINGS_ROW);
+            let card = printings.into_iter().chain([
                 shortcuts::SEND_TO_ROW,
                 (&["d"], "Card details"),
                 (&["i"], IMAGE_ROW),
                 (&["v"], FLIP_ROW),
-            ];
+            ]);
             let tools: [SheetRow; 3] = [(&["f"], "Filter"), FILTER_NAME_ROW, (&["r"], "Refresh")];
             let synergy = labels.synergy.then_some((&["s"][..], "Synergy on or off"));
             shortcuts::sheet_groups(ScreenKeys {
                 swipe: swipe.into_iter().flatten().collect(),
-                card: card.to_vec(),
+                card: card.collect(),
                 page: tools.into_iter().chain(synergy).collect(),
                 goes_back: labels.goes_back,
                 ..ScreenKeys::default()
@@ -367,6 +373,30 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn add_s_maybeboard_pile_lists_no_printings_or_synergy() {
+        let listed = |labels: SwipeLabels| -> Vec<&str> {
+            sheet_rows(&ShortcutsScreen::Swipe(labels))
+                .into_iter()
+                .flat_map(|(keys, _)| keys.iter().copied())
+                .collect()
+        };
+        let search = listed(ADD_LABELS);
+        assert!(search.contains(&"p") && search.contains(&"s"), "{search:?}");
+        let pile = listed(SwipeLabels {
+            synergy: false,
+            printings: false,
+            ..ADD_LABELS
+        });
+        assert!(!pile.contains(&"p") && !pile.contains(&"s"), "{pile:?}");
+        assert!(pile.contains(&"Shift+P"), "Send to stays: {pile:?}");
+        let saved = sheet_rows(&ShortcutsScreen::Swipe(SELECT_LABELS.without_up()));
+        assert!(
+            !saved.iter().any(|(_, does)| *does == "Save"),
+            "no up swipe, no Save row: {saved:?}"
+        );
     }
 
     #[test]
@@ -773,12 +803,22 @@ mod tests {
                 let key = match *label {
                     "←" => "ArrowLeft",
                     "↓" => "ArrowDown",
+                    "↑" => "ArrowUp",
+                    "→" => "ArrowRight",
                     "Shift+H" => "H",
                     "Shift+P" => "P",
                     other => other,
                 };
+                // The pile only goes on (a left swipe) or back one (down), whichever way it's pressed.
                 let works = match swipe_screen_shortcut(key) {
-                    Some(Shortcut::Swipe(swipe)) => [Swipe::Left, Swipe::Down].contains(&swipe),
+                    Some(Shortcut::Swipe(swipe)) => {
+                        let goes = components::swipe_stack::browse_swipe(swipe);
+                        goes == if *does == "Next" {
+                            Swipe::Left
+                        } else {
+                            Swipe::Down
+                        }
+                    }
                     Some(Shortcut::Image) => true,
                     _ => card_key(key).is_some_and(|k| k != CardKey::Filter),
                 } || global_key(key).is_some()

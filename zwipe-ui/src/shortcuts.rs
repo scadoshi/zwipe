@@ -206,23 +206,28 @@ pub fn sheet_groups(keys: ScreenKeys) -> Vec<SheetGroup> {
 /// does what the screen's Back button does.
 pub const ESC_BACK_ROW: SheetRow = (&["Esc"], "Close the open sheet, or go back");
 
+/// Enter's row on a page with one form: with no field or button focused, it submits the form,
+/// as Enter in one of its fields does.
+pub const SUBMIT_ROW: SheetRow = (&["Enter"], "Submit the form");
+
 /// The groups of a screen with no keys of its own where Esc goes back once nothing is open (Edit
-/// deck): [`everywhere_groups`] with [`ESC_BACK_ROW`].
+/// deck): its form's Enter ([`SUBMIT_ROW`]), the steps, and [`ESC_BACK_ROW`].
 #[must_use]
 pub fn going_back_groups() -> Vec<SheetGroup> {
     sheet_groups(ScreenKeys {
+        page: vec![SUBMIT_ROW],
         steps: true,
         goes_back: true,
         ..ScreenKeys::default()
     })
 }
 
-/// The groups of a screen with no keys of its own: the keys every page has, the steps on, and
-/// `/` for the card search.
+/// The groups of a screen with no keys of its own: the keys every page has, the steps on, `/`
+/// for the card search and Enter for a page's one form ([`SUBMIT_ROW`]).
 #[must_use]
 pub fn everywhere_groups() -> Vec<SheetGroup> {
     sheet_groups(ScreenKeys {
-        page: vec![CARD_SEARCH_ROW],
+        page: vec![CARD_SEARCH_ROW, SUBMIT_ROW],
         steps: true,
         ..ScreenKeys::default()
     })
@@ -318,6 +323,13 @@ pub fn without_hint(groups: Vec<SheetGroup>) -> Vec<SheetGroup> {
 #[must_use]
 pub fn without_card_search(groups: Vec<SheetGroup>) -> Vec<SheetGroup> {
     without_row(groups, CARD_SEARCH_ROW)
+}
+
+/// `groups` with the form's Enter ([`SUBMIT_ROW`]) taken out, for a page with no one form for
+/// Enter to submit. A group left with no rows goes too.
+#[must_use]
+pub fn without_submit(groups: Vec<SheetGroup>) -> Vec<SheetGroup> {
+    without_row(groups, SUBMIT_ROW)
 }
 
 /// `groups` with every `gone` row taken out, and any group that leaves empty.
@@ -431,9 +443,9 @@ pub fn deck_cards_rows(editable: Editable) -> Vec<SheetRow> {
 /// How a screen of card rows lays out its lists, which decides the cursor keys its sheet lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ListLayout {
-    /// One list (the Commander maybeboard, Activity): the cursor moves up and down.
+    /// One list (Activity's Most skipped, Playstyle's Staples): the cursor moves up and down.
     One,
-    /// Two lists side by side (Playstyle's Suggested commanders and Staples): left and right
+    /// Two lists side by side (the Commanders screen's Maybeboard and Suggested): left and right
     /// cross between them, as the deck page's columns do.
     SideBySide,
 }
@@ -618,13 +630,14 @@ pub fn row_parts(does: &str) -> Vec<RowPart<'_>> {
     parts
 }
 
-/// The Oracle tag examples' own rows: `←` steps to the next card, `↓` back one, and the card keys
+/// The Oracle tag examples' own rows: every arrow and swipe letter moves through the pile, left
+/// and up (`h`, `k`) to the next card, down and right (`j`, `l`, `u`) back one, then the card keys
 /// that read.
 #[must_use]
 pub fn examples_rows() -> [SheetRow; 4] {
     [
-        (&["←", "h"], "Next"),
-        (&["↓", "j"], "Back one"),
+        (&["←", "↑", "h", "k"], "Next"),
+        (&["↓", "→", "j", "l", "u"], "Back one"),
         (&["d"], "Card details"),
         (&["v"], FLIP_ROW),
     ]
@@ -764,9 +777,13 @@ mod tests {
             outline(&everywhere_groups()),
             vec![
                 ("Navigation", vec!["gg", "Shift+G", "j", "k"]),
-                ("Page", vec!["/", "t", "?", "Shift+H", "Esc"]),
+                ("Page", vec!["/", "Enter", "t", "?", "Shift+H", "Esc"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
+        );
+        assert!(
+            !rows_of(&without_submit(everywhere_groups())).contains(&SUBMIT_ROW),
+            "a page with no one form drops Enter"
         );
         assert!(
             rows_of(&everywhere_groups()).contains(&CARD_SEARCH_ROW),
@@ -826,7 +843,7 @@ mod tests {
             outline(&groups),
             vec![
                 ("Navigation", vec!["gg", "Shift+G", "j", "k"]),
-                ("Page", vec!["t", "?", "Shift+H", "Esc"]),
+                ("Page", vec!["Enter", "t", "?", "Shift+H", "Esc"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
@@ -843,12 +860,23 @@ mod tests {
             outline(&without_hint(everywhere_groups())),
             vec![
                 ("Navigation", vec!["gg", "Shift+G", "j", "k"]),
-                ("Page", vec!["/", "t", "Shift+H", "Esc"]),
+                ("Page", vec!["/", "Enter", "t", "Shift+H", "Esc"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
         let only_hint = vec![SheetGroup::new("Page", [HINT_ROW])];
         assert!(without_hint(only_hint).is_empty(), "an emptied group goes");
+    }
+
+    #[test]
+    fn the_examples_list_every_arrow_and_swipe_letter_their_pile_moves_on() {
+        let [next, back, ..] = examples_rows();
+        for key in ["←", "↑", "h", "k"] {
+            assert!(next.0.contains(&key), "{key} goes to the next card");
+        }
+        for key in ["↓", "→", "j", "l", "u"] {
+            assert!(back.0.contains(&key), "{key} goes back one");
+        }
     }
 
     #[test]
@@ -911,7 +939,7 @@ mod tests {
                 .into_iter()
                 .take(3)
                 .collect::<Vec<_>>(),
-            "Playstyle's two lists move as the deck page's columns do"
+            "the Commanders screen's two lists move as the deck page's columns do"
         );
         assert_eq!(
             moves(ListLayout::One).first().map(|row| row.0),

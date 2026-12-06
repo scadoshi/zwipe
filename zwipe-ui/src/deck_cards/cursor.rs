@@ -19,7 +19,7 @@ pub enum Walk {
     /// The deck page's columns: up and down stop at a column's ends, and left and right go to the
     /// nearest card by height in the next column ([`Snapshot::step`]).
     Columns,
-    /// Lists side by side (Playstyle's Suggested commanders and Staples): up and down walk every
+    /// Lists side by side (the Commanders screen's Maybeboard and Suggested): up and down walk every
     /// card in reading order, from the end of one list on to the top of the next, and left and
     /// right go to the card at the same place in the next list with cards, else its last card.
     /// One list walks as one column.

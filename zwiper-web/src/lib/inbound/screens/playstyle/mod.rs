@@ -75,9 +75,8 @@ pub fn Playstyle() -> Element {
             .as_ref()
             .map_or_default(|p| p.staples.iter().map(|s| s.card.clone()).collect::<Vec<_>>())
     });
-    use_card_row_keys(listed_cards, expanded_card, ListLayout::SideBySide);
-    // The arrow keys and h, j, k and l move a cursor through the rows: h and l cross between
-    // the two lists, each marked as a cursor list.
+    use_card_row_keys(listed_cards, expanded_card, ListLayout::One);
+    // The arrow keys and j and k move a cursor through the Staples rows.
     use_card_list_cursor();
 
     let cold_start = deck_count() == 0;
