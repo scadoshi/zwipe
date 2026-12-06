@@ -120,8 +120,8 @@ fn the_page_opens_on_the_newest_year_with_previews_above() {
     let sets = catalog();
     let page = listing(&State::new(), &sets, "");
     assert_eq!(headings(&page), ["2027", "2026"]);
-    assert_eq!(page.label, "2026, 2027");
-    assert!(!page.all);
+    assert_eq!(page.picked, ["2027", "2026"]);
+    assert!(!page.searching);
     let picked: Vec<(&str, bool)> = page
         .choices
         .iter()
@@ -131,7 +131,6 @@ fn the_page_opens_on_the_newest_year_with_previews_above() {
         picked,
         [("2027", true), ("2026", true), ("2024", false), ("2019", false)]
     );
-    assert!(page.matches.is_empty(), "no search, no set matches");
 }
 
 #[test]
@@ -141,16 +140,15 @@ fn chips_toggle_years_on_and_off_and_none_left_shows_all() {
     let _ = state.update(Action::PickYear("2019".to_owned()));
     let page = listing(&state, &sets, "");
     assert_eq!(headings(&page), ["2027", "2026", "2019"]);
-    assert_eq!(page.label, "3 years");
+    assert_eq!(page.picked, ["2027", "2026", "2019"]);
     let _ = state.update(Action::PickYear("2027".to_owned()));
     let _ = state.update(Action::PickYear("2026".to_owned()));
     assert_eq!(headings(&listing(&state, &sets, "")), ["2019"]);
     let _ = state.update(Action::PickYear("2019".to_owned()));
     let page = listing(&state, &sets, "");
-    assert!(page.all);
-    assert_eq!(page.label, ALL_YEARS);
+    assert!(page.picked.is_empty(), "nothing picked shows every year");
     assert_eq!(page.years.len(), 4);
-    assert!(page.choices.iter().all(|c| !c.picked), "All years is the pick");
+    assert!(page.choices.iter().all(|c| !c.picked));
 }
 
 #[test]
@@ -161,24 +159,23 @@ fn all_years_then_a_chip_shows_that_year_alone() {
     let _ = state.update(Action::PickYear("2024".to_owned()));
     let page = listing(&state, &sets, "");
     assert_eq!(headings(&page), ["2024"]);
-    assert_eq!(page.label, "2024");
+    assert_eq!(page.picked, ["2024"]);
     let _ = state.update(Action::PickYear("2024".to_owned()));
-    assert!(listing(&state, &sets, "").all);
+    assert!(listing(&state, &sets, "").picked.is_empty());
 }
 
 #[test]
-fn the_search_narrows_the_years_and_finds_sets_by_name_or_code() {
+fn the_search_finds_sets_by_name_or_code_in_every_year() {
     let sets = catalog();
     let state = State::new();
     let page = listing(&state, &sets, " 19 ");
-    let years: Vec<&str> = page.choices.iter().map(|c| c.heading.as_str()).collect();
-    assert_eq!(years, ["2019"]);
-    let codes: Vec<&str> = page.matches.iter().map(|r| r.code.as_str()).collect();
+    assert!(page.searching);
+    assert_eq!(headings(&page), ["2019"], "past the picked years");
+    let codes: Vec<&str> = page.years[0].rows.iter().map(|r| r.code.as_str()).collect();
     assert_eq!(codes, ["m19"], "the code holds 19");
-    assert_eq!(headings(&page), ["2027", "2026"], "the page keeps its years");
+    assert_eq!(page.picked, ["2027", "2026"], "the pick stays");
 
     let by_name = listing(&state, &sets, "SET DS");
-    let codes: Vec<&str> = by_name.matches.iter().map(|r| r.code.as_str()).collect();
-    assert_eq!(codes, ["dsk"], "names match in any case, from any year");
-    assert!(by_name.choices.is_empty());
+    assert_eq!(headings(&by_name), ["2024"], "names match in any case");
+    assert!(listing(&state, &sets, "zzz").years.is_empty());
 }

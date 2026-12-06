@@ -1,14 +1,14 @@
 //! The Sets page's list, drawn the way the deck list draws decks: a collapsible group per release year, each set a row with its symbol where a deck's art leads, its name, then its chips (the Previews badge, the code, the release date and the card count). Over the years sits the Year control, which opens the year picker. The ghost is the same boxes with nothing in them.
 
 use dioxus::prelude::*;
-use zwipe_ui::screens::set_list::{self, Action, Body, Listing, Row, Year};
+use zwipe_ui::screens::set_list::{self, Action, Body, Listing, Row, Year, YearChoice};
 
-use crate::{Chip, LoadFailed, PickerSearch, PickerSheet, Pressable, SetSymbol, use_overlay_back_action};
+use crate::{Chip, LoadFailed, Panel, PickerSearch, Pressable, SetSymbol, use_overlay_back_action};
 
-/// The year picker's search field.
-const SEARCH_ID: &str = "set-year-search";
+/// The page's search field.
+const SEARCH_ID: &str = "set-search";
 
-/// The Sets page below its header, for `body`: the ghost, the failure with Retry, the empty line, or the Year control over the picked years, the picker up while `years_open` with its field's text in `search`. Every tap goes to `on_action`. `class` is the client's column class.
+/// The Sets page below its header, for `body`: the ghost, the failure with Retry, the empty line, or the search and the Year row over the years, the Year popout out while `years_open`, the search's text in `search`. Every tap goes to `on_action`. `class` is the client's column class.
 #[component]
 pub fn SetList(
     body: Body,
@@ -27,12 +27,12 @@ pub fn SetList(
                 Body::Empty(line) => rsx! {
                     div { class: "message-empty", span { class: "chip-note", {line} } }
                 },
-                Body::Years(Listing { years, label, all, choices, matches }) => rsx! {
-                    div { class: "chip-row set-year-filter",
-                        span { class: "stat-chip stat-chip-p1 chip-row-label", {set_list::YEARS_TITLE} }
-                        Chip { selected: true, onclick: move |_| years_open.set(true), "{label}" }
+                Body::Years(Listing { years, picked, choices, searching }) => rsx! {
+                    PickerSearch { id: SEARCH_ID, placeholder: set_list::SEARCH_PLACEHOLDER, query: search }
+                    YearRow { open: years_open, picked, choices, on_action }
+                    if searching && years.is_empty() {
+                        div { class: "message-empty", span { class: "chip-note", {set_list::NO_MATCH} } }
                     }
-                    YearPicker { open: years_open, search, all, choices, matches, on_action }
                     for year in years {
                         SetYear {
                             key: "{year.heading}",
@@ -47,50 +47,78 @@ pub fn SetList(
     }
 }
 
-/// The year picker: the search, then [`set_list::ALL_YEARS`] and a chip per year the search keeps, toggling it on the page, then the sets whose name or code holds the search, each opening its set.
+/// The Year row: the Year chip, which opens the popout of every year anchored to it, then a chip per picked year whose × takes it off, or [`set_list::ALL_YEARS`] when none is.
 #[component]
-fn YearPicker(
+fn YearRow(
     open: Signal<bool>,
-    search: Signal<String>,
-    all: bool,
-    choices: Vec<set_list::YearChoice>,
-    matches: Vec<Row>,
+    picked: Vec<String>,
+    choices: Vec<YearChoice>,
     on_action: EventHandler<Action>,
 ) -> Element {
-    let back = use_callback(move |()| open.set(false));
-    let layer = use_overlay_back_action(open.into(), back);
+    let close = use_callback(move |()| open.set(false));
+    let layer = use_overlay_back_action(open.into(), close);
+    let z = layer().map(|z| format!("--overlay-z: {z};"));
     rsx! {
-        PickerSheet {
-            open,
-            layer: layer(),
-            title: set_list::YEARS_TITLE,
-            search_id: SEARCH_ID,
-            on_back: move |()| back.call(()),
-            div { class: "tag-controls",
-                PickerSearch { id: SEARCH_ID, placeholder: set_list::SEARCH_PLACEHOLDER, query: search }
-            }
-            div { class: "tag-grid set-year-grid",
-                if search.read().trim().is_empty() {
-                    Chip { selected: all, onclick: move |_| on_action.call(Action::AllYears), {set_list::ALL_YEARS} }
+        div { class: "chip-row set-year-filter",
+            div { class: "set-year-anchor", style: z,
+                button {
+                    r#type: "button",
+                    class: "stat-chip stat-chip-p1 chip-row-label set-year-open",
+                    "aria-expanded": if open() { "true" } else { "false" },
+                    onclick: move |_| open.toggle(),
+                    {set_list::YEARS_TITLE}
                 }
-                for choice in choices {
-                    YearChip { key: "{choice.heading}", choice, on_action }
-                }
-                if !matches.is_empty() {
-                    div { class: "flex-col deck-list-stack set-year-matches",
-                        for row in matches {
-                            SetRow { key: "{row.code}", row, onopen: move |code| on_action.call(Action::Open(code)) }
+                if open() {
+                    div { class: "nav-dropdown-backdrop set-year-backdrop", onclick: move |_| close.call(()) }
+                    div { class: "set-year-popout", role: "dialog", "aria-label": set_list::YEARS_TITLE,
+                        Panel {
+                            class: "send-to-body",
+                            title: set_list::YEARS_TITLE.to_owned(),
+                            div { class: "send-to-list set-year-choices",
+                                Chip {
+                                    selected: picked.is_empty(),
+                                    onclick: move |_| on_action.call(Action::AllYears),
+                                    {set_list::ALL_YEARS}
+                                }
+                                for choice in choices {
+                                    YearChip { key: "{choice.heading}", choice, on_action }
+                                }
+                            }
                         }
                     }
                 }
+            }
+            if picked.is_empty() {
+                span { class: "chip-unselected", {set_list::ALL_YEARS} }
+            }
+            for heading in picked {
+                PickedYear { key: "{heading}", heading, on_action }
             }
         }
     }
 }
 
-/// One year's chip in the picker, toggling the year on the page.
+/// A picked year's chip on the page, its × taking the year off.
 #[component]
-fn YearChip(choice: set_list::YearChoice, on_action: EventHandler<Action>) -> Element {
+fn PickedYear(heading: String, on_action: EventHandler<Action>) -> Element {
+    let year = heading.clone();
+    rsx! {
+        div { class: "chip selected flex items-center gap-05",
+            "{heading}"
+            button {
+                r#type: "button",
+                class: "chip-remove",
+                "aria-label": "Remove {heading}",
+                onclick: move |_| on_action.call(Action::PickYear(year.clone())),
+                "\u{00d7}"
+            }
+        }
+    }
+}
+
+/// One year's chip in the popout, toggling the year on the page.
+#[component]
+fn YearChip(choice: YearChoice, on_action: EventHandler<Action>) -> Element {
     let heading = choice.heading.clone();
     rsx! {
         Chip {

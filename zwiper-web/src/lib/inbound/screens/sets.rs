@@ -11,7 +11,7 @@ use components::swipe_stack::{
 use components::{
     CREATE_DECK, CardDetailsPanel, CardSkeleton, CreateDeckFrom, DockEye, DockFilter,
     SEND_TO_ACTION, SendTo, SetCardsGrid, SetList, SetPile, SheetFrame, SheetWide, Surface,
-    USER_PLUS, use_details_eye, use_kept, use_picker_search, use_wide,
+    USER_PLUS, use_details_eye, use_kept, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -48,7 +48,7 @@ pub fn Sets() -> Element {
     let client: Signal<ZwipeClient> = use_context();
     let model = use_kept("set-list model", set_list::State::new);
     let years_open = use_signal(|| false);
-    let search = use_picker_search(years_open.into());
+    let search = use_kept("set-list search", String::new);
     // `f` opens the year picker, as it opens the filter on the card screens.
     use_page_keys(Callback::new(move |key: String| {
         if shortcuts::card_key(&key) == Some(shortcuts::CardKey::Filter) {

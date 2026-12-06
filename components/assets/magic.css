@@ -889,11 +889,48 @@ button.set-chip:focus-visible {
     gap: var(--space-2);
 }
 
-/* The sets the year picker's search finds take a line of their own under its year chips, in
-   the chips' scroll. */
-.set-year-matches {
-    flex: 0 0 100%;
-    margin-top: var(--space-2);
+/* The Year popout opens out of the Year chip, its top left on the chip's, over the page with
+   a click-away layer under it, in Send to's box: the panel color, its border, corner and shadow.
+   Its years wrap as chips. */
+.set-year-anchor {
+    position: relative;
+    display: inline-flex;
+}
+
+.set-year-backdrop {
+    z-index: var(--overlay-z, 240);
+}
+
+.set-year-popout {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: min(21rem, calc(100vw - 2 * var(--space-4)));
+    max-height: min(70vh, 28rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-md);
+    z-index: calc(var(--overlay-z, 240) + 1);
+}
+
+.set-year-popout > .send-to-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.set-year-popout .send-to-body > .panel-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 /* A printing's artist under Printings: the Image icon at the chip's text size, then the name. */

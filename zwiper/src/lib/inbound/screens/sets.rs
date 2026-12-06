@@ -6,7 +6,7 @@ use components::icons::{DockIcon, EyeIcon, LAYERS, SEND};
 use components::results_place::{self, use_results_scroll};
 use components::{
     CREATE_DECK, CreateDeckFrom, DockFilter, SEND_TO_ACTION, SendTo, SetCardsGrid, SetList,
-    SetPile, Toasts, USER_PLUS, use_kept, use_picker_search, use_toast,
+    SetPile, Toasts, USER_PLUS, use_kept, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -45,7 +45,7 @@ pub fn Sets() -> Element {
     let client: Signal<ZwipeClient> = use_context();
     let model = use_kept("set-list model", set_list::State::new);
     let years_open = use_signal(|| false);
-    let search = use_picker_search(years_open.into());
+    let search = use_kept("set-list search", String::new);
     let dispatch = move |action: set_list::Action| {
         let mut model = model;
         let effects = model.write().update(action);

@@ -1,6 +1,6 @@
 //! The Sets page: the set catalog, newest first, grouped by release year.
 //!
-//! The page opens on the newest year, with any year still previewing above it, so it starts short. The Year control opens a picker of every year, newest first, whose chips toggle: the page shows the picked years, or every year once All years is picked or nothing is. The picker's field narrows the chips to the years holding its text (`19` keeps 2019 and 1999) and lists the sets whose name or code holds it, from every year.
+//! The page opens on the newest year, with any year still previewing above it, so it starts short. Each picked year shows as a chip whose × takes it off; the Year chip opens a popout of every year, newest first, whose chips toggle. With no year picked the page shows every year. The search at the top lists the sets whose name or code holds its text, from every year.
 //!
 //! A set still to be released sits at the top of its year with the [`PREVIEWS`] badge, since the catalog lists sets newest first and a previewing set's date is still ahead. Each row is the set's symbol, name, release date and card count, and opens the set's page. The page is public: the catalog needs no session.
 //!
@@ -38,11 +38,11 @@ pub const YEARS_TITLE: &str = "Year";
 /// The choice that shows every year.
 pub const ALL_YEARS: &str = "All years";
 
-/// The picker field's placeholder.
-pub const SEARCH_PLACEHOLDER: &str = "Year, set name or code";
+/// The search's placeholder.
+pub const SEARCH_PLACEHOLDER: &str = "Set name or code";
 
-/// The most years the Year control names before it counts them.
-const NAMED_YEARS: usize = 2;
+/// The line when the search matches no set.
+pub const NO_MATCH: &str = "No sets match";
 
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -85,22 +85,20 @@ pub enum Body {
     Years(Listing),
 }
 
-/// The loaded page: the years it shows and what its Year picker offers.
+/// The loaded page: the years it shows and what its Year popout offers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Listing {
-    /// The picked years, newest first, never empty.
+    /// The years drawn, newest first: the picked ones, or with a search every year holding a match. Empty only when a search matches nothing.
     pub years: Vec<Year>,
-    /// What the Year control reads: `2026`, `2025, 2026`, `3 years` or [`ALL_YEARS`].
-    pub label: String,
-    /// Whether every year shows, so [`ALL_YEARS`] is the picked choice.
-    pub all: bool,
-    /// The year chips the picker's search keeps, newest first.
+    /// The picked years as their chips show, newest first; empty when every year shows.
+    pub picked: Vec<String>,
+    /// Every year, newest first, for the popout's chips.
     pub choices: Vec<YearChoice>,
-    /// The sets whose name or code holds the search, in the catalog's order; empty with no search.
-    pub matches: Vec<Row>,
+    /// Whether a search is narrowing the page, which then spans every year.
+    pub searching: bool,
 }
 
-/// One year chip in the picker.
+/// One year chip in the popout.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct YearChoice {
     /// The year, or [`UNDATED`]; what [`Action::PickYear`] takes.
@@ -241,10 +239,10 @@ impl State {
         }
     }
 
-    /// The loaded page for `sets`, its picker narrowed by `search`.
+    /// The loaded page for `sets`: the picked years, or every set matching `search`.
     fn listing(&self, sets: &[CatalogSet], search: &str) -> Listing {
         let all_years = years(sets, &self.folded);
-        let shown = match &self.picked {
+        let shown: BTreeSet<String> = match &self.picked {
             Picked::Newest(toggled) => newest(&all_years)
                 .symmetric_difference(toggled)
                 .cloned()
@@ -252,27 +250,42 @@ impl State {
             Picked::All => BTreeSet::new(),
             Picked::Years(years) => years.clone(),
         };
-        let all = shown.is_empty();
         let mut choices: Vec<YearChoice> = Vec::new();
         for year in &all_years {
-            if year.heading.contains(search) && !choices.iter().any(|c| c.heading == year.heading) {
+            if !choices.iter().any(|c| c.heading == year.heading) {
                 choices.push(YearChoice {
                     heading: year.heading.clone(),
-                    picked: !all && shown.contains(&year.heading),
+                    picked: shown.contains(&year.heading),
                 });
             }
         }
-        let label = label(&all_years, &shown);
-        let years = all_years
-            .into_iter()
-            .filter(|year| all || shown.contains(&year.heading))
+        let picked = choices
+            .iter()
+            .filter(|c| c.picked)
+            .map(|c| c.heading.clone())
             .collect();
+        let years = if search.is_empty() {
+            all_years
+                .into_iter()
+                .filter(|year| shown.is_empty() || shown.contains(&year.heading))
+                .collect()
+        } else {
+            let needle = search.to_lowercase();
+            let found: Vec<CatalogSet> = sets
+                .iter()
+                .filter(|set| {
+                    set.name.to_lowercase().contains(&needle)
+                        || set.code.to_lowercase().contains(&needle)
+                })
+                .cloned()
+                .collect();
+            years(&found, &self.folded)
+        };
         Listing {
             years,
-            label,
-            all,
+            picked,
             choices,
-            matches: matches(sets, search),
+            searching: !search.is_empty(),
         }
     }
 }
@@ -295,36 +308,6 @@ fn newest(years: &[Year]) -> BTreeSet<String> {
         }
     }
     newest
-}
-
-/// What the Year control reads for the `shown` years: up to [`NAMED_YEARS`] named oldest first, else counted; [`ALL_YEARS`] when empty.
-fn label(years: &[Year], shown: &BTreeSet<String>) -> String {
-    if shown.is_empty() {
-        return ALL_YEARS.to_owned();
-    }
-    if shown.len() > NAMED_YEARS {
-        return format!("{} years", shown.len());
-    }
-    let mut named: Vec<&str> = Vec::new();
-    for year in years {
-        if shown.contains(&year.heading) && !named.contains(&year.heading.as_str()) {
-            named.push(&year.heading);
-        }
-    }
-    named.reverse();
-    named.join(", ")
-}
-
-/// The sets whose name or code holds `search`, any case; none for an empty search.
-fn matches(sets: &[CatalogSet], search: &str) -> Vec<Row> {
-    if search.is_empty() {
-        return Vec::new();
-    }
-    let needle = search.to_lowercase();
-    sets.iter()
-        .filter(|set| set.name.to_lowercase().contains(&needle) || set.code.to_lowercase().contains(&needle))
-        .map(row)
-        .collect()
 }
 
 /// `sets` grouped by release year in the catalog's order. A year that comes back after another starts a group of its own only when it differs from the group before, so the catalog's order always holds.
