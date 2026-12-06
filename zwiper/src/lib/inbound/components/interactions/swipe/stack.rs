@@ -35,6 +35,7 @@ use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::stack::double_tap::{DoubleTap, Pointer};
 use zwipe_ui::stack::ghost_held;
+use zwipe_ui::stack::throws::ThrowCounts;
 use zwipe_ui::timing::TOP_PAINT_GRACE;
 
 use crate::inbound::components::interactions::gesture_math;
@@ -90,6 +91,8 @@ struct SwipeHandlers {
 /// markup's loop can key each card by its id.
 struct Layer {
     id: Uuid,
+    /// The card's key, new each time it comes round again after leaving.
+    key: String,
     name: String,
     is_top: bool,
     class: String,
@@ -133,6 +136,7 @@ fn keep_only_undo_off_top(mut state: Signal<SwipeState>, on_top: bool) {
 fn dispatch_latest(
     mut state: Signal<SwipeState>,
     mut exiting_overlay: Signal<Vec<ExitingCard>>,
+    mut throws: Signal<ThrowCounts>,
     handlers: SwipeHandlers,
     card: &Card,
 ) {
@@ -159,6 +163,7 @@ fn dispatch_latest(
         Direction::Up => (0.0, delta.y.min(0.0)),
         Direction::Left | Direction::Right | Direction::Down => (delta.x, 0.0),
     };
+    throws.write().thrown(card.scryfall_data.id);
     exiting_overlay.write().push(ExitingCard {
         id: card.scryfall_data.id,
         direction: dir,
@@ -175,6 +180,7 @@ fn dispatch_latest(
 /// exiting card on from the throw as the handler runs.
 fn throw_card(
     mut exiting_overlay: Signal<Vec<ExitingCard>>,
+    mut throws: Signal<ThrowCounts>,
     handlers: SwipeHandlers,
     card: &Card,
     dir: Direction,
@@ -189,6 +195,7 @@ fn throw_card(
         Direction::Right => handlers.right,
         Direction::Up => handlers.up,
     };
+    throws.write().thrown(card.scryfall_data.id);
     exiting_overlay.write().push(ExitingCard {
         id: card.scryfall_data.id,
         direction: dir,
@@ -284,6 +291,8 @@ pub fn SwipeStack(
     // playing a one-shot CSS keyframe and removes itself on animationend.
     // Multiple cards may be exiting concurrently during rapid swiping.
     let mut exiting_overlay: Signal<Vec<ExitingCard>> = use_signal(Vec::new);
+    // Each card's exits, which its key carries, so a card that comes round again mounts afresh.
+    let throws: Signal<ThrowCounts> = use_signal(ThrowCounts::default);
 
     let visible = cards.into_iter().take(STACK_DEPTH).collect::<Vec<_>>();
     let n = visible.len();
@@ -321,7 +330,7 @@ pub fn SwipeStack(
             Gesture::Thrown(swipe, throw) => {
                 let dir = Direction::from(swipe);
                 if allowed.contains(&dir) {
-                    throw_card(exiting_overlay, handlers, &card, dir, throw);
+                    throw_card(exiting_overlay, throws, handlers, &card, dir, throw);
                 }
             }
             Gesture::Tapped { from, to, touch } => {
@@ -432,6 +441,7 @@ pub fn SwipeStack(
         let card_id = card.scryfall_data.id;
         Layer {
             id: card_id,
+            key: throws.read().key(card_id),
             name: card.scryfall_data.name.clone(),
             is_top,
             class,
@@ -469,7 +479,7 @@ pub fn SwipeStack(
                 let Some((card, config)) = &top_touch else { return; };
                 if !state.peek().is_swiping { return; }
                 state.ontouchend(e, config);
-                dispatch_latest(state, exiting_overlay, handlers, card);
+                dispatch_latest(state, exiting_overlay, throws, handlers, card);
             },
             // A touch the browser cancels ends with no swipe and leaves
             // nothing behind for the next one.
@@ -486,17 +496,17 @@ pub fn SwipeStack(
                 let Some((card, config)) = &top_mouse else { return; };
                 if !state.peek().is_swiping { return; }
                 state.onmouseup(e, config);
-                dispatch_latest(state, exiting_overlay, handlers, card);
+                dispatch_latest(state, exiting_overlay, throws, handlers, card);
             },
             if held && ghost {
                 GhostCard {}
             }
             // Render back-to-front so the DOM order matches z-index painting.
-            // Keyed by card, the loop's own node, so a swipe drops the top and
-            // keeps every other card mounted.
+            // Keyed by card and its throws, the loop's own node, so a swipe drops the top and
+            // keeps every other card mounted, and a card that comes round again mounts afresh.
             for layer in layers {
                 div {
-                    key: "{layer.id}",
+                    key: "{layer.key}",
                     class: "{layer.class}",
                     style: "{layer.style}",
                     "aria-label": "{layer.name}",
@@ -533,7 +543,7 @@ pub fn SwipeStack(
                         }
                         state.ontouchend(e, config);
                         keep_only_undo_off_top(state, layer.is_top);
-                        dispatch_latest(state, exiting_overlay, handlers, card);
+                        dispatch_latest(state, exiting_overlay, throws, handlers, card);
                     },
 
                     ontouchcancel: move |e: Event<TouchData>| {
@@ -561,7 +571,7 @@ pub fn SwipeStack(
                         }
                         state.onmouseup(e, config);
                         keep_only_undo_off_top(state, layer.is_top);
-                        dispatch_latest(state, exiting_overlay, handlers, card);
+                        dispatch_latest(state, exiting_overlay, throws, handlers, card);
                     },
 
                     onanimationend: move |_| {

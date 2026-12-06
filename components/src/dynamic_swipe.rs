@@ -152,7 +152,7 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     return a;
   };
   // The flight a release started, until its exiting card takes it over. The thrown card's own
-  // animation stops then, as a kept card can come round again in the same element.
+  // animation stops then.
   let flight = null;
   // An exiting card with a throw flies on from it, and ends as a keyframe exit would.
   const fly = (el) => {
