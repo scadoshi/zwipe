@@ -400,8 +400,23 @@ fn claims(claim: UndoClaim, action: &UndoAction) -> bool {
     }
 }
 
+/// The Remove cards screen for `deck_id`, mounted afresh for each deck.
+///
+/// Back between two decks' Remove keeps the route and changes only `deck_id`. Keyed on the
+/// deck, the second deck gets a screen of its own, never the first deck's cards.
 #[component]
 pub fn Remove(deck_id: Uuid) -> Element {
+    // A key remounts only in a list, so the one screen is a list of one.
+    rsx! {
+        for deck_id in [deck_id] {
+            RemoveFor { key: "{deck_id}", deck_id }
+        }
+    }
+}
+
+/// [`Remove`] for one deck: every hook in it belongs to `deck_id`.
+#[component]
+fn RemoveFor(deck_id: Uuid) -> Element {
     // This screen's own filter: seeded from the per-(screen, deck) store,
     // provided as context so the filter modules bind to it, parked on leave.
     let filter_store: FilterStore = use_context();

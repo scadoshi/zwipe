@@ -49,6 +49,12 @@ impl AddStackCache {
         self.entries.truncate(MAX_PARKED_DECKS);
     }
 
+    /// Whether a deck has a stack parked.
+    #[must_use]
+    pub fn contains(&self, deck_id: Uuid) -> bool {
+        self.entries.iter().any(|(id, _)| *id == deck_id)
+    }
+
     /// Takes a deck's parked stack out of the cache.
     pub fn take(&mut self, deck_id: Uuid) -> Option<ParkedStack> {
         let at = self.entries.iter().position(|(id, _)| *id == deck_id)?;

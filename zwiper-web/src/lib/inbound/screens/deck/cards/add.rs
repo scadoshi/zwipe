@@ -118,9 +118,23 @@ impl AddSource {
 /// The swipe directions every Add stack takes.
 const ALL_SWIPES: [Swipe; 4] = [Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down];
 
-/// The Add cards screen for `deck_id`.
+/// The Add cards screen for `deck_id`, mounted afresh for each deck.
+///
+/// Back or Forward between two decks' Add keeps the route and changes only `deck_id`. Keyed on
+/// the deck, the second deck gets a screen of its own, whose claim parks the first deck's stack.
 #[component]
 pub fn AddDeckCard(deck_id: Uuid) -> Element {
+    // A key remounts only in a list, so the one screen is a list of one.
+    rsx! {
+        for deck_id in [deck_id] {
+            AddDeckCardFor { key: "{deck_id}", deck_id }
+        }
+    }
+}
+
+/// [`AddDeckCard`] for one deck: every hook in it belongs to `deck_id`.
+#[component]
+fn AddDeckCardFor(deck_id: Uuid) -> Element {
     telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::CardAdd));
     let toast = use_toast();
     let confirm = use_swipe_confirm("add");
@@ -144,8 +158,12 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
         mut promotes,
         add_stack: mut stack,
         mut last_search,
+        add_stack_deck,
         ..
     } = stores;
+    // The stack is the root's: a swipe, an undo or a park only ever acts on it while it is this
+    // deck's.
+    let owns_stack = move || *add_stack_deck.peek() == Some(deck_id);
 
     let restored = use_hook(|| filters.peek().restore(FilterScope::AddSearch, deck_id));
     let had_restored = restored.is_some();
@@ -202,6 +220,9 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
             return;
         };
         filters.write().park(at.scope(), deck_id, applied.clone());
+        if !owns_stack() {
+            return;
+        }
         let parked_filter = last_search.peek().clone();
         let was_exhausted = exhausted.try_peek().is_ok_and(|e| *e);
         if let Some(parked_filter) = parked_filter
@@ -591,8 +612,7 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
     };
 
     let undo_search = use_callback(move |()| {
-        // The stack is the root's: undo only ever acts on the deck it belongs to.
-        if *stores.add_stack_deck.peek() != Some(deck_id) {
+        if !owns_stack() {
             return;
         }
         revealing.set(None);
@@ -661,7 +681,9 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                         components::carry_title(&e.to_user_message()),
                         ToastOptions::default(),
                     );
-                    stack.write().unwind_undo(action);
+                    if owns_stack() {
+                        stack.write().unwind_undo(action);
+                    }
                     if let Some(entry) = taken {
                         undo.write().push(deck_id, entry);
                     }
@@ -792,6 +814,9 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
     });
 
     let mut on_search_swipe = move |(swipe, card): (Swipe, Card)| match swipe {
+        Swipe::Right | Swipe::Left | Swipe::Up if !owns_stack() => {
+            tracing::warn!("add: a swipe on another deck's stack, refused");
+        }
         Swipe::Right => {
             stack.write().record(AddAction::Add);
             add_card.call((card.clone(), Board::Deck));
