@@ -143,12 +143,18 @@ fn write_field_js(id: &str) -> String {
 /// in the field calls `on_enter` with the field's text as it was when the key went down, which
 /// the query takes on first: Go can land before the last keystroke reaches the query, so the
 /// picker reads its top match from that text, not the grid last drawn.
+///
+/// `row` and `field` replace the row's and the field's classes, and `children` follow the field
+/// on its row: the Sets page draws Guides' filter row this way, its year chips after the field.
 #[component]
 pub fn PickerSearch(
     id: &'static str,
     placeholder: &'static str,
     mut query: Signal<String>,
     #[props(default)] on_enter: Option<EventHandler<String>>,
+    #[props(default = "chip-row")] row: &'static str,
+    #[props(default = "input input-compact")] field: &'static str,
+    #[props(default)] children: Element,
 ) -> Element {
     use_hook(|| {
         document::eval(ENTER_TEXT_JS);
@@ -165,13 +171,13 @@ pub fn PickerSearch(
         }
     });
     rsx! {
-        div { class: "chip-row",
+        div { class: row,
             label { class: "stat-chip stat-chip-p1 chip-row-label", r#for: id, "Search" }
             ClearWrap {
                 filled: !query.read().is_empty(),
                 on_clear: move |()| query.set(String::new()),
                 input {
-                    class: "input input-compact",
+                    class: field,
                     id,
                     r#type: "text",
                     placeholder,
@@ -204,6 +210,7 @@ pub fn PickerSearch(
                     },
                 }
             }
+            {children}
         }
     }
 }

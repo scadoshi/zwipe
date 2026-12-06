@@ -63,10 +63,10 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{
-    SwipeConfirmPair, SwipeScreenChips, SwipeTitleTag, Tone, use_swipe_confirm,
+    SwipeScreenChips, SwipeSourceRow, Tone, use_swipe_confirm,
 };
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::media::{STATS_COLUMN_PX, use_min_width};
+use crate::inbound::chrome::media::{FULL_NAV_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
@@ -1235,34 +1235,33 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
     };
     let buttons = ADD_LABELS.buttons();
     let fill = deck.read().as_ref().and_then(AddDeck::fill);
-    let column = use_min_width(STATS_COLUMN_PX);
+    // From the full header up the title sits on the line over the card.
+    let titled = use_min_width(FULL_NAV_PX);
 
     rsx! {
         ScreenFrame {
             title: add_cards::TITLE,
             on_hint: move |()| hint_open.set(true),
             div { class: "screen-content card-swipe content-enter web-cards-swipe {eye.body_class()}",
-                if !column() {
+                if !titled() {
                     SwipeScreenChips { title: add_cards::TITLE, tone: Role::Success, confirm: None }
                 }
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container",
                         // From, then the chip naming the current source, on
                         // their own line above the card; a tap switches to
-                        // the other. The last swipe's chips take the line's
-                        // right end, and beside the stats column the title
-                        // tag its start.
-                        div { class: "swipe-source-row",
-                            if column() {
-                                SwipeTitleTag { title: add_cards::TITLE, tone: Role::Success }
-                            }
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
+                        // the other.
+                        SwipeSourceRow {
+                            title: add_cards::TITLE,
+                            tone: Role::Success,
+                            titled: titled(),
+                            confirm,
+                            at_end: current.is_none(),
                             Chip {
                                 selected: true,
                                 onclick: move |_| switch_source(at.toggled()),
                                 "{at.label()}"
                             }
-                            SwipeConfirmPair { confirm, at_end: current.is_none() }
                         }
                         if current.is_some() || reveal.is_some() {
                             // While the pile reveals, the stack holds its own

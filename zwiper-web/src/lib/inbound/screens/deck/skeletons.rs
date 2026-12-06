@@ -165,7 +165,7 @@ pub fn EditDeckSkeleton() -> Element {
                     }
                 }
                 GhostFormPanel { chars: 6,
-                    div { style: "margin-top: var(--space-4);",
+                    div {
                         GhostLabelRow { chars: 11 }
                         div { class: "stepper",
                             span { class: "skeleton-bar skeleton-chip web-ghost-box web-ghost-stepper" }
@@ -193,7 +193,7 @@ pub fn EditDeckSkeleton() -> Element {
             div { class: "flex-col text-center web-deck-form-column",
                 GhostFormPanel { chars: 4,
                     for (i, chars) in [9, 11].into_iter().enumerate() {
-                        div { key: "{i}", style: "margin-top: var(--space-4);",
+                        div { key: "{i}", style: if i > 0 { "margin-top: var(--space-4);" } else { "" },
                             GhostLabelRow { chars, extra: rsx! { span { class: "field-count", GhostText { chars: 4 } } } }
                             div { class: "input input-placeholder", GhostText { chars: 7 } }
                         }

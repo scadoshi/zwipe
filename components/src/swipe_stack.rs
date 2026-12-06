@@ -30,6 +30,19 @@ pub const COMMIT_PX: f64 = 90.0;
 /// Degrees of tilt per pixel of horizontal drag, as in the app.
 const TILT_PER_PX: f64 = 0.06;
 
+/// Installs, once per page, a capture of a mouse or pen press on a web swipe stack's top card (or
+/// the stack, during an undo's return) to that element, so the drag keeps its moves, its release
+/// and no leave while the pointer runs past the card's box or over what sits beside it. A touch is
+/// captured by the browser already.
+const DRAG_CAPTURE_JS: &str = r"if (!window.__zwipeDragCapture) {
+  window.__zwipeDragCapture = true;
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || !(e.target instanceof Element) || e.target.closest('button')) return;
+    const el = e.target.closest('.web-swipe-stack > .swipe-stack-card.top') || e.target.closest('.web-swipe-stack');
+    if (el) try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  }, true);
+}";
+
 /// How long a card's exit runs on the web, in milliseconds: `web.css`'s
 /// `--web-swipe-exit`.
 const EXIT_MS: i64 = 320;
@@ -272,6 +285,9 @@ pub fn SwipeStack(
     #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
 ) -> Element {
     let mut drag: Signal<Option<Drag>> = use_signal(|| None);
+    use_hook(|| {
+        document::eval(DRAG_CAPTURE_JS);
+    });
     let mut taps = use_signal(DoubleTap::new);
     let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     crate::use_card_lift();
@@ -929,6 +945,15 @@ window.__zwipeSwipe = (window.__zwipeSwipe || []).filter((id) => id !== '__ID__'
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A mouse press on the top card captures the pointer, so a drag past the card's box still
+    /// ends in a swipe; a touch is left to the browser's own capture.
+    #[test]
+    fn a_mouse_drag_is_captured_to_the_top_card() {
+        assert!(DRAG_CAPTURE_JS.contains("el.setPointerCapture(e.pointerId)"));
+        assert!(DRAG_CAPTURE_JS.contains("e.pointerType === 'touch'"));
+        assert!(DRAG_CAPTURE_JS.contains("'.web-swipe-stack > .swipe-stack-card.top'"));
+    }
 
     #[test]
     fn u_undoes_with_the_vim_letters() {

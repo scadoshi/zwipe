@@ -524,6 +524,7 @@ fn SharedDeckView(
     rsx! {
         DeckPageBody {
             loaded: true,
+            info: Some(info.clone()),
             name: Some(deck.name.clone()),
             byline: deck.owner.clone(),
             facts: Some(facts),

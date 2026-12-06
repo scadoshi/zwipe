@@ -526,7 +526,19 @@ pub(crate) fn SwipeSelect(
                 ScreenHeader { title, hint: hint_open, back: move |()| driver.dispatch(Action::Back), search: false }
 
                 div { class: "screen-content card-swipe content-enter",
-                    SwipeConfirmChip { said: driver.said, at_end: status == Status::Empty }
+                    // Where the pile has sources, From and the source chip on their own line
+                    // above the card, the last swipe's chips at the line's right end.
+                    if let Some(source) = source {
+                        div { class: "swipe-source-row",
+                            span { class: "swipe-source-chips",
+                                span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
+                                Chip { selected: true, onclick: move |_| pick_source(), "{source.label()}" }
+                            }
+                            SwipeConfirmChip { said: driver.said, at_end: status == Status::Empty }
+                        }
+                    } else {
+                        SwipeConfirmChip { said: driver.said, at_end: status == Status::Empty }
+                    }
                     if has_cards {
                         SwipeStack {
                             lift: Some(lift_top),
@@ -571,19 +583,7 @@ pub(crate) fn SwipeSelect(
                 // Filter, refresh and card details as the action dock. The
                 // suggested ranking filters by the host's Show chips alone; a
                 // chosen identity lights the dot.
-                // The Commander maybeboard's swipe has From on the dock's left, as Add does: one
-                // chip naming the pile, a tap switching to the other.
-                if let Some(source) = source {
-                    div { class: "swipe-bottom-row",
-                        div { class: "swipe-bottom-chips",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
-                            Chip { selected: true, onclick: move |_| pick_source(), "{source.label()}" }
-                        }
-                        {dock}
-                    }
-                } else {
-                    {dock}
-                }
+                {dock}
 
                 // Root-mounted (siblings of the ActionBar) so the bottom sheets
                 // cover the footer, the printing sheet after the details sheet

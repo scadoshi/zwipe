@@ -21,6 +21,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::hint::Role;
 use zwipe_ui::screens::set_cards::{self, Destination, Status};
 use zwipe_ui::screens::set_list::{self, Catalog};
 use zwipe_ui::shortcuts::{CardKey, card_key};
@@ -33,8 +34,10 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
+use crate::inbound::cards::swipe_confirm::SwipeScreenChips;
 use crate::inbound::catalog::CatalogCache;
-use crate::inbound::chrome::shortcuts::{self, Shortcut};
+use crate::inbound::chrome::shortcuts::{self, Shortcut, ShortcutsScreen};
+use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
 use crate::inbound::session::return_to;
@@ -48,7 +51,17 @@ pub fn Sets() -> Element {
     let navigator = use_navigator();
     let cache: CatalogCache = use_context();
     let client: Signal<ZwipeClient> = use_context();
-    let model = use_signal(set_list::State::new);
+    let model = use_kept("set-list model", set_list::State::new);
+    let years_open = use_signal(|| false);
+    let search = use_kept("set-list search", String::new);
+    // `f` opens the Year popout, as it opens the filter on the card screens; Shift+H lists it.
+    use_offer_shortcuts(ShortcutsScreen::Sets);
+    use_page_keys(Callback::new(move |key: String| {
+        if shortcuts::card_key(&key) == Some(shortcuts::CardKey::Filter) {
+            let mut years_open = years_open;
+            years_open.set(true);
+        }
+    }));
     let dispatch = move |action: set_list::Action| {
         let mut model = model;
         let effects = model.write().update(action);
@@ -63,11 +76,13 @@ pub fn Sets() -> Element {
     };
     use_hook(move || dispatch(set_list::Action::Load));
 
-    let body = model.read().body(Catalog::from(&*cache.0.read()));
+    let body = model
+        .read()
+        .body(Catalog::from(&*cache.0.read()), &search.read());
     rsx! {
         ScreenFrame { title: set_list::TITLE.to_owned(),
             div { class: "screen-content content-enter",
-                SetList { body, class: "web-deck-list", on_action: dispatch }
+                SetList { body, class: "web-deck-list", years_open, search, on_action: dispatch }
             }
         }
     }
@@ -249,6 +264,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             div { class: "screen-content content-enter web-cards-swipe web-card-page {eye.body_class()}",
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container web-set-swipe",
+                        // The set's name at the card's top on a wide window, as each swipe screen
+                        // names itself.
+                        SwipeScreenChips { title: title.clone(), tone: Role::Primary, confirm: None }
                         SetPile {
                             pile,
                             message,

@@ -221,7 +221,7 @@ fn BudgetFields(form: DeckForm) -> Element {
                 span { class: "settings-list-title", "Budget" }
             }
             div { class: "web-form-fields",
-                div { style: "margin-top: var(--space-4);",
+                div {
                     div { class: "label-row",
                         label { class: "label", "Land target" }
                         InfoButton { topic: HintTopic::LandTarget }
@@ -307,7 +307,7 @@ fn TagFields(form: DeckForm, on_submit: EventHandler<()>) -> Element {
                 span { class: "settings-list-title", "Tags" }
             }
             div { class: "web-form-fields",
-                div { style: "margin-top: var(--space-4);",
+                div {
                     div { class: "label-row",
                         label { class: "label", "Deck tags" }
                         InfoButton { topic: HintTopic::DeckTags }

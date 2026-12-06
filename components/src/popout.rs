@@ -1,0 +1,378 @@
+//! The popout shell: a small box set loose in the window that grows out of the button that opened
+//! it and runs back into it as it closes. Send to and the Sets page's Year popout use it. A popout
+//! is an element with the `popout` class and an id, holding a body (a kit [`crate::Panel`]) that
+//! it uncovers as it grows. [`use_popout`] installs the script once per page, registers the popout
+//! and runs it with its `open` signal.
+//!
+//! The script finds its source by the button's `data-action`: the one last pressed, else the last
+//! on screen. A source inside a dock (Send to's action dock) opens the whole dock. The popout lines
+//! up with the source's right edge ([`Align::End`]) or its left ([`Align::Start`]), opens downward
+//! unless only the room above fits it, and follows the source through scrolls and resizes. An
+//! ancestor that holds fixed boxes (a transform) is measured out, so the popout lands on its source
+//! wherever it is mounted. Reduced motion skips the growth.
+
+use dioxus::prelude::*;
+
+/// Which edge of its source the popout lines up with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Align {
+    /// The source's left edge; the popout grows rightward.
+    Start,
+    /// The source's right edge; the popout grows leftward.
+    End,
+}
+
+impl Align {
+    fn js(self) -> &'static str {
+        match self {
+            Self::Start => "start",
+            Self::End => "end",
+        }
+    }
+}
+
+/// One popout, as [`use_popout`] registers it with the script.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Popout {
+    /// The popout element's id.
+    pub(crate) id: &'static str,
+    /// The `data-action` its opening buttons carry.
+    pub(crate) action: &'static str,
+    /// A selector for what wraps the button as the source when the button sits inside it, as
+    /// Send to's dock does; empty for the button alone.
+    pub(crate) dock: &'static str,
+    /// A selector for the popout's body, which holds its full size while the box morphs.
+    pub(crate) body: &'static str,
+    /// A selector for what closes the popout at a tap: its close button, its click-away layer,
+    /// a choice that ends it. The script starts the close in that tap's own event.
+    pub(crate) closers: &'static str,
+    /// Which edge of the source it lines up with.
+    pub(crate) align: Align,
+}
+
+impl Popout {
+    /// The script call that registers this popout, quoting each value as a JavaScript string.
+    fn register_js(self) -> String {
+        let Self {
+            id,
+            action,
+            dock,
+            body,
+            closers,
+            align,
+        } = self;
+        let quote = |text: &str| format!("{text:?}");
+        format!(
+            "window.__zwipePopout.add({{ id: {}, action: {}, dock: {}, body: {}, closers: {}, align: {} }});",
+            quote(id),
+            quote(action),
+            quote(dock),
+            quote(body),
+            quote(closers),
+            quote(align.js()),
+        )
+    }
+
+    fn call_js(self, method: &str) -> String {
+        format!(
+            "window.__zwipePopout && window.__zwipePopout.{method}({:?});",
+            self.id
+        )
+    }
+}
+
+/// Installs the script, registers `popout` and opens or closes it as `open` changes. `before_open`
+/// runs as script ahead of each opening, for what the popout sizes first (Send to's ghost rows).
+/// The popout stays mounted while closed, so it can run back in.
+pub(crate) fn use_popout(popout: Popout, open: ReadSignal<bool>, before_open: &'static str) {
+    use_hook(move || {
+        document::eval(POPOUT_JS);
+        document::eval(&popout.register_js());
+    });
+    use_effect(move || {
+        let script = if open() {
+            format!("{before_open}{}", popout.call_js("open"))
+        } else {
+            popout.call_js("close")
+        };
+        document::eval(&script);
+    });
+}
+
+/// The shell, installed once per page as `window.__zwipePopout`. `add` registers a popout and its
+/// press tracking; `open` places it on its source and grows it out; `close` runs it back.
+///
+/// Opening, the popout takes its source's place: its aligned edge on the source's, and its top on
+/// the source's top when it opens downward or its bottom on the source's bottom when it opens
+/// upward (its body wouldn't fit below and there is more room above). With no source on screen (a
+/// key opened it) it sits centered a fifth of the way down. `--popout-room` caps its height to the
+/// room it has. The source hides, and the popout grows out of its box while a copy of the source's
+/// face fades into the body. Run again while open, `open` only places it.
+///
+/// The morph holds the body at its full size underneath so nothing reflows, and takes the box's
+/// background, border and corner from the source's to the panel's and back, so the close ends on
+/// the source's own box. The close starts straight from the input (a closer, or Escape), ahead of
+/// the app's state, so it moves on the next frame. A source off screen, or reduced motion, closes
+/// it at once.
+const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
+  const P = window.__zwipePopout = { all: {} };
+  const MS = 240, FRAME = 17, EDGE = 8, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+  const onScreen = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const out = (S) => { const pop = document.getElementById(S.id); return pop && pop.classList.contains('popout-placed') && !pop.classList.contains('popout-closing'); };
+  P.add = (cfg) => {
+    const S = P.all[cfg.id] || (P.all[cfg.id] = { anchor: { el: null, at: 0 } });
+    Object.assign(S, cfg);
+  };
+  // Notes the button last pressed, in the capture phase ahead of every handler, so its popout can
+  // open by it.
+  const mark = (e) => {
+    if (!(e.target instanceof Element)) return;
+    for (const S of Object.values(P.all)) {
+      const button = e.target.closest('[data-action="' + S.action + '"]');
+      if (button) S.anchor = { el: button, at: performance.now() };
+    }
+  };
+  document.addEventListener('pointerdown', mark, true);
+  document.addEventListener('click', mark, true);
+  document.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element)) return;
+    for (const S of Object.values(P.all)) if (S.closers && out(S) && e.target.closest(S.closers)) P.close(S.id);
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    for (const S of Object.values(P.all)) if (out(S)) P.close(S.id);
+  }, true);
+  // Places the popout on its source; null once it isn't open. Fixed boxes inside a transformed
+  // ancestor sit in that ancestor's frame, so the box is measured once placed and moved by however
+  // far it missed.
+  const place = (S, pop) => {
+    if (!pop.isConnected || !pop.parentElement.classList.contains('nav-dropdown-open')) return null;
+    const start = S.align === 'start';
+    const vw = document.documentElement.clientWidth, vh = innerHeight;
+    const list = pop.querySelector(S.body + ' > .panel-body');
+    const natural = pop.offsetHeight + (list ? list.scrollHeight - list.clientHeight : 0);
+    const w = pop.offsetWidth, src = S.source;
+    let left, top = null, bottom = null, room, up = false, r = null;
+    if (src && onScreen(src)) {
+      r = src.getBoundingClientRect();
+      left = start ? r.left : r.right - w;
+      const below = vh - r.top - EDGE, above = r.bottom - EDGE;
+      up = natural > below && above > below;
+      room = up ? above : below;
+      if (up) bottom = r.bottom; else top = r.top;
+    } else {
+      left = (vw - w) / 2; top = Math.round(vh / 5); room = vh - top - EDGE;
+    }
+    left = Math.max(EDGE, Math.min(left, vw - w - EDGE));
+    const edge = start ? left : left + w;
+    pop.classList.toggle('popout-start', start);
+    pop.classList.toggle('popout-up', up);
+    pop.style.setProperty('--popout-room', Math.max(120, Math.floor(room)) + 'px');
+    const set = (dx, dy) => {
+      if (start) { pop.style.left = (left - dx) + 'px'; pop.style.right = 'auto'; }
+      else { pop.style.left = 'auto'; pop.style.right = (vw - left - w + dx) + 'px'; }
+      pop.style.top = top === null ? 'auto' : (top - dy) + 'px';
+      pop.style.bottom = bottom === null ? 'auto' : (vh - bottom + dy) + 'px';
+    };
+    set(0, 0);
+    const got = pop.getBoundingClientRect();
+    const dx = start ? got.left - left : got.right - (left + w);
+    const dy = top === null ? got.bottom - bottom : got.top - top;
+    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) set(dx, dy);
+    S.edge = edge;
+    return { r, edge, up };
+  };
+  // A copy of the source's buttons in the popout's corner.
+  const face = (S, pop, src, up) => {
+    const copy = document.createElement('div');
+    const dock = !!S.dock && src.matches(S.dock);
+    copy.className = 'popout-face' + (up ? ' popout-face-up' : '') + (dock ? ' popout-face-dock' : ' popout-face-fill');
+    copy.setAttribute('aria-hidden', 'true');
+    copy.innerHTML = dock ? src.innerHTML : src.outerHTML;
+    copy.querySelectorAll('[data-action], [id]').forEach((e) => { e.removeAttribute('data-action'); e.removeAttribute('id'); });
+    copy.querySelectorAll('.popout-source, .popout-landing').forEach((e) => e.classList.remove('popout-source', 'popout-landing'));
+    // A dock's buttons have no frame of their own, so the copy sits in the corner at the dock's
+    // size. A lone button's frame is the popout's own border by the end, so its copy is only
+    // what's inside it, filling the box with its content centered.
+    if (dock) { const r = src.getBoundingClientRect(); copy.style.width = r.width + 'px'; copy.style.height = r.height + 'px'; }
+    pop.appendChild(copy);
+    return copy;
+  };
+  // Shows the source again in the same frame its face goes, with its own transitions held so
+  // it doesn't fade in a second time.
+  const land = (src) => {
+    src.style.transition = 'none';
+    src.classList.remove('popout-source', 'popout-landing');
+    void src.offsetWidth;
+    src.style.transition = '';
+  };
+  const morph = (S, pop, copy, at, way) => {
+    const body = pop.querySelector(S.body);
+    const r = at.r, shift = (S.align === 'start' ? r.left : r.right) - at.edge;
+    const own = getComputedStyle(pop), theirs = S.source ? getComputedStyle(S.source) : own;
+    const clear = (c) => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c);
+    const tint = (prop) => clear(theirs[prop]) ? own[prop] : theirs[prop];
+    const full = { width: pop.offsetWidth + 'px', height: pop.offsetHeight + 'px', transform: 'none', backgroundColor: own.backgroundColor, borderColor: own.borderTopColor, borderRadius: own.borderTopLeftRadius };
+    const small = { width: r.width + 'px', height: r.height + 'px', transform: 'translateX(' + shift + 'px)', backgroundColor: tint('backgroundColor'), borderColor: tint('borderTopColor'), borderRadius: theirs.borderTopLeftRadius };
+    body.style.width = pop.clientWidth + 'px'; body.style.height = pop.clientHeight + 'px';
+    pop.classList.add('popout-morphing');
+    const opening = way === 'open';
+    // The open bursts out of the source. The close moves from its first frame and slows into the
+    // source, and its fades follow the box's progress (the easing is the effect's, so keyframe
+    // offsets are distances, not times): the body fades over the first 55% of the way back,
+    // leaving its outline to shrink onto the source's frame, and the source's face fills in over
+    // the last 10%, landing with the box.
+    const timing = { duration: MS, easing: opening ? EASE : CLOSE_EASE, fill: 'forwards' };
+    const box = pop.animate(opening ? [small, full] : [full, small], { ...timing, fill: 'none' });
+    const show = body.animate(opening ? [{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }], timing);
+    const hide = copy.animate(opening ? [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], timing);
+    let done = false;
+    // The close counts from the input's frame, not the next one, so the first frame drawn after
+    // the input already shows it moving. A frame that comes late moves it on by one frame's worth,
+    // not by the time it took, so a page slow to draw plays the whole close rather than skip ahead.
+    if (!opening) {
+      const all = [box, show, hide];
+      let last = document.timeline.currentTime;
+      all.forEach((a) => { a.startTime = last; });
+      const step = (t) => {
+        if (done) return;
+        if (t - last > 2 * FRAME) { const begin = box.startTime + (t - last - FRAME); all.forEach((a) => { a.startTime = begin; }); }
+        last = t;
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    const end = () => {
+      if (done) return; done = true;
+      [box, show, hide].forEach((a) => a.cancel());
+      copy.remove();
+      body.style.width = ''; body.style.height = '';
+      pop.classList.remove('popout-morphing');
+      if (!opening) { pop.classList.remove('popout-closing', 'popout-placed'); if (S.source) land(S.source); }
+      if (S.end === end) S.end = null;
+    };
+    S.end = end;
+    box.finished.then(end, () => {});
+  };
+  P.open = (id) => {
+    const S = P.all[id], pop = document.getElementById(id);
+    if (!S || !pop) return;
+    const follow = () => { if (!place(S, pop)) { removeEventListener('resize', follow); removeEventListener('scroll', follow, true); if (S.follow === follow) S.follow = null; } };
+    if (pop.classList.contains('popout-placed') && !pop.classList.contains('popout-closing')) { place(S, pop); return; }
+    if (S.end) S.end();
+    const pressed = S.anchor;
+    let button = pressed.el && performance.now() - pressed.at < 2000 && onScreen(pressed.el) ? pressed.el : null;
+    if (!button) { const shown = [...document.querySelectorAll('[data-action="' + S.action + '"]')].filter(onScreen); button = shown[shown.length - 1] || null; }
+    S.source = button ? ((S.dock && button.closest(S.dock)) || button) : null;
+    if (S.follow) { removeEventListener('resize', S.follow); removeEventListener('scroll', S.follow, true); }
+    S.follow = follow;
+    addEventListener('resize', follow);
+    addEventListener('scroll', follow, true);
+    const at = place(S, pop);
+    pop.classList.add('popout-placed');
+    if (!at || !at.r || reduced()) { if (S.source) S.source.classList.add('popout-source'); return; }
+    const copy = face(S, pop, S.source, at.up);
+    S.source.classList.add('popout-source');
+    morph(S, pop, copy, at, 'open');
+  };
+  P.close = (id) => {
+    const S = P.all[id], pop = document.getElementById(id);
+    if (!S || !pop || !pop.classList.contains('popout-placed') || pop.classList.contains('popout-closing')) return;
+    if (S.end) S.end();
+    const src = S.source;
+    const shown = src && src.isConnected && (() => { const r = src.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; })();
+    if (!shown || reduced()) {
+      pop.classList.remove('popout-placed');
+      if (src) land(src);
+      return;
+    }
+    pop.classList.add('popout-closing');
+    const up = pop.classList.contains('popout-up');
+    const at = { r: src.getBoundingClientRect(), edge: S.edge, up };
+    const copy = face(S, pop, src, up);
+    // Until its face has landed the source stays unseen but takes taps, so a tap on it mid-close
+    // reopens.
+    src.style.transition = 'none';
+    src.classList.add('popout-landing');
+    src.classList.remove('popout-source');
+    morph(S, pop, copy, at, 'close');
+  };
+}"#;
+
+#[cfg(test)]
+mod tests {
+    use super::{Align, POPOUT_JS, Popout};
+
+    /// The close's start: its three animations, the frame step and its first call.
+    fn close_start() -> Vec<&'static str> {
+        POPOUT_JS
+            .lines()
+            .skip_while(|line| !line.contains("const all = [box, show, hide]"))
+            .take(12)
+            .collect()
+    }
+
+    fn has(start: &[&str], text: &str) -> bool {
+        start.iter().any(|line| line.contains(text))
+    }
+
+    #[test]
+    fn the_close_counts_from_the_input_frame() {
+        let start = close_start();
+        assert!(
+            has(&start, "let last = document.timeline.currentTime"),
+            "{start:?}"
+        );
+        assert!(has(&start, "a.startTime = last"), "{start:?}");
+    }
+
+    #[test]
+    fn a_late_frame_moves_the_close_by_one_frame() {
+        let start = close_start();
+        assert!(has(&start, "if (t - last > 2 * FRAME)"), "{start:?}");
+        assert!(
+            has(&start, "box.startTime + (t - last - FRAME)"),
+            "{start:?}"
+        );
+        assert!(has(&start, "if (done) return;"), "{start:?}");
+        assert!(POPOUT_JS.contains("FRAME = 17"), "a frame at 60 Hz");
+    }
+
+    #[test]
+    fn the_close_starts_from_the_input_and_the_source_shows_as_it_lands() {
+        assert!(
+            POPOUT_JS.contains("addEventListener('click', (e)")
+                && POPOUT_JS.contains("addEventListener('keydown'"),
+            "the close starts in the input's own event"
+        );
+        assert!(
+            POPOUT_JS.contains("easing: opening ? EASE : CLOSE_EASE"),
+            "the close has an easing that moves from its first frame"
+        );
+        assert!(
+            POPOUT_JS.contains("classList.add('popout-landing')"),
+            "the source stays unseen while the popout runs back"
+        );
+    }
+
+    #[test]
+    fn a_registration_quotes_every_value() {
+        let popout = Popout {
+            id: "set-year-popout",
+            action: "set-year",
+            dock: "",
+            body: ".send-to-body",
+            closers: ".set-year-backdrop, [data-x=\"y\"]",
+            align: Align::Start,
+        };
+        assert_eq!(
+            popout.register_js(),
+            r#"window.__zwipePopout.add({ id: "set-year-popout", action: "set-year", dock: "", body: ".send-to-body", closers: ".set-year-backdrop, [data-x=\"y\"]", align: "start" });"#
+        );
+        assert_eq!(
+            popout.call_js("open"),
+            r#"window.__zwipePopout && window.__zwipePopout.open("set-year-popout");"#
+        );
+    }
+}

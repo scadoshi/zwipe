@@ -27,6 +27,7 @@ use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::{Board, Format};
 use zwipe_ui::buy::{self, BuyLink};
+use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::StatsProfile;
 use zwipe_ui::deck_cards::listing::{Listed, RowMeta};
 use zwipe_ui::deck_cards::stacks::{CardsView, Reveal};
@@ -38,6 +39,7 @@ use zwipe_ui::screens::deck_view::CARDS;
 
 use super::cards_layer::DeckCardsLayer;
 use super::ghost::{DeckBandsGhost, DeckControlsGhost, DeckHeadGhost, DeckStatsGhost};
+use super::sections::ProfileRows;
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamples, OtagExamplesHost, OtagExamplesOpen};
@@ -110,7 +112,8 @@ pub(crate) fn DeckPageBody(
     // The rows' price currency, and the Budget panel's choice.
     row_currency: PriceCurrency,
     currency: Signal<PriceCurrency>,
-    // The stat panels' inputs.
+    // The stat panels' inputs: the Profile's rows, then the stats.
+    #[props(default)] info: Option<DeckInfo>,
     stats: Option<StatsProfile>,
     metrics: Option<DeckMetrics>,
     land_target: Option<i32>,
@@ -134,6 +137,8 @@ pub(crate) fn DeckPageBody(
     #[props(default)] profile_dock: Option<Element>,
     // On a phone, the Profile in place of the page's head, stats and foot.
     #[props(default)] phone_profile: Option<Element>,
+    // The card dock's buttons after the filter: in the phone's Cards layer, and in the wide
+    // page's card dock.
     #[props(default)] cards_dock_tail: Option<Element>,
     // On a phone, what the nav's `?` opens over the Cards layer.
     #[props(default)] cards_hint: Option<Callback<()>>,
@@ -141,7 +146,8 @@ pub(crate) fn DeckPageBody(
     #[props(default)] quick_add: Option<Element>,
     // The foot under the stats.
     #[props(default)] foot: Option<Element>,
-    // The dock's buttons before the filter, and after it.
+    // The card dock's buttons before the filter, and, on a wide window, the deck's own buttons
+    // in a dock of their own beside it.
     #[props(default)] dock_lead: Option<Element>,
     #[props(default)] dock_tail: Option<Element>,
     // Anything else the page draws over itself.
@@ -435,6 +441,14 @@ pub(crate) fn DeckPageBody(
                     if !loaded {
                         DeckStatsGhost {}
                     }
+                    // The Profile a phone shows, first in the left column.
+                    if let Some(info) = info {
+                        DeckFold { fold_key: "Profile", title: "Profile", folded,
+                            div { class: "deck-stat-body",
+                                ProfileRows { info }
+                            }
+                        }
+                    }
                     if let Some(p) = stats {
                         if p.has_budget(has_cards) {
                             DeckFold {
@@ -541,26 +555,33 @@ pub(crate) fn DeckPageBody(
                 }
             }
         } else {
-            // The page's actions as one floating icon bar at the bottom right: the caller's lead,
-            // the filter (with its reset while a filter is on), the caller's tail, then the cart.
-            div { class: "action-dock action-dock-right",
-                {dock_lead}
-                DockFilter {
-                    label: "Filter",
-                    dot,
-                    active: filter_on,
-                    onclick: move |()| filter_open.set(true),
-                    on_reset: move |()| on_reset_filter.call(()),
-                    reset_label: "Reset filter",
-                }
-                {dock_tail}
-                if deck_buy.is_some() {
-                    button {
-                        class: "action-dock-btn",
-                        "aria-label": buy::CART_LABEL,
-                        onclick: move |_| deck_buy_open.set(true),
-                        DockIcon { path: CART }
+            // The page's actions as two docks side by side at the bottom right, as the swipe
+            // screens pair theirs: the deck's own (the caller's tail, then the cart), then the
+            // cards' nearest the edge (the caller's lead, the filter with its reset while a filter
+            // is on, the cards' tail).
+            div { class: "web-dock-pair",
+                div { class: "action-dock",
+                    {dock_tail}
+                    if deck_buy.is_some() {
+                        button {
+                            class: "action-dock-btn",
+                            "aria-label": buy::CART_LABEL,
+                            onclick: move |_| deck_buy_open.set(true),
+                            DockIcon { path: CART }
+                        }
                     }
+                }
+                div { class: "action-dock",
+                    {dock_lead}
+                    DockFilter {
+                        label: "Filter",
+                        dot,
+                        active: filter_on,
+                        onclick: move |()| filter_open.set(true),
+                        on_reset: move |()| on_reset_filter.call(()),
+                        reset_label: "Reset filter",
+                    }
+                    {cards_dock_tail}
                 }
             }
         }

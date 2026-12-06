@@ -163,6 +163,8 @@ pub enum ShortcutsScreen {
     /// The card search's results: the cursor over the grid, the keys that read the cursor's card
     /// and `/` for the card search.
     SearchResults,
+    /// The Sets page: `f` for the Year popout and `/` for the card search.
+    Sets,
 }
 
 /// What a key does on the card search's results page, to the cursor's card, else the hovered one.
@@ -262,6 +264,7 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
         ShortcutsScreen::CardRows(layout) => card_rows_groups(*layout),
         ShortcutsScreen::CommanderMaybeboard => commander_maybeboard_groups(),
         ShortcutsScreen::SearchResults => search_results_groups(),
+        ShortcutsScreen::Sets => shortcuts::sets_groups(),
     }
 }
 
@@ -282,7 +285,7 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
         | ShortcutsScreen::CardRows(_)
         | ShortcutsScreen::CommanderMaybeboard
         | ShortcutsScreen::SearchResults => true,
-        ShortcutsScreen::EditDeck | ShortcutsScreen::CardPage => false,
+        ShortcutsScreen::EditDeck | ShortcutsScreen::CardPage | ShortcutsScreen::Sets => false,
     }
 }
 

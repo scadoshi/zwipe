@@ -81,8 +81,7 @@ pub fn DeckWidePage(
     // Each deck card's image shines as its copy is.
     let entries = ed.entries;
     let finishes = use_memo(move || components::copy_finishes(&entries.read()));
-    let copies = use_context_provider(|| components::CopyFinishes(finishes));
-    components::use_send_to_copies(copies);
+    use_context_provider(|| components::CopyFinishes(finishes));
     let Editor {
         deck,
         entries,
@@ -239,7 +238,7 @@ pub fn DeckWidePage(
     });
     let phone_profile = rsx! {
         DeckProfilePhone {
-            info,
+            info: info.clone(),
             stats: stats.clone().unwrap_or_default(),
             metrics: metrics.clone(),
             metrics_loading: !loaded(),
@@ -265,6 +264,7 @@ pub fn DeckWidePage(
     rsx! {
         DeckPageBody {
             loaded: loaded(),
+            info,
             name,
             facts,
             featured,
@@ -309,7 +309,8 @@ pub fn DeckWidePage(
             }),
             phone_profile,
             profile_dock,
-            // The Cards layer's undo, after the filter.
+            // The card dock's undo, after the filter. Undo puts a card back, so the page settles
+            // around it.
             cards_dock_tail: rsx! {
                 button {
                     class: "action-dock-btn",
@@ -361,18 +362,8 @@ pub fn DeckWidePage(
                     DockIcon { path: MINUS }
                 }
             },
-            // Undo after the filter, then the deck's own: edit, clone and share.
+            // The deck's own: edit, clone and share, in the wide page's deck dock.
             dock_tail: rsx! {
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": "Undo",
-                    "data-action": components::data_action::UNDO,
-                    // Undo puts a card back, so the page settles around it.
-                    "data-settle": "",
-                    disabled: !undo_ready,
-                    onclick: move |_| apply_undo.call(()),
-                    DockIcon { path: UNDO }
-                }
                 button {
                     class: "action-dock-btn",
                     "aria-label": EDIT,

@@ -1,9 +1,9 @@
-//! The Send to popup is a fixed panel over the page, so the page's panel lift leaves its inner card alone: a lifted card would slide out from under the popup's own border.
+//! A popout (Send to, the Sets page's Year) is a fixed panel over the page, so the page's panel lift leaves its inner card alone: a lifted card would slide out from under the popout's own border.
 
 const WEB: &str = include_str!("../assets/web.css");
 
 #[test]
-fn the_panel_lift_skips_the_send_to_popup() {
+fn the_panel_lift_skips_popouts() {
     let lifts: Vec<&str> = WEB
         .lines()
         .filter(|line| {
@@ -13,8 +13,8 @@ fn the_panel_lift_skips_the_send_to_popup() {
     assert_eq!(lifts.len(), 2, "the shadow rule and the rise rule");
     for line in lifts {
         assert!(
-            line.contains(".send-to-popup) *)"),
-            "the lift leaves the popup's card alone: {line}"
+            line.contains(".popout) *)"),
+            "the lift leaves a popout's card alone: {line}"
         );
     }
 }

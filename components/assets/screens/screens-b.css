@@ -557,27 +557,26 @@
 }
 
 /* ---- Send to (components::SendToPopup) ----
-   A small kit Panel set loose in the window: it takes the place of what
-   opened it (the dock, or the button) and grows out of it, its script
-   sizing and moving it both ways and taking its background and border from
-   the source's to the panel's, corner radius included. The popup is the
-   panel's box (its background, the stronger border the card details panel
-   has, its corner and padding); the Panel inside is its head,
-   full-bleed rule and body. It shows from when the script places it until
-   it has run back in. The decks scroll under the rule once the popup
-   reaches the room it has. It draws at its overlay place, over the drawer
-   it opened from, its click-away layer just under it. */
+   A popout (below) that takes the place of what opened it, the dock or the
+   button. It draws at its overlay place, over the drawer it opened from,
+   its click-away layer just under it. */
 .send-to-backdrop {
     z-index: var(--overlay-z, 240);
 }
 
-.send-to-popup {
+/* ---- Popouts (components::popout): Send to and the Sets page's Year ----
+   A popout is a kit panel's box (its background, the stronger border the
+   card details panel has, its corner and shadow) set loose in the window,
+   its script placing it and sizing it both ways. It shows from when the
+   script places it until it has run back in. Its body scrolls once it
+   reaches the room it has. */
+.popout {
     position: fixed;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     width: min(21rem, calc(100vw - 2 * var(--space-2)));
-    max-height: min(var(--send-to-room, 70vh), 28rem);
+    max-height: min(var(--popout-room, 70vh), 28rem);
     overflow: hidden;
     background-color: var(--bg-primary);
     border: 1px solid var(--border-primary);
@@ -587,35 +586,101 @@
     visibility: hidden;
 }
 
-.send-to-popup.send-to-placed {
+.popout.popout-placed {
     visibility: visible;
 }
 
 /* Hidden at once, chips and all: the kit's chips transition every
    property, visibility too, which would keep them drawn for their 0.2s
-   after the popup hides. */
-.send-to-popup:not(.send-to-placed) * {
+   after the popout hides. */
+.popout:not(.popout-placed) * {
     transition: none;
 }
 
-.send-to-popup.send-to-closing {
+.popout.popout-closing {
     pointer-events: none;
 }
 
 /* What it opened out of stays hidden while it is out, and unseen while the
-   popup runs back into it, though a tap on it then reopens. */
-.send-to-source {
+   popout runs back into it, though a tap on it then reopens. It hides in the
+   frame the popout starts from it: a chip's own transitions would keep it
+   drawn under the growing box for their 0.2s. */
+.popout-source {
     visibility: hidden;
+    transition: none;
 }
 
-.send-to-landing {
+.popout-landing {
     opacity: 0;
     transition: none;
 }
 
-/* The Panel inside keeps its padding, head, rule and body; the popup
+/* Mid-morph the body holds its full size, pinned to the corner the popout
+   grows from, and the popout's box uncovers it. */
+.popout-morphing > .send-to-body {
+    position: absolute;
+    right: 0;
+    top: 0;
+    box-sizing: border-box;
+}
+
+.popout-morphing.popout-start > .send-to-body {
+    right: auto;
+    left: 0;
+}
+
+.popout-morphing.popout-up > .send-to-body {
+    top: auto;
+    bottom: 0;
+}
+
+/* A copy of the source's buttons, fading out as the body fades in. */
+.popout-face {
+    position: absolute;
+    right: -1px;
+    top: -1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.popout-start > .popout-face {
+    right: auto;
+    left: -1px;
+}
+
+.popout-face-up {
+    top: auto;
+    bottom: -1px;
+}
+
+/* A lone button's copy fills the box inside the popout's border, which is
+   the button's frame by the end: the copy keeps the button's size and
+   content but draws no frame or fill of its own. */
+.popout-face.popout-face-fill {
+    inset: 0;
+}
+
+.popout .popout-face-fill > * {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* The dock's own gap and padding, a pixel in for its border. */
+.popout-face-dock {
+    gap: var(--space-1);
+    padding: 1px calc(var(--space-2) + 1px);
+}
+
+/* The Panel inside keeps its padding, head, rule and body; the popout
    around it is its box. */
-.send-to-popup > .send-to-body {
+.popout > .send-to-body {
     flex: 1 1 auto;
     min-height: 0;
     background-color: transparent;
@@ -629,9 +694,9 @@
     flex: none;
 }
 
-/* The decks scroll edge to edge under the rule, as a card's details panel
+/* The body scrolls edge to edge under the rule, as a card's details panel
    body does. The scrollbar's room is kept on both edges whether it shows
-   or not, so the decks wrap the same either way and stay centered: a
+   or not, so the chips wrap the same either way and stay centered: a
    scrollbar that took its room from the chips would wrap them onto a
    row more, which would keep the body scrolling once it had room again. */
 .send-to-body > .panel-body {
@@ -643,63 +708,8 @@
     padding: var(--space-4) var(--panel-pad) var(--panel-pad);
 }
 
-/* Mid-morph the panel holds its full size, pinned to the corner the popup
-   grows from, and the popup's box uncovers it. */
-.send-to-morphing > .send-to-body {
-    position: absolute;
-    right: 0;
-    top: 0;
-    box-sizing: border-box;
-}
-
-.send-to-morphing.send-to-up > .send-to-body {
-    top: auto;
-    bottom: 0;
-}
-
-/* A copy of the source's buttons, fading out as the panel fades in. */
-.send-to-face {
-    position: absolute;
-    right: -1px;
-    top: -1px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    pointer-events: none;
-}
-
-.send-to-face-up {
-    top: auto;
-    bottom: -1px;
-}
-
-/* A lone button's copy fills the box inside the popup's border, which is
-   the button's frame by the end: the copy keeps the button's size and
-   icon but draws no frame or fill of its own. */
-.send-to-face.send-to-face-fill {
-    inset: 0;
-}
-
-.send-to-popup .send-to-face-fill > * {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-}
-
-/* The dock's own gap and padding, a pixel in for its border. */
-.send-to-face-dock {
-    gap: var(--space-1);
-    padding: 1px calc(var(--space-2) + 1px);
-}
-
 /* The head: the close button where a sheet's sits, the boards at the
-   row's end, and the title centered in the gap between them. The
-   finishes, where the card comes in more than one, take a row of their
-   own under it. */
+   row's end, and the title centered in the gap between them. */
 .send-to-head {
     display: flex;
     flex-wrap: wrap;
@@ -722,11 +732,6 @@
 
 .send-to-head > .send-to-boards {
     flex-wrap: nowrap;
-    margin: 0;
-}
-
-.send-to-head > .printing-finishes {
-    flex-basis: 100%;
     margin: 0;
 }
 

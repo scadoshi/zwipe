@@ -928,47 +928,12 @@ h2.panel-title {
     border: 0;
 }
 
-/* The page's one call to action: the web app, a filled pill in the accent
-   color, larger than the store buttons under it. */
-.hero-cta-row {
-    display: flex;
-    justify-content: center;
-    margin-top: var(--space-4);
-}
-
-.hero-cta {
-    display: inline-flex;
-    align-items: center;
-    padding: var(--space-2) var(--space-5);
-    border: 1px solid var(--accent-primary);
-    border-radius: var(--chip-radius);
-    background-color: var(--accent-primary);
-    box-shadow: var(--shadow-sm);
-    color: var(--bg-primary);
-    font-family: "JetBrains Mono", monospace;
-    font-size: 1rem;
-    font-weight: 700;
-    text-decoration: none;
-    transition: filter 0.2s;
-}
-
-@media (hover: hover) {
-    .hero-cta:hover {
-        filter: brightness(1.1);
-    }
-}
-
-.hero-cta:focus-visible {
-    outline: 2px solid var(--accent-primary);
-    outline-offset: 2px;
-}
-
 .hero-chips {
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin-top: var(--space-3);
+    margin-top: var(--space-4);
 }
 
 /* Home hero spec labels (Free / No ads); the store links beside them are

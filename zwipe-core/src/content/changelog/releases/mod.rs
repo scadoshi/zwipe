@@ -30,6 +30,8 @@ pub(crate) mod v1_3;
 pub(crate) mod v1_30;
 pub(crate) mod v1_31;
 pub(crate) mod v1_32;
+pub(crate) mod v1_33;
+pub(crate) mod v1_34;
 pub(crate) mod v1_4;
 pub(crate) mod v1_5;
 pub(crate) mod v1_6;

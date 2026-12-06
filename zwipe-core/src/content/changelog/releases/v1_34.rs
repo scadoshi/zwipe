@@ -1,0 +1,15 @@
+//! The 1.34 releases, newest first.
+
+use chrono::NaiveDate;
+
+use crate::content::changelog::Release;
+use crate::version::Version;
+
+pub(crate) const V1_34_0: Release = Release {
+    version: Version::new(1, 34, 0),
+    date: NaiveDate::from_ymd_opt(2026, 12, 6),
+    entries: &[
+        "Dynamic swipes: carry a card and throw it, turning in your hand; Classic keeps the straight track (Config, Swipe style)",
+        "Reduced motion always swipes Classic",
+    ],
+};

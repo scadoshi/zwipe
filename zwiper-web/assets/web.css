@@ -533,7 +533,7 @@ body {
         animation-fill-mode: backwards;
     }
 
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .send-to-popup) *),
+    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *),
     .web-shell :is(.web-swipe-details, .web-examples-details) > .card-details-panel:hover,
     .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold:hover {
         box-shadow: var(--shadow-md);
@@ -542,7 +542,7 @@ body {
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .send-to-popup) *):not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, .heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group):hover)),
+    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *):not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, .heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group):hover)),
     .web-shell :is(.web-swipe-details, .web-examples-details) > .card-details-panel:hover:not(:has(.deck-fold:hover)),
     .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold:hover {
         transform: translateY(-3px);
@@ -1417,8 +1417,7 @@ body {
 }
 
 /* The swipes' dock and the surface's own, side by side at the bottom
-   right: in the bottom row beside the pile chips, or on their own over the
-   screen. The swipes' buttons carry the action's name beside the arrow. */
+   right: in the bottom row, or on their own over the screen. The swipes' buttons carry the action's name beside the arrow. */
 .web-dock-pair {
     --pair-gap: calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-2));
     position: fixed;
@@ -2046,6 +2045,17 @@ body {
     }
 }
 
+/* Where the header floats over every scrolling screen, a card the keyboard
+   cursor brings into view (deck_cursor.rs's scrollIntoView) lands below the
+   header, not under it: the scroller's scroll padding is the header's
+   height and a space-2, the room the cursor's lift and ring take above the
+   card. */
+@media (max-width: 1239px) {
+    .web-scroll-screen {
+        scroll-padding-top: calc(var(--app-nav-h) + var(--space-2));
+    }
+}
+
 /* In the Cards layer the featured cards end the head; the same breathing
    room as the app's strip keeps their chips off Quick add below. */
 .web-cards-layer .deck-head {
@@ -2205,30 +2215,45 @@ body {
    From 1280px (media.rs's STATS_COLUMN_PX), where two docked panels and the
    card fit side by side, the swipe screens stand the card's stats in a
    column at the left as the card page does: the details panel's mirror,
-   inset as far from the left edge, as wide and as tall, ending above the
-   bottom row and scrolling inside itself, with the same reach for its
-   panels' lift. Narrower, the stats end the
+   inset as far from the left edge and as wide, its first panel level with
+   the details panel's top. It scrolls inside itself, and since it is a
+   stack of panels with no frame of its own, its scroll box runs from the
+   nav's rule to the window's foot (the footer's top once the footer shows),
+   so a panel scrolls out of sight at an edge instead of being cut off in
+   the open. No dock sits under it, so it keeps no room for one. Its side
+   padding is the reach for its panels' lift. Narrower, the stats end the
    card's details. */
 @media (min-width: 1280px) {
     .web-card-stats.web-swipe-stats {
-        --web-dock-panel-reach: var(--space-2);
+        /* The panel insets the footer's rise reads (web-dock-panel-rise):
+           from the nav's rule, with no dock room and no reach, so the box
+           ends at the window's foot and then at the footer's top. */
+        --web-dock-panel-top: var(--web-nav-h, 4.7rem);
+        --web-dock-panel-bottom: 0px;
+        --web-dock-panel-reach: 0px;
         position: fixed;
-        top: calc(var(--web-dock-panel-top) - var(--web-dock-panel-reach));
-        left: calc(1rem - var(--web-dock-panel-reach));
+        top: var(--web-nav-h, 4.7rem);
+        left: calc(1rem - var(--space-2));
         z-index: 40;
-        width: calc(var(--web-dock-panel-width) + 2 * var(--web-dock-panel-reach));
+        width: calc(var(--web-dock-panel-width) + 2 * var(--space-2));
         max-width: none;
-        max-height: calc(100dvh - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) + var(--web-dock-panel-reach));
-        padding: var(--web-dock-panel-reach) var(--web-dock-panel-reach) 0;
+        max-height: calc(100dvh - var(--web-nav-h, 4.7rem));
+        /* The first panel starts where the details panel's does: the
+           drawer's top, the nav's height and a space-3 below it. */
+        padding: var(--space-3) var(--space-2) var(--space-4);
         overflow-y: auto;
         overscroll-behavior: contain;
         box-sizing: border-box;
     }
 
     /* The examples' modal is the column's containing block, as it is the
-       details panel's, so the column is capped to the modal's height. */
+       details panel's, and their own header covers its top, so the column
+       runs from under that header to the modal's foot. Its first panel
+       starts where the details panel's does, at the header's edge. */
     .web-examples .web-card-stats.web-swipe-stats {
-        max-height: calc(100% - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) + var(--web-dock-panel-reach));
+        top: calc(4.7rem - var(--space-2));
+        max-height: calc(100% - 4.7rem + var(--space-2));
+        padding-top: var(--space-2);
     }
 }
 
@@ -2236,11 +2261,10 @@ body {
 
    Swipe select sits under the nav as Add does: the nav names it, carries
    its `?` and closes it from the back arrow, so its own header goes. Each
-   swipe screen names itself in a tag at its top left, clear of the
-   card in the middle, the details panel at the right and the pile chips
-   at the bottom. Below the breakpoint the title bar or the folded nav
+   swipe screen names itself in its color at its top left, with its From
+   row, clear of the card in the middle and the details panel at the right. Below the breakpoint the title bar or the folded nav
    names the screen. */
-/* A swipe screen's top left: its title tag on a wide window, then the last
+/* A swipe screen's top left: its title on a wide window, then the last
    swipe's chips (`Last` and the action's word), which stay put and swap the
    word. Neither takes a click. Add's pair sits in its From row instead. */
 .web-screen-chips {
@@ -2255,8 +2279,12 @@ body {
     pointer-events: none;
 }
 
-.stat-chip.web-screen-chip {
+.web-screen-title {
     display: none;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    color: var(--tone-ink);
+    white-space: nowrap;
 }
 
 @media (min-width: 900px) {
@@ -2280,36 +2308,59 @@ body {
         left: 1.5rem;
     }
 
-    /* A label tag, the same tint and outline as the chip rows' labels, in
-       the screen's action color (set inline), with no pointer. */
-    .stat-chip.web-screen-chip {
+    /* The title as text in the screen's action color (set inline), set
+       apart from the chips after it. */
+    .web-screen-title {
         display: inline-block;
-        cursor: default;
+        margin-right: var(--space-2);
     }
 }
 
 /* From the wide layout's 900px up to the fold (media.rs's
    NAV_FOLD_MAX_PX), the folded nav lies over the window's top and names the
    screen, so on Add and Remove the last swipe's chip sits under it, at the
-   nav's height, and the title tag stays hidden as it does on a phone. Swipe
-   select already starts under the nav. */
+   nav's height, and the title stays hidden as it does on a phone, on Swipe
+   select too, which already starts under the nav. */
 @media (min-width: 900px) and (max-width: 1239px) {
     .web-cards-swipe .web-screen-chips {
         top: calc(var(--web-nav-h, 2.75rem) + var(--space-4));
         left: 1rem;
     }
 
-    .web-cards-swipe .web-screen-chips > .stat-chip.web-screen-chip {
+    :is(.web-cards-swipe, .web-swipe-select-body) .web-screen-chips > .web-screen-title {
         display: none;
+    }
+}
+
+/* From the full header to the stats column, the title's line sits in the
+   card's column over the card, in flow as the From row does, so the title
+   keeps with it instead of the window's top left. */
+@media (min-width: 1240px) and (max-width: 1279px) {
+    .form-container > .web-screen-chips {
+        position: static;
+        align-self: stretch;
+        /* The From row's inset, so a title with no From row starts where
+           one with it does. */
+        padding: 0 var(--space-4);
+        margin-bottom: var(--space-3);
+    }
+}
+
+/* Below the stats column, Swipe select's From row spans the card's column,
+   as Add's does, not the window. */
+@media (min-width: 900px) and (max-width: 1279px) {
+    .web-swipe-select-card > .swipe-source-row {
+        max-width: 30rem;
+        margin-inline: auto;
     }
 }
 
 /* From the stats column's 1280px (media.rs's STATS_COLUMN_PX), the column
    covers the window's top left, so every swipe screen's chips line up
    against it instead: at its top, a gap as wide as its inset from the
-   window's edge to its right, left aligned. Remove and Swipe select show the
-   title tag, Add its From row with the title tag at its start, and on each
-   the last swipe's pair follows, set apart as a group. The line stays out
+   window's edge to its right, left aligned. A screen with sources shows its
+   From row with the title at its start, one without just the title, and on
+   each the last swipe's pair follows, set apart as a group. The line stays out
    of the card column's flow, which keeps its room, so the card sits where
    it did. */
 @media (min-width: 1280px) {
@@ -2355,10 +2406,6 @@ body {
         margin-left: var(--space-3);
     }
 
-    /* Add's title tag starts its From row, set apart from From. */
-    .swipe-source-row > .stat-chip.web-screen-chip {
-        margin-right: var(--space-2);
-    }
 }
 
 @media (min-width: 900px) and (prefers-reduced-motion: reduce) {
@@ -2368,7 +2415,7 @@ body {
         transition: none;
     }
 
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details) {
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats) {
         animation: none;
     }
 }
@@ -2685,6 +2732,12 @@ body {
 
 .web-deck-form {
     padding-top: var(--panel-gap);
+}
+
+/* A panel that ends on a box leaves the same foot under it as one that ends
+   on a chip row. */
+.web-deck-form .web-form-fields > :last-child > .input-clear-wrap:last-child {
+    margin-bottom: var(--space-2);
 }
 
 @media (min-width: 900px) {
@@ -3221,6 +3274,17 @@ body {
    instead of squeezing its folds and clipping their last rows. */
 .web-card-stats > * {
     flex-shrink: 0;
+}
+
+/* A column capped in height scrolls by wheel, trackpad and keys with no bar
+   showing. */
+.web-card-stats {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.web-card-stats::-webkit-scrollbar {
+    display: none;
 }
 
 /* Several cards that share a name, or no card: one centered column. */

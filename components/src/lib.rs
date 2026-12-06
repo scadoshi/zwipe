@@ -114,6 +114,7 @@ mod oracle_tag_examples;
 mod oracle_text;
 mod picker_search;
 mod picker_sheet;
+mod popout;
 mod pressable;
 mod printing_face;
 mod printing_sheet;
@@ -271,7 +272,7 @@ pub use role_tags::{OtagDef, RoleTags};
 pub use screen_task::{Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted};
 pub use send_to::{
     CREATE_DECK, CreateDeckButton, CreateDeckFrom, SEND_TO_ACTION, SendTo, SendToButton,
-    SendToPopup, use_send_to_copies,
+    SendToPopup,
 };
 pub use set_cards::{SetCardsGrid, SetPile};
 pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetSymbol, SetsGlyph};
