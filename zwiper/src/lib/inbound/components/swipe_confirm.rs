@@ -7,7 +7,7 @@ use components::Toasts;
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::settings::SwipeConfirmations;
-use zwipe_ui::confirm::LAST;
+use zwipe_ui::confirm::{LAST, WORD_WIDTH};
 use zwipe_ui::toast::Toast;
 
 use crate::inbound::components::ui_toast;
@@ -60,10 +60,60 @@ pub(crate) fn SwipeConfirmChip(said: Said, #[props(default)] at_end: bool) -> El
                     // A one-item list keyed by the count, so each confirmation mounts
                     // a new word and its fade plays again.
                     for (count, text) in [(count, text)] {
-                        span { key: "{count}", class: "chip selected swipe-confirm-word", "{text}" }
+                        span {
+                            key: "{count}",
+                            class: "chip selected swipe-confirm-word",
+                            style: "min-width: {WORD_WIDTH}ch; box-sizing: content-box; text-align: center;",
+                            "{text}"
+                        }
                     }
                 }
+            } else {
+                // Nothing to say yet: the pair holds its place unseen, so the first word
+                // lands without moving the row.
+                span { class: "swipe-confirm-pair swipe-confirm-held", "aria-hidden": "true",
+                    span { class: "stat-chip stat-chip-p1 chip-row-label", "{LAST}" }
+                    span { class: "chip selected swipe-confirm-word", style: "min-width: {WORD_WIDTH}ch; box-sizing: content-box; text-align: center;", "\u{a0}" }
+                }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use dioxus::prelude::*;
+
+    use super::SwipeConfirmChip;
+
+    fn render(app: fn() -> Element) -> String {
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    /// The chip holds the widest word's place before the first swipe and with any word after
+    /// it, so a word of another length never moves the From row's wrap or the card under it.
+    #[test]
+    fn the_chip_holds_its_place_whatever_it_says() {
+        let held = render(|| {
+            let said = use_signal(|| None);
+            rsx! { SwipeConfirmChip { said } }
+        });
+        let long = render(|| {
+            let said = use_signal(|| Some((0, "Removed".to_owned())));
+            rsx! { SwipeConfirmChip { said } }
+        });
+        assert!(held.contains("swipe-confirm-held"), "{held}");
+        assert!(
+            !long.contains("swipe-confirm-held") && long.contains(">Removed<"),
+            "{long}"
+        );
+        for html in [&held, &long] {
+            assert!(
+                html.contains("min-width: 7ch; box-sizing: content-box;"),
+                "{html}"
+            );
         }
     }
 }

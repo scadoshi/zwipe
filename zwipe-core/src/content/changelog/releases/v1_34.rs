@@ -22,5 +22,7 @@ pub(crate) const V1_34_0: Release = Release {
         "Drag the featured strip with a mouse; a third card peeks to show there's more",
         "A drag on a printing or a deck card never picks or opens it",
         "A drag on a printing near its arrow no longer steps to the next printing",
+        "Remove's card stays put as the Last chip changes",
+        "Create deck's header returns to its place after the keyboard closes",
     ],
 };

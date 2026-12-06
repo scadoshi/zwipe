@@ -7,6 +7,11 @@ use crate::screens::{add_cards, deck_cards, remove_cards, swipe_select};
 /// The label before the chip's word, as From is before the source chip.
 pub const LAST: &str = "Last";
 
+/// The widest chip word, in characters ("Removed", "Skipped"). The chip holds this width
+/// whatever word it shows, and holds its place before the first swipe, so a word of another
+/// length never moves the row or the card under it.
+pub const WORD_WIDTH: usize = 7;
+
 /// The chip's word for a confirmation that says `text` in full. A text this
 /// table does not know shows as it is.
 #[must_use]
@@ -62,6 +67,30 @@ mod tests {
             ("Commander selected", "Picked"),
         ] {
             assert_eq!(chip_word(text), word, "{text}");
+        }
+    }
+
+    #[test]
+    fn the_chip_holds_the_widest_word() {
+        let words = [
+            "Skipped",
+            "Added",
+            "Maybe",
+            "Undid",
+            "Kept",
+            "Removed",
+            "Main",
+            "Picked",
+            add_cards::MOVED_TO_MAINBOARD_CHIP,
+        ];
+        let widest = words.iter().map(|w| w.chars().count()).max();
+        assert_eq!(widest, Some(WORD_WIDTH));
+        for (text, word) in [
+            (add_cards::SKIPPED, "Skipped"),
+            (remove_cards::REMOVED, "Removed"),
+            (remove_cards::KEPT, "Kept"),
+        ] {
+            assert!(chip_word(text).chars().count() <= WORD_WIDTH, "{word}");
         }
     }
 

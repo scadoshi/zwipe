@@ -226,6 +226,12 @@ button {
     white-space: nowrap;
 }
 
+/* The last swipe's pair before there is one: its place held, unseen, so the
+   first word lands without moving the row. */
+.swipe-confirm-held {
+    visibility: hidden;
+}
+
 /* A swipe screen's From and source chips, on their own line at the top left
    above the card, in flow so the card starts below them. Where the line is
    too narrow the chips wrap as a group, and the last swipe's pair under them. */
