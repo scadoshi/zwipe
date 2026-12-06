@@ -931,6 +931,12 @@ body {
 
 /* ---- Settings lists (Account, Config) ---- */
 
+/* Settings' failed load sits over the lists at its own height. */
+.message-empty.load-failed.settings-load-failed {
+    flex: none;
+    padding: var(--space-4) 0;
+}
+
 /* Two lists side by side on a wide window, at the page's width under its
    head. */
 @media (min-width: 900px) {

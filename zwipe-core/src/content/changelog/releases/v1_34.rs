@@ -16,5 +16,7 @@ pub(crate) const V1_34_0: Release = Release {
         "Add's dock keeps its size while the deck loads",
         "The wide deck page's Profile panel ghosts while it loads, so the panels below stay put",
         "Card images hold their card-shaped space with a loading shimmer until the picture arrives",
+        "Settings shows Retry when it can't load your settings",
+        "A cancelled drag springs the card back instead of throwing it",
     ],
 };

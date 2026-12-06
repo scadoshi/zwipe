@@ -22,6 +22,9 @@ use crate::toast::Toast;
 /// The screen's title.
 pub const TITLE: &str = "Settings";
 
+/// The line over the lists when the account's settings fail to load; Retry fetches them again.
+pub const LOAD_FAILED: &str = "Couldn't load your settings";
+
 /// The header of the list with the theme and pips.
 pub const APPEARANCE: &str = "Appearance";
 
