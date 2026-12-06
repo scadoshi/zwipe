@@ -23,9 +23,7 @@ use crate::details_eye::{DockEye, Surface, use_details_eye};
 use crate::hint::{ContentHintDialog, guide_for_one_time};
 use crate::keys::{ShortcutsList, use_offer_shortcuts, use_page_keys};
 use crate::media::{STATS_COLUMN_PX, use_min_width, use_wide};
-use crate::swipe_stack::{
-    self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
-};
+use crate::swipe_stack::{self, Swipe, SwipeDock, SwipeStack, use_browse_keys, use_swipe_control};
 use crate::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardDetailsSheet, CardStatsFolds, PageHeader,
     PrintingSheet, StatsPlace, use_kept, use_overlay_back,
@@ -183,9 +181,8 @@ pub fn OracleTagExamples(
             _ => {}
         }
     }));
-    use_swipe_keys_or_undo(
+    use_browse_keys(
         control,
-        vec![Swipe::Left, Swipe::Down],
         Callback::new(move |()| stack.peek().current().is_some()),
         go_back,
     );

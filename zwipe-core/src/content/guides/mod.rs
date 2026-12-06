@@ -1396,8 +1396,9 @@ pub static GUIDES: &[Guide] = &[
             ]),
             Block::H2("A set's swipe"),
             Block::Bullets(&[
-                "`←` or `h` moves to the next card, and `↓` or `j` steps back one.",
+                "`←`, `↑`, `h` or `k` moves to the next card, and `↓`, `→`, `j` or `l` steps back one.",
                 "`i` lifts the card, `d` shows its details, `v` flips it, `p` opens its Printings, and Shift+P its Send to.",
+                "On a set's grid, the arrows or `hjkl` move between cards and Enter opens one. `f` opens the filter, and `/` opens it at Name.",
             ]),
             Block::H2("A card page"),
             Block::Bullets(&[

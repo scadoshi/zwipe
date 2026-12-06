@@ -746,6 +746,39 @@ pub fn use_swipe_keys_or_undo(
     );
 }
 
+/// The swipe a browse screen's key plays, on a pile that only goes on (left)
+/// and back one (down): each key a dock button lacks plays the button
+/// opposite it, so right and `l` go back one and up and `k` go on.
+#[must_use]
+pub fn browse_swipe(swipe: Swipe) -> Swipe {
+    match swipe {
+        Swipe::Left | Swipe::Up => Swipe::Left,
+        Swipe::Right | Swipe::Down => Swipe::Down,
+    }
+}
+
+/// [`use_swipe_keys_or_undo`] for a browse screen, whose pile only goes on
+/// and back one: every arrow and `hjkl` key moves through it, by
+/// [`browse_swipe`].
+pub fn use_browse_keys(
+    control: SwipeControl,
+    card_on_top: Callback<(), bool>,
+    on_undo: Callback<()>,
+) {
+    use_swipe_key_listener(
+        vec![Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down],
+        Letters::Vim,
+        Callback::new(move |swipe: Swipe| {
+            let swipe = browse_swipe(swipe);
+            match SwipeRoute::of(swipe, card_on_top.call(())) {
+                SwipeRoute::Stack => control.press(swipe),
+                SwipeRoute::Undo => on_undo.call(()),
+                SwipeRoute::Ignore => {}
+            }
+        }),
+    );
+}
+
 /// Listens for the arrow keys in `keys` while this surface is the top one
 /// and no text field or dialog has focus, and presses them on `control`.
 /// Surfaces stack: one mounted over another takes the keys until it goes.
@@ -851,6 +884,14 @@ mod tests {
             !swipe_keys(&[Swipe::Down], Letters::Arrows).contains(&"u"),
             "a surface without the letters keeps u off"
         );
+    }
+
+    #[test]
+    fn a_browse_key_plays_its_dock_button_or_the_one_opposite() {
+        assert_eq!(browse_swipe(Swipe::Left), Swipe::Left);
+        assert_eq!(browse_swipe(Swipe::Up), Swipe::Left);
+        assert_eq!(browse_swipe(Swipe::Down), Swipe::Down);
+        assert_eq!(browse_swipe(Swipe::Right), Swipe::Down);
     }
 
     #[test]
