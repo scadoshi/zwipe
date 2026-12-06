@@ -315,6 +315,8 @@ fn StapleColorChips(
 
 /// How many rows the Staples list ghosts while Playstyle loads, as the web's does.
 const STAPLE_GHOST_ROWS: usize = 6;
+/// The Color row ghost's pips: a typical three-color staples list, as the web's.
+const STAPLE_GHOST_PIPS: usize = 3;
 
 /// [`StaplesPanel`] while Playstyle loads: the Type and Color rows with All selected, then the
 /// list's header and rows, each a ghost in its own box.
@@ -334,10 +336,9 @@ fn StaplesGhost() -> Element {
             }
             ChipRowGhost {
                 label: model::COLOR,
-                // Every color and Colorless, as most staples lists hold.
+                // A typical three-color list, which fits one line on a phone; a five-color one wraps.
                 chips: iter::once(ChipGhost::Selected(model::ALL.to_owned()))
-                    .chain(Color::all().into_iter().map(ChipGhost::Pip))
-                    .chain(iter::once(ChipGhost::Text("Colorless".to_owned())))
+                    .chain(Color::all().into_iter().take(STAPLE_GHOST_PIPS).map(ChipGhost::Pip))
                     .collect::<Vec<_>>(),
             }
         }

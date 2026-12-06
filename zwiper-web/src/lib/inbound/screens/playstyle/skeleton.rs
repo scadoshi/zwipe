@@ -6,8 +6,7 @@ use components::{CardRowGhost, DataBarGhost};
 use dioxus::prelude::*;
 
 use crate::inbound::chrome::ghost::{
-    GhostChip, GhostChipBars, GhostChipRow, GhostFold, GhostHint, GhostSection, GhostShowRow,
-    GhostText,
+    GhostChipBars, GhostChipRow, GhostFold, GhostHint, GhostSection, GhostShowRow, GhostText,
 };
 
 /// The Card roles chart's ghost chips, as wide as the roles' short labels.
@@ -19,6 +18,9 @@ const TAG_CHIPS: [u8; 5] = [6, 9, 12, 8, 15];
 /// The Type row's chips: All, then Creature, Artifact, Enchantment, Sorcery and Land, the types
 /// most staples lists hold, so the row wraps where the loaded row does.
 const TYPE_CHIPS: [u8; 6] = [3, 8, 8, 11, 7, 4];
+
+/// The Color row ghost's pips: a typical three-color staples list.
+const STAPLE_GHOST_PIPS: usize = 3;
 
 /// Ghost rows in each card list.
 const LIST_ROWS: usize = 6;
@@ -153,9 +155,8 @@ fn ListGhost(title: u8, swipe: bool) -> Element {
 pub fn PlaystyleSkeleton(wide: bool) -> Element {
     let staples = rsx! {
         GhostChipRow { label: 4, chips: TYPE_CHIPS.to_vec(), selected: 0 }
-        // Every color and Colorless, as most staples lists hold, so the row wraps where the
-        // loaded row does.
-        GhostShowRow { label: 5, art: false, trailing: rsx! { GhostChip { chars: 9, button: true } } }
+        // A typical three-color list, which fits one line on a phone; a five-color one wraps.
+        GhostShowRow { label: 5, pips: STAPLE_GHOST_PIPS, art: false }
     };
     rsx! {
         div { class: "web-playstyle web-playstyle-grid web-page",

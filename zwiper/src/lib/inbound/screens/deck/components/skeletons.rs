@@ -368,7 +368,7 @@ const DECK_ROW_GHOST_CHIPS: [(&str, &str); 4] = [
 /// The deck list ghost's names, each its words' widths in characters, varied so the list reads
 /// like real mixed decks, each wrapping to two lines on a phone as a commander deck's name does.
 const DECK_LIST_GHOST_NAMES: [&[u8]; 5] = [
-    &[6, 8, 9, 1],
+    &[11, 10, 6, 2],
     &[7, 3, 9, 8],
     &[8, 2, 3, 8, 2],
     &[9, 6, 10],

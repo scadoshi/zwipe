@@ -14,9 +14,13 @@ use crate::inbound::chrome::ghost::{
 /// Ghost rows in each band, the Commander band's one then a full group.
 const BAND_ROWS: [usize; 2] = [1, 5];
 
+/// The featured cards' ghosts, each its name and role chips' widths: the commander and the MVP
+/// a commander deck shows, so on a phone they share the row at the size loaded cards take.
+const FEATURED_GHOSTS: [(u8, u8); 2] = [(15, 9), (13, 3)];
+
 /// The head: the deck name's words, wrapping as a commander's name does, over the facts as
-/// tinted chips, the commander's at a commander name's width, then one
-/// featured card with its name and role chips. The icons sit in the dock.
+/// tinted chips, the commander's at a commander name's width, then the
+/// featured cards with their name and role chips. The icons sit in the dock.
 #[component]
 pub fn DeckHeadGhost() -> Element {
     rsx! {
@@ -32,13 +36,15 @@ pub fn DeckHeadGhost() -> Element {
                 }
             }
             div { class: "deck-head-featured",
-                div { class: "deck-head-card",
-                    div { class: "deck-head-card-image",
-                        div { class: "skeleton-bar web-ghost-card" }
-                    }
-                    div { class: "deck-head-card-chips",
-                        span { class: "stat-chip deck-head-card-name web-ghost-chip", GhostText { chars: 15 } }
-                        span { class: "stat-chip deck-head-card-role-zone web-ghost-chip", GhostText { chars: 9 } }
+                for (i, (name, role)) in FEATURED_GHOSTS.into_iter().enumerate() {
+                    div { key: "{i}", class: "deck-head-card",
+                        div { class: "deck-head-card-image",
+                            div { class: "skeleton-bar web-ghost-card" }
+                        }
+                        div { class: "deck-head-card-chips",
+                            span { class: "stat-chip deck-head-card-name web-ghost-chip", GhostText { chars: name } }
+                            span { class: "stat-chip deck-head-card-role-zone web-ghost-chip", GhostText { chars: role } }
+                        }
                     }
                 }
             }
