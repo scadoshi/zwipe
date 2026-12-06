@@ -20,6 +20,7 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::card_role;
 
+use crate::kept::use_kept_if;
 use crate::role_tags::{open_reveal_under, reveal_into_view_js};
 
 /// Card roles as chips; expandable to their grouped oracle tags, plus an "Other
@@ -49,6 +50,9 @@ pub fn CardRoleChips(
     /// lead-in (the suggested commanders' reasons block) turns it off.
     #[props(default = true)]
     show_label: bool,
+    /// The slot that keeps which role and tag are open for Back ([`KeptChips`](crate::KeptChips)); none starts them closed every visit.
+    #[props(default)]
+    kept: Option<String>,
 ) -> Element {
     if roles.is_empty() && other_tags.is_empty() {
         return rsx! {};
@@ -67,7 +71,7 @@ pub fn CardRoleChips(
         items.push(("Other tags".to_string(), other_tags));
     }
 
-    let mut open = use_signal(|| None::<usize>);
+    let mut open = use_kept_if(kept.as_ref().map(|k| format!("{k} role")), || None::<usize>);
     // Name the roles' block and their tags' block, so an opened role's tags and an opened tag's
     // description each scroll into view within the drawer or page they open in.
     let roles_block = use_hook(Uuid::new_v4);
@@ -75,7 +79,7 @@ pub fn CardRoleChips(
     // `shown` holds the last-opened index and is NOT cleared on close, so the
     // revealed tags stay mounted while the container animates collapsing. Clearing
     // it (like `open`) would yank the DOM node instantly and snap the close shut.
-    let mut shown = use_signal(|| None::<usize>);
+    let mut shown = use_signal(|| *open.peek());
     let open_idx = open();
     let reveal_tags: Vec<String> = shown()
         .and_then(|i| items.get(i))
@@ -90,8 +94,8 @@ pub fn CardRoleChips(
     // across role collapse/reopen (never cleared on role toggle), mirroring how the
     // role reveal itself keeps state. `shown_tag` keeps the last one mounted through
     // the collapse animation, same reason as `shown`.
-    let mut open_tag = use_signal(|| None::<String>);
-    let mut shown_tag = use_signal(|| None::<String>);
+    let mut open_tag = use_kept_if(kept.as_ref().map(|k| format!("{k} tag")), || None::<String>);
+    let mut shown_tag = use_signal(|| open_tag.peek().clone());
     let tags_expandable = describe_tag.is_some() || on_examples.is_some();
 
     rsx! {

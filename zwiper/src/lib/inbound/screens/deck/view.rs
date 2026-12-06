@@ -508,6 +508,9 @@ fn route(destination: Destination) -> Router {
     }
 }
 
+/// The Profile's scrolling box, named by its content.
+const PROFILE_SCROLLERS: [&str; 1] = [".deck-profile-screen > .screen-content > .content-enter"];
+
 #[component]
 pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let client: Signal<ZwipeClient> = use_context();
@@ -597,9 +600,20 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     });
 
     // Accordion state for the deck-view sections, holds the title of the one
-    // open section. Budget is open on load.
+    // open section. Budget is open on a fresh visit, and Back finds the same one open.
     let open_section: Signal<Option<String>> =
-        use_signal(|| Some(Section::Budget.title().to_string()));
+        components::use_kept(deck_view::KEPT_OPEN_SECTION, deck_view::first_open_section);
+    // Back finds the Profile scrolled where it was left, and its chips open as they were.
+    let profile_ready = use_memo(move || {
+        let state = driver.model.read();
+        state.profile().is_some() && !state.stats_loading()
+    });
+    components::use_kept_scroll(
+        "deck profile scroll",
+        &PROFILE_SCROLLERS,
+        profile_ready.into(),
+    );
+    use_context_provider(|| components::KeptChips(deck_view::KEPT_CHIPS));
     let attempt_delete = use_callback(move |()| driver.dispatch(Action::Delete));
 
     // Snapshot the model once per render.

@@ -19,7 +19,7 @@ use zwipe_ui::deck::profile::{self, DeckInfo};
 use zwipe_ui::deck::view::StatsProfile;
 use zwipe_ui::deck_cards::stacks::Reveal;
 use zwipe_ui::filter::picker::Sources;
-use zwipe_ui::screens::deck_view::{EDIT, MoreItem};
+use zwipe_ui::screens::deck_view::{self, EDIT, MoreItem};
 use zwipe_ui::{buy, deck_cards};
 
 use super::body::DeckPageBody;
@@ -68,6 +68,8 @@ pub fn DeckWidePage(
     // Quiet: the deck view's own profile fetch raises the one toast.
     // Before the editor, whose `i` opens the image preview.
     let overlays = use_kept_card_overlays("deck view printing");
+    // Back finds the rows' and charts' role and tag chips open as they were left.
+    use_context_provider(|| components::KeptChips(deck_view::KEPT_CHIPS));
     // The stacks' reveal and the open card, before the editor, whose `d` moves them as a click.
     let reveal = components::use_kept("deck reveal", Reveal::default);
     let details_open = components::use_kept("deck details_open", || false);
@@ -76,8 +78,11 @@ pub fn DeckWidePage(
     // An unpriced card's chip opens its details, where a priced printing can be picked.
     let open_unpriced = use_callback(move |id: Uuid| stack_details_state.feature(id));
     let ed = use_deck_editor(deck_id);
-    // Back to the page finds it, and a phone's Cards layer, scrolled where they were left.
-    components::use_kept_scroll("deck scroll", &DECK_SCROLLERS, ed.loaded.into());
+    // Back to the page finds it, and a phone's Cards layer, scrolled where they were left. It waits
+    // for the tokens too, whose Show chip can wrap the controls onto another line.
+    let (deck_loaded, deck_tokens) = (ed.loaded, ed.tokens);
+    let laid_out = use_memo(move || deck_loaded() && deck_tokens.read().is_some());
+    components::use_kept_scroll("deck scroll", &DECK_SCROLLERS, laid_out.into());
     // Each deck card's image shines as its copy is.
     let entries = ed.entries;
     let finishes = use_memo(move || components::copy_finishes(&entries.read()));

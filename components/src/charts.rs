@@ -22,6 +22,7 @@ use zwipe_ui::colors::Bar as ColorBar;
 
 use crate::color_bars::{ColorBars, mana_var};
 use crate::fold::{FOLD_AT, Fold, SeeMore, fold_split};
+use crate::kept::{KeptChips, use_kept_if};
 use crate::role_tags::{OtagDef, RoleTags};
 
 /// A chart's title, a sentence-case chip in the theme's heading accent
@@ -165,9 +166,14 @@ pub fn BarChart(
     fold: bool,
 ) -> Element {
     let layout = Layout::new(orientation, on_bar.is_some());
-    let mut fold_open = use_signal(|| false);
     let fold_at = if fold { FOLD_AT } else { usize::MAX };
     let (shown_bars, folded_bars) = fold_split(&bars, fold_at);
+    // Starts open when the selected row sits behind it, so a row kept for Back shows.
+    let mut fold_open = use_signal(|| {
+        selected.as_deref().is_some_and(|key| {
+            folded_bars.is_some_and(|rest| rest.iter().any(|bar| bar.key == key))
+        })
+    });
     let toggle_fold = use_callback(move |()| fold_open.toggle());
     let count_style = if count_suffix.is_empty() {
         COUNT_CELL_STYLE
@@ -416,12 +422,16 @@ pub fn DeckCharts(
     #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
     #[props(default)] on_examples: Option<Callback<String>>,
 ) -> Element {
-    let mut selected_role: Signal<Option<String>> = use_signal(|| None);
+    // A screen that provides [`KeptChips`] gets its open role, role tag and oracle tag back on Back.
+    let chips = try_use_context::<KeptChips>();
+    let mut selected_role: Signal<Option<String>> =
+        use_kept_if(chips.map(|c| c.slot("charts role")), || None);
     let reveal_tags = role_tags.clone().unwrap_or_default();
     let role_reveal = use_callback(move |role: String| {
         let tags = reveal_tags.get(role.as_str()).cloned().unwrap_or_default();
+        let kept = chips.map(|c| c.slot(&format!("charts {role} tag")));
         rsx! {
-            RoleTags { tags, describe_tag, on_examples }
+            RoleTags { tags, describe_tag, on_examples, kept }
         }
     });
     let toggle_role = use_callback(move |key: String| {
@@ -431,7 +441,8 @@ pub fn DeckCharts(
             selected_role.set(Some(key));
         }
     });
-    let mut selected_tag: Signal<Option<String>> = use_signal(|| None);
+    let mut selected_tag: Signal<Option<String>> =
+        use_kept_if(chips.map(|c| c.slot("charts tag")), || None);
     let tag_reveal = use_callback(move |slug: String| {
         rsx! {
             OtagDef { slug, describe_tag, on_examples }

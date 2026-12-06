@@ -61,6 +61,29 @@ pub fn use_kept<T: Clone + 'static>(slot: &str, init: impl FnOnce() -> T) -> Sig
     value
 }
 
+/// A [`use_kept`] signal under `slot`, or a plain one when there is no slot. `slot` is read once, at mount, so the hooks stay in the same order on every render.
+pub fn use_kept_if<T: Clone + 'static>(
+    slot: Option<String>,
+    init: impl FnOnce() -> T,
+) -> Signal<T> {
+    match use_hook(|| slot) {
+        Some(slot) => use_kept(&slot, init),
+        None => use_signal(init),
+    }
+}
+
+/// Provided by a screen that keeps which role and tag chips are open for Back, under this prefix. Each chip component under it takes a slot from the prefix and its own name through [`use_kept_if`]; without a provider they start closed every visit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeptChips(pub &'static str);
+
+impl KeptChips {
+    /// The slot for `name` under this prefix.
+    #[must_use]
+    pub fn slot(self, name: &str) -> String {
+        format!("{} {name}", self.0)
+    }
+}
+
 /// Whether the screen on `path` came back through Back or Forward: the router's last move was one, or the browser moved (its back button) after a push to another path.
 fn returned_to(path: &str) -> bool {
     LAST_MOVE.with_borrow(|last| match last {
@@ -218,6 +241,11 @@ mod tests {
         assert_eq!(take::<usize>("/p0", "v"), None, "the oldest path went");
         assert_eq!(take::<usize>("/p1", "v"), Some(1));
         assert_eq!(take::<usize>(&format!("/p{ROUTES}"), "v"), Some(ROUTES));
+    }
+
+    #[test]
+    fn a_chip_slot_is_the_screen_s_prefix_then_the_chip_s_name() {
+        assert_eq!(KeptChips("deck").slot("charts role"), "deck charts role");
     }
 
     #[test]
