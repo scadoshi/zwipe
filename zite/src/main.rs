@@ -300,6 +300,8 @@ fn App() -> Element {
         // After style.css and before SITE_CSS, where the guide rules sit.
         document::Style { {::components::GUIDES_CSS} }
         document::Style { {SITE_CSS} }
+        // The Featured flavor's lifted card.
+        document::Style { {::components::CARD_LIFT_CSS} }
         document::Stylesheet { href: STYLE }
         // Scroll reveal for panels below the fold; everything it does is
         // progressive.

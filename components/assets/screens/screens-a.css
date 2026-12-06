@@ -600,24 +600,6 @@
     }
 }
 
-.image-preview-container {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: calc(var(--overlay-z, 201) + 1);
-    pointer-events: none;
-}
-
-.image-preview-container.show {
-    pointer-events: auto;
-    cursor: pointer;
-}
-
 .image-preview-container.show .card-image {
     animation: image-drop-in 0.3s ease-out both;
 }

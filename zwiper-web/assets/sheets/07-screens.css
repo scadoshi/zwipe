@@ -1956,24 +1956,6 @@ button {
     }
 }
 
-.image-preview-container {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: calc(var(--overlay-z, 201) + 1);
-    pointer-events: none;
-}
-
-.image-preview-container.show {
-    pointer-events: auto;
-    cursor: pointer;
-}
-
 .image-preview-container.show .card-image {
     animation: image-drop-in 0.3s ease-out both;
 }
@@ -3867,10 +3849,31 @@ button {
         animation: card-list-ghosts-fade-in var(--enter-duration) var(--ease-enter) both;
     }
 }
-
 /* ---- Card lift ----
 
-   A card taken up off the screen: the place is the card's box, as large as
+   The layer a lifted card sits in, over everything, which the app's older
+   image preview shares. Loaded in SCREENS_CSS by the app and the web, and
+   on its own by zite. */
+
+.image-preview-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: calc(var(--overlay-z, 201) + 1);
+    pointer-events: none;
+}
+
+.image-preview-container.show {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+/* A card taken up off the screen: the place is the card's box, as large as
    the open image always was, and the card turns inside it in 3D. Each face
    is printed paper with an edge shadow. A face whose printing shines carries
    a sheen, a plain gradient with no blend mode that slides with the tilt

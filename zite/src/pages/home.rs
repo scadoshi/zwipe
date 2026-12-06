@@ -1,9 +1,9 @@
 use components::{
-    Banner, Decode, FlippableCardImage, GalleryFooter, GalleryFrame, MediaFrame, MediaSize, Panel,
-    Replay, Splash, SplashGate, use_overlay_back_action,
+    Banner, CardLift, Decode, GalleryFooter, GalleryFrame, MediaFrame, MediaSize, Panel, Replay,
+    Splash, SplashGate, use_card_lift, use_overlay_back_action,
 };
 use dioxus::prelude::*;
-use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
 use crate::components::{FeaturedFlavor, PageMeta, StatsStrip, dismiss_flavor_overlay, sleep_ms};
 use crate::{Footer, Nav, Route, SiteSplash};
@@ -205,14 +205,15 @@ pub fn Home() -> Element {
     )]
     let current = DEMOS[index()];
 
-    // Featured flavor's full-art overlay state. The overlay is rendered HERE,
-    // at the page's top level outside the `content-enter` tree. Nested inside
-    // the content tree, an animated ancestor's transform becomes the
-    // containing block for `position: fixed` and traps the overlay in the
-    // page column.
+    // Featured flavor's card, lifted out of its Image button ([`CardLift`]). The lift is rendered
+    // HERE, at the page's top level outside the `content-enter` tree. Nested inside the content
+    // tree, an animated ancestor's transform becomes the containing block for `position: fixed`
+    // and traps it in the page column. The lift's motion is installed up front, so the Image
+    // button's press is noted and the card grows out of it.
+    use_card_lift();
     let flavor_overlay: Signal<Option<ScryfallData>> = use_signal(|| None);
     let flavor_overlay_dismissing = use_signal(|| false);
-    // Esc closes the overlay as a click on it does: it sits on the root's
+    // Esc sets the card down as a tap beside it does: it sits on the root's
     // overlay stack while it shows and isn't already leaving.
     let flavor_overlay_shown =
         use_memo(move || flavor_overlay().is_some() && !flavor_overlay_dismissing());
@@ -296,25 +297,14 @@ pub fn Home() -> Element {
                     }
                 }
             }
-            // Tap-to-open full-art overlay for the featured flavor card: a
-            // dimmed backdrop with the card art, tap
-            // anywhere to dismiss (the flip button stops propagation, so flipping
-            // never dismisses). Lives at the top level, outside `content-enter`.
-            if flavor_overlay().is_some() || flavor_overlay_dismissing() {
-                div { class: "sd-image-overlay-backdrop" }
-                div {
-                    class: if flavor_overlay_dismissing() { "sd-image-overlay dismissing" } else { "sd-image-overlay" },
-                    onclick: move |_| {
-                        dismiss_flavor_overlay(flavor_overlay, flavor_overlay_dismissing);
-                    },
-                    if let Some(sd) = flavor_overlay() {
-                        FlippableCardImage {
-                            sd,
-                            size: ImageSize::Large,
-                            class: "sd-image-overlay-img".to_string(),
-                            draggable: false,
-                        }
-                    }
+            // The featured flavor card, lifted: drag to turn it, flick to toss it, tap beside it
+            // to set it down. Lives at the top level, outside `content-enter`.
+            if let Some(sd) = flavor_overlay() {
+                CardLift {
+                    key: "{sd.id}",
+                    sd,
+                    closing: flavor_overlay_dismissing(),
+                    on_close: move |()| dismiss_flavor_overlay(flavor_overlay, flavor_overlay_dismissing),
                 }
             }
             div { class: "page content-enter",

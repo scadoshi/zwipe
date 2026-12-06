@@ -701,7 +701,7 @@ mod tests {
 
     #[test]
     fn the_backdrop_fades_for_as_long_as_the_card_sets_down() {
-        let css = include_str!("../assets/screens/screens-b.css");
+        let css = include_str!("../assets/card_lift.css");
         let rule = format!("transition: opacity {CARD_LIFT_MS}ms ease-out;");
         assert!(css.contains(&rule), "{rule}");
     }
@@ -785,7 +785,7 @@ mod tests {
 
     #[test]
     fn the_ghost_stays_until_the_image_has_eased_in() {
-        let css = include_str!("../assets/screens/screens-b.css");
+        let css = include_str!("../assets/card_lift.css");
         assert!(LIFT_JS.contains("FADE_MS = 400;"));
         assert!(css.contains("transition: opacity 0.4s ease-out;"));
     }
