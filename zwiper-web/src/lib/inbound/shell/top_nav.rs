@@ -9,7 +9,6 @@
 use components::{BackArrow, Decode, InfoButton, NavBar, use_overlay_back};
 use dioxus::prelude::*;
 use zwipe_core::domain::logo;
-use zwipe_ui::screens::set_list;
 
 use crate::inbound::app::EscBack;
 use crate::inbound::cards::card_search::NavSearch;
@@ -108,8 +107,8 @@ fn nav_hint(page: Memo<Option<PageTitle>>) -> Option<Callback<()>> {
 }
 
 /// The nav for a signed-in user over the matched screen: the app's menu at
-/// every width. A wide window shows Decks, Playstyle, Activity, Commanders
-/// and Guides as pills, the current one lit, then the footer's
+/// every width. A wide window shows Decks, Playstyle, Activity, Commanders,
+/// Sets and Guides as pills, the current one lit, then the footer's
 /// icons, the screen's `?` and Log out in the bar, with the mark the way
 /// Home. Below the
 /// breakpoint the same list folds behind the hamburger over the footer row.
@@ -134,7 +133,6 @@ pub fn Shell() -> Element {
                     brand: rsx! {
                         NavMark { open }
                         BackButton { back: Back::of(&route), page, open }
-                        NavSets { open }
                         NavSearch {}
                     },
                     persistent: rsx! {
@@ -162,26 +160,6 @@ pub fn Shell() -> Element {
     }
 }
 
-/// The stacked-cards glyph just before the card search's glass, opening the Sets page, for every visitor.
-#[component]
-fn NavSets(open: Signal<bool>) -> Element {
-    let navigator = use_navigator();
-    let mut open = open;
-    rsx! {
-        button {
-            r#type: "button",
-            class: "btn-action nav-icon nav-sets",
-            "aria-label": set_list::TITLE,
-            title: set_list::TITLE,
-            onclick: move |_| {
-                open.set(false);
-                navigator.push(Route::Sets {});
-            },
-            components::SetsGlyph {}
-        }
-    }
-}
-
 /// The nav entry for the guides, which every visitor can read.
 const GUIDES: &str = "Guides";
 
@@ -190,10 +168,11 @@ const fn is_guides(route: &Route) -> bool {
     matches!(route, Route::Guides {} | Route::GuidePage { .. })
 }
 
-/// The signed-out menu: `Guides`, `Log in` and `Create account`. Forgot
-/// password is a link on the Log in screen, not a place in the nav.
-fn public_links() -> [(Route, &'static str); 3] {
+/// The signed-out menu: `Sets`, `Guides`, `Log in` and `Create account`.
+/// Forgot password is a link on the Log in screen, not a place in the nav.
+fn public_links() -> [(Route, &'static str); 4] {
     [
+        (route_of(Section::Sets), label_of(Section::Sets)),
         (Route::Guides {}, GUIDES),
         (Route::Login {}, "Log in"),
         (Route::Register {}, "Create account"),
@@ -218,7 +197,6 @@ pub fn PublicNav() -> Element {
                 brand: rsx! {
                     NavMark { open }
                     BackButton { back: Back::of(&route), page, open }
-                    NavSets { open }
                     NavSearch {}
                 },
                 persistent: rsx! {
@@ -227,7 +205,7 @@ pub fn PublicNav() -> Element {
                 links: rsx! {
                     for (to, label) in links {
                         li { key: "{label}",
-                            NavLink { current: to == route || (label == GUIDES && is_guides(&route)), to, label, open }
+                            NavLink { current: to == route || (label == GUIDES && is_guides(&route)) || (to == route_of(Section::Sets) && section_of(&route) == Some(Section::Sets)), to, label, open }
                         }
                     }
                 },
@@ -415,9 +393,46 @@ mod tests {
     }
 
     #[test]
-    fn the_signed_out_menu_is_guides_log_in_and_create_account() {
+    fn the_header_has_no_sets_button_and_the_menu_lists_sets() {
+        let src = include_str!("top_nav.rs");
+        let css = include_str!("../../../../assets/web.css");
+        let brands: Vec<&str> = src
+            .split(concat!("brand", ": rsx! {"))
+            .skip(1)
+            .filter_map(|rest| {
+                rest.split_once(concat!("persistent", ":"))
+                    .map(|(brand, _)| brand)
+            })
+            .collect();
+        assert_eq!(brands.len(), 2, "the signed-in and signed-out navs");
+        for brand in brands {
+            assert!(
+                !brand.contains("Sets"),
+                "the header holds no Sets button: {brand}"
+            );
+        }
+        assert!(
+            !css.contains("nav-sets"),
+            "no rules for a header Sets button"
+        );
+        assert!(
+            Section::LISTED.contains(&Section::Sets),
+            "the signed-in menu lists Sets"
+        );
+        assert_eq!(
+            section_of(&Route::SetCards {
+                code: "otj".to_owned(),
+                swipe: None
+            }),
+            Some(Section::Sets),
+            "a set's page lights Sets"
+        );
+    }
+
+    #[test]
+    fn the_signed_out_menu_is_sets_guides_log_in_and_create_account() {
         let labels: Vec<&str> = public_links().iter().map(|(_, label)| *label).collect();
-        assert_eq!(labels, ["Guides", "Log in", "Create account"]);
+        assert_eq!(labels, ["Sets", "Guides", "Log in", "Create account"]);
         assert!(
             !public_links()
                 .iter()

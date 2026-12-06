@@ -35,6 +35,7 @@ pub const fn route_of(section: Section) -> Router {
         Section::Playstyle => Router::SuggestedCommanders {},
         Section::Maybeboard => Router::CommanderMaybeboard {},
         Section::Activity => Router::Activity {},
+        Section::Sets => Router::Sets {},
         Section::Account => Router::Account {},
         Section::Config => Router::Config {},
         Section::About => Router::About {},
@@ -58,6 +59,7 @@ pub const fn section_of(route: &Router) -> Option<Section> {
         Router::SuggestedCommanders {} => Some(Section::Playstyle),
         Router::CommanderMaybeboard {} => Some(Section::Maybeboard),
         Router::Activity {} => Some(Section::Activity),
+        Router::Sets {} | Router::SetCards { .. } => Some(Section::Sets),
         Router::Account {} => Some(Section::Account),
         Router::Config {} => Some(Section::Config),
         Router::About {} | Router::PrivacyPolicy {} => Some(Section::About),
@@ -66,14 +68,13 @@ pub const fn section_of(route: &Router) -> Option<Section> {
         | Router::ForgotPassword {}
         | Router::CardNamed { .. }
         | Router::CardPrinting { .. }
-        | Router::Search { .. }
-        | Router::Sets {}
-        | Router::SetCards { .. } => None,
+        | Router::Search { .. } => None,
     }
 }
 
-/// The auth screens the signed-out menu lists, with their labels.
-const SIGNED_OUT: [(&str, Router); 3] = [
+/// The signed-out menu: Sets, then the auth screens, with their labels.
+const SIGNED_OUT: [(&str, Router); 4] = [
+    (Section::Sets.label(), Router::Sets {}),
     ("Log in", Router::Login {}),
     ("Create account", Router::Register {}),
     ("Forgot password", Router::ForgotPassword {}),
@@ -94,7 +95,7 @@ pub fn MenuLinks(open: Signal<bool>, route: Router) -> Element {
         return rsx! {
             for (label, to) in SIGNED_OUT {
                 li { key: "{label}",
-                    MenuEntry { label, current: to == route, to, open }
+                    MenuEntry { label, current: to == route || (to == Router::Sets {} && section_of(&route) == Some(Section::Sets)), to, open }
                 }
             }
         };
