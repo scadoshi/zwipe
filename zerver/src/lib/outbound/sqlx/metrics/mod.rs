@@ -1,10 +1,10 @@
 //! Metrics repository implementation.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::num::TryFromIntError;
 
 use chrono::Utc;
-use sqlx::query;
+use sqlx::{PgConnection, query};
 use uuid::Uuid;
 use zwipe_core::domain::auth::models::platform::ClientPlatform;
 use zwipe_core::http::contracts::card::{HttpCardSwipes, HttpCommanderPicks};
@@ -54,6 +54,44 @@ impl CardTally {
         add_tally(&mut self.maybed, i64::from(signal.maybed))?;
         add_tally(&mut self.removed, i64::from(signal.removed))
     }
+
+    /// Adds `other`'s counts.
+    fn sum(&mut self, other: &Self) -> Result<(), MetricsError> {
+        add_tally(&mut self.shown, other.shown)?;
+        add_tally(&mut self.added, other.added)?;
+        add_tally(&mut self.skipped, other.skipped)?;
+        add_tally(&mut self.maybed, other.maybed)?;
+        add_tally(&mut self.removed, other.removed)
+    }
+
+    /// Each count lowered to at most `own`'s.
+    fn capped(self, own: &Self) -> Self {
+        Self {
+            shown: self.shown.min(own.shown),
+            added: self.added.min(own.added),
+            skipped: self.skipped.min(own.skipped),
+            maybed: self.maybed.min(own.maybed),
+            removed: self.removed.min(own.removed),
+        }
+    }
+}
+
+/// One commander candidate's summed swipe select counts across a flush, for
+/// `commander_select_signal`.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct SelectTally {
+    shown: i64,
+    selected: i64,
+    skipped: i64,
+}
+
+impl SelectTally {
+    /// Adds `signal`'s counts.
+    fn add(&mut self, signal: &CommanderSelectDelta) -> Result<(), MetricsError> {
+        add_tally(&mut self.shown, i64::from(signal.shown))?;
+        add_tally(&mut self.selected, i64::from(signal.selected))?;
+        add_tally(&mut self.skipped, i64::from(signal.skipped))
+    }
 }
 
 /// Converts a tally to the `INTEGER` a counter column holds.
@@ -94,14 +132,22 @@ fn platform_key(platform: Option<ClientPlatform>) -> &'static str {
 /// below what it takes to move a commander's ranking alone.
 pub const DAILY_SIGNAL_SHOWN_CAP: i64 = 5_000;
 
-/// Every oracle id a flush's signals name: swiped cards and commander
-/// candidates alike.
+/// Every oracle id a flush's signals name, those it takes back included:
+/// swiped cards and commander candidates alike.
 fn signals_wanted(batch: &HttpUsageBatch) -> Vec<Uuid> {
+    let back = &batch.taken_back;
     batch
         .signals
         .iter()
+        .chain(&back.signals)
         .map(|s| s.card_oracle_id)
-        .chain(batch.select_signals.iter().map(|s| s.commander_oracle_id))
+        .chain(
+            batch
+                .select_signals
+                .iter()
+                .chain(&back.select_signals)
+                .map(|s| s.commander_oracle_id),
+        )
         .collect()
 }
 
@@ -126,6 +172,52 @@ fn canonical_color_identity(colors: &[String]) -> String {
         }
     }
     if key.is_empty() { "C".to_string() } else { key }
+}
+
+/// Each deck named in `signals` that `user_id` owns, mapped to its
+/// commander's oracle id (EDH) and its `format_ci:<format>:<CI>` key. The
+/// client sends only the deck and the server derives the rest, so a client can
+/// only attribute signal to decks it owns.
+async fn deck_contexts(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+    signals: impl Iterator<Item = &CardSignalDelta>,
+) -> Result<HashMap<Uuid, (Option<Uuid>, Option<String>)>, MetricsError> {
+    let deck_ids: Vec<Uuid> = {
+        let mut ids: Vec<Uuid> = signals.filter_map(|s| s.deck_id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ids
+    };
+    // deck_id -> (commander_oracle_id, format_ci key).
+    let mut deck_ctx: HashMap<Uuid, (Option<Uuid>, Option<String>)> = HashMap::new();
+    if !deck_ids.is_empty() {
+        let rows = query!(
+            r#"SELECT d.id, d.format,
+                          (SELECT sd.oracle_id FROM scryfall_data sd WHERE sd.id = d.commander_id)
+                              AS commander_oracle_id,
+                          (SELECT array_agg(DISTINCT ci)
+                             FROM scryfall_data sci, unnest(sci.color_identity) AS ci
+                            WHERE sci.id = ANY(ARRAY[d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id]
+                                               || ARRAY(SELECT dc.scryfall_data_id FROM deck_cards dc
+                                                        WHERE dc.deck_id = d.id AND dc.board = 'deck'))) AS color_identity
+                   FROM decks d
+                   WHERE d.id = ANY($1) AND d.user_id = $2"#,
+            &deck_ids[..],
+            user_id,
+        )
+        .fetch_all(&mut *conn)
+        .await
+        .map_err(db)?;
+        for row in rows {
+            let format_ci = row.format.map(|format| {
+                let ci = canonical_color_identity(row.color_identity.as_deref().unwrap_or(&[]));
+                format!("format_ci:{format}:{ci}")
+            });
+            deck_ctx.insert(row.id, (row.commander_oracle_id, format_ci));
+        }
+    }
+    Ok(deck_ctx)
 }
 
 use crate::outbound::sqlx::deck::MAX_SUPPRESSIONS_PER_DECK;
@@ -195,51 +287,55 @@ impl MetricsRepository for Postgres {
         .await
         .map_err(db)?;
 
+        // What the batch takes back: swipes an undo reversed after their flush.
+        // Every subtraction stops at zero and none makes a row.
+        let taking_back = !batch.taken_back.is_empty();
+        let back_right = i64::from(batch.taken_back.swipes_right);
+        let back_left = i64::from(batch.taken_back.swipes_left);
+        let back_up = i64::from(batch.taken_back.swipes_up);
+        if taking_back {
+            query!(
+                r#"UPDATE user_lifetime_counters
+                   SET swipes_right = GREATEST(swipes_right - $2, 0),
+                       swipes_left  = GREATEST(swipes_left  - $3, 0),
+                       swipes_up    = GREATEST(swipes_up    - $4, 0),
+                       updated_at   = NOW()
+                   WHERE user_id = $1"#,
+                user_id,
+                back_right,
+                back_left,
+                back_up,
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+            query!(
+                r#"UPDATE user_daily_activity
+                   SET swipes_right = GREATEST(swipes_right - $2, 0),
+                       swipes_left  = GREATEST(swipes_left  - $3, 0),
+                       swipes_up    = GREATEST(swipes_up    - $4, 0)
+                   WHERE user_id = $1 AND day = (NOW() AT TIME ZONE 'UTC')::date"#,
+                user_id,
+                back_right,
+                back_left,
+                back_up,
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+        }
+
         let r32 = int_column(batch.swipes_right)?;
         let l32 = int_column(batch.swipes_left)?;
         let u32 = int_column(batch.swipes_up)?;
         let d32 = int_column(batch.swipes_down)?;
         let s32 = int_column(batch.searches)?;
 
-        // Resolve every deck's context from `deck_id`: the client sends only the
-        // deck, the backend derives the rest. Ownership-scoped (`user_id`), so a
-        // client can only attribute signal to decks it owns. Per owned deck we resolve
-        // its commander's oracle id (EDH) and its `format_ci` key (non-EDH), used by
+        // Each owned deck's commander (EDH) and `format_ci` key (non-EDH), for
         // the three signal sinks below.
-        let deck_ids: Vec<Uuid> = {
-            let mut ids: Vec<Uuid> = batch.signals.iter().filter_map(|s| s.deck_id).collect();
-            ids.sort_unstable();
-            ids.dedup();
-            ids
-        };
-        // deck_id -> (commander_oracle_id, format_ci key).
-        let mut deck_ctx: HashMap<Uuid, (Option<Uuid>, Option<String>)> = HashMap::new();
-        if !deck_ids.is_empty() {
-            let rows = query!(
-                r#"SELECT d.id, d.format,
-                          (SELECT sd.oracle_id FROM scryfall_data sd WHERE sd.id = d.commander_id)
-                              AS commander_oracle_id,
-                          (SELECT array_agg(DISTINCT ci)
-                             FROM scryfall_data sci, unnest(sci.color_identity) AS ci
-                            WHERE sci.id = ANY(ARRAY[d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id]
-                                               || ARRAY(SELECT dc.scryfall_data_id FROM deck_cards dc
-                                                        WHERE dc.deck_id = d.id AND dc.board = 'deck'))) AS color_identity
-                   FROM decks d
-                   WHERE d.id = ANY($1) AND d.user_id = $2"#,
-                &deck_ids[..],
-                user_id,
-            )
-            .fetch_all(&mut *tx)
-            .await
-            .map_err(db)?;
-            for row in rows {
-                let format_ci = row.format.map(|format| {
-                    let ci = canonical_color_identity(row.color_identity.as_deref().unwrap_or(&[]));
-                    format!("format_ci:{format}:{ci}")
-                });
-                deck_ctx.insert(row.id, (row.commander_oracle_id, format_ci));
-            }
-        }
+        let back = &batch.taken_back;
+        let deck_ctx =
+            deck_contexts(&mut tx, user_id, batch.signals.iter().chain(&back.signals)).await?;
 
         // Only cards the catalog knows feed the pooled signals: an unknown id
         // is a client inventing data, and a dead row otherwise.
@@ -272,14 +368,23 @@ impl MetricsRepository for Postgres {
             .iter()
             .filter(|s| known.contains(&s.commander_oracle_id))
             .collect();
-        // Pooled rows are shared by every user's flushes, so each flush upserts them in key
-        // order: two overlapping flushes then queue on the first shared row instead of
-        // deadlocking.
-        signals.sort_by_key(|s| {
-            let commander = s.deck_id.and_then(|id| deck_ctx.get(&id)).and_then(|c| c.0);
-            (commander, s.card_oracle_id)
-        });
-        select_signals.sort_by_key(|s| s.commander_oracle_id);
+        let back_signals: Vec<&CardSignalDelta> = back
+            .signals
+            .iter()
+            .filter(|s| known.contains(&s.card_oracle_id))
+            .collect();
+        // Swipe select has no per-user row to bound a take-back by, so its
+        // take-backs spend the daily budget below as its picks do.
+        let mut back_select: Vec<&CommanderSelectDelta> = back
+            .select_signals
+            .iter()
+            .filter(|s| known.contains(&s.commander_oracle_id))
+            .collect();
+        let commander_of = |sig: &CardSignalDelta| {
+            sig.deck_id
+                .and_then(|id| deck_ctx.get(&id))
+                .and_then(|c| c.0)
+        };
 
         // A day's worth of impressions per user. Past the cap the flush is
         // still accepted, but none of its signals reach the pooled tables, so
@@ -287,7 +392,11 @@ impl MetricsRepository for Postgres {
         let mut shown_total: i64 = signals.iter().map(|s| i64::from(s.shown)).sum();
         add_tally(
             &mut shown_total,
-            select_signals.iter().map(|s| i64::from(s.shown)).sum(),
+            select_signals
+                .iter()
+                .chain(&back_select)
+                .map(|s| i64::from(s.shown))
+                .sum(),
         )?;
         if shown_total > 0 {
             let today_total = sqlx::query_scalar!(
@@ -317,23 +426,80 @@ impl MetricsRepository for Postgres {
                 );
                 signals.clear();
                 select_signals.clear();
+                back_select.clear();
             }
         }
 
-        // First-party suggestion signal: aggregate per-(commander, card) tallies,
-        // commander resolved from the deck. Pure aggregate, no user_id. A deck
-        // with no commander (a non-Commander deck) is skipped here: it has no lead
-        // key for this table and feeds the otag-context signal below via (format, CI).
+        // The pooled per-(commander, card) and per-card rows, which every user's
+        // flushes share. The flush's swipes raise them, summed per row. What it
+        // takes back lowers them by no more than this user's own row holds, so a
+        // take-back never lowers what other users' swipes put there; a deck with
+        // no commander has no such row, so its take-backs lower only this user's
+        // own counts. Each table is written in one pass in key order, raise then
+        // lower per row, so two overlapping flushes queue on the first shared row
+        // instead of deadlocking.
+        let mut raise: BTreeMap<(Uuid, Uuid), CardTally> = BTreeMap::new();
         for sig in &signals {
-            let Some(commander) = sig
-                .deck_id
-                .and_then(|id| deck_ctx.get(&id))
-                .and_then(|c| c.0)
-            else {
-                continue;
-            };
-            query!(
-                r#"INSERT INTO commander_card_signal
+            if let Some(commander) = commander_of(sig) {
+                raise
+                    .entry((commander, sig.card_oracle_id))
+                    .or_default()
+                    .add(sig)?;
+            }
+        }
+        let mut lower: BTreeMap<(Uuid, Uuid), CardTally> = BTreeMap::new();
+        for sig in &back_signals {
+            if let Some(commander) = commander_of(sig) {
+                lower
+                    .entry((commander, sig.card_oracle_id))
+                    .or_default()
+                    .add(sig)?;
+            }
+        }
+        if !lower.is_empty() {
+            let (commanders, cards): (Vec<Uuid>, Vec<Uuid>) = lower.keys().copied().unzip();
+            let own: HashMap<(Uuid, Uuid), CardTally> = query!(
+                r#"SELECT commander_oracle_id, card_oracle_id, shown, added, skipped, maybed, removed
+                   FROM user_card_signal
+                   WHERE user_id = $1
+                     AND (commander_oracle_id, card_oracle_id) IN
+                         (SELECT * FROM UNNEST($2::uuid[], $3::uuid[]))"#,
+                user_id,
+                &commanders[..],
+                &cards[..],
+            )
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(db)?
+            .into_iter()
+            .map(|row| {
+                let tally = CardTally {
+                    shown: row.shown,
+                    added: row.added,
+                    skipped: row.skipped,
+                    maybed: row.maybed,
+                    removed: row.removed,
+                };
+                ((row.commander_oracle_id, row.card_oracle_id), tally)
+            })
+            .collect();
+            lower = lower
+                .into_iter()
+                .filter_map(|(key, tally)| {
+                    let capped = tally.capped(&own.get(&key).copied().unwrap_or_default());
+                    (capped != CardTally::default()).then_some((key, capped))
+                })
+                .collect();
+        }
+        let led: BTreeSet<(Uuid, Uuid)> = raise.keys().chain(lower.keys()).copied().collect();
+
+        // First-party suggestion signal, per (commander, card) with the commander
+        // resolved from the deck. Pure aggregate, no user_id. A deck with no
+        // commander feeds the otag-context signal below via (format, CI) instead.
+        for key @ (commander, card) in &led {
+            if let Some(t) = raise.get(key) {
+                query!(
+                    r#"INSERT INTO commander_card_signal
                        (commander_oracle_id, card_oracle_id, shown, added, skipped, maybed, removed, updated_at)
                    VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
                    ON CONFLICT (commander_oracle_id, card_oracle_id) DO UPDATE SET
@@ -343,32 +509,48 @@ impl MetricsRepository for Postgres {
                        maybed     = commander_card_signal.maybed   + EXCLUDED.maybed,
                        removed    = commander_card_signal.removed  + EXCLUDED.removed,
                        updated_at = NOW()"#,
-                commander,
-                sig.card_oracle_id,
-                i64::from(sig.shown),
-                i64::from(sig.added),
-                i64::from(sig.skipped),
-                i64::from(sig.maybed),
-                i64::from(sig.removed),
-            )
-            .execute(&mut *tx)
-            .await
-            .map_err(db)?;
+                    commander,
+                    card,
+                    t.shown,
+                    t.added,
+                    t.skipped,
+                    t.maybed,
+                    t.removed,
+                )
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+            }
+            if let Some(t) = lower.get(key) {
+                query!(
+                    r#"UPDATE commander_card_signal
+                       SET shown      = GREATEST(shown   - $3, 0),
+                           added      = GREATEST(added   - $4, 0),
+                           skipped    = GREATEST(skipped - $5, 0),
+                           maybed     = GREATEST(maybed  - $6, 0),
+                           removed    = GREATEST(removed - $7, 0),
+                           updated_at = NOW()
+                       WHERE commander_oracle_id = $1 AND card_oracle_id = $2"#,
+                    commander,
+                    card,
+                    t.shown,
+                    t.added,
+                    t.skipped,
+                    t.maybed,
+                    t.removed,
+                )
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+            }
         }
 
         // Per-user mirror of the aggregate signal: same deltas, user-keyed.
-        // Feeds future personalization; nothing consumes it yet. Same deck-derived
-        // commander, skipped for commander-less decks.
-        for sig in &signals {
-            let Some(commander) = sig
-                .deck_id
-                .and_then(|id| deck_ctx.get(&id))
-                .and_then(|c| c.0)
-            else {
-                continue;
-            };
-            query!(
-                r#"INSERT INTO user_card_signal
+        // Feeds future personalization and bounds this user's take-backs.
+        for key @ (commander, card) in &led {
+            if let Some(t) = raise.get(key) {
+                query!(
+                    r#"INSERT INTO user_card_signal
                        (user_id, commander_oracle_id, card_oracle_id, shown, added, skipped, maybed, removed, updated_at)
                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
                    ON CONFLICT (user_id, commander_oracle_id, card_oracle_id) DO UPDATE SET
@@ -378,23 +560,47 @@ impl MetricsRepository for Postgres {
                        maybed     = user_card_signal.maybed   + EXCLUDED.maybed,
                        removed    = user_card_signal.removed  + EXCLUDED.removed,
                        updated_at = NOW()"#,
-                user_id,
-                commander,
-                sig.card_oracle_id,
-                i64::from(sig.shown),
-                i64::from(sig.added),
-                i64::from(sig.skipped),
-                i64::from(sig.maybed),
-                i64::from(sig.removed),
-            )
-            .execute(&mut *tx)
-            .await
-            .map_err(db)?;
+                    user_id,
+                    commander,
+                    card,
+                    t.shown,
+                    t.added,
+                    t.skipped,
+                    t.maybed,
+                    t.removed,
+                )
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+            }
+            if let Some(t) = lower.get(key) {
+                query!(
+                    r#"UPDATE user_card_signal
+                       SET shown      = GREATEST(shown   - $4, 0),
+                           added      = GREATEST(added   - $5, 0),
+                           skipped    = GREATEST(skipped - $6, 0),
+                           maybed     = GREATEST(maybed  - $7, 0),
+                           removed    = GREATEST(removed - $8, 0),
+                           updated_at = NOW()
+                       WHERE user_id = $1 AND commander_oracle_id = $2 AND card_oracle_id = $3"#,
+                    user_id,
+                    commander,
+                    card,
+                    t.shown,
+                    t.added,
+                    t.skipped,
+                    t.maybed,
+                    t.removed,
+                )
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+            }
         }
 
-        // Every-format per-card signal: the same deltas from every deck the user owns, with or
-        // without a commander, summed per card and upserted in card order (the map's), like
-        // the pooled rows above. Pure aggregate, no user_id.
+        // Every-format per-card signal: the same deltas from every deck the user
+        // owns, with or without a commander, summed per card. Pure aggregate, no
+        // user_id. Take-backs lower it by the bounded per-commander amounts.
         let mut per_card: BTreeMap<Uuid, CardTally> = BTreeMap::new();
         for sig in signals
             .iter()
@@ -402,9 +608,19 @@ impl MetricsRepository for Postgres {
         {
             per_card.entry(sig.card_oracle_id).or_default().add(sig)?;
         }
-        for (card, tally) in &per_card {
-            query!(
-                r#"INSERT INTO card_swipe_signal
+        let mut per_card_back: BTreeMap<Uuid, CardTally> = BTreeMap::new();
+        for ((_, card), tally) in &lower {
+            per_card_back.entry(*card).or_default().sum(tally)?;
+        }
+        let cards: BTreeSet<Uuid> = per_card
+            .keys()
+            .chain(per_card_back.keys())
+            .copied()
+            .collect();
+        for card in &cards {
+            if let Some(tally) = per_card.get(card) {
+                query!(
+                    r#"INSERT INTO card_swipe_signal
                        (card_oracle_id, shown, added, skipped, maybed, removed, updated_at)
                    VALUES ($1, $2, $3, $4, $5, $6, NOW())
                    ON CONFLICT (card_oracle_id) DO UPDATE SET
@@ -414,16 +630,38 @@ impl MetricsRepository for Postgres {
                        maybed     = card_swipe_signal.maybed   + EXCLUDED.maybed,
                        removed    = card_swipe_signal.removed  + EXCLUDED.removed,
                        updated_at = NOW()"#,
-                card,
-                tally.shown,
-                tally.added,
-                tally.skipped,
-                tally.maybed,
-                tally.removed,
-            )
-            .execute(&mut *tx)
-            .await
-            .map_err(db)?;
+                    card,
+                    tally.shown,
+                    tally.added,
+                    tally.skipped,
+                    tally.maybed,
+                    tally.removed,
+                )
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+            }
+            if let Some(tally) = per_card_back.get(card) {
+                query!(
+                    r#"UPDATE card_swipe_signal
+                       SET shown      = GREATEST(shown   - $2, 0),
+                           added      = GREATEST(added   - $3, 0),
+                           skipped    = GREATEST(skipped - $4, 0),
+                           maybed     = GREATEST(maybed  - $5, 0),
+                           removed    = GREATEST(removed - $6, 0),
+                           updated_at = NOW()
+                       WHERE card_oracle_id = $1"#,
+                    card,
+                    tally.shown,
+                    tally.added,
+                    tally.skipped,
+                    tally.maybed,
+                    tally.removed,
+                )
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+            }
         }
 
         // Generalized-context per-otag signal (the cross-format dataset). For every add-stack
@@ -517,12 +755,26 @@ impl MetricsRepository for Postgres {
             }
         }
 
-        // Commander-select signal: pooled shown/selected/skipped per candidate.
-        // Pure aggregate: no user_id and no per-user mirror, since the commander
-        // ordering reads only the pooled counts.
+        // Commander-select signal: pooled shown/selected/skipped per candidate,
+        // raised by the flush's picks and lowered by its budgeted take-backs, in
+        // one pass in key order. Pure aggregate: no user_id and no per-user
+        // mirror, since the commander ordering reads only the pooled counts.
+        let mut picks: BTreeMap<Uuid, SelectTally> = BTreeMap::new();
         for sig in &select_signals {
-            query!(
-                r#"INSERT INTO commander_select_signal
+            picks.entry(sig.commander_oracle_id).or_default().add(sig)?;
+        }
+        let mut picks_back: BTreeMap<Uuid, SelectTally> = BTreeMap::new();
+        for sig in &back_select {
+            picks_back
+                .entry(sig.commander_oracle_id)
+                .or_default()
+                .add(sig)?;
+        }
+        let candidates: BTreeSet<Uuid> = picks.keys().chain(picks_back.keys()).copied().collect();
+        for candidate in &candidates {
+            if let Some(t) = picks.get(candidate) {
+                query!(
+                    r#"INSERT INTO commander_select_signal
                        (commander_oracle_id, shown, selected, skipped, updated_at)
                    VALUES ($1, $2, $3, $4, NOW())
                    ON CONFLICT (commander_oracle_id) DO UPDATE SET
@@ -530,14 +782,32 @@ impl MetricsRepository for Postgres {
                        selected   = commander_select_signal.selected + EXCLUDED.selected,
                        skipped    = commander_select_signal.skipped  + EXCLUDED.skipped,
                        updated_at = NOW()"#,
-                sig.commander_oracle_id,
-                i64::from(sig.shown),
-                i64::from(sig.selected),
-                i64::from(sig.skipped),
-            )
-            .execute(&mut *tx)
-            .await
-            .map_err(db)?;
+                    candidate,
+                    t.shown,
+                    t.selected,
+                    t.skipped,
+                )
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+            }
+            if let Some(t) = picks_back.get(candidate) {
+                query!(
+                    r#"UPDATE commander_select_signal
+                       SET shown      = GREATEST(shown    - $2, 0),
+                           selected   = GREATEST(selected - $3, 0),
+                           skipped    = GREATEST(skipped  - $4, 0),
+                           updated_at = NOW()
+                       WHERE commander_oracle_id = $1"#,
+                    candidate,
+                    t.shown,
+                    t.selected,
+                    t.skipped,
+                )
+                .execute(&mut *tx)
+                .await
+                .map_err(db)?;
+            }
         }
 
         // Weekly scalar counters (ISO week, Monday UTC). Clamped inputs keep
@@ -574,6 +844,35 @@ impl MetricsRepository for Postgres {
         .execute(&mut *tx)
         .await
         .map_err(db)?;
+        if taking_back {
+            let mut week = CardTally::default();
+            for sig in &back_signals {
+                week.add(sig)?;
+            }
+            query!(
+                r#"UPDATE user_week_signal
+                   SET swipes_right = GREATEST(swipes_right - $2, 0),
+                       swipes_left  = GREATEST(swipes_left  - $3, 0),
+                       swipes_up    = GREATEST(swipes_up    - $4, 0),
+                       added        = GREATEST(added        - $5, 0),
+                       skipped      = GREATEST(skipped      - $6, 0),
+                       maybed       = GREATEST(maybed       - $7, 0),
+                       removed      = GREATEST(removed      - $8, 0)
+                   WHERE user_id = $1
+                     AND week_start = (date_trunc('week', now() AT TIME ZONE 'utc'))::date"#,
+                user_id,
+                int_column(back_right)?,
+                int_column(back_left)?,
+                int_column(back_up)?,
+                int_column(week.added)?,
+                int_column(week.skipped)?,
+                int_column(week.maybed)?,
+                int_column(week.removed)?,
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+        }
 
         // Weekly facet counters: what kinds of cards this user accepted, by
         // mechanical category and color identity (colorless → 'C').
@@ -782,6 +1081,22 @@ impl MetricsRepository for Postgres {
         .execute(&mut *tx)
         .await
         .map_err(db)?;
+        if taking_back {
+            query!(
+                r#"UPDATE platform_daily_usage
+                   SET swipes_right = GREATEST(swipes_right - $2, 0),
+                       swipes_left  = GREATEST(swipes_left  - $3, 0),
+                       swipes_up    = GREATEST(swipes_up    - $4, 0)
+                   WHERE day = (NOW() AT TIME ZONE 'UTC')::date AND platform = $1"#,
+                platform_key(platform),
+                back_right,
+                back_left,
+                back_up,
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+        }
 
         tx.commit().await.map_err(db)?;
 

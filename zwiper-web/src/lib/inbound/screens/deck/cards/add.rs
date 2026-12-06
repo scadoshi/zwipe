@@ -343,7 +343,6 @@ impl Driver {
             ..
         } = self;
         let quiet = !self.model.peek().is_deck_loaded();
-        usage.peek().record_search();
         spawn(async move {
             telemetry::flush_once(usage, session, client).await;
             let call = |c: ZwipeClient, s: Session| async move {
@@ -364,7 +363,6 @@ impl Driver {
     /// Fetches the next page.
     fn load_more(self, ticket: Ticket, deck_id: Uuid, query: CardQuery) {
         let authed = self.authed;
-        self.usage.peek().record_search();
         spawn(async move {
             let reply = authed
                 .try_run("load_more", |c, s| async move {

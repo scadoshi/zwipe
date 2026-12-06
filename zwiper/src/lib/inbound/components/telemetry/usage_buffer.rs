@@ -66,12 +66,12 @@ impl UsageBuffer {
         self.inner.record_swipe(direction.into());
     }
 
-    /// Takes back one swipe an undo reversed, while it still waits to flush.
+    /// Takes back one swipe an undo reversed: from the pending counts, or with the next flush once it has gone.
     pub fn take_back_swipe(&self, direction: impl Into<SwipeDirection>) {
         self.inner.take_back_swipe(direction.into());
     }
 
-    /// Takes back one add-stack swipe's signal an undo reversed, while it still waits to flush.
+    /// Takes back one add-stack swipe's signal an undo reversed: from the pending counts, or with the next flush once it has gone.
     pub fn take_back_signal(
         &self,
         deck_id: Uuid,
@@ -82,7 +82,7 @@ impl UsageBuffer {
             .take_back_signal(deck_id, card_oracle_id, direction.into());
     }
 
-    /// Takes back one swipe select decision an undo reversed, while it still waits to flush.
+    /// Takes back one swipe select decision an undo reversed: from the pending counts, or with the next flush once it has gone.
     pub fn take_back_select_signal(
         &self,
         card_oracle_id: Option<Uuid>,
@@ -113,6 +113,11 @@ impl UsageBuffer {
     /// Records one deliberate removal of a card from a deck.
     pub fn record_removal(&self, deck_id: Uuid, card_oracle_id: Option<Uuid>) {
         self.inner.record_removal(deck_id, card_oracle_id);
+    }
+
+    /// Takes back one removal an undo reversed: from the pending counts, or with the next flush once it has gone.
+    pub fn take_back_removal(&self, deck_id: Uuid, card_oracle_id: Option<Uuid>) {
+        self.inner.take_back_removal(deck_id, card_oracle_id);
     }
 
     /// Records one time a deck's add-screen pile ran out.

@@ -92,6 +92,66 @@ pub struct HttpUsageBatch {
     /// `#[serde(default)]` keeps older clients compatible.
     #[serde(default)]
     pub pile_ends: Vec<PileEndReport>,
+    /// Swipes and signals an undo took back after they had already flushed.
+    /// The server subtracts them from what it counted. Absent from older
+    /// clients, which then count nothing back, and left off the wire when
+    /// empty.
+    #[serde(default, skip_serializing_if = "Corrections::is_empty")]
+    pub taken_back: Corrections,
+}
+
+/// Swipes and signals taken back by an undo after their flush, in the shapes
+/// [`HttpUsageBatch`] sends them in: net counts, so it doesn't matter which
+/// flushed swipe an undo cancels. A signal's `shown` is the decisions it takes
+/// back.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+pub struct Corrections {
+    /// Right swipes taken back.
+    #[serde(default)]
+    pub swipes_right: u32,
+    /// Left swipes taken back.
+    #[serde(default)]
+    pub swipes_left: u32,
+    /// Up swipes taken back.
+    #[serde(default)]
+    pub swipes_up: u32,
+    /// Adds, skips, maybes and removals taken back, per `(card, deck)`.
+    #[serde(default)]
+    pub signals: Vec<CardSignalDelta>,
+    /// Selections and skips taken back, per commander candidate.
+    #[serde(default)]
+    pub select_signals: Vec<CommanderSelectDelta>,
+}
+
+impl Corrections {
+    /// Whether nothing is taken back.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Returns a copy clamped as [`HttpUsageBatch::clamped`] clamps the swipes
+    /// and signals it takes back.
+    #[must_use]
+    pub fn clamped(&self) -> Self {
+        Self {
+            swipes_right: self.swipes_right.min(HttpUsageBatch::MAX_PER_FLUSH),
+            swipes_left: self.swipes_left.min(HttpUsageBatch::MAX_PER_FLUSH),
+            swipes_up: self.swipes_up.min(HttpUsageBatch::MAX_PER_FLUSH),
+            signals: self
+                .signals
+                .iter()
+                .take(HttpUsageBatch::MAX_SIGNALS_PER_FLUSH)
+                .map(CardSignalDelta::clamped)
+                .collect(),
+            select_signals: self
+                .select_signals
+                .iter()
+                .take(HttpUsageBatch::MAX_SIGNALS_PER_FLUSH)
+                .map(CommanderSelectDelta::clamped)
+                .collect(),
+        }
+    }
 }
 
 /// How a deck's add-screen pile ran out.
@@ -397,6 +457,7 @@ impl HttpUsageBatch {
                 .take(Self::MAX_PILE_ENDS_PER_FLUSH)
                 .copied()
                 .collect(),
+            taken_back: self.taken_back.clamped(),
         }
     }
 }
@@ -458,7 +519,7 @@ mod tests {
     use uuid::Uuid;
 
     use super::{
-        AnonymousEventKind, CardSignalDelta, ClientErrorReport, CommanderSelectDelta,
+        AnonymousEventKind, CardSignalDelta, ClientErrorReport, CommanderSelectDelta, Corrections,
         DeckSkipDelta, HttpAnonymousEvent, HttpCrashReport, HttpUsageBatch, PileEndKind,
         PileEndReport,
     };
@@ -505,6 +566,7 @@ mod tests {
             select_signals: Vec::new(),
             client_errors: Vec::new(),
             pile_ends: Vec::new(),
+            taken_back: Corrections::default(),
         }
         .clamped();
         assert_eq!(clamped.swipes_right, HttpUsageBatch::MAX_PER_FLUSH);
@@ -534,6 +596,38 @@ mod tests {
             r#"{"swipes_right":1,"swipes_left":0,"swipes_up":0,"swipes_down":0,"searches":0}"#;
         let parsed: HttpUsageBatch = serde_json::from_str(old).unwrap();
         assert_eq!(parsed.pile_ends, Vec::<PileEndReport>::new());
+    }
+
+    #[test]
+    fn taken_back_is_off_the_wire_when_empty_and_absent_reads_as_empty() {
+        let old =
+            r#"{"swipes_right":1,"swipes_left":0,"swipes_up":0,"swipes_down":0,"searches":0}"#;
+        let parsed: HttpUsageBatch = serde_json::from_str(old).unwrap();
+        assert!(
+            parsed.taken_back.is_empty(),
+            "an old client takes nothing back"
+        );
+        let wire = serde_json::to_value(&parsed).unwrap();
+        assert!(
+            wire.get("taken_back").is_none(),
+            "nothing taken back: {wire}"
+        );
+
+        let batch = HttpUsageBatch {
+            taken_back: Corrections {
+                swipes_right: HttpUsageBatch::MAX_PER_FLUSH + 1,
+                select_signals: vec![CommanderSelectDelta::default(); 2],
+                ..Corrections::default()
+            },
+            ..HttpUsageBatch::default()
+        };
+        let back: HttpUsageBatch =
+            serde_json::from_value(serde_json::to_value(&batch).unwrap()).unwrap();
+        assert_eq!(back, batch, "a correction round-trips");
+        assert_eq!(
+            batch.clamped().taken_back.swipes_right,
+            HttpUsageBatch::MAX_PER_FLUSH
+        );
     }
 
     #[test]

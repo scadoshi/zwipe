@@ -16,7 +16,13 @@ use crate::domain::metrics::models::public_metrics::PublicMetrics;
 pub trait MetricsRepository: Clone + Send + Sync + 'static {
     /// Increments lifetime + daily counters for `user_id` by the batch values,
     /// and the day's totals for the session's `platform` (`None` counts as
-    /// unknown).
+    /// unknown), in one transaction.
+    ///
+    /// The batch's `taken_back` lowers the same counters and signals in that
+    /// transaction, never below zero and never making a row, on today's day and
+    /// week rows. A pooled row drops by no more than the user's own row holds;
+    /// a swipe select take-back spends the daily signal budget instead. The
+    /// otag-context and weekly facet signals aren't lowered.
     fn apply_usage(
         &self,
         user_id: Uuid,

@@ -926,6 +926,10 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                 });
             }
             UndoAction::Removed { entry, baseline } => {
+                // The undone removal leaves the tally it made, if it hasn't flushed yet.
+                usage
+                    .peek()
+                    .take_back_removal(deck_id, entry.card.scryfall_data.oracle_id);
                 let mut entry = *entry;
                 if let Ok(quantity) = Quantity::new(baseline) {
                     entry.deck_card.quantity = quantity;
