@@ -56,23 +56,58 @@ pub fn SetCardsGrid(
     }
 }
 
-/// The swipe pile for `pile`: `stack` (the client's swipe stack) while cards show, `loading` while they load, the end line with Back one past the last card, the failed page's line with Retry, or `message` when there is none.
+/// How far down, in px, a pull on the end of the pile goes before it is a swipe down: Add's.
+const BACK_PULL_PX: f64 = 60.0;
+
+/// The end of a swipe pile, its ghost card in `children`: a pull down on it calls `on_back`.
+#[component]
+fn PileEnd(on_back: EventHandler<()>, children: Element) -> Element {
+    let mut from: Signal<Option<(f64, f64)>> = use_signal(|| None);
+    rsx! {
+        div {
+            class: "pile-end",
+            style: "display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; touch-action: none;",
+            onpointerdown: move |e: Event<PointerData>| {
+                let p = e.client_coordinates();
+                from.set(Some((p.x, p.y)));
+            },
+            onpointerup: move |e: Event<PointerData>| {
+                let Some(start) = from.take() else {
+                    return;
+                };
+                let p = e.client_coordinates();
+                if pulled_back(start, (p.x, p.y)) {
+                    on_back.call(());
+                }
+            },
+            onpointercancel: move |_| from.set(None),
+            {children}
+        }
+    }
+}
+
+/// Whether a press from `from` let go at `to` is a pull down: far enough, and more down than
+/// across.
+fn pulled_back(from: (f64, f64), to: (f64, f64)) -> bool {
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+    dy >= BACK_PULL_PX && dy.abs() > dx.abs()
+}
+
+/// The swipe pile for `pile`: `stack` (the client's swipe stack) while cards show, `loading` while they load, `end` (the client's ghost card, saying the pile is done) past the last card, where a pull down goes Back one as a swipe down on a card does, the failed page's line with Retry, or `message` when there is none.
 #[component]
 pub fn SetPile(
     pile: Pile,
     message: Option<&'static str>,
     stack: Element,
     loading: Element,
+    end: Element,
     on_action: EventHandler<Action>,
 ) -> Element {
     match pile {
         Pile::Showing => stack,
         Pile::Loading => loading,
         Pile::End => rsx! {
-            div { class: "dict-empty",
-                span { class: "chip-note", {set_cards::END} }
-                button { class: "chip", onclick: move |_| on_action.call(Action::BackOne), {set_cards::BACK_ONE} }
-            }
+            PileEnd { on_back: move |()| on_action.call(Action::BackOne), {end} }
         },
         Pile::Failed => rsx! {
             LoadFailed {
@@ -85,5 +120,47 @@ pub fn SetPile(
                 span { class: "chip-note", {message.unwrap_or(set_cards::EMPTY)} }
             }
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pull_down_far_enough_goes_back() {
+        assert!(pulled_back((100.0, 100.0), (110.0, 170.0)));
+        assert!(!pulled_back((100.0, 100.0), (100.0, 150.0)), "too short");
+        assert!(
+            !pulled_back((100.0, 100.0), (200.0, 180.0)),
+            "more across than down"
+        );
+        assert!(!pulled_back((100.0, 100.0), (100.0, 20.0)), "up");
+    }
+
+    /// Past the last card the pile is the client's ghost card, which says the pile is done, and
+    /// no chip beside it.
+    #[test]
+    fn the_end_of_the_pile_is_the_client_s_ghost() {
+        fn app() -> Element {
+            rsx! {
+                SetPile {
+                    pile: Pile::End,
+                    message: None,
+                    stack: rsx! {},
+                    loading: rsx! {},
+                    end: rsx! { div { class: "ghost", {set_cards::END} } },
+                    on_action: move |_| {},
+                }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(
+            html.contains("pile-end") && html.contains(set_cards::END),
+            "{html}"
+        );
+        assert!(!html.contains(set_cards::BACK_ONE), "{html}");
     }
 }
