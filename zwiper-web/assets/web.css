@@ -2373,7 +2373,7 @@ body {
     /* The line's room in the column: a chip's height (its 0.75rem text, a
        space-1 pad and a 1px edge each side) and the gap under it. */
     .form-container:has(> :is(.web-screen-chips, .swipe-source-row)) {
-        padding-top: calc(0.75rem * 1.6 + 2 * var(--space-1) + 2px + var(--space-3));
+        padding-top: calc(var(--space-3) * 1.6 + 2 * var(--space-1) + 2px + var(--space-3));
     }
 
     /* A transform on the column, even its held entrance, makes it the
