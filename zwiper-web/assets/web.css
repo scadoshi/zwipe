@@ -2687,6 +2687,12 @@ body {
     padding-top: var(--panel-gap);
 }
 
+/* A panel that ends on a box leaves the same foot under it as one that ends
+   on a chip row. */
+.web-deck-form .web-form-fields > :last-child > .input-clear-wrap:last-child {
+    margin-bottom: var(--space-2);
+}
+
 @media (min-width: 900px) {
     /* Profile above Budget on the left, Tags on the right. */
     .web-deck-form.container-sm {
