@@ -5,6 +5,15 @@ use chrono::NaiveDate;
 use crate::content::changelog::Release;
 use crate::version::Version;
 
+pub(crate) const V1_32_4: Release = Release {
+    version: Version::new(1, 32, 4),
+    date: NaiveDate::from_ymd_opt(2026, 12, 6),
+    entries: &[
+        "Set pages take the keyboard: arrows and hjkl move through the cards, f opens the filter",
+        "On web the footer reaches the window's edge under the scroll bar",
+    ],
+};
+
 pub(crate) const V1_32_3: Release = Release {
     version: Version::new(1, 32, 3),
     date: NaiveDate::from_ymd_opt(2026, 12, 6),
