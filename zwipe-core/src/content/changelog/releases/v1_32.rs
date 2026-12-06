@@ -5,6 +5,14 @@ use chrono::NaiveDate;
 use crate::content::changelog::Release;
 use crate::version::Version;
 
+pub(crate) const V1_32_1: Release = Release {
+    version: Version::new(1, 32, 1),
+    date: NaiveDate::from_ymd_opt(2026, 12, 6),
+    entries: &[
+        "Action docks drop the lines between their icons, and the deck page's Cards button sits in its own chip",
+    ],
+};
+
 pub(crate) const V1_32_0: Release = Release {
     version: Version::new(1, 32, 0),
     date: NaiveDate::from_ymd_opt(2026, 12, 6),

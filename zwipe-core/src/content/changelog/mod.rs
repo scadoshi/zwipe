@@ -54,6 +54,7 @@ pub use upcoming::UPCOMING;
 
 /// Shipped releases, newest first.
 pub const RELEASES: &[Release] = &[
+    releases::v1_32::V1_32_1,
     releases::v1_32::V1_32_0,
     releases::v1_31::V1_31_2,
     releases::v1_31::V1_31_1,
