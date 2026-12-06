@@ -102,7 +102,8 @@ fn Spans(spans: Vec<Span>) -> Element {
 /// A key's icon, drawn as the button it names draws it: the dock icons from
 /// their paths, the eye, pencil, clone and share from their components, the
 /// palette from the theme button's own icon, the sun or moon from the
-/// kit's mode icon, and the search glass as the card search draws it.
+/// kit's mode icon, the search glass as the card search draws it, and the
+/// Sets button's stacked cards as the nav draws them.
 #[component]
 pub fn KeyGlyph(icon: KeyIcon) -> Element {
     let path = match icon {
@@ -134,6 +135,9 @@ pub fn KeyGlyph(icon: KeyIcon) -> Element {
         KeyIcon::Light => return rsx! { ModeIcon { dark: false } },
         KeyIcon::Dark => return rsx! { ModeIcon { dark: true } },
         KeyIcon::Search => return rsx! { SearchGlyph {} },
+        KeyIcon::Sets => return rsx! { crate::SetsGlyph {} },
+        KeyIcon::Layers => orangui::icons::LAYERS,
+        KeyIcon::UserPlus => crate::USER_PLUS,
     };
     rsx! { DockIcon { path } }
 }

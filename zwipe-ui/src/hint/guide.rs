@@ -204,7 +204,7 @@ mod tests {
     #[test]
     fn zite_lists_its_guides() {
         let slugs = zite_slugs();
-        assert_eq!(slugs.len(), 26, "zite's guide count: {slugs:?}");
+        assert_eq!(slugs.len(), 27, "zite's guide count: {slugs:?}");
         assert!(slugs.contains(&"getting-started"));
     }
 

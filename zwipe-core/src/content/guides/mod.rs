@@ -258,6 +258,20 @@ pub static GUIDES: &[Guide] = &[
                 alt: "The Swipe to build hint: the four colored directions and the Synergy note",
                 caption: None,
             },
+            Block::H2("Lift a card up close"),
+            Block::P(
+                "Double tap the top card, or press `i` on the web, to lift it to the middle of the screen. The [[image]] in its details does the same.",
+            ),
+            Block::Bullets(&[
+                "Drag it to turn it. Keep going and it turns all the way round, to its back face or the card back.",
+                "Flick it to toss it away. It flies off the way you threw it, even up.",
+                "Tap the dimmed screen to set it down.",
+            ]),
+            Block::Image {
+                file: "swipe-to-build/04-card-lift.webp",
+                alt: "A card lifted to the middle of the screen, the page dimmed behind it",
+                caption: None,
+            },
             Block::H2("Skips are remembered"),
             Block::P(
                 "A left swipe keeps the card out of this deck's pile for a week. `Clear` beside Clear skips in the deck's Danger zone panel brings skipped cards back sooner. See Swipe memory.",
@@ -495,14 +509,21 @@ pub static GUIDES: &[Guide] = &[
             Block::H2("A card's row"),
             Block::P("Tap a row to open it. Under the card's details are its actions:"),
             Block::Bullets(&[
-                "[[image]] shows the card full size.",
+                "[[image]] lifts the card up close: drag it to turn it, flick it to toss it, tap the dimmed screen to set it down.",
                 "[[send]] sends it to another of your decks, on the board you pick.",
                 "[[star]] makes it one of the deck's three MVPs. See Star your deck's MVPs.",
                 "[[flag]] flags it, for the Flagged chip to find later.",
                 "[[minus]] and [[plus]] change how many you run.",
-                "`Printings` swaps the printing.",
+                "`Printings` swaps the printing. For a printing that comes in more than one finish, chips under it pick `Nonfoil`, `Foil`, or `Etched`, and the card's prices follow the finish.",
                 "The board buttons move it to the `Mainboard`, `Maybeboard`, or `Sideboard`.",
             ]),
+            Block::H2("Foil copies"),
+            Block::P(
+                "A foil or etched copy shines wherever its image shows, and so do foil treatments like surge and galaxy. Send to, import, and export keep a card's finish.",
+            ),
+            Block::Note(
+                "Foil effect in Settings turns the shine off: `Off` shows every card as a nonfoil.",
+            ),
             Block::H2("Quick add"),
             Block::P(
                 "Quick add at the top of the card list searches by name and adds a result to your mainboard with one tap. It reaches cards you skipped while swiping.",
@@ -519,7 +540,7 @@ pub static GUIDES: &[Guide] = &[
         title: "Search for a card",
         summary: "Look any card up by name, signed in or out, and open its page: printings, how decks use it, and Send to.",
         tags: &["Cards"],
-        related: &["deck-card-list", "keyboard-shortcuts"],
+        related: &["deck-card-list", "sets", "keyboard-shortcuts"],
         blocks: &[
             Block::Lead(
                 "Card search finds any Magic card by name and opens its card page, signed in or out.",
@@ -556,15 +577,68 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::P(
-                "When several cards share a name, the page shows them all, each opening its own page.",
+                "When several cards share a name, the page shows them all, each opening its own page. The button with the set's name and code opens the set's page. See Browse Magic sets.",
             ),
             Block::H2("Printings, Send to, and Share"),
             Block::Bullets(&[
-                "`Printings` steps through the card's printings, each with its set, artist, and prices. On the web, `p` opens it.",
+                "`Printings` steps through the card's printings, each with its set, artist, and prices. Its [[image]] lifts the printing up close. On the web, `p` opens it.",
                 "[[send]] adds the card to one of your decks: pick a board, then a deck. Zwipe says Already in when the deck has it. On the web, Shift+P opens it.",
                 "[[share]] copies the card's link.",
             ]),
             Block::Note("Signed out, Create account takes Send to's place in the dock."),
+        ],
+    },
+    Guide {
+        slug: "sets",
+        title: "Browse Magic sets",
+        summary: "Every Magic set, newest first. Open one to see its cards in collector number order, or swipe through them one at a time.",
+        tags: &["Cards"],
+        related: &["card-search", "swipe-to-build", "filtering"],
+        blocks: &[
+            Block::Lead(
+                "The Sets page lists every Magic set, newest first, grouped by the year it came out. Anyone can browse it, signed in or not.",
+            ),
+            Block::H2("Find a set"),
+            Block::P(
+                "Tap the [[sets]] next to the [[search]] at the top of the screen, in the app and on the web. Each row shows the set's code, release date, and card count. A set that isn't out yet sits at the top of its year, marked `Previews`.",
+            ),
+            Block::Image {
+                file: "sets/01-sets-page.webp",
+                alt: "The Sets page on a phone: sets grouped by year, each with its symbol, code, release date, and card count",
+                caption: None,
+            },
+            Block::H2("A set's page"),
+            Block::P(
+                "A set's page shows its cards in collector number order. The [[funnel]] filters and sorts them like any card list, and tapping a card opens its card page. See Filter the card pool.",
+            ),
+            Block::Image {
+                file: "sets/02-set-page.webp",
+                alt: "Star Trek's set page: its cards in a grid, in collector number order",
+                caption: None,
+            },
+            Block::H2("Swipe through a set"),
+            Block::P(
+                "The [[layers]] in the dock deals the same cards one at a time. On a wide window the card's details sit beside it; on a phone the [[eye]] opens them.",
+            ),
+            Block::Swipe(&[
+                ("left", "move to the next card"),
+                ("down", "step back one card"),
+            ]),
+            Block::P(
+                "[[send]] adds the card on screen to one of your decks, and for a card that can lead a Commander deck, [[user-plus]] starts a new deck with it. Signed out, both ask you to log in first, then bring you back to the set.",
+            ),
+            Block::Image {
+                file: "sets/03-set-swipe.webp",
+                alt: "Swiping through Star Trek one card at a time, Next and Back one in the dock",
+                caption: None,
+            },
+            Block::P(
+                "Double tap the card to lift it up close, as on the swipe screens. See Build a deck by swiping.",
+            ),
+            Block::H2("From a card"),
+            Block::P(
+                "A card's details have a button with its set's name and code. Tap it to open that set's page.",
+            ),
         ],
     },
     Guide {
@@ -713,7 +787,7 @@ pub static GUIDES: &[Guide] = &[
                 "Saves show as card rows with art; Art in the Show row hides it. Quick add saves a commander by name, and Sort changes the order. Expand a row for details and four actions:",
             ),
             Block::Bullets(&[
-                "[[image]] shows the card full size.",
+                "[[image]] lifts the card up close.",
                 "`Printings` swaps the printing, and your pick carries into Create deck.",
                 "`Create deck` starts a new deck with that commander already in the command zone and the format set to Commander.",
                 "`Remove` takes it off the list.",
@@ -1304,7 +1378,7 @@ pub static GUIDES: &[Guide] = &[
             Block::Bullets(&[
                 "The arrow keys swipe the top card, and so do `l` (right), `h` (left), `k` (up), and `j` (down). `u` undoes too.",
                 "`f` opens the filter and `/` filters by name.",
-                "`d` shows the card's details, `v` flips it, `p` opens its Printings, and Shift+P its Send to.",
+                "`i` lifts the card, `d` shows its details, `v` flips it, `p` opens its Printings, and Shift+P its Send to.",
                 "`r` deals a fresh stack, and on Add `s` turns Synergy on or off.",
             ]),
             Block::H2("A deck's cards"),
@@ -1319,6 +1393,11 @@ pub static GUIDES: &[Guide] = &[
                 "The arrow keys, or `h`, `j`, `k`, and `l`, move between the cards as they're laid out; Home and End jump to the first or last. Enter opens the card.",
                 "On the card under the cursor: `p` Printings, Shift+P Send to, `i` its image, `v` flip, `d` details.",
                 "From the search box, `↓` or `Esc` puts the cursor back on the cards.",
+            ]),
+            Block::H2("A set's swipe"),
+            Block::Bullets(&[
+                "`←` or `h` moves to the next card, and `↓` or `j` steps back one.",
+                "`i` lifts the card, `d` shows its details, `v` flips it, `p` opens its Printings, and Shift+P its Send to.",
             ]),
             Block::H2("A card page"),
             Block::Bullets(&[
