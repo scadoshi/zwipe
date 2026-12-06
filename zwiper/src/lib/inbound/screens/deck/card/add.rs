@@ -714,16 +714,18 @@ fn AddFor(deck_id: Uuid) -> Element {
     // Swipe config: the stack owns its own SwipeState internally.
     // Thresholds tuned for responsive rapid swiping: a drag past 90px OR a
     // flick faster than 2.5 px/ms (after the 32px minimum) commits.
-    let swipe_config = SwipeConfig::new(
+    // The maybeboard pile takes no up swipe: its cards are on the maybeboard already.
+    let directions = if driver.model.read().takes_up() {
         vec![
             Direction::Left,
             Direction::Right,
             Direction::Up,
             Direction::Down,
-        ],
-        SWIPE_DISTANCE_PX,
-        SWIPE_SPEED_PX_PER_MS,
-    );
+        ]
+    } else {
+        vec![Direction::Left, Direction::Right, Direction::Down]
+    };
+    let swipe_config = SwipeConfig::new(directions, SWIPE_DISTANCE_PX, SWIPE_SPEED_PX_PER_MS);
 
     // A committed swipe: telemetry first, then the model.
     let on_swipe = move |direction: Direction, card: &Card| {

@@ -73,8 +73,11 @@ use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 use crate::outbound::timer;
 
-/// The swipe directions every Add stack takes.
+/// The swipe directions the Search pile takes.
 const ALL_SWIPES: [Swipe; 4] = [Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down];
+
+/// The swipe directions the maybeboard pile takes: no up, its cards are there already.
+const MAYBEBOARD_SWIPES: [Swipe; 3] = [Swipe::Left, Swipe::Right, Swipe::Down];
 
 /// The writes the model has out, and whether the screen has gone. Both it and the model live in
 /// the root, so a write that answers after the screen goes still lands in the model; the last one
@@ -652,8 +655,15 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let mut filter_open = use_signal(|| false);
     let mut hint_open = driver.hint_open;
     let control = use_swipe_control();
-    // A swipe screen: Shift+H opens the shortcuts sheet here.
-    use_offer_shortcuts(ShortcutsScreen::Swipe(ADD_LABELS));
+    // The live pile's swipes and their names, for the stack, the dock and the shortcuts sheet
+    // (Shift+H) alike.
+    let takes_up = driver.model.read().takes_up();
+    let (allowed, labels) = if takes_up {
+        (ALL_SWIPES.to_vec(), ADD_LABELS)
+    } else {
+        (MAYBEBOARD_SWIPES.to_vec(), ADD_LABELS.without_up())
+    };
+    use_offer_shortcuts(ShortcutsScreen::Swipe(labels));
 
     // A new pile stays behind the ghost until its top card's image shows, or
     // until the fallback, so a stalled image never hides it.
@@ -779,7 +789,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let fill = state.fill();
     drop(state);
     let entering = driver.entering(at)();
-    let buttons = ADD_LABELS.buttons();
+    let buttons = labels.buttons();
     // From the full header up the title sits on the line over the card.
     let titled = use_min_width(FULL_NAV_PX);
 
@@ -820,7 +830,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                             div { class: if revealing.is_some() { "swipe-reveal revealing" } else { "swipe-reveal" },
                                 SwipeStack {
                                     cards: window,
-                                    allowed: ALL_SWIPES.to_vec(),
+                                    allowed,
                                     control,
                                     entering,
                                     on_entered: move |()| driver.entering(at).set(None),

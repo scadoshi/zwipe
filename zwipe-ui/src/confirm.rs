@@ -20,7 +20,6 @@ pub fn chip_word(text: &str) -> &str {
         add_cards::SKIPPED => "Skipped",
         add_cards::ADDED_TO_DECK => "Added",
         add_cards::ADDED_TO_MAYBEBOARD
-        | add_cards::ALREADY_ON_MAYBEBOARD
         | remove_cards::MOVED_TO_MAYBEBOARD
         | swipe_select::SAVED => "Maybe",
         remove_cards::KEPT => "Kept",
@@ -50,7 +49,6 @@ mod tests {
             (add_cards::SKIPPED, "Skipped"),
             (add_cards::ADDED_TO_DECK, "Added"),
             (add_cards::ADDED_TO_MAYBEBOARD, "Maybe"),
-            (add_cards::ALREADY_ON_MAYBEBOARD, "Maybe"),
             (add_cards::UNDID_SKIP, "Undid"),
             (add_cards::UNDID_ADD, "Undid"),
             (add_cards::UNDID_MAYBEBOARD, "Undid"),

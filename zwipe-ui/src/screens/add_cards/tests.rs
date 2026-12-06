@@ -1063,10 +1063,13 @@ fn the_maybeboard_source_cycles_promotes_and_undoes() {
     assert_eq!(state.pile(), Pile::Cards);
     assert_eq!(top(&state).as_deref(), Some("Maybe A"));
 
+    assert!(!state.takes_up(), "its cards are on the maybeboard already");
     assert_eq!(
-        toasts(&state.update(Action::Swipe(Direction::Up))),
-        [Toast::quick(ToastKind::Info, ALREADY_ON_MAYBEBOARD)]
+        state.update(Action::Swipe(Direction::Up)),
+        NOTHING,
+        "a stray up swipe does nothing"
     );
+    assert_eq!(top(&state).as_deref(), Some("Maybe A"));
     assert_eq!(
         toasts(&state.update(Action::Swipe(Direction::Left))),
         [Toast::quick(ToastKind::Info, SKIPPED)]
@@ -1352,7 +1355,6 @@ fn the_copy_matches_the_app() {
             ADDED_TO_DECK,
             ADDED_TO_MAYBEBOARD,
             MOVED_TO_MAINBOARD,
-            ALREADY_ON_MAYBEBOARD,
             NOTHING_TO_UNDO,
             NO_PREVIOUS_CARD,
             UNDID_SKIP,
@@ -1370,7 +1372,6 @@ fn the_copy_matches_the_app() {
             "Added to deck",
             "Added to maybeboard",
             "Moved to mainboard",
-            "Already on maybeboard",
             "Nothing to undo",
             "No previous card",
             "Undid skip",
@@ -1775,4 +1776,24 @@ fn a_new_pile_hides_its_next_card_until_its_top_shows() {
         state.next().map(|c| c.scryfall_data.name.as_str()),
         Some("B")
     );
+}
+
+#[test]
+fn search_takes_an_up_swipe() {
+    let state = serving(&[card("A")]);
+    assert!(state.takes_up());
+}
+
+#[test]
+fn a_filter_applied_on_the_maybeboard_searches_nothing_and_asks_for_nothing() {
+    let mut built = commander_deck(&["Maybe A"]);
+    built.entries[0].deck_card.board = Board::Maybeboard;
+    let (mut state, _) = with_deck(&built);
+    let _picked = state.update(Action::PickSource {
+        source: Source::Maybeboard,
+        remembered: None,
+    });
+    let effects = state.update(Action::Filter(CardQueryBuilder::default()));
+    assert_eq!(effects, NOTHING, "no search, no Try a filter");
+    assert_eq!(top(&state).as_deref(), Some("Maybe A"));
 }

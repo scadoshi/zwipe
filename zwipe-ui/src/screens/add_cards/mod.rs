@@ -79,9 +79,6 @@ pub use crate::screens::deck_cards::MOVED_TO_MAINBOARD;
 /// the deck, as an add from Search does.
 pub const MOVED_TO_MAINBOARD_CHIP: &str = "Added";
 
-/// The toast for an up swipe on Maybeboard.
-pub const ALREADY_ON_MAYBEBOARD: &str = "Already on maybeboard";
-
 /// The toast for an undo with no swipe to undo.
 pub const NOTHING_TO_UNDO: &str = "Nothing to undo";
 
@@ -706,11 +703,15 @@ impl State {
             Action::Gone { ticket } => self.gone(ticket),
             Action::Filter(filter) => {
                 self.filter = filter;
-                let effects = self.fresh_search();
-                if self.source == Source::Maybeboard {
-                    self.refilter_maybeboard();
+                match self.source {
+                    Source::Search => self.fresh_search(),
+                    // The maybeboard filters on the device: nothing is searched, and nothing asks
+                    // for a filter.
+                    Source::Maybeboard => {
+                        self.refilter_maybeboard();
+                        Vec::new()
+                    }
                 }
-                effects
             }
             Action::PickSource { source, remembered } => {
                 self.revealing = None;
@@ -1269,9 +1270,9 @@ impl State {
                 vec![confirm(ToastKind::Info, SKIPPED)]
             }
             (Source::Maybeboard, Direction::Right) => self.promote(),
-            (Source::Maybeboard, Direction::Up) => {
-                vec![confirm(ToastKind::Info, ALREADY_ON_MAYBEBOARD)]
-            }
+            // The maybeboard pile takes no up swipe (see [`State::takes_up`]): its cards are on the
+            // maybeboard already.
+            (Source::Maybeboard, Direction::Up) => Vec::new(),
         }
     }
 
@@ -1843,6 +1844,13 @@ impl State {
             Source::Search => self.stack.next().filter(|_| self.revealing.is_none()),
             Source::Maybeboard => self.maybeboard.next_wrapping(),
         }
+    }
+
+    /// Whether the live pile takes an up swipe, which its dock, keys and shortcuts sheet offer: Search
+    /// sends the card to the maybeboard; the maybeboard pile's cards are there already.
+    #[must_use]
+    pub fn takes_up(&self) -> bool {
+        self.source == Source::Search
     }
 
     /// Whether the live pile has a swipe to undo, which lights the dock's Undo.
