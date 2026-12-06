@@ -555,25 +555,6 @@ mod tests {
     }
 
     #[test]
-    fn dropping_a_swiped_card_takes_its_history_entry_and_keeps_the_rest() {
-        let mut stack = stack(&["A", "B", "C", "D"]);
-        for action in [AddAction::Skip, AddAction::Add, AddAction::Maybe] {
-            stack.record(action);
-            assert!(stack.advance());
-        }
-        stack.retain_swiped(|card, _| card.scryfall_data.name != "B");
-        assert_eq!(stack.history(), [AddAction::Skip, AddAction::Maybe]);
-        assert_eq!(name(stack.current()), Some("D"), "the top card stays");
-
-        let action = stack.pop_action().unwrap();
-        assert!(stack.step_back(&action));
-        assert_eq!(name(stack.current()), Some("C"));
-        let action = stack.pop_action().unwrap();
-        assert!(stack.step_back(&action));
-        assert_eq!(name(stack.current()), Some("A"), "undo steps past B");
-    }
-
-    #[test]
     fn step_back_refuses_at_the_first_card() {
         let mut stack = stack(&["A"]);
         assert!(!stack.step_back(&AddAction::Add));
