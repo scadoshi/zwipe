@@ -65,6 +65,8 @@ const TILT_PER_PX: f64 = 0.06;
 /// there (via CSS custom properties) instead of snapping back to rest first.
 #[derive(Clone, PartialEq)]
 struct ExitingCard {
+    /// This exit's own key, so two exits of one card never share an element.
+    key: Uuid,
     id: Uuid,
     direction: Direction,
     card: Card,
@@ -165,6 +167,7 @@ fn dispatch_latest(
     };
     throws.write().thrown(card.scryfall_data.id);
     exiting_overlay.write().push(ExitingCard {
+        key: Uuid::new_v4(),
         id: card.scryfall_data.id,
         direction: dir,
         card: card.clone(),
@@ -197,6 +200,7 @@ fn throw_card(
     };
     throws.write().thrown(card.scryfall_data.id);
     exiting_overlay.write().push(ExitingCard {
+        key: Uuid::new_v4(),
         id: card.scryfall_data.id,
         direction: dir,
         card: card.clone(),
@@ -600,60 +604,69 @@ pub fn SwipeStack(
                 }
             }
 
-            // In-flight exiting cards. Each plays a one-shot CSS keyframe and
-            // removes itself from the overlay on animationend. Down-swipes
-            // never enter the overlay (they trigger undo synchronously), so
-            // we filter them defensively.
+            // In-flight exiting cards, each keyed by its own exit so the others keep their element
+            // (and their flight) when one lands. Down-swipes never enter the overlay (they trigger
+            // undo synchronously), so we filter them defensively.
             for exiting in exiting_overlay().into_iter().filter(|e| !matches!(e.direction, Direction::Down)) {
-                {
-                    let exit_class = match exiting.direction {
-                        Direction::Left => "card-stack-exit-left",
-                        Direction::Right => "card-stack-exit-right",
-                        Direction::Up => "card-stack-exit-up",
-                        Direction::Down => "",
-                    };
-                    let id = exiting.id;
-                    // The keyframes read these custom properties for their
-                    // `from` frame, the card departs from where it was
-                    // released instead of clipping back to rest.
-                    let style = exiting.throw.map_or_else(
-                        || format!(
-                            "z-index: 100; --exit-from-x: {}px; --exit-from-y: {}px; --exit-from-rot: {}deg;",
-                            exiting.from_x, exiting.from_y, exiting.from_rot
-                        ),
-                        |t| t.style(),
-                    );
-                    let exit_class = if exiting.throw.is_some() { "dynamic-exit" } else { exit_class };
-                    let throw = exiting.throw.map(|t| t.data());
-                    rsx! {
-                        div {
-                            key: "exit-{id}",
-                            class: "swipe-stack-card swipe-stack-exiting {exit_class}",
-                            style: "{style}",
-                            "data-throw": throw,
-                            onanimationend: move |_| {
-                                exiting_overlay.write().retain(|e| e.id != id);
-                            },
-
-                            // Same element as the resting/peek cards (non-flippable
-                            // here) so the fly-off matches, and image-less cards
-                            // show their text frame instead of going blank.
-                            FlippableCardImage {
-                                profile: Some(exiting.card.card_profile),
-                                sd: exiting.card.scryfall_data,
-                                size: ImageSize::Large,
-                                class: "card-image".to_string(),
-                                draggable: false,
-                                flippable: false,
-                                // On the face it showed as it went.
-                                initial_face: faces.map_or(0, |faces| faces.peek().get(&id).copied().unwrap_or(0)),
-                            }
-                        }
-                    }
+                ExitingLayer {
+                    key: "{exiting.key}",
+                    exiting,
+                    faces,
+                    on_end: move |key: Uuid| exiting_overlay.write().retain(|e| e.key != key),
                 }
             }
         }
         ImagePreview { card: lifted, dismissing: lift_dismissing, full: true }
+    }
+}
+
+/// One card flying off the stack: the keyframe exit from where it was let go, or the dynamic
+/// throw's flight. `on_end` takes its key once the exit ends.
+#[component]
+fn ExitingLayer(
+    exiting: ExitingCard,
+    faces: Option<Signal<HashMap<Uuid, usize>>>,
+    on_end: EventHandler<Uuid>,
+) -> Element {
+    let exit_class = match (exiting.throw, exiting.direction) {
+        (Some(_), _) => "dynamic-exit",
+        (None, Direction::Left) => "card-stack-exit-left",
+        (None, Direction::Right) => "card-stack-exit-right",
+        (None, Direction::Up) => "card-stack-exit-up",
+        (None, Direction::Down) => "",
+    };
+    let (key, id) = (exiting.key, exiting.id);
+    // The keyframes read these custom properties for their `from` frame, so the card departs
+    // from where it was released instead of clipping back to rest.
+    let style = exiting.throw.map_or_else(
+        || {
+            format!(
+                "z-index: 100; --exit-from-x: {}px; --exit-from-y: {}px; --exit-from-rot: {}deg;",
+                exiting.from_x, exiting.from_y, exiting.from_rot
+            )
+        },
+        |t| t.style(),
+    );
+    let throw = exiting.throw.map(|t| t.data());
+    rsx! {
+        div {
+            class: "swipe-stack-card swipe-stack-exiting {exit_class}",
+            style: "{style}",
+            "data-throw": throw,
+            onanimationend: move |_| on_end.call(key),
+            // Same element as the resting/peek cards (non-flippable here) so the fly-off matches,
+            // and image-less cards show their text frame instead of going blank.
+            FlippableCardImage {
+                profile: Some(exiting.card.card_profile),
+                sd: exiting.card.scryfall_data,
+                size: ImageSize::Large,
+                class: "card-image".to_string(),
+                draggable: false,
+                flippable: false,
+                // On the face it showed as it went.
+                initial_face: faces.map_or(0, |faces| faces.peek().get(&id).copied().unwrap_or(0)),
+            }
+        }
     }
 }
 
@@ -690,9 +703,78 @@ fn StackCardImage(
 
 #[cfg(test)]
 mod tests {
-    use dioxus::dioxus_core::NoOpMutations;
+    use std::cell::Cell;
+
+    use dioxus::dioxus_core::{Mutation, NoOpMutations};
 
     use super::*;
+
+    thread_local! {
+        static EXITS: Cell<Option<Signal<Vec<ExitingCard>>>> = const { Cell::new(None) };
+    }
+
+    /// One exit of the fixture card, under its own key.
+    fn exit_of(card: &Card) -> ExitingCard {
+        ExitingCard {
+            key: Uuid::new_v4(),
+            id: card.scryfall_data.id,
+            direction: Direction::Up,
+            card: card.clone(),
+            from_x: 0.0,
+            from_y: -40.0,
+            from_rot: 0.0,
+            throw: None,
+        }
+    }
+
+    /// The overlay as the stack draws it: two exits of one card in flight.
+    #[component]
+    fn Overlay() -> Element {
+        let exits = use_signal(|| {
+            let json = include_str!("../../../../../../../zwipe-ui/src/test_support/card.json");
+            let card: Card = serde_json::from_str(json).expect("the fixture parses");
+            vec![exit_of(&card), exit_of(&card)]
+        });
+        EXITS.with(|e| e.set(Some(exits)));
+        rsx! {
+            for exiting in exits() {
+                ExitingLayer {
+                    key: "{exiting.key}",
+                    exiting,
+                    faces: None,
+                    on_end: move |_| {},
+                }
+            }
+        }
+    }
+
+    /// When one exit lands the other keeps its element: a new one would play its exit again.
+    #[test]
+    fn an_exit_landing_leaves_the_others_in_flight() {
+        let mut dom = VirtualDom::new(Overlay);
+        dom.rebuild_in_place();
+        let mut exits = EXITS.with(Cell::get).expect("the overlay drew");
+        dom.in_runtime(|| {
+            exits.write().remove(0);
+        });
+        dom.mark_dirty(ScopeId::ROOT);
+        let patch = dom.render_immediate_to_vec().edits;
+        assert!(
+            patch.iter().all(|edit| !matches!(
+                edit,
+                Mutation::LoadTemplate { .. }
+                    | Mutation::ReplaceWith { .. }
+                    | Mutation::CreatePlaceholder { .. }
+            )),
+            "{patch:?}"
+        );
+        assert!(
+            patch
+                .iter()
+                .any(|edit| matches!(edit, Mutation::Remove { .. })),
+            "{patch:?}"
+        );
+    }
 
     #[test]
     fn the_app_s_stack_keeps_every_drag_from_the_browser() {
