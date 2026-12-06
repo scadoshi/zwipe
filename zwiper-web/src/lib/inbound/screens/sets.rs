@@ -6,7 +6,7 @@ use components::icons::{DockIcon, SEND};
 use components::keys::{use_page_keys, use_page_keys_through};
 use components::results_place::{self, use_results_scroll};
 use components::swipe_stack::{
-    self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_browse_keys, use_swipe_control,
+    self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
     CREATE_DECK, CardDetailsPanel, CardSkeleton, CardStatsFolds, CreateDeckFrom, DockEye,
@@ -497,7 +497,11 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     }
 }
 
-/// The set swipe's keys, mounted only while it shows: the arrows and `hjkl` through `control` as [`use_browse_keys`] plays them (back one calls `on_undo` past the last card, as the dock's Back one does) and the letters to `on_key`, `v` still reaching it from the open details drawer.
+/// The set swipe's keys, mounted only while it shows, and its shortcuts sheet. The arrows and
+/// `hjkl` play their swipe on `control` as a drag that way does: left and `h` go Next, down, `j`
+/// and `u` go Back one (calling `on_undo` past the last card, as the dock's Back one does), and up
+/// and right, which no drag or dock button plays here, do nothing. The letters go to `on_key`,
+/// `v` still reaching it from the open details drawer.
 #[component]
 fn SetSwipeKeys(
     control: SwipeControl,
@@ -505,7 +509,13 @@ fn SetSwipeKeys(
     on_undo: Callback<()>,
     on_key: Callback<String>,
 ) -> Element {
-    use_browse_keys(control, card_on_top, on_undo);
+    use_offer_shortcuts(ShortcutsScreen::SetSwipe);
+    use_swipe_keys_or_undo(
+        control,
+        vec![Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down],
+        card_on_top,
+        on_undo,
+    );
     use_page_keys_through(DETAILS_DRAWER_CLASS, &THROUGH_DRAWER_KEYS, on_key);
     rsx! {}
 }
@@ -601,6 +611,33 @@ mod tests {
         assert!(
             SOURCE.contains("faces: grid.faces(),"),
             "v turns the grid's cards"
+        );
+    }
+
+    /// Swipe mode's keys play what its drags play: the stack allows left and down only, every
+    /// arrow and `hjkl` key goes to it as itself (no remap of up and right onto Next and Back one),
+    /// and it offers the set swipe's own shortcuts sheet while it shows.
+    #[test]
+    fn the_set_swipe_keys_match_its_drags_and_its_sheet_lists_them() {
+        let code = SOURCE.split("#[cfg(test)]").next().unwrap_or_default();
+        assert!(
+            code.contains("allowed: vec![Swipe::Left, Swipe::Down],"),
+            "the drags"
+        );
+        assert!(
+            !code.contains("use_browse_keys"),
+            "no remap of up and right"
+        );
+        let keys = code
+            .split_once("fn SetSwipeKeys(")
+            .map_or("", |(_, rest)| rest);
+        assert!(
+            keys.contains("use_offer_shortcuts(ShortcutsScreen::SetSwipe);"),
+            "its own sheet: {keys}"
+        );
+        assert!(
+            keys.contains("use_swipe_keys_or_undo(\n        control,\n        vec![Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down],"),
+            "every arrow reaches the stack as itself: {keys}"
         );
     }
 }

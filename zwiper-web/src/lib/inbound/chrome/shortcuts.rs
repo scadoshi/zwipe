@@ -167,6 +167,8 @@ pub enum ShortcutsScreen {
     Sets,
     /// A set's cards grid: the card search results' keys, with `f` and `/` for the filter.
     SetCards,
+    /// A set's swipe mode: Next and Back one, and the keys that read the card on top.
+    SetSwipe,
 }
 
 /// What a card key does on a grid of cards (the card search's results, a set's cards), to the
@@ -267,6 +269,7 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
         ShortcutsScreen::SearchResults => search_results_groups(),
         ShortcutsScreen::Sets => shortcuts::sets_groups(),
         ShortcutsScreen::SetCards => shortcuts::set_cards_groups(),
+        ShortcutsScreen::SetSwipe => shortcuts::set_swipe_groups(),
     }
 }
 
@@ -287,7 +290,8 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
         | ShortcutsScreen::CardRows(_)
         | ShortcutsScreen::CommanderMaybeboard
         | ShortcutsScreen::SearchResults
-        | ShortcutsScreen::SetCards => true,
+        | ShortcutsScreen::SetCards
+        | ShortcutsScreen::SetSwipe => true,
         ShortcutsScreen::EditDeck | ShortcutsScreen::CardPage | ShortcutsScreen::Sets => false,
     }
 }
@@ -810,5 +814,50 @@ mod tests {
         assert!(rows.contains(&(&["p"][..], "Printings")), "{rows:?}");
         assert!(rows.contains(&shortcuts::SEND_TO_ROW), "{rows:?}");
         assert!(!claims_steps(&ShortcutsScreen::CardPage));
+    }
+
+    /// The set swipe's sheet lists its own swipes as its dock names them and the keys that read the
+    /// card on top, each one a key the set swipe acts on; up and right, which no drag plays there,
+    /// are no row.
+    #[test]
+    fn the_set_swipe_lists_next_back_one_and_the_card_keys() {
+        let rows = sheet_rows(&ShortcutsScreen::SetSwipe);
+        assert!(rows.contains(&(&["←", "h"][..], "Next")), "{rows:?}");
+        assert!(
+            rows.contains(&(&["↓", "j", "u"][..], "Back one")),
+            "{rows:?}"
+        );
+        // Its own rows: the Printings and Themes sheets' keys, listed under their own heads,
+        // answer inside those sheets.
+        let own: Vec<_> = rows
+            .iter()
+            .filter(|row| !PRINTINGS_SHEET_ROWS.contains(row) && !THEME_SHEET_ROWS.contains(row))
+            .collect();
+        for key in ["→", "↑", "l", "k"] {
+            assert!(
+                !own.iter().any(|(keys, _)| keys.contains(&key)),
+                "{key} is no set swipe key: {rows:?}"
+            );
+        }
+        for key in ["p", "Shift+P", "i", "v", "d"] {
+            assert!(
+                rows.iter().any(|(keys, _)| keys.contains(&key)),
+                "{key}: {rows:?}"
+            );
+        }
+        for key in ["h", "j", "u", "p", "i", "v", "d", shortcuts::SEND_TO_KEY] {
+            assert!(swipe_screen_shortcut(key).is_some(), "{key} acts");
+        }
+        assert!(
+            claims_steps(&ShortcutsScreen::SetSwipe),
+            "j and k never scroll it"
+        );
+        let sheet = sheet_groups(&ShortcutsScreen::SetSwipe);
+        assert!(
+            !rows
+                .iter()
+                .any(|(_, does)| does.contains("Filter") || does.contains("Refresh")),
+            "no tools the set swipe lacks: {sheet:?}"
+        );
     }
 }
