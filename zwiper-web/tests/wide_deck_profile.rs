@@ -57,3 +57,34 @@ fn it_opens_open_and_both_decks_hand_it_in() {
         "a shared deck hands it in"
     );
 }
+
+#[test]
+fn until_the_deck_lands_the_profile_ghosts_first_in_its_place() {
+    let (_, stats) = BODY
+        .split_once("stats: rsx! {")
+        .unwrap_or_else(|| panic!("the stat panels"));
+    let ghost = stats
+        .find("DeckProfileGhost { folded: folded.read().contains(\"Profile\") }")
+        .unwrap_or_else(|| panic!("the Profile's ghost, open or shut as the Profile: {stats}"));
+    let others = stats
+        .find("DeckStatsGhost {}")
+        .unwrap_or_else(|| panic!("the stats' ghosts"));
+    assert!(
+        ghost < others,
+        "the Profile's ghost leads the stats' ghosts"
+    );
+}
+
+#[test]
+fn the_profile_ghost_is_its_title_and_four_rows() {
+    const GHOST: &str = include_str!("../src/lib/inbound/screens/deck/view/ghost.rs");
+    let (_, body) = GHOST
+        .split_once("pub fn DeckProfileGhost(")
+        .unwrap_or_else(|| panic!("the Profile's ghost"));
+    let body = body.split_once("\n}").map_or("", |(b, _)| b);
+    assert!(
+        body.contains("GhostFold { chars: 7, hint: false, folded,"),
+        "a fold titled as wide as Profile, with no ?: {body}"
+    );
+    assert_eq!(body.matches("GhostInfoRow {").count(), 4, "{body}");
+}

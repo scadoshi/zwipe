@@ -38,7 +38,9 @@ use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::screens::deck_view::CARDS;
 
 use super::cards_layer::DeckCardsLayer;
-use super::ghost::{DeckBandsGhost, DeckControlsGhost, DeckHeadGhost, DeckStatsGhost};
+use super::ghost::{
+    DeckBandsGhost, DeckControlsGhost, DeckHeadGhost, DeckProfileGhost, DeckStatsGhost,
+};
 use super::sections::ProfileRows;
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost};
@@ -440,16 +442,19 @@ pub(crate) fn DeckPageBody(
                     }
                 },
                 stats: rsx! {
-                    if !loaded {
-                        DeckStatsGhost {}
-                    }
-                    // The Profile a phone shows, first in the left column.
+                    // The Profile a phone shows, first in the left column, and its ghost
+                    // there until the deck lands.
                     if let Some(info) = info {
                         DeckFold { fold_key: "Profile", title: "Profile", folded,
                             div { class: "deck-stat-body",
                                 ProfileRows { info }
                             }
                         }
+                    } else {
+                        DeckProfileGhost { folded: folded.read().contains("Profile") }
+                    }
+                    if !loaded {
+                        DeckStatsGhost {}
                     }
                     if let Some(p) = stats {
                         if p.has_budget(has_cards) {
