@@ -1,8 +1,8 @@
 //! The Sets page and a set's page on the web, over the shared `set_list` and `set_cards` models.
 //!
-//! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, keyed as the card search's results are (the same card grid, `f` and `/` opening the filter), with the dock's funnel opening the card filter and Swipe going through the same cards one at a time (`?swipe=1`). Swipe mode draws as the card page does: the card in the middle and its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
+//! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, keyed as the card search's results are (the same card grid, `f` and `/` opening the filter), with the dock's funnel opening the card filter; a card tapped, or Enter on the cursor's, opens swipe mode (`?swipe=1`) on it to go through the set one card at a time, and Back finds the grid's cursor on the last card seen. Swipe mode draws as Add does: the stats column at the left from its width up, the card, its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
 
-use components::icons::{DockIcon, LAYERS, SEND};
+use components::icons::{DockIcon, SEND};
 use components::keys::{use_page_keys, use_page_keys_through};
 use components::results_place::{self, use_results_scroll};
 use components::swipe_stack::{
@@ -11,7 +11,7 @@ use components::swipe_stack::{
 use components::{
     CREATE_DECK, CardDetailsPanel, CardSkeleton, CreateDeckFrom, DockEye, DockFilter,
     SEND_TO_ACTION, SendTo, SetCardsGrid, SetList, SetPile, SheetFrame, SheetWide, Surface,
-    USER_PLUS, use_details_eye, use_kept, use_wide,
+    USER_PLUS, use_details_eye, use_kept, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -21,7 +21,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::hint::Role;
-use zwipe_ui::screens::set_cards::{self, Destination, Status};
+use zwipe_ui::screens::set_cards::{self, Destination};
 use zwipe_ui::screens::set_list::{self, Catalog};
 use zwipe_ui::telemetry::vocabulary::Screen;
 use zwipe_ui::{filter, stack};
@@ -35,10 +35,12 @@ use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::cards::swipe_confirm::SwipeScreenChips;
 use crate::inbound::catalog::CatalogCache;
+use crate::inbound::chrome::media::STATS_COLUMN_PX;
 use crate::inbound::chrome::shortcuts::{self, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
+use crate::inbound::screens::deck::cards::SwipeStats;
 use crate::inbound::session::return_to;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -147,11 +149,9 @@ impl Driver {
             set_cards::Effect::OpenSendTo(card) => self.send_to.open_with(*card, false),
             set_cards::Effect::Navigate(to) => {
                 self.navigator.push(match to {
-                    Destination::Printing { slug, id } => Route::CardPrinting {
-                        slug,
-                        id,
-                        open: None,
-                        printing: None,
+                    Destination::Swipe => Route::SetCards {
+                        code: self.model.peek().code().to_owned(),
+                        swipe: Some("1".to_owned()),
                     },
                     Destination::Login => {
                         // Sign-in comes back to the card on screen.
@@ -167,6 +167,10 @@ impl Driver {
         }
     }
 }
+
+/// Scrolls the page's box back to its top.
+const TO_TOP_JS: &str =
+    "document.querySelectorAll('.web-scroll-screen').forEach((e) => { e.scrollTop = 0; });";
 
 /// `/sets/<code>`, with `?swipe=1` for swipe mode.
 #[component]
@@ -197,6 +201,12 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             dispatch(set_cards::Action::Open(code));
         }
     }));
+    // Swipe mode opens at the page's top, wherever the grid was scrolled to its card.
+    use_effect(use_reactive!(|swiping| {
+        if swiping {
+            document::eval(TO_TOP_JS);
+        }
+    }));
     // The catalog settling hands the model its set.
     use_effect(move || {
         driver.resolve();
@@ -209,6 +219,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let docked = use_wide();
     let mut printing_open = use_signal(|| false);
     let control = use_swipe_control();
+    let column = use_min_width(STATS_COLUMN_PX);
     // The grid's cards, keyed as the card search's results are.
     let grid = use_card_grid(
         use_memo(move || driver.model.read().cards().to_vec()),
@@ -225,7 +236,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let message = state.message();
     let pile = state.pile();
     let window = state.window().to_vec();
+    let next = window.get(1).cloned();
     let current = state.current().cloned();
+    let seen = state.seen().map(|c| c.scryfall_data.id);
     let offers_create = state.offers_create();
     let can_back_one = state.can_back_one();
     drop(state);
@@ -262,15 +275,20 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     });
 
     let create_from: Option<CreateDeckFrom> = try_use_context();
-    let code_for_swipe = code;
     let body = if swiping {
         rsx! {
-            div { class: "screen-content content-enter web-cards-swipe web-card-page {eye.body_class()}",
+            // Add's layout: the stats column at the left from its width up, the card, its details
+            // docked at the right, and the set's name as Add names itself, at the window's top left
+            // or, beside the stats column, on the line over the card, never on it.
+            div { class: "screen-content card-swipe content-enter web-cards-swipe {eye.body_class()}",
+                if !column() {
+                    SwipeScreenChips { title: title.clone(), tone: Role::Primary, confirm: None }
+                }
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container web-set-swipe",
-                        // The set's name at the card's top on a wide window, as each swipe screen
-                        // names itself.
-                        SwipeScreenChips { title: title.clone(), tone: Role::Primary, confirm: None }
+                        if column() {
+                            SwipeScreenChips { title: title.clone(), tone: Role::Primary, confirm: None }
+                        }
                         SetPile {
                             pile,
                             message,
@@ -296,6 +314,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                         }
                     }
                 }
+                SwipeStats { card: current.clone(), next }
                 if let Some(card) = current.clone().filter(|_| docked()) {
                     div { class: "web-swipe-details",
                         CardDetailsPanel {
@@ -370,6 +389,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             CardGridKeys {
                 grid,
                 screen: ShortcutsScreen::SetCards,
+                cursor_at: seen,
                 on_page_key: move |key: String| match shortcuts::card_key(&key) {
                     Some(shortcuts::CardKey::Filter) => filter_open.set(true),
                     Some(shortcuts::CardKey::FilterByName) => components::open_at_name(filter_open),
@@ -378,17 +398,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             }
             CardGridHost { grid }
             div { class: "action-dock action-dock-right",
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": set_cards::SWIPE,
-                    title: set_cards::SWIPE,
-                    disabled: status != Status::Loaded,
-                    onclick: move |_| {
-                        dispatch(set_cards::Action::StartSwipe);
-                        navigator.push(Route::SetCards { code: code_for_swipe.clone(), swipe: Some("1".to_owned()) });
-                    },
-                    DockIcon { path: LAYERS }
-                }
                 DockFilter {
                     label: "Filter",
                     dot: filter::shows_dot(&applied),
@@ -437,6 +446,34 @@ fn SetSwipeKeys(
 mod tests {
     /// The page's source, for the grid's wiring.
     const SOURCE: &str = include_str!("sets.rs");
+
+    /// A card picked opens swipe mode on it, so the dock has no Swipe button; Back finds the grid's
+    /// cursor on the last card seen; swipe mode draws Add's stats column and keeps the set's name
+    /// off the card, at the window's top left or on the line beside the column.
+    #[test]
+    fn a_picked_card_opens_set_swipe_in_add_s_layout() {
+        let (code, _) = SOURCE
+            .split_once("#[cfg(test)]")
+            .unwrap_or_else(|| panic!("the page's code"));
+        assert!(!code.contains("LAYERS"), "no Swipe button in the dock");
+        assert!(SOURCE.contains("Destination::Swipe => Route::SetCards {"));
+        assert!(SOURCE.contains("cursor_at: seen,"));
+        assert!(SOURCE.contains("SwipeStats { card: current.clone(), next }"));
+        let (_, swipe) = SOURCE
+            .split_once("screen-content card-swipe content-enter web-cards-swipe")
+            .unwrap_or_else(|| panic!("Add's swipe classes"));
+        let (outside, inside) = swipe
+            .split_once("div { class: \"form-container web-set-swipe\",")
+            .unwrap_or_else(|| panic!("the card column"));
+        assert!(
+            outside.contains("if !column() {\n                    SwipeScreenChips"),
+            "{outside}"
+        );
+        assert!(
+            inside.contains("if column() {\n                            SwipeScreenChips"),
+            "{inside}"
+        );
+    }
 
     /// The grid answers the card search results' keys, through the same grid.
     #[test]
