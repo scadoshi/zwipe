@@ -878,7 +878,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                                     let p = e.client_coordinates();
                                     end_pull((p.x, p.y), start);
                                 },
-                                CardSkeleton {}
+                                CardSkeleton { spans: add_cards::end_note() }
                             }
                         } else if load_failed {
                             LoadFailed { message: add_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
