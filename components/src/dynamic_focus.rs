@@ -91,13 +91,16 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
     };
     m.el.addEventListener('pointerup', end);
     m.el.addEventListener('pointercancel', end);
-    // The click after a drag picks nothing.
-    m.el.addEventListener('click', (e) => {
-      if (m.dragged) { e.preventDefault(); e.stopPropagation(); }
-      m.dragged = false;
-    }, true);
     m.el.addEventListener('pointerdown', () => { m.dragged = false; }, true);
   };
+  // The click after a drag picks nothing. It is caught on the window, ahead of the page's own
+  // handlers, which listen at the document.
+  window.addEventListener('click', (e) => {
+    const host = e.target.closest && e.target.closest('.dynamic-focus');
+    const m = host && host.__focus;
+    if (m && m.dragged) { e.preventDefault(); e.stopPropagation(); }
+    if (m) m.dragged = false;
+  }, true);
   // The cover flow's slot for a card `o` places from the position, `o` any number.
   const slot = (o) => {
     const a = Math.abs(o), side = Math.sign(o), near = Math.min(1, a), far = Math.max(0, a - 1);
@@ -296,9 +299,13 @@ mod tests {
     /// A drag picks and opens nothing: the click after it stops at the strip.
     #[test]
     fn the_click_after_a_drag_is_swallowed() {
-        assert!(FOCUS_JS.contains(
-            "if (m.dragged) { e.preventDefault(); e.stopPropagation(); }\n      m.dragged = false;\n    }, true);"
-        ));
+        let (_, swallow) = FOCUS_JS
+            .split_once("window.addEventListener('click', (e) => {")
+            .expect("the window's click catch");
+        assert!(
+            swallow.contains("if (m && m.dragged) { e.preventDefault(); e.stopPropagation(); }")
+        );
+        assert!(swallow.contains("}, true);"), "in the capture phase");
     }
 
     /// The keyboard cursor's card springs into view, and the clipped row never scrolls under the
