@@ -7,7 +7,7 @@ mod exceptions;
 mod themes;
 
 use components::{
-    Button, ButtonVariant, DarkModeButton, IconButton, TOAST_NORMAL, ThemeConfig, icons,
+    Button, ButtonVariant, DarkModeButton, IconButton, LoadFailed, TOAST_NORMAL, ThemeConfig, icons,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -107,9 +107,9 @@ impl Toggler {
     }
 }
 
-/// The Settings screen. Theme and pips show at once from what this browser
-/// has; the Universes Beyond controls wait for the account's settings,
-/// and stay disabled for the visit if that load fails. Every toggle flips at
+/// The Settings screen. Ghosts stand in while the account's settings load. If
+/// the load fails, the rows show what this browser has under the failure and a
+/// Retry, with the Universes Beyond controls disabled until a load lands. Every toggle flips at
 /// once, saves, and says what it did; a failure puts back the value from
 /// before that click, and a reply overtaken by a newer click is ignored.
 #[component]
@@ -134,7 +134,7 @@ pub fn Config() -> Element {
     let mut ub_hint_open = use_signal(|| false);
     let mut ub_hide = use_signal(|| false);
     let mut ub_exceptions: Signal<Vec<String>> = use_signal(Vec::new);
-    let mut ub_loaded = use_signal(|| false);
+    let mut fetch = use_signal(|| Fetch::Loading);
     let mut swipe_confirmations = use_signal(|| {
         session
             .peek()
@@ -154,24 +154,29 @@ pub fn Config() -> Element {
             .map_or_default(|s| s.settings.swipe_style)
     });
 
-    use_hook(move || {
+    let load = use_callback(move |()| {
+        fetch.set(Fetch::Loading);
         spawn(async move {
-            if let Some(loaded) = authed
+            let Some(loaded) = authed
                 .run_quiet("load_preferences", |c, s| async move {
                     c.fetch_settings(&s).await
                 })
                 .await
-            {
-                ub_hide.set(loaded.exclude_universes_beyond);
-                ub_exceptions.set(loaded.universes_beyond_exceptions);
-                ub_loaded.set(true);
-                pip_style.set(loaded.pip_style);
-                swipe_confirmations.set(loaded.swipe_confirmations);
-                foil_effect.set(loaded.foil_effect);
-                swipe_style.set(loaded.swipe_style);
-            }
+            else {
+                fetch.set(Fetch::Failed);
+                return;
+            };
+            ub_hide.set(loaded.exclude_universes_beyond);
+            ub_exceptions.set(loaded.universes_beyond_exceptions);
+            fetch.set(Fetch::Loaded);
+            pip_style.set(loaded.pip_style);
+            swipe_confirmations.set(loaded.swipe_confirmations);
+            foil_effect.set(loaded.foil_effect);
+            swipe_style.set(loaded.swipe_style);
         });
     });
+    use_hook(move || load.call(()));
+    let ub_loaded = move || fetch().landed();
 
     let toggle_dark_mode = use_toggle_dark_mode();
 
@@ -242,9 +247,16 @@ pub fn Config() -> Element {
                 hint_open.set(true);
             },
             div { class: "screen-content content-enter",
-                if !ub_loaded() {
+                if fetch().ghosts() {
                     SettingsGhost {}
                 } else {
+                    if fetch().failed() {
+                        LoadFailed {
+                            message: config::LOAD_FAILED,
+                            on_retry: move |()| load.call(()),
+                            class: "settings-load-failed",
+                        }
+                    }
                     div { class: "settings-sections web-settings-pair",
                         div { class: "settings-list",
                             div { class: "settings-list-header",
@@ -373,6 +385,34 @@ pub fn Config() -> Element {
     }
 }
 
+/// The account's settings fetch as its last reply left it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Fetch {
+    /// In flight; ghosts stand in for the lists.
+    Loading,
+    /// Failed; the lists show under the failure and its Retry.
+    Failed,
+    /// Landed.
+    Loaded,
+}
+
+impl Fetch {
+    /// Whether ghosts stand in for the lists: only while the fetch is in flight.
+    fn ghosts(self) -> bool {
+        self == Self::Loading
+    }
+
+    /// Whether the failure and its Retry show over the lists.
+    fn failed(self) -> bool {
+        self == Self::Failed
+    }
+
+    /// Whether the account's settings landed, which the Universes Beyond controls need.
+    fn landed(self) -> bool {
+        self == Self::Loaded
+    }
+}
+
 /// Both lists while the settings load, each row's label, `?` and controls as ghosts in their own
 /// boxes, so nothing moves when the settings land.
 #[component]
@@ -420,5 +460,26 @@ fn RowLabel(label: String, topic: HintTopic) -> Element {
             span { class: "settings-row-label", "{label}" }
             InfoButton { topic }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Fetch;
+
+    #[test]
+    fn a_failed_load_shows_the_lists_with_a_retry_not_ghosts() {
+        assert!(!Fetch::Failed.ghosts());
+        assert!(Fetch::Failed.failed());
+        assert!(!Fetch::Failed.landed(), "Universes Beyond stays off");
+    }
+
+    #[test]
+    fn ghosts_stand_in_only_while_the_load_is_in_flight() {
+        assert!(Fetch::Loading.ghosts());
+        assert!(!Fetch::Loading.failed());
+        assert!(!Fetch::Loaded.ghosts());
+        assert!(!Fetch::Loaded.failed());
+        assert!(Fetch::Loaded.landed());
     }
 }
