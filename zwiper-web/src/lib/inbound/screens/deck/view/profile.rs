@@ -10,6 +10,7 @@ use zwipe_core::domain::deck::DeckWarning;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::StatsProfile;
+use zwipe_ui::screens::deck_view;
 
 use super::ghost::{DeckFootGhost, DeckViewGhost, StatsSectionsGhost};
 use super::sections::{
@@ -48,7 +49,9 @@ pub(crate) fn DeckProfilePhone(
     data: Element,
     #[props(default)] danger: Option<Element>,
 ) -> Element {
-    let open_section: Signal<Option<String>> = use_signal(|| Some("Budget".to_owned()));
+    // Back finds the same section open.
+    let open_section: Signal<Option<String>> =
+        components::use_kept(deck_view::KEPT_OPEN_SECTION, deck_view::first_open_section);
     // Warnings stay up for the visit once there were any, so a fix that clears the last one
     // leaves the page where it was.
     let warned = use_warned(warnings_count(&warnings, unpriced.as_ref()) > 0);

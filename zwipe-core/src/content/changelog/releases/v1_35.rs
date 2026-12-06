@@ -20,5 +20,6 @@ pub(crate) const V1_35_0: Release = Release {
         "A card kept around a small pile comes back at rest instead of stuck mid-throw",
         "Fast swipes no longer replay a card's exit",
         "A set's swipe ends on a ghost card you can swipe down to go back",
+        "The deck page keeps open chips, folds and scroll when you come back to it",
     ],
 };

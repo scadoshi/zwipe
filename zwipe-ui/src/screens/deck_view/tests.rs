@@ -1250,3 +1250,11 @@ fn a_clone_saved_again_after_a_failure_keeps_its_id_until_the_name_changes() {
         "a copy that went through lets the next be a new one"
     );
 }
+
+#[test]
+fn a_fresh_profile_opens_on_budget() {
+    assert_eq!(
+        first_open_section().as_deref(),
+        Some(Section::Budget.title())
+    );
+}

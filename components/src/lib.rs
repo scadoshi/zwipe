@@ -223,7 +223,7 @@ pub use home_decks::HomeDecks;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
 pub use hover_tilt::{HOVER_TILT_CLASS, use_hover_tilt};
 pub use identity_pips::IdentityPips;
-pub use kept::{KeptHistory, use_kept, use_kept_open};
+pub use kept::{KeptChips, KeptHistory, use_kept, use_kept_if, use_kept_open};
 pub use kept_scroll::use_kept_scroll;
 pub use keyword_chips::{KeywordChips, KeywordReminders};
 pub use layer_presence::{LAYER_OUT, LayerPresence, use_layer_presence};

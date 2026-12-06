@@ -6,6 +6,8 @@
 use dioxus::prelude::*;
 use uuid::Uuid;
 
+use crate::kept::use_kept_if;
+
 /// An oracle tag's description with its Examples button.
 ///
 /// `describe_tag` resolves the description; a missing callback, or one that
@@ -45,15 +47,18 @@ pub fn RoleTags(
     tags: Vec<String>,
     #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
     #[props(default)] on_examples: Option<Callback<String>>,
+    /// The slot that keeps the open tag for Back ([`KeptChips`](crate::KeptChips)); none starts it closed every visit.
+    #[props(default)]
+    kept: Option<String>,
 ) -> Element {
     if tags.is_empty() {
         return rsx! {};
     }
-    let mut open_tag: Signal<Option<String>> = use_signal(|| None);
+    let mut open_tag: Signal<Option<String>> = use_kept_if(kept, || None);
     // Names the block, so an opened description scrolls into view within its scroller.
     let block = use_hook(Uuid::new_v4);
     // The last opened tag, kept through a close so its description eases out.
-    let mut shown_tag: Signal<Option<String>> = use_signal(|| None);
+    let mut shown_tag: Signal<Option<String>> = use_signal(|| open_tag.peek().clone());
     let open = open_tag().filter(|slug| tags.contains(slug));
     let shown = shown_tag().filter(|slug| tags.contains(slug));
     let reveal_class = if open.is_some() {

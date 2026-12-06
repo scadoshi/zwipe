@@ -26,8 +26,8 @@ use crate::icons::FLIP;
 use crate::meld::{MeldSource, MeldToggle, use_meld};
 use crate::printing_face::{PrintingsFace, hand_face_then};
 use crate::{
-    CardIconButton, CardRoleChips, ImageButton, KeywordChips, MELD, OracleText, Panel, SetChip,
-    data_action, use_copy_finish,
+    CardIconButton, CardRoleChips, ImageButton, KeptChips, KeywordChips, MELD, OracleText, Panel,
+    SetChip, data_action, use_copy_finish,
 };
 
 /// One card face's rules text, extracted for display. Single-faced cards yield
@@ -244,6 +244,8 @@ fn TagRows(
     describe_tag: Option<Callback<String, Option<String>>>,
     on_examples: Option<Callback<String>>,
 ) -> Element {
+    // A screen that provides [`KeptChips`] gets each card's open role and tag back on Back.
+    let kept = try_use_context::<KeptChips>().map(|c| c.slot(&card.scryfall_data.id.to_string()));
     let keywords = card.scryfall_data.keywords.clone().unwrap_or_default();
     let profile = &card.card_profile;
     let has_roles = show_classification
@@ -262,6 +264,7 @@ fn TagRows(
                     other_tags: profile.other_oracle_tags.clone(),
                     describe_tag,
                     on_examples,
+                    kept,
                 }
             }
         }
