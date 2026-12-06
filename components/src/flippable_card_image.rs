@@ -85,6 +85,25 @@ fn sizer(size: ImageSize) -> &'static str {
     }
 }
 
+/// Where an image's ghost lies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum GhostState {
+    /// In the image's place, holding its box, while the image downloads.
+    Holding,
+    /// Under the image, which arrived here and covers it.
+    Covered,
+}
+
+impl GhostState {
+    /// The ghost's classes in this state.
+    fn class(self) -> &'static str {
+        match self {
+            Self::Holding => "card-image-ghost",
+            Self::Covered => "card-image-ghost covered",
+        }
+    }
+}
+
 /// The image of face `face` of `view` at `size`, or `None` for its text proxy: a card with no
 /// art, or a printing whose image already failed to load here (`failed`), whose other faces'
 /// images are gone too, so a flip draws the text at once instead of trying the next face's image.
@@ -204,6 +223,14 @@ pub fn FlippableCardImage(
         .as_deref()
         .is_some_and(|u| loaded_here.read().as_deref() == Some(u) || (trust_seen && image_seen(u)));
 
+    // The image's ghost: the card's box in the ghost fill, in the image's place while its bytes
+    // download, then under the image this element loaded itself, so the image eases in over it.
+    let ghost = match image_url.as_deref() {
+        Some(_) if !already_loaded => Some(GhostState::Holding),
+        Some(url) if loaded_here.read().as_deref() == Some(url) => Some(GhostState::Covered),
+        Some(_) | None => None,
+    };
+
     // A cached image or a no-art card is settled before any load event.
     let settled = already_loaded || is_no_image;
     use_effect(use_reactive!(|settled| {
@@ -224,12 +251,21 @@ pub fn FlippableCardImage(
             // image's own top-right corner, not the letterboxed wrapper, so there is
             // no layout shift between DFC and single-faced cards.
             div { class: "flip-face",
+                if let Some(state) = ghost {
+                    img {
+                        class: state.class(),
+                        src: "{sizer(size)}",
+                        alt: "",
+                        draggable: false,
+                        "aria-hidden": "true",
+                    }
+                }
                 if let Some(url) = image_url {
                     img {
                         src: "{url}",
                         alt: "{alt}",
                         draggable,
-                        class: if already_loaded { "img-loaded" } else { "" },
+                        class: if already_loaded { "img-loaded" } else { "img-pending" },
                         "data-face": "{face_mark}",
                         // Shown only once decoded, so it never paints half
                         // drawn or a frame late.

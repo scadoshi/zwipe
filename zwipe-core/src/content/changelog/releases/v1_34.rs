@@ -15,5 +15,6 @@ pub(crate) const V1_34_0: Release = Release {
         "Holding a card while swiping no longer opens the image menu and stops your swipes",
         "Add's dock keeps its size while the deck loads",
         "The wide deck page's Profile panel ghosts while it loads, so the panels below stay put",
+        "Card images hold their card-shaped space with a loading shimmer until the picture arrives",
     ],
 };

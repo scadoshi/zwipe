@@ -1572,7 +1572,8 @@ button.set-chip:focus-visible {
 
 /* Img owns its own sizing and rounding. Per-context max bounds are layered by
    hosts. Hidden until the bytes actually arrive (`onload` adds .img-loaded),
-   then eased in - otherwise slow loads pop in a fully-formed card. */
+   then eased in over its ghost, so a slow load never pops in a fully formed
+   card. */
 .flippable-card-wrapper img {
     display: block;
     width: auto;
@@ -1587,6 +1588,46 @@ button.set-chip:focus-visible {
 
 .flippable-card-wrapper img.img-loaded {
     opacity: 1;
+}
+
+/* The image's ghost: a transparent stand-in at the image's own size (the
+   sizer the no-art proxy uses), so every host's image rules give it the box
+   the image will have, in the ghost fill. It holds that box while the image
+   downloads, with the image laid over it unseen; once the image arrives here
+   the image takes the box and the ghost lies under it, held still, so the
+   image eases in over the fill and the card never empties or moves. The
+   selectors outrank the hosts' image rules, which set sizes on every image
+   in the wrapper. */
+.flippable-card-wrapper img.card-image-ghost {
+    opacity: 1;
+    transition: none;
+    background-color: var(--border-muted);
+    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    pointer-events: none;
+}
+
+.flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-pending,
+.flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+}
+
+.flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered {
+    animation: none;
+}
+
+.flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-loaded {
+    position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flippable-card-wrapper img.card-image-ghost {
+        animation: none;
+    }
 }
 
 /* ---- Foil sheen (components::CardSheen) ----
