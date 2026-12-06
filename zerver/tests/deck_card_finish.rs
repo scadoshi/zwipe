@@ -308,3 +308,53 @@ async fn the_deck_list_total_prices_each_copy_in_its_finish(pool: sqlx::PgPool) 
         "5 foil + 3 foil + 4 etched: {total}"
     );
 }
+
+#[sqlx::test]
+async fn the_finish_settle_migration_writes_each_row_s_shown_finish_once(pool: sqlx::PgPool) {
+    use zwipe_core::domain::card::card_finish::CardFinish;
+
+    let app = TestApp::new(pool.clone());
+    // (printing's finishes, stored finish before the migration)
+    let rows: [(&[&str], &str); 6] = [
+        (&["foil"], "nonfoil"),
+        (&["etched"], "nonfoil"),
+        (&["foil", "etched"], "nonfoil"),
+        (&["nonfoil", "foil"], "etched"),
+        (&["nonfoil", "foil"], "foil"),
+        (&[], "nonfoil"),
+    ];
+    let printings: Vec<CardFixture> = rows
+        .iter()
+        .enumerate()
+        .map(|(at, (sold, _))| card(&format!("Relic {at}")).finishes(sold))
+        .collect();
+    seed_cards(&pool, &printings).await;
+    let (token, deck_id) = deck_for(&app, "settlemig").await;
+    for (printing, (_, stored)) in printings.iter().zip(rows) {
+        add(&app, &token, deck_id, printing, None).await;
+        sqlx::query("UPDATE deck_cards SET finish = $1 WHERE scryfall_data_id = $2")
+            .bind(stored)
+            .bind(printing.id())
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+
+    let migration = include_str!("../migrations/20261206130000_deck_card_finish_settle.sql");
+    let settled = sqlx::raw_sql(migration).execute(&pool).await.unwrap();
+    assert_eq!(settled.rows_affected(), 4, "the four mismatched rows");
+    let again = sqlx::raw_sql(migration).execute(&pool).await.unwrap();
+    assert_eq!(again.rows_affected(), 0, "a rerun changes nothing");
+
+    for (printing, (sold, stored)) in printings.iter().zip(rows) {
+        let finishes: Vec<String> = sold.iter().map(|f| (*f).to_owned()).collect();
+        let shown = CardFinish::settle(Some(stored.parse().unwrap()), &finishes);
+        let now: String =
+            sqlx::query_scalar("SELECT finish FROM deck_cards WHERE scryfall_data_id = $1")
+                .bind(printing.id())
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(now, shown.as_str(), "{stored} on {sold:?}");
+    }
+}
