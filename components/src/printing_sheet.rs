@@ -580,7 +580,8 @@ fn CoverFlowSheet(
 }
 
 /// Which printing `card` is and what it costs, as one centered row of chips that wraps: its set
-/// (cut short first), its collector number, its place among the `count` printings (`at` from 0),
+/// (cut short first), as the button the card details' action row opens the set with, its
+/// collector number, its place among the `count` printings (`at` from 0),
 /// its artist and its prices. Every Printings sheet draws it under its cover flow. The prices are a
 /// copy's in `finish` where the sheet has one and the printing is sold in it, else in the
 /// printing's default copy ([`CardFinish::default_for`]): a foil-only printing shows its foil
@@ -599,7 +600,7 @@ pub fn PrintingChips(
             SetChip {
                 code: card.scryfall_data.set.clone(),
                 name: card.scryfall_data.set_name.clone(),
-                class: "stat-chip stat-chip-p3 printing-chips-set",
+                class: "card-action-btn card-set-btn printing-chips-set",
             }
             span { class: "stat-chip stat-chip-muted", "#{card.scryfall_data.collector_number}" }
             span { class: "stat-chip stat-chip-muted", "{at.saturating_add(1)} of {count}" }
