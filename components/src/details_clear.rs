@@ -16,7 +16,7 @@ const SURFACES: [(&str, &str, &str); 3] = [
     (".web-cards-swipe", ".web-swipe-details", ".web-swipe-stack"),
     (
         ".web-swipe-select-body",
-        ".web-swipe-details",
+        ".web-swipe-select-details",
         ".web-swipe-stack",
     ),
     (
@@ -140,6 +140,12 @@ mod tests {
             );
         }
         assert!(js.contains(".web-examples-body"), "the examples slide too");
+        assert!(
+            js.contains(
+                "['.web-swipe-select-body', '.web-swipe-select-details', '.web-swipe-stack']"
+            ),
+            "Commander swipe's panel is its own details, which it draws as web-swipe-select-details: {js}"
+        );
     }
 
     #[test]
