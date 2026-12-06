@@ -129,11 +129,12 @@ fn TagRow(label: String, topic: Option<StatTopic>, chips: Vec<String>) -> Elemen
     }
 }
 
-/// Tags' body: deck, oracle and other tags, each row only when it has any.
+/// Tags' body: deck, oracle and other tags, each row only when it has any. A stat body, so
+/// its first row sits under the rule as the other panels' first rows do.
 #[component]
 pub fn TagsBody(profile: StatsProfile) -> Element {
     rsx! {
-        div { style: "display:flex;flex-direction:column;",
+        div { class: "deck-stat-body",
                 if !profile.tags.is_empty() {
                     TagRow {
                         label: "Deck tags",

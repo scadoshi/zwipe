@@ -11,11 +11,12 @@ use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::components::info_button::InfoButton;
 
 /// The tag rows (deck tags, oracle tags, other tags), each shown only when
-/// non-empty. Mirrors `DeckStats`' plain flex-column layout for a collapsible body.
+/// non-empty. A stat body like Distributions' and Mana's, so its first row sits
+/// under the section's rule as theirs do.
 #[component]
 pub(crate) fn DeckTagsSection(deck_profile: DeckProfile) -> Element {
     rsx! {
-        div { style: "display:flex;flex-direction:column;",
+        div { class: "deck-stat-body",
             if !deck_profile.tags.is_empty() {
                 div { class: "settings-row info-row-stacked",
                     span { style: "display:flex;align-items:center;gap:var(--space-1);",
