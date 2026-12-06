@@ -43,7 +43,20 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
   const SHIFT0 = __SHIFT0__, SHIFT = __SHIFT__, SCALE0 = __SCALE0__, SCALE = __SCALE__, MIN_SCALE = __MIN_SCALE__, TURN = __TURN__, SHADE0 = __SHADE0__, SHADE = __SHADE__, MIN_SHADE = __MIN_SHADE__, TOP = __TOP__;
   // A featured card's turn and shrink at full speed, and the speed that is full, in px/s.
   const STRIP_TURN = 14, STRIP_SHRINK = 0.06, FULL = 1400;
+  // How far a mouse drag-to-scroll coasts on, in seconds of its speed, and how much of a shifted
+  // wheel makes one card's step.
+  const COAST = 0.3, WHEEL_STEP = 40;
+  // A featured row's edge fade, the kit's scroll-fade-x width.
+  const FADE = '1.5rem';
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // A wheel's sideways movement: its own, or a vertical one with Shift held.
+  const sideways = (e) => Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+  // The speed in px/s a pointer's trail of [time, x] ends on, none if it stopped before `at`.
+  const speedOf = (trail, at) => {
+    const [t0, x0] = trail[0], [t1, x1] = trail[trail.length - 1];
+    return t1 > t0 && at - t1 < 80 ? (x1 - x0) / ((t1 - t0) / 1000) : 0;
+  };
   const band = (p, lo, hi) => p < lo ? lo + (p - lo) * BAND : p > hi ? hi + (p - hi) * BAND : p;
   const spring = (s, to, dt) => { s.v += (STIFF * (to - s.x) - DAMP * s.v) * dt; s.x += s.v * dt; };
   const rest = (s, to, eps) => Math.abs(s.x - to) < eps && Math.abs(s.v) < eps * 10;
@@ -62,7 +75,7 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
   const drag = (m) => {
     let p = null;
     m.el.addEventListener('pointerdown', (e) => {
-      if (e.button) return;
+      if (e.button || !m.el.classList.contains('dynamic-focus')) return;
       p = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, trail: [[e.timeStamp, e.clientX]] };
     });
     m.el.addEventListener('pointermove', (e) => {
@@ -84,9 +97,7 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
       if (!p || e.pointerId !== p.id) return;
       const was = p; p = null;
       if (!was.on) return;
-      const [t0, x0] = was.trail[0], [t1, x1] = was.trail[was.trail.length - 1];
-      const vx = t1 > t0 && e.timeStamp - t1 < 80 ? (x1 - x0) / ((t1 - t0) / 1000) : 0;
-      m.drop(vx);
+      m.drop(speedOf(was.trail, e.timeStamp));
       run(m);
     };
     m.el.addEventListener('pointerup', end);
@@ -96,7 +107,7 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
   // The click after a drag picks nothing. It is caught on the window, ahead of the page's own
   // handlers, which listen at the document.
   window.addEventListener('click', (e) => {
-    const host = e.target.closest && e.target.closest('.dynamic-focus');
+    const host = e.target.closest && e.target.closest('.dynamic-focus, .drag-scroll');
     const m = host && host.__focus;
     if (m && m.dragged) { e.preventDefault(); e.stopPropagation(); }
     if (m) m.dragged = false;
@@ -156,8 +167,8 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
   };
   F.strip = (id) => {
     const el = document.getElementById(id);
-    if (!el || el.__focus) return;
-    const m = el.__focus = { el, s: { x: 0, v: 0 }, raf: 0, held: false, to: 0, from: 0, wheel: 0 };
+    if (!el || (el.__focus && el.__focus.kind === 'strip')) return;
+    const m = el.__focus = { kind: 'strip', el, s: { x: 0, v: 0 }, raf: 0, held: false, to: 0, from: 0, wheel: 0 };
     const cards = () => [...el.querySelectorAll('.deck-featured-card')];
     const stops = () => {
       const cs = cards(), end = Math.max(0, el.scrollWidth - el.clientWidth);
@@ -177,6 +188,9 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
         const scale = 1 - STRIP_SHRINK * speed * a;
         c.style.transform = m.s.x === 0 && m.s.v === 0 ? '' : `translateX(${(-m.s.x).toFixed(2)}px) perspective(900px) rotateY(${turn.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
       }
+      // The edge fade shows on a side with more cards past it, as the kit's does as a row scrolls.
+      el.style.setProperty('--fade-left', m.s.x > 1 ? FADE : '0px');
+      el.style.setProperty('--fade-right', end() - m.s.x > 1 ? FADE : '0px');
     };
     m.frame = (dt) => {
       if (m.held) { draw(); return true; }
@@ -197,10 +211,11 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
     m.drop = (vx) => { m.held = false; lastT = 0; m.s.v = -vx; m.to = near(clamp(m.s.x - vx * CARRY, 0, end())); };
     drag(m);
     el.addEventListener('wheel', (e) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || end() <= 0) return;
+      const d = sideways(e);
+      if (!d || end() <= 0 || !el.classList.contains('dynamic-focus')) return;
       e.preventDefault();
       m.held = true;
-      m.s.x = band(m.s.x + e.deltaX, 0, end());
+      m.s.x = band(m.s.x + d, 0, end());
       clearTimeout(m.wheel);
       m.wheel = setTimeout(() => { m.held = false; m.to = near(m.s.x); run(m); }, 140);
       run(m);
@@ -217,7 +232,59 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
       m.to = whole.length ? whole.reduce((b, p) => Math.abs(p - m.to) < Math.abs(b - m.to) ? p : b) : near(o);
       run(m);
     });
-    el.addEventListener('scroll', () => { if (el.scrollLeft) el.scrollLeft = 0; });
+    el.addEventListener('scroll', () => { if (el.scrollLeft && el.classList.contains('dynamic-focus')) el.scrollLeft = 0; });
+    draw();
+  };
+  F.dragScroll = (id) => {
+    const el = document.getElementById(id);
+    if (!el || el.__drag) return;
+    const m = el.__drag = { el, dragged: false };
+    if (!el.__focus) el.__focus = m;
+    const end = () => Math.max(0, el.scrollWidth - el.clientWidth);
+    const classic = () => el.classList.contains('drag-scroll');
+    let p = null, carry = 0;
+    el.addEventListener('pointerdown', (e) => {
+      if (!classic()) return;
+      m.dragged = false;
+      if (e.pointerType !== 'mouse' || e.button || end() <= 0) return;
+      p = { id: e.pointerId, x: e.clientX, from: el.scrollLeft, on: false, trail: [[e.timeStamp, e.clientX]] };
+    }, true);
+    el.addEventListener('pointermove', (e) => {
+      if (!p || e.pointerId !== p.id) return;
+      const dx = e.clientX - p.x;
+      if (!p.on) {
+        if (Math.abs(dx) <= SLOP) return;
+        p.on = true; m.dragged = true;
+        // Snapping waits for the drag to end, so the row follows the pointer.
+        el.style.scrollSnapType = 'none';
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      p.trail.push([e.timeStamp, e.clientX]);
+      while (p.trail.length > 2 && e.timeStamp - p.trail[0][0] > 100) p.trail.shift();
+      el.scrollLeft = p.from - dx;
+    });
+    const up = (e) => {
+      if (!p || e.pointerId !== p.id) return;
+      const was = p; p = null;
+      if (!was.on) return;
+      // It coasts on the flick's speed and lands on the row's snap stop there.
+      const to = clamp(el.scrollLeft - speedOf(was.trail, e.timeStamp) * COAST, 0, end());
+      el.style.scrollSnapType = '';
+      el.scrollTo({ left: to, behavior: still() ? 'auto' : 'smooth' });
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    // A shifted wheel steps a card at a time; a sideways wheel or trackpad scrolls the row itself.
+    el.addEventListener('wheel', (e) => {
+      if (!classic() || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || !e.shiftKey || end() <= 0) return;
+      e.preventDefault();
+      carry += e.deltaY;
+      if (Math.abs(carry) < WHEEL_STEP) return;
+      const cs = el.querySelectorAll('.deck-featured-card');
+      const pitch = cs.length > 1 ? cs[1].offsetLeft - cs[0].offsetLeft : el.clientWidth;
+      el.scrollBy({ left: Math.sign(carry) * pitch, behavior: still() ? 'auto' : 'smooth' });
+      carry = 0;
+    }, { passive: false });
   };
 }";
 
@@ -258,6 +325,14 @@ pub(crate) fn bind_flow(id: String, mut on_index: impl FnMut(usize) + 'static) {
 pub(crate) fn bind_strip(id: &str) {
     document::eval(&format!(
         "window.__zwipeFocus && window.__zwipeFocus.strip({id:?});"
+    ));
+}
+
+/// Binds the Classic featured strip row `id` to a mouse: a drag scrolls it and coasts on to a
+/// snap stop, and a shifted wheel steps it a card at a time.
+pub(crate) fn bind_drag_scroll(id: &str) {
+    document::eval(&format!(
+        "window.__zwipeFocus && window.__zwipeFocus.dragScroll({id:?});"
     ));
 }
 
@@ -317,7 +392,7 @@ mod tests {
             FOCUS_JS.contains("const whole = stops().filter((p) => p <= o && o + w <= p + view);")
         );
         assert!(FOCUS_JS.contains(
-            "el.addEventListener('scroll', () => { if (el.scrollLeft) el.scrollLeft = 0; });"
+            "el.addEventListener('scroll', () => { if (el.scrollLeft && el.classList.contains('dynamic-focus')) el.scrollLeft = 0; });"
         ));
     }
 
@@ -332,6 +407,66 @@ mod tests {
         assert!(FOCUS_JS.contains("turn: -side * TURN * near,"));
         assert!(FOCUS_JS.contains("layer: TOP - Math.round(a),"));
         assert!(FOCUS_JS.contains("translateX(${(k.shift - 50).toFixed(2)}%)"));
+    }
+
+    /// Classic's drag-to-scroll takes only a mouse (touch keeps the row's own scroll), lets the
+    /// row follow it with snapping held off, then coasts on the flick's speed to a snap stop.
+    #[test]
+    fn a_classic_strip_drags_to_scroll_with_a_mouse() {
+        let (_, drag) = FOCUS_JS
+            .split_once("F.dragScroll = (id) => {")
+            .expect("the binder");
+        assert!(drag.contains("if (e.pointerType !== 'mouse' || e.button || end() <= 0) return;"));
+        assert!(drag.contains("el.style.scrollSnapType = 'none';"));
+        assert!(drag.contains("el.scrollLeft = p.from - dx;"));
+        assert!(drag.contains(
+            "const to = clamp(el.scrollLeft - speedOf(was.trail, e.timeStamp) * COAST, 0, end());"
+        ));
+        assert!(drag.contains("el.style.scrollSnapType = '';"));
+        assert!(drag.contains("el.scrollTo({ left: to, behavior: still() ? 'auto' : 'smooth' });"));
+    }
+
+    /// A shifted wheel moves the strip sideways in either style: Classic steps a card a notch,
+    /// Dynamic carries the cards and springs once the wheel rests.
+    #[test]
+    fn a_shifted_wheel_moves_the_strip() {
+        assert!(FOCUS_JS.contains(
+            "const sideways = (e) => Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;"
+        ));
+        assert!(FOCUS_JS.contains("const d = sideways(e);"));
+        assert!(FOCUS_JS.contains("el.scrollBy({ left: Math.sign(carry) * pitch,"));
+    }
+
+    /// The clipped Dynamic row never scrolls, so its edge fade follows the motion's place: a side
+    /// fades while more cards lie past it.
+    #[test]
+    fn the_dynamic_strip_fades_the_edge_with_more_past_it() {
+        assert!(
+            FOCUS_JS.contains("el.style.setProperty('--fade-left', m.s.x > 1 ? FADE : '0px');")
+        );
+        assert!(
+            FOCUS_JS.contains(
+                "el.style.setProperty('--fade-right', end() - m.s.x > 1 ? FADE : '0px');"
+            )
+        );
+        let screens = include_str!("../assets/screens/screens-b.css");
+        let (_, rule) = screens
+            .split_once(".deck-featured-row.dynamic-focus {")
+            .expect("the strip's Dynamic rule");
+        let (rule, _) = rule.split_once('}').expect("its end");
+        assert!(
+            rule.contains("animation: none;"),
+            "the scroll-driven fade is off: {rule}"
+        );
+    }
+
+    /// Past two cards the third peeks in at the edge, at the same card width whatever the count.
+    #[test]
+    fn a_third_featured_card_peeks_in() {
+        let screens = include_str!("../assets/screens/screens-b.css");
+        assert!(
+            screens.contains("flex: 0 0 min(14rem, calc((100% - 2 * var(--space-2)) / 2.25));")
+        );
     }
 
     /// Under Dynamic nothing eases between the motion's frames, and the strip leaves up and down
