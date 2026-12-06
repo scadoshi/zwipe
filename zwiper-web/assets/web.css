@@ -1401,12 +1401,13 @@ body {
 }
 
 
-.web-swipe-stack .swipe-stack-card.top {
+/* The card takes the drag, not the gutters of its box. */
+.web-swipe-stack .swipe-stack-card.top > * {
     touch-action: none;
     cursor: grab;
 }
 
-.web-swipe-stack .swipe-stack-card.top:active {
+.web-swipe-stack .swipe-stack-card.top > *:active {
     cursor: grabbing;
 }
 

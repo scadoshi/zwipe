@@ -16,5 +16,7 @@ pub(crate) const V1_35_0: Release = Release {
         "Remove picks up where you left off, with its undo history",
         "A deck name you already use shows on the name field in Create, Edit and Clone",
         "Remove's From is one chip naming the board; a tap steps to the next board, so the row fits on one line on a phone",
+        "Dynamic swipes fly off without a pause",
+        "A card kept around a small pile comes back at rest instead of stuck mid-throw",
     ],
 };

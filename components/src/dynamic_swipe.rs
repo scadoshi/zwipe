@@ -49,8 +49,9 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
   const M = window.__zwipeMotion, S = window.__zwipeDynamic = { hosts: {} };
   // A drag turns the card TURN_PER_WIDTH degrees for each card width it goes, one way when it was
   // grabbed above its middle and the other below. A slow release past COMMIT_PX throws it at
-  // THROW px/s. Its flight lasts FLY_MS.
-  const TURN_PER_WIDTH = 24, COMMIT_PX = __COMMIT__, SECTOR = __SECTOR__, THROW = 1400, FLY_MS = 420, TAP = 10;
+  // THROW px/s. Its flight lasts FLY_MS, drawn from STEPS points on its path. A touch that
+  // starts within EDGE px of the left edge is the system's back swipe, never a drag.
+  const TURN_PER_WIDTH = 24, COMMIT_PX = __COMMIT__, SECTOR = __SECTOR__, THROW = 1400, FLY_MS = 420, TAP = 10, STEPS = 24, EDGE = 24;
   const DIRS = ['left', 'right', 'up', 'down'];
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const topOf = (t) => (t instanceof Element && !t.closest('button') ? t.closest('.dynamic-swipe > .swipe-stack-card.top') : null);
@@ -60,7 +61,7 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     const near = (c) => Math.abs(((a - c + 540) % 360) - 180) <= SECTOR;
     return near(0) ? 'right' : near(90) ? 'up' : near(180) ? 'left' : near(-90) ? 'down' : null;
   };
-  let drag = null, raf = 0;
+  let drag = null, raf = 0, edge = false;
   const place = (root, x, y, rot) => {
     root.style.setProperty('--dyn-x', x.toFixed(1) + 'px');
     root.style.setProperty('--dyn-y', y.toFixed(1) + 'px');
@@ -76,14 +77,15 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
   // Every other handler on the page misses the top card's input while the gesture has it.
   for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup']) {
     addEventListener(type, (e) => {
-      if (!(drag || (topOf(e.target) && !still()))) return;
+      if (type === 'touchstart' && e.touches.length === 1) edge = e.touches[0].clientX < EDGE;
+      if (!(drag || (!edge && topOf(e.target) && !still()))) return;
       e.stopPropagation();
       if (type === 'touchmove' && e.cancelable) e.preventDefault();
     }, { capture: true, passive: false });
   }
   addEventListener('pointerdown', (e) => {
     const el = topOf(e.target);
-    if (!el || e.button !== 0 || still() || drag) return;
+    if (!el || e.button !== 0 || still() || drag || e.clientX < EDGE) return;
     e.stopPropagation();
     el.setPointerCapture(e.pointerId);
     const r = el.getBoundingClientRect(), root = el.parentElement;
@@ -118,30 +120,55 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     if (!dir || !(d.root.dataset.allowed || '').split(' ').includes(dir)) { spring(d.root); return; }
     if (dir === 'down') { spring(d.root); tell(d.root, [0, 3, 0, 0, 0, 0, 0, 0]); return; }
     const vx = f ? f.vx : (d.x / dist) * THROW, vy = f ? f.vy : (d.y / dist) * THROW;
-    // The thrown card holds its place until the stack swaps in its exiting card there; the next
-    // card comes up at rest.
+    // The thrown card flies at once, from where it was let go; the stack's exiting card takes
+    // the flight over at the same moment of it. The next card comes up at rest.
     d.el.style.translate = d.x.toFixed(1) + 'px ' + d.y.toFixed(1) + 'px';
     d.el.style.rotate = d.rot.toFixed(2) + 'deg';
+    if (!still()) {
+      const frames = path(d.el, d.x, d.y, d.rot, vx, vy, d.turn), start = document.timeline.currentTime;
+      flight = { frames, start, anim: play(d.el, frames, start) };
+    }
     place(d.root, 0, 0, 0);
     tell(d.root, [0, DIRS.indexOf(dir), d.x, d.y, d.rot, vx, vy, d.turn]);
   };
   addEventListener('pointerup', release, true);
   addEventListener('pointercancel', release, true);
+  // The keyframes of a flight for `el`, standing x, y off its rest and turned rot, thrown at vx, vy.
+  const path = (el, x, y, rot, vx, vy, turn) => {
+    const r = el.getBoundingClientRect(), speed = Math.hypot(vx, vy);
+    const box = { cx: r.left + r.width / 2 - x, cy: r.top + r.height / 2 - y, half: Math.hypot(el.offsetWidth, el.offsetHeight) / 2 + 8 };
+    const T = FLY_MS / 1000, at = M.throwPath(box, { x, y }, { vx, vy, speed }, T), frames = [];
+    for (let i = 0; i <= STEPS; i++) {
+      const [px, py] = at((T * i) / STEPS);
+      frames.push({ translate: px.toFixed(1) + 'px ' + py.toFixed(1) + 'px', rotate: (rot + (px - x) * turn).toFixed(2) + 'deg' });
+    }
+    return frames;
+  };
+  // A flight runs as an animation, which the compositor keeps moving while the page is busy
+  // drawing the stack's next card.
+  const play = (el, frames, start) => {
+    const a = el.animate(frames, { duration: FLY_MS, fill: 'forwards' });
+    a.startTime = start;
+    return a;
+  };
+  // The flight a release started, until its exiting card takes it over. The thrown card's own
+  // animation stops then.
+  let flight = null;
   // An exiting card with a throw flies on from it, and ends as a keyframe exit would.
   const fly = (el) => {
     if (el.dataset.flying) return;
     el.dataset.flying = '1';
-    const [x, y, rot, vx, vy, turn] = el.dataset.throw.split(' ').map(Number), speed = Math.hypot(vx, vy);
+    const [x, y, rot, vx, vy, turn] = el.dataset.throw.split(' ').map(Number);
     const end = () => el.dispatchEvent(new AnimationEvent('animationend', { bubbles: true }));
-    if (still() || !speed) { end(); return; }
-    const r = el.getBoundingClientRect();
-    const box = { cx: r.left + r.width / 2 - x, cy: r.top + r.height / 2 - y, half: Math.hypot(el.offsetWidth, el.offsetHeight) / 2 + 8 };
-    const T = FLY_MS / 1000, at = M.throwPath(box, { x, y }, { vx, vy, speed }, T);
-    M.run(T, (s) => {
-      const [px, py] = at(s);
-      el.style.translate = px.toFixed(1) + 'px ' + py.toFixed(1) + 'px';
-      el.style.rotate = (rot + (px - x) * turn).toFixed(2) + 'deg';
-    }, end);
+    const now = document.timeline.currentTime, taken = flight, age = taken ? now - taken.start : Infinity;
+    flight = null;
+    if (taken) taken.anim.cancel();
+    if (still() || !Math.hypot(vx, vy)) { end(); return; }
+    // The exiting card of the throw just let go goes on with its flight; one that came after the
+    // flight was over has already gone.
+    if (age < FLY_MS) { play(el, taken.frames, taken.start).onfinish = end; return; }
+    if (age < 1000) { end(); return; }
+    play(el, path(el, x, y, rot, vx, vy, turn), now).onfinish = end;
   };
   new MutationObserver((records) => {
     for (const r of records) for (const n of r.addedNodes) {
@@ -415,5 +442,59 @@ mod tests {
         assert_eq!((up.x, up.y, up.vx), (0.0, 0.0, 0.0));
         assert!(up.vy < 0.0);
         assert_eq!(Throw::from_rest(Swipe::Down).vx, 0.0);
+    }
+
+    /// A release throws the card at once, as an animation the compositor keeps running while the
+    /// page draws the next card, and the stack's exiting card goes on with that same animation from
+    /// the moment it reached, the thrown card's own stopping.
+    #[test]
+    fn a_throw_flies_from_its_release_without_a_stop() {
+        let (_, release) = SWIPE_JS
+            .split_once("const release = (e) => {")
+            .unwrap_or_else(|| panic!("the release handler"));
+        let release = release.split_once("\n  };").map_or("", |(body, _)| body);
+        let flies = release
+            .find("flight = { frames, start, anim: play(d.el, frames, start) };")
+            .unwrap_or_else(|| panic!("the release starts the flight: {release}"));
+        let told = release
+            .find("tell(d.root, [0, DIRS.indexOf(dir)")
+            .unwrap_or_else(|| panic!("the release tells the stack"));
+        assert!(flies < told, "the card is flying before the stack hears");
+        assert!(SWIPE_JS.contains("el.animate(frames, { duration: FLY_MS, fill: 'forwards' })"));
+        let (_, fly) = SWIPE_JS
+            .split_once("const fly = (el) => {")
+            .unwrap_or_else(|| panic!("the exiting card's flight"));
+        assert!(fly.contains("if (taken) taken.anim.cancel();"), "{fly}");
+        assert!(
+            fly.contains("play(el, taken.frames, taken.start).onfinish = end;"),
+            "the same flight, from the same start: {fly}"
+        );
+        assert!(
+            !SWIPE_JS.contains("M.run("),
+            "no flight drawn frame by frame"
+        );
+    }
+
+    /// A touch that starts at the screen's left edge is the system's back swipe: the gesture never
+    /// takes it, and the card's box takes no pointer outside the card.
+    #[test]
+    fn the_left_edge_and_the_gutters_stay_the_page_s() {
+        assert!(SWIPE_JS.contains("edge = e.touches[0].clientX < EDGE;"));
+        assert!(
+            SWIPE_JS.contains("if (!(drag || (!edge && topOf(e.target) && !still()))) return;")
+        );
+        assert!(SWIPE_JS.contains("drag || e.clientX < EDGE) return;"));
+        for css in [
+            include_str!("../assets/screens/screens-a.css"),
+            include_str!("../../zwiper-web/assets/sheets/07-screens.css"),
+        ] {
+            assert!(css.contains(".swipe-stack-card.top > * {\n    pointer-events: auto;"));
+            assert!(!css.contains(".swipe-stack-card.top {\n    pointer-events: auto;"));
+            assert!(
+                css.contains(
+                    ".dynamic-swipe > .swipe-stack-card.top > * {\n    touch-action: none;"
+                )
+            );
+        }
     }
 }

@@ -17,6 +17,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::stack::double_tap::{DoubleTap, Pointer};
+use zwipe_ui::stack::throws::ThrowCounts;
 use zwipe_ui::stack::{Direction, STACK_DEPTH, ghost_held};
 use zwipe_ui::telemetry::SwipeDirection;
 use zwipe_ui::timing::TOP_PAINT_GRACE;
@@ -297,6 +298,7 @@ pub fn SwipeStack(
     let mut shown_cards: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
     let mut painting: Signal<Option<Uuid>> = use_signal(|| None);
     let mut exiting: Signal<Vec<Exiting>> = use_signal(Vec::new);
+    let mut throws: Signal<ThrowCounts> = use_signal(ThrowCounts::default);
     // When the last card started flying off, on the browser's clock.
     let mut last_exit_at: Signal<Option<DateTime<Utc>>> = use_signal(|| None);
     let top = cards.first().cloned();
@@ -312,6 +314,7 @@ pub fn SwipeStack(
         }
         if let Some(direction) = swipe.exit() {
             last_exit_at.set(Some(Utc::now()));
+            throws.write().thrown(card.scryfall_data.id);
             exiting.write().push(Exiting {
                 key: Uuid::new_v4(),
                 face: faces.map_or(0, |f| {
@@ -448,6 +451,7 @@ pub fn SwipeStack(
         let id = card.scryfall_data.id;
         Layer {
             id,
+            key: throws.read().key(id),
             name: card.scryfall_data.name.clone(),
             is_top,
             class: format!(
@@ -489,11 +493,11 @@ pub fn SwipeStack(
             if held && ghost {
                 crate::GhostCard {}
             }
-            // Keyed by card, the loop's own node, so a swipe drops the top
-            // and keeps every other card mounted.
+            // Keyed by card and its throws, the loop's own node, so a swipe drops the top and
+            // keeps every other card mounted, and a card that comes round again mounts afresh.
             for layer in layers {
                 div {
-                    key: "{layer.id}",
+                    key: "{layer.key}",
                     class: "{layer.class}",
                     style: "{layer.style}",
                     "aria-label": "{layer.name}",
@@ -618,6 +622,8 @@ fn StackLift(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
 /// markup's loop can key each card by its id.
 struct Layer {
     id: Uuid,
+    /// The card's key, new each time it comes round again after leaving.
+    key: String,
     name: String,
     is_top: bool,
     class: String,
