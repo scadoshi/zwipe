@@ -1,5 +1,5 @@
-//! A word in an action dock, the deck page's Cards, is a chip centered on the icons with half
-//! the kit chip's side padding, in the app's sheet and the web's alike.
+//! A word in an action dock, the deck page's Cards, is the kit's word button with a space-1 side
+//! padding, in the app's sheet and the web's alike, and no dock draws a word in a chip.
 
 #![expect(clippy::panic, reason = "a test: a missing rule fails the test")]
 
@@ -15,10 +15,10 @@ fn rule<'css>(css: &'css str, selector: &str) -> &'css str {
 }
 
 #[test]
-fn a_dock_chip_sits_centered_with_tight_sides() {
+fn a_dock_word_has_tight_sides() {
     for css in [APP, WEB] {
-        let chip = rule(css, ".action-dock > .dock-chip");
-        assert!(chip.contains("align-self: center;"), "{chip}");
-        assert!(chip.contains("padding-inline: var(--space-1);"), "{chip}");
+        let word = rule(css, ".action-dock > .dock-word");
+        assert!(word.contains("padding-inline: var(--space-1);"), "{word}");
+        assert!(!css.contains("dock-chip"), "the chip look is gone");
     }
 }

@@ -12,11 +12,11 @@ use components::featured_strip::FeaturedStrip;
 use components::icons::DockIcon;
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
 use components::{
-    BudgetBody, CART, Chip, CurrencyChips, DeckCardsView, DeckControls, DeckEditActions, DeckFacts,
-    DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer, DistributionsBody, DockFilter,
-    DrawOddsStepper, FeaturedCard, GroupBuyDialog, HoverStackHost, ManaBody, StackDetails,
-    StoreDialog, TagsBody, charted, deck_sections, use_group_buy, use_hover_stack,
-    use_layer_presence, use_stack_details_sync, use_wide_crossing,
+    BudgetBody, Button, ButtonVariant, CART, Chip, CurrencyChips, DeckCardsView, DeckControls,
+    DeckEditActions, DeckFacts, DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer,
+    DistributionsBody, DockFilter, DrawOddsStepper, FeaturedCard, GroupBuyDialog, HoverStackHost,
+    ManaBody, StackDetails, StoreDialog, TagsBody, charted, deck_sections, use_group_buy,
+    use_hover_stack, use_layer_presence, use_stack_details_sync, use_wide_crossing,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -531,7 +531,13 @@ pub(crate) fn DeckPageBody(
                             DockIcon { path: CART }
                         }
                     }
-                    button { class: "chip dock-chip", onclick: move |_| on_cards.call(true), {CARDS} }
+                    span { class: "action-dock-divider" }
+                    Button {
+                        variant: ButtonVariant::Action,
+                        class: "dock-word",
+                        onclick: move |_| on_cards.call(true),
+                        {CARDS}
+                    }
                 }
             }
         } else {
