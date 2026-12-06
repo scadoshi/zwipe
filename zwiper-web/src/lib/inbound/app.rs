@@ -240,7 +240,6 @@ if (!window.__zwipeHintFocus) {
 }
 "#;
 
-/// [`HINT_FOCUS_JS`] with the deck cursor's stops filled in.
 /// [`KEYBOARD_POINTER_JS`] with the card cursor's keys and the tags a key types into.
 fn keyboard_pointer_js() -> String {
     let quoted = |items: &[&str]| {
@@ -261,6 +260,7 @@ fn keyboard_pointer_js() -> String {
         .replace("__TYPING__", &quoted(&components::keys::TYPING_TAGS))
 }
 
+/// [`HINT_FOCUS_JS`] with the deck cursor's stops filled in.
 fn hint_focus_js() -> String {
     HINT_FOCUS_JS.replace("__STOPS__", components::deck_cursor::STOP_SELECTOR)
 }
