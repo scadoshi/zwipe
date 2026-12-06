@@ -10,6 +10,13 @@ use crate::{Chip, LoadFailed, Panel, PickerSearch, Pressable, SetSymbol, use_ove
 /// The page's search field.
 const SEARCH_ID: &str = "set-search";
 
+/// The controls' row: Guides' filter row, the search at its width with the year chips after it on
+/// the same line, wrapping as Guides' tags do.
+const FILTER_ROW: &str = "guide-filter set-filter";
+
+/// The search field's class, Guides' own.
+const FILTER_FIELD: &str = "guide-search-input";
+
 /// The Sets page below its header, for `body`: the ghost, the failure with Retry, the empty line, or the search and the Year row over the years, the Year popout out while `years_open`, the search's text in `search`. Every tap goes to `on_action`. `class` is the client's column class.
 #[component]
 pub fn SetList(
@@ -33,8 +40,14 @@ pub fn SetList(
                     div { class: "message-empty", span { class: "chip-note", {line} } }
                 },
                 Body::Years(Listing { years, picked, choices, searching }) => rsx! {
-                    PickerSearch { id: SEARCH_ID, placeholder: set_list::SEARCH_PLACEHOLDER, query: search }
-                    YearRow { open: years_open, picked, choices, on_action }
+                    PickerSearch {
+                        id: SEARCH_ID,
+                        placeholder: set_list::SEARCH_PLACEHOLDER,
+                        query: search,
+                        row: FILTER_ROW,
+                        field: FILTER_FIELD,
+                        YearControls { open: years_open, picked, choices, on_action }
+                    }
                     if searching && years.is_empty() {
                         div { class: "message-empty", span { class: "chip-note", {set_list::NO_MATCH} } }
                     }
@@ -63,9 +76,9 @@ const YEARS_POPOUT: Popout = Popout {
     align: Align::Start,
 };
 
-/// The Year row: the Year chip, which opens the popout of every year out of itself, then a chip per picked year whose × takes it off, or [`set_list::ALL_YEARS`] when none is. The popout stays mounted while closed, so it can run back into the chip.
+/// The year controls after the search on its row: the Year chip, which opens the popout of every year out of itself, then a chip per picked year whose × takes it off, or [`set_list::ALL_YEARS`] when none is. The popout stays mounted while closed, so it can run back into the chip.
 #[component]
-fn YearRow(
+fn YearControls(
     open: Signal<bool>,
     picked: Vec<String>,
     choices: Vec<YearChoice>,
@@ -77,7 +90,6 @@ fn YearRow(
     let z = layer().map(|z| format!("--overlay-z: {z};"));
     let all_picked = picked.is_empty();
     rsx! {
-        div { class: "chip-row set-year-filter",
             button {
                 r#type: "button",
                 class: "chip set-year-open",
@@ -119,7 +131,6 @@ fn YearRow(
                     }
                 }
             }
-        }
     }
 }
 
@@ -217,24 +228,22 @@ fn SetRow(row: Row, onopen: EventHandler<String>) -> Element {
 /// the page opens on most of the year.
 const GHOST_PICKED: [&str; 2] = ["2027", "2026"];
 
-/// The search and the Year row while the catalog loads, from the live classes: the label chips,
-/// the field's box and the picked year chips, their text kept for size and drawn invisible.
+/// The search row while the catalog loads, from the live classes: the label chip, the field's box,
+/// the Year chip and the picked year chips, their text kept for size and drawn invisible.
 #[component]
 fn ControlsGhost() -> Element {
     rsx! {
-        div { class: "chip-row", "aria-hidden": "true",
+        div { class: FILTER_ROW, "aria-hidden": "true",
             span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", "Search" }
             div { class: "input-clear-wrap",
                 input {
-                    class: "input input-compact ghost-box",
+                    class: "{FILTER_FIELD} ghost-box",
                     r#type: "text",
                     tabindex: "-1",
                     readonly: true,
                     disabled: true,
                 }
             }
-        }
-        div { class: "chip-row set-year-filter", "aria-hidden": "true",
             button {
                 r#type: "button",
                 class: "chip set-year-open ghost-box",
