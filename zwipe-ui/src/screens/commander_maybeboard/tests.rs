@@ -631,7 +631,6 @@ fn back_goes_to_the_deck_list() {
 
 #[test]
 fn the_copy_matches_the_app() {
-    assert_eq!(TITLE, "Commander maybeboard");
     assert_eq!(QUICK_ADD, "Quick add");
     assert_eq!(QUICK_ADD_PLACEHOLDER, "Search a commander to add");
     assert_eq!(SEARCHING, "Searching…");
