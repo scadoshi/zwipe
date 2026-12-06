@@ -17035,10 +17035,6 @@ pub const ORACLE_TAG_DESCRIPTIONS: &[(&str, &str)] = &[
         "Rewards you for sacrificing permanents, or for making an opponent sacrifice theirs.",
     ),
     (
-        "mono-red-value",
-        "A red card that generates repeatable value or card advantage, which red usually lacks.",
-    ),
-    (
         "cycle-hob-bear-vertical",
         "Part of a vertical cycle of Bears that repeats one idea at increasing sizes.",
     ),
@@ -17745,18 +17741,6 @@ pub const ORACLE_TAG_DESCRIPTIONS: &[(&str, &str)] = &[
         "Steals a Saga card from an opponent and puts it onto the battlefield under your control.",
     ),
     (
-        "trigger-once-each-turn",
-        "A triggered ability that can only happen once each turn.",
-    ),
-    (
-        "triome",
-        "A cycle of three-color lands that enter tapped, have three basic land types, and can cycle.",
-    ),
-    (
-        "tutor-creature-specific",
-        "Searches your library for a creature card with a specific name.",
-    ),
-    (
         "tutor-creature-sphinx",
         "Searches your library for a Sphinx creature card and puts it onto the battlefield.",
     ),
@@ -17969,10 +17953,6 @@ pub const ORACLE_TAG_DESCRIPTIONS: &[(&str, &str)] = &[
         "Searches your library for a Whale card.",
     ),
     (
-        "nanni",
-        "Lets you play the top card of an opponent's library, spending mana as any color.",
-    ),
-    (
         "force-shuffle",
         "Makes a player shuffle their library, often after searching it or shuffling cards into it.",
     ),
@@ -18007,14 +17987,6 @@ pub const ORACLE_TAG_DESCRIPTIONS: &[(&str, &str)] = &[
     (
         "finality",
         "Returns a card from a graveyard that is exiled instead if it would leave the battlefield again.",
-    ),
-    (
-        "klingon",
-        "A Star Trek card whose art or flavor text features the Klingons.",
-    ),
-    (
-        "tribal-whale",
-        "A card that cares about Whale creatures you control.",
     ),
     (
         "cycle-trk-mission",
@@ -18060,11 +18032,15 @@ pub const ORACLE_TAG_DESCRIPTIONS: &[(&str, &str)] = &[
         "synergy-pw-saheeli",
         "Works with Saheeli planeswalkers, such as letting a Saheeli card be your second commander.",
     ),
-    (
-        "idempotent",
-        "Cards whose effect adds nothing more once one copy is out, like granting a keyword your creatures already have.",
-    ),
     ("gives-mutate", "Gives other creature cards mutate."),
+    (
+        "insight",
+        "Looks at or reveals the top cards of a player's library, often an opponent's.",
+    ),
+    (
+        "synergy-emerge",
+        "Gives some of your spells emerge, so you can sacrifice a creature to lower their cost.",
+    ),
 ];
 
 /// Flatten [`ORACLE_TAG_DESCRIPTIONS`] into parallel `(slug, description)` arrays
