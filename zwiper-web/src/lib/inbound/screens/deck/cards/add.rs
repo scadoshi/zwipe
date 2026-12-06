@@ -63,7 +63,7 @@ use crate::inbound::cards::swipe_confirm::{
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::media::{FULL_NAV_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
-use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen};
+use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen, SwipeLabels};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::root_signal::use_root_signal;
@@ -655,13 +655,26 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let mut filter_open = use_signal(|| false);
     let mut hint_open = driver.hint_open;
     let control = use_swipe_control();
-    // The live pile's swipes and their names, for the stack, the dock and the shortcuts sheet
-    // (Shift+H) alike.
-    let takes_up = driver.model.read().takes_up();
+    // The live pile's swipes and keys, for the stack, the dock and the shortcuts sheet (Shift+H)
+    // alike: the maybeboard pile has no up swipe, no Printings and no Synergy, and Synergy needs
+    // a commander.
+    let (takes_up, on_search, shows_synergy) = {
+        let state = driver.model.read();
+        (
+            state.takes_up(),
+            state.source() == Source::Search,
+            state.shows_synergy(),
+        )
+    };
+    let pile_labels = SwipeLabels {
+        synergy: shows_synergy,
+        printings: on_search,
+        ..ADD_LABELS
+    };
     let (allowed, labels) = if takes_up {
-        (ALL_SWIPES.to_vec(), ADD_LABELS)
+        (ALL_SWIPES.to_vec(), pile_labels)
     } else {
-        (MAYBEBOARD_SWIPES.to_vec(), ADD_LABELS.without_up())
+        (MAYBEBOARD_SWIPES.to_vec(), pile_labels.without_up())
     };
     use_offer_shortcuts(ShortcutsScreen::Swipe(labels));
 
@@ -707,8 +720,9 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                         open_on_shown_face(handed, faces, id, printing_open);
                     }
                 }
+                // As the details' Send to, on either pile.
                 Some(Shortcut::SendTo) => {
-                    let card = model.peek().printing_card().cloned();
+                    let card = model.peek().current().cloned();
                     if let (Some(send_to), Some(card)) = (send_to, card) {
                         send_to.open_for(card);
                     }
