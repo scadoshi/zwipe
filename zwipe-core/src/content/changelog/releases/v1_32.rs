@@ -1,0 +1,14 @@
+//! The 1.32 releases, newest first.
+
+use chrono::NaiveDate;
+
+use crate::content::changelog::Release;
+use crate::version::Version;
+
+pub(crate) const V1_32_0: Release = Release {
+    version: Version::new(1, 32, 0),
+    date: NaiveDate::from_ymd_opt(2026, 12, 6),
+    entries: &[
+        "Cards lean toward your mouse when you hover them, and drag as before when you press",
+    ],
+};
