@@ -3,6 +3,7 @@
 use dioxus::prelude::*;
 use zwipe_ui::screens::set_list::{self, Action, Body, Listing, Row, Year, YearChoice};
 
+use crate::icons::{DockIcon, FUNNEL};
 use crate::popout::{Align, Popout, use_popout};
 use crate::{Chip, LoadFailed, Panel, PickerSearch, Pressable, SetSymbol, use_overlay_back_action};
 
@@ -79,10 +80,11 @@ fn YearRow(
         div { class: "chip-row set-year-filter",
             button {
                 r#type: "button",
-                class: "stat-chip stat-chip-p1 chip-row-label set-year-open",
+                class: "chip set-year-open",
                 "data-action": YEARS_POPOUT.action,
                 "aria-expanded": if open() { "true" } else { "false" },
                 onclick: move |_| open.toggle(),
+                DockIcon { path: FUNNEL }
                 {set_list::YEARS_TITLE}
             }
             if all_picked {
@@ -235,8 +237,9 @@ fn ControlsGhost() -> Element {
         div { class: "chip-row set-year-filter", "aria-hidden": "true",
             button {
                 r#type: "button",
-                class: "stat-chip stat-chip-p1 chip-row-label ghost-box",
+                class: "chip set-year-open ghost-box",
                 tabindex: "-1",
+                DockIcon { path: FUNNEL }
                 {set_list::YEARS_TITLE}
             }
             for heading in GHOST_PICKED {

@@ -895,6 +895,20 @@ button.set-chip:focus-visible {
     display: contents;
 }
 
+/* The Year chip is a button chip, the kit's hover and press with it, the Filter button's funnel
+   at the chip's text size before its word, so it reads as what opens the popout. */
+.set-year-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+}
+
+.set-year-open > .action-dock-icon {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+}
+
 .set-year-backdrop {
     z-index: var(--overlay-z, 240);
 }

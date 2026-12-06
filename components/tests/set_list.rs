@@ -77,6 +77,14 @@ fn nothing_picked_reads_all_years() {
 fn the_year_chip_opens_the_popout_out_of_itself() {
     let html = render(|| listing(&["2026"], false));
     assert!(html.contains(r#"data-action="set-year""#), "{html}");
+    assert!(
+        html.contains(r#"<button type="button" class="chip set-year-open""#),
+        "the Year chip is a button chip: {html}"
+    );
+    assert!(
+        ahead(&html, "set-year-open", "M4 5h16l-6 7.5V19l-4 1v-7.5z"),
+        "the Filter button's funnel sits in it: {html}"
+    );
     assert!(html.contains(r#"aria-expanded="false""#), "{html}");
     // The popout stays mounted while closed, so it can run back into the chip.
     assert!(html.contains(r#"id="set-year-popout""#), "{html}");
