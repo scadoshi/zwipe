@@ -103,7 +103,7 @@ fn Spans(spans: Vec<Span>) -> Element {
 /// their paths, the eye, pencil, clone and share from their components, the
 /// palette from the theme button's own icon, the sun or moon from the
 /// kit's mode icon, the search glass as the card search draws it, and the
-/// Sets button's stacked cards as the nav draws them.
+/// stacked cards that stand for Sets.
 #[component]
 pub fn KeyGlyph(icon: KeyIcon) -> Element {
     let path = match icon {

@@ -439,46 +439,15 @@ body {
     --card-search-drop-top: calc(env(safe-area-inset-top, 0px) + var(--app-nav-h));
 }
 
-.app-nav nav:not(:has(> .app-nav-back:not(.app-nav-sets))) > .card-search-nav {
+.app-nav nav:not(:has(> .app-nav-back)) > .card-search-nav {
     left: var(--space-3);
     --card-search-open-shift: 0px;
 }
 
 /* Beside a back arrow the chip takes room from the title's side, so the left column grows by
    the chip and its gap. */
-.app-nav .nav-wrapper nav:has(> .app-nav-back:not(.app-nav-sets)):has(> .card-search-nav) {
+.app-nav .nav-wrapper nav:has(> .app-nav-back):has(> .card-search-nav) {
     --nav-left: calc(2.6rem + 2.1rem + var(--space-2));
-}
-
-/* The Sets glyph sits right after the search chip, out of the grid like the chip, and the left
-   column grows by one more chip. It steps aside while the search is open. */
-.app-nav .app-nav-sets {
-    position: absolute;
-    top: var(--space-2);
-    left: calc(var(--space-3) + 2 * (2.1rem + var(--space-2)));
-    transition: opacity 120ms ease-in;
-}
-
-/* Out of the brand's grid cell, so it places from the bar's edge as the search chip does. */
-.app-nav .nav-wrapper nav > .app-nav-sets {
-    grid-area: auto;
-}
-
-.app-nav nav:not(:has(> .app-nav-back:not(.app-nav-sets))) > .app-nav-sets {
-    left: calc(var(--space-3) + 2.1rem + var(--space-2));
-}
-
-.app-nav .nav-wrapper nav:has(> .app-nav-sets) {
-    --nav-left: calc(2.6rem + 2.1rem + var(--space-2));
-}
-
-.app-nav .nav-wrapper nav:has(> .app-nav-back:not(.app-nav-sets)):has(> .app-nav-sets) {
-    --nav-left: calc(2.6rem + 2 * (2.1rem + var(--space-2)));
-}
-
-.app-nav nav:has(> .card-search-nav:focus-within) > .app-nav-sets {
-    opacity: 0;
-    pointer-events: none;
 }
 
 /* The header holds still and unfaded while its search is open. */

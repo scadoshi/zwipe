@@ -547,9 +547,9 @@ mod tests {
     #[test]
     fn the_media_script_reports_the_query_now_and_on_change() {
         let id = Uuid::from_u128(7);
-        let js = media_js("(max-width: 1179px)", id);
+        let js = media_js("(max-width: 1239px)", id);
         assert!(
-            js.contains(r#"window.matchMedia("(max-width: 1179px)")"#),
+            js.contains(r#"window.matchMedia("(max-width: 1239px)")"#),
             "{js}"
         );
         assert!(js.contains("dioxus.send(q.matches)"), "{js}");

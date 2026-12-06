@@ -5,6 +5,14 @@ use chrono::NaiveDate;
 use crate::content::changelog::Release;
 use crate::version::Version;
 
+pub(crate) const V1_32_5: Release = Release {
+    version: Version::new(1, 32, 5),
+    date: NaiveDate::from_ymd_opt(2026, 12, 6),
+    entries: &[
+        "Sets moves into the menu beside Commanders and Guides; headers keep just Back and Search",
+    ],
+};
+
 pub(crate) const V1_32_4: Release = Release {
     version: Version::new(1, 32, 4),
     date: NaiveDate::from_ymd_opt(2026, 12, 6),

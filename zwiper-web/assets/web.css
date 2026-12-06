@@ -178,9 +178,9 @@ body {
 }
 
 /* The screen's `?` in the bar's icon row where the full bar shows. Where
-   the header folds (below 1180px, media.rs's NAV_FOLD_MAX_PX) the folded
+   the header folds (below 1240px, media.rs's NAV_FOLD_MAX_PX) the folded
    nav's title carries it, so the menu's footer row leaves it out. */
-@media (max-width: 1179px) {
+@media (max-width: 1239px) {
     .web-nav-hint {
         display: none;
     }
@@ -628,7 +628,7 @@ body {
 
 /* The nav's width-only pieces keep their own boxes: a corner button, a
    list item, the footer row. */
-@media (max-width: 1179px) {
+@media (max-width: 1239px) {
     .web-nav-wide {
         display: none !important;
     }
@@ -664,40 +664,6 @@ body {
         --nav-left: calc(2.6rem + 2.1rem + var(--space-2));
     }
 
-    /* Folded, the Sets glyph is a corner chip like the search's, right after it and out of
-       the grid like it; the left column grows by one more chip, and the glyph steps aside while the search is open. */
-    .web-app-nav .nav-sets {
-        position: absolute;
-        top: var(--space-2);
-        left: calc(var(--space-3) + 2 * (2.1rem + var(--space-2)));
-        width: 2.1rem;
-        height: 1.7rem;
-        padding: 0;
-        transition: opacity 120ms ease-in;
-    }
-
-    .web-app-nav .nav-sets .action-dock-icon {
-        width: 1rem;
-        height: 1rem;
-    }
-
-    .web-app-nav nav:has(> .nav-back-held) > .nav-sets {
-        left: calc(var(--space-3) + 2.1rem + var(--space-2));
-    }
-
-    .web-app-nav .nav-wrapper nav:has(> .app-nav-back:not(.nav-back-held)):has(> .nav-sets) {
-        --nav-left: calc(2.6rem + 2 * (2.1rem + var(--space-2)));
-    }
-
-    .web-app-nav .nav-wrapper nav:has(> .nav-back-held):has(> .nav-sets) {
-        --nav-left: calc(2.6rem + 2.1rem + var(--space-2));
-    }
-
-    .web-app-nav nav:has(> .card-search-nav:focus-within) > .nav-sets {
-        opacity: 0;
-        pointer-events: none;
-    }
-
     /* The header holds still while its search is open. */
     .web-shell > .web-app-nav:has(.card-search-nav:focus-within) {
         transform: none !important;
@@ -706,42 +672,9 @@ body {
 
 /* Where the full bar fits, it shows the app's list as pills, in the app's
    order, with the menu footer's icons after them. */
-@media (min-width: 1180px) {
+@media (min-width: 1240px) {
     .web-nav-narrow {
         display: none !important;
-    }
-
-    /* The Sets glyph stands just before the card search's glass, as tall as it and as far from
-       it as the glass is from its box. With the search open it fades as the links do, and the
-       search slides over into its place. */
-    .web-app-nav .nav-sets {
-        height: 2rem;
-        transition: opacity 120ms ease-in;
-    }
-
-    .web-app-nav nav > .nav-sets + .card-search-nav {
-        margin-left: calc(var(--space-2) - 2rem);
-        transition: transform 120ms ease-in;
-    }
-
-    .web-app-nav nav:has(> .card-search-nav:focus-within) > .nav-sets {
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 180ms ease-out;
-    }
-
-    .web-app-nav nav > .nav-sets + .card-search-nav:focus-within {
-        transform: translateX(calc(-1 * (2.2rem + var(--space-2))));
-        transition: transform 180ms ease-out;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .web-app-nav .nav-sets,
-        .web-app-nav nav:has(> .card-search-nav:focus-within) > .nav-sets,
-        .web-app-nav nav > .nav-sets + .card-search-nav,
-        .web-app-nav nav > .nav-sets + .card-search-nav:focus-within {
-            transition: none;
-        }
     }
 
     /* With no back arrow the bar keeps no slot for one: the card search sits
@@ -882,7 +815,7 @@ body {
     visibility: hidden;
 }
 
-/* ---- Header while folded (below 1180px, media.rs's NAV_FOLD_MAX_PX) ----
+/* ---- Header while folded (below 1240px, media.rs's NAV_FOLD_MAX_PX) ----
 
    The app's header from the kit's NavBar: the back arrow or an empty left
    corner, the screen's title and its `?` in the middle, the hamburger on
@@ -893,7 +826,7 @@ body {
    (.app-nav-back, .app-nav-title, the menu footer's buttons) come from
    components' SCREENS_CSS; these are the ones the app scopes to its
    .app-nav. */
-@media (max-width: 1179px) {
+@media (max-width: 1239px) {
     .web-shell {
         position: relative;
     }
@@ -1651,9 +1584,9 @@ body {
     display: contents;
 }
 
-/* From 1180px the nav's links hold their one-row width and the card search
+/* From 1240px the nav's links hold their one-row width and the card search
    box alone gives up room, down to its icon, so the nav keeps one row. */
-@media (min-width: 1180px) {
+@media (min-width: 1240px) {
     .web-app-nav nav:has(> .card-search-nav) > .nav-panel {
         flex-shrink: 0;
     }
@@ -2099,12 +2032,12 @@ body {
 }
 
 /* Where the header floats and slides away on scroll (below the fold's edge,
-   media.rs's 1180px), the layer starts at the window's top under the
+   media.rs's 1240px), the layer starts at the window's top under the
    header, as every screen does, with the header's height as room above its
    content, so its cards scroll up under the header and fill the space it
    leaves. It sits under the header (101) and over the Profile; every sheet
    opened over it is at 200 and up. */
-@media (max-width: 1179px) {
+@media (max-width: 1239px) {
     .web-cards-layer {
         top: 0;
         z-index: 100;
@@ -2360,7 +2293,7 @@ body {
    screen, so on Add and Remove the last swipe's chip sits under it, at the
    nav's height, and the title tag stays hidden as it does on a phone. Swipe
    select already starts under the nav. */
-@media (min-width: 900px) and (max-width: 1179px) {
+@media (min-width: 900px) and (max-width: 1239px) {
     .web-cards-swipe .web-screen-chips {
         top: calc(var(--web-nav-h, 2.75rem) + var(--space-4));
         left: 1rem;
