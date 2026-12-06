@@ -60,7 +60,7 @@ const SWAP_JS: &str = r"
   // marked on its image or its stock card; its copy is laid in the image's own box, which may
   // float or turn. The copy holds until the new face's image has loaded or its stock card shows,
   // so the card never dips to empty.
-  const IMAGE_PARTS = ':scope > img:not(.card-proxy-sizer), :scope > .card-proxy-slot';
+  const IMAGE_PARTS = ':scope > img:not(.card-proxy-sizer):not(.card-image-ghost), :scope > .card-proxy-slot';
   const inView = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth; };
   const openImages = () => [...document.querySelectorAll('.flippable-card-wrapper > .flip-face')].filter((face) => !face.closest('[data-drawer-ghost]') && inView(face));
   const settled = (box) => !!box.querySelector(':scope > img.img-loaded:not([data-drawer-ghost]), :scope > .card-proxy-slot:not([data-drawer-ghost])');
