@@ -76,7 +76,7 @@ pub fn HintBody(blocks: Vec<Block>) -> Element {
 /// One line's spans: plain text, key chips and colored words. A hint's lines and a swipe card's
 /// ghost note draw them.
 #[component]
-pub fn HintSpans(spans: Vec<Span>) -> Element {
+pub(crate) fn HintSpans(spans: Vec<Span>) -> Element {
     rsx! {
         for span in spans {
             match span {

@@ -110,22 +110,6 @@ pub const STACK_LIMIT_REACHED: &str = "Card stack limit reached. Start a new sea
 pub const STACK_LIMIT_NEAR: &str =
     "Approaching the card stack limit. Start a new search to continue.";
 
-/// What a pile's ghost says once it has no cards left: for Search, the filter and refresh
-/// buttons, as their icons, and what each does; for the maybeboard, that it is empty.
-#[must_use]
-pub fn end_note(source: Source) -> Vec<Span> {
-    match source {
-        Source::Search => vec![
-            Span::Text("No cards left. Change the ".to_owned()),
-            icon_key(KeyIcon::Funnel),
-            Span::Text(" filter or ".to_owned()),
-            icon_key(KeyIcon::Refresh),
-            Span::Text(" to refresh.".to_owned()),
-        ],
-        Source::Maybeboard => vec![Span::Text("No cards left in the Maybeboard.".to_owned())],
-    }
-}
-
 /// The toast when Search has nothing to serve without a filter.
 pub const TRY_A_FILTER: &str = "Try a filter to start swiping";
 
@@ -189,6 +173,38 @@ impl Source {
             Self::Search => Self::Maybeboard,
             Self::Maybeboard => Self::Search,
         }
+    }
+
+    /// What the pile's ghost says once it has no cards left: for Search, the filter and refresh
+    /// buttons, as their icons, and what each does; for the maybeboard, that it is empty.
+    #[must_use]
+    pub fn end_note(self) -> Vec<Span> {
+        match self {
+            Self::Search => vec![
+                Span::Text("No cards left. Change the ".to_owned()),
+                icon_key(KeyIcon::Funnel),
+                Span::Text(" filter or ".to_owned()),
+                icon_key(KeyIcon::Refresh),
+                Span::Text(" to refresh.".to_owned()),
+            ],
+            Self::Maybeboard => vec![Span::Text("No cards left in the Maybeboard.".to_owned())],
+        }
+    }
+}
+
+/// What the maybeboard pile's ghost says: [`Source::end_note`] once a loaded deck's maybeboard
+/// has nothing to deal and no `ghost_note` (an empty filter match) explains it, nothing otherwise.
+/// The model's [`State::end_spans`] and a client that keeps its own maybeboard stack both read it.
+#[must_use]
+pub fn maybeboard_end(
+    deck: Option<&AddDeck>,
+    stack: &CardStack<MaybeboardAction>,
+    ghost_note: Option<&str>,
+) -> Vec<Span> {
+    if deck.is_some() && stack.is_empty() && ghost_note.is_none() {
+        Source::Maybeboard.end_note()
+    } else {
+        Vec::new()
     }
 }
 
@@ -1737,20 +1753,16 @@ impl State {
         matched_none.then_some(NO_CARDS_MATCH)
     }
 
-    /// What the ghost says where the pile has run out ([`end_note`]): Search past its last card,
+    /// What the ghost says where the pile has run out ([`Source::end_note`]): Search past its last card,
     /// or a loaded deck's maybeboard with nothing to deal and no filter to blame. Empty otherwise.
     #[must_use]
     pub fn end_spans(&self) -> Vec<Span> {
-        let ran_out = match self.source {
-            Source::Search => self.pile() == Pile::End,
+        match self.source {
+            Source::Search if self.pile() == Pile::End => Source::Search.end_note(),
+            Source::Search => Vec::new(),
             Source::Maybeboard => {
-                self.pile() == Pile::Empty && self.deck.is_some() && self.ghost_note().is_none()
+                maybeboard_end(self.deck.as_ref(), &self.maybeboard, self.ghost_note())
             }
-        };
-        if ran_out {
-            end_note(self.source)
-        } else {
-            Vec::new()
         }
     }
 

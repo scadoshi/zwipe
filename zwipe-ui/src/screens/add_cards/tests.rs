@@ -685,7 +685,7 @@ fn an_empty_page_ends_the_results() {
         "the reply that ends the pile under the cursor leaves the saying to the ghost: {effects:?}"
     );
     assert_eq!(state.pile(), Pile::End);
-    assert_eq!(state.end_spans(), end_note(Source::Search));
+    assert_eq!(state.end_spans(), Source::Search.end_note());
     let _back = state.update(Action::Undo);
     let effects = state.update(Action::Swipe(Direction::Left));
     assert!(
@@ -1402,6 +1402,28 @@ fn the_source_toggle_flips_between_the_two() {
     assert_eq!(Source::Maybeboard.toggled(), Source::Search);
 }
 
+/// The maybeboard says it ran out only for a loaded deck, an empty stack and no filter to blame.
+#[test]
+fn the_maybeboard_end_needs_a_deck_an_empty_stack_and_no_ghost_note() {
+    let mut built = commander_deck(&["Main", "Maybe A"]);
+    built.entries[1].deck_card.board = Board::Maybeboard;
+    let loaded = AddDeck::from_deck(&built);
+    let empty: CardStack<MaybeboardAction> = CardStack::default();
+    let mut dealing: CardStack<MaybeboardAction> = CardStack::default();
+    dealing.replace(vec![card("Maybe A")]);
+    let said = Source::Maybeboard.end_note();
+    assert_eq!(maybeboard_end(Some(&loaded), &empty, None), said);
+    assert!(maybeboard_end(None, &empty, None).is_empty(), "no deck yet");
+    assert!(
+        maybeboard_end(Some(&loaded), &dealing, None).is_empty(),
+        "cards left"
+    );
+    assert!(
+        maybeboard_end(Some(&loaded), &empty, Some(NO_CARDS_MATCH)).is_empty(),
+        "the filter matched none"
+    );
+}
+
 #[test]
 fn the_maybeboard_pile_running_out_says_so_on_its_ghost() {
     let mut built = commander_deck(&["Main", "Maybe A"]);
@@ -1689,7 +1711,7 @@ fn a_format_with_no_fixed_size_has_no_fill() {
 /// The end of the pile points at the filter and refresh buttons as their icons, never at Undo.
 #[test]
 fn the_end_note_offers_the_filter_and_refresh() {
-    let note = end_note(Source::Search);
+    let note = Source::Search.end_note();
     let plain: String = note.iter().map(Span::text).collect();
     assert_eq!(
         plain,
