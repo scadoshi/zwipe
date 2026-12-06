@@ -347,6 +347,24 @@ fn group_by_collapses_the_expanded_row() {
 }
 
 #[test]
+fn back_to_the_screen_brings_the_view_back_over_a_fresh_load() {
+    let (mut left, _) = loaded();
+    let _ = left.update(Action::PickGroupBy(GroupByOption::Cmc));
+    let _ = left.update(Action::ToggleTokens);
+    let _ = left.update(Action::ToggleSection("Creature".to_owned()));
+    let place = left.place();
+
+    let (mut state, _) = loaded();
+    assert_eq!(state.group_by(), GroupByOption::CardType, "a fresh visit");
+    let effects = state.update(Action::Return(Box::new(place)));
+    assert!(effects.is_empty());
+    assert_eq!(state.group_by(), GroupByOption::Cmc);
+    assert!(state.show_tokens());
+    assert!(state.is_collapsed("Creature"));
+    assert_eq!(state.place(), left.place());
+}
+
+#[test]
 fn boards_keep_one_on_and_gray_out_when_empty() {
     let (mut state, _) = loaded_with(vec![card("Main")], deck_profile("D"));
     assert!(!state.board_enabled(Board::Maybeboard));

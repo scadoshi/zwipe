@@ -33,7 +33,9 @@ use zwipe_ui::filter;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
-use zwipe_ui::screens::deck_cards::{self, Action, Destination, Effect, Op, StackGroup, State};
+use zwipe_ui::screens::deck_cards::{
+    self, Action, Destination, Effect, Op, Place, StackGroup, State,
+};
 use zwipe_ui::send_to::{self, SendUndo};
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
 
@@ -592,6 +594,9 @@ fn flush(authed: Authed, deck_id: Uuid, card_id: Uuid, write: Write) {
     });
 }
 
+/// An anchor inside the box the screen scrolls in.
+const DECK_SCROLLERS: [&str; 1] = [".deck-cards-column"];
+
 #[component]
 pub fn View(deck_id: Uuid) -> Element {
     let navigator = use_navigator();
@@ -661,21 +666,21 @@ pub fn View(deck_id: Uuid) -> Element {
     use_context_provider(|| OtagExamplesOpen(open_examples));
     // Art-crop thumbnails on the card rows, on by default; the "Art" chip in
     // the controls toggles it.
-    let mut show_row_art = use_signal(|| true);
+    let mut show_row_art = components::use_kept("deck show_art", || true);
     use_context_provider(|| ShowRowArt(show_row_art));
     // Which card row is expanded (None = all collapsed)
-    let expanded_card: Signal<Option<Uuid>> = use_signal(|| None);
+    let expanded_card: Signal<Option<Uuid>> = components::use_kept("deck expanded", || None);
 
     // Card image preview: stores the card to preview (None = closed). Carries the
     // full ScryfallData so the modal's FlippableCardImage can read both faces of DFCs.
     let preview_card: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
-    let printing_sheet_open: Signal<bool> = use_signal(|| false);
+    let printing_sheet_open: Signal<bool> = components::use_kept("deck printing_open", || false);
     // Controls the dismiss animation before clearing the URL
     let preview_dismissing: Signal<bool> = use_signal(|| false);
 
     let deck_cards_hint_open = use_signal(|| false);
     // The stacks' reveal and open card, before the driver, which rekeys it when a printing changes.
-    let reveal = use_signal(Reveal::default);
+    let reveal = components::use_kept("deck reveal", Reveal::default);
 
     // With the deck the route holds, the screen starts loaded on it, so it never draws its ghost;
     // what that load asks for next runs once it mounts.
@@ -709,6 +714,11 @@ pub fn View(deck_id: Uuid) -> Element {
         reveal,
     };
 
+    // Back to the screen finds the view as it was left: the grouping, boards, toggles, folds and
+    // the printing sheet's card, laid over the deck as it loads again.
+    let mut kept_place = components::use_kept("deck place", || None::<Place>);
+    let returning = use_hook(move || kept_place.peek().clone());
+
     // Each edit here writes the deck as it stands back into the deck route's held deck, so the
     // Profile and the next open read it.
     use_effect(move || {
@@ -731,7 +741,19 @@ pub fn View(deck_id: Uuid) -> Element {
             }
             None => driver.dispatch(Action::Load { deck_id, filter }),
         }
+        if let Some(place) = returning.clone() {
+            driver.dispatch(Action::Return(Box::new(place)));
+        }
     });
+    // The view as it stands is kept as the screen goes, for Back to bring it back.
+    use_effect(move || {
+        let place = driver.model.read().place();
+        if kept_place.peek().as_ref() != Some(&place) {
+            kept_place.set(Some(place));
+        }
+    });
+    let ready = use_memo(move || driver.model.read().is_loaded());
+    components::use_kept_scroll("deck scroll", &DECK_SCROLLERS, ready.into());
 
     // A tap inside the debounce window must still reach the server when the
     // user leaves the screen: every waiting burst posts on unmount.
@@ -769,7 +791,7 @@ pub fn View(deck_id: Uuid) -> Element {
     let view = use_signal(cards_view_store::restored);
     // The stacks' reveal and open card, the face each card shows, and the
     // folds as the model holds them, which the stack headers read.
-    let details_open = use_signal(|| false);
+    let details_open = components::use_kept("deck details_open", || false);
     let stack_details = use_stack_details(reveal, details_open);
     // Every card's shown face, shared by its row, its stack card, its details drawer and its
     // featured card, so a flip on any of them turns them all.
@@ -1062,7 +1084,7 @@ pub fn View(deck_id: Uuid) -> Element {
 
                 div { class: "screen-content",
 
-                div { style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
+                div { class: "deck-cards-column", style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
                     // Deck identity: name + format/power/tag chips in one
                     // wrapping row, echoing the zite share page (same stat-chip
                     // accents).

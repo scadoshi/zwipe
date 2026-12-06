@@ -152,8 +152,9 @@ pub(crate) fn DeckPageBody(
     // The rows' hover stack, drawn outside the rows and the page's entrance, whose transforms
     // would pin it to them instead of the window.
     let hover_stack = use_hover_stack();
-    let folded: Signal<HashSet<String>> =
-        use_signal(|| FOLDED_STATS.into_iter().map(String::from).collect());
+    let folded: Signal<HashSet<String>> = components::use_kept("deck folded", || {
+        FOLDED_STATS.into_iter().map(String::from).collect()
+    });
     // A phone draws the Profile as the page and the Cards as a layer over it.
     let wide = use_wide();
     let phone = !wide();

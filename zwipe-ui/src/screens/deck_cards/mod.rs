@@ -333,6 +333,8 @@ pub enum Action {
         /// The filter the client holds for this deck's cards.
         filter: Box<CardQueryBuilder>,
     },
+    /// Back to the screen: the view comes back as [`State::place`] gave it when the screen went, over the deck as it loads.
+    Return(Box<Place>),
     /// The profile arrived partway through the [`Effect::FetchDeck`] holding `ticket`, for the header.
     ProfileLoaded {
         /// The ticket from the effect this answers.
@@ -838,6 +840,16 @@ impl Shown {
     }
 }
 
+/// The view the user set on the deck cards view: the grouping, the boards and toggles shown, the folded groups and the card the printing sheet is on. The client keeps it as the screen goes, so Back to a card, a set or a search finds the deck as it was left.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Place {
+    group_by: GroupByOption,
+    boards: Boards,
+    shown: Shown,
+    collapsed: HashSet<String>,
+    printing: Option<(Card, Option<Slot>)>,
+}
+
 /// The deck cards view for one visit. Starts loading with no deck; send [`Action::Load`] to start the fetches.
 ///
 /// Every request and debounce takes a fresh [`Ticket`] from one [`Generation`] and waits in a list keyed by it, so each reply finds its own request, and a reply after a newer [`Action::Load`] changes nothing. The deck's entries are the source of truth for every list; edits change them at once and roll back when the server refuses. The main board's groups follow the filter last handed in with [`Action::Filter`]; the maybeboard, sideboard and tokens take the client's filter as it stands, as the sections did when they read it while drawing.
@@ -983,6 +995,7 @@ impl State {
     fn apply(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::Load { deck_id, filter } => self.load(deck_id, *filter),
+            Action::Return(place) => self.returned(*place),
             Action::ProfileLoaded { ticket, profile } => {
                 if self.is_waiting(ticket) {
                     self.profile = Some(*profile);
@@ -1088,6 +1101,22 @@ impl State {
                 self.collapsed.remove(key);
             }
         }
+        Vec::new()
+    }
+
+    fn returned(&mut self, place: Place) -> Vec<Effect> {
+        let Place {
+            group_by,
+            boards,
+            shown,
+            collapsed,
+            printing,
+        } = place;
+        self.group_by = group_by;
+        self.boards = boards;
+        self.shown = shown;
+        self.collapsed = collapsed;
+        self.printing = printing;
         Vec::new()
     }
 
@@ -2340,6 +2369,18 @@ impl State {
     #[must_use]
     pub fn is_collapsed(&self, key: &str) -> bool {
         self.collapsed.contains(key)
+    }
+
+    /// The view as it stands, for the client to keep as the screen goes and hand back with [`Action::Return`].
+    #[must_use]
+    pub fn place(&self) -> Place {
+        Place {
+            group_by: self.group_by,
+            boards: self.boards,
+            shown: self.shown,
+            collapsed: self.collapsed.clone(),
+            printing: self.printing.clone(),
+        }
     }
 
     /// The keys of the collapsed sections.
