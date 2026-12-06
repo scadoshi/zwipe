@@ -1437,8 +1437,9 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                 }
             }
         }
-        // Keyed, so a source switch remounts it with a fresh draft; the key
-        // needs a block of its own.
+        // The key never remounts the panel: inside a Fragment it is the
+        // Fragment's whole render, where a key does nothing. The panel follows
+        // a source switch itself, keeping an edited draft over the new filter.
         Fragment {
             CardFilterPanel {
                 key: "{panel_key}",
