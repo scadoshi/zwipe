@@ -278,7 +278,7 @@ pub use send_to::{
     CREATE_DECK, CreateDeckButton, CreateDeckFrom, SEND_TO_ACTION, SendTo, SendToButton,
     SendToPopup,
 };
-pub use set_cards::{SetCardsGrid, SetPile};
+pub use set_cards::{PileEnd, SetCardsGrid, SetPile};
 pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetSymbol, SetsGlyph};
 pub use set_list::SetList;
 pub use settle::use_settle;

@@ -19,9 +19,9 @@ use components::swipe_stack::{
 };
 use components::{
     CardGhost, Chip, DockButtonGhost, DockCount, DockCountGhost, DockEye, DockFilter, LoadFailed,
-    PrintingsFace, SheetFrame, SheetWide, Surface, TOAST_NORMAL, TOAST_QUICK, next_card_face,
-    open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order, use_back_online,
-    use_details_eye, use_mounted,
+    PileEnd, PrintingsFace, SheetFrame, SheetWide, Surface, TOAST_NORMAL, TOAST_QUICK,
+    next_card_face, open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order,
+    use_back_online, use_details_eye, use_mounted,
 };
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
@@ -75,10 +75,6 @@ use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 use crate::outbound::timer;
-
-/// A downward pull this long, in pixels, on the empty end of the pile
-/// undoes the last swipe, as in the app.
-const BACK_PULL_PX: f64 = 60.0;
 
 /// What Add swipes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -200,7 +196,6 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let handed = try_use_context::<PrintingsFace>();
     let mut printing_open = use_signal(|| false);
     let mut filter_open = use_signal(|| false);
-    let mut pull_from: Signal<Option<(f64, f64)>> = use_signal(|| None);
     let mut hint_open = use_one_time_hint(OneTimeHint::AddDeckCards);
     let control = use_swipe_control();
     // A swipe screen: Shift+H opens the shortcuts sheet here.
@@ -1226,6 +1221,9 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     // The card still on its way: the pile's next page, or a search's first card.
     let pile_loading = (end_of_pile && loading_more())
         || (at == AddSource::Search && (loading_cards() || revealing().is_some()));
+    // Past the last card the stats and details hold their ghosts, so the page keeps its layout
+    // around the pile's end.
+    let ended = end_of_pile && !loading_more();
     // The ghost says why when the filter leaves nothing to deal: a filter
     // that gives Search nothing to serve, a search that came back empty, or
     // maybeboard cards none of which match.
@@ -1337,24 +1335,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                             if loading_more() {
                                 CardGhost {}
                             } else {
-                                div {
-                                    class: "web-pile-end",
-                                    onpointerdown: move |e: Event<PointerData>| {
-                                        let p = e.client_coordinates();
-                                        pull_from.set(Some((p.x, p.y)));
-                                    },
-                                    onpointerup: move |e: Event<PointerData>| {
-                                        let Some((sx, sy)) = pull_from.take() else {
-                                            return;
-                                        };
-                                        let p = e.client_coordinates();
-                                        let (dx, dy) = (p.x - sx, p.y - sy);
-                                        if dy >= BACK_PULL_PX && dy.abs() > dx.abs() {
-                                            undo_search.call(());
-                                        }
-                                    },
-                                    CardGhost {}
-                                }
+                                PileEnd { on_back: move |()| undo_search.call(()), CardGhost {} }
                             }
                         } else if at == AddSource::Search && loading_cards() {
                             CardGhost {}
@@ -1365,13 +1346,13 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                         }
                     }
                 }
-                SwipeStats { card: current.clone(), next, loading: pile_loading }
+                SwipeStats { card: current.clone(), next, loading: pile_loading || ended }
                 SwipeDetails {
                     card: current.clone(),
                     faces,
                     on_image: move |()| control.lift(),
                     on_printings: (at == AddSource::Search).then(|| EventHandler::new(move |()| printing_open.set(true))),
-                    loading: pile_loading,
+                    loading: pile_loading || ended,
                 }
             }
             // The bottom row: the action dock (synergy, filter, refresh, card
@@ -1533,5 +1514,20 @@ mod tests {
             "it never went through: no move back"
         );
         assert_eq!(promote_next(false, AddOutcome::Keep), PromoteNext::Nothing);
+    }
+
+    /// Past the last card Add ends on the shared pile end, a pull down undoing, and its stats and
+    /// details hold their ghosts so the page keeps its layout.
+    #[test]
+    fn the_end_of_the_pile_keeps_the_layout() {
+        let (code, _) = include_str!("add.rs")
+            .split_once("#[cfg(test)]")
+            .unwrap_or_else(|| panic!("the screen's code"));
+        assert!(code.contains("PileEnd { on_back: move |()| undo_search.call(()), CardGhost {} }"));
+        assert!(code.contains("let ended = end_of_pile && !loading_more();"));
+        assert!(code.contains(
+            "SwipeStats { card: current.clone(), next, loading: pile_loading || ended }"
+        ));
+        assert!(code.contains("loading: pile_loading || ended,"));
     }
 }

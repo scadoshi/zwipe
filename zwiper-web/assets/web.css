@@ -2998,15 +2998,6 @@ body {
     display: none;
 }
 
-.web-pile-end {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    touch-action: none;
-}
-
 @media (min-width: 900px) {
     /* The card in the middle of the page, as on the phone; its details dock
        at the right (see the card's details on a wide window). */

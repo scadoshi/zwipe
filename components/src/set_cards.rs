@@ -56,12 +56,13 @@ pub fn SetCardsGrid(
     }
 }
 
-/// How far down, in px, a pull on the end of the pile goes before it is a swipe down: Add's.
+/// How far down, in px, a pull on the end of a pile goes before it is a swipe down.
 const BACK_PULL_PX: f64 = 60.0;
 
-/// The end of a swipe pile, its ghost card in `children`: a pull down on it calls `on_back`.
+/// The end of a swipe pile, its ghost card in `children`: a pull down on it calls `on_back`, as a
+/// swipe down on a card does. A set's pile and Add's end on it.
 #[component]
-fn PileEnd(on_back: EventHandler<()>, children: Element) -> Element {
+pub fn PileEnd(on_back: EventHandler<()>, children: Element) -> Element {
     let mut from: Signal<Option<(f64, f64)>> = use_signal(|| None);
     rsx! {
         div {
