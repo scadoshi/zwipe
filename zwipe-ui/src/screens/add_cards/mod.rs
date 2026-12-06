@@ -192,6 +192,22 @@ impl Source {
     }
 }
 
+/// What the maybeboard pile's ghost says: [`Source::end_note`] once a loaded deck's maybeboard
+/// has nothing to deal and no `ghost_note` (an empty filter match) explains it, nothing otherwise.
+/// The model's [`State::end_spans`] and a client that keeps its own maybeboard stack both read it.
+#[must_use]
+pub fn maybeboard_end(
+    deck: Option<&AddDeck>,
+    stack: &CardStack<MaybeboardAction>,
+    ghost_note: Option<&str>,
+) -> Vec<Span> {
+    if deck.is_some() && stack.is_empty() && ghost_note.is_none() {
+        Source::Maybeboard.end_note()
+    } else {
+        Vec::new()
+    }
+}
+
 /// What the pile area draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Pile {
@@ -1741,16 +1757,12 @@ impl State {
     /// or a loaded deck's maybeboard with nothing to deal and no filter to blame. Empty otherwise.
     #[must_use]
     pub fn end_spans(&self) -> Vec<Span> {
-        let ran_out = match self.source {
-            Source::Search => self.pile() == Pile::End,
+        match self.source {
+            Source::Search if self.pile() == Pile::End => Source::Search.end_note(),
+            Source::Search => Vec::new(),
             Source::Maybeboard => {
-                self.pile() == Pile::Empty && self.deck.is_some() && self.ghost_note().is_none()
+                maybeboard_end(self.deck.as_ref(), &self.maybeboard, self.ghost_note())
             }
-        };
-        if ran_out {
-            self.source.end_note()
-        } else {
-            Vec::new()
         }
     }
 

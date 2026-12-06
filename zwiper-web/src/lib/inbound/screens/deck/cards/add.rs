@@ -1234,13 +1234,8 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                 .then_some(NO_CARDS_MATCH)
         }
     };
-    // A loaded deck's maybeboard with nothing to deal and no filter to blame says it is empty.
-    let maybe_end = if at == AddSource::Maybeboard
-        && ghost_note.is_none()
-        && deck.read().is_some()
-        && mb_stack.read().is_empty()
-    {
-        add_cards::Source::Maybeboard.end_note()
+    let maybe_end = if at == AddSource::Maybeboard {
+        add_cards::maybeboard_end(deck.read().as_ref(), &mb_stack.read(), ghost_note)
     } else {
         Vec::new()
     };

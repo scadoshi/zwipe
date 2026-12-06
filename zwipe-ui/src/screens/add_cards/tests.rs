@@ -1402,6 +1402,28 @@ fn the_source_toggle_flips_between_the_two() {
     assert_eq!(Source::Maybeboard.toggled(), Source::Search);
 }
 
+/// The maybeboard says it ran out only for a loaded deck, an empty stack and no filter to blame.
+#[test]
+fn the_maybeboard_end_needs_a_deck_an_empty_stack_and_no_ghost_note() {
+    let mut built = commander_deck(&["Main", "Maybe A"]);
+    built.entries[1].deck_card.board = Board::Maybeboard;
+    let loaded = AddDeck::from_deck(&built);
+    let empty: CardStack<MaybeboardAction> = CardStack::default();
+    let mut dealing: CardStack<MaybeboardAction> = CardStack::default();
+    dealing.replace(vec![card("Maybe A")]);
+    let said = Source::Maybeboard.end_note();
+    assert_eq!(maybeboard_end(Some(&loaded), &empty, None), said);
+    assert!(maybeboard_end(None, &empty, None).is_empty(), "no deck yet");
+    assert!(
+        maybeboard_end(Some(&loaded), &dealing, None).is_empty(),
+        "cards left"
+    );
+    assert!(
+        maybeboard_end(Some(&loaded), &empty, Some(NO_CARDS_MATCH)).is_empty(),
+        "the filter matched none"
+    );
+}
+
 #[test]
 fn the_maybeboard_pile_running_out_says_so_on_its_ghost() {
     let mut built = commander_deck(&["Main", "Maybe A"]);
