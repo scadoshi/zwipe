@@ -1428,6 +1428,31 @@ fn undo_re_adds_a_removal_and_drops_it_on_failure() {
 }
 
 #[test]
+fn undo_re_adds_a_copy_stored_nonfoil_on_a_foil_only_printing_as_foil() {
+    let (mut state, cards) = loaded();
+    let ring = id(&cards[0]);
+    let mut entry = state.entries[0].clone();
+    entry.card.scryfall_data.finishes = vec!["foil".to_owned()];
+    entry.deck_card.finish = CardFinish::Nonfoil;
+    let _ = state.update(Action::ChangeQuantity {
+        card_id: ring,
+        delta: -3,
+    });
+    let effects = state.update(Action::Undo(Box::new(UndoAction::Removed {
+        entry: Box::new(entry),
+        baseline: 3,
+    })));
+    let Some(Effect::CreateCard { request, .. }) = effects.last() else {
+        panic!("undo re-creates the card: {effects:?}");
+    };
+    assert_eq!(
+        request.finish,
+        Some(CardFinish::Foil),
+        "the re-add asks for the finish the row shows, which the printing is sold in"
+    );
+}
+
+#[test]
 fn undo_of_a_quantity_taps_the_inverse_without_recording() {
     let (mut state, cards) = loaded();
     let ring = id(&cards[0]);

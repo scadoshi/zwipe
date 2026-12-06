@@ -765,7 +765,8 @@ impl State {
             },
             |e| {
                 let d = &e.deck_card;
-                (d.board, *d.quantity, d.mvp_at, d.flagged, d.finish)
+                let finish = d.shown_finish(&e.card.scryfall_data);
+                (d.board, *d.quantity, d.mvp_at, d.flagged, finish)
             },
         );
         self.stack.record(RemoveAction::Remove {
