@@ -416,15 +416,15 @@ code {
     text-align: center;
     /* Pulled up by the top padding, so the card sits 1rem under the nav like
        every page's first panel. The paddings give the hero-card's drop shadow
-       room to render inside the hero's overflow:hidden box; the gallery's
+       room to render inside the hero's overflow:hidden box; the features'
        small top margin keeps it tight. */
     margin-top: calc(-1 * var(--space-2));
     padding: var(--space-2) var(--space-5) var(--space-3);
     overflow: hidden;
 }
 
-/* Description + stats live in one bg-primary card, split by a full-width rule,
-   mirroring the demo gallery's frame. The rule and stats are emitted together
+/* Description + stats live in one bg-primary card, split by a full-width
+   rule. The rule and stats are emitted together
    by StatsStrip, so both vanish if the metrics fetch fails. */
 .hero-card {
     display: flex;
@@ -492,8 +492,7 @@ code {
     }
 }
 
-/* Full-width rule that breaks out of the card's horizontal padding,
-   mirroring .gallery-rule. */
+/* Full-width rule that breaks out of the card's horizontal padding. */
 .hero-rule {
     border: none;
     border-top: 1px solid var(--border-secondary);
@@ -568,72 +567,31 @@ code {
     color: var(--ink-accent-primary, var(--accent-primary));
 }
 
-/* The demo gallery and the three core feature panels share one band — the
-   panels fill what used to be the gallery's dead side-space, cutting the
-   page's height by roughly a viewport. Stacks on narrow viewports. */
-.demo-features {
+/* The three core sells under the hero: side by side on a wide window, each
+   panel as tall as the row so their tops and bottoms line up, stacked on a
+   narrow one. One panel gap above, as between every band on the page. */
+.home-features {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--panel-gap);
     align-items: stretch;
     margin: var(--space-1) 0 var(--panel-gap);
 }
 
-.demo-col {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-}
-
-.features-stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-}
-
-/* The feature panels keep their own height against the demo panel, and the
-   shorter column ends early, as on the portfolio's home page. */
-.features-stack .panel-card {
-    flex: 0 0 auto;
-}
-
-/* The demo clips all share one shape (540x1110), so their frame reserves
-   exactly that box before one loads: as tall as 70vh allows, no wider than its
-   column.
-   The panel ends at the video instead of at a 70vh floor, which left empty
-   space around it when zoomed out. The panel-body prefix outranks site.css's
-   floor, which is inlined after this sheet. */
-.demo-col .panel-body .gallery-body {
-    min-height: 0;
-}
-
-.demo-col .media-frame {
-    --media-max-h: 70vh;
-}
-
-/* Full width under the demo band, one panel gap above Reviews. */
+/* Full width under the features, one panel gap above Reviews. */
 .featured-flavor {
     margin-bottom: var(--panel-gap);
 }
 
 @media (max-width: 56rem) {
-    .demo-features {
-        /* minmax(0, ...): a bare 1fr floors at the content's min-width, so a
-           demo video's intrinsic width could push the column past the
-           viewport on phones. */
+    .home-features {
         grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* Phone-scale demo: capped at 55vh so the autoplaying block doesn't
-       swallow the screen. */
-    .demo-col .media-frame {
-        --media-max-h: 55vh;
     }
 }
 
 /* ── Featured flavor ──────────────────────────────────────────────────────
    The hour's shared flavor pick, same card the app home shows, flipping at
-   the top of every UTC hour. A Panel tucked under the demo gallery: the quote
+   the top of every UTC hour. A Panel under the features: the quote
    in the body, then the card's name and price tags with Image and retailer
    buttons centered in the action row, as on the app home. Image opens the full-art
    overlay (shared .sd-image-overlay* styles). */
@@ -968,6 +926,41 @@ h2.panel-title {
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+}
+
+/* The page's one call to action: the web app, a filled pill in the accent
+   color, larger than the store buttons under it. */
+.hero-cta-row {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--space-4);
+}
+
+.hero-cta {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid var(--accent-primary);
+    border-radius: var(--chip-radius);
+    background-color: var(--accent-primary);
+    box-shadow: var(--shadow-sm);
+    color: var(--bg-primary);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: filter 0.2s;
+}
+
+@media (hover: hover) {
+    .hero-cta:hover {
+        filter: brightness(1.1);
+    }
+}
+
+.hero-cta:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
 }
 
 .hero-chips {

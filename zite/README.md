@@ -17,7 +17,7 @@ Dioxus website for Zwipe at [zwipe.net](https://zwipe.net). Statically rendered 
 - Shared deck links (`/:owner/deck/:slug/:token`): a Pages Function in `functions/` answers them with a 301 to the same path on app.zwipe.net
 - Email verification and password reset (`/verify/:token`, `/reset/:token`, shared validation from `zwipe-core`)
 
-Shared UI and CSS come from `orangui` (nav, theme picker, panels) and `components` (changelog, card details); the changelog and card rendering stay identical to the app. The site kit zite shares with the portfolio comes from there too: the remembered theme (`use_persisted_theme`), the hero's `StatsStrip`, the demo and guide galleries (`GalleryFrame`, `GalleryFooter`, with `SITE_CSS`), and the scroll reveal and nav glide scripts (`REVEAL_JS`, `NAV_GLIDE_JS`), inlined in the head.
+Shared UI and CSS come from `orangui` (nav, theme picker, panels) and `components` (changelog, card details); the changelog and card rendering stay identical to the app. The site kit zite shares with the portfolio comes from there too: the remembered theme (`use_persisted_theme`), the hero's `StatsStrip`, the guide galleries (`GalleryFrame`, `GalleryFooter`, with `SITE_CSS`), and the scroll reveal and nav glide scripts (`REVEAL_JS`, `NAV_GLIDE_JS`), inlined in the head.
 
 ## Build
 
