@@ -55,6 +55,12 @@ if (!window.__zwipeDetailsClear) {
                 // lands; the slide holds until then, and the class change as it lands runs this
                 // again with the card at rest.
                 if (card.querySelector(`.swipe-stack-card.top[class*='card-stack-enter-']`)) continue;
+                // A Dynamic card carried, or springing home from a throw it doesn't take, stands
+                // off its rest by the drag; the slide holds until it is back, and the class change
+                // as its spring ends runs this again with the card at rest.
+                const carried = card.querySelector('.dynamic-swipe > .swipe-stack-card.top');
+                if (card.matches('.dyn-spring') || card.querySelector('.dyn-spring')
+                    || (carried && offsetX(carried, 'translate') !== 0)) continue;
                 // A pile on its way shows a ghost card in the top card's box; measured by its
                 // image, the ghost slides as far as the card that lands there.
                 const top = card.querySelector('.swipe-stack-card.top img')
@@ -142,6 +148,17 @@ mod tests {
         // slide the whole stack off the screen.
         let skip = "if (card.querySelector(`.swipe-stack-card.top[class*='card-stack-enter-']`)) continue;";
         assert!(DETAILS_CLEAR_JS.contains(skip), "{DETAILS_CLEAR_JS}");
+    }
+
+    #[test]
+    fn a_dynamic_card_off_its_rest_is_measured_once_it_is_back() {
+        // A hard throw the stack doesn't take springs the card home from far to one side;
+        // measured there, it would slide the whole stack the drag's width the other way.
+        let hold = "if (card.matches('.dyn-spring') || card.querySelector('.dyn-spring')\n                    || (carried && offsetX(carried, 'translate') !== 0)) continue;";
+        assert!(DETAILS_CLEAR_JS.contains(hold), "{DETAILS_CLEAR_JS}");
+        assert!(DETAILS_CLEAR_JS.contains(
+            "const carried = card.querySelector('.dynamic-swipe > .swipe-stack-card.top');"
+        ));
     }
 
     #[test]

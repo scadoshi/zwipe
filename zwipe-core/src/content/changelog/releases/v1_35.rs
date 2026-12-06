@@ -23,5 +23,6 @@ pub(crate) const V1_35_0: Release = Release {
         "The deck page keeps open chips, folds and scroll when you come back to it",
         "Add ends on a ghost card that points to the filter and refresh, with the panes kept in place",
         "Add from the Maybeboard ends on a ghost card saying it's empty",
+        "A hard throw that springs back no longer drags the card underneath",
     ],
 };
