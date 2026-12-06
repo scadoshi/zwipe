@@ -319,6 +319,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                         CardDetailsSheet {
                             open: show_details,
                             card: card.clone(),
+                            on_image: move |_| control.lift(),
                             on_printings: move |()| printing_open.set(true),
                         }
                     }

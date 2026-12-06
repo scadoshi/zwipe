@@ -29,5 +29,6 @@ pub(crate) const V1_28_0: Release = Release {
         "A card's details have a button for its set that opens the set's page",
         "Header titles use all their room before they cut off",
         "Logging in from Send to or Create deck brings you back to where you were",
+        "Keyboard keys work on a set's swipe right after a page load, and its phone details drawer has the Image button",
     ],
 };
