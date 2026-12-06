@@ -262,6 +262,13 @@ button {
     white-space: nowrap;
 }
 
+/* The count's ghost: a bar as wide as `00/100` in the count's own figures. */
+.dock-count-ghost > .skeleton-bar {
+    display: inline-block;
+    width: 6ch;
+    vertical-align: middle;
+}
+
 /* A word button in an action dock (the deck page's Cards), past the rule
    after the icons, with a space-1 side padding so it sits close to the rule
    and the dock's edge. */
@@ -1045,11 +1052,16 @@ button {
     background-color: var(--border-muted);
 }
 
-/* A pip keeps its color: the mana circle shows, faint, its symbol drawn in the box's transparent
-   ink. */
+/* A pip keeps its color: the mana circle shows, faint, with no symbol, outline or shadow. */
 .ghost-box > .ms-cost {
     visibility: visible;
     opacity: 0.45;
+}
+
+.ghost-box > i.ms.ms-cost {
+    color: transparent;
+    border-color: transparent;
+    box-shadow: none;
 }
 
 /* A picked chip's own color outranks the ghost's, and an × chip's button
