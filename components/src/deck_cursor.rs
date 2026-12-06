@@ -28,9 +28,10 @@ use crate::keys::{PRESSED_KEY, STACK_DETAILS_CLASS, cursor_guard_js};
 pub const HEAD_SELECTOR: &str = ".deck-head-card-image[data-row], .deck-featured-card[data-row]";
 
 /// The cards the cursor stops on: the deck page's List rows and stack cards, its featured cards
-/// ([`HEAD_SELECTOR`]), and the card rows of the screens that list cards without editing them
-/// ([`use_card_list_cursor`]). A deck row's own card row inside it is not a second stop.
-pub const STOP_SELECTOR: &str = ".web-deck-row[data-row], .card-stack-slot[data-row], .web-card-row[data-row]:not(.web-deck-row > *), .deck-head-card-image[data-row], .deck-featured-card[data-row]";
+/// ([`HEAD_SELECTOR`]), the card rows of the screens that list cards without editing them
+/// ([`use_card_list_cursor`]), and the rows of the deck list and the Sets page
+/// ([`use_row_list_cursor`]). A deck row's own card row inside it is not a second stop.
+pub const STOP_SELECTOR: &str = ".web-deck-row[data-row], .card-stack-slot[data-row], .web-card-row[data-row]:not(.web-deck-row > *), .deck-head-card-image[data-row], .deck-featured-card[data-row], .card-row[data-row]";
 
 /// Installs, once a tab, the page-wide trackers the cursor reads: the last input (`key` or
 /// `mouse`), the card in focus, `__zwipeDeckFocus`, which focuses a card by id and keeps it in
@@ -184,8 +185,8 @@ document.addEventListener('keydown', onKey);
 /// [`Walk::Lists`], at any width, stacked or side by side.
 pub const LIST_ATTR: &str = "data-cursor-list";
 
-/// The attribute that marks a grid of cards laid out in rows (the card search's results): the
-/// cursor takes the cards that share a left edge as a column and walks them as [`Walk::Grid`].
+/// The attribute that marks a grid of cards or rows laid out in rows (the card search's results,
+/// the deck list, the Sets page): the cursor takes the stops that share a left edge as a column and walks them as [`Walk::Grid`].
 pub const GRID_ATTR: &str = "data-cursor-grid";
 
 /// Installs the hand-back the card search box calls as focus leaves it by Escape or `↓`
@@ -339,6 +340,69 @@ pub fn use_card_list_cursor() {
         document::eval(PREVIEW_OFF_JS);
     });
     use_deck_cursor(None, Walk::Lists);
+}
+
+/// Keeps, for each screen of rows, the row the keyboard last put the focus on, and focuses it
+/// again as the screen comes back: Back from a set or a deck opened with Enter lands on its row
+/// once the rows draw (within [`ROW_BACK_WAIT_MS`]). A press of the mouse or a finger on the
+/// screen forgets it, so Back from a row opened by a click lands as it always did. The screen it
+/// keeps for is `__zwipeRowScreen`.
+const ROW_KEEP_JS: &str = r"
+window.__zwipeRowKept = window.__zwipeRowKept || {};
+if (!window.__zwipeRowKeep) {
+    window.__zwipeRowKeep = true;
+    document.addEventListener('focusin', (e) => {
+        const row = e.target.closest && e.target.closest('.card-row.deck-row[data-row]');
+        if (row && window.__zwipeRowScreen && window.__zwipeDeckInput === 'key') window.__zwipeRowKept[window.__zwipeRowScreen] = row.getAttribute('data-row');
+    }, true);
+    document.addEventListener('pointerdown', () => {
+        if (window.__zwipeRowScreen) delete window.__zwipeRowKept[window.__zwipeRowScreen];
+    }, true);
+}
+window.__zwipeRowScreen = '__SCREEN__';
+const kept = window.__zwipeRowKept['__SCREEN__'];
+if (kept) {
+    const until = Date.now() + __WAIT__;
+    const tryFocus = () => {
+        if (window.__zwipeRowScreen !== '__SCREEN__' || window.__zwipeRowKept['__SCREEN__'] !== kept) return;
+        const at = document.activeElement;
+        if (at && at !== document.body) return;
+        if (window.__zwipeDeckFocus && window.__zwipeDeckFocus(kept)) {
+            window.__zwipeDeckInput = 'key';
+            return;
+        }
+        if (Date.now() < until) setTimeout(tryFocus, 50);
+    };
+    tryFocus();
+}
+";
+
+/// How long a screen of rows waits for its kept row to draw before it gives up, in milliseconds:
+/// past a slow catalog or deck load, a focus would land after the user has moved on.
+const ROW_BACK_WAIT_MS: u32 = 4000;
+
+/// Lets go of `screen` as the screen of rows the focus is kept for, unless another has taken it.
+const ROW_DROP_JS: &str =
+    "if (window.__zwipeRowScreen === '__SCREEN__') window.__zwipeRowScreen = null;";
+
+/// The cursor on a screen that lists rows to open (the deck list's decks, the Sets page's sets),
+/// `screen` naming it: the deck page's keys over the rows as laid out in the list marked
+/// [`GRID_ATTR`] ([`Walk::Grid`]), so on a wide window, two rows to a line, `j` and `k` run down a
+/// column from one group into the next and `h` and `l` cross to the other, a folded group's rows
+/// skipped, and Enter opens the cursor's row as a click does. Back to the screen lands on the row the keyboard left it from. Each
+/// row is a [`Pressable`](crate::Pressable) named by its `row`.
+pub fn use_row_list_cursor(screen: &'static str) {
+    use_deck_cursor(None, Walk::Grid);
+    use_hook(move || {
+        document::eval(
+            &ROW_KEEP_JS
+                .replace("__SCREEN__", screen)
+                .replace("__WAIT__", &ROW_BACK_WAIT_MS.to_string()),
+        );
+    });
+    use_drop(move || {
+        document::eval(&ROW_DROP_JS.replace("__SCREEN__", screen));
+    });
 }
 
 /// The cursor on a grid of whole cards marked [`GRID_ATTR`] (the card search's results): the

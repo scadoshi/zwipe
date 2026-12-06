@@ -163,8 +163,11 @@ pub enum ShortcutsScreen {
     /// The card search's results: the cursor over the grid, the keys that read the cursor's card
     /// and `/` for the card search.
     SearchResults,
-    /// The Sets page: `f` for the Year popout and `/` for the card search.
+    /// The Sets page: the cursor over the sets, `f` for the Year popout and `/` for the card
+    /// search.
     Sets,
+    /// The deck list: the cursor over the decks.
+    DeckList,
     /// A set's cards grid: the card search results' keys, with `f` and `/` for the filter.
     SetCards,
     /// A set's swipe mode: Next and Back one, and the keys that read the card on top.
@@ -268,6 +271,7 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
         ShortcutsScreen::CommanderMaybeboard => commander_maybeboard_groups(),
         ShortcutsScreen::SearchResults => search_results_groups(),
         ShortcutsScreen::Sets => shortcuts::sets_groups(),
+        ShortcutsScreen::DeckList => shortcuts::deck_list_groups(),
         ShortcutsScreen::SetCards => shortcuts::set_cards_groups(),
         ShortcutsScreen::SetSwipe => shortcuts::set_swipe_groups(),
     }
@@ -291,8 +295,10 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
         | ShortcutsScreen::CommanderMaybeboard
         | ShortcutsScreen::SearchResults
         | ShortcutsScreen::SetCards
-        | ShortcutsScreen::SetSwipe => true,
-        ShortcutsScreen::EditDeck | ShortcutsScreen::CardPage | ShortcutsScreen::Sets => false,
+        | ShortcutsScreen::SetSwipe
+        | ShortcutsScreen::Sets
+        | ShortcutsScreen::DeckList => true,
+        ShortcutsScreen::EditDeck | ShortcutsScreen::CardPage => false,
     }
 }
 

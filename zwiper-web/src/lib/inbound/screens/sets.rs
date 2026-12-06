@@ -2,6 +2,7 @@
 //!
 //! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, keyed as the card search's results are (the same card grid, `f` and `/` opening the filter), with the dock's funnel opening the card filter; a card tapped, or Enter on the cursor's, opens swipe mode (`?swipe=<card id>`, the address following the card on screen) on it to go through the set one card at a time, and Back, the header's too, finds the set's grid with the cursor on the last card seen, from a shared swipe link as well. Swipe mode draws as Add does: the stats column at the left from its width up, the card, its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
 
+use components::deck_cursor::use_row_list_cursor;
 use components::icons::{DockIcon, SEND};
 use components::keys::{use_page_keys, use_page_keys_through};
 use components::results_place::{self, use_results_scroll};
@@ -58,6 +59,7 @@ pub fn Sets() -> Element {
     let search = use_kept("set-list search", String::new);
     // `f` opens the Year popout, as it opens the filter on the card screens; Shift+H lists it.
     use_offer_shortcuts(ShortcutsScreen::Sets);
+    use_row_list_cursor("sets");
     use_page_keys(Callback::new(move |key: String| {
         if shortcuts::card_key(&key) == Some(shortcuts::CardKey::Filter) {
             let mut years_open = years_open;

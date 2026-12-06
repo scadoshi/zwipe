@@ -8,5 +8,8 @@ use crate::version::Version;
 pub const UPCOMING: &[Release] = &[Release {
     version: Version::new(1, 36, 0),
     date: None,
-    entries: &["Export lists each board A to Z"],
+    entries: &[
+        "Export lists each board A to Z",
+        "On Sets and Decks the arrow keys and h j k l pick a row and Enter opens it",
+    ],
 }];
