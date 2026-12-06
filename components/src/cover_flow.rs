@@ -78,29 +78,25 @@ fn wheel_px(delta: &WheelDelta) -> f64 {
     along * scale
 }
 
-/// The steps a wheel movement of `px` makes from the `carried` pixels
-/// toward the next one, at most `limit`, and what it leaves carried: one
-/// step for each [`WHEEL_STEP_PX`], forward when positive. A movement that
-/// is not finite makes none and leaves the carry as it was.
-fn wheel_steps(carried: f64, px: f64, limit: usize) -> (Option<Step>, usize, f64) {
+/// The step a wheel movement of `px` makes from the `carried` pixels toward
+/// the next one, and what it leaves carried. One movement steps at most one
+/// printing, forward when positive, once the carry reaches
+/// [`WHEEL_STEP_PX`], and a step starts the carry over, so a mouse notch is
+/// one printing however many pixels it reports and a trackpad's run of small
+/// movements steps once per [`WHEEL_STEP_PX`]. A movement that is not finite
+/// makes none and leaves the carry as it was.
+fn wheel_step(carried: f64, px: f64) -> (Option<Step>, f64) {
     if !px.is_finite() {
-        return (None, 0, carried);
+        return (None, carried);
     }
-    let mut rest = carried + px;
-    let way = if rest >= WHEEL_STEP_PX {
-        Step::Forward
+    let rest = carried + px;
+    if rest >= WHEEL_STEP_PX {
+        (Some(Step::Forward), 0.0)
     } else if rest <= -WHEEL_STEP_PX {
-        Step::Back
+        (Some(Step::Back), 0.0)
     } else {
-        return (None, 0, rest);
-    };
-    let mut steps = 0_usize;
-    while rest.abs() >= WHEEL_STEP_PX && steps < limit {
-        steps = steps.saturating_add(1);
-        rest -= WHEEL_STEP_PX.copysign(rest);
+        (None, rest)
     }
-    // Past the limit, what is left is less than a step.
-    (Some(way), steps, rest % WHEEL_STEP_PX)
 }
 
 /// How far one printing's image has come.
@@ -224,7 +220,8 @@ pub fn CoverFlow(
     let stage_id = use_hook(|| format!("cover-flow-{}", uuid::Uuid::new_v4()));
     let mut wheel = use_signal(|| 0.0_f64);
     let mut drag_from: Signal<Option<f64>> = use_signal(|| None);
-    let mut dragged = use_signal(|| false);
+    // A press past the slop is a drag in either style, so its click picks nothing.
+    let press = crate::press_slop::use_press_slop();
     // How far each image URL has come; every card ghosts on its own until
     // its own image has loaded and decoded, then keeps the ghost under it.
     let mut arrived: Signal<Arrivals> = use_signal(Arrivals::default);
@@ -358,36 +355,42 @@ pub fn CoverFlow(
                 "data-at": "{at}",
                 "data-count": "{count}",
                 onwheel: move |e: Event<WheelData>| {
-                    let (way, steps, rest) = wheel_steps(*wheel.peek(), wheel_px(&e.delta()), count);
+                    let (way, rest) = wheel_step(*wheel.peek(), wheel_px(&e.delta()));
                     if let Some(way) = way {
-                        for _ in 0..steps {
-                            step(way);
-                        }
+                        step(way);
                     }
                     wheel.set(rest);
                 },
                 onpointerdown: move |e: Event<PointerData>| {
+                    let p = e.client_coordinates();
+                    press.down((p.x, p.y));
                     if dynamic {
                         return;
                     }
-                    drag_from.set(Some(e.client_coordinates().x));
-                    dragged.set(false);
+                    drag_from.set(Some(p.x));
                 },
                 onpointermove: move |e: Event<PointerData>| {
+                    let p = e.client_coordinates();
+                    press.moved((p.x, p.y));
                     let Some(from) = *drag_from.peek() else {
                         return;
                     };
-                    let x = e.client_coordinates().x;
+                    let x = p.x;
                     let run = x - from;
                     if run.abs() >= DRAG_STEP_PX {
                         // Dragging left brings the next printing in.
                         step(if run < 0.0 { Step::Forward } else { Step::Back });
                         drag_from.set(Some(x));
-                        dragged.set(true);
                     }
                 },
-                onpointerup: move |_| drag_from.set(None),
-                onpointercancel: move |_| drag_from.set(None),
+                onpointerup: move |_| {
+                    drag_from.set(None);
+                    press.up();
+                },
+                onpointercancel: move |_| {
+                    drag_from.set(None);
+                    press.up();
+                },
                 onpointerleave: move |_| drag_from.set(None),
                 for (i, offset, card) in cards {
                     div {
@@ -397,7 +400,7 @@ pub fn CoverFlow(
                         // Under Dynamic the motion draws the card's place.
                         style: if dynamic { String::new() } else { flow_slot(offset).style() },
                         onclick: move |_| {
-                            if *dragged.peek() {
+                            if press.dragged() {
                                 return;
                             }
                             if offset == 0 {
@@ -664,32 +667,31 @@ mod tests {
     #[test]
     fn a_line_wheel_notch_steps_one_printing() {
         let notch = WheelDelta::Lines(LinesVector::new(0.0, 3.0, 0.0));
-        let (way, steps, rest) = wheel_steps(0.0, wheel_px(&notch), 10);
-        assert_eq!((way, steps), (Some(Step::Forward), 1));
-        assert!(rest.abs() < f64::EPSILON, "{rest}");
+        assert_eq!(
+            wheel_step(0.0, wheel_px(&notch)),
+            (Some(Step::Forward), 0.0)
+        );
+    }
+
+    #[test]
+    fn a_pixel_notch_steps_one_printing_with_a_carry_or_without() {
+        assert_eq!(wheel_step(0.0, 100.0), (Some(Step::Forward), 0.0));
+        assert_eq!(wheel_step(40.0, 100.0), (Some(Step::Forward), 0.0));
+        assert_eq!(wheel_step(0.0, -130.0), (Some(Step::Back), 0.0));
+        assert_eq!(wheel_step(0.0, 1.0e12), (Some(Step::Forward), 0.0));
     }
 
     #[test]
     fn a_small_scroll_carries_until_it_makes_a_step() {
-        assert_eq!(wheel_steps(0.0, 40.0, 10), (None, 0, 40.0));
-        let (way, steps, rest) = wheel_steps(40.0, 30.0, 10);
-        assert_eq!((way, steps), (Some(Step::Forward), 1));
-        assert!((rest - 10.0).abs() < f64::EPSILON, "{rest}");
-        let (way, steps, _) = wheel_steps(0.0, -130.0, 10);
-        assert_eq!((way, steps), (Some(Step::Back), 2));
-    }
-
-    #[test]
-    fn a_huge_scroll_steps_at_most_the_limit_and_keeps_less_than_a_step() {
-        let (way, steps, rest) = wheel_steps(0.0, 1.0e12, 5);
-        assert_eq!((way, steps), (Some(Step::Forward), 5));
-        assert!(rest.abs() < WHEEL_STEP_PX, "{rest}");
+        assert_eq!(wheel_step(0.0, 40.0), (None, 40.0));
+        assert_eq!(wheel_step(40.0, 30.0), (Some(Step::Forward), 0.0));
+        assert_eq!(wheel_step(-40.0, 30.0), (None, -10.0));
     }
 
     #[test]
     fn a_scroll_that_is_not_finite_changes_nothing() {
-        assert_eq!(wheel_steps(12.0, f64::NAN, 10), (None, 0, 12.0));
-        assert_eq!(wheel_steps(12.0, f64::INFINITY, 10), (None, 0, 12.0));
+        assert_eq!(wheel_step(12.0, f64::NAN), (None, 12.0));
+        assert_eq!(wheel_step(12.0, f64::INFINITY), (None, 12.0));
     }
 
     fn near(a: f64, b: f64) -> bool {

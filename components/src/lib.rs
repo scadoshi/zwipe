@@ -115,6 +115,7 @@ mod oracle_text;
 mod picker_search;
 mod picker_sheet;
 mod popout;
+mod press_slop;
 mod pressable;
 mod printing_face;
 mod printing_sheet;
