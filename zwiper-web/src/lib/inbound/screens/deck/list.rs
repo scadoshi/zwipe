@@ -1,11 +1,14 @@
 //! Decks: every deck the user has, with Group by, Sort, the Show row and its tags,
-//! collapsible groups, and Create as the dock's `+` behind its gate.
+//! collapsible groups, and Create as the dock's `+` behind its gate. On a keyboard the arrows and
+//! `h` `j` `k` `l` walk the decks as laid out, across the groups, and Enter opens one (the shared
+//! row cursor).
 //!
 //! The deck tags fold behind the `Tags` chip as in the app, at every width. On
 //! a wide window each group lays its rows out two to a line with larger art.
 
 use std::collections::HashSet;
 
+use components::deck_cursor::use_row_list_cursor;
 use components::icons::{DockIcon, PLUS};
 use components::{Chip, DeckGroupSection, LoadFailed, Pressable, TOAST_LONG};
 use dioxus::prelude::*;
@@ -23,6 +26,8 @@ use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::ghost::{GhostChipRow, GhostShowRow};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
+use crate::inbound::chrome::shortcuts::ShortcutsScreen;
+use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::router::Route;
 use crate::inbound::screens::deck::skeletons::DeckListSkeleton;
 use crate::inbound::shell::{DeckOpener, ScreenFrame};
@@ -34,6 +39,8 @@ use crate::outbound::session_store::SessionStore;
 #[component]
 pub fn DeckList() -> Element {
     telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::List));
+    use_offer_shortcuts(ShortcutsScreen::DeckList);
+    use_row_list_cursor("decks");
     let navigator = use_navigator();
     let client: Signal<ZwipeClient> = use_context();
     let mut session: Signal<Option<Session>> = use_context();
@@ -141,7 +148,7 @@ pub fn DeckList() -> Element {
             },
             div { class: "screen-content",
                 // The decks settle into place on a sort, a regroup or a filter.
-                div { class: "flex-col web-deck-list deck-list-stack", "data-settle-scope": "",
+                div { class: "flex-col web-deck-list deck-list-stack", "data-settle-scope": "", "data-cursor-grid": "",
                     if loading {
                         GhostChipRow { label: 8, chips: vec![4, 6, 5, 3], selected: 0 }
                         GhostChipRow { label: 4, chips: vec![4, 4, 6, 12, 5, 9], selected: 0 }
@@ -302,6 +309,7 @@ fn DeckRow(profile: DeckProfile) -> Element {
         Pressable {
             class: "card-row deck-row row-enter",
             settle_key: deck_id.to_string(),
+            row: deck_id.to_string(),
             onpress: move |()| {
                 opener.record(deck_id, Route::DeckList {});
                 navigator.push(Route::ViewDeck { deck_id, view: None });

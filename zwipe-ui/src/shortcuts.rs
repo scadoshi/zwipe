@@ -244,15 +244,39 @@ pub fn card_page_groups() -> Vec<SheetGroup> {
 /// `f` on the Sets page: it opens the Year popout, as it opens the filter on the card screens.
 pub const SETS_YEARS_ROW: SheetRow = (&["f"], "Pick years");
 
-/// The Sets page's groups: `f` for the Year popout and `/` for the card search, beside the keys
-/// every page has ([`everywhere_groups`]).
+/// The Sets page's groups: the cursor's moves over the sets and Enter under Navigation, `f` for
+/// the Year popout and `/` for the card search under Page. The cursor keeps `j` and `k`.
 #[must_use]
 pub fn sets_groups() -> Vec<SheetGroup> {
     sheet_groups(ScreenKeys {
         page: vec![SETS_YEARS_ROW, CARD_SEARCH_ROW],
-        steps: true,
-        ..ScreenKeys::default()
+        ..row_list_keys(["Move between sets", "First or last set", "Open the set"])
     })
+}
+
+/// The deck list's groups: the cursor's moves over the decks and Enter under Navigation, `/` for
+/// the card search under Page. The cursor keeps `j` and `k`.
+#[must_use]
+pub fn deck_list_groups() -> Vec<SheetGroup> {
+    sheet_groups(ScreenKeys {
+        page: vec![CARD_SEARCH_ROW],
+        ..row_list_keys(["Move between decks", "First or last deck", "Open the deck"])
+    })
+}
+
+/// The keys of a list of rows the cursor walks as laid out across its groups, two to a line on a
+/// wide window (the Sets page's sets, the deck list's decks), `labels` naming its moves, its ends
+/// and Enter.
+fn row_list_keys([moves, ends, open]: [&'static str; 3]) -> ScreenKeys {
+    ScreenKeys {
+        moves: vec![
+            (&["↑", "↓", "←", "→"], moves),
+            (&["h", "j", "k", "l"], moves),
+            (&["Home", "End"], ends),
+        ],
+        open: Some((&["Enter"], open)),
+        ..ScreenKeys::default()
+    }
 }
 
 /// A set's swipe mode: its two swipes under Swipe, as its dock names them (Next on the left
@@ -789,16 +813,39 @@ mod tests {
     }
 
     #[test]
-    fn the_sets_page_lists_f_for_its_years_beside_the_keys_every_page_has() {
+    fn the_sets_page_lists_its_cursor_and_f_for_its_years() {
         assert_eq!(
             outline(&sets_groups()),
             vec![
-                ("Navigation", vec!["gg", "Shift+G", "j", "k"]),
+                (
+                    "Navigation",
+                    vec!["↑", "h", "Home", "gg", "Shift+G", "Enter"]
+                ),
                 ("Page", vec!["f", "/", "t", "?", "Shift+H", "Esc"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
         assert_eq!(card_key(SETS_YEARS_ROW.0[0]), Some(CardKey::Filter));
+    }
+
+    #[test]
+    fn the_deck_list_lists_its_cursor_and_enter() {
+        let groups = deck_list_groups();
+        assert_eq!(
+            outline(&groups),
+            vec![
+                (
+                    "Navigation",
+                    vec!["↑", "h", "Home", "gg", "Shift+G", "Enter"]
+                ),
+                ("Page", vec!["/", "t", "?", "Shift+H", "Esc"]),
+                ("In themes", vec!["↑", "h", "gg", "Enter"]),
+            ]
+        );
+        assert!(
+            rows_of(&groups).contains(&(&["Enter"], "Open the deck")),
+            "Enter opens the deck"
+        );
     }
 
     #[test]

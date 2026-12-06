@@ -28,6 +28,9 @@ pub fn Pressable(
     /// Names it for the page's settling ([`crate::settle`]), as `data-settle-key`.
     #[props(default, into)]
     settle_key: Option<String>,
+    /// Names it as a row the keyboard cursor walks ([`crate::deck_cursor`]), as `data-row`.
+    #[props(default, into)]
+    row: Option<String>,
     onpress: EventHandler<()>,
     children: Element,
 ) -> Element {
@@ -36,6 +39,7 @@ pub fn Pressable(
             class,
             style,
             "data-settle-key": settle_key,
+            "data-row": row,
             role: "button",
             tabindex: "0",
             "aria-expanded": expanded.map(|open| open.to_string()),

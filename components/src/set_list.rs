@@ -27,7 +27,7 @@ pub fn SetList(
     on_action: EventHandler<Action>,
 ) -> Element {
     rsx! {
-        div { class: "flex-col deck-list-stack set-list {class}",
+        div { class: "flex-col deck-list-stack set-list {class}", "data-cursor-grid": "",
             match body {
                 Body::Loading => rsx! {
                     ControlsGhost {}
@@ -201,6 +201,7 @@ fn SetRow(row: Row, onopen: EventHandler<String>) -> Element {
     rsx! {
         Pressable {
             class: "card-row deck-row set-row",
+            row: set_list::stop_id(&row.code).map(|id| id.to_string()),
             onpress: move |()| onopen.call(code.clone()),
             div { class: "deck-list-row",
                 span { class: "set-row-symbol",

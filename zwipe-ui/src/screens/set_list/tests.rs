@@ -184,3 +184,20 @@ fn the_search_finds_sets_by_name_or_code_in_every_year() {
     assert_eq!(headings(&by_name), ["2024"], "names match in any case");
     assert_eq!(listing(&state, &sets, "zzz").years, Vec::new());
 }
+
+#[test]
+fn every_set_code_names_its_own_cursor_stop() {
+    let codes = ["dsk", "dsk1", "pdsk", "h2r", "30a", "plst"];
+    let ids: BTreeSet<Uuid> = codes.iter().filter_map(|code| stop_id(code)).collect();
+    assert_eq!(ids.len(), codes.len(), "one stop per code: {ids:?}");
+    assert_eq!(
+        stop_id("dsk"),
+        stop_id("dsk"),
+        "the same code, the same stop"
+    );
+    assert_eq!(
+        stop_id(&"x".repeat(17)),
+        None,
+        "a code past sixteen bytes is no stop"
+    );
+}

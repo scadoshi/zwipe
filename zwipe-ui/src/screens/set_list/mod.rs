@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 use std::mem;
 
 use chrono::Datelike;
+use uuid::Uuid;
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 
 use crate::stores::catalog;
@@ -343,6 +344,18 @@ fn row(set: &CatalogSet) -> Row {
         icon_svg_uri: set.icon_svg_uri.clone(),
         previewing: set.previewing,
     }
+}
+
+/// A set row's name for the keyboard cursor, which names the rows it walks by UUID: the code's
+/// bytes in the UUID's sixteen, zero-padded, so no two codes share one. A code longer than sixteen
+/// bytes (Scryfall's run to six) has none, and its row is no stop.
+#[must_use]
+pub fn stop_id(code: &str) -> Option<Uuid> {
+    let mut bytes = [0u8; 16];
+    bytes
+        .get_mut(..code.len())?
+        .copy_from_slice(code.as_bytes());
+    Some(Uuid::from_bytes(bytes))
 }
 
 /// `n` cards, `1 card` for one.
