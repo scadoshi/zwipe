@@ -466,21 +466,35 @@ impl ScryfallData {
 
     /// Returns the number of distinct faces this card has for flippable display.
     ///
-    /// Returns `card_faces.len()` when both faces have their own image URIs (the
-    /// only case where flipping is meaningful) and `1` otherwise. Layouts like
-    /// `split` and `adventure` have a single physical image with both halves baked
-    /// in; their `card_faces` entries lack per-face `image_uris`, so we treat
-    /// them as single-faced for rendering purposes.
+    /// Returns `card_faces.len()` for a card with a face on each side: a
+    /// [`DOUBLE_SIDED_LAYOUTS`] layout, or faces that each have their own image.
+    /// Otherwise `1`: layouts like `split` and `adventure` have one physical image
+    /// with both halves baked in, and their faces have no images of their own.
     #[must_use]
     pub fn face_count(&self) -> usize {
+        let double_sided = DOUBLE_SIDED_LAYOUTS.contains(&self.layout.as_str());
         match self.card_faces.as_ref() {
-            Some(faces) if faces.len() > 1 && faces.iter().all(|f| f.image_uris.is_some()) => {
+            Some(faces)
+                if faces.len() > 1
+                    && (double_sided || faces.iter().all(|f| f.image_uris.is_some())) =>
+            {
                 faces.len()
             }
             _ => 1,
         }
     }
 }
+
+/// The layouts with a face on each side of the card, which flip whether or not their faces have
+/// images.
+pub const DOUBLE_SIDED_LAYOUTS: &[&str] = &[
+    "transform",
+    "modal_dfc",
+    "double_faced_token",
+    "reversible_card",
+    "art_series",
+    "battle",
+];
 
 /// for deserializing `INT[]`, `TEXT[]` or `VARCHAR[]` into `Vec<String>`
 ///
@@ -541,6 +555,27 @@ mod tests {
             .expect("faces parse"),
         );
         card
+    }
+
+    #[test]
+    fn a_double_sided_card_keeps_its_faces_without_images_and_a_split_card_has_one() {
+        let mut card = delver();
+        assert_eq!(card.face_count(), 2);
+        let face = |name: &str| serde_json::json!({ "name": name, "object": "card_face", "mana_cost": "" });
+        card.card_faces = Some(
+            serde_json::from_value(serde_json::json!([
+                face("Delver of Secrets"),
+                face("Insectile Aberration")
+            ]))
+            .expect("faces parse"),
+        );
+        assert_eq!(
+            card.face_count(),
+            2,
+            "an image-less transform card still flips"
+        );
+        card.layout = "split".to_string();
+        assert_eq!(card.face_count(), 1, "a split card's halves share one side");
     }
 
     #[test]

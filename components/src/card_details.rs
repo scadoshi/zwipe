@@ -20,7 +20,6 @@ use std::hash::BuildHasher;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::scryfall_data::ImageSize;
 
 use crate::card_actions::{BoardMoveButtons, CardEdit, CardMarkButtons, CardStepper};
 use crate::icons::FLIP;
@@ -277,8 +276,8 @@ fn TagRows(
 /// (roles when `show_classification`), a chip row of the prices and the
 /// face's stats, then the host's `footer` in its own section. Under a rule,
 /// the action bar holds Flip for a multi-faced card, Meld for a meld half when
-/// the host provides a [`MeldSource`](crate::MeldSource), Image when the card
-/// has art and `on_image` is given, the set's button opening its page, then the host's `actions`, all in
+/// the host provides a [`MeldSource`](crate::MeldSource), Image when
+/// `on_image` is given (a card with no art lifts as its text), the set's button opening its page, then the host's `actions`, all in
 /// one `card-action-group`, then the host's `action_end`, then the host's
 /// `action_words` in a group of their own, all on one wrapping line. A
 /// multi-faced card shows one face at a time behind Flip; a meld half shows
@@ -334,7 +333,6 @@ pub fn CardDetails(
     let set_code = sd.set.clone();
     let set_name = sd.set_name.clone();
     let prices = zwipe_ui::card::info::prices_for(sd, use_copy_finish(sd));
-    let has_image = sd.primary_image_url(ImageSize::Large).is_some();
 
     let faces = build_rules(&card);
     // A multi-faced card shows one face at a time behind Flip, so a long
@@ -348,7 +346,6 @@ pub fn CardDetails(
     let stats = current_face.as_ref().and_then(|f| f.stats.clone());
 
     let show_flip_btn = face_count > 1;
-    let show_image = has_image && on_image.is_some();
 
     rsx! {
         div { class: "card-row-detail card-details-row",
@@ -379,7 +376,7 @@ pub fn CardDetails(
                     if show_meld {
                         MeldButton { meld }
                     }
-                    if let (true, Some(handler)) = (show_image, on_image) {
+                    if let Some(handler) = on_image {
                         ImageButton { on_click: handler }
                     }
                     SetButton { code: set_code, name: set_name }
@@ -423,7 +420,7 @@ pub fn CardDetailsPanel(
     /// Open the example-cards browse for a tag slug. Forwarded to [`CardRoleChips`].
     #[props(default)]
     on_examples: Option<Callback<String>>,
-    /// Image action: an Image button in the foot when the card has art.
+    /// Image action: an Image button in the foot, which a card with no art has too.
     #[props(default)]
     on_image: Option<EventHandler<()>>,
     /// Printings action: a Printings button in the foot, opening the host's
@@ -485,7 +482,6 @@ pub fn CardDetailsPanel(
     } else {
         Vec::new()
     };
-    let has_image = sd.primary_image_url(ImageSize::Large).is_some();
 
     let faces = build_rules(shown_card);
     let meld_line = melded
@@ -507,7 +503,6 @@ pub fn CardDetailsPanel(
         .map_or_default(|f| f.mana_cost.clone());
     let stats = current_face.as_ref().and_then(|f| f.stats.clone());
     let show_flip_btn = face_count > 1 && show_flip;
-    let show_image = has_image && on_image.is_some();
     let show_meld = meld.available();
     let class = match class {
         Some(extra) => format!("card-details-panel {extra}"),
@@ -533,7 +528,7 @@ pub fn CardDetailsPanel(
                                 if show_meld {
                                     MeldButton { meld: meld }
                                 }
-                                if let (true, Some(handler)) = (show_image, on_image) {
+                                if let Some(handler) = on_image {
                                     ImageButton { on_click: handler }
                                 }
                                 SetButton { code: set_code, name: set_name }
@@ -566,7 +561,7 @@ pub fn CardDetailsPanel(
                             if show_meld {
                                 MeldButton { meld: meld }
                             }
-                            if let (true, Some(handler)) = (show_image, on_image) {
+                            if let Some(handler) = on_image {
                                 ImageButton { on_click: handler }
                             }
                             SetButton { code: set_code, name: set_name }
