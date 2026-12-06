@@ -1,6 +1,6 @@
 //! The Sets page and a set's page on the web, over the shared `set_list` and `set_cards` models.
 //!
-//! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, keyed as the card search's results are (the same card grid, `f` and `/` opening the filter), with the dock's funnel opening the card filter; a card tapped, or Enter on the cursor's, opens swipe mode (`?swipe=1`) on it to go through the set one card at a time, and Back finds the grid's cursor on the last card seen. Swipe mode draws as Add does: the stats column at the left from its width up, the card, its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
+//! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, keyed as the card search's results are (the same card grid, `f` and `/` opening the filter), with the dock's funnel opening the card filter; a card tapped, or Enter on the cursor's, opens swipe mode (`?swipe=<card id>`, the address following the card on screen) on it to go through the set one card at a time, and Back, the header's too, finds the set's grid with the cursor on the last card seen, from a shared swipe link as well. Swipe mode draws as Add does: the stats column at the left from its width up, the card, its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
 
 use components::icons::{DockIcon, SEND};
 use components::keys::{use_page_keys, use_page_keys_through};
@@ -101,6 +101,8 @@ struct Driver {
     send_to: SendTo,
     /// The top card's entrance after a step back, until the stack says it has come in.
     entering: Signal<Option<stack::Direction>>,
+    /// Whether this screen's grid pushed swipe mode, so the entry before it is the grid.
+    from_grid: Signal<bool>,
 }
 
 impl Driver {
@@ -119,6 +121,22 @@ impl Driver {
         if let Some(action) = found {
             self.dispatch(action);
         }
+    }
+
+    /// The header's Back in swipe mode: the set's grid, its cursor on the card on screen. Back
+    /// through history when the grid pushed swipe mode, so no entry repeats; else (a shared link,
+    /// a reload) the grid takes swipe mode's place.
+    fn back_to_grid(self) {
+        let mut from_grid = self.from_grid;
+        if *from_grid.peek() && self.navigator.can_go_back() {
+            from_grid.set(false);
+            self.navigator.go_back();
+            return;
+        }
+        self.navigator.replace(Route::SetCards {
+            code: self.model.peek().code().to_owned(),
+            swipe: None,
+        });
     }
 
     /// Swipe mode's address, naming the card on screen so a reload or a link resumes on it.
@@ -163,7 +181,11 @@ impl Driver {
             set_cards::Effect::OpenSendTo(card) => self.send_to.open_with(*card, false),
             set_cards::Effect::Navigate(to) => {
                 self.navigator.push(match to {
-                    Destination::Swipe => self.swipe_route(),
+                    Destination::Swipe => {
+                        let mut from_grid = self.from_grid;
+                        from_grid.set(true);
+                        self.swipe_route()
+                    }
                     Destination::Login => {
                         // Sign-in comes back to the card on screen.
                         return_to::remember(&self.swipe_route());
@@ -194,6 +216,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         toasts: use_toast(),
         send_to: use_send_to(),
         entering: use_signal(|| None),
+        from_grid: use_signal(|| false),
     };
     let dispatch = move |action: set_cards::Action| driver.dispatch(action);
     let swiping = swipe.is_some();
@@ -464,7 +487,12 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     };
 
     rsx! {
-        ScreenFrame { title, titled: !swiping, {body} }
+        ScreenFrame {
+            title,
+            titled: !swiping,
+            on_back: swiping.then(|| Callback::new(move |()| driver.back_to_grid())),
+            {body}
+        }
         SendToHost { send_to: driver.send_to }
     }
 }
@@ -496,19 +524,22 @@ mod tests {
             .split_once("#[cfg(test)]")
             .unwrap_or_else(|| panic!("the page's code"));
         assert!(!code.contains("LAYERS"), "no Swipe button in the dock");
-        assert!(SOURCE.contains("Destination::Swipe => Route::SetCards {"));
-        assert!(SOURCE.contains("cursor_at: seen,"));
         assert!(
-            SOURCE.contains("dispatch(set_cards::Action::Resume(id));"),
+            code.contains("Destination::Swipe => {"),
+            "a pick pushes swipe mode"
+        );
+        assert!(code.contains("cursor_at: seen,"));
+        assert!(
+            code.contains("dispatch(set_cards::Action::Resume(id));"),
             "a reload or a link resumes on the address's card"
         );
         assert!(
-            SOURCE.contains("driver.navigator.replace(driver.swipe_route());"),
+            code.contains("driver.navigator.replace(driver.swipe_route());"),
             "the address follows the card on screen, in place"
         );
-        assert!(SOURCE.contains("SwipeStats { card: current.clone(), next }"));
+        assert!(code.contains("SwipeStats { card: current.clone(), next }"));
         assert!(
-            SOURCE.contains("if !column() {\n                                    div { class: \"card-details-stats\","),
+            code.contains("if !column() {\n                                    div { class: \"card-details-stats\","),
             "below the column the stats end the details"
         );
         let (_, swipe) = SOURCE
@@ -524,6 +555,41 @@ mod tests {
         assert!(
             inside.contains("if titled() {\n                            SwipeScreenChips"),
             "{inside}"
+        );
+    }
+
+    /// The header's Back in swipe mode always finds the set's grid: back through history when the
+    /// grid pushed swipe mode, else the grid in swipe mode's place, as from a shared link.
+    #[test]
+    fn the_header_s_back_in_swipe_mode_finds_the_set_s_grid() {
+        let (code, _) = SOURCE
+            .split_once("#[cfg(test)]")
+            .unwrap_or_else(|| panic!("the page's code"));
+        assert!(
+            code.contains(
+                "on_back: swiping.then(|| Callback::new(move |()| driver.back_to_grid())),"
+            ),
+            "swipe mode gives the header its own Back"
+        );
+        let (_, back) = code
+            .split_once("fn back_to_grid(self) {")
+            .unwrap_or_else(|| panic!("the Back"));
+        let (back, _) = back
+            .split_once("\n    }\n")
+            .unwrap_or_else(|| panic!("the Back's end"));
+        assert!(
+            back.contains("if *from_grid.peek() && self.navigator.can_go_back() {"),
+            "{back}"
+        );
+        assert!(back.contains("self.navigator.go_back();"), "{back}");
+        assert!(
+            back.contains("self.navigator.replace(Route::SetCards {")
+                && back.contains("swipe: None,"),
+            "{back}"
+        );
+        assert!(
+            code.contains("Destination::Swipe => {\n                        let mut from_grid = self.from_grid;\n                        from_grid.set(true);"),
+            "a pick marks the grid as the entry before swipe mode"
         );
     }
 
