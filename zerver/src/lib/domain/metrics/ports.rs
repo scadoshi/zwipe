@@ -4,7 +4,9 @@ use std::future::Future;
 
 use uuid::Uuid;
 use zwipe_core::domain::auth::models::platform::ClientPlatform;
-use zwipe_core::http::contracts::metrics::{AnonymousEventKind, HttpCrashReport, HttpUsageBatch};
+use zwipe_core::http::contracts::metrics::{
+    AnonymousEventKind, Corrections, HttpCrashReport, HttpUsageBatch,
+};
 
 use crate::domain::metrics::models::card_stats::CardStats;
 use crate::domain::metrics::models::errors::MetricsError;
@@ -22,6 +24,17 @@ pub trait MetricsRepository: Clone + Send + Sync + 'static {
         user_id: Uuid,
         platform: Option<ClientPlatform>,
         batch: &HttpUsageBatch,
+    ) -> impl Future<Output = Result<(), MetricsError>> + Send;
+
+    /// Subtracts what an undo took back after its flush from the counters and
+    /// signals [`Self::apply_usage`] raised, never below zero and never
+    /// inserting a row. Today's day and week rows take it, whatever day the
+    /// swipe was counted on.
+    fn apply_corrections(
+        &self,
+        user_id: Uuid,
+        platform: Option<ClientPlatform>,
+        back: &Corrections,
     ) -> impl Future<Output = Result<(), MetricsError>> + Send;
 
     /// Inserts the lifetime counter row for a new user (idempotent).
@@ -126,7 +139,8 @@ pub trait MetricsRepository: Clone + Send + Sync + 'static {
 
 /// Service port for metrics business logic.
 pub trait MetricsService: Clone + Send + Sync + 'static {
-    /// Applies a batched usage update from a client on `platform`.
+    /// Applies a batched usage update from a client on `platform`, then takes
+    /// back what the batch's `taken_back` names.
     fn apply_usage(
         &self,
         user_id: Uuid,

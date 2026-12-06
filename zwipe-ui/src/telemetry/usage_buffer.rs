@@ -6,8 +6,8 @@ use std::mem;
 use uuid::Uuid;
 use zwipe_core::domain::auth::models::platform::ClientPlatform;
 use zwipe_core::http::contracts::metrics::{
-    CardSignalDelta, ClientErrorReport, CommanderSelectDelta, HttpUsageBatch, PileEndKind,
-    PileEndReport,
+    CardSignalDelta, ClientErrorReport, CommanderSelectDelta, Corrections, HttpUsageBatch,
+    PileEndKind, PileEndReport,
 };
 
 use super::handled_error::HandledError;
@@ -45,11 +45,114 @@ struct CardTally {
     removed: u32,
 }
 
+impl CardTally {
+    /// The tally an Add-stack swipe in `direction` counts in, or `None` for Down, an undo.
+    fn of(&mut self, direction: SwipeDirection) -> Option<&mut u32> {
+        match direction {
+            SwipeDirection::Right => Some(&mut self.added),
+            SwipeDirection::Left => Some(&mut self.skipped),
+            SwipeDirection::Up => Some(&mut self.maybed),
+            SwipeDirection::Down => None,
+        }
+    }
+}
+
 /// Select and skip tallies for one command-zone candidate within a flush window.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 struct SelectTally {
     selected: u32,
     skipped: u32,
+}
+
+impl SelectTally {
+    /// The tally a swipe select decision in `direction` counts in, or `None` for Up (a maybeboard save) and Down (an undo).
+    fn of(&mut self, direction: SwipeDirection) -> Option<&mut u32> {
+        match direction {
+            SwipeDirection::Right => Some(&mut self.selected),
+            SwipeDirection::Left => Some(&mut self.skipped),
+            SwipeDirection::Up | SwipeDirection::Down => None,
+        }
+    }
+}
+
+/// What undos took back after their swipes had flushed, sent as the batch's `taken_back`.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+struct TakenBack {
+    counts: Counts,
+    signals: BTreeMap<(Uuid, Uuid), CardTally>,
+    select_signals: BTreeMap<Uuid, SelectTally>,
+}
+
+/// Takes one back from `key`'s pending tally in `field` while it holds one, or else counts one in its taken-back tally, which a later flush subtracts on the server.
+fn take_back_one<K: Ord, T: Default + PartialEq>(
+    pending: &mut BTreeMap<K, T>,
+    taken_back: &mut BTreeMap<K, T>,
+    key: K,
+    field: impl Fn(&mut T) -> Option<&mut u32>,
+) {
+    if let Some(count) = pending
+        .get_mut(&key)
+        .and_then(&field)
+        .filter(|count| **count > 0)
+    {
+        *count = count.saturating_sub(1);
+        if pending.get(&key) == Some(&T::default()) {
+            pending.remove(&key);
+        }
+        return;
+    }
+    let mut tally = taken_back.remove(&key).unwrap_or_default();
+    if let Some(count) = field(&mut tally) {
+        *count = count.saturating_add(1);
+    }
+    if tally != T::default() {
+        taken_back.insert(key, tally);
+    }
+}
+
+/// A flush's card signals, `shown` being each tally's adds, skips and maybes. A tally whose `shown` would pass `u32::MAX` is left out rather than sent wrong.
+fn card_deltas(signals: BTreeMap<(Uuid, Uuid), CardTally>) -> Vec<CardSignalDelta> {
+    signals
+        .into_iter()
+        .filter_map(|((card, deck_id), t)| {
+            let Some(shown) = t
+                .added
+                .checked_add(t.skipped)
+                .and_then(|n| n.checked_add(t.maybed))
+            else {
+                tracing::warn!(%card, %deck_id, "signal tally overflows u32, dropped");
+                return None;
+            };
+            Some(CardSignalDelta {
+                card_oracle_id: card,
+                deck_id: Some(deck_id),
+                shown,
+                added: t.added,
+                skipped: t.skipped,
+                maybed: t.maybed,
+                removed: t.removed,
+            })
+        })
+        .collect()
+}
+
+/// A flush's swipe select signals, `shown` being each tally's selections and skips.
+fn select_deltas(select_signals: BTreeMap<Uuid, SelectTally>) -> Vec<CommanderSelectDelta> {
+    select_signals
+        .into_iter()
+        .filter_map(|(card, t)| {
+            let Some(shown) = t.selected.checked_add(t.skipped) else {
+                tracing::warn!(%card, "select tally overflows u32, dropped");
+                return None;
+            };
+            Some(CommanderSelectDelta {
+                commander_oracle_id: card,
+                shown,
+                selected: t.selected,
+                skipped: t.skipped,
+            })
+        })
+        .collect()
 }
 
 /// Swipe and search counts within a flush window.
@@ -87,6 +190,7 @@ pub struct UsageBuffer {
     select_signals: BTreeMap<Uuid, SelectTally>,
     errors: BTreeMap<HandledError, u32>,
     pile_ends: Vec<PileEndReport>,
+    taken_back: TakenBack,
 }
 
 impl UsageBuffer {
@@ -101,6 +205,7 @@ impl UsageBuffer {
             select_signals: BTreeMap::new(),
             errors: BTreeMap::new(),
             pile_ends: Vec::new(),
+            taken_back: TakenBack::default(),
         }
     }
 
@@ -111,10 +216,18 @@ impl UsageBuffer {
         }
     }
 
-    /// Takes back one swipe that an undo reversed, while it still waits to flush. A swipe already flushed stays counted.
+    /// Takes back one swipe that an undo reversed: from the counts waiting to flush while they hold one, or else on the server with the next flush.
     pub fn take_back_swipe(&mut self, direction: SwipeDirection) {
-        if let Some(counter) = self.counts.of(direction) {
-            *counter = counter.saturating_sub(1);
+        let (Some(pending), Some(taken_back)) = (
+            self.counts.of(direction),
+            self.taken_back.counts.of(direction),
+        ) else {
+            return;
+        };
+        if *pending > 0 {
+            *pending = pending.saturating_sub(1);
+        } else {
+            *taken_back = taken_back.saturating_add(1);
         }
     }
 
@@ -135,16 +248,17 @@ impl UsageBuffer {
         let Some(card) = card_oracle_id else {
             return;
         };
-        let tally = self.signals.entry((card, deck_id)).or_default();
-        match direction {
-            SwipeDirection::Right => tally.added = tally.added.saturating_add(1),
-            SwipeDirection::Left => tally.skipped = tally.skipped.saturating_add(1),
-            SwipeDirection::Up => tally.maybed = tally.maybed.saturating_add(1),
-            SwipeDirection::Down => {}
+        if let Some(count) = self
+            .signals
+            .entry((card, deck_id))
+            .or_default()
+            .of(direction)
+        {
+            *count = count.saturating_add(1);
         }
     }
 
-    /// Takes back one Add-stack signal for `(card, deck)` that an undo reversed, while it still waits to flush. A signal already flushed stays counted.
+    /// Takes back one Add-stack signal for `(card, deck)` that an undo reversed, as [`take_back_swipe`](Self::take_back_swipe) takes back its swipe.
     pub fn take_back_signal(
         &mut self,
         deck_id: Uuid,
@@ -154,19 +268,12 @@ impl UsageBuffer {
         let Some(card) = card_oracle_id else {
             return;
         };
-        let key = (card, deck_id);
-        let Some(tally) = self.signals.get_mut(&key) else {
-            return;
-        };
-        match direction {
-            SwipeDirection::Right => tally.added = tally.added.saturating_sub(1),
-            SwipeDirection::Left => tally.skipped = tally.skipped.saturating_sub(1),
-            SwipeDirection::Up => tally.maybed = tally.maybed.saturating_sub(1),
-            SwipeDirection::Down => {}
-        }
-        if *tally == CardTally::default() {
-            self.signals.remove(&key);
-        }
+        take_back_one(
+            &mut self.signals,
+            &mut self.taken_back.signals,
+            (card, deck_id),
+            |tally| tally.of(direction),
+        );
     }
 
     /// Counts one swipe select decision for the shown candidate.
@@ -180,15 +287,12 @@ impl UsageBuffer {
         let Some(card) = card_oracle_id else {
             return;
         };
-        let tally = self.select_signals.entry(card).or_default();
-        match direction {
-            SwipeDirection::Right => tally.selected = tally.selected.saturating_add(1),
-            SwipeDirection::Left => tally.skipped = tally.skipped.saturating_add(1),
-            SwipeDirection::Up | SwipeDirection::Down => {}
+        if let Some(count) = self.select_signals.entry(card).or_default().of(direction) {
+            *count = count.saturating_add(1);
         }
     }
 
-    /// Takes back one swipe select decision that an undo reversed, while it still waits to flush. A decision already flushed stays counted.
+    /// Takes back one swipe select decision that an undo reversed, as [`take_back_swipe`](Self::take_back_swipe) takes back its swipe.
     pub fn take_back_select_signal(
         &mut self,
         card_oracle_id: Option<Uuid>,
@@ -197,17 +301,12 @@ impl UsageBuffer {
         let Some(card) = card_oracle_id else {
             return;
         };
-        let Some(tally) = self.select_signals.get_mut(&card) else {
-            return;
-        };
-        match direction {
-            SwipeDirection::Right => tally.selected = tally.selected.saturating_sub(1),
-            SwipeDirection::Left => tally.skipped = tally.skipped.saturating_sub(1),
-            SwipeDirection::Up | SwipeDirection::Down => {}
-        }
-        if *tally == SelectTally::default() {
-            self.select_signals.remove(&card);
-        }
+        take_back_one(
+            &mut self.select_signals,
+            &mut self.taken_back.select_signals,
+            card,
+            |tally| tally.of(direction),
+        );
     }
 
     /// Counts one deliberate removal of a card from a deck: a late negative signal, apart from an Add-stack skip. A card with no oracle id counts nothing.
@@ -219,19 +318,17 @@ impl UsageBuffer {
         tally.removed = tally.removed.saturating_add(1);
     }
 
-    /// Takes back one removal of a card from a deck that an undo reversed, while it still waits to flush. A removal already flushed stays counted.
+    /// Takes back one removal of a card from a deck that an undo reversed, as [`take_back_swipe`](Self::take_back_swipe) takes back its swipe.
     pub fn take_back_removal(&mut self, deck_id: Uuid, card_oracle_id: Option<Uuid>) {
         let Some(card) = card_oracle_id else {
             return;
         };
-        let key = (card, deck_id);
-        let Some(tally) = self.signals.get_mut(&key) else {
-            return;
-        };
-        tally.removed = tally.removed.saturating_sub(1);
-        if *tally == CardTally::default() {
-            self.signals.remove(&key);
-        }
+        take_back_one(
+            &mut self.signals,
+            &mut self.taken_back.signals,
+            (card, deck_id),
+            |tally| Some(&mut tally.removed),
+        );
     }
 
     /// Counts one time a deck's Add pile ran out.
@@ -261,49 +358,21 @@ impl UsageBuffer {
 
     /// Drains everything counted into one batch, or `None` when nothing was counted.
     ///
-    /// A signal's `shown` is its adds, skips and maybes; a removal is not a showing. A tally whose `shown` would pass `u32::MAX` is left out rather than sent wrong.
+    /// A signal's `shown` is its adds, skips and maybes; a removal is not a showing. A tally whose `shown` would pass `u32::MAX` is left out rather than sent wrong. Undos of swipes that already flushed ride along as `taken_back`.
     #[must_use = "the batch is drained; drop it with clear"]
     pub fn snapshot_and_zero(&mut self) -> Option<HttpUsageBatch> {
         let counts = mem::take(&mut self.counts);
 
-        let signals: Vec<CardSignalDelta> = mem::take(&mut self.signals)
-            .into_iter()
-            .filter_map(|((card, deck_id), t)| {
-                let Some(shown) = t
-                    .added
-                    .checked_add(t.skipped)
-                    .and_then(|n| n.checked_add(t.maybed))
-                else {
-                    tracing::warn!(%card, %deck_id, "signal tally overflows u32, dropped");
-                    return None;
-                };
-                Some(CardSignalDelta {
-                    card_oracle_id: card,
-                    deck_id: Some(deck_id),
-                    shown,
-                    added: t.added,
-                    skipped: t.skipped,
-                    maybed: t.maybed,
-                    removed: t.removed,
-                })
-            })
-            .collect();
-
-        let select_signals: Vec<CommanderSelectDelta> = mem::take(&mut self.select_signals)
-            .into_iter()
-            .filter_map(|(card, t)| {
-                let Some(shown) = t.selected.checked_add(t.skipped) else {
-                    tracing::warn!(%card, "select tally overflows u32, dropped");
-                    return None;
-                };
-                Some(CommanderSelectDelta {
-                    commander_oracle_id: card,
-                    shown,
-                    selected: t.selected,
-                    skipped: t.skipped,
-                })
-            })
-            .collect();
+        let signals = card_deltas(mem::take(&mut self.signals));
+        let select_signals = select_deltas(mem::take(&mut self.select_signals));
+        let back = mem::take(&mut self.taken_back);
+        let taken_back = Corrections {
+            swipes_right: back.counts.right,
+            swipes_left: back.counts.left,
+            swipes_up: back.counts.up,
+            signals: card_deltas(back.signals),
+            select_signals: select_deltas(back.select_signals),
+        };
 
         let platform = self.platform.as_str();
         let client_errors: Vec<ClientErrorReport> = mem::take(&mut self.errors)
@@ -318,6 +387,7 @@ impl UsageBuffer {
             && select_signals.is_empty()
             && client_errors.is_empty()
             && pile_ends.is_empty()
+            && taken_back.is_empty()
         {
             return None;
         }
@@ -335,6 +405,7 @@ impl UsageBuffer {
             select_signals,
             client_errors,
             pile_ends,
+            taken_back,
         })
     }
 }
@@ -584,11 +655,37 @@ mod tests {
             "the skip, its signal and the undo leave nothing to send"
         );
 
-        // Taking back what already flushed, or was never counted, changes nothing.
+        // Taking back what already flushed goes to the server with the next flush.
         buffer.take_back_swipe(SwipeDirection::Right);
         buffer.take_back_signal(deck, Some(card), SwipeDirection::Right);
         buffer.take_back_select_signal(Some(other), SwipeDirection::Right);
-        assert!(buffer.snapshot_and_zero().is_none());
+        buffer.take_back_swipe(SwipeDirection::Down);
+        let batch = buffer.snapshot_and_zero().unwrap();
+        assert_eq!(
+            batch,
+            HttpUsageBatch {
+                taken_back: Corrections {
+                    swipes_right: 1,
+                    signals: vec![CardSignalDelta {
+                        card_oracle_id: card,
+                        deck_id: Some(deck),
+                        shown: 1,
+                        added: 1,
+                        ..CardSignalDelta::default()
+                    }],
+                    select_signals: vec![CommanderSelectDelta {
+                        commander_oracle_id: other,
+                        shown: 1,
+                        selected: 1,
+                        skipped: 0,
+                    }],
+                    ..Corrections::default()
+                },
+                ..HttpUsageBatch::default()
+            },
+            "only the take-backs ride, and an undone undo is nothing"
+        );
+        assert!(buffer.snapshot_and_zero().is_none(), "sent once");
 
         // Only the undone swipe goes: an earlier add on the same card stays.
         buffer.record_signal(deck, Some(card), SwipeDirection::Right);
@@ -614,17 +711,23 @@ mod tests {
         buffer.take_back_removal(deck, Some(card));
         assert!(buffer.snapshot_and_zero().is_none(), "the removal is gone");
 
-        // A second removal of the same card stays when only one is undone, and a removal
-        // already flushed or never counted is left alone.
+        // A second removal of the same card stays when only one is undone, and a card with
+        // no oracle id takes nothing back.
         buffer.record_removal(deck, Some(card));
         buffer.record_removal(deck, Some(card));
         buffer.take_back_removal(deck, Some(card));
         buffer.take_back_removal(deck, None);
-        buffer.take_back_removal(Uuid::new_v4(), Some(card));
         let batch = buffer.snapshot_and_zero().unwrap();
         assert_eq!(batch.signals.first().map(|s| s.removed), Some(1));
+        assert!(batch.taken_back.is_empty());
+
+        // A removal already flushed is taken back with the next flush, its showing untouched.
         buffer.take_back_removal(deck, Some(card));
-        assert!(buffer.snapshot_and_zero().is_none());
+        let back = buffer.snapshot_and_zero().unwrap().taken_back;
+        assert_eq!(
+            back.signals.first().map(|s| (s.removed, s.shown)),
+            Some((1, 0))
+        );
     }
 
     #[test]

@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_card_signal\n                   SET shown      = GREATEST(shown   - $4, 0),\n                       added      = GREATEST(added   - $5, 0),\n                       skipped    = GREATEST(skipped - $6, 0),\n                       maybed     = GREATEST(maybed  - $7, 0),\n                       removed    = GREATEST(removed - $8, 0),\n                       updated_at = NOW()\n                   WHERE user_id = $1 AND commander_oracle_id = $2 AND card_oracle_id = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7a16cc5fd5609b2e0af7d4254cb5b439933ca201e85372dc734ba4c2bc7bb83b"
+}

@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE card_swipe_signal\n                   SET shown      = GREATEST(shown   - $2, 0),\n                       added      = GREATEST(added   - $3, 0),\n                       skipped    = GREATEST(skipped - $4, 0),\n                       maybed     = GREATEST(maybed  - $5, 0),\n                       removed    = GREATEST(removed - $6, 0),\n                       updated_at = NOW()\n                   WHERE card_oracle_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f8bb2f3c2ee5fe02d4ca5a09c6888620e308d238904ee8883718f64b3a319b68"
+}

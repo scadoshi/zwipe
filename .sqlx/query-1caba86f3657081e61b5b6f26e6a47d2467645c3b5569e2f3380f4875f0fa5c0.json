@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_week_signal\n               SET swipes_right = GREATEST(swipes_right - $2, 0),\n                   swipes_left  = GREATEST(swipes_left  - $3, 0),\n                   swipes_up    = GREATEST(swipes_up    - $4, 0),\n                   added        = GREATEST(added        - $5, 0),\n                   skipped      = GREATEST(skipped      - $6, 0),\n                   maybed       = GREATEST(maybed       - $7, 0),\n                   removed      = GREATEST(removed      - $8, 0)\n               WHERE user_id = $1\n                 AND week_start = (date_trunc('week', now() AT TIME ZONE 'utc'))::date",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1caba86f3657081e61b5b6f26e6a47d2467645c3b5569e2f3380f4875f0fa5c0"
+}

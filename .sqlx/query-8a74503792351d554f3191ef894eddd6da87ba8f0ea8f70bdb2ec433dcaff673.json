@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_daily_activity\n               SET swipes_right = GREATEST(swipes_right - $2, 0),\n                   swipes_left  = GREATEST(swipes_left  - $3, 0),\n                   swipes_up    = GREATEST(swipes_up    - $4, 0)\n               WHERE user_id = $1 AND day = (NOW() AT TIME ZONE 'UTC')::date",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8a74503792351d554f3191ef894eddd6da87ba8f0ea8f70bdb2ec433dcaff673"
+}

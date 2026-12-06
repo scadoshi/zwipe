@@ -11,12 +11,14 @@
 //! [`HttpUsageBatch::MAX_SWIPES_PER_MINUTE`] in its current one-minute window.
 //! Trimming is deterministic and walks the batch in field order:
 //!
-//! - Direction counters: right, then left, then up, then down. Each keeps what
-//!   fits in the budget left after the ones before it.
+//! - Direction counters: right, then left, then up, then down, then the
+//!   right, left and up swipes the batch takes back. Each keeps what fits in
+//!   the budget left after the ones before it.
 //! - Signals: card signals in list order, then commander-select signals in
-//!   list order. A card signal spends on `added`, then `skipped`, then
-//!   `maybed`; a select signal on `selected`, then `skipped`. A trimmed entry's
-//!   `shown` drops by the decisions it lost. An entry left with no decisions
+//!   list order, then the card and commander-select signals taken back. A
+//!   card signal spends on `added`, then `skipped`, then `maybed`; a select
+//!   signal on `selected`, then `skipped`. A trimmed entry's `shown` drops by
+//!   the decisions it lost. An entry left with no decisions
 //!   and nothing else to report is removed.
 //!
 //! Everything else in the batch (searches, removals, deck skips, client
@@ -27,7 +29,9 @@ use std::time::{Duration, Instant};
 
 use dashmap::DashMap;
 use uuid::Uuid;
-use zwipe_core::http::contracts::metrics::{CardSignalDelta, CommanderSelectDelta, HttpUsageBatch};
+use zwipe_core::http::contracts::metrics::{
+    CardSignalDelta, CommanderSelectDelta, Corrections, HttpUsageBatch,
+};
 
 /// Length of the fixed window that [`HttpUsageBatch::MAX_SWIPES_PER_MINUTE`]
 /// counts over.
@@ -172,11 +176,15 @@ impl Trim {
 /// Trims `batch`'s direction counters and signal decisions to `allowance`
 /// each, in the order the module docs give.
 fn trimmed(batch: HttpUsageBatch, allowance: u32) -> Trim {
+    let back = &batch.taken_back;
     let sent = [
         batch.swipes_right,
         batch.swipes_left,
         batch.swipes_up,
         batch.swipes_down,
+        back.swipes_right,
+        back.swipes_left,
+        back.swipes_up,
     ]
     .into_iter()
     .fold(0_u32, u32::saturating_add);
@@ -186,6 +194,9 @@ fn trimmed(batch: HttpUsageBatch, allowance: u32) -> Trim {
     let swipes_left = spend(&mut budget, batch.swipes_left);
     let swipes_up = spend(&mut budget, batch.swipes_up);
     let swipes_down = spend(&mut budget, batch.swipes_down);
+    let back_right = spend(&mut budget, back.swipes_right);
+    let back_left = spend(&mut budget, back.swipes_left);
+    let back_up = spend(&mut budget, back.swipes_up);
     let kept = allowance.saturating_sub(budget);
 
     let decisions_sent = batch
@@ -193,6 +204,8 @@ fn trimmed(batch: HttpUsageBatch, allowance: u32) -> Trim {
         .iter()
         .map(card_decisions)
         .chain(batch.select_signals.iter().map(select_decisions))
+        .chain(back.signals.iter().map(card_decisions))
+        .chain(back.select_signals.iter().map(select_decisions))
         .fold(0_u32, u32::saturating_add);
 
     let mut budget = allowance;
@@ -202,6 +215,16 @@ fn trimmed(batch: HttpUsageBatch, allowance: u32) -> Trim {
         .filter_map(|signal| trimmed_card_signal(signal, &mut budget))
         .collect();
     let select_signals: Vec<CommanderSelectDelta> = batch
+        .select_signals
+        .iter()
+        .filter_map(|signal| trimmed_select_signal(signal, &mut budget))
+        .collect();
+    let back_signals: Vec<CardSignalDelta> = back
+        .signals
+        .iter()
+        .filter_map(|signal| trimmed_card_signal(signal, &mut budget))
+        .collect();
+    let back_select_signals: Vec<CommanderSelectDelta> = back
         .select_signals
         .iter()
         .filter_map(|signal| trimmed_select_signal(signal, &mut budget))
@@ -216,6 +239,13 @@ fn trimmed(batch: HttpUsageBatch, allowance: u32) -> Trim {
             swipes_down,
             signals,
             select_signals,
+            taken_back: Corrections {
+                swipes_right: back_right,
+                swipes_left: back_left,
+                swipes_up: back_up,
+                signals: back_signals,
+                select_signals: back_select_signals,
+            },
             ..batch
         },
         overage: Overage {
@@ -414,6 +444,35 @@ mod tests {
                 .warning
                 .map(|o| (o.decisions_sent, o.decisions_kept)),
             Some((133, 120))
+        );
+    }
+
+    #[test]
+    fn corrections_spend_the_budget_left_after_the_swipes() {
+        let cap = SwipeCap::new();
+        let sent = HttpUsageBatch {
+            signals: vec![card_signal(100, 0, 0)],
+            taken_back: Corrections {
+                swipes_right: 15,
+                swipes_left: 15,
+                signals: vec![card_signal(0, 30, 0)],
+                ..Corrections::default()
+            },
+            ..batch(100)
+        };
+        let admitted = cap.admit(Uuid::new_v4(), &sent, Instant::now());
+        let back = &admitted.batch.taken_back;
+        assert_eq!((back.swipes_right, back.swipes_left), (15, 5));
+        assert_eq!(
+            back.signals
+                .iter()
+                .map(|s| (s.skipped, s.shown))
+                .collect::<Vec<_>>(),
+            vec![(20, 20)]
+        );
+        assert_eq!(
+            admitted.warning.map(|o| (o.sent, o.kept, o.decisions_sent)),
+            Some((130, 120, 130))
         );
     }
 
