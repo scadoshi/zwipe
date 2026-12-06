@@ -343,6 +343,8 @@ pub fn RemoveDeckCard(deck_id: Uuid) -> Element {
             return;
         };
         let quick = ToastOptions::default().duration(TOAST_QUICK);
+        // The undone swipe leaves the count it made, if it hasn't flushed yet.
+        usage.peek().take_back_swipe(action.exited().into());
         stack.write().prime_entering(action.exited());
         match action {
             RemoveAction::Keep => {

@@ -91,6 +91,21 @@ impl Driver {
         }
     }
 
+    /// Takes back the swipe an undo just reversed, which left by `side`, while its counts still
+    /// wait to flush; a left swipe was a skip decision on the card it brings back.
+    fn take_back(self, side: stack::Direction) {
+        let usage = self.usage_buffer.peek();
+        usage.take_back_swipe(side);
+        if side == stack::Direction::Left {
+            let card = self
+                .model
+                .peek()
+                .current()
+                .and_then(|c| c.scryfall_data.oracle_id);
+            usage.take_back_select_signal(card, side);
+        }
+    }
+
     /// Performs one effect, feeding any reply back through [`Self::dispatch`].
     fn perform(self, effect: Effect) {
         match effect {
@@ -180,6 +195,7 @@ impl Driver {
                 });
             }
             Effect::Enter(direction) => {
+                self.take_back(direction);
                 let mut entering = self.entering;
                 entering.set(Some(match direction {
                     stack::Direction::Left => Direction::Left,

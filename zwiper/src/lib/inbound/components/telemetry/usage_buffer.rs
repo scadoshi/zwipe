@@ -66,6 +66,32 @@ impl UsageBuffer {
         self.inner.record_swipe(direction.into());
     }
 
+    /// Takes back one swipe an undo reversed, while it still waits to flush.
+    pub fn take_back_swipe(&self, direction: impl Into<SwipeDirection>) {
+        self.inner.take_back_swipe(direction.into());
+    }
+
+    /// Takes back one add-stack swipe's signal an undo reversed, while it still waits to flush.
+    pub fn take_back_signal(
+        &self,
+        deck_id: Uuid,
+        card_oracle_id: Option<Uuid>,
+        direction: impl Into<SwipeDirection>,
+    ) {
+        self.inner
+            .take_back_signal(deck_id, card_oracle_id, direction.into());
+    }
+
+    /// Takes back one swipe select decision an undo reversed, while it still waits to flush.
+    pub fn take_back_select_signal(
+        &self,
+        card_oracle_id: Option<Uuid>,
+        direction: impl Into<SwipeDirection>,
+    ) {
+        self.inner
+            .take_back_select_signal(card_oracle_id, direction.into());
+    }
+
     /// Records one card search.
     pub fn record_search(&self) {
         self.inner.record_search();

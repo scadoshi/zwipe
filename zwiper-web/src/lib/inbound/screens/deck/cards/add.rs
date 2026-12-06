@@ -613,6 +613,12 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
             return;
         };
         let card_id = card.scryfall_data.id;
+        // The undone swipe leaves the counts it made, if they haven't flushed yet.
+        let exited = action.exited().into();
+        usage.peek().take_back_swipe(exited);
+        usage
+            .peek()
+            .take_back_signal(deck_id, card.scryfall_data.oracle_id, exited);
         if action == AddAction::Skip {
             if let Some(oracle_id) = card.scryfall_data.oracle_id {
                 spawn_write_in_order(oracle_id, async move {
@@ -701,6 +707,8 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
             return;
         };
         let quick = ToastOptions::default().duration(TOAST_QUICK);
+        // The undone swipe leaves the count it made, if it hasn't flushed yet.
+        usage.peek().take_back_swipe(action.exited().into());
         mb_stack.write().prime_entering(action.exited());
         let MaybeboardAction::Promote { card } = action else {
             if !mb_stack.write().retreat_wrapping() {
