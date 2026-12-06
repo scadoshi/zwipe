@@ -451,8 +451,8 @@ pub fn DeckCharts(
                 bars: tuple_bars(type_bars),
                 hint: type_hint,
                 orientation: BarOrientation::Horizontal,
-                // Wide enough for the longest type label, Artifact and Creature.
-                label_width: "8ch",
+                // Wide enough for the longest type label, Planeswalker.
+                label_width: "12ch",
             }
         }
 
