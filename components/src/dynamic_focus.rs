@@ -2,18 +2,16 @@
 //! flow and a deck's featured strip on a phone, in the Dynamic style. A drag carries the cards
 //! with the finger, letting go springs them to the nearest card, carried on by the flick's speed,
 //! on the card lift's spring, so the focused card settles with a slight overshoot; the cards turn
-//! and shrink with the motion. The Classic style keeps each host's own motion, and reduced motion
-//! gets neither.
+//! and shrink with the motion. The style is the user's swipe style setting, the same one the
+//! swipe stacks follow; the Classic style keeps each host's own motion, and reduced motion gets
+//! Classic whatever the setting.
 //!
 //! Rust only marks the strip and binds it. The motion runs in [`FOCUS_JS`], installed once per
 //! page as `window.__zwipeFocus`: pointer moves note where the finger is and one animation frame
 //! draws every card's place.
 
 use dioxus::prelude::*;
-
-/// Whether the Dynamic style is chosen. A stand-in for the user's swipe style setting, which
-/// Dynamic is by default.
-const DYNAMIC_CHOSEN: bool = true;
+use zwipe_core::domain::user::settings::SwipeStyle;
 
 /// The motion, installed once per page as `window.__zwipeFocus`.
 ///
@@ -314,15 +312,17 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
   };
 }";
 
-/// Whether the cards a host focuses move in the Dynamic style: chosen, and motion not reduced.
-/// Off the browser, and until it answers, it is false, so a first frame draws the Classic slots.
+/// Whether the cards a host focuses move in the Dynamic style: the user's swipe style is
+/// [`SwipeStyle::Dynamic`] (signed out, the default) and motion is not reduced. Off the browser,
+/// and until it answers, it is false, so a first frame draws the Classic slots.
 #[must_use]
 pub(crate) fn use_dynamic_focus() -> bool {
+    let style = crate::dynamic_swipe::use_swipe_style();
     let free = crate::media::use_full_motion();
     use_hook(|| {
         document::eval(&focus_js());
     });
-    DYNAMIC_CHOSEN && free()
+    style == SwipeStyle::Dynamic && free()
 }
 
 /// [`FOCUS_JS`] with the cover flow's slots filled in.
@@ -537,5 +537,16 @@ mod tests {
         let (rule, _) = rule.split_once('}').expect("its end");
         assert!(rule.contains("overflow-x: hidden;"), "{rule}");
         assert!(rule.contains("touch-action: pan-y;"), "{rule}");
+    }
+
+    /// The focus strips follow the user's swipe style, as the swipe stacks do, and reduced motion
+    /// turns them Classic.
+    #[test]
+    fn the_focus_follows_the_swipe_style_and_reduced_motion_is_classic() {
+        let source = include_str!("dynamic_focus.rs");
+        assert!(source.contains("let style = crate::dynamic_swipe::use_swipe_style();"));
+        assert!(source.contains("style == SwipeStyle::Dynamic && free()"));
+        let swipe = include_str!("dynamic_swipe.rs");
+        assert!(swipe.contains("let style = use_swipe_style();"));
     }
 }
