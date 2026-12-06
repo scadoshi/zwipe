@@ -61,7 +61,7 @@ fn card_back_url(sd: &ScryfallData) -> String {
 /// image is still loading as the card lifts grows as a pulsing ghost of the card, and the image
 /// eases in over it once loaded and decoded; one that never loads keeps the ghost.
 const LIFT_JS: &str = r"if (!window.__zwipeLift) {
-  const L = window.__zwipeLift = { anchor: null, at: 0, src: null, end: null, watcher: null, w: 1, per: { x: 0, y: 0 }, rx: 0, ry: 0, x: 0, y: 0, tx: 0, ty: 0, v: { rx: 0, ry: 0, x: 0, y: 0 } };
+  const L = window.__zwipeLift = { anchor: null, at: 0, src: null, end: null, watcher: null, w: 1, per: { x: 0, y: 0 }, hx: 0, hy: 0, rx: 0, ry: 0, x: 0, y: 0, tx: 0, ty: 0, v: { rx: 0, ry: 0, x: 0, y: 0 } };
   const MS = 400, TAP = 10, SWALLOW_MS = 700, EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)', FADE_MS = 400;
   // How far into a grow the card is fully shown, and into a set-down it starts to fade.
   const SHOW = 0.15, HIDE = 0.8;
@@ -71,6 +71,9 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   // while a drag of FLIP_WIDTHS turns it right over, inside a phone's width; let go, it springs
   // home on STIFF and DAMP.
   const QUARTER_WIDTHS = 0.7, FLIP_WIDTHS = 0.9, STIFF = 120, DAMP = 14;
+  // A mouse over the card, with no button down, leans it toward the pointer by at most HOVER
+  // degrees each way.
+  const HOVER = 4;
   const START = 90 / QUARTER_WIDTHS, QUICKEN = 180 / FLIP_WIDTHS / FLIP_WIDTHS - START / FLIP_WIDTHS;
   // The turn in degrees for a drag of d px, and its rate in degrees per px there.
   const turn = (d) => { const u = Math.abs(d) / L.w; return Math.sign(d) * (START * u + QUICKEN * u * u); };
@@ -179,8 +182,9 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     draw();
     raf = requestAnimationFrame(tick);
   };
-  // Where each of the card's axes comes to rest: back in its place, facing the viewer.
-  const homes = () => [['rx', L.tx], ['ry', L.ty], ['x', 0], ['y', 0]];
+  // Where each of the card's axes comes to rest: back in its place, facing the viewer, leaned
+  // toward a hovering mouse.
+  const homes = () => [['rx', L.tx + L.hx], ['ry', L.ty + L.hy], ['x', 0], ['y', 0]];
   const settle = () => { for (const [k, to] of homes()) { L[k] = to; L.v[k] = 0; } draw(); };
   const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
   const rest = () => {
@@ -193,6 +197,7 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     if (L.flying || c.closest('.card-lift').classList.contains('dismissing')) return;
     e.preventDefault();
     c.setPointerCapture(e.pointerId);
+    L.hx = 0; L.hy = 0;
     const at = { rx: L.rx, ry: L.ry, x: L.x, y: L.y };
     L.w = Math.max(1, place().offsetWidth);
     L.per = { x: rate(0), y: rate(0) };
@@ -207,6 +212,22 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     note(drag, e);
     kick();
   });
+  // A mouse over the card leans it toward the pointer from where it sits in the card's box, on
+  // the spring; off the card, with a button down, flying or setting down, it leans back.
+  document.addEventListener('pointermove', (e) => {
+    if (drag || L.flying) return;
+    const c = card(), p = place();
+    const over = c && p && e.pointerType === 'mouse' && !e.buttons && !still() && e.target instanceof Element && c.contains(e.target) && !c.closest('.card-lift').classList.contains('dismissing');
+    let hx = 0, hy = 0;
+    if (over) {
+      const r = p.getBoundingClientRect(), clamp = (v) => Math.max(-0.5, Math.min(0.5, v));
+      hx = clamp((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2 * HOVER;
+      hy = -clamp((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2 * HOVER;
+    }
+    if (hx === L.hx && hy === L.hy) return;
+    L.hx = hx; L.hy = hy;
+    rest();
+  }, { passive: true });
   // Keeps the pointer's last moments, for the speed it lets go at.
   const note = (d, e) => {
     d.trail.push([e.timeStamp, e.clientX, e.clientY]);
@@ -350,7 +371,7 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     const bd = p.closest('.card-lift').previousElementSibling;
     if (bd) { bd.style.transition = ''; bd.style.opacity = ''; }
     L.rx = 0; L.ry = c.classList.contains('card-lift-two') && c.dataset.liftFace === '1' ? 180 : 0;
-    L.x = 0; L.y = 0; L.tx = L.rx; L.ty = L.ry; L.v = { rx: 0, ry: 0, x: 0, y: 0 };
+    L.x = 0; L.y = 0; L.tx = L.rx; L.ty = L.ry; L.hx = 0; L.hy = 0; L.v = { rx: 0, ry: 0, x: 0, y: 0 };
     draw();
     watch(c);
     const pressed = L.anchor && performance.now() - L.at < 2000 && onScreen(L.anchor) ? L.anchor : null;
@@ -379,7 +400,7 @@ const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     drag = null;
     const shown = L.src && onScreen(L.src);
     if (still()) { L.drop(); return; }
-    L.tx = 0; L.ty = Math.round(L.ry / 180) * 180; rest();
+    L.tx = 0; L.ty = Math.round(L.ry / 180) * 180; L.hx = 0; L.hy = 0; rest();
     morph(p, shown ? boxOf(L.src) : null, 'close', start);
   };
   L.drop = () => { if (L.src) L.src.classList.remove('card-lift-source'); L.src = null; };
@@ -684,6 +705,16 @@ mod tests {
         assert!(LIFT_JS.contains("L.w = Math.max(1, place().offsetWidth);"));
         assert!(LIFT_JS.contains("Math.max(0, Math.min(T, (t - t0) / 1000))"));
         assert!(LIFT_JS.contains("step(t0);"));
+    }
+
+    /// A free mouse over the lifted card leans its resting angles a few degrees toward the
+    /// pointer, and a press drops the lean before the drag takes the card.
+    #[test]
+    fn a_hovering_mouse_leans_the_lifted_card() {
+        assert!(LIFT_JS.contains("const HOVER = 4;"));
+        assert!(LIFT_JS.contains("[['rx', L.tx + L.hx], ['ry', L.ty + L.hy]"));
+        assert!(LIFT_JS.contains("e.pointerType === 'mouse' && !e.buttons && !still()"));
+        assert!(LIFT_JS.contains("L.hx = 0; L.hy = 0;\n    const at = "));
     }
 
     #[test]

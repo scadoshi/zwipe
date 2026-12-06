@@ -2314,7 +2314,7 @@ html.keyboard-up .web-dock-pair {
     height: 92%;
     aspect-ratio: 488 / 680;
     transform-origin: center center;
-    transition: transform 0.3s ease;
+    transition: transform 0.3s ease, rotate 0.25s ease-out;
     will-change: transform;
     cursor: pointer;
 }
@@ -4652,4 +4652,26 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     width: 4.5rem;
     text-align: right;
     white-space: nowrap;
+}
+
+/* ---- Hover tilt ----
+
+   A big card leans toward a mouse over it (hover_tilt.rs sets its rotate)
+   and eases back once the mouse leaves; the Printings' card takes the same
+   ease beside its own move. Its box gives the depth. */
+.swipe-stack-card.top .flippable-card-wrapper,
+.flippable-card-wrapper.hover-tilt {
+    perspective: 900px;
+}
+
+.swipe-stack-card.top .flip-face,
+.hover-tilt > .flip-face {
+    transition: rotate 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .swipe-stack-card.top .flip-face,
+    .hover-tilt > .flip-face {
+        transition: none;
+    }
 }

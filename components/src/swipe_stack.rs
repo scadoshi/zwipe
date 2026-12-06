@@ -266,6 +266,7 @@ pub fn SwipeStack(
     let mut taps = use_signal(DoubleTap::new);
     let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     crate::use_card_lift();
+    crate::use_hover_tilt();
     // The cards whose image has loaded and decoded, failed, or has no art,
     // and the top whose image came in while it was the top, while it paints.
     let mut shown_cards: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
