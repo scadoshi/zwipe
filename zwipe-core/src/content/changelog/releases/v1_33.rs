@@ -20,5 +20,6 @@ pub(crate) const V1_33_0: Release = Release {
         "Wide deck page: the deck's dock sits left, the cards dock right",
         "The wide stats column scrolls without a scroll bar",
         "Sets: the search sits on one row with the year chips, as on Guides",
+        "Keyboard jumps to the top of a list land fully in view, clear of a sticky search bar or header",
     ],
 };

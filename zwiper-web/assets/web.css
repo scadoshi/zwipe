@@ -2045,6 +2045,17 @@ body {
     }
 }
 
+/* Where the header floats over every scrolling screen, a card the keyboard
+   cursor brings into view (deck_cursor.rs's scrollIntoView) lands below the
+   header, not under it: the scroller's scroll padding is the header's
+   height and a space-2, the room the cursor's lift and ring take above the
+   card. */
+@media (max-width: 1239px) {
+    .web-scroll-screen {
+        scroll-padding-top: calc(var(--app-nav-h) + var(--space-2));
+    }
+}
+
 /* In the Cards layer the featured cards end the head; the same breathing
    room as the app's strip keeps their chips off Quick add below. */
 .web-cards-layer .deck-head {
