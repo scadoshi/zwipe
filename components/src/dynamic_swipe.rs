@@ -107,6 +107,8 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     e.stopPropagation();
     const d = drag, up = e.type === 'pointerup';
     drag = null;
+    // A cancelled press was never let go: the card springs back and nothing is thrown or tapped.
+    if (!up) { spring(d.root); return; }
     d.x = e.clientX - d.px; d.y = e.clientY - d.py; d.rot = d.x * d.turn;
     const dist = Math.hypot(d.x, d.y);
     if (up && dist < TAP) { place(d.root, 0, 0, 0); tell(d.root, [1, d.touch ? 1 : 0, d.px, d.py, e.clientX, e.clientY, 0, 0]); return; }
@@ -354,6 +356,23 @@ mod tests {
                 "translate: calc(var(--dyn-hx, 0) * -4px) calc(var(--dyn-hy, 0) * -4px);"
             )
         );
+    }
+
+    /// A cancel (a system gesture, an alert) springs the card back before any distance or flick
+    /// is read, so only a release throws or taps.
+    #[test]
+    fn a_cancelled_press_springs_back_and_never_throws() {
+        let (_, release) = SWIPE_JS
+            .split_once("const release = (e) => {")
+            .unwrap_or_else(|| panic!("the release handler"));
+        let cancel = release
+            .find("if (!up) { spring(d.root); return; }")
+            .unwrap_or_else(|| panic!("a cancel springs back: {release}"));
+        let distance = release
+            .find("const dist = Math.hypot(d.x, d.y);")
+            .unwrap_or_else(|| panic!("the release measures the drag"));
+        assert!(cancel < distance, "a cancel returns before the throw math");
+        assert!(SWIPE_JS.contains("addEventListener('pointercancel', release, true);"));
     }
 
     #[test]
