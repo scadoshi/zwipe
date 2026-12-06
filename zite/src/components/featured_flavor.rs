@@ -9,14 +9,13 @@
 //!
 //! The card's name and price sit as tags in the panel's action row, beside
 //! Image and the cart, which opens the store dialog for `TCGplayer` and Card
-//! Kingdom. Image requests the full-art
-//! overlay via the `overlay` signal; the HOME PAGE renders the overlay itself
-//! at its top level, outside the `content-enter` content tree: nested here, an
-//! animated ancestor's transform would
-//! become the containing block for `position: fixed` and trap the overlay in
-//! the page column.
+//! Kingdom. Image lifts the card (`CardLift`) via the `overlay` signal; the
+//! HOME PAGE renders the lift itself at its top level, outside the
+//! `content-enter` content tree: nested here, an animated ancestor's transform
+//! would become the containing block for `position: fixed` and trap the lift
+//! in the page column.
 
-use components::{CartButton, ImageButton, Panel, StoreDialog};
+use components::{CARD_LIFT_MS, CartButton, ImageButton, Panel, StoreDialog};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
@@ -24,7 +23,7 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_core::domain::deck::deck_metrics;
 use zwipe_ui::buy;
 
-use crate::components::{OVERLAY_EXIT_MS, sleep_ms};
+use crate::components::sleep_ms;
 
 /// A real card response (Research Assistant, M15), decoded as the DEBUG-ONLY
 /// fallback while the live fetch is pending or failing, so `dx serve` with no
@@ -41,16 +40,19 @@ fn spoof_card() -> Option<Card> {
     None
 }
 
-/// Dismisses the flavor overlay with the shared 200ms exit animation.
-/// Split out so the home page's backdrop click handler and any future
-/// dismiss affordance run the identical sequence.
+/// Sets the lifted flavor card down, clearing it once the set-down has played
+/// ([`CARD_LIFT_MS`]). Split out so the lift's own close and Esc run the
+/// identical sequence; a second call while it sets down does nothing.
 pub(crate) fn dismiss_flavor_overlay(
     mut overlay: Signal<Option<ScryfallData>>,
     mut dismissing: Signal<bool>,
 ) {
+    if *dismissing.peek() {
+        return;
+    }
     dismissing.set(true);
     spawn(async move {
-        sleep_ms(OVERLAY_EXIT_MS).await;
+        sleep_ms(u32::try_from(CARD_LIFT_MS).unwrap_or(u32::MAX)).await;
         overlay.set(None);
         dismissing.set(false);
     });

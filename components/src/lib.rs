@@ -313,7 +313,13 @@ pub const SCREENS_CSS: &str = concat!(
     include_str!("../assets/screens/components.css"),
     include_str!("../assets/screens/screens-a.css"),
     include_str!("../assets/screens/screens-b.css"),
+    include_str!("../assets/card_lift.css"),
 );
+
+/// The card lift's rules ([`CardLift`]): the layer it sits in, the card, its faces, sheen and
+/// Flip. [`SCREENS_CSS`] carries them for the app and the web; zite, which has no
+/// [`SCREENS_CSS`], loads this after `SITE_CSS`.
+pub const CARD_LIFT_CSS: &str = include_str!("../assets/card_lift.css");
 
 /// The card filter's rules, for the app's filter sheet and for
 /// [`DrawerSheet`] and [`CardFilterPanel`]: the label rows, compact boxes,

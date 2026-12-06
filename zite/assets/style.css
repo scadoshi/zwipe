@@ -593,8 +593,8 @@ code {
    The hour's shared flavor pick, same card the app home shows, flipping at
    the top of every UTC hour. A Panel under the features: the quote
    in the body, then the card's name and price tags with Image and retailer
-   buttons centered in the action row, as on the app home. Image opens the full-art
-   overlay (shared .sd-image-overlay* styles). */
+   buttons centered in the action row, as on the app home. Image lifts the card
+   (components' card_lift.css). */
 .ff-quote {
     font-style: italic;
     color: var(--text-primary);
@@ -1168,42 +1168,6 @@ body[class$="-dark"] .chip-value {
     inset: 0;
     background: var(--bg-overlay, rgba(0, 0, 0, 0.78));
     z-index: 200;
-}
-
-.sd-image-overlay {
-    display: flex;
-    position: fixed;
-    inset: 0;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-5);
-    z-index: 202;
-    cursor: pointer;
-}
-
-/* `.sd-image-overlay-img` is the FlippableCardImage wrapper; size + shape its
-   inner img. Specificity clears the shared `.flippable-card-wrapper img` base
-   regardless of stylesheet order. */
-.sd-image-overlay .sd-image-overlay-img img {
-    max-width: min(28rem, 92vw);
-    max-height: 92vh;
-    border-radius: 4.75% / 3.5%;
-    box-shadow: var(--shadow-lg);
-}
-
-.sd-image-overlay.dismissing .sd-image-overlay-img img {
-    animation: sd-image-out 0.2s ease-in both;
-}
-
-@keyframes sd-image-out {
-    from {
-        opacity: 1;
-        transform: translateY(0);
-    }
-    to {
-        opacity: 0;
-        transform: translateY(-40px);
-    }
 }
 
 /* The dead-end page (404) is the shared Panel: the card, its
