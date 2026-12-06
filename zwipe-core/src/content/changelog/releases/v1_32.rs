@@ -5,6 +5,12 @@ use chrono::NaiveDate;
 use crate::content::changelog::Release;
 use crate::version::Version;
 
+pub(crate) const V1_32_6: Release = Release {
+    version: Version::new(1, 32, 6),
+    date: NaiveDate::from_ymd_opt(2026, 12, 6),
+    entries: &["Distributions show card types as rows, with every label spelled out"],
+};
+
 pub(crate) const V1_32_5: Release = Release {
     version: Version::new(1, 32, 5),
     date: NaiveDate::from_ymd_opt(2026, 12, 6),
