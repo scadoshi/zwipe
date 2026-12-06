@@ -19,12 +19,12 @@ use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::hint::Role;
 use zwipe_ui::screens::set_cards::{self, Destination, Status};
 use zwipe_ui::screens::set_list::{self, Catalog};
-use zwipe_ui::shortcuts::{CardKey, card_key};
 use zwipe_ui::telemetry::vocabulary::Screen;
 use zwipe_ui::{filter, stack};
 
@@ -32,11 +32,15 @@ use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_info::{
     CardDetailsSheet, DETAILS_DRAWER_CLASS, THROUGH_DRAWER_KEYS,
 };
+use crate::inbound::cards::card_row::{CardOverlaysHost, use_card_overlays};
 use crate::inbound::cards::printing_sheet::PrintingSheet;
+use crate::inbound::cards::row_keys::keyed_card;
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::cards::swipe_confirm::SwipeScreenChips;
 use crate::inbound::catalog::CatalogCache;
-use crate::inbound::chrome::shortcuts::{self, Shortcut, ShortcutsScreen};
+use crate::inbound::chrome::shortcuts::{
+    self, SetGridKey, Shortcut, ShortcutsScreen, set_grid_key,
+};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
@@ -210,6 +214,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let docked = use_wide();
     let mut printing_open = use_signal(|| false);
     let control = use_swipe_control();
+    // The grid's lifted card.
+    let overlays = use_card_overlays();
 
     let state = driver.model.read();
     let title = state.title();
@@ -362,7 +368,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         };
         rsx! {
             div { class: "screen-content content-enter web-card-list", {grid} }
-            SetGridKeys { filter_open }
+            SetGridKeys { filter_open, model: driver.model, preview: overlays.preview }
+            CardOverlaysHost { overlays }
             div { class: "action-dock action-dock-right",
                 button {
                     class: "action-dock-btn",
@@ -419,16 +426,51 @@ fn SetSwipeKeys(
     rsx! {}
 }
 
-/// The set grid's keys, mounted only while it shows: the card search results' cursor walks the
-/// cards as laid out, Enter opening the cursor's card, `f` opens the filter and `/` opens it at
-/// the name.
+/// The set grid's keys, mounted only while it shows and offered on Shift+H: the card search
+/// results' cursor walks the cards as laid out, Enter opening the cursor's card, `i` lifts the
+/// cursor's card (else the hovered one) in `preview` as the swipe stack's `i` does, `f` opens the
+/// filter and `/` opens it at the name. The lift sets down on Esc or `i`, the cursor where it was.
 #[component]
-fn SetGridKeys(filter_open: Signal<bool>) -> Element {
+fn SetGridKeys(
+    filter_open: Signal<bool>,
+    model: Signal<set_cards::State>,
+    mut preview: Signal<Option<(ScryfallData, usize)>>,
+) -> Element {
     use_card_grid_cursor(None);
-    use_page_keys(Callback::new(move |key: String| match card_key(&key) {
-        Some(CardKey::Filter) => filter_open.set(true),
-        Some(CardKey::FilterByName) => components::open_at_name(filter_open),
-        _ => {}
+    use_offer_shortcuts(ShortcutsScreen::SetCards);
+    use_page_keys(Callback::new(move |key: String| match set_grid_key(&key) {
+        Some(SetGridKey::Filter) => filter_open.set(true),
+        Some(SetGridKey::FilterByName) => components::open_at_name(filter_open),
+        Some(SetGridKey::Image) => {
+            spawn(async move {
+                let cards = model.peek().cards().to_vec();
+                if let Some(card) = keyed_card(&cards).await {
+                    preview.set(Some((card.scryfall_data, 0)));
+                }
+            });
+        }
+        None => {}
     }));
     rsx! {}
+}
+
+#[cfg(test)]
+mod tests {
+    /// The page's source, for the grid's wiring.
+    const SOURCE: &str = include_str!("sets.rs");
+
+    /// The grid's `i` lifts the cursor's card, else the hovered one, in the page's card lift.
+    #[test]
+    fn i_lifts_the_grid_s_cursor_card() {
+        let (_, keys) = SOURCE
+            .split_once("fn SetGridKeys(")
+            .unwrap_or_else(|| panic!("the grid's keys"));
+        assert!(keys.contains("use_offer_shortcuts(ShortcutsScreen::SetCards);"));
+        assert!(keys.contains("keyed_card(&cards).await"));
+        assert!(keys.contains("preview.set(Some((card.scryfall_data, 0)));"));
+        assert!(
+            SOURCE.contains("CardOverlaysHost { overlays }"),
+            "the lift is mounted"
+        );
+    }
 }
