@@ -979,7 +979,9 @@ pub fn View(deck_id: Uuid) -> Element {
         .map(|card| (card.clone(), model.row(card.scryfall_data.id)))
         .collect();
     let no_cards = model.no_cards(&display);
-    let printing_card = model.printing().cloned();
+    // A sheet kept for Back waits for the deck, so it opens in the render the drawer does and
+    // stacks over a drawer it was opened from, as it was left.
+    let printing_card = model.printing().filter(|_| model.is_loaded()).cloned();
     let printing_finish = model.printing_finish();
     let quick_query = model.quick_query().to_owned();
     let quick_results = model.quick_add();

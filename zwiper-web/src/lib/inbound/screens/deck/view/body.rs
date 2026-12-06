@@ -16,7 +16,7 @@ use components::{
     DeckEditActions, DeckFacts, DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer,
     DistributionsBody, DockFilter, DrawOddsStepper, FeaturedCard, GroupBuyDialog, HoverStackHost,
     ManaBody, StackDetails, StoreDialog, TagsBody, charted, deck_sections, use_group_buy,
-    use_hover_stack, use_layer_presence, use_stack_details_sync,
+    use_hover_stack, use_layer_presence, use_stack_details_sync, use_wide_crossing,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -159,20 +159,17 @@ pub(crate) fn DeckPageBody(
     let wide = use_wide();
     let phone = !wide();
     // A card's drawer takes the page's form, the wide side panel or the phone's sheet over the
-    // Cards, so crossing the breakpoint closes it rather than carry one form into the other.
-    let mut drew_phone = use_signal(|| phone);
-    use_effect(use_reactive!(|phone| {
-        if *drew_phone.peek() != phone {
-            drew_phone.set(phone);
-            let StackDetails {
-                mut reveal,
-                mut details_open,
-                ..
-            } = details;
-            details_open.set(false);
-            reveal.set(Reveal::default());
-        }
-    }));
+    // Cards, so crossing the breakpoint closes it rather than carry one form into the other. The
+    // window's first report is no crossing, so a drawer kept for Back stays open.
+    use_wide_crossing(move |_| {
+        let StackDetails {
+            mut reveal,
+            mut details_open,
+            ..
+        } = details;
+        details_open.set(false);
+        reveal.set(Reveal::default());
+    });
     // The Cards layer stays up while it slides out.
     let layer = use_layer_presence(phone && cards_open);
     // A wide window shows the cards on the page; a route that opens them scrolls there once

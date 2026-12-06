@@ -400,7 +400,9 @@ pub fn DeckWidePage(
             },
             extra: rsx! {
                 OneTimeHintDialog { hint: OneTimeHint::DeckCards, open: hint_open }
-                if let Some((card, _)) = printing() {
+                // A sheet kept for Back waits for the deck, so it opens in the render the drawer
+                // does and stacks over a drawer it was opened from, as it was left.
+                if let Some((card, _)) = printing().filter(|_| loaded()) {
                     // A deck entry's copy is a printing and its finish; a command zone card's a
                     // printing alone.
                     PrintingSheet {
