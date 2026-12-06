@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 
-use components::deck_cursor::use_card_grid_cursor;
+use components::deck_cursor::{place_cursor, use_card_grid_cursor};
 use components::keys::use_page_keys_through;
 use components::{
     DeckRowHost, DeckStackDrawer, MeldSource, MeldToggle, SendTo, StackDetails, next_card_face,
@@ -74,12 +74,14 @@ pub fn use_card_grid(cards: Memo<Vec<Card>>, send_to: SendTo) -> CardGrid {
 
 /// The grid's keys while it shows: the cursor over it, which the details drawer follows, and the
 /// card keys, offered on Shift+H as `screen` lists them. The card keys reach the page through the
-/// drawer, as on the deck page; every other key goes to `on_page_key`.
+/// drawer, as on the deck page; every other key goes to `on_page_key`. With `cursor_at` the cursor
+/// starts on that card, as Back to the grid finds the card last seen.
 #[component]
 pub fn CardGridKeys(
     grid: CardGrid,
     screen: ShortcutsScreen,
     on_page_key: Callback<String>,
+    #[props(default)] cursor_at: Option<Uuid>,
 ) -> Element {
     let CardGrid {
         cards,
@@ -92,6 +94,11 @@ pub fn CardGridKeys(
         send_to,
     } = grid;
     use_card_grid_cursor(Some(details));
+    use_hook(move || {
+        if let Some(id) = cursor_at {
+            place_cursor(id);
+        }
+    });
     use_offer_shortcuts(screen);
     let session: Signal<Option<Session>> = use_context();
     let navigator = use_navigator();

@@ -252,6 +252,16 @@ fn follow_js(from: Uuid, to: Uuid) -> String {
         .replace("__TO__", &to.to_string())
 }
 
+/// Puts the keyboard cursor on card `__ID__` once the grid draws it, as a key move would, so the
+/// card keys act on it and the next arrow carries on from it. It tries for two seconds.
+const PLACE_JS: &str = "window.__zwipeDeckInput = 'key'; window.__zwipeDeckCursor = '__ID__'; let tries = 0; const place = () => { if (!(window.__zwipeDeckFocus && window.__zwipeDeckFocus('__ID__')) && tries++ < 40) setTimeout(place, 50); }; place();";
+
+/// Puts the keyboard cursor on card `id` as the page draws it, as Back to a grid does on the card
+/// the user last saw.
+pub fn place_cursor(id: Uuid) {
+    document::eval(&PLACE_JS.replace("__ID__", &id.to_string()));
+}
+
 /// What follows the cursor to its new card: what the page shows open as it moves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Follow {

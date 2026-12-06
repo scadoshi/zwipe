@@ -2,17 +2,17 @@
 //!
 //! The page opens on a set code. The client looks the code up in its set catalog and hands the set in with [`Action::Set`], since the card search's set filter matches the set's name. The page is open to everyone: the cards come from the public set search, held to that set, [`PAGE_SIZE`] at a time: scrolling to the end of the grid, or nearing the end of the swipe pile, asks for the next page until a short page ends it. The filter sheet's sort replaces collector number order while one is picked.
 //!
-//! Swipe mode is the same pile: a left swipe moves to the next card and a down swipe steps back one, as in Oracle tag examples. Send to sends the card on screen to a deck, asking a signed-out visitor to log in first; Create deck is the clients' own, offered for a card that can lead ([`State::offers_create`]). Whether swipe mode is up belongs to the route; the model keeps the cards and the cursor, so the grid and the pile never lose their place switching between them.
+//! Swipe mode is the same pile, opened by a card picked in the grid and on that card, every card before it a step back ([`Action::Pick`]): a left swipe moves to the next card and a down swipe steps back one, as in Oracle tag examples. Back to the grid finds the cursor on the last card swipe mode showed ([`State::seen`]). Send to sends the card on screen to a deck, asking a signed-out visitor to log in first; Create deck is the clients' own, offered for a card that can lead ([`State::offers_create`]). Whether swipe mode is up belongs to the route; the model keeps the cards and the cursor, so the grid and the pile never lose their place switching between them.
 
 #[cfg(test)]
 mod tests;
 
 use uuid::Uuid;
+use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::card::set_catalog::CatalogSet;
-use zwipe_core::domain::card::{Card, slug};
 
 use crate::deck;
 use crate::generation::{Generation, Ticket};
@@ -20,9 +20,6 @@ use crate::stack::{self, CardStack, Direction, StackAction};
 use crate::stores::catalog::Catalog;
 use crate::timing::{LOAD_MORE_AT, PAGE_SIZE};
 use crate::toast::{Toast, ToastKind};
-
-/// The button that opens swipe mode, and swipe mode's title.
-pub const SWIPE: &str = "Swipe";
 
 /// The line when the catalog has no set with the page's code.
 pub const UNKNOWN: &str = "No set with this code";
@@ -54,13 +51,8 @@ pub const BACK_ONE: &str = "Back one";
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Destination {
-    /// One printing's card page.
-    Printing {
-        /// The card's name slug, or the fallback for a name with none.
-        slug: String,
-        /// The printing.
-        id: Uuid,
-    },
+    /// The set's swipe mode, on the card picked.
+    Swipe,
     /// Log in, for Send to signed out.
     Login,
 }
@@ -133,10 +125,8 @@ pub enum Action {
     LoadMore,
     /// The card filter sheet applied this filter; its set filter, limit and offset are the page's own.
     Filter(Box<CardQueryBuilder>),
-    /// A card tapped in the grid, by its printing id.
+    /// A card tapped in the grid, or Enter on the cursor's, by its printing id: swipe mode opens on it, with every card before it a step back.
     Pick(Uuid),
-    /// Swipe mode opens on the first card.
-    StartSwipe,
     /// Moves past the card on screen, as its exit commits.
     Next,
     /// Steps back one card.
@@ -191,6 +181,8 @@ pub struct State {
     page_failed: bool,
     /// Where the newest next page's cards start in the grid, which deal in; `None` on a first page.
     dealt_from: Option<usize>,
+    /// Swipe mode opened on these cards since they loaded.
+    swiped: bool,
 }
 
 impl State {
@@ -260,18 +252,7 @@ impl State {
                     Vec::new()
                 }
             }
-            Action::Pick(id) => self
-                .pile
-                .cards()
-                .iter()
-                .find(|card| card.scryfall_data.id == id)
-                .map(|card| Effect::Navigate(printing(card)))
-                .into_iter()
-                .collect(),
-            Action::StartSwipe => {
-                self.start_swipe();
-                Vec::new()
-            }
+            Action::Pick(id) => self.swipe_at(id),
             Action::Next => self.next(),
             Action::BackOne => self.back_one(),
             Action::SendTo { signed_in } => match self.current() {
@@ -295,15 +276,21 @@ impl State {
         self.search()
     }
 
-    /// Puts the pile's cursor on the first card.
-    fn start_swipe(&mut self) {
+    /// Puts the pile's cursor on card `id`, every card before it a step back, and opens swipe mode; a card the pile doesn't hold changes nothing.
+    fn swipe_at(&mut self, id: Uuid) -> Vec<Effect> {
         let (cards, _, _) = self.pile.park_state();
-        self.pile.restore(cards, 0, Vec::new());
+        let Some(at) = cards.iter().position(|card| card.scryfall_data.id == id) else {
+            return Vec::new();
+        };
+        self.pile.restore(cards, at, vec![Next; at]);
+        self.swiped = true;
+        vec![Effect::Navigate(Destination::Swipe)]
     }
 
     /// Starts the search over from the first page under the current filter.
     fn search(&mut self) -> Vec<Effect> {
         self.pile = CardStack::default();
+        self.swiped = false;
         self.offset = 0;
         self.exhausted = false;
         self.page_failed = false;
@@ -503,6 +490,15 @@ impl State {
         self.pile.current()
     }
 
+    /// The last card swipe mode showed, for the grid's cursor: the card on screen, else past the end the last card; `None` until a pick opens swipe mode.
+    #[must_use]
+    pub fn seen(&self) -> Option<&Card> {
+        if !self.swiped {
+            return None;
+        }
+        self.current().or_else(|| self.pile.cards().last())
+    }
+
     /// The cards a swipe stack draws: up to [`stack::STACK_DEPTH`] from the one on screen.
     #[must_use]
     pub fn window(&self) -> &[Card] {
@@ -519,18 +515,6 @@ impl State {
     #[must_use]
     pub fn offers_create(&self) -> bool {
         self.current().is_some_and(deck::can_lead)
-    }
-}
-
-/// The card page for `card`'s printing.
-fn printing(card: &Card) -> Destination {
-    let sd = &card.scryfall_data;
-    Destination::Printing {
-        slug: slug::card_slug(&sd.name).map_or_else(
-            || slug::PRINTING_SLUG_FALLBACK.to_owned(),
-            |s| s.as_str().to_owned(),
-        ),
-        id: sd.id,
     }
 }
 

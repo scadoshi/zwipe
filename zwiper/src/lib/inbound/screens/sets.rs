@@ -1,8 +1,8 @@
 //! The Sets page and a set's page in the app, over the shared `set_list` and `set_cards` models.
 //!
-//! The Sets page lists every set newest first by year, from the app's catalog cache, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter and Swipe going through the same cards one at a time (`?swipe=1`), where the dock carries Send to, Create deck for a card that can lead and the details eye. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
+//! The Sets page lists every set newest first by year, from the app's catalog cache, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter; a card tapped opens swipe mode (`?swipe=1`) on it to go through the set one card at a time, Back returning to the grid, where the dock carries Send to, Create deck for a card that can lead and the details eye. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
 
-use components::icons::{DockIcon, EyeIcon, LAYERS, SEND};
+use components::icons::{DockIcon, EyeIcon, SEND};
 use components::results_place::{self, use_results_scroll};
 use components::{
     CREATE_DECK, CreateDeckFrom, DockFilter, SEND_TO_ACTION, SendTo, SetCardsGrid, SetList,
@@ -15,7 +15,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_ui::filter::draft::SheetConfig;
-use zwipe_ui::screens::set_cards::{self, Destination, Status};
+use zwipe_ui::screens::set_cards::{self, Destination};
 use zwipe_ui::screens::set_list::{self, Catalog};
 use zwipe_ui::{filter, stack};
 
@@ -145,7 +145,10 @@ impl Driver {
             set_cards::Effect::OpenSendTo(card) => self.send_to.open_with(*card, false),
             set_cards::Effect::Navigate(to) => {
                 self.navigator.push(match to {
-                    Destination::Printing { slug, id } => Router::CardPrinting { slug, id },
+                    Destination::Swipe => Router::SetCards {
+                        code: self.model.peek().code().to_owned(),
+                        swipe: Some("1".to_owned()),
+                    },
                     Destination::Login => {
                         // Sign-in comes back to the card on screen.
                         return_to::remember(Router::SetCards {
@@ -216,15 +219,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let filtered = filter::shows_dot(state.filter());
     drop(state);
 
-    let code_for_swipe = code;
     let create_from: Option<CreateDeckFrom> = try_use_context();
-    let start_swipe = move || {
-        dispatch(set_cards::Action::StartSwipe);
-        navigator.push(Router::SetCards {
-            code: code_for_swipe.clone(),
-            swipe: Some("1".to_owned()),
-        });
-    };
 
     let body = if swiping {
         let swipe_config = SwipeConfig::new(
@@ -312,13 +307,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         rsx! {
             div { class: "screen-content content-enter card-page-list", {grid} }
             div { class: "action-dock action-dock-right",
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": set_cards::SWIPE,
-                    disabled: status != Status::Loaded,
-                    onclick: move |_| start_swipe(),
-                    DockIcon { path: LAYERS }
-                }
                 DockFilter {
                     label: "Filter",
                     dot: filtered,

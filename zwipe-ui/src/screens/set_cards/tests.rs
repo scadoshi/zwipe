@@ -186,7 +186,7 @@ fn a_failed_next_page_says_so_and_retries_from_where_it_stopped() {
         state.update(Action::LoadMore).is_empty(),
         "only Retry asks again"
     );
-    let _ = state.update(Action::StartSwipe);
+    pick_first(&mut state);
     for _ in 0..full_page() {
         let _ = state.update(Action::Next);
     }
@@ -203,23 +203,66 @@ fn a_failed_next_page_says_so_and_retries_from_where_it_stopped() {
 }
 
 #[test]
-fn a_grid_tap_opens_that_printing() {
+fn a_grid_tap_opens_swipe_mode_on_that_card_with_the_cards_before_it_a_step_back() {
     let mut state = State::new();
     let (ticket, _) = opened(&mut state);
-    let page = cards(2);
-    let id = page[1].scryfall_data.id;
+    let page = cards(3);
+    let (first, picked, last) = (
+        page[0].scryfall_data.id,
+        page[1].scryfall_data.id,
+        page[2].scryfall_data.id,
+    );
     let _ = state.update(Action::Loaded {
         ticket,
         cards: page,
     });
-    let effects = state.update(Action::Pick(id));
     assert!(
-        matches!(&effects[..], [Effect::Navigate(Destination::Printing { slug, id: got })] if slug == "card-1" && *got == id)
+        state.seen().is_none(),
+        "no swipe yet, so no card to come back to"
+    );
+    assert!(matches!(
+        state.update(Action::Pick(picked))[..],
+        [Effect::Navigate(Destination::Swipe)]
+    ));
+    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(picked));
+    assert_eq!(state.seen().map(|c| c.scryfall_data.id), Some(picked));
+    assert!(matches!(
+        state.update(Action::BackOne)[..],
+        [Effect::Enter(Direction::Left)]
+    ));
+    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(first));
+    assert!(
+        matches!(state.update(Action::BackOne)[..], [Effect::Toast(_)]),
+        "the set's first card is the first"
+    );
+    for _ in 0..3 {
+        let _ = state.update(Action::Next);
+    }
+    assert_eq!(state.pile(), Pile::End);
+    assert_eq!(
+        state.seen().map(|c| c.scryfall_data.id),
+        Some(last),
+        "past the end the grid comes back to the last card"
+    );
+    assert!(
+        state.update(Action::Pick(Uuid::nil())).is_empty(),
+        "a card the set doesn't hold"
+    );
+    let _ = state.update(Action::Filter(Box::default()));
+    assert!(
+        state.seen().is_none(),
+        "a new search starts the cursor afresh"
     );
 }
 
+/// Opens swipe mode on the page's first card, as a tap on it does.
+fn pick_first(state: &mut State) {
+    let first = state.cards().first().map(|c| c.scryfall_data.id).unwrap();
+    let _ = state.update(Action::Pick(first));
+}
+
 #[test]
-fn swipe_mode_starts_on_the_first_card_and_steps_both_ways() {
+fn swipe_mode_on_the_first_card_steps_both_ways() {
     let mut state = State::new();
     let (ticket, _) = opened(&mut state);
     let page = cards(3);
@@ -228,7 +271,7 @@ fn swipe_mode_starts_on_the_first_card_and_steps_both_ways() {
         ticket,
         cards: page,
     });
-    let _ = state.update(Action::StartSwipe);
+    pick_first(&mut state);
     assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(first));
     assert!(state.can_back_one(), "the first card says it is the first");
     assert!(
@@ -260,7 +303,6 @@ fn a_set_with_no_cards_has_nothing_to_step_back_to() {
         ticket,
         cards: Vec::new(),
     });
-    let _ = state.update(Action::StartSwipe);
     assert_eq!(state.pile(), Pile::Empty);
     assert!(!state.can_back_one());
 }
@@ -273,7 +315,7 @@ fn send_to_asks_a_signed_out_visitor_to_log_in() {
         ticket,
         cards: vec![commander("Edgar Markov")],
     });
-    let _ = state.update(Action::StartSwipe);
+    pick_first(&mut state);
     assert!(matches!(
         state.update(Action::SendTo { signed_in: false })[..],
         [Effect::Navigate(Destination::Login)]
@@ -292,7 +334,7 @@ fn create_deck_is_offered_only_for_a_card_that_can_lead() {
         ticket,
         cards: vec![commander("Edgar Markov"), cards(1).remove(0)],
     });
-    let _ = state.update(Action::StartSwipe);
+    pick_first(&mut state);
     assert!(state.offers_create());
     let _ = state.update(Action::Next);
     assert!(!state.offers_create());
