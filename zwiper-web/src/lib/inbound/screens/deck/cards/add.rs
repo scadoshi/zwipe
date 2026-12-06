@@ -68,7 +68,7 @@ use crate::inbound::cards::swipe_confirm::{
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::media::{FULL_NAV_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
-use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen};
+use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen, SwipeLabels};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::root_signal::use_signal_for_root_tasks;
 use crate::inbound::session::ensure_fresh::ensure_fresh;
@@ -198,8 +198,18 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let mut filter_open = use_signal(|| false);
     let mut hint_open = use_one_time_hint(OneTimeHint::AddDeckCards);
     let control = use_swipe_control();
-    // A swipe screen: Shift+H opens the shortcuts sheet here.
-    use_offer_shortcuts(ShortcutsScreen::Swipe(ADD_LABELS));
+    // A swipe screen: Shift+H opens the shortcuts sheet here. The maybeboard pile has no
+    // Printings and no Synergy, and Synergy needs a commander.
+    let on_search = source() == AddSource::Search;
+    let has_commander = deck
+        .read()
+        .as_ref()
+        .is_some_and(|d| d.context().has_commander);
+    use_offer_shortcuts(ShortcutsScreen::Swipe(SwipeLabels {
+        synergy: on_search && has_commander,
+        printings: on_search,
+        ..ADD_LABELS
+    }));
 
     let context = move || -> AddContext { deck.peek().as_ref().map_or_default(AddDeck::context) };
     let holds = move |card: &Card| deck.peek().as_ref().is_some_and(|d| d.holds(card));
@@ -1106,6 +1116,15 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     // The swipe screen's letter keys, each the same action as its dock
     // button; the swipes come through the swipe keys above. `v` also turns
     // the card from its open details drawer.
+    // The card on top of the pile on show, none while Search reveals.
+    let on_top = move || match *source.peek() {
+        AddSource::Search => stack
+            .peek()
+            .current()
+            .filter(|_| revealing.peek().is_none())
+            .cloned(),
+        AddSource::Maybeboard => mb_stack.peek().current_wrapping().cloned(),
+    };
     use_page_keys_through(
         DETAILS_DRAWER_CLASS,
         &THROUGH_DRAWER_KEYS,
@@ -1120,37 +1139,20 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                     }
                 }
                 Some(Shortcut::SendTo) => {
-                    if *source.peek() == AddSource::Search
-                        && revealing.peek().is_none()
-                        && let (Some(send_to), Some(card)) =
-                            (send_to, stack.peek().current().cloned())
-                    {
+                    // As the details' Send to, on either pile.
+                    if let (Some(send_to), Some(card)) = (send_to, on_top()) {
                         send_to.open_for(card);
                     }
                 }
                 Some(Shortcut::Details) => {
                     // As the eye button, which is off while no card shows.
-                    let has_card = match *source.peek() {
-                        AddSource::Search => {
-                            stack.peek().current().is_some() && revealing.peek().is_none()
-                        }
-                        AddSource::Maybeboard => mb_stack.peek().current_wrapping().is_some(),
-                    };
-                    if has_card {
+                    if on_top().is_some() {
                         eye.press();
                     }
                 }
                 Some(Shortcut::Image) => control.lift(),
                 Some(Shortcut::Flip) => {
-                    let card = match *source.peek() {
-                        AddSource::Search => stack
-                            .peek()
-                            .current()
-                            .filter(|_| revealing.peek().is_none())
-                            .cloned(),
-                        AddSource::Maybeboard => mb_stack.peek().current_wrapping().cloned(),
-                    };
-                    let Some(card) = card else {
+                    let Some(card) = on_top() else {
                         return;
                     };
                     let id = card.scryfall_data.id;

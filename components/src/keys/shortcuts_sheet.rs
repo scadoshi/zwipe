@@ -6,6 +6,9 @@
 //! Components never know a host's screens. A screen offers its keys as a [`ShortcutsList`], and
 //! the sheet lists the newest one's.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_ui::shortcuts::{self, GlobalKey, RowPart, SheetGroup};
@@ -14,6 +17,17 @@ use crate::hint::KeyGlyph;
 use crate::keys::guard;
 use crate::media::use_pointer;
 use crate::{DialogAction, HintKey};
+
+/// The forms Enter submits with nothing focused, as the web's page keys find them: a form in a
+/// panel, or the deck form around its panels.
+pub const SUBMIT_FORMS: &str = ".web-form-panel form, form:has(.web-form-panel)";
+
+/// Answers whether exactly one of [`SUBMIT_FORMS`] shows, so Enter has one form to submit.
+fn one_form_js() -> String {
+    format!(
+        "return [...document.querySelectorAll('{SUBMIT_FORMS}')].filter((form) => form.offsetParent !== null).length === 1;"
+    )
+}
 
 /// The hint's keyboard button's icon: a keyboard, its keys and space bar.
 const KEYBOARD: &str = "M3 7h18v10H3zM7 10.5h.01M10.5 10.5h.01M14 10.5h.01M17.5 10.5h.01M8 14h8";
@@ -102,17 +116,35 @@ fn use_page_scroll_keys(scroller: Option<&'static str>) {
 
 /// Offers `screen`'s keys while this screen is mounted, so Shift+H and the hint's keyboard button
 /// open the shortcuts sheet with them. Elsewhere the sheet lists only the keys every page
-/// answers.
+/// answers. A screen whose keys change while it is mounted (a swipe screen moved to another
+/// pile) passes the new ones, which take its place in the sheet.
 pub fn use_offer_shortcuts(screen: ShortcutsList) {
     let offered = try_use_context::<ShortcutsOffered>().map(|ShortcutsOffered(stack)| stack);
-    let pushed = screen.clone();
+    // What this screen offers now, which its entry in the stack matches.
+    let held = use_hook(|| Rc::new(RefCell::new(screen.clone())));
+    let swapped = Rc::clone(&held);
+    use_effect(use_reactive!(|screen| {
+        let was = swapped.replace(screen.clone());
+        if was == screen {
+            return;
+        }
+        if let Some(mut stack) = offered {
+            let at = stack.peek().iter().rposition(|s| *s == was);
+            if let Some(at) = at
+                && let Some(slot) = stack.write().get_mut(at)
+            {
+                *slot = screen;
+            }
+        }
+    }));
     use_hook(move || {
         if let Some(mut stack) = offered {
-            stack.write().push(pushed);
+            stack.write().push(screen);
         }
     });
     use_drop(move || {
         if let Some(mut stack) = offered {
+            let screen = held.borrow().clone();
             let at = stack.peek().iter().rposition(|s| *s == screen);
             if let Some(at) = at {
                 stack.write().remove(at);
@@ -203,13 +235,15 @@ fn themes_key_js() -> String {
 /// groups, in the hint's key style, on orangui's [`ShortcutsSheet`](orangui::ShortcutsSheet),
 /// which sits above every screen, closes from its `Got it`, takes focus as it opens, keeps Tab
 /// inside and gives focus back as it closes. The hint key's row shows only while the newest page
-/// has a hint for `?` to open, and the card search's `/` only while a card search box shows.
+/// has a hint for `?` to open, and the card search's `/` only while a card search box shows, and the form's Enter only while one form shows ([`SUBMIT_FORMS`]).
 #[component]
 pub fn ShortcutsSheet(open: Signal<bool>) -> Element {
     let offered = try_use_context::<ShortcutsOffered>().map(|ShortcutsOffered(stack)| stack);
     let hints = try_use_context::<PageHints>();
-    // Whether a card search box shows for `/`, asked of the page each time the sheet opens.
+    // Whether a card search box shows for `/`, and one form for Enter, asked of the page each
+    // time the sheet opens.
     let mut card_search = use_signal(|| false);
+    let mut one_form = use_signal(|| false);
     use_effect(move || {
         if open() {
             spawn(async move {
@@ -218,6 +252,11 @@ pub fn ShortcutsSheet(open: Signal<bool>) -> Element {
                     .await
                     .unwrap_or(false);
                 card_search.set(shown);
+                let form = document::eval(&one_form_js())
+                    .join::<bool>()
+                    .await
+                    .unwrap_or(false);
+                one_form.set(form);
             });
         }
     });
@@ -230,6 +269,9 @@ pub fn ShortcutsSheet(open: Signal<bool>) -> Element {
     }
     if !card_search() {
         screen.groups = shortcuts::without_card_search(screen.groups);
+    }
+    if !one_form() {
+        screen.groups = shortcuts::without_submit(screen.groups);
     }
     rsx! {
         orangui::ShortcutsSheet { open, note: screen.note.map(str::to_owned),

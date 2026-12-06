@@ -822,7 +822,13 @@ fn SwipeSelectBody(
     } else {
         SELECT_LABELS.without_up()
     };
-    use_offer_shortcuts(ShortcutsScreen::Swipe(labels));
+    // The maybeboard pile saves nothing, so its dock and its sheet have no up swipe.
+    let shown = if on_maybe {
+        labels.without_up()
+    } else {
+        labels
+    };
+    use_offer_shortcuts(ShortcutsScreen::Swipe(shown));
 
     // Moves past the swiped card, fetching the next page near the end, and
     // says whether the pile ran out under it: no card left and none to come.
@@ -1055,15 +1061,10 @@ fn SwipeSelectBody(
         dealt_nothing.then(|| empty_pile_line(mode.noun(), filter_lit(&user_filter.read())));
     let has_card = current.is_some();
 
-    let dock_labels = if on_maybe {
-        labels.without_up()
-    } else {
-        labels
-    };
     let dock = rsx! {
         SwipeDock {
             control,
-            buttons: dock_labels.buttons(),
+            buttons: shown.buttons(),
             card_on_top: has_card,
             can_undo: stack.read().has_history(),
             on_undo: move |()| undo.call(()),

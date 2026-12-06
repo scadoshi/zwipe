@@ -180,8 +180,8 @@ window['__zwipeDeckNav__ID__'] = onKey;
 document.addEventListener('keydown', onKey);
 ";
 
-/// The attribute that marks one list of a screen of card lists side by side (Playstyle's
-/// Suggested commanders and Staples): the cursor takes each as a column and walks them as
+/// The attribute that marks one list of a screen of card lists side by side (the Commanders
+/// screen's Maybeboard and Suggested): the cursor takes each as a column and walks them as
 /// [`Walk::Lists`], at any width, stacked or side by side.
 pub const LIST_ATTR: &str = "data-cursor-list";
 
@@ -325,7 +325,7 @@ const PREVIEW_ON_JS: &str = "window.__zwipeCursorPreview = true;";
 const PREVIEW_OFF_JS: &str = "window.__zwipeCursorPreview = false;";
 
 /// The cursor on a screen that lists cards without editing them (the Commander maybeboard,
-/// Activity's Most skipped, Playstyle's lists): the same keys as the deck page over its card rows,
+/// Activity's Most skipped, Playstyle's Staples): the same keys as the deck page over its card rows,
 /// in one column, or over each list marked [`LIST_ATTR`] as [`Walk::Lists`] walks them, so `h` and
 /// `l` cross to the same place in the other list and `j` and `k` run on from one list into the
 /// next. Enter opens or closes a row, an open row follows the cursor, and, when the last

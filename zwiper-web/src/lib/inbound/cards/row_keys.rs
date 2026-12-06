@@ -1,5 +1,5 @@
 //! The card keys of a screen of card rows with no editing (Playstyle's
-//! lists, Activity's Most skipped, the Commander maybeboard): `p` opens the card's Printings, `i` its
+//! Staples, Activity's Most skipped, the Commander maybeboard): `p` opens the card's Printings, `i` its
 //! image, `v` flips it (or toggles a meld half's Meld) and `d` opens or
 //! closes its details, each as its own button or a click on it does. The
 //! card is the one under the cursor, else the one whose details are open.

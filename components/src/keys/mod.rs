@@ -21,7 +21,7 @@ pub use page_keys::{
 pub use sheet_enter::{ENTER_APPLIES, SHEET_ENTER, SHEET_ENTER_JS, SHEET_ENTER_OR_CLOSE};
 pub use sheet_focus::{SheetFocus, use_sheet_focus, use_sheet_focus_handing_back};
 pub use shortcuts_sheet::{
-    SHORTCUTS_LABEL, ShortcutsList, ShortcutsOffered, ShortcutsOpen, ShortcutsSheet,
+    SHORTCUTS_LABEL, SUBMIT_FORMS, ShortcutsList, ShortcutsOffered, ShortcutsOpen, ShortcutsSheet,
     shortcuts_action, use_global_keys, use_offer_shortcuts, use_shortcuts_action,
     use_shortcuts_root,
 };

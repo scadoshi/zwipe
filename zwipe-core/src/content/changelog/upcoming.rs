@@ -15,5 +15,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Remove no longer resumes on a stale card after a filter change",
         "The browser's Forward button brings the deck page back where you left it",
         "Undoing a removed card no longer fails on foil-only printings",
+        "Every page's keyboard hints list exactly the keys that work there",
     ],
 }];
