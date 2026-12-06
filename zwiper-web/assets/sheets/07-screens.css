@@ -2772,9 +2772,12 @@ button {
 }
 
 /* What it opened out of stays hidden while it is out, and unseen while the
-   popout runs back into it, though a tap on it then reopens. */
+   popout runs back into it, though a tap on it then reopens. It hides in the
+   frame the popout starts from it: a chip's own transitions would keep it
+   drawn under the growing box for their 0.2s. */
 .popout-source {
     visibility: hidden;
+    transition: none;
 }
 
 .popout-landing {
