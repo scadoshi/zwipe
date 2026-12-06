@@ -873,25 +873,47 @@ fn requests_in_flight_together_each_land() {
 
 #[test]
 fn can_clone_needs_more_than_spaces() {
-    assert!(!can_clone(""));
-    assert!(!can_clone("   "));
-    assert!(can_clone(" a "));
+    assert!(!can_clone("", None));
+    assert!(!can_clone("   ", None));
+    assert!(can_clone(" a ", None));
 }
 
 #[test]
 fn a_clone_name_is_judged_like_a_deck_name() {
-    assert_eq!(clone_name_error("Krenko (clone)"), None);
+    assert_eq!(clone_name_error("Krenko (clone)", None), None);
     assert_eq!(
-        clone_name_error("  ").as_deref(),
+        clone_name_error("  ", None).as_deref(),
         Some("Deck name is required")
     );
     let longest = "x".repeat(64);
-    assert_eq!(clone_name_error(&longest), None);
+    assert_eq!(clone_name_error(&longest, None), None);
     assert_eq!(
-        clone_name_error(&format!("{longest}x")).as_deref(),
+        clone_name_error(&format!("{longest}x"), None).as_deref(),
         Some("Deck names are 1 to 64 characters")
     );
-    assert!(!can_clone(&format!("{longest}x")));
+    assert!(!can_clone(&format!("{longest}x"), None));
+}
+
+#[test]
+fn a_name_the_server_turned_down_holds_save_until_it_changes() {
+    let taken = Some("Krenko");
+    assert_eq!(
+        clone_name_error("Krenko", taken).as_deref(),
+        Some("You already have a deck with that name")
+    );
+    assert_eq!(
+        clone_name_error(" Krenko ", taken).as_deref(),
+        Some("You already have a deck with that name"),
+        "sent trimmed, so judged trimmed"
+    );
+    assert!(!can_clone("Krenko", taken));
+    assert_eq!(clone_name_error("Krenko 2", taken), None);
+    assert!(can_clone("Krenko 2", taken));
+    assert_eq!(
+        clone_name_error("", taken).as_deref(),
+        Some("Deck name is required"),
+        "the name's own check comes first"
+    );
 }
 
 #[test]

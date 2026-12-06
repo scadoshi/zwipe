@@ -34,6 +34,8 @@ enum Toasting {
     Toast,
     /// Telemetry and log only, for work the user never waits on.
     Quiet,
+    /// As [`Toasting::Toast`], except a taken deck name, which the caller shows on its name field.
+    NameOnField,
 }
 
 /// Everything the ceremony needs, in one Copy handle so closures and spawns
@@ -132,6 +134,23 @@ impl Authed {
         Fut: Future<Output = Result<T, ClientError>>,
     {
         self.execute(component::NONE, op, Toasting::Toast, f).await
+    }
+
+    /// [`Self::try_run`] with a component breadcrumb for a deck name save (Create, Edit, Clone): a taken name raises no toast, since the caller shows it on the name field ([`ClientError::is_deck_name_taken`]). Any other failure toasts as usual.
+    ///
+    /// # Errors
+    ///
+    /// Returns the refresh's or the call's [`ClientError`].
+    pub async fn try_run_name_field_at<T, Fut>(
+        &self,
+        component: &'static str,
+        op: &'static str,
+        f: impl FnOnce(ZwipeClient, Session) -> Fut,
+    ) -> Result<T, ClientError>
+    where
+        Fut: Future<Output = Result<T, ClientError>>,
+    {
+        self.execute(component, op, Toasting::NameOnField, f).await
     }
 
     /// Telemetry and log only, no toast: for work the user never initiated
@@ -348,7 +367,12 @@ impl Authed {
         self.usage_buffer
             .peek()
             .report_error(self.screen.as_str(), component, op, e);
-        if toasting == Toasting::Toast {
+        let toast = match toasting {
+            Toasting::Toast => true,
+            Toasting::Quiet => false,
+            Toasting::NameOnField => !e.is_deck_name_taken(),
+        };
+        if toast {
             self.toast_error(e);
         }
     }

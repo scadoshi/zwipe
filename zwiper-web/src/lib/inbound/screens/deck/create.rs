@@ -77,8 +77,9 @@ pub fn CreateDeck() -> Element {
         let mut request = domain::deck::create_request(&values);
         request.id = Some(create_id.write().id_for(request.clone(), Uuid::new_v4));
         spawn(async move {
+            // A taken name shows on the name field instead of as a toast.
             match authed
-                .try_run("create_deck", |c, s| async move {
+                .try_run_name_field("create_deck", |c, s| async move {
                     c.create_deck_profile(&request, &s).await
                 })
                 .await
@@ -91,7 +92,13 @@ pub fn CreateDeck() -> Element {
                         deck_id: created.id,
                     });
                 }
-                Err(_) => saving.set(false),
+                Err(e) => {
+                    saving.set(false);
+                    if e.is_deck_name_taken() {
+                        let mut error = form.name_error;
+                        error.set(Some(deck_form::NAME_TAKEN.to_owned()));
+                    }
+                }
             }
         });
     });

@@ -14,5 +14,6 @@ pub(crate) const V1_35_0: Release = Release {
         "Sets: tap a card to swipe the set from it, with the stats column on wide screens; Back returns to the grid on that card",
         "A set's card grid has the keys of search results: d details, i lift, p Printings, Shift+P Send to",
         "Remove picks up where you left off, with its undo history",
+        "A deck name you already use shows on the name field in Create, Edit and Clone",
     ],
 };

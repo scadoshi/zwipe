@@ -149,8 +149,9 @@ impl Driver {
             } => self.find_partner(picked, mate, *query),
             Effect::CreateDeck { ticket, request } => {
                 spawn(async move {
+                    // A taken name shows on the name field instead of as a toast.
                     let reply = authed
-                        .try_run("create_deck", |c, s| async move {
+                        .try_run_name_field_at(component::NONE, "create_deck", |c, s| async move {
                             c.create_deck_profile(&request, &s).await
                         })
                         .await;
@@ -159,6 +160,7 @@ impl Driver {
                             ticket,
                             deck_id: created.id,
                         },
+                        Err(e) if e.is_deck_name_taken() => Action::NameTaken { ticket },
                         Err(_) => Action::Failed { ticket },
                     });
                 });
@@ -170,12 +172,13 @@ impl Driver {
             } => {
                 spawn(async move {
                     let reply = authed
-                        .try_run("save_profile", |c, s| async move {
+                        .try_run_name_field_at(component::NONE, "save_profile", |c, s| async move {
                             c.update_deck_profile(deck_id, &request, &s).await
                         })
                         .await;
                     self.dispatch(match reply {
                         Ok(_) => Action::Updated { ticket },
+                        Err(e) if e.is_deck_name_taken() => Action::NameTaken { ticket },
                         Err(_) => Action::Failed { ticket },
                     });
                 });

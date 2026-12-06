@@ -88,6 +88,17 @@ impl PartialEq for Driver {
     }
 }
 
+/// How the Clone dialog's Save ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CloneEnd {
+    /// The copy exists and the deck view is opening it.
+    Cloned,
+    /// The user already has a deck with that name; nothing was toasted, the dialog's field says it.
+    NameTaken,
+    /// Any other failure, already toasted.
+    Failed,
+}
+
 impl Driver {
     /// Applies `action` to the model and performs what it returns.
     pub(crate) fn dispatch(self, action: Action) {
@@ -99,11 +110,11 @@ impl Driver {
     }
 
     /// Clones the deck under `name` and waits for the reply, for the Clone
-    /// dialog's busy Save. Returns whether the clone went through.
-    pub(crate) async fn clone_deck(self, name: String) -> bool {
+    /// dialog's busy Save.
+    pub(crate) async fn clone_deck(self, name: String) -> CloneEnd {
         let mut model = self.model;
         let effects = model.write().update(Action::Clone { name });
-        let mut cloned = false;
+        let mut end = CloneEnd::Failed;
         for effect in effects {
             if let Effect::CloneDeck {
                 ticket,
@@ -112,35 +123,39 @@ impl Driver {
                 id,
             } = effect
             {
-                cloned = self.run_clone(ticket, deck_id, name, id).await;
+                end = self.run_clone(ticket, deck_id, name, id).await;
             } else {
                 self.perform(effect);
             }
         }
-        cloned
+        end
     }
 
-    /// Sends the clone and feeds its reply back. Returns whether it went
-    /// through.
-    async fn run_clone(self, ticket: Ticket, deck_id: Uuid, name: String, id: Uuid) -> bool {
+    /// Sends the clone and feeds its reply back.
+    async fn run_clone(self, ticket: Ticket, deck_id: Uuid, name: String, id: Uuid) -> CloneEnd {
         let body = HttpCloneDeck {
             new_name: name,
             id: Some(id),
         };
+        // A taken name shows on the dialog's name field instead of as a toast.
         let reply = self
             .authed
-            .run_at(
+            .try_run_name_field_at(
                 component::CLONE_DECK_DIALOG,
                 "clone_deck",
                 |c, s| async move { c.clone_deck(deck_id, &body, &s).await },
             )
             .await;
-        let cloned = reply.is_some();
-        self.settle(ticket, reply, |cloned| Action::Cloned {
+        let end = match &reply {
+            Ok(_) => CloneEnd::Cloned,
+            Err(e) if e.is_deck_name_taken() => CloneEnd::NameTaken,
+            Err(_) => CloneEnd::Failed,
+        };
+        self.settle(ticket, reply.ok(), |cloned| Action::Cloned {
             ticket,
             deck_id: cloned.deck_id,
         });
-        cloned
+        end
     }
 
     /// Performs one effect, feeding any reply back through [`Self::dispatch`].
