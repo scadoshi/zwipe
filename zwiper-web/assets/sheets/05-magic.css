@@ -3865,6 +3865,38 @@ footer.site-footer .site-footer-note {
     animation-play-state: paused;
 }
 
+/* A deck page stack card under a mouse leans toward the pointer (StackTilt's
+   --tilt-rx and --tilt-ry, at most 6 degrees), rises 0.35rem out of the
+   stack and wears a soft shine at the pointer (--tilt-px, --tilt-py). It
+   follows the pointer quickly and eases back over 450ms when it leaves. A
+   prototype. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .deck-stack .card-stack:not(.tap) .card-stack-card {
+        transform: perspective(60rem) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) translateY(calc(var(--tilt-rise, 0) * -0.35rem));
+        transition: transform 450ms var(--ease-enter);
+    }
+
+    .deck-stack .card-stack:not(.tap) .card-stack-card.tilting {
+        --tilt-rise: 1;
+        transition-duration: 120ms;
+    }
+
+    .deck-stack .card-stack:not(.tap) .card-stack-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(circle at var(--tilt-px, 50%) var(--tilt-py, 50%), rgb(255 255 255 / 0.16), transparent 60%);
+        opacity: 0;
+        transition: opacity 450ms var(--ease-enter);
+    }
+
+    .deck-stack .card-stack:not(.tap) .card-stack-card.tilting::after {
+        opacity: 1;
+        transition-duration: 160ms;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .card-stack,
     .card-stack-slot {
