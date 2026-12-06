@@ -365,3 +365,69 @@ fn the_lookup_waits_for_the_catalog_then_names_the_set() {
     let _ = state.update(Action::Set(Some(dsk(false))));
     assert_eq!(state.lookup(&catalog), None, "already named");
 }
+
+#[test]
+fn a_reload_resumes_swipe_mode_on_the_address_s_card_once_it_loads() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let page = cards(3);
+    let (first, held) = (page[0].scryfall_data.id, page[2].scryfall_data.id);
+    assert!(
+        state.update(Action::Resume(held)).is_empty(),
+        "waits on the page"
+    );
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: page,
+    });
+    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(held));
+    assert_eq!(state.seen().map(|c| c.scryfall_data.id), Some(held));
+    let _ = state.update(Action::BackOne);
+    let _ = state.update(Action::BackOne);
+    assert_eq!(
+        state.current().map(|c| c.scryfall_data.id),
+        Some(first),
+        "the cards before it a step back"
+    );
+    assert!(
+        state.update(Action::Resume(first)).is_empty(),
+        "the card on screen already: nothing moves"
+    );
+}
+
+#[test]
+fn a_card_past_the_first_page_pages_on_until_it_comes() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let full = usize::try_from(PAGE_SIZE).unwrap();
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: cards(full),
+    });
+    let later = card("Later");
+    let id = later.scryfall_data.id;
+    let effects = state.update(Action::Resume(id));
+    let [Effect::SearchCards { ticket, .. }] = effects[..] else {
+        panic!("asks for the next page: {effects:?}");
+    };
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: vec![later],
+    });
+    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(id));
+}
+
+#[test]
+fn a_card_the_set_does_not_hold_leaves_swipe_mode_on_its_first() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let page = cards(2);
+    let first = page[0].scryfall_data.id;
+    let _ = state.update(Action::Resume(card("Elsewhere").scryfall_data.id));
+    let effects = state.update(Action::Loaded {
+        ticket,
+        cards: page,
+    });
+    assert!(effects.is_empty(), "a short page ends the set: {effects:?}");
+    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(first));
+}

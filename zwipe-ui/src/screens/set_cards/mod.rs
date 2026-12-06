@@ -127,6 +127,8 @@ pub enum Action {
     Filter(Box<CardQueryBuilder>),
     /// A card tapped in the grid, or Enter on the cursor's, by its printing id: swipe mode opens on it, with every card before it a step back.
     Pick(Uuid),
+    /// Swipe mode's card from the address, by its printing id, on a reload or a link: the cursor goes to it with every card before it a step back, paging on until it loads; nothing to navigate.
+    Resume(Uuid),
     /// Moves past the card on screen, as its exit commits.
     Next,
     /// Steps back one card.
@@ -183,6 +185,8 @@ pub struct State {
     dealt_from: Option<usize>,
     /// Swipe mode opened on these cards since they loaded.
     swiped: bool,
+    /// The address's card, until the pages hold it.
+    resume: Option<Uuid>,
 }
 
 impl State {
@@ -215,10 +219,14 @@ impl State {
                 Vec::new()
             }
             Action::Loaded { ticket, cards } => {
-                if self.paging == Some(ticket) {
-                    self.land(cards);
+                if self.paging != Some(ticket) {
+                    return Vec::new();
                 }
-                Vec::new()
+                self.land(cards);
+                match self.resume {
+                    Some(id) => self.resume_at(id),
+                    None => Vec::new(),
+                }
             }
             Action::Failed { ticket } => {
                 if self.paging == Some(ticket) {
@@ -246,13 +254,34 @@ impl State {
             Action::LoadMore => self.page().into_iter().collect(),
             Action::Filter(filter) => {
                 self.filter = *filter;
+                self.resume = None;
                 if self.set.is_some() {
                     self.search()
                 } else {
                     Vec::new()
                 }
             }
-            Action::Pick(id) => self.swipe_at(id),
+            Action::Pick(id) => {
+                if self.place(id) {
+                    vec![Effect::Navigate(Destination::Swipe)]
+                } else {
+                    Vec::new()
+                }
+            }
+            Action::Resume(id) => {
+                if self
+                    .current()
+                    .is_some_and(|card| card.scryfall_data.id == id)
+                {
+                    return Vec::new();
+                }
+                self.resume = Some(id);
+                if self.status == Status::Loaded {
+                    self.resume_at(id)
+                } else {
+                    Vec::new()
+                }
+            }
             Action::Next => self.next(),
             Action::BackOne => self.back_one(),
             Action::SendTo { signed_in } => match self.current() {
@@ -276,15 +305,28 @@ impl State {
         self.search()
     }
 
-    /// Puts the pile's cursor on card `id`, every card before it a step back, and opens swipe mode; a card the pile doesn't hold changes nothing.
-    fn swipe_at(&mut self, id: Uuid) -> Vec<Effect> {
+    /// Puts the pile's cursor on card `id`, every card before it a step back, in swipe mode; `false`, changing nothing, for a card the pile doesn't hold.
+    fn place(&mut self, id: Uuid) -> bool {
         let (cards, _, _) = self.pile.park_state();
         let Some(at) = cards.iter().position(|card| card.scryfall_data.id == id) else {
-            return Vec::new();
+            return false;
         };
         self.pile.restore(cards, at, vec![Next; at]);
         self.swiped = true;
-        vec![Effect::Navigate(Destination::Swipe)]
+        true
+    }
+
+    /// Places the address's card if a page holds it, else asks for the next page; the set's end without it gives up and stays put.
+    fn resume_at(&mut self, id: Uuid) -> Vec<Effect> {
+        if self.place(id) {
+            self.resume = None;
+            return Vec::new();
+        }
+        let more = self.page();
+        if more.is_none() && self.paging.is_none() {
+            self.resume = None;
+        }
+        more.into_iter().collect()
     }
 
     /// Starts the search over from the first page under the current filter.
@@ -488,6 +530,12 @@ impl State {
     #[must_use]
     pub fn current(&self) -> Option<&Card> {
         self.pile.current()
+    }
+
+    /// Whether the address's card is still on its way, so the address keeps naming it.
+    #[must_use]
+    pub fn resuming(&self) -> bool {
+        self.resume.is_some()
     }
 
     /// The last card swipe mode showed, for the grid's cursor: the card on screen, else past the end the last card; `None` until a pick opens swipe mode.

@@ -16,6 +16,7 @@ use components::{
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
+use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
@@ -120,6 +121,19 @@ impl Driver {
         }
     }
 
+    /// Swipe mode's address, naming the card on screen so a reload or a link resumes on it.
+    fn swipe_route(self) -> Route {
+        let model = self.model.peek();
+        Route::SetCards {
+            code: model.code().to_owned(),
+            swipe: Some(
+                model
+                    .current()
+                    .map_or_else(|| "1".to_owned(), |card| card.scryfall_data.id.to_string()),
+            ),
+        }
+    }
+
     /// Performs one of the model's effects.
     fn perform(self, effect: set_cards::Effect) {
         match effect {
@@ -149,16 +163,10 @@ impl Driver {
             set_cards::Effect::OpenSendTo(card) => self.send_to.open_with(*card, false),
             set_cards::Effect::Navigate(to) => {
                 self.navigator.push(match to {
-                    Destination::Swipe => Route::SetCards {
-                        code: self.model.peek().code().to_owned(),
-                        swipe: Some("1".to_owned()),
-                    },
+                    Destination::Swipe => self.swipe_route(),
                     Destination::Login => {
                         // Sign-in comes back to the card on screen.
-                        return_to::remember(&Route::SetCards {
-                            code: self.model.peek().code().to_owned(),
-                            swipe: Some("1".to_owned()),
-                        });
+                        return_to::remember(&self.swipe_route());
                         Route::Login {}
                     }
                 });
@@ -172,7 +180,7 @@ impl Driver {
 const TO_TOP_JS: &str =
     "document.querySelectorAll('.web-scroll-screen').forEach((e) => { e.scrollTop = 0; });";
 
-/// `/sets/<code>`, with `?swipe=1` for swipe mode.
+/// `/sets/<code>`, with `?swipe=<card id>` for swipe mode on that card (any other value: where the pile is).
 #[component]
 pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     telemetry::use_telemetry_screen(Screen::Card);
@@ -199,6 +207,27 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         } else {
             results_place::fresh_start();
             dispatch(set_cards::Action::Open(code));
+        }
+    }));
+    // A reload or a link in swipe mode resumes on the address's card.
+    use_effect(use_reactive!(|swipe| {
+        if let Some(id) = swipe.as_deref().and_then(|s| Uuid::parse_str(s).ok()) {
+            dispatch(set_cards::Action::Resume(id));
+        }
+    }));
+    // The address follows the card on screen, in place, so reload and back-forward come back to it.
+    use_effect(use_reactive!(|swipe| {
+        let model = driver.model.read();
+        let Some(card) = model
+            .current()
+            .filter(|_| swipe.is_some() && !model.resuming())
+        else {
+            return;
+        };
+        let id = card.scryfall_data.id.to_string();
+        if swipe.as_deref() != Some(id.as_str()) {
+            drop(model);
+            driver.navigator.replace(driver.swipe_route());
         }
     }));
     // Swipe mode opens at the page's top, wherever the grid was scrolled to its card.
@@ -469,6 +498,14 @@ mod tests {
         assert!(!code.contains("LAYERS"), "no Swipe button in the dock");
         assert!(SOURCE.contains("Destination::Swipe => Route::SetCards {"));
         assert!(SOURCE.contains("cursor_at: seen,"));
+        assert!(
+            SOURCE.contains("dispatch(set_cards::Action::Resume(id));"),
+            "a reload or a link resumes on the address's card"
+        );
+        assert!(
+            SOURCE.contains("driver.navigator.replace(driver.swipe_route());"),
+            "the address follows the card on screen, in place"
+        );
         assert!(SOURCE.contains("SwipeStats { card: current.clone(), next }"));
         assert!(
             SOURCE.contains("if !column() {\n                                    div { class: \"card-details-stats\","),
