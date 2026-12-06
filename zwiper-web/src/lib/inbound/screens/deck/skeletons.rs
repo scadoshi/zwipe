@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use crate::inbound::chrome::ghost::{GhostChip, GhostHint, GhostText};
+use crate::inbound::chrome::ghost::{GhostChip, GhostHint, GhostText, GhostWords};
 
 /// A chip row while its screen loads: the label as a tinted bare chip, then
 /// bare chips of the given sizes (`sm`, `md`, `lg`, `xl`).
@@ -19,19 +19,23 @@ pub fn ChipRowSkeleton(label: &'static str, chips: Vec<&'static str>) -> Element
     }
 }
 
-/// The Decks list ghost's tiles, each its chips' widths, varied so the ghost reads like mixed
-/// decks. Every width shows all five, and the page grows to hold them above the footer.
-const DECK_LIST_GHOST_TILES: [&[&str]; 5] = [
-    &["md", "lg", "xl", "sm", "md", "sm"],
-    &["md", "xl", "sm"],
-    &["lg", "md", "sm", "md"],
-    &["xl", "sm", "md"],
-    &["md", "md", "lg", "sm", "sm"],
+/// A deck row ghost's chips: the card count in the bare chip's tone, the price, the format, then
+/// the commander's name, each as `(tone class, width)`.
+const DECK_ROW_GHOST_CHIPS: [(&str, &str); 4] = [
+    ("", "md"),
+    ("stat-chip-money", "md"),
+    ("stat-chip-p3", "lg"),
+    ("stat-chip-p3", "xl"),
 ];
 
+/// The Decks list ghost's names, in characters, varied so the ghost reads like mixed decks: a
+/// commander deck's name wraps to two lines on a phone, as most loaded ones do. Every width shows
+/// all five, and the page grows to hold them above the footer.
+const DECK_LIST_GHOST_NAMES: [u16; 5] = [24, 18, 26, 22, 12];
+
 /// The deck list while it loads: the `All` group's header as an empty chip
-/// at the loaded one's size, then five ghost rows of mixed widths, in the live
-/// list's own classes.
+/// at the loaded one's size, then five ghost rows, each a name that wraps where a loaded one
+/// would over its chips in their tones, in the live list's own classes.
 #[component]
 pub fn DeckListSkeleton() -> Element {
     rsx! {
@@ -42,15 +46,15 @@ pub fn DeckListSkeleton() -> Element {
             }
             div { class: "collapsible open",
                 div { class: "collapsible-inner",
-                    for (i, chips) in DECK_LIST_GHOST_TILES.iter().enumerate() {
+                    for (i, chars) in DECK_LIST_GHOST_NAMES.into_iter().enumerate() {
                         div { key: "{i}", class: "card-row deck-row skeleton-deck-tile",
                             div { class: "deck-list-row",
                                 div { class: "skeleton-bar skeleton-deck-list-art" }
                                 div { class: "deck-row-text",
-                                    div { class: "skeleton-bar skeleton-deck-list-title" }
+                                    h2 { class: "font-light text-base tracking-wide deck-list-name", GhostWords { chars } }
                                     div { class: "deck-row-chips",
-                                        for (j, size) in chips.iter().enumerate() {
-                                            div { key: "{j}", class: "skeleton-bar skeleton-chip skeleton-chip-{size}" }
+                                        for (j, (tone, size)) in DECK_ROW_GHOST_CHIPS.into_iter().enumerate() {
+                                            div { key: "{j}", class: "skeleton-bar skeleton-chip skeleton-chip-{size} skeleton-tinted {tone}" }
                                         }
                                     }
                                 }
@@ -233,7 +237,7 @@ mod tests {
 
     #[test]
     fn the_decks_ghost_shows_five_decks_and_the_footer_sits_below_them() {
-        assert_eq!(DECK_LIST_GHOST_TILES.len(), 5, "five ghost decks");
+        assert_eq!(DECK_LIST_GHOST_NAMES.len(), 5, "five ghost decks");
         let html = render(DeckListSkeleton);
         assert_eq!(html.matches("skeleton-deck-tile").count(), 5, "{html}");
         assert!(

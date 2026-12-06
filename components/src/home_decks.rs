@@ -56,7 +56,7 @@ pub fn HomeDecks(
                     }
                 },
                 Decks::Loading => rsx! {
-                    PanelHeader { count: None, action, onaction, oncreate }
+                    HeaderGhost {}
                     div { class: "home-deck-tiles",
                         for i in 0..LATEST_DECKS {
                             div { key: "{i}", class: "home-deck-tile",
@@ -110,6 +110,27 @@ fn PanelHeader(
                     onclick: move |_| onaction.call(()),
                     {label}
                 }
+            }
+        }
+    }
+}
+
+/// The panel's header while the decks load, as [`PanelHeader`] draws it with decks: the title as a
+/// ghost bar in its own line, the count chip and the Create deck and All decks buttons as ghosts in
+/// their own boxes, so nothing moves when the decks land.
+#[component]
+fn HeaderGhost() -> Element {
+    rsx! {
+        div { class: "settings-list-header home-panel-header-centered home-decks-header-create",
+            div { class: "home-panel-header-title",
+                span { class: "settings-list-title",
+                    span { class: "skeleton-bar ghost-text", style: "width: 5ch;" }
+                }
+                span { class: "stat-chip ghost-box", "12" }
+            }
+            div { class: "home-panel-header-action",
+                span { class: "btn-action ghost-box", {home::NEW_DECK} }
+                span { class: "btn-action ghost-box", {home::ALL_DECKS} }
             }
         }
     }

@@ -12,9 +12,12 @@
 //! What the screen knows and does is `zwipe_ui::screens::playstyle`; this
 //! file draws its state and performs its effects.
 
+use std::iter;
+
 use components::{
-    Bar, BarChart, BarOrientation, CardListFold, CardRoleChips, Chip, ColorBars, DataBar,
-    LoadFailed, OtagDef, RoleTags, StapleDecksChip, Toasts, use_toast,
+    Bar, BarChart, BarOrientation, CardListFold, CardListFoldHeaderGhost, CardRoleChips,
+    CardRowGhost, Chip, ColorBars, DataBar, LoadFailed, OtagDef, RoleTags, StapleDecksChip, Toasts,
+    use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -39,7 +42,7 @@ use zwipe_ui::screens::playstyle::{
 };
 
 use super::components::collapsible_section::CollapsibleSection;
-use super::components::skeletons::BuilderProfileSkeleton;
+use super::components::skeletons::{BuilderProfileSkeleton, ChipGhost, ChipRowGhost};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
@@ -305,6 +308,39 @@ fn StapleColorChips(
                     onclick: move |_| on_pick.call(Some(chip)),
                     IdentityPips { identity: chip.pips() }
                 }
+            }
+        }
+    }
+}
+
+/// How many rows the Staples list ghosts while Playstyle loads, as the web's does.
+const STAPLE_GHOST_ROWS: usize = 6;
+
+/// [`StaplesPanel`] while Playstyle loads: the Type and Color rows with All selected, then the
+/// list's header and rows, each a ghost in its own box.
+#[component]
+fn StaplesGhost() -> Element {
+    rsx! {
+        div {
+            ChipRowGhost {
+                label: model::TYPE,
+                chips: vec![
+                    ChipGhost::Selected(model::ALL.to_owned()),
+                    ChipGhost::Text("Creature".to_owned()),
+                    ChipGhost::Text("Land".to_owned()),
+                ],
+            }
+            ChipRowGhost {
+                label: model::COLOR,
+                chips: iter::once(ChipGhost::Selected(model::ALL.to_owned()))
+                    .chain([Color::White, Color::Blue, Color::Black].map(ChipGhost::Pip))
+                    .collect::<Vec<_>>(),
+            }
+        }
+        div { class: "maybeboard-list card-group row-enter",
+            CardListFoldHeaderGhost { chars: model::STAPLES_TITLE.len(), hint: true }
+            for i in 0..STAPLE_GHOST_ROWS {
+                CardRowGhost { key: "{i}" }
             }
         }
     }
@@ -820,6 +856,7 @@ pub fn SuggestedCommanders() -> Element {
                         // header title a bar.
                         div { style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
                             BuilderProfileSkeleton {}
+                            StaplesGhost {}
                         }
                     } else if status == Status::Failed {
                         LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }

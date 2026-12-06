@@ -4,6 +4,7 @@
 //! so it keeps the element's size and place.
 
 use dioxus::prelude::*;
+use zwipe_core::domain::card::scryfall_data::colors::Color;
 
 /// A line of text `chars` characters wide, as a bar inside the element
 /// that holds the text, so the line keeps its height.
@@ -47,15 +48,23 @@ pub fn GhostHint() -> Element {
 }
 
 /// A chip whose label is `chars` wide: the chip's own box with a ghost bar
-/// for its label, so it keeps the chip's size. `button` sets the line
-/// height of the kit's `Chip`, a button. It does nothing.
+/// for its label, so it keeps the chip's size, in the selected chip's color
+/// when `selected`. `button` sets the line height of the kit's `Chip`, a
+/// button. It does nothing.
 #[component]
-pub fn GhostChip(chars: u8, #[props(default)] button: bool) -> Element {
+pub fn GhostChip(
+    chars: u8,
+    #[props(default)] button: bool,
+    #[props(default)] selected: bool,
+) -> Element {
+    let class = match (button, selected) {
+        (true, true) => "chip selected web-ghost-chip web-ghost-button",
+        (true, false) => "chip web-ghost-chip web-ghost-button",
+        (false, true) => "chip selected web-ghost-chip",
+        (false, false) => "chip web-ghost-chip",
+    };
     rsx! {
-        div {
-            class: if button { "chip web-ghost-chip web-ghost-button" } else { "chip web-ghost-chip" },
-            GhostText { chars }
-        }
+        div { class, GhostText { chars } }
     }
 }
 
@@ -217,18 +226,21 @@ pub fn GhostList(
     }
 }
 
-/// A chip holding a mana pip, in the kit's `Chip` box. It does nothing.
+/// A chip holding `color`'s mana pip, in the kit's `Chip` box, the pip tinted in the color's
+/// mana fill. It does nothing.
 #[component]
-pub fn GhostPipChip() -> Element {
+pub fn GhostPipChip(color: Color) -> Element {
+    let fill = color.to_long_name().to_lowercase();
     rsx! {
         div { class: "chip web-ghost-chip web-ghost-button",
-            span { class: "skeleton-bar web-ghost-pip" }
+            span { class: "skeleton-bar web-ghost-pip skeleton-tinted", style: "--tone: var(--mana-{fill});" }
         }
     }
 }
 
 /// A row over colors: its tinted label `label` wide (`Show` by default),
-/// `All`, `pips` pip chips (five by default), then `Art` when `art`.
+/// `All`, selected, the first `pips` colors' pip chips in WUBRG order (all five by default), then
+/// `Art` when `art`.
 #[component]
 pub fn GhostShowRow(
     #[props(default = 4)] label: u8,
@@ -238,9 +250,9 @@ pub fn GhostShowRow(
     rsx! {
         div { class: "chip-row",
             span { class: "stat-chip stat-chip-p1 chip-row-label web-ghost-chip", GhostText { chars: label } }
-            GhostChip { chars: 3, button: true }
-            for i in 0..pips {
-                GhostPipChip { key: "{i}" }
+            GhostChip { chars: 3, button: true, selected: true }
+            for color in Color::all().into_iter().take(pips) {
+                GhostPipChip { key: "{color}", color }
             }
             if art {
                 GhostChip { chars: 3, button: true }
@@ -250,12 +262,13 @@ pub fn GhostShowRow(
 }
 
 /// A chip row: its tinted label `label` wide, then the kit's chips whose
-/// labels are `chips` wide, then `trailing`, with the loaded row's `class`
-/// beside `chip-row`.
+/// labels are `chips` wide, the one at `selected` in the selected chip's
+/// color, then `trailing`, with the loaded row's `class` beside `chip-row`.
 #[component]
 pub fn GhostChipRow(
     label: u8,
     chips: Vec<u8>,
+    #[props(default)] selected: Option<usize>,
     #[props(default)] class: Option<String>,
     #[props(default)] trailing: Option<Element>,
 ) -> Element {
@@ -264,7 +277,7 @@ pub fn GhostChipRow(
         div { class,
             span { class: "stat-chip stat-chip-p1 chip-row-label web-ghost-chip", GhostText { chars: label } }
             for (i, chars) in chips.into_iter().enumerate() {
-                GhostChip { key: "{i}", chars, button: true }
+                GhostChip { key: "{i}", chars, button: true, selected: selected == Some(i) }
             }
             {trailing}
         }

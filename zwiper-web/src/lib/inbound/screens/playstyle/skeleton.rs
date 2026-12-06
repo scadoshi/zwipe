@@ -2,7 +2,7 @@
 //! text a ghost bar in the element that holds it, so the swap to the real
 //! page moves nothing.
 
-use components::DataBarGhost;
+use components::{CardRowGhost, DataBarGhost};
 use dioxus::prelude::*;
 
 use crate::inbound::chrome::ghost::{
@@ -124,10 +124,7 @@ fn ListGhost(title: u8, swipe: bool) -> Element {
                 }
             }
             for i in 0..LIST_ROWS {
-                div { key: "{i}", class: "skeleton-card-row web-ghost-card-row",
-                    div { class: "skeleton-bar skeleton-card-thumb" }
-                    div { class: "skeleton-bar skeleton-card-bar-row" }
-                }
+                CardRowGhost { key: "{i}" }
             }
         }
     }
@@ -140,7 +137,7 @@ fn ListGhost(title: u8, swipe: bool) -> Element {
 #[component]
 pub fn PlaystyleSkeleton(wide: bool) -> Element {
     let staples = rsx! {
-        GhostChipRow { label: 4, chips: vec![3, 8, 4] }
+        GhostChipRow { label: 4, chips: vec![3, 8, 4], selected: 0 }
         GhostShowRow { label: 5, pips: 3, art: false }
     };
     rsx! {
