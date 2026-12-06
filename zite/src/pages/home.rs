@@ -1,12 +1,12 @@
 use components::{
-    Banner, Decode, FlippableCardImage, GalleryFooter, GalleryFrame, MediaFrame, MediaSize, Panel,
-    Replay, Splash, SplashGate, use_overlay_back_action,
+    Banner, CardLift, Decode, Panel, Replay, Splash, SplashGate, use_card_lift,
+    use_overlay_back_action,
 };
 use dioxus::prelude::*;
-use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
 use crate::components::{FeaturedFlavor, PageMeta, StatsStrip, dismiss_flavor_overlay, sleep_ms};
-use crate::{Footer, Nav, Route, SiteSplash};
+use crate::{APP_BASE, Footer, Nav, Route, SiteSplash};
 
 const LOGO_ASCII: &str = zwipe_core::domain::logo::ZWIPE;
 
@@ -132,87 +132,19 @@ fn Testimonials() -> Element {
     }
 }
 
-const DEMO_SWIPE: Asset = asset!("/assets/demo/1_swipe.mp4");
-const DEMO_SWIPE_POSTER: Asset = asset!("/assets/demo/1_swipe.jpg");
-const DEMO_STATS: Asset = asset!("/assets/demo/2_stats.mp4");
-const DEMO_STATS_POSTER: Asset = asset!("/assets/demo/2_stats.jpg");
-const DEMO_PLAYSTYLE: Asset = asset!("/assets/demo/3_playstyle.mp4");
-const DEMO_PLAYSTYLE_POSTER: Asset = asset!("/assets/demo/3_playstyle.jpg");
-const DEMO_ACTIVITY: Asset = asset!("/assets/demo/4_activity.mp4");
-const DEMO_ACTIVITY_POSTER: Asset = asset!("/assets/demo/4_activity.jpg");
-const DEMO_DECK: Asset = asset!("/assets/demo/5_deck.mp4");
-const DEMO_DECK_POSTER: Asset = asset!("/assets/demo/5_deck.jpg");
-
-/// Every demo clip's size: 540x1110, a phone screen.
-const DEMO_SIZE: MediaSize = MediaSize {
-    width: 540,
-    height: 1110,
-};
-
-/// One demo clip: the video, its first frame as the poster, the caption
-/// under it and its label for screen readers.
-#[derive(Clone, Copy)]
-struct Demo {
-    video: Asset,
-    poster: Asset,
-    caption: &'static str,
-    label: &'static str,
-}
-
-/// The demo clips, in the order they play: build a deck, read it, what the
-/// app learns about how you play, then the deck itself.
-const DEMOS: [Demo; 5] = [
-    Demo {
-        video: DEMO_SWIPE,
-        poster: DEMO_SWIPE_POSTER,
-        caption: "Swipe right to add a card, left to skip it",
-        label: "Demo: Swipe to build",
-    },
-    Demo {
-        video: DEMO_STATS,
-        poster: DEMO_STATS_POSTER,
-        caption: "Price and mana curve for the deck you're building",
-        label: "Demo: Deck stats",
-    },
-    Demo {
-        video: DEMO_PLAYSTYLE,
-        poster: DEMO_PLAYSTYLE_POSTER,
-        caption: "The colors and Oracle tags you play most, and commanders that fit them",
-        label: "Demo: Playstyle",
-    },
-    Demo {
-        video: DEMO_ACTIVITY,
-        poster: DEMO_ACTIVITY_POSTER,
-        caption: "Your swipes and searches over the year, and the cards you skip most",
-        label: "Demo: Activity",
-    },
-    Demo {
-        video: DEMO_DECK,
-        poster: DEMO_DECK_POSTER,
-        caption: "Your deck: commander and MVPs up top, every card a tap away",
-        label: "Demo: Deck",
-    },
-];
-
 #[component]
 pub fn Home() -> Element {
     let latest = latest_release();
-    let total = DEMOS.len();
-    let index = use_signal(|| 0usize);
-    #[expect(
-        clippy::indexing_slicing,
-        reason = "orangui's GalleryFrame keeps index below total, the length of DEMOS"
-    )]
-    let current = DEMOS[index()];
 
-    // Featured flavor's full-art overlay state. The overlay is rendered HERE,
-    // at the page's top level outside the `content-enter` tree. Nested inside
-    // the content tree, an animated ancestor's transform becomes the
-    // containing block for `position: fixed` and traps the overlay in the
-    // page column.
+    // Featured flavor's card, lifted out of its Image button ([`CardLift`]). The lift is rendered
+    // HERE, at the page's top level outside the `content-enter` tree. Nested inside the content
+    // tree, an animated ancestor's transform becomes the containing block for `position: fixed`
+    // and traps it in the page column. The lift's motion is installed up front, so the Image
+    // button's press is noted and the card grows out of it.
+    use_card_lift();
     let flavor_overlay: Signal<Option<ScryfallData>> = use_signal(|| None);
     let flavor_overlay_dismissing = use_signal(|| false);
-    // Esc closes the overlay as a click on it does: it sits on the root's
+    // Esc sets the card down as a tap beside it does: it sits on the root's
     // overlay stack while it shows and isn't already leaving.
     let flavor_overlay_shown =
         use_memo(move || flavor_overlay().is_some() && !flavor_overlay_dismissing());
@@ -281,6 +213,10 @@ pub fn Home() -> Element {
                     div { class: "hero-chips",
                         span { class: "hero-chip chip-value", "Free" }
                         span { class: "hero-chip chip-value", "No ads" }
+                        a { class: "panel-action", href: "{APP_BASE}",
+                            "Web app"
+                            span { class: "ext", "\u{2197}" }
+                        }
                         a {
                             class: "panel-action",
                             href: "https://apps.apple.com/us/app/zwipe-tcg/id6761341603",
@@ -296,86 +232,44 @@ pub fn Home() -> Element {
                     }
                 }
             }
-            // Tap-to-open full-art overlay for the featured flavor card: a
-            // dimmed backdrop with the card art, tap
-            // anywhere to dismiss (the flip button stops propagation, so flipping
-            // never dismisses). Lives at the top level, outside `content-enter`.
-            if flavor_overlay().is_some() || flavor_overlay_dismissing() {
-                div { class: "sd-image-overlay-backdrop" }
-                div {
-                    class: if flavor_overlay_dismissing() { "sd-image-overlay dismissing" } else { "sd-image-overlay" },
-                    onclick: move |_| {
-                        dismiss_flavor_overlay(flavor_overlay, flavor_overlay_dismissing);
-                    },
-                    if let Some(sd) = flavor_overlay() {
-                        FlippableCardImage {
-                            sd,
-                            size: ImageSize::Large,
-                            class: "sd-image-overlay-img".to_string(),
-                            draggable: false,
-                        }
-                    }
+            // The featured flavor card, lifted: drag to turn it, flick to toss it, tap beside it
+            // to set it down. Lives at the top level, outside `content-enter`.
+            if let Some(sd) = flavor_overlay() {
+                CardLift {
+                    key: "{sd.id}",
+                    sd,
+                    closing: flavor_overlay_dismissing(),
+                    on_close: move |()| dismiss_flavor_overlay(flavor_overlay, flavor_overlay_dismissing),
                 }
             }
             div { class: "page content-enter",
-                // The demo and the three core sells share one band: the gallery
-                // is ~70vh tall, so the stacked panels fill its side-space
-                // instead of renting another screen below it.
-                div { class: "demo-features",
-                    div { class: "demo-col",
-                        // Same Panel grammar as the rest of the band; the per-clip
-                        // caption under the video does the describing.
-                        Panel { title: "Watch it work",
-                            GalleryFrame { index, total, noun: "demo",
-                                // key remounts the frame when index changes, so autoplay
-                                // re-fires for the new src and the skeleton shows again
-                                // until it can paint.
-                                MediaFrame { key: "{index()}", size: DEMO_SIZE,
-                                    video {
-                                        src: current.video,
-                                        poster: current.poster,
-                                        "aria-label": "{current.label}",
-                                        autoplay: true,
-                                        muted: true,
-                                        "loop": true,
-                                        playsinline: true,
-                                        controls: true,
-                                        preload: "metadata",
-                                    }
-                                }
-                            }
-                            hr { class: "gallery-rule" }
-                            GalleryFooter { index: index(), total, caption: current.caption.to_string() }
+                // The three core sells, side by side on a wide window: swiping,
+                // synergy-ordered serving, and tags. Hosting basics (accounts,
+                // sync, import) are assumed service table stakes, not pitched.
+                div { class: "home-features",
+                    Panel { title: "Swipe to build",
+                        ul { class: "card-bullets",
+                            li { "Right to add a card" }
+                            li { "Left to skip it" }
+                            li { "Up to save it to your maybeboard" }
+                            li { "Down to undo" }
+                            li { "Removing cards works the same way, swipe by swipe" }
+                            li { "Swipe-pick your commander, partner, background, or signature spell" }
                         }
                     }
-                    // The three core sells: swiping, synergy-ordered serving,
-                    // and tags. Hosting basics (accounts, sync, import) are
-                    // assumed service table stakes, not pitched.
-                    div { class: "features-stack",
-                        Panel { title: "Swipe to build",
-                            ul { class: "card-bullets",
-                                li { "Right to add a card" }
-                                li { "Left to skip it" }
-                                li { "Up to save it to your maybeboard" }
-                                li { "Down to undo" }
-                                li { "Removing cards works the same way, swipe by swipe" }
-                                li { "Swipe-pick your commander, partner, background, or signature spell" }
-                            }
+                    Panel { title: "Served in synergy order",
+                        ul { class: "card-bullets",
+                            li { "Most synergistic cards show first based on your selected commander" }
+                            li { "The order learns from swipes: crowd favorites rise as players build" }
+                            li { "Only cards legal in your format and colors" }
                         }
-                        Panel { title: "Served in synergy order",
-                            ul { class: "card-bullets",
-                                li { "Most synergistic cards show first based on your selected commander" }
-                                li { "The order learns from swipes: crowd favorites rise as players build" }
-                                li { "Only cards legal in your format and colors" }
-                            }
-                        }
-                        Panel { title: "Know what every card does",
-                            ul { class: "card-bullets",
-                                li { "Every card labeled by role: ramp, removal, counterspell, tokens, and more" }
-                                li { "Filter your feed by what a card does" }
-                                li { "Tap any tag for a plain-language definition" }
-                                li { "Built on Scryfall's community-maintained tags" }
-                            }
+                    }
+                    Panel { title: "Know what every card does",
+                        ul { class: "card-bullets",
+                            li { "Every card labeled by role: ramp, removal, counterspell, tokens, and more" }
+                            li { "Filter your feed by what a card does" }
+                            li { "Tap any tag for a plain-language definition" }
+                            li { "Built on Scryfall's community-maintained tags" }
                         }
                     }
                 }
@@ -384,102 +278,5 @@ pub fn Home() -> Element {
             }
         }
         Footer {}
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::path::{Path, PathBuf};
-
-    use super::*;
-
-    /// The most a demo clip may weigh: it autoplays on the home page.
-    const MAX_CLIP_BYTES: u64 = 2 * 1024 * 1024;
-
-    fn source(asset: Asset) -> PathBuf {
-        PathBuf::from(asset.bundled().absolute_source_path())
-    }
-
-    /// The video track's width and height from an MP4's track headers
-    /// (`tkhd`), whose size is 16.16 fixed point; an audio track's is zero.
-    fn mp4_size(bytes: &[u8]) -> (u32, u32) {
-        let after = |at: usize, n: usize| at.checked_add(n).unwrap();
-        let word = |at: usize| u32::from_be_bytes(bytes[at..after(at, 4)].try_into().unwrap());
-        bytes
-            .windows(4)
-            .enumerate()
-            .filter(|(_, tag)| *tag == b"tkhd")
-            .map(|(at, _)| {
-                let body = after(at, 4);
-                let size_at = after(body, if bytes[body] == 1 { 88 } else { 76 });
-                (word(size_at) >> 16, word(after(size_at, 4)) >> 16)
-            })
-            .find(|&(width, _)| width > 0)
-            .unwrap()
-    }
-
-    #[test]
-    fn every_clip_is_the_size_its_frame_holds() {
-        for demo in DEMOS {
-            let bytes = std::fs::read(source(demo.video)).unwrap();
-            assert_eq!(
-                mp4_size(&bytes),
-                (DEMO_SIZE.width, DEMO_SIZE.height),
-                "{}",
-                demo.label
-            );
-        }
-    }
-
-    #[test]
-    fn every_demo_file_is_shown_and_every_clip_is_light() {
-        let mut used: Vec<PathBuf> = Vec::new();
-        for demo in DEMOS {
-            let (video, poster) = (source(demo.video), source(demo.poster));
-            let bytes = std::fs::metadata(&video).unwrap().len();
-            assert!(
-                bytes <= MAX_CLIP_BYTES,
-                "{} is {bytes} bytes",
-                video.display()
-            );
-            assert_eq!(
-                video.with_extension("jpg"),
-                poster,
-                "a clip's poster is its first frame beside it"
-            );
-            used.push(video);
-            used.push(poster);
-        }
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/demo");
-        // Only what the repo holds counts: a dotfile (the folder's
-        // .gitignore, a .DS_Store) and the raw captures its .gitignore keeps
-        // local (`*.mov`) may sit beside the clips on one machine.
-        let ignored: Vec<String> = std::fs::read_to_string(dir.join(".gitignore"))
-            .unwrap()
-            .lines()
-            .filter_map(|line| line.trim().strip_prefix("*."))
-            .map(str::to_owned)
-            .collect();
-        let mut on_disk: Vec<PathBuf> = std::fs::read_dir(&dir)
-            .unwrap()
-            .map(|entry| entry.unwrap().path().canonicalize().unwrap())
-            .filter(|path| {
-                let dotfile = path
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .is_some_and(|name| name.starts_with('.'));
-                let local_only = path
-                    .extension()
-                    .and_then(|ext| ext.to_str())
-                    .is_some_and(|ext| ignored.iter().any(|kept| kept == ext));
-                !dotfile && !local_only
-            })
-            .collect();
-        on_disk.sort();
-        used.sort();
-        assert_eq!(
-            on_disk, used,
-            "assets/demo holds only the clips the page shows"
-        );
     }
 }

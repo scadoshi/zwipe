@@ -191,11 +191,9 @@ button {
     width: 2.1rem;
 }
 
-/* A swipe screen's bottom row: its pile chips on the left, compact, and the
-   action dock on the right, so no chip row costs the card height up top. The
-   row floats where a dock would, its dock the kit's dock gap from the right
+/* A swipe screen's bottom row: the action dock on the right. The row floats where a dock would, its dock the kit's dock gap from the right
    and bottom edges as a lone dock sits, and lifts over the keyboard the same
-   way. The chips keep the screen's gutter on the left. */
+   way. */
 .swipe-bottom-row {
     --row-gap: calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-2));
     position: fixed;
@@ -222,34 +220,34 @@ button {
     margin: 0 0 0 auto;
 }
 
-/* The chips wrap to a second line where the dock leaves too little room,
-   rather than running under it. */
-.swipe-bottom-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-}
-
-.swipe-bottom-chips > .chip,
-.swipe-source-row > .chip,
+.swipe-source-chips > .chip,
 .swipe-confirm-pair > .chip {
     padding: var(--space-1) var(--space-2);
     white-space: nowrap;
 }
 
 /* A swipe screen's From and source chips, on their own line at the top left
-   above the card, in flow so the card starts below them. */
+   above the card, in flow so the card starts below them. Where the line is
+   too narrow the chips wrap as a group, and the last swipe's pair under them. */
 .swipe-source-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     align-self: stretch;
-    gap: var(--space-1);
+    gap: var(--space-2) var(--space-1);
     box-sizing: border-box;
     width: 100%;
     padding: 0 var(--space-4);
     margin-bottom: var(--space-3);
+}
+
+/* From and the source chips, kept together in the From row. */
+.swipe-source-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
 }
 
 /* The deck's count against its format's size, the dock's last item: plain
@@ -262,6 +260,13 @@ button {
     font-size: 0.8rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+/* A word button in an action dock (the deck page's Cards), past the rule
+   after the icons, with a space-1 side padding so it sits close to the rule
+   and the dock's edge. */
+.action-dock > .dock-word {
+    padding-inline: var(--space-1);
 }
 
 /* A sign-in form's submit: the kit's full-width button under the last
@@ -916,6 +921,52 @@ button {
     display: contents;
 }
 
+/* A row led by its art: the art floats in the row's corner and the name,
+   pips and chips run as one wrapping line beside it, then under it at the
+   row's full width, so a long chip list leaves no empty column under the
+   art. The items keep the row's gaps through their margins: 4px above and
+   below, so lines sit 8px apart with each item centered on its line, and
+   8px after each. The text box gives the outer 4px back. The name stays
+   inline, so a long one wraps beside the art. */
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) {
+    display: flow-root;
+}
+
+.deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art) {
+    float: left;
+    margin-right: var(--space-2);
+}
+
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) > .deck-row-text {
+    display: block;
+    margin: calc(-1 * var(--space-1)) 0;
+}
+
+/* The first line is always a chip line tall, a name alone on it too, so
+   the line that wraps under the art starts the same distance below it on
+   every row: a zero-width strut in the chip's box. */
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) > .deck-row-text::before {
+    content: "\200b";
+    display: inline-block;
+    width: 0;
+    padding: 0.2rem 0;
+    border-block: 1px solid transparent;
+    margin: var(--space-1) 0;
+    font-size: 0.75rem;
+    vertical-align: middle;
+}
+
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) .deck-list-name {
+    display: inline;
+    margin-right: calc(var(--space-1) + var(--space-2));
+    vertical-align: middle;
+}
+
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) .deck-row-chips > * {
+    vertical-align: middle;
+    margin: var(--space-1) var(--space-2) var(--space-1) 0;
+}
+
 /* Tag chips inside a deck-detail info row wrap instead of forcing one line. */
 .info-row-tags {
     display: flex;
@@ -999,6 +1050,16 @@ button {
 .ghost-box > .ms-cost {
     visibility: visible;
     opacity: 0.45;
+}
+
+/* A picked chip's own color outranks the ghost's, and an × chip's button
+   unsets everything, visibility included, so both are restated here. */
+.chip.selected.ghost-box {
+    color: transparent;
+}
+
+.ghost-box > .chip-remove {
+    visibility: hidden;
 }
 
 /* The stack's slot: .swipe-stack-card's padding and centering. */
@@ -1943,24 +2004,6 @@ img.card-ghost {
     }
 }
 
-.image-preview-container {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: calc(var(--overlay-z, 201) + 1);
-    pointer-events: none;
-}
-
-.image-preview-container.show {
-    pointer-events: auto;
-    cursor: pointer;
-}
-
 .image-preview-container.show .card-image {
     animation: image-drop-in 0.3s ease-out both;
 }
@@ -2671,27 +2714,26 @@ img.card-ghost {
 }
 
 /* ---- Send to (components::SendToPopup) ----
-   A small kit Panel set loose in the window: it takes the place of what
-   opened it (the dock, or the button) and grows out of it, its script
-   sizing and moving it both ways and taking its background and border from
-   the source's to the panel's, corner radius included. The popup is the
-   panel's box (its background, the stronger border the card details panel
-   has, its corner and padding); the Panel inside is its head,
-   full-bleed rule and body. It shows from when the script places it until
-   it has run back in. The decks scroll under the rule once the popup
-   reaches the room it has. It draws at its overlay place, over the drawer
-   it opened from, its click-away layer just under it. */
+   A popout (below) that takes the place of what opened it, the dock or the
+   button. It draws at its overlay place, over the drawer it opened from,
+   its click-away layer just under it. */
 .send-to-backdrop {
     z-index: var(--overlay-z, 240);
 }
 
-.send-to-popup {
+/* ---- Popouts (components::popout): Send to and the Sets page's Year ----
+   A popout is a kit panel's box (its background, the stronger border the
+   card details panel has, its corner and shadow) set loose in the window,
+   its script placing it and sizing it both ways. It shows from when the
+   script places it until it has run back in. Its body scrolls once it
+   reaches the room it has. */
+.popout {
     position: fixed;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     width: min(21rem, calc(100vw - 2 * var(--space-2)));
-    max-height: min(var(--send-to-room, 70vh), 28rem);
+    max-height: min(var(--popout-room, 70vh), 28rem);
     overflow: hidden;
     background-color: var(--bg-primary);
     border: 1px solid var(--border-primary);
@@ -2701,35 +2743,101 @@ img.card-ghost {
     visibility: hidden;
 }
 
-.send-to-popup.send-to-placed {
+.popout.popout-placed {
     visibility: visible;
 }
 
 /* Hidden at once, chips and all: the kit's chips transition every
    property, visibility too, which would keep them drawn for their 0.2s
-   after the popup hides. */
-.send-to-popup:not(.send-to-placed) * {
+   after the popout hides. */
+.popout:not(.popout-placed) * {
     transition: none;
 }
 
-.send-to-popup.send-to-closing {
+.popout.popout-closing {
     pointer-events: none;
 }
 
 /* What it opened out of stays hidden while it is out, and unseen while the
-   popup runs back into it, though a tap on it then reopens. */
-.send-to-source {
+   popout runs back into it, though a tap on it then reopens. It hides in the
+   frame the popout starts from it: a chip's own transitions would keep it
+   drawn under the growing box for their 0.2s. */
+.popout-source {
     visibility: hidden;
+    transition: none;
 }
 
-.send-to-landing {
+.popout-landing {
     opacity: 0;
     transition: none;
 }
 
-/* The Panel inside keeps its padding, head, rule and body; the popup
+/* Mid-morph the body holds its full size, pinned to the corner the popout
+   grows from, and the popout's box uncovers it. */
+.popout-morphing > .send-to-body {
+    position: absolute;
+    right: 0;
+    top: 0;
+    box-sizing: border-box;
+}
+
+.popout-morphing.popout-start > .send-to-body {
+    right: auto;
+    left: 0;
+}
+
+.popout-morphing.popout-up > .send-to-body {
+    top: auto;
+    bottom: 0;
+}
+
+/* A copy of the source's buttons, fading out as the body fades in. */
+.popout-face {
+    position: absolute;
+    right: -1px;
+    top: -1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.popout-start > .popout-face {
+    right: auto;
+    left: -1px;
+}
+
+.popout-face-up {
+    top: auto;
+    bottom: -1px;
+}
+
+/* A lone button's copy fills the box inside the popout's border, which is
+   the button's frame by the end: the copy keeps the button's size and
+   content but draws no frame or fill of its own. */
+.popout-face.popout-face-fill {
+    inset: 0;
+}
+
+.popout .popout-face-fill > * {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* The dock's own gap and padding, a pixel in for its border. */
+.popout-face-dock {
+    gap: var(--space-1);
+    padding: 1px calc(var(--space-2) + 1px);
+}
+
+/* The Panel inside keeps its padding, head, rule and body; the popout
    around it is its box. */
-.send-to-popup > .send-to-body {
+.popout > .send-to-body {
     flex: 1 1 auto;
     min-height: 0;
     background-color: transparent;
@@ -2743,9 +2851,9 @@ img.card-ghost {
     flex: none;
 }
 
-/* The decks scroll edge to edge under the rule, as a card's details panel
+/* The body scrolls edge to edge under the rule, as a card's details panel
    body does. The scrollbar's room is kept on both edges whether it shows
-   or not, so the decks wrap the same either way and stay centered: a
+   or not, so the chips wrap the same either way and stay centered: a
    scrollbar that took its room from the chips would wrap them onto a
    row more, which would keep the body scrolling once it had room again. */
 .send-to-body > .panel-body {
@@ -2757,63 +2865,8 @@ img.card-ghost {
     padding: var(--space-4) var(--panel-pad) var(--panel-pad);
 }
 
-/* Mid-morph the panel holds its full size, pinned to the corner the popup
-   grows from, and the popup's box uncovers it. */
-.send-to-morphing > .send-to-body {
-    position: absolute;
-    right: 0;
-    top: 0;
-    box-sizing: border-box;
-}
-
-.send-to-morphing.send-to-up > .send-to-body {
-    top: auto;
-    bottom: 0;
-}
-
-/* A copy of the source's buttons, fading out as the panel fades in. */
-.send-to-face {
-    position: absolute;
-    right: -1px;
-    top: -1px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    pointer-events: none;
-}
-
-.send-to-face-up {
-    top: auto;
-    bottom: -1px;
-}
-
-/* A lone button's copy fills the box inside the popup's border, which is
-   the button's frame by the end: the copy keeps the button's size and
-   icon but draws no frame or fill of its own. */
-.send-to-face.send-to-face-fill {
-    inset: 0;
-}
-
-.send-to-popup .send-to-face-fill > * {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-}
-
-/* The dock's own gap and padding, a pixel in for its border. */
-.send-to-face-dock {
-    gap: var(--space-1);
-    padding: 1px calc(var(--space-2) + 1px);
-}
-
 /* The head: the close button where a sheet's sits, the boards at the
-   row's end, and the title centered in the gap between them. The
-   finishes, where the card comes in more than one, take a row of their
-   own under it. */
+   row's end, and the title centered in the gap between them. */
 .send-to-head {
     display: flex;
     flex-wrap: wrap;
@@ -2836,11 +2889,6 @@ img.card-ghost {
 
 .send-to-head > .send-to-boards {
     flex-wrap: nowrap;
-    margin: 0;
-}
-
-.send-to-head > .printing-finishes {
-    flex-basis: 100%;
     margin: 0;
 }
 
@@ -3845,10 +3893,31 @@ img.card-ghost {
         animation: card-list-ghosts-fade-in var(--enter-duration) var(--ease-enter) both;
     }
 }
-
 /* ---- Card lift ----
 
-   A card taken up off the screen: the place is the card's box, as large as
+   The layer a lifted card sits in, over everything, which the app's older
+   image preview shares. Loaded in SCREENS_CSS by the app and the web, and
+   on its own by zite. */
+
+.image-preview-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: calc(var(--overlay-z, 201) + 1);
+    pointer-events: none;
+}
+
+.image-preview-container.show {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+/* A card taken up off the screen: the place is the card's box, as large as
    the open image always was, and the card turns inside it in 3D. Each face
    is printed paper with an edge shadow. A face whose printing shines carries
    a sheen, a plain gradient with no blend mode that slides with the tilt

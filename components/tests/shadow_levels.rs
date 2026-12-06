@@ -41,7 +41,7 @@ fn rule(sheet: &'static str, selector: &str) -> &'static str {
 
 #[test]
 fn each_surface_takes_its_level() {
-    let surfaces: [(&str, &'static str, &str, &str); 7] = [
+    let surfaces: [(&str, &'static str, &str, &str); 6] = [
         (
             "filter.css",
             FILTER,
@@ -49,12 +49,6 @@ fn each_surface_takes_its_level() {
             "lg",
         ),
         ("web.css", WEB, ".screen.web-large-modal", "lg"),
-        (
-            "zite style.css",
-            ZITE,
-            ".sd-image-overlay .sd-image-overlay-img img",
-            "lg",
-        ),
         ("magic.css", MAGIC, ".hover-stack-card img", "md"),
         ("magic.css", MAGIC, ".home-flavor", "sm"),
         ("magic.css", MAGIC, "footer.site-footer", "sm"),

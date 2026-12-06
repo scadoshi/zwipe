@@ -27,6 +27,7 @@ use crate::keys::STACK_DETAILS_CLASS;
 use crate::{
     CardDetailsSheet, CardEdit, CardRow, CardStack, CardStatsFolds, CartButton, Chip, DeckBand,
     DeckGroupSection, DeckSection, DrawerEdge, GroupBuy, StackCard, TailPlace, group_tail,
+    use_kept,
 };
 
 /// The deck's edits, each taking the card's id: a quantity change by a step, a move to a board,
@@ -89,13 +90,14 @@ pub struct StackDetails {
 }
 
 /// The [`StackDetails`] over `reveal` and `details_open`, the drawer on the right until a card
-/// opens it.
+/// opens it. The side is kept with the screen's other values ([`use_kept`]), so a drawer kept for
+/// Back comes back on the edge it was on.
 #[must_use]
 pub fn use_stack_details(reveal: Signal<Reveal>, details_open: Signal<bool>) -> StackDetails {
     StackDetails {
         reveal,
         details_open,
-        side: use_signal(|| Side::Right),
+        side: use_kept("stack details side", || Side::Right),
     }
 }
 
@@ -440,11 +442,12 @@ const BLUR_STACK_CARD_JS: &str = "if (document.activeElement?.classList.contains
 /// Keeps the drawer and the reveal state agreeing: a drawer closed by its
 /// ×, Escape, the backdrop or the back gesture closes the open card and
 /// clears its outline, and an open card that left the list closes the
-/// drawer.
+/// drawer. `listed` is `None` until the screen's cards load, so a drawer
+/// kept for Back stays open while they come in.
 pub fn use_stack_details_sync(
     mut reveal: Signal<Reveal>,
     mut details_open: Signal<bool>,
-    listed: Memo<Vec<Uuid>>,
+    listed: Memo<Option<Vec<Uuid>>>,
 ) {
     use_effect(move || {
         let open = details_open();
@@ -453,7 +456,8 @@ pub fn use_stack_details_sync(
             reveal.write().apply(Gesture::Close);
             document::eval(BLUR_STACK_CARD_JS);
         }
-        if open && card.is_some_and(|id| !listed().contains(&id)) {
+        let gone = |id: Uuid| listed.read().as_ref().is_some_and(|ids| !ids.contains(&id));
+        if open && card.is_some_and(gone) {
             details_open.set(false);
         }
     });

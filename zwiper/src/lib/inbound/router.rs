@@ -81,7 +81,7 @@ pub enum Router {
     #[route("/search?:q")]
     Search { q: String },
 
-    /// Every set, newest first by year, from the nav's stacked-cards glyph.
+    /// Every set, newest first by year, from the menu's Sets entry.
     #[route("/sets")]
     Sets {},
     /// One set's cards in collector number order; with `?swipe=1`, swiped

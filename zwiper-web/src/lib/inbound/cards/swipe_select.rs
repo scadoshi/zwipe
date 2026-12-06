@@ -61,7 +61,7 @@ use zwipe_ui::filter;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Generation;
 use zwipe_ui::hint::{Role, SwipeSelectMode};
-use zwipe_ui::screens::add_cards::{self, Source};
+use zwipe_ui::screens::add_cards::Source;
 use zwipe_ui::screens::swipe_select::{LOAD_FAILED, empty_pile_line, filter_lit};
 use zwipe_ui::stack::{CardStack, Direction, NO_CARDS_LEFT, StackAction};
 use zwipe_ui::telemetry::vocabulary::component;
@@ -74,7 +74,7 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::otag::{OtagExamplesOpen, use_describe_tag};
 use crate::inbound::cards::printing_sheet::PrintingSheet;
-use crate::inbound::cards::swipe_confirm::{SwipeScreenChips, use_swipe_confirm};
+use crate::inbound::cards::swipe_confirm::{SwipeScreenChips, SwipeSourceRow, use_swipe_confirm};
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::media::{STATS_COLUMN_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, SwipeSelectHint, open_and_record_hint};
@@ -1080,16 +1080,12 @@ fn SwipeSelectBody(
                     onclick: move |_| refresh.call(()),
                     DockIcon { path: REFRESH }
                 }
-                span { class: "action-dock-divider" }
                 DockEye { eye, disabled: !has_card }
             }
         }
     };
 
     let column = use_min_width(STATS_COLUMN_PX);
-    let chips = rsx! {
-        SwipeScreenChips { title, tone: Role::Success, confirm: Some(confirm), at_end: !has_card }
-    };
 
     rsx! {
         PageHeader {
@@ -1101,12 +1097,26 @@ fn SwipeSelectBody(
         }
         div { class: "screen-content card-swipe content-enter web-swipe-select-body {eye.body_class()}",
             if !column() {
-                {chips.clone()}
+                SwipeScreenChips { title, tone: Role::Success, confirm: source.is_none().then_some(confirm), at_end: !has_card }
             }
             div { class: "form-container web-swipe-select-card",
-                // Beside the stats column, a line at the card's top.
-                if column() {
-                    {chips}
+                // From and the source chip on their own line above the card, where the pile has
+                // sources; else, beside the stats column, the title and the last swipe there.
+                if let Some(source) = source {
+                    SwipeSourceRow {
+                        title,
+                        tone: Role::Success,
+                        titled: column(),
+                        confirm,
+                        at_end: !has_card,
+                        Chip {
+                            selected: true,
+                            onclick: move |_| next_source.call(()),
+                            "{source().label()}"
+                        }
+                    }
+                } else if column() {
+                    SwipeScreenChips { title, tone: Role::Success, confirm: Some(confirm), at_end: !has_card }
                 }
                 if current.is_some() {
                     SwipeStack {
@@ -1159,23 +1169,8 @@ fn SwipeSelectBody(
                 }
             }
         }
-        // Filter, refresh and card details as the action dock, with From's chip on its left
-        // where the pile has sources (as on Add). Back is the header's arrow.
-        if let Some(source) = source {
-            div { class: "swipe-bottom-row",
-                div { class: "swipe-bottom-chips",
-                    span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
-                    Chip {
-                        selected: true,
-                        onclick: move |_| next_source.call(()),
-                        "{source().label()}"
-                    }
-                }
-                {dock}
-            }
-        } else {
-            {dock}
-        }
+        // Filter, refresh and card details as the action dock. Back is the header's arrow.
+        {dock}
         if let Some(card) = current {
             CardDetailsSheet {
                 on_image: move |_| control.lift(),

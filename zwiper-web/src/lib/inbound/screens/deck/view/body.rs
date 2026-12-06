@@ -16,7 +16,7 @@ use components::{
     DeckEditActions, DeckFacts, DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer,
     DistributionsBody, DockFilter, DrawOddsStepper, FeaturedCard, GroupBuyDialog, HoverStackHost,
     ManaBody, StackDetails, StoreDialog, TagsBody, charted, deck_sections, use_group_buy,
-    use_hover_stack, use_layer_presence, use_stack_details_sync,
+    use_hover_stack, use_layer_presence, use_stack_details_sync, use_wide_crossing,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -27,6 +27,7 @@ use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::{Board, Format};
 use zwipe_ui::buy::{self, BuyLink};
+use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::StatsProfile;
 use zwipe_ui::deck_cards::listing::{Listed, RowMeta};
 use zwipe_ui::deck_cards::stacks::{CardsView, Reveal};
@@ -38,6 +39,7 @@ use zwipe_ui::screens::deck_view::CARDS;
 
 use super::cards_layer::DeckCardsLayer;
 use super::ghost::{DeckBandsGhost, DeckControlsGhost, DeckHeadGhost, DeckStatsGhost};
+use super::sections::ProfileRows;
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamples, OtagExamplesHost, OtagExamplesOpen};
@@ -110,7 +112,8 @@ pub(crate) fn DeckPageBody(
     // The rows' price currency, and the Budget panel's choice.
     row_currency: PriceCurrency,
     currency: Signal<PriceCurrency>,
-    // The stat panels' inputs.
+    // The stat panels' inputs: the Profile's rows, then the stats.
+    #[props(default)] info: Option<DeckInfo>,
     stats: Option<StatsProfile>,
     metrics: Option<DeckMetrics>,
     land_target: Option<i32>,
@@ -136,6 +139,8 @@ pub(crate) fn DeckPageBody(
     #[props(default)] profile_dock: Option<Element>,
     // On a phone, the Profile in place of the page's head, stats and foot.
     #[props(default)] phone_profile: Option<Element>,
+    // The card dock's buttons after the filter: in the phone's Cards layer, and in the wide
+    // page's card dock.
     #[props(default)] cards_dock_tail: Option<Element>,
     // On a phone, what the nav's `?` opens over the Cards layer.
     #[props(default)] cards_hint: Option<Callback<()>>,
@@ -143,8 +148,8 @@ pub(crate) fn DeckPageBody(
     #[props(default)] quick_add: Option<Element>,
     // The foot under the stats.
     #[props(default)] foot: Option<Element>,
-    // The dock's buttons before the filter, and after it; with none after it, a divider leads
-    // the cart.
+    // The card dock's buttons before the filter, and, on a wide window, the deck's own buttons
+    // in a dock of their own beside it.
     #[props(default)] dock_lead: Option<Element>,
     #[props(default)] dock_tail: Option<Element>,
     // Anything else the page draws over itself.
@@ -154,26 +159,24 @@ pub(crate) fn DeckPageBody(
     // The rows' hover stack, drawn outside the rows and the page's entrance, whose transforms
     // would pin it to them instead of the window.
     let hover_stack = use_hover_stack();
-    let folded: Signal<HashSet<String>> =
-        use_signal(|| FOLDED_STATS.into_iter().map(String::from).collect());
+    let folded: Signal<HashSet<String>> = components::use_kept("deck folded", || {
+        FOLDED_STATS.into_iter().map(String::from).collect()
+    });
     // A phone draws the Profile as the page and the Cards as a layer over it.
     let wide = use_wide();
     let phone = !wide();
     // A card's drawer takes the page's form, the wide side panel or the phone's sheet over the
-    // Cards, so crossing the breakpoint closes it rather than carry one form into the other.
-    let mut drew_phone = use_signal(|| phone);
-    use_effect(use_reactive!(|phone| {
-        if *drew_phone.peek() != phone {
-            drew_phone.set(phone);
-            let StackDetails {
-                mut reveal,
-                mut details_open,
-                ..
-            } = details;
-            details_open.set(false);
-            reveal.set(Reveal::default());
-        }
-    }));
+    // Cards, so crossing the breakpoint closes it rather than carry one form into the other. The
+    // window's first report is no crossing, so a drawer kept for Back stays open.
+    use_wide_crossing(move |_| {
+        let StackDetails {
+            mut reveal,
+            mut details_open,
+            ..
+        } = details;
+        details_open.set(false);
+        reveal.set(Reveal::default());
+    });
     // The Cards layer stays up while it slides out.
     let layer = use_layer_presence(phone && cards_open);
     // A wide window shows the cards on the page; a route that opens them scrolls there once
@@ -192,7 +195,10 @@ pub(crate) fn DeckPageBody(
         .iter()
         .map(|r| r.card.scryfall_data.id)
         .collect::<Vec<_>>()));
-    use_stack_details_sync(details.reveal, details.details_open, listed_ids);
+    let known_ids = use_memo(use_reactive!(
+        |loaded| loaded.then(|| listed_ids.read().clone())
+    ));
+    use_stack_details_sync(details.reveal, details.details_open, known_ids);
     // The featured cards with their image bytes in hand. The row stays unseen until every card
     // reports in, or the wait runs out, then deals.
     let mut featured_loaded = use_signal(|| 0usize);
@@ -298,7 +304,6 @@ pub(crate) fn DeckPageBody(
     // The Oracle tag lookups the rows and the Distributions charts hand to their tags.
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
-    let cart_divider = dock_tail.is_none();
     // The head: the name, its facts and the featured cards, on the page and atop the phone's
     // Cards layer.
     // On a phone the featured cards are the app's strip under the head, the same component, so
@@ -438,6 +443,14 @@ pub(crate) fn DeckPageBody(
                     if !loaded {
                         DeckStatsGhost {}
                     }
+                    // The Profile a phone shows, first in the left column.
+                    if let Some(info) = info {
+                        DeckFold { fold_key: "Profile", title: "Profile", folded,
+                            div { class: "deck-stat-body",
+                                ProfileRows { info }
+                            }
+                        }
+                    }
                     if let Some(p) = stats {
                         if p.has_budget(has_cards) {
                             DeckFold {
@@ -532,30 +545,35 @@ pub(crate) fn DeckPageBody(
                     span { class: "action-dock-divider" }
                     Button {
                         variant: ButtonVariant::Action,
+                        class: "dock-word",
                         onclick: move |_| on_cards.call(true),
                         {CARDS}
                     }
                 }
             }
         } else {
-            // The page's actions as one floating icon bar at the bottom right: the caller's lead,
-            // the filter (with its reset while a filter is on), the caller's tail, then the cart.
-            div { class: "action-dock action-dock-right",
-                {dock_lead}
-                DockFilter {
-                    label: "Filter",
-                    dot,
-                    active: filter_on,
-                    onclick: move |()| filter_open.set(true),
-                    on_reset: move |()| on_reset_filter.call(()),
-                    reset_label: "Reset filter",
-                }
-                {dock_tail}
-                if deck_buy.is_some() || buy_pending || !loaded {
-                    if cart_divider {
-                        span { class: "action-dock-divider" }
+            // The page's actions as two docks side by side at the bottom right, as the swipe
+            // screens pair theirs: the deck's own (the caller's tail, then the cart), then the
+            // cards' nearest the edge (the caller's lead, the filter with its reset while a filter
+            // is on, the cards' tail).
+            div { class: "web-dock-pair",
+                div { class: "action-dock",
+                    {dock_tail}
+                    if deck_buy.is_some() || buy_pending || !loaded {
+                        CartDockButton { loaded: deck_buy.is_some(), onclick: move |()| deck_buy_open.set(true) }
                     }
-                    CartDockButton { loaded: deck_buy.is_some(), onclick: move |()| deck_buy_open.set(true) }
+                }
+                div { class: "action-dock",
+                    {dock_lead}
+                    DockFilter {
+                        label: "Filter",
+                        dot,
+                        active: filter_on,
+                        onclick: move |()| filter_open.set(true),
+                        on_reset: move |()| on_reset_filter.call(()),
+                        reset_label: "Reset filter",
+                    }
+                    {cards_dock_tail}
                 }
             }
         }

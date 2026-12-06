@@ -112,6 +112,7 @@ pub const fn route_of(section: Section) -> Route {
         Section::Playstyle => Route::Playstyle {},
         Section::Maybeboard => Route::CommanderMaybeboard {},
         Section::Activity => Route::Activity {},
+        Section::Sets => Route::Sets {},
         Section::Account => Route::Account {},
         Section::Config => Route::Config {},
         Section::About => Route::About {},
@@ -133,6 +134,7 @@ pub const fn section_of(route: &Route) -> Option<Section> {
         | Route::AddDeckCard { .. }
         | Route::RemoveDeckCard { .. } => Some(Section::Decks),
         Route::Activity {} => Some(Section::Activity),
+        Route::Sets {} | Route::SetCards { .. } => Some(Section::Sets),
         Route::Playstyle {} => Some(Section::Playstyle),
         Route::CommanderMaybeboard {} => Some(Section::Maybeboard),
         Route::Account {} => Some(Section::Account),
@@ -145,8 +147,6 @@ pub const fn section_of(route: &Route) -> Option<Section> {
         | Route::CardNamed { .. }
         | Route::CardPrinting { .. }
         | Route::Search { .. }
-        | Route::Sets {}
-        | Route::SetCards { .. }
         | Route::SharedDeckExport { .. }
         | Route::Guides {}
         | Route::GuidePage { .. }

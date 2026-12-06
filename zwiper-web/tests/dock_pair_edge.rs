@@ -1,5 +1,5 @@
 //! A swipe screen's dock pair ends as far from the right edge on its own as it does in the bottom
-//! row beside the pile chips, so Suggested's swipe and the Maybeboard's put their docks on one
+//! row, so Suggested's swipe and the Maybeboard's put their docks on one
 //! line at every width.
 
 #![expect(

@@ -388,8 +388,8 @@ fn role_bars(
 }
 
 /// Count-based distribution charts (types, roles, oracle tags), rendered as
-/// flat sub-blocks: [`BarChart`]s, the role and oracle tag ones horizontal
-/// and folded past their first [`FOLD_AT`] rows.
+/// flat sub-blocks: horizontal [`BarChart`]s, the role and oracle tag ones
+/// folded past their first [`FOLD_AT`] rows.
 ///
 /// With `role_tags` set, the role chart's labels are chips and a tapped role
 /// eases its tags open under its row as [`RoleTags`], one role at a time, the
@@ -450,6 +450,9 @@ pub fn DeckCharts(
                 label: "Types",
                 bars: tuple_bars(type_bars),
                 hint: type_hint,
+                orientation: BarOrientation::Horizontal,
+                // Wide enough for the longest type label, Planeswalker.
+                label_width: "12ch",
             }
         }
 

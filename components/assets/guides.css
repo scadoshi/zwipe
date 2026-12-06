@@ -198,47 +198,6 @@
     font-weight: 700;
 }
 
-/* The search box fills the row's middle inside the kit's clear wrap, whose
-   × slides in beside it while there is text. */
-.guide-filter > .input-clear-wrap {
-    flex: 1 1 12rem;
-    width: auto;
-    max-width: 21rem;
-    margin-bottom: 0;
-}
-
-.guide-search-input {
-    border: 1px solid var(--border-primary);
-    border-radius: var(--chip-radius);
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.8rem;
-    padding: var(--space-1) var(--space-3);
-    box-shadow: var(--shadow-sm);
-    transition: border-color 0.15s;
-}
-
-/* On a touch screen the search reads at 16px, under which iOS zooms the
-   page into the field as it takes focus. */
-@media (pointer: coarse) {
-    .guide-search-input {
-        font-size: 1rem;
-    }
-}
-
-.guide-search-input:focus {
-    outline: none;
-    border-color: var(--accent-primary);
-}
-
-/* The label chip, as the app's chip rows draw it, with the weight restated
-   for a page without the app's screen sheet. */
-.guide-filter > .chip-row-label {
-    font-weight: 700;
-    white-space: nowrap;
-}
-
 /* Nothing matched: the reason line plus a reset that clears search and tag. */
 .guide-empty {
     display: flex;
@@ -251,22 +210,6 @@
 }
 
 .guide-empty .chip {
-    font-family: inherit;
-}
-
-/* The tag filter row above the guide grid, in the app's .chip and
-   .chip.selected look (a button needs the font restated). */
-.guide-filter {
-    display: flex;
-    flex-wrap: wrap;
-    /* Without this the label stretches to the line box and its text rides high
-       against the input and chips beside it. */
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--panel-gap);
-}
-
-.guide-filter .chip {
     font-family: inherit;
 }
 

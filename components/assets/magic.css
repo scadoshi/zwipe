@@ -889,6 +889,96 @@ button.set-chip:focus-visible {
     gap: var(--space-2);
 }
 
+/* ---- Filter row: Guides' search and tags, and the Sets page's search and
+   year chips ---- */
+
+/* The tag filter row above the guide grid, in the app's .chip and
+   .chip.selected look (a button needs the font restated). */
+.guide-filter {
+    display: flex;
+    flex-wrap: wrap;
+    /* Without this the label stretches to the line box and its text rides high
+       against the input and chips beside it. */
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--panel-gap);
+}
+
+.guide-filter .chip {
+    font-family: inherit;
+}
+
+/* The search box fills the row's middle inside the kit's clear wrap, whose
+   × slides in beside it while there is text. */
+.guide-filter > .input-clear-wrap {
+    flex: 1 1 12rem;
+    width: auto;
+    max-width: 21rem;
+    margin-bottom: 0;
+}
+
+.guide-search-input {
+    border: 1px solid var(--border-primary);
+    border-radius: var(--chip-radius);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.8rem;
+    padding: var(--space-1) var(--space-3);
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s;
+}
+
+/* On a touch screen the search reads at 16px, under which iOS zooms the
+   page into the field as it takes focus. */
+@media (pointer: coarse) {
+    .guide-search-input {
+        font-size: 1rem;
+    }
+}
+
+.guide-search-input:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+}
+
+/* The label chip, as the app's chip rows draw it, with the weight restated
+   for a page without the app's screen sheet. */
+.guide-filter > .chip-row-label {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* On the Sets page the row sits the deck list's gap over the years, as its
+   chip rows do. */
+.set-filter {
+    margin-bottom: var(--deck-list-gap);
+}
+
+/* The Year popout is a popout (screens-b.css) that opens out of the Year chip, its top left
+   on the chip's, with a click-away layer under it. Its layer takes no room in the chip row. */
+.set-year-layer {
+    display: contents;
+}
+
+/* The Year chip is a button chip, the kit's hover and press with it, the Filter button's funnel
+   at the chip's text size before its word, so it reads as what opens the popout. */
+.set-year-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+}
+
+.set-year-open > .action-dock-icon {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+}
+
+.set-year-backdrop {
+    z-index: var(--overlay-z, 240);
+}
+
 /* A printing's artist under Printings: the Image icon at the chip's text size, then the name. */
 .printing-artist {
     display: inline-flex;
@@ -2326,7 +2416,7 @@ html.keyboard-up .web-dock-pair {
     height: 92%;
     aspect-ratio: 488 / 680;
     transform-origin: center center;
-    transition: transform 0.3s ease;
+    transition: transform 0.3s ease, rotate 0.25s ease-out;
     will-change: transform;
     cursor: pointer;
 }
@@ -3332,7 +3422,9 @@ html.keyboard-up .web-dock-pair {
 
 /* A stat panel's body: its blocks stacked at the app's section rhythm, a
    chart that opens it 1rem under the rule, and room at its foot. A row that
-   opens it carries its own padding, and rows stack on their own borders. */
+   opens it carries its own padding, rows stack on their own borders, and a
+   row that ends it gives up its bottom padding, so the foot under its last
+   content is the body's own, as under a chart. */
 .deck-stat-body {
     display: flex;
     flex-direction: column;
@@ -3346,6 +3438,10 @@ html.keyboard-up .web-dock-pair {
 
 .deck-stat-body > .settings-row + .settings-row {
     margin-top: calc(-1 * var(--space-3));
+}
+
+.deck-stat-body > .settings-row:last-child {
+    padding-bottom: 0;
 }
 
 @media (max-width: 56rem) {
@@ -4670,4 +4766,26 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     width: 4.5rem;
     text-align: right;
     white-space: nowrap;
+}
+
+/* ---- Hover tilt ----
+
+   A big card leans toward a mouse over it (hover_tilt.rs sets its rotate)
+   and eases back once the mouse leaves; the Printings' card takes the same
+   ease beside its own move. Its box gives the depth. */
+.swipe-stack-card.top .flippable-card-wrapper,
+.flippable-card-wrapper.hover-tilt {
+    perspective: 900px;
+}
+
+.swipe-stack-card.top .flip-face,
+.hover-tilt > .flip-face {
+    transition: rotate 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .swipe-stack-card.top .flip-face,
+    .hover-tilt > .flip-face {
+        transition: none;
+    }
 }

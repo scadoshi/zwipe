@@ -16,9 +16,9 @@ use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, SEND, ShareIcon};
 use components::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardImageGhost, CardPageDockGhost, CardResultsGrid,
-    CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, LoadFailed, SEND_TO_ACTION,
-    STATS_COLUMN_PX, SendTo, SheenMotion, SheetFrame, SheetWide, StatsPlace, Surface, USER_PLUS,
-    focus_card_search, use_details_eye, use_min_width, use_wide,
+    CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS, LoadFailed,
+    SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion, SheetFrame, SheetWide, StatsPlace, Surface,
+    USER_PLUS, focus_card_search, use_details_eye, use_hover_tilt, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -193,6 +193,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     // hides and shows on a wide window, as on the swipe screens.
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details, Surface::Window);
+    use_hover_tilt();
     let docked = use_wide();
     let column = use_min_width(STATS_COLUMN_PX);
     let mut hint_open = use_signal(|| false);
@@ -242,7 +243,12 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                     }
                     div { class: "web-cards-swipe-main",
                         div { class: "web-card-image",
-                            FlippableCardImage { sd, size: ImageSize::Large, sheen: SheenMotion::Drift }
+                            FlippableCardImage {
+                                sd,
+                                size: ImageSize::Large,
+                                sheen: SheenMotion::Drift,
+                                class: HOVER_TILT_CLASS.to_owned(),
+                            }
                         }
                     }
                     if column() {

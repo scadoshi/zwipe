@@ -39,9 +39,9 @@ fn load_and_retry_warm_the_catalog_and_a_row_opens_its_set() {
 #[test]
 fn the_body_follows_the_catalog() {
     let state = State::new();
-    assert_eq!(state.body(Catalog::Loading), Body::Loading);
-    assert_eq!(state.body(Catalog::Failed), Body::Failed(LOAD_FAILED));
-    assert_eq!(state.body(Catalog::Loaded(&[])), Body::Empty(EMPTY));
+    assert_eq!(state.body(Catalog::Loading, ""), Body::Loading);
+    assert_eq!(state.body(Catalog::Failed, ""), Body::Failed(LOAD_FAILED));
+    assert_eq!(state.body(Catalog::Loaded(&[]), ""), Body::Empty(EMPTY));
 }
 
 #[test]
@@ -53,7 +53,9 @@ fn sets_group_by_year_in_the_catalogs_order_with_previews_on_top() {
         set("dsk", Some((2024, 9, 27)), 286, false),
         set("old", None, 1, false),
     ];
-    let Body::Years(years) = State::new().body(Catalog::Loaded(&sets)) else {
+    let mut state = State::new();
+    let _ = state.update(Action::AllYears);
+    let Body::Years(Listing { years, .. }) = state.body(Catalog::Loaded(&sets), "") else {
         panic!("years");
     };
     let headings: Vec<&str> = years.iter().map(|y| y.heading.as_str()).collect();
@@ -80,13 +82,105 @@ fn a_year_folds_and_opens_again() {
     let sets = [set("dsk", Some((2024, 9, 27)), 286, false)];
     let mut state = State::new();
     assert_eq!(state.update(Action::Toggle("2024".to_owned())), []);
-    let Body::Years(years) = state.body(Catalog::Loaded(&sets)) else {
+    let Body::Years(Listing { years, .. }) = state.body(Catalog::Loaded(&sets), "") else {
         panic!("years")
     };
     assert!(!years[0].expanded);
     let _ = state.update(Action::Toggle("2024".to_owned()));
-    let Body::Years(years) = state.body(Catalog::Loaded(&sets)) else {
+    let Body::Years(Listing { years, .. }) = state.body(Catalog::Loaded(&sets), "") else {
         panic!("years")
     };
     assert!(years[0].expanded);
+}
+
+/// Previews in 2027 and 2026 over a released 2026 set, then older years.
+fn catalog() -> [CatalogSet; 5] {
+    [
+        set("tla", Some((2027, 1, 23)), 40, true),
+        set("ecl", Some((2026, 12, 12)), 12, true),
+        set("fdn", Some((2026, 11, 15)), 517, false),
+        set("dsk", Some((2024, 9, 27)), 286, false),
+        set("m19", Some((2019, 7, 13)), 280, false),
+    ]
+}
+
+fn listing(state: &State, sets: &[CatalogSet], search: &str) -> Listing {
+    let Body::Years(listing) = state.body(Catalog::Loaded(sets), search) else {
+        panic!("years");
+    };
+    listing
+}
+
+fn headings(listing: &Listing) -> Vec<&str> {
+    listing.years.iter().map(|y| y.heading.as_str()).collect()
+}
+
+#[test]
+fn the_page_opens_on_the_newest_year_with_previews_above() {
+    let sets = catalog();
+    let page = listing(&State::new(), &sets, "");
+    assert_eq!(headings(&page), ["2027", "2026"]);
+    assert_eq!(page.picked, ["2027", "2026"]);
+    assert!(!page.searching);
+    let picked: Vec<(&str, bool)> = page
+        .choices
+        .iter()
+        .map(|c| (c.heading.as_str(), c.picked))
+        .collect();
+    assert_eq!(
+        picked,
+        [
+            ("2027", true),
+            ("2026", true),
+            ("2024", false),
+            ("2019", false)
+        ]
+    );
+}
+
+#[test]
+fn chips_toggle_years_on_and_off_and_none_left_shows_all() {
+    let sets = catalog();
+    let mut state = State::new();
+    let _ = state.update(Action::PickYear("2019".to_owned()));
+    let page = listing(&state, &sets, "");
+    assert_eq!(headings(&page), ["2027", "2026", "2019"]);
+    assert_eq!(page.picked, ["2027", "2026", "2019"]);
+    let _ = state.update(Action::PickYear("2027".to_owned()));
+    let _ = state.update(Action::PickYear("2026".to_owned()));
+    assert_eq!(headings(&listing(&state, &sets, "")), ["2019"]);
+    let _ = state.update(Action::PickYear("2019".to_owned()));
+    let page = listing(&state, &sets, "");
+    assert!(page.picked.is_empty(), "nothing picked shows every year");
+    assert_eq!(page.years.len(), 4);
+    assert!(page.choices.iter().all(|c| !c.picked));
+}
+
+#[test]
+fn all_years_then_a_chip_shows_that_year_alone() {
+    let sets = catalog();
+    let mut state = State::new();
+    let _ = state.update(Action::AllYears);
+    let _ = state.update(Action::PickYear("2024".to_owned()));
+    let page = listing(&state, &sets, "");
+    assert_eq!(headings(&page), ["2024"]);
+    assert_eq!(page.picked, ["2024"]);
+    let _ = state.update(Action::PickYear("2024".to_owned()));
+    assert_eq!(listing(&state, &sets, "").picked, Vec::<String>::new());
+}
+
+#[test]
+fn the_search_finds_sets_by_name_or_code_in_every_year() {
+    let sets = catalog();
+    let state = State::new();
+    let page = listing(&state, &sets, " 19 ");
+    assert!(page.searching);
+    assert_eq!(headings(&page), ["2019"], "past the picked years");
+    let codes: Vec<&str> = page.years[0].rows.iter().map(|r| r.code.as_str()).collect();
+    assert_eq!(codes, ["m19"], "the code holds 19");
+    assert_eq!(page.picked, ["2027", "2026"], "the pick stays");
+
+    let by_name = listing(&state, &sets, "SET DS");
+    assert_eq!(headings(&by_name), ["2024"], "names match in any case");
+    assert_eq!(listing(&state, &sets, "zzz").years, Vec::new());
 }

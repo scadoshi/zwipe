@@ -28,7 +28,7 @@ use super::panels::{DangerZonePanel, DataPanel};
 use super::profile::{DeckFoot, DeckProfilePhone};
 use super::sections::{UnpricedEntry, WarningActions, WarningFixes};
 use crate::inbound::card_stores::CardStores;
-use crate::inbound::cards::card_row::use_card_overlays;
+use crate::inbound::cards::card_row::use_kept_card_overlays;
 use crate::inbound::cards::otag::use_otag_reveals;
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::stack_view::{use_cards_view, use_stack_details_sync};
@@ -36,6 +36,9 @@ use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog};
 use crate::inbound::router::Route;
 use crate::inbound::screens::deck::cards::editor::{Editor, use_deck_editor, use_deck_row_host};
 use crate::inbound::screens::deck::cards::quick_add::QuickAdd;
+
+/// Anchors inside the boxes the deck page scrolls in: the page's column, and a phone's Cards layer.
+const DECK_SCROLLERS: [&str; 2] = [".deck-profile-page", ".web-deck-cards-view"];
 
 /// The page for `deck_id`. `fixes` are the warnings' fixes, and `fixed`
 /// counts the ones that have landed: each reloads the deck. `rows` holds the
@@ -64,20 +67,21 @@ pub fn DeckWidePage(
     } = dialogs;
     // Quiet: the deck view's own profile fetch raises the one toast.
     // Before the editor, whose `i` opens the image preview.
-    let overlays = use_card_overlays();
+    let overlays = use_kept_card_overlays("deck view printing");
     // The stacks' reveal and the open card, before the editor, whose `d` moves them as a click.
-    let reveal = use_signal(Reveal::default);
-    let details_open = use_signal(|| false);
+    let reveal = components::use_kept("deck reveal", Reveal::default);
+    let details_open = components::use_kept("deck details_open", || false);
     let stack_details = use_stack_details(reveal, details_open);
     let stack_details_state = use_context_provider(|| stack_details);
     // An unpriced card's chip opens its details, where a priced printing can be picked.
     let open_unpriced = use_callback(move |id: Uuid| stack_details_state.feature(id));
     let ed = use_deck_editor(deck_id);
+    // Back to the page finds it, and a phone's Cards layer, scrolled where they were left.
+    components::use_kept_scroll("deck scroll", &DECK_SCROLLERS, ed.loaded.into());
     // Each deck card's image shines as its copy is.
     let entries = ed.entries;
     let finishes = use_memo(move || components::copy_finishes(&entries.read()));
-    let copies = use_context_provider(|| components::CopyFinishes(finishes));
-    components::use_send_to_copies(copies);
+    use_context_provider(|| components::CopyFinishes(finishes));
     let Editor {
         deck,
         entries,
@@ -110,11 +114,12 @@ pub fn DeckWidePage(
     // List or Stacks, as last left.
     let view = use_cards_view();
     let listed_ids = use_memo(move || {
-        listing()
+        let ids: Vec<Uuid> = listing()
             .rows
             .iter()
             .map(|r| r.card.scryfall_data.id)
-            .collect::<Vec<_>>()
+            .collect();
+        loaded().then_some(ids)
     });
     use_stack_details_sync(reveal, details_open, listed_ids);
     // The host's rows follow the editor's, the one fetch the page makes and every edit since.
@@ -233,7 +238,7 @@ pub fn DeckWidePage(
     });
     let phone_profile = rsx! {
         DeckProfilePhone {
-            info,
+            info: info.clone(),
             stats: stats.clone().unwrap_or_default(),
             metrics: metrics.clone(),
             metrics_loading: !loaded(),
@@ -259,6 +264,7 @@ pub fn DeckWidePage(
     rsx! {
         DeckPageBody {
             loaded: loaded(),
+            info,
             name,
             facts,
             featured,
@@ -304,7 +310,8 @@ pub fn DeckWidePage(
             }),
             phone_profile,
             profile_dock,
-            // The Cards layer's undo, after the filter.
+            // The card dock's undo, after the filter. Undo puts a card back, so the page settles
+            // around it.
             cards_dock_tail: rsx! {
                 button {
                     class: "action-dock-btn",
@@ -355,21 +362,9 @@ pub fn DeckWidePage(
                     },
                     DockIcon { path: MINUS }
                 }
-                span { class: "action-dock-divider" }
             },
-            // Undo after the filter, then the deck's own: edit, clone and share.
+            // The deck's own: edit, clone and share, in the wide page's deck dock.
             dock_tail: rsx! {
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": "Undo",
-                    "data-action": components::data_action::UNDO,
-                    // Undo puts a card back, so the page settles around it.
-                    "data-settle": "",
-                    disabled: !undo_ready,
-                    onclick: move |_| apply_undo.call(()),
-                    DockIcon { path: UNDO }
-                }
-                span { class: "action-dock-divider" }
                 button {
                     class: "action-dock-btn",
                     "aria-label": EDIT,
@@ -395,7 +390,9 @@ pub fn DeckWidePage(
             },
             extra: rsx! {
                 OneTimeHintDialog { hint: OneTimeHint::DeckCards, open: hint_open }
-                if let Some((card, _)) = printing() {
+                // A sheet kept for Back waits for the deck, so it opens in the render the drawer
+                // does and stacks over a drawer it was opened from, as it was left.
+                if let Some((card, _)) = printing().filter(|_| loaded()) {
                     // A deck entry's copy is a printing and its finish; a command zone card's a
                     // printing alone.
                     PrintingSheet {

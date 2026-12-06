@@ -42,6 +42,15 @@ pub fn use_card_overlays() -> CardOverlays {
     use_context_provider(|| overlays)
 }
 
+/// [`use_card_overlays`] whose printing sheet is kept under `slot` ([`components::use_kept`]), so Back to the screen finds a sheet open from a view-only row, such as a token's, as it was left.
+pub fn use_kept_card_overlays(slot: &str) -> CardOverlays {
+    let overlays = CardOverlays {
+        preview: use_signal(|| None),
+        printing: components::use_kept(slot, || None),
+    };
+    use_context_provider(|| overlays)
+}
+
 /// The image preview and printing sheet the screen's rows open. A picked
 /// printing goes to `on_printing_save`, which swaps it into the screen's
 /// list; without one the sheet only browses the printings. The sheet opens

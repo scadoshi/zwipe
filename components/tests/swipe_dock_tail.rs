@@ -1,5 +1,5 @@
 //! A swipe surface with a control of its own beside the swipes, such as the Oracle tag examples'
-//! details eye, draws them as one dock: the swipes, a rule, then the control.
+//! details eye, draws them as one dock: the swipes, then the control, with no rule between.
 
 #![expect(
     clippy::unwrap_used,
@@ -42,7 +42,7 @@ fn with_tail() -> Element {
 }
 
 #[test]
-fn a_tail_joins_the_swipes_dock_after_a_rule() {
+fn a_tail_joins_the_swipes_dock_with_no_rule() {
     let html = render(with_tail);
     assert_eq!(
         html.matches("class=\"action-dock web-swipe-dock\"").count(),
@@ -54,8 +54,8 @@ fn a_tail_joins_the_swipes_dock_after_a_rule() {
         1,
         "one dock: {html}"
     );
+    assert!(!html.contains("action-dock-divider"), "no rule: {html}");
     let next = html.find("Back one").unwrap();
-    let rule = html.find("action-dock-divider").unwrap();
     let eye = html.find("action-dock-btn eye").unwrap();
-    assert!(next < rule && rule < eye, "swipes, rule, eye: {html}");
+    assert!(next < eye, "swipes, then the eye: {html}");
 }

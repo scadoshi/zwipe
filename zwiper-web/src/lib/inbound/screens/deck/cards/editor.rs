@@ -11,7 +11,7 @@ use chrono::{DateTime, Utc};
 use components::keys::{focus_by_id, use_undo_key};
 use components::{
     DeckEditActions, DeckHoverKeys, DeckRowHost, PickedCopy, TOAST_QUICK, spawn_write,
-    use_deck_hover_keys, use_mounted,
+    use_deck_hover_keys, use_kept, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -202,17 +202,18 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
     let mut deck: Signal<Option<Deck>> = use_signal(|| None);
     let mut loaded = use_signal(|| false);
     let mut tokens: Signal<Option<Vec<Card>>> = use_signal(|| None);
-    let group_by = use_signal(|| GroupByOption::CardType);
-    let boards = use_signal(Boards::default);
-    let show_tokens = use_signal(|| false);
-    let show_zone = use_signal(|| true);
-    let flagged_only = use_signal(|| false);
-    let show_art = use_signal(|| true);
+    // The view as the user left it, so Back from a card or a search finds the deck as it was.
+    let group_by = use_kept("deck group_by", || GroupByOption::CardType);
+    let boards = use_kept("deck boards", Boards::default);
+    let show_tokens = use_kept("deck show_tokens", || false);
+    let show_zone = use_kept("deck show_zone", || true);
+    let flagged_only = use_kept("deck flagged_only", || false);
+    let show_art = use_kept("deck show_art", || true);
     use_context_provider(|| ShowRowArt(show_art));
-    let collapsed: Signal<HashSet<String>> = use_signal(HashSet::new);
-    let mut selected: Signal<Option<Uuid>> = use_signal(|| None);
-    let face = use_signal(|| 0usize);
-    let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
+    let collapsed: Signal<HashSet<String>> = use_kept("deck collapsed", HashSet::new);
+    let mut selected: Signal<Option<Uuid>> = use_kept("deck selected", || None);
+    let face = use_kept("deck face", || 0usize);
+    let faces: Signal<HashMap<Uuid, usize>> = use_kept("deck faces", HashMap::new);
     // The Stacks view's reveal, which `d` moves as a click does; absent where the screen has no
     // stacks.
     let stack_details = try_use_context::<StackDetails>();
@@ -220,8 +221,8 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
     // A write lands even after the editor goes; what it then shows here waits on this.
     let mounted = use_mounted();
     let mut removed_rows: Signal<HashMap<Uuid, DeckEntry>> = use_signal(HashMap::new);
-    let mut printing: Signal<Option<(Card, Option<Slot>)>> = use_signal(|| None);
-    let mut printing_open = use_signal(|| false);
+    let mut printing: Signal<Option<(Card, Option<Slot>)>> = use_kept("deck printing", || None);
+    let mut printing_open = use_kept("deck printing_open", || false);
     let filter_open = use_signal(|| false);
     let hint_open = use_signal(|| false);
     let mut hint_fired = use_signal(|| false);
@@ -304,8 +305,12 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
         deck_cards::pass(&shown, &zone, &filter.read(), group_by())
     });
     let flagged = use_memo(move || deck_cards::flagged_ids(&entries.read()));
-    // Flagged turns itself off once the last flag goes, so the deck shows again.
+    // Flagged turns itself off once the last flag goes, so the deck shows again. It waits for the
+    // deck, since a kept Flagged on a return meets an empty list until the fetch lands.
     use_effect(move || {
+        if !loaded() {
+            return;
+        }
         let count = flagged.read().len();
         let on = *flagged_only.peek();
         if on && !deck_cards::flagged_only_stays(on, count) {

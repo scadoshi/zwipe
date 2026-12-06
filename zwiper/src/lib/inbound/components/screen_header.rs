@@ -9,9 +9,8 @@
 //! The screen still owns its `HintDialog` (with screen-specific content);
 //! passing its `open` signal as `hint` wires up the `?`.
 
-use components::{InfoButton, NavBar, SetsGlyph, use_overlay_back};
+use components::{InfoButton, NavBar, use_overlay_back};
 use dioxus::prelude::*;
-use zwipe_ui::screens::set_list;
 
 use crate::inbound::components::card_search::HeaderSearch;
 use crate::inbound::components::navigation::menu::{MenuFooter, MenuLinks, MenuOpen};
@@ -63,7 +62,6 @@ pub fn ScreenHeader(
                     }
                     if search {
                         HeaderSearch {}
-                        SetsButton { open }
                     }
                 },
                 persistent: rsx! {
@@ -81,24 +79,6 @@ pub fn ScreenHeader(
                     MenuFooter { open }
                 },
             }
-        }
-    }
-}
-
-/// The stacked-cards glyph beside the card search, opening the Sets page.
-#[component]
-fn SetsButton(open: Signal<bool>) -> Element {
-    let navigator = use_navigator();
-    let mut open = open;
-    rsx! {
-        button {
-            class: "nav-brand app-nav-back app-nav-sets",
-            "aria-label": set_list::TITLE,
-            onclick: move |_| {
-                open.set(false);
-                navigator.push(Router::Sets {});
-            },
-            SetsGlyph { class: "app-nav-back-icon" }
         }
     }
 }

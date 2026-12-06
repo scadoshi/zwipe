@@ -274,7 +274,7 @@ fn dock(html: &str) -> &str {
 }
 
 #[test]
-fn a_two_faced_card_s_flip_sits_in_save_s_dock_behind_a_rule() {
+fn a_two_faced_card_s_flip_sits_in_save_s_dock() {
     fn app() -> Element {
         let asked = use_signal(Vec::new);
         use_context_provider(|| source(PrintingsFetch::Ready(vec![two_faced()]), asked));
@@ -288,16 +288,11 @@ fn a_two_faced_card_s_flip_sits_in_save_s_dock_behind_a_rule() {
     let flip = dock
         .find(r#"data-action="flip""#)
         .unwrap_or_else(|| panic!("Flip in the dock: {dock}"));
-    let rule = dock
-        .find(r#"class="action-dock-divider""#)
-        .unwrap_or_else(|| panic!("a rule in the dock: {dock}"));
     let save = dock
         .find(r#"aria-label="Save""#)
         .unwrap_or_else(|| panic!("Save in the dock: {dock}"));
-    assert!(
-        flip < rule && rule < save,
-        "Flip, the rule, then Save: {dock}"
-    );
+    assert!(flip < save, "Flip, then Save: {dock}");
+    assert!(!dock.contains("action-dock-divider"), "no rule: {dock}");
     assert_eq!(
         dock.matches(r#"class="action-dock-btn""#).count(),
         2,
@@ -310,7 +305,7 @@ fn a_two_faced_card_s_flip_sits_in_save_s_dock_behind_a_rule() {
 }
 
 #[test]
-fn a_sheet_that_only_looks_docks_flip_alone_with_no_rule() {
+fn a_sheet_that_only_looks_docks_flip_alone() {
     fn app() -> Element {
         let asked = use_signal(Vec::new);
         use_context_provider(|| source(PrintingsFetch::Ready(vec![two_faced()]), asked));

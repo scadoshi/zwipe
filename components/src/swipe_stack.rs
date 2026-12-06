@@ -30,6 +30,19 @@ pub const COMMIT_PX: f64 = 90.0;
 /// Degrees of tilt per pixel of horizontal drag, as in the app.
 const TILT_PER_PX: f64 = 0.06;
 
+/// Installs, once per page, a capture of a mouse or pen press on a web swipe stack's top card (or
+/// the stack, during an undo's return) to that element, so the drag keeps its moves, its release
+/// and no leave while the pointer runs past the card's box or over what sits beside it. A touch is
+/// captured by the browser already.
+const DRAG_CAPTURE_JS: &str = r"if (!window.__zwipeDragCapture) {
+  window.__zwipeDragCapture = true;
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || !(e.target instanceof Element) || e.target.closest('button')) return;
+    const el = e.target.closest('.web-swipe-stack > .swipe-stack-card.top') || e.target.closest('.web-swipe-stack');
+    if (el) try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  }, true);
+}";
+
 /// How long a card's exit runs on the web, in milliseconds: `web.css`'s
 /// `--web-swipe-exit`.
 const EXIT_MS: i64 = 320;
@@ -263,9 +276,13 @@ pub fn SwipeStack(
     #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
 ) -> Element {
     let mut drag: Signal<Option<Drag>> = use_signal(|| None);
+    use_hook(|| {
+        document::eval(DRAG_CAPTURE_JS);
+    });
     let mut taps = use_signal(DoubleTap::new);
     let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     crate::use_card_lift();
+    crate::use_hover_tilt();
     // The cards whose image has loaded and decoded, failed, or has no art,
     // and the top whose image came in while it was the top, while it paints.
     let mut shown_cards: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
@@ -661,7 +678,7 @@ fn ExitingCard(gone: Exiting, on_end: EventHandler<Uuid>) -> Element {
 /// arrow and the action's name, the name hiding below the breakpoint. The
 /// two docks sit side by side at the bottom right on a wide window and the
 /// swipes' stack over the other below it. A surface with one or two controls
-/// of its own passes them as `tail` instead, after a rule in the swipes' own
+/// of its own passes them as `tail` instead, after the swipes in their own
 /// dock, so the whole set is one bar at every width. The buttons route as the arrow
 /// keys do ([`SwipeRoute::of`]): through `control` while `card_on_top`,
 /// else down calls `on_undo` and the rest are off. Down is off too while
@@ -705,7 +722,6 @@ pub fn SwipeDock(
                     }
                 }
                 if let Some(tail) = tail {
-                    span { class: "action-dock-divider" }
                     {tail}
                 }
             }
@@ -743,6 +759,39 @@ pub fn use_swipe_keys_or_undo(
                 SwipeRoute::Ignore => {}
             },
         ),
+    );
+}
+
+/// The swipe a browse screen's key plays, on a pile that only goes on (left)
+/// and back one (down): each key a dock button lacks plays the button
+/// opposite it, so right and `l` go back one and up and `k` go on.
+#[must_use]
+pub fn browse_swipe(swipe: Swipe) -> Swipe {
+    match swipe {
+        Swipe::Left | Swipe::Up => Swipe::Left,
+        Swipe::Right | Swipe::Down => Swipe::Down,
+    }
+}
+
+/// [`use_swipe_keys_or_undo`] for a browse screen, whose pile only goes on
+/// and back one: every arrow and `hjkl` key moves through it, by
+/// [`browse_swipe`].
+pub fn use_browse_keys(
+    control: SwipeControl,
+    card_on_top: Callback<(), bool>,
+    on_undo: Callback<()>,
+) {
+    use_swipe_key_listener(
+        vec![Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down],
+        Letters::Vim,
+        Callback::new(move |swipe: Swipe| {
+            let swipe = browse_swipe(swipe);
+            match SwipeRoute::of(swipe, card_on_top.call(())) {
+                SwipeRoute::Stack => control.press(swipe),
+                SwipeRoute::Undo => on_undo.call(()),
+                SwipeRoute::Ignore => {}
+            }
+        }),
     );
 }
 
@@ -841,6 +890,15 @@ window.__zwipeSwipe = (window.__zwipeSwipe || []).filter((id) => id !== '__ID__'
 mod tests {
     use super::*;
 
+    /// A mouse press on the top card captures the pointer, so a drag past the card's box still
+    /// ends in a swipe; a touch is left to the browser's own capture.
+    #[test]
+    fn a_mouse_drag_is_captured_to_the_top_card() {
+        assert!(DRAG_CAPTURE_JS.contains("el.setPointerCapture(e.pointerId)"));
+        assert!(DRAG_CAPTURE_JS.contains("e.pointerType === 'touch'"));
+        assert!(DRAG_CAPTURE_JS.contains("'.web-swipe-stack > .swipe-stack-card.top'"));
+    }
+
     #[test]
     fn u_undoes_with_the_vim_letters() {
         let down = swipe_keys(&[Swipe::Down], Letters::Vim);
@@ -851,6 +909,14 @@ mod tests {
             !swipe_keys(&[Swipe::Down], Letters::Arrows).contains(&"u"),
             "a surface without the letters keeps u off"
         );
+    }
+
+    #[test]
+    fn a_browse_key_plays_its_dock_button_or_the_one_opposite() {
+        assert_eq!(browse_swipe(Swipe::Left), Swipe::Left);
+        assert_eq!(browse_swipe(Swipe::Up), Swipe::Left);
+        assert_eq!(browse_swipe(Swipe::Down), Swipe::Down);
+        assert_eq!(browse_swipe(Swipe::Right), Swipe::Down);
     }
 
     #[test]

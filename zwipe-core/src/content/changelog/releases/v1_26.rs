@@ -5,6 +5,42 @@ use chrono::NaiveDate;
 use crate::content::changelog::Release;
 use crate::version::Version;
 
+pub(crate) const V1_26_5: Release = Release {
+    version: Version::new(1, 26, 5),
+    date: NaiveDate::from_ymd_opt(2026, 12, 1),
+    entries: &[
+        "A card's details show the image and Send to buttons together, ahead of Printings",
+        "Sheets and drawers are one color under their header",
+        "The printing picker is titled Printings",
+        "Dialogs, sheets, the card search dropdown, the nav bar and the update notice have stronger borders",
+    ],
+};
+
+pub(crate) const V1_26_4: Release = Release {
+    version: Version::new(1, 26, 4),
+    date: NaiveDate::from_ymd_opt(2026, 11, 30),
+    entries: &[
+        "On the web, opening another MVP card while a card's details are open fades between the two",
+        "Panel borders show on the Material and Matte Black dark themes",
+        "A card name's mana cost sits level with the name",
+        "Tapping a card in a stack opens it smoothly on phones",
+        "Drawers slide all the way in instead of appearing partway",
+        "A card search's results no longer flash their title in the header while they load",
+    ],
+};
+
+pub(crate) const V1_26_3: Release = Release {
+    version: Version::new(1, 26, 3),
+    date: NaiveDate::from_ymd_opt(2026, 11, 27),
+    entries: &[
+        "On the web, a card's page on a wide window scrolls as one page, with the whole card always in view",
+        "On a narrow screen, a card's details fit its text and a long card's reach down over the buttons below",
+        "On the web, every panel lifts on hover the same way, a panel inside another lifts alone, and no hovered border gets cut off",
+        "Two new Oracle tags have descriptions",
+        "A new account's Activity numbers settle on zero instead of loading forever",
+    ],
+};
+
 pub(crate) const V1_26_2: Release = Release {
     version: Version::new(1, 26, 2),
     date: NaiveDate::from_ymd_opt(2026, 11, 23),

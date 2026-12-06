@@ -2,11 +2,12 @@
 //!
 //! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter and Swipe going through the same cards one at a time (`?swipe=1`). Swipe mode draws as the card page does: the card in the middle and its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
 
+use components::deck_cursor::use_card_grid_cursor;
 use components::icons::{DockIcon, LAYERS, SEND};
-use components::keys::use_page_keys_through;
+use components::keys::{use_page_keys, use_page_keys_through};
 use components::results_place::{self, use_results_scroll};
 use components::swipe_stack::{
-    self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
+    self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_browse_keys, use_swipe_control,
 };
 use components::{
     CREATE_DECK, CardDetailsPanel, CardSkeleton, CreateDeckFrom, DockEye, DockFilter,
@@ -20,8 +21,10 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::hint::Role;
 use zwipe_ui::screens::set_cards::{self, Destination, Status};
 use zwipe_ui::screens::set_list::{self, Catalog};
+use zwipe_ui::shortcuts::{CardKey, card_key};
 use zwipe_ui::telemetry::vocabulary::Screen;
 use zwipe_ui::{filter, stack};
 
@@ -31,8 +34,10 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
+use crate::inbound::cards::swipe_confirm::SwipeScreenChips;
 use crate::inbound::catalog::CatalogCache;
-use crate::inbound::chrome::shortcuts::{self, Shortcut};
+use crate::inbound::chrome::shortcuts::{self, Shortcut, ShortcutsScreen};
+use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
 use crate::inbound::session::return_to;
@@ -46,7 +51,17 @@ pub fn Sets() -> Element {
     let navigator = use_navigator();
     let cache: CatalogCache = use_context();
     let client: Signal<ZwipeClient> = use_context();
-    let model = use_signal(set_list::State::new);
+    let model = use_kept("set-list model", set_list::State::new);
+    let years_open = use_signal(|| false);
+    let search = use_kept("set-list search", String::new);
+    // `f` opens the Year popout, as it opens the filter on the card screens; Shift+H lists it.
+    use_offer_shortcuts(ShortcutsScreen::Sets);
+    use_page_keys(Callback::new(move |key: String| {
+        if shortcuts::card_key(&key) == Some(shortcuts::CardKey::Filter) {
+            let mut years_open = years_open;
+            years_open.set(true);
+        }
+    }));
     let dispatch = move |action: set_list::Action| {
         let mut model = model;
         let effects = model.write().update(action);
@@ -61,11 +76,13 @@ pub fn Sets() -> Element {
     };
     use_hook(move || dispatch(set_list::Action::Load));
 
-    let body = model.read().body(Catalog::from(&*cache.0.read()));
+    let body = model
+        .read()
+        .body(Catalog::from(&*cache.0.read()), &search.read());
     rsx! {
         ScreenFrame { title: set_list::TITLE.to_owned(),
             div { class: "screen-content content-enter",
-                SetList { body, class: "web-deck-list", on_action: dispatch }
+                SetList { body, class: "web-deck-list", years_open, search, on_action: dispatch }
             }
         }
     }
@@ -211,8 +228,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let has_card = current.is_some();
     let applied = filter.read().clone();
 
-    // The swipe screen's keys, as on Add: the arrows (and `h`, `j`) swipe, `i` lifts the card,
-    // `v` flips it, `d` shows its details, `p` its printings and Shift+P sends it.
+    // The swipe screen's keys, as on Add: the arrows and `hjkl` move through the cards, `i` lifts
+    // the card, `v` flips it, `d` shows its details, `p` its printings, Shift+P sends it.
     let model = driver.model;
     let card_on_top = use_callback(move |()| model.peek().current().is_some());
     let back_one = use_callback(move |()| dispatch(set_cards::Action::BackOne));
@@ -247,6 +264,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             div { class: "screen-content content-enter web-cards-swipe web-card-page {eye.body_class()}",
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container web-set-swipe",
+                        // The set's name at the card's top on a wide window, as each swipe screen
+                        // names itself.
+                        SwipeScreenChips { title: title.clone(), tone: Role::Primary, confirm: None }
                         SetPile {
                             pile,
                             message,
@@ -342,6 +362,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         };
         rsx! {
             div { class: "screen-content content-enter web-card-list", {grid} }
+            SetGridKeys { filter_open }
             div { class: "action-dock action-dock-right",
                 button {
                     class: "action-dock-btn",
@@ -385,7 +406,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     }
 }
 
-/// The set swipe's keys, mounted only while it shows: the arrows through `control` (down calls `on_undo` past the last card, as the dock's Back one does) and the letters to `on_key`, `v` still reaching it from the open details drawer.
+/// The set swipe's keys, mounted only while it shows: the arrows and `hjkl` through `control` as [`use_browse_keys`] plays them (back one calls `on_undo` past the last card, as the dock's Back one does) and the letters to `on_key`, `v` still reaching it from the open details drawer.
 #[component]
 fn SetSwipeKeys(
     control: SwipeControl,
@@ -393,12 +414,21 @@ fn SetSwipeKeys(
     on_undo: Callback<()>,
     on_key: Callback<String>,
 ) -> Element {
-    use_swipe_keys_or_undo(
-        control,
-        vec![Swipe::Left, Swipe::Down],
-        card_on_top,
-        on_undo,
-    );
+    use_browse_keys(control, card_on_top, on_undo);
     use_page_keys_through(DETAILS_DRAWER_CLASS, &THROUGH_DRAWER_KEYS, on_key);
+    rsx! {}
+}
+
+/// The set grid's keys, mounted only while it shows: the card search results' cursor walks the
+/// cards as laid out, Enter opening the cursor's card, `f` opens the filter and `/` opens it at
+/// the name.
+#[component]
+fn SetGridKeys(filter_open: Signal<bool>) -> Element {
+    use_card_grid_cursor(None);
+    use_page_keys(Callback::new(move |key: String| match card_key(&key) {
+        Some(CardKey::Filter) => filter_open.set(true),
+        Some(CardKey::FilterByName) => components::open_at_name(filter_open),
+        _ => {}
+    }));
     rsx! {}
 }

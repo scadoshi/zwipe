@@ -1,6 +1,6 @@
 //! The main menu's sections, the shape both clients' signed-in menus share.
 //!
-//! The list holds the deck sections as text rows and the footer holds the
+//! The list holds the deck sections and Sets as text rows and the footer holds the
 //! rest as icons. Which screen each section opens is the client's: its
 //! router maps a section to a route and a route back to the section it lights.
 
@@ -19,6 +19,8 @@ pub enum MenuSection {
     Maybeboard,
     /// Activity.
     Activity,
+    /// Sets: every set, and one set's cards.
+    Sets,
     /// Account.
     Account,
     /// Settings (the `config` screen).
@@ -29,23 +31,25 @@ pub enum MenuSection {
 
 impl MenuSection {
     /// Every section, in menu order: the listed ones, then the footer's.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Decks,
         Self::Playstyle,
         Self::Activity,
         Self::Maybeboard,
+        Self::Sets,
         Self::Home,
         Self::Account,
         Self::Config,
         Self::About,
     ];
 
-    /// The deck screens, the menu's list, in order.
-    pub const LISTED: [Self; 4] = [
+    /// The menu's list, in order: the deck screens, then Sets.
+    pub const LISTED: [Self; 5] = [
         Self::Decks,
         Self::Playstyle,
         Self::Activity,
         Self::Maybeboard,
+        Self::Sets,
     ];
 
     /// The sections the footer holds as icons, left to right.
@@ -60,6 +64,7 @@ impl MenuSection {
             Self::Playstyle => "Playstyle",
             Self::Maybeboard => "Commanders",
             Self::Activity => "Activity",
+            Self::Sets => "Sets",
             Self::Account => "Account",
             Self::Config => "Settings",
             Self::About => "About",
@@ -75,7 +80,7 @@ impl MenuSection {
             Self::Account => Some(PERSON),
             Self::Config => Some(COG),
             Self::About => Some(INFO),
-            Self::Decks | Self::Playstyle | Self::Maybeboard | Self::Activity => None,
+            Self::Decks | Self::Playstyle | Self::Maybeboard | Self::Activity | Self::Sets => None,
         }
     }
 }
@@ -87,6 +92,12 @@ mod tests {
     #[test]
     fn the_maybeboard_s_entry_names_the_commanders_screen() {
         assert_eq!(MenuSection::Maybeboard.label(), "Commanders");
+    }
+
+    #[test]
+    fn sets_is_a_menu_entry_after_the_deck_screens() {
+        assert_eq!(MenuSection::LISTED.last(), Some(&MenuSection::Sets));
+        assert_eq!(MenuSection::Sets.label(), "Sets");
     }
 
     #[test]

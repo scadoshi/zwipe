@@ -56,7 +56,7 @@ jobs:
       # zwipe-ui and zwipe-client are tested here, the one push workflow whose
       # paths include them; test.yml also runs them, but only on pull requests.
       - name: Test
-        run: cargo test -p zwiper-web -p zwipe-ui -p zwipe-client
+        run: cargo test -p components -p zwiper-web -p zwipe-ui -p zwipe-client
 
   build:
     runs-on: ubuntu-latest

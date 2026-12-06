@@ -134,6 +134,27 @@ mod tests {
     }
 
     #[test]
+    fn the_footer_runs_under_the_scroll_bar() {
+        let strip = WEB_CSS
+            .split("@supports (animation-timeline: view()) {\n    .web-main::before {")
+            .nth(1)
+            .and_then(|rest| rest.split('}').next())
+            .expect("the strip behind the scroll bar's track");
+        for line in [
+            "position: fixed;",
+            "top: 100vh;",
+            "background-color: var(--bg-primary);",
+            "border-top: 1px solid var(--accent-primary);",
+            "pointer-events: none;",
+            "animation: footer-rise linear both;",
+            "animation-timeline: --site-footer;",
+            "animation-range: entry 0px entry 100vh;",
+        ] {
+            assert!(strip.contains(line), "{line} in {strip}");
+        }
+    }
+
+    #[test]
     fn a_footer_below_the_fold_or_not_drawn_lifts_nothing() {
         assert_eq!(footer_lift(700.0, Some(900.0)), 0.0);
         assert_eq!(footer_lift(700.0, Some(700.0)), 0.0);

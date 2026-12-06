@@ -902,6 +902,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                             DockItem::Cards => rsx! {
                                 Button {
                                     variant: ButtonVariant::Action,
+                                    class: "dock-word",
                                     onclick: move |_| driver.dispatch(Action::Cards),
                                     {deck_view::CARDS}
                                 }

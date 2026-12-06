@@ -111,13 +111,14 @@ pub fn Search(q: String) -> Element {
     let details_open = use_signal(|| false);
     let details = use_stack_details(reveal, details_open);
     let listed = use_memo(move || {
-        driver
+        let ids: Vec<Uuid> = driver
             .model
             .read()
             .cards()
             .iter()
             .map(|c| c.scryfall_data.id)
-            .collect::<Vec<Uuid>>()
+            .collect();
+        Some(ids)
     });
     use_stack_details_sync(reveal, details_open, listed);
     // The image preview and the Printings, to look at only.

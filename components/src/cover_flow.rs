@@ -219,6 +219,7 @@ pub fn CoverFlow(
     #[props(default)] face: usize,
     #[props(default)] finish: Option<Finish>,
 ) -> Element {
+    crate::use_hover_tilt();
     let mut wheel = use_signal(|| 0.0_f64);
     let mut drag_from: Signal<Option<f64>> = use_signal(|| None);
     let mut dragged = use_signal(|| false);

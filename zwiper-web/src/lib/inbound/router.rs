@@ -99,7 +99,7 @@ pub enum Route {
         /// Every card the card search matches for `q`, from Enter with several matches.
         #[route("/search?:q")]
         Search { q: String },
-        /// Every set, newest first by year, from the nav's stacked-cards glyph.
+        /// Every set, newest first by year, from the menu's Sets entry.
         #[route("/sets")]
         Sets {},
         /// One set's cards in collector number order; with `?swipe=1`, swiped through one at a time.

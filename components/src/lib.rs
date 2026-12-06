@@ -93,8 +93,10 @@ pub mod hint;
 mod home_colors;
 mod home_decks;
 mod hover_stack;
+mod hover_tilt;
 mod identity_pips;
 mod kept;
+mod kept_scroll;
 pub mod keys;
 mod keyword_chips;
 mod layer_presence;
@@ -110,6 +112,7 @@ mod oracle_tag_examples;
 mod oracle_text;
 mod picker_search;
 mod picker_sheet;
+mod popout;
 mod pressable;
 mod printing_face;
 mod printing_sheet;
@@ -212,15 +215,17 @@ pub use heat_cells_ghost::HeatCellsGhost;
 pub use home_colors::{ColorsEmpty, HomeColors};
 pub use home_decks::HomeDecks;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
+pub use hover_tilt::{HOVER_TILT_CLASS, use_hover_tilt};
 pub use identity_pips::IdentityPips;
 pub use kept::{KeptHistory, use_kept, use_kept_open};
+pub use kept_scroll::use_kept_scroll;
 pub use keyword_chips::{KeywordChips, KeywordReminders};
 pub use layer_presence::{LAYER_OUT, LayerPresence, use_layer_presence};
 pub use list_more::{ListMore, ends_list_more_leave};
 pub use load_failed::LoadFailed;
 pub use media::{
     COMPUTER_QUERY, KIT_MODAL_PX, POINTER_QUERY, STATS_COLUMN_PX, WIDE_PX, use_computer,
-    use_min_width, use_pointer, use_wide,
+    use_min_width, use_pointer, use_wide, use_wide_crossing,
 };
 pub use media_frame::{MediaFrame, MediaSize};
 pub use meld::{MeldFetch, MeldSource, MeldToggle, use_meld};
@@ -265,7 +270,7 @@ pub use role_tags::{OtagDef, RoleTags};
 pub use screen_task::{Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted};
 pub use send_to::{
     CREATE_DECK, CreateDeckButton, CreateDeckFrom, SEND_TO_ACTION, SendTo, SendToButton,
-    SendToPopup, use_send_to_copies,
+    SendToPopup,
 };
 pub use set_cards::{SetCardsGrid, SetPile};
 pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetSymbol, SetsGlyph};
@@ -313,7 +318,13 @@ pub const SCREENS_CSS: &str = concat!(
     include_str!("../assets/screens/components.css"),
     include_str!("../assets/screens/screens-a.css"),
     include_str!("../assets/screens/screens-b.css"),
+    include_str!("../assets/card_lift.css"),
 );
+
+/// The card lift's rules ([`CardLift`]): the layer it sits in, the card, its faces, sheen and
+/// Flip. [`SCREENS_CSS`] carries them for the app and the web; zite, which has no
+/// [`SCREENS_CSS`], loads this after `SITE_CSS`.
+pub const CARD_LIFT_CSS: &str = include_str!("../assets/card_lift.css");
 
 /// The card filter's rules, for the app's filter sheet and for
 /// [`DrawerSheet`] and [`CardFilterPanel`]: the label rows, compact boxes,

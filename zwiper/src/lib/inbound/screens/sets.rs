@@ -43,7 +43,9 @@ pub fn Sets() -> Element {
     let navigator = use_navigator();
     let cache: CatalogCache = use_context();
     let client: Signal<ZwipeClient> = use_context();
-    let model = use_signal(set_list::State::new);
+    let model = use_kept("set-list model", set_list::State::new);
+    let years_open = use_signal(|| false);
+    let search = use_kept("set-list search", String::new);
     let dispatch = move |action: set_list::Action| {
         let mut model = model;
         let effects = model.write().update(action);
@@ -58,12 +60,14 @@ pub fn Sets() -> Element {
     };
     use_hook(move || dispatch(set_list::Action::Load));
 
-    let body = model.read().body(Catalog::from(&*cache.0.read()));
+    let body = model
+        .read()
+        .body(Catalog::from(&*cache.0.read()), &search.read());
     rsx! {
         div { class: "screen",
             ScreenHeader { title: set_list::TITLE, back: move |()| navigator.go_back() }
             div { class: "screen-content content-enter",
-                SetList { body, class: "app-set-list", on_action: dispatch }
+                SetList { body, class: "app-set-list", years_open, search, on_action: dispatch }
             }
         }
     }
