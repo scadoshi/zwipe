@@ -786,32 +786,29 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                 }
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container",
-                        // From and the board chips on their own line above
-                        // the card.
+                        // From, then the chip naming the current board, on
+                        // their own line above the card; a tap steps to the
+                        // next board.
                         SwipeSourceRow {
                             title: remove_cards::TITLE,
                             tone: Role::Error,
                             titled: titled(),
                             confirm,
                             at_end: current.is_none(),
-                            for (label, variant) in BoardFilter::ALL.map(|b| (b.label(), b)) {
-                                if !loaded() {
-                                    GhostChip {
-                                        key: "{label}",
-                                        chars: u8::try_from(label.len()).unwrap_or(u8::MAX),
-                                        button: true,
-                                        selected: view == variant,
-                                    }
-                                } else {
-                                    Chip {
-                                        key: "{label}",
-                                        selected: view == variant,
-                                        onclick: move |_| {
-                                            board_filter.set(variant);
-                                            bump();
-                                        },
-                                        "{label}"
-                                    }
+                            if !loaded() {
+                                GhostChip {
+                                    chars: u8::try_from(view.label().len()).unwrap_or(u8::MAX),
+                                    button: true,
+                                    selected: true,
+                                }
+                            } else {
+                                Chip {
+                                    selected: true,
+                                    onclick: move |_| {
+                                        board_filter.set(view.next());
+                                        bump();
+                                    },
+                                    "{view.label()}"
                                 }
                             }
                         }

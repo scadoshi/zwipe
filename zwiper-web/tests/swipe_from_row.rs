@@ -1,13 +1,11 @@
 //! Every wide swipe screen names itself in text in its own color at its top left, then its From
-//! row: Add's source, Remove's boards and Swipe select's source all sit above the card, none by
+//! row: Add's source, Remove's board and Swipe select's source all sit above the card, none by
 //! the dock, and the row wraps rather than running off a narrow window.
 
 #![expect(
     clippy::unwrap_used,
     reason = "test helpers: a missing rule fails the test"
 )]
-
-use zwipe_ui::screens::remove_cards::BoardFilter;
 
 const ADD: &str = include_str!("../src/lib/inbound/screens/deck/cards/add.rs");
 const REMOVE: &str = include_str!("../src/lib/inbound/screens/deck/cards/remove.rs");
@@ -35,14 +33,16 @@ fn each_source_sits_in_the_from_row_above_the_card() {
     let (_, row) = REMOVE
         .split_once("SwipeSourceRow {")
         .unwrap_or_else(|| panic!("Remove's From row"));
-    let row = row.split_once("SwipeDock").map_or(row, |(row, _)| row);
+    let row = row
+        .split_once("\n                        }\n")
+        .map_or(row, |(row, _)| row);
     assert!(
-        row.contains("BoardFilter::ALL"),
-        "every board chip is in Remove's From row"
+        row.contains("\"{view.label()}\"") && row.contains("board_filter.set(view.next())"),
+        "Remove's From row is one chip naming the board, a tap stepping to the next, as Add's: {row}"
     );
-    assert_eq!(
-        BoardFilter::ALL.map(BoardFilter::label),
-        ["Main", "Maybe", "Side", "All"]
+    assert!(
+        !row.contains("BoardFilter::"),
+        "Remove's From row lists no boards side by side: {row}"
     );
 }
 
