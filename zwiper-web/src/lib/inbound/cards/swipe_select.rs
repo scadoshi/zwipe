@@ -76,7 +76,7 @@ use crate::inbound::cards::otag::{OtagExamplesOpen, use_describe_tag};
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeScreenChips, SwipeSourceRow, use_swipe_confirm};
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::chrome::media::{STATS_COLUMN_PX, use_min_width};
+use crate::inbound::chrome::media::{FULL_NAV_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, SwipeSelectHint, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, SELECT_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::{use_global_keys, use_offer_shortcuts};
@@ -1077,7 +1077,8 @@ fn SwipeSelectBody(
         }
     };
 
-    let column = use_min_width(STATS_COLUMN_PX);
+    // From the full header up the title sits on the line over the card.
+    let titled = use_min_width(FULL_NAV_PX);
 
     rsx! {
         PageHeader {
@@ -1088,7 +1089,7 @@ fn SwipeSelectBody(
             on_hint: move |()| hint_again.set(true),
         }
         div { class: "screen-content card-swipe content-enter web-swipe-select-body {eye.body_class()}",
-            if !column() {
+            if !titled() {
                 SwipeScreenChips { title, tone: Role::Success, confirm: source.is_none().then_some(confirm), at_end: !has_card }
             }
             div { class: "form-container web-swipe-select-card",
@@ -1098,7 +1099,7 @@ fn SwipeSelectBody(
                     SwipeSourceRow {
                         title,
                         tone: Role::Success,
-                        titled: column(),
+                        titled: titled(),
                         confirm,
                         at_end: !has_card,
                         Chip {
@@ -1107,7 +1108,7 @@ fn SwipeSelectBody(
                             "{source().label()}"
                         }
                     }
-                } else if column() {
+                } else if titled() {
                     SwipeScreenChips { title, tone: Role::Success, confirm: Some(confirm), at_end: !has_card }
                 }
                 if current.is_some() {
