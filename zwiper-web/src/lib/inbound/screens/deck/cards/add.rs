@@ -875,9 +875,6 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                 add_cards::MOVED_TO_MAINBOARD_CHIP,
             );
             line.signal(full);
-            if mb_stack.peek().is_empty() {
-                line.ran_out();
-            }
             line.raise(confirm, toast);
             promotes.write().begin(card_id);
             spawn_write_in_order(card_id, async move {
@@ -1237,6 +1234,16 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                 .then_some(NO_CARDS_MATCH)
         }
     };
+    // A loaded deck's maybeboard with nothing to deal and no filter to blame says it is empty.
+    let maybe_end = if at == AddSource::Maybeboard
+        && ghost_note.is_none()
+        && deck.read().is_some()
+        && mb_stack.read().is_empty()
+    {
+        add_cards::end_note(add_cards::Source::Maybeboard)
+    } else {
+        Vec::new()
+    };
     // In place of the ghost, with a Retry, when the cards could not load.
     let load_failed = at == AddSource::Search
         && !stack.read().has_served()
@@ -1328,14 +1335,14 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                             if loading_more() {
                                 CardGhost {}
                             } else {
-                                PileEnd { on_back: move |()| undo_search.call(()), CardGhost { spans: add_cards::end_note() } }
+                                PileEnd { on_back: move |()| undo_search.call(()), CardGhost { spans: add_cards::end_note(add_cards::Source::Search) } }
                             }
                         } else if at == AddSource::Search && loading_cards() {
                             CardGhost {}
                         } else if load_failed {
                             LoadFailed { message: add_cards::LOAD_FAILED, on_retry: retry }
                         } else {
-                            CardGhost { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned) }
+                            CardGhost { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), spans: maybe_end }
                         }
                     }
                 }
@@ -1516,7 +1523,7 @@ mod tests {
         let (code, _) = include_str!("add.rs")
             .split_once("#[cfg(test)]")
             .unwrap_or_else(|| panic!("the screen's code"));
-        assert!(code.contains("PileEnd { on_back: move |()| undo_search.call(()), CardGhost { spans: add_cards::end_note() } }"));
+        assert!(code.contains("PileEnd { on_back: move |()| undo_search.call(()), CardGhost { spans: add_cards::end_note(add_cards::Source::Search) } }"));
         assert!(code.contains("let ended = end_of_pile && !loading_more();"));
         assert!(code.contains(
             "SwipeStats { card: current.clone(), next, loading: pile_loading || ended }"

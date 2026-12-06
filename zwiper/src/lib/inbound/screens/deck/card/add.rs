@@ -741,6 +741,7 @@ fn AddFor(deck_id: Uuid) -> Element {
         pile,
         ghost_note,
         ghost_detail,
+        end_spans,
         load_failed,
         window,
         current,
@@ -756,6 +757,7 @@ fn AddFor(deck_id: Uuid) -> Element {
             model.pile(),
             model.ghost_note(),
             model.ghost_synergy_note(),
+            model.end_spans(),
             model.load_failed(),
             model.window().to_vec(),
             model.current().cloned(),
@@ -878,7 +880,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                                     let p = e.client_coordinates();
                                     end_pull((p.x, p.y), start);
                                 },
-                                CardSkeleton { spans: add_cards::end_note() }
+                                CardSkeleton { spans: end_spans }
                             }
                         } else if load_failed {
                             LoadFailed { message: add_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
@@ -901,7 +903,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                             }
 
                         } else {
-                            CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned) }
+                            CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), spans: end_spans }
                         }
                     }
 
