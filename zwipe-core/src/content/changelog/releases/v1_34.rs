@@ -21,5 +21,6 @@ pub(crate) const V1_34_0: Release = Release {
         "Dynamic focus: Printings and the featured strip follow your finger in Dynamic swipes",
         "Drag the featured strip with a mouse; a third card peeks to show there's more",
         "A drag on a printing or a deck card never picks or opens it",
+        "A drag on a printing near its arrow no longer steps to the next printing",
     ],
 };
