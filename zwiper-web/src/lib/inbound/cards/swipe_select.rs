@@ -39,10 +39,9 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    BackArrow, CardDetailsPanelSkeleton, CardGhost, Chip, DockEye, DockFilter, LoadFailed,
-    MeldSource, PageHeader, PrintingsFace, Surface, TOAST_QUICK, open_on_shown_face,
-    spawn_write_in_order, turn_face, use_details_eye, use_kept, use_kept_open, use_mounted,
-    use_overlay_back,
+    BackArrow, CardGhost, Chip, DockEye, DockFilter, LoadFailed, MeldSource, PageHeader,
+    PrintingsFace, Surface, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face,
+    use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -80,7 +79,7 @@ use crate::inbound::chrome::media::{STATS_COLUMN_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, SwipeSelectHint, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, SELECT_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::{use_global_keys, use_offer_shortcuts};
-use crate::inbound::screens::deck::cards::{SwipeDetailsPanel, SwipeStats};
+use crate::inbound::screens::deck::cards::{SwipeDetailsGhost, SwipeDetailsPanel, SwipeStats};
 use crate::inbound::screens::playstyle::SuggestionReasons;
 use crate::inbound::shell::{WebFooter, use_overlay_nav};
 use crate::inbound::telemetry;
@@ -1165,7 +1164,7 @@ fn SwipeSelectBody(
                 }
             } else if loading() || loading_more() {
                 div { class: "web-examples-details web-swipe-select-details",
-                    CardDetailsPanelSkeleton {}
+                    SwipeDetailsGhost { leads: mode.leads() }
                 }
             }
         }

@@ -118,16 +118,24 @@ pub fn CardStatsFolds(
     }
 }
 
-/// A stats column while its card loads: every widget ghost, As a commander only when the card
-/// to come `leads` a Commander deck.
+/// A card's stats while the card loads: every widget ghost, As a commander only when the card
+/// to come `leads` a Commander deck, the folds shut as the loaded stats at `place` keep them
+/// (the stats column by default).
 #[component]
-pub fn CardStatsGhost(leads: bool) -> Element {
+pub fn CardStatsGhost(
+    leads: bool,
+    #[props(default = StatsPlace::Column)] place: StatsPlace,
+) -> Element {
+    let folded = match place {
+        StatsPlace::Details => DETAILS_FOLDED.signal(),
+        StatsPlace::Column => COLUMN_FOLDED.signal(),
+    };
     rsx! {
         CardStatsList {
             stats: CardStats::Loading,
             leads,
             rank: Some(1),
-            folded: COLUMN_FOLDED.signal(),
+            folded,
             on_retry: |()| {},
         }
     }

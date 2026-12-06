@@ -126,8 +126,26 @@ fn SwipeDetails(
                     describe_tag: Some(describe_tag),
                 }
             } else if loading {
-                CardDetailsPanelSkeleton {}
+                SwipeDetailsGhost { leads: false }
             }
+        }
+    }
+}
+
+/// The ghost of a [`SwipeDetailsPanel`] while its card loads: where the pane docks beside the
+/// card but the window is too narrow for the stats column, it ends with the stats' ghost, its
+/// folds shut as the loaded pane's are, As a commander too when the card to come `leads`.
+#[component]
+pub(crate) fn SwipeDetailsGhost(leads: bool) -> Element {
+    let docked = use_wide();
+    let column = use_min_width(STATS_COLUMN_PX);
+    rsx! {
+        CardDetailsPanelSkeleton {
+            body_end: (docked() && !column()).then(|| rsx! {
+                div { class: "card-details-stats",
+                    CardStatsGhost { leads, place: StatsPlace::Details }
+                }
+            }),
         }
     }
 }
