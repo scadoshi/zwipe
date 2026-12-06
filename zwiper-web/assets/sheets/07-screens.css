@@ -264,10 +264,10 @@ button {
     white-space: nowrap;
 }
 
-/* A word in its own chip inside an action dock, centered on the icons,
-   with half the kit chip's side padding so it sits close to them. */
-.action-dock > .dock-chip {
-    align-self: center;
+/* A word button in an action dock (the deck page's Cards), past the rule
+   after the icons, with a space-1 side padding so it sits close to the rule
+   and the dock's edge. */
+.action-dock > .dock-word {
     padding-inline: var(--space-1);
 }
 
