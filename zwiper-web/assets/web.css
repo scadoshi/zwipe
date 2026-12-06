@@ -3251,6 +3251,17 @@ body {
     flex-shrink: 0;
 }
 
+/* A column capped in height scrolls by wheel, trackpad and keys with no bar
+   showing. */
+.web-card-stats {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.web-card-stats::-webkit-scrollbar {
+    display: none;
+}
+
 /* Several cards that share a name, or no card: one centered column. */
 .web-card-list {
     width: 100%;
