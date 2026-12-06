@@ -238,11 +238,15 @@ pub fn HoverStackHost(stack: HoverStack) -> Element {
     };
     rsx! {
         div { class: if (stack.on_right)() { "hover-stack pin-right" } else { "hover-stack" },
-            div {
-                key: "{entry.id}",
-                class: if entry.phase == HoverPhase::Leaving { "hover-stack-card leaving" } else { "hover-stack-card" },
-                img { src: "{entry.url}", alt: "{entry.name}" }
-                CardSheen { finish: entry.finish }
+            // A key remounts only in a list: one per entry gives each card a fresh image, never the
+            // last card's while the next one loads.
+            for entry in [entry] {
+                div {
+                    key: "{entry.id}",
+                    class: if entry.phase == HoverPhase::Leaving { "hover-stack-card leaving" } else { "hover-stack-card" },
+                    img { src: "{entry.url}", alt: "{entry.name}" }
+                    CardSheen { finish: entry.finish }
+                }
             }
         }
     }
@@ -254,6 +258,8 @@ pub(crate) type HeldEntry = Rc<Cell<Option<u64>>>;
 
 #[cfg(test)]
 mod tests {
+    use dioxus::core::Mutation;
+
     use super::*;
 
     fn held(id: u64) -> HoverEntry {
@@ -291,6 +297,67 @@ mod tests {
         assert!(release(&mut entry, 0));
         remove(&mut entry, 0);
         assert!(entry.is_none());
+    }
+
+    thread_local! {
+        /// The stack the root made, for the test to hover with.
+        static STACK: Cell<Option<HoverStack>> = const { Cell::new(None) };
+    }
+
+    /// A screen's hover preview and nothing else.
+    #[component]
+    fn HoverRoot() -> Element {
+        let stack = use_hover_stack();
+        STACK.with(|s| s.set(Some(stack)));
+        rsx! {
+            HoverStackHost { stack }
+        }
+    }
+
+    /// Hovers the card `name` and returns the edits that put it on show.
+    fn hover(dom: &mut VirtualDom, stack: HoverStack, name: &str) -> Vec<Mutation> {
+        dom.in_runtime(|| {
+            stack.enter(format!("{name}.jpg"), name.to_owned(), Finish::Matte);
+        });
+        dom.process_events();
+        dom.render_immediate_to_vec().edits
+    }
+
+    #[test]
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "dioxus_core's Mutation is a foreign enum; only the edits the test reads matter"
+    )]
+    fn the_next_card_gets_an_image_of_its_own_never_the_last_card_s() {
+        let mut dom = VirtualDom::new(HoverRoot);
+        dom.rebuild_in_place();
+        let stack = STACK.with(Cell::get).unwrap();
+        let _ = hover(&mut dom, stack, "first");
+        let edits = hover(&mut dom, stack, "second");
+        let made: Vec<_> = edits
+            .iter()
+            .filter_map(|m| match m {
+                Mutation::LoadTemplate { id, .. } | Mutation::AssignId { id, .. } => Some(*id),
+                _ => None,
+            })
+            .collect();
+        let sourced: Vec<_> = edits
+            .iter()
+            .filter_map(|m| match m {
+                Mutation::SetAttribute {
+                    name: "src", id, ..
+                } => Some(*id),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            !sourced.is_empty(),
+            "the second card has an image: {edits:?}"
+        );
+        assert!(
+            sourced.iter().all(|id| made.contains(id)),
+            "the second card's source goes on a new image, never the first card's: {edits:?}"
+        );
     }
 
     #[test]

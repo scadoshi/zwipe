@@ -272,17 +272,20 @@ pub fn OracleTagExamples(
                 }
                 if let Some(card) = current.clone() {
                     div { class: "web-examples-details",
-                        CardDetailsPanel {
-                            key: "{card.scryfall_data.id}",
-                            card: card.clone(),
-                            describe_tag,
-                            on_printings: move |()| printing_open.set(true),
-                            on_image: move |()| control.lift(),
-                            body_end: (docked() && !column()).then(|| rsx! {
-                                div { class: "card-details-stats",
-                                    CardStatsFolds { card }
-                                }
-                            }),
+                        // A key remounts only in a list: one per card gives each card a fresh panel.
+                        for card in [card] {
+                            CardDetailsPanel {
+                                key: "{card.scryfall_data.id}",
+                                card: card.clone(),
+                                describe_tag,
+                                on_printings: move |()| printing_open.set(true),
+                                on_image: move |()| control.lift(),
+                                body_end: (docked() && !column()).then(|| rsx! {
+                                    div { class: "card-details-stats",
+                                        CardStatsFolds { card }
+                                    }
+                                }),
+                            }
                         }
                     }
                 } else if loading() || (empty && loading_more()) {

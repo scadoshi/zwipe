@@ -294,12 +294,15 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 }
                 if let Some(card) = current.clone().filter(|_| docked()) {
                     div { class: "web-swipe-details",
-                        CardDetailsPanel {
-                            key: "{card.scryfall_data.id}",
-                            card,
-                            send_to: false,
-                            on_printings: move |()| printing_open.set(true),
-                            on_image: move |()| control.lift(),
+                        // A key remounts only in a list: one per card gives each card a fresh panel.
+                        for card in [card] {
+                            CardDetailsPanel {
+                                key: "{card.scryfall_data.id}",
+                                card,
+                                send_to: false,
+                                on_printings: move |()| printing_open.set(true),
+                                on_image: move |()| control.lift(),
+                            }
                         }
                     }
                 }
