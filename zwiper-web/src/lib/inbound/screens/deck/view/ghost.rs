@@ -133,6 +133,22 @@ pub fn DeckStatsGhost() -> Element {
     }
 }
 
+/// The wide page's Profile while the deck loads: its title, then Name, Cards, Format and
+/// Commander as ghost rows, a Commander deck's four, open or shut as the loaded Profile is.
+#[component]
+pub fn DeckProfileGhost(folded: bool) -> Element {
+    rsx! {
+        GhostFold { chars: 7, hint: false, folded,
+            div { class: "deck-stat-body",
+                GhostInfoRow { label: 4, value: 12 }
+                GhostInfoRow { label: 5, value: 2 }
+                GhostInfoRow { label: 6, value: 9 }
+                GhostInfoRow { label: 9, value: 16 }
+            }
+        }
+    }
+}
+
 /// The Data list: Import and Export, a button each.
 #[component]
 fn DataGhost() -> Element {
