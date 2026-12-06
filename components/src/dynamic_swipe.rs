@@ -16,6 +16,12 @@
 //! the script from where the throw left it, at the throw's velocity, turning on as it goes, and
 //! ends with an `animationend`, as a keyframe exit does. Reduced motion turns it all off: the stack
 //! swipes as it always has.
+//!
+//! A mouse over the stack, with no button down, has the whole stack lean toward it: the root takes
+//! the `dyn-hover` class and the pointer's offset from the top card's center as `--dyn-hx` and
+//! `--dyn-hy`, each from -1 to 1, and the sheet lifts the top card a little, casts its shadow away
+//! from the pointer and drifts the cards behind it the other way. A press, a touch or the pointer
+//! leaving the stack ends it.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -84,6 +90,10 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     root.classList.remove('dyn-spring');
     const turn = (TURN_PER_WIDTH / Math.max(1, el.offsetWidth)) * (e.clientY < r.top + r.height / 2 ? 1 : -1);
     drag = { el, root, id: e.pointerId, px: e.clientX, py: e.clientY, x: 0, y: 0, rot: 0, turn, touch: e.pointerType === 'touch', trail: [[e.timeStamp, e.clientX, e.clientY]] };
+    unhover();
+    // The hover tilt misses this press, so its lean comes off here.
+    const face = el.querySelector('.flip-face');
+    if (face) face.style.rotate = '';
   }, true);
   addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -138,6 +148,28 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
       n.querySelectorAll('.dynamic-exit').forEach(fly);
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
+  let hovered = null;
+  const unhover = () => {
+    if (!hovered) return;
+    hovered.classList.remove('dyn-hover');
+    hovered.style.removeProperty('--dyn-hx');
+    hovered.style.removeProperty('--dyn-hy');
+    hovered = null;
+  };
+  document.addEventListener('pointermove', (e) => {
+    const root = e.pointerType === 'mouse' && !e.buttons && !drag && e.target instanceof Element ? e.target.closest('.dynamic-swipe') : null;
+    if (root !== hovered) unhover();
+    const top = root && root.querySelector(':scope > .swipe-stack-card.top .flip-face');
+    if (!top) return;
+    const r = top.getBoundingClientRect(), clamp = (v) => Math.max(-1, Math.min(1, v));
+    if (!r.width || !r.height) return;
+    hovered = root;
+    root.classList.add('dyn-hover');
+    root.style.setProperty('--dyn-hx', clamp((e.clientX - r.left - r.width / 2) / (r.width / 2)).toFixed(3));
+    root.style.setProperty('--dyn-hy', clamp((e.clientY - r.top - r.height / 2) / (r.height / 2)).toFixed(3));
+  }, { passive: true });
+  document.addEventListener('pointerdown', unhover, true);
+  document.documentElement.addEventListener('pointerleave', unhover);
 }
 window.__zwipeDynamic.hosts[__HOST__] = (report) => dioxus.send(report);";
 
@@ -309,6 +341,20 @@ pub fn use_dynamic_swipe(on_gesture: Callback<Gesture>) -> DynamicSwipe {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Only a free mouse leans the stack, a press ends it, and the sheet drifts the cards behind
+    /// against the pointer.
+    #[test]
+    fn only_a_free_mouse_leans_the_stack() {
+        assert!(SWIPE_JS.contains("e.pointerType === 'mouse' && !e.buttons && !drag"));
+        assert!(SWIPE_JS.contains("document.addEventListener('pointerdown', unhover, true);"));
+        let sheet = include_str!("../assets/screens/screens-a.css");
+        assert!(
+            sheet.contains(
+                "translate: calc(var(--dyn-hx, 0) * -4px) calc(var(--dyn-hy, 0) * -4px);"
+            )
+        );
+    }
 
     #[test]
     fn a_report_reads_as_a_throw_or_a_tap() {
