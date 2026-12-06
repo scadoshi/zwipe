@@ -262,6 +262,13 @@ button {
     white-space: nowrap;
 }
 
+/* The count's ghost: a bar as wide as `00/100` in the count's own figures. */
+.dock-count-ghost > .skeleton-bar {
+    display: inline-block;
+    width: 6ch;
+    vertical-align: middle;
+}
+
 /* A word button in an action dock (the deck page's Cards), past the rule
    after the icons, with a space-1 side padding so it sits close to the rule
    and the dock's edge. */

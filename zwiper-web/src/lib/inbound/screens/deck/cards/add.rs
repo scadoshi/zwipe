@@ -18,10 +18,10 @@ use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, Chip, DockCount, DockEye, DockFilter, LoadFailed, PrintingsFace, SheetFrame,
-    SheetWide, Surface, TOAST_NORMAL, TOAST_QUICK, next_card_face, open_on_shown_face,
-    reset_image_ease, spawn_write, spawn_write_in_order, use_back_online, use_details_eye,
-    use_mounted,
+    CardGhost, Chip, DockButtonGhost, DockCount, DockCountGhost, DockEye, DockFilter, LoadFailed,
+    PrintingsFace, SheetFrame, SheetWide, Surface, TOAST_NORMAL, TOAST_QUICK, next_card_face,
+    open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order, use_back_online,
+    use_details_eye, use_mounted,
 };
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
@@ -1238,6 +1238,9 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
     };
     let buttons = ADD_LABELS.buttons();
     let fill = deck.read().as_ref().and_then(AddDeck::fill);
+    // Until the deck lands the dock holds ghost slots for its synergy button
+    // and count, so it doesn't widen when they arrive.
+    let deck_loading = deck.read().is_none();
     // From the full header up the title sits on the line over the card.
     let titled = use_min_width(FULL_NAV_PX);
 
@@ -1359,7 +1362,9 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                     div { class: "action-dock",
                         // Synergy on or off: constrains the stack to the commander's
                         // synergy pool, then sorts within it. Lit while on.
-                        if at == AddSource::Search && has_commander {
+                        if at == AddSource::Search && deck_loading {
+                            DockButtonGhost {}
+                        } else if at == AddSource::Search && has_commander {
                             button {
                                 class: if synergy_on { "action-dock-btn action-dock-on" } else { "action-dock-btn" },
                                 "aria-label": "Synergy",
@@ -1382,6 +1387,8 @@ pub fn AddDeckCard(deck_id: Uuid) -> Element {
                         DockEye { eye, disabled: !has_current }
                         if let Some(fill) = fill {
                             DockCount { fill }
+                        } else if deck_loading {
+                            DockCountGhost {}
                         }
                     }
                 }

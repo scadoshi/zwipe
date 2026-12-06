@@ -206,7 +206,7 @@ pub use details_eye::{
     DETAILS_HIDDEN_CLASS, DetailsEye, DetailsEyeHost, DockEye, EyePress, Surface, beside_fits,
     eye_lit, starts_hidden, use_details_eye,
 };
-pub use dock_count::DockCount;
+pub use dock_count::{DockButtonGhost, DockCount, DockCountGhost};
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
 pub use dynamic_swipe::{DynamicSwipe, Gesture, Throw, use_dynamic_swipe};
 pub use flagged::{Flagged, is_flagged};
