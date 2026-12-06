@@ -239,7 +239,7 @@ pub fn DeckWidePage(
     });
     let phone_profile = rsx! {
         DeckProfilePhone {
-            info,
+            info: info.clone(),
             stats: stats.clone().unwrap_or_default(),
             metrics: metrics.clone(),
             metrics_loading: !loaded(),
@@ -265,6 +265,7 @@ pub fn DeckWidePage(
     rsx! {
         DeckPageBody {
             loaded: loaded(),
+            info,
             name,
             facts,
             featured,

@@ -27,6 +27,7 @@ use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::{Board, Format};
 use zwipe_ui::buy::{self, BuyLink};
+use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::StatsProfile;
 use zwipe_ui::deck_cards::listing::{Listed, RowMeta};
 use zwipe_ui::deck_cards::stacks::{CardsView, Reveal};
@@ -38,6 +39,7 @@ use zwipe_ui::screens::deck_view::CARDS;
 
 use super::cards_layer::DeckCardsLayer;
 use super::ghost::{DeckBandsGhost, DeckControlsGhost, DeckHeadGhost, DeckStatsGhost};
+use super::sections::ProfileRows;
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamples, OtagExamplesHost, OtagExamplesOpen};
@@ -110,7 +112,8 @@ pub(crate) fn DeckPageBody(
     // The rows' price currency, and the Budget panel's choice.
     row_currency: PriceCurrency,
     currency: Signal<PriceCurrency>,
-    // The stat panels' inputs.
+    // The stat panels' inputs: the Profile's rows, then the stats.
+    #[props(default)] info: Option<DeckInfo>,
     stats: Option<StatsProfile>,
     metrics: Option<DeckMetrics>,
     land_target: Option<i32>,
@@ -437,6 +440,14 @@ pub(crate) fn DeckPageBody(
                 stats: rsx! {
                     if !loaded {
                         DeckStatsGhost {}
+                    }
+                    // The Profile a phone shows, first in the left column.
+                    if let Some(info) = info {
+                        DeckFold { fold_key: "Profile", title: "Profile", folded,
+                            div { class: "deck-stat-body",
+                                ProfileRows { info }
+                            }
+                        }
                     }
                     if let Some(p) = stats {
                         if p.has_budget(has_cards) {
