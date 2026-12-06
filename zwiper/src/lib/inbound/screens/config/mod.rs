@@ -18,7 +18,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user;
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_core::domain::user::settings::PipStyle;
+use zwipe_core::domain::user::settings::{PipStyle, UserSettings};
 use zwipe_ui::screens::config::{self as model, Action, Destination, Effect, Sheet, State};
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -70,7 +70,7 @@ impl Driver {
             navigator,
             toast,
             authed,
-            mut session,
+            session,
             client,
             mut theme_config,
             mut pip_style,
@@ -135,33 +135,16 @@ impl Driver {
             }
             Effect::PipsSaved(style) => {
                 pip_style.set(style);
-                // The stored session keeps the saved style so the next launch
-                // opens with it.
-                let current = session.peek().clone();
-                if let Some(mut current) = current {
-                    current.settings.pip_style = style;
-                    current.infallible_save();
-                    session.set(Some(current));
-                }
+                // The stored session keeps the saved style so the next launch opens with it.
+                keep_in_session(session, |s| s.pip_style = style);
             }
+            // The stored session keeps each, where the swipe screens, the app shell's lifted
+            // cards and the swipe stacks read them.
             Effect::SwipeConfirmationsSaved(value) => {
-                // The stored session keeps it, where the swipe screens read it.
-                let current = session.peek().clone();
-                if let Some(mut current) = current {
-                    current.settings.swipe_confirmations = value;
-                    current.infallible_save();
-                    session.set(Some(current));
-                }
+                keep_in_session(session, |s| s.swipe_confirmations = value);
             }
-            Effect::FoilEffectSaved(value) => {
-                // The stored session keeps it, where the app shell reads it for lifted cards.
-                let current = session.peek().clone();
-                if let Some(mut current) = current {
-                    current.settings.foil_effect = value;
-                    current.infallible_save();
-                    session.set(Some(current));
-                }
-            }
+            Effect::FoilEffectSaved(value) => keep_in_session(session, |s| s.foil_effect = value),
+            Effect::SwipeStyleSaved(value) => keep_in_session(session, |s| s.swipe_style = value),
             Effect::OpenSheet(sheet) => self.show_sheet(sheet, /* open */ true),
             Effect::CloseSheet(sheet) => self.show_sheet(sheet, /* open */ false),
             Effect::Navigate(Destination::Previous) => navigator.go_back(),
@@ -179,6 +162,16 @@ impl Driver {
         if *signal.peek() != open {
             signal.set(open);
         }
+    }
+}
+
+/// Writes a saved setting into the stored session and saves it.
+fn keep_in_session(mut session: Signal<Option<Session>>, write: impl FnOnce(&mut UserSettings)) {
+    let current = session.peek().clone();
+    if let Some(mut current) = current {
+        write(&mut current.settings);
+        current.infallible_save();
+        session.set(Some(current));
     }
 }
 
@@ -253,6 +246,8 @@ pub fn Config() -> Element {
     let swipe_value = state.swipe_confirmations();
     let foil_enabled = state.foil_effect_enabled();
     let foil_value = state.foil_effect();
+    let swipe_style_enabled = state.swipe_style_enabled();
+    let swipe_style_value = state.swipe_style();
     let ub_enabled = state.universes_beyond_enabled();
     let ub_label = state.universes_beyond_label();
     let exceptions_enabled = state.exceptions_enabled();
@@ -366,6 +361,22 @@ pub fn Config() -> Element {
 
                             div { class: "settings-list-header",
                                 span { class: "settings-list-title", {model::CARDS} }
+                            }
+
+                            div {
+                                class: "settings-row",
+                                span { style: "display:flex;align-items:center;",
+                                    span { class: "settings-row-label", {model::SWIPE_STYLE} }
+                                    InfoButton { topic: HintTopic::SwipeStyle }
+                                }
+                                div { class: "settings-row-value",
+                                    Button {
+                                        variant: ButtonVariant::Action,
+                                        disabled: !swipe_style_enabled,
+                                        onclick: move |_| driver.dispatch(Action::ToggleSwipeStyle),
+                                        {model::swipe_style_label(swipe_style_value)}
+                                    }
+                                }
                             }
 
                             div {

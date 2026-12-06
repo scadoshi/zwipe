@@ -258,6 +258,44 @@
     animation: card-stack-exit-up 0.18s ease-out forwards;
 }
 
+/* Dynamic swipe: the script carries and turns the top card through its stack's variables, and
+   springs it home with the same overshoot a short drag gets. */
+.dynamic-swipe > .swipe-stack-card.top {
+    translate: var(--dyn-x, 0px) var(--dyn-y, 0px);
+    rotate: var(--dyn-rot, 0deg);
+    touch-action: none;
+}
+
+.dynamic-swipe.dyn-spring > .swipe-stack-card.top {
+    transition:
+        translate 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        rotate 300ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+/* Dynamic stack hover: a mouse over a Dynamic stack lifts the top card a
+   little, casts its shadow away from the pointer, and drifts the cards
+   behind it the other way, so the stack reads as layered. The script sets
+   --dyn-hx and --dyn-hy, each -1 to 1, while the root is .dyn-hover. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .dynamic-swipe > .swipe-stack-card.top .flippable-card-wrapper {
+        filter: drop-shadow(0 0 0 rgb(0 0 0 / 0));
+        transition: translate 0.25s ease-out, filter 0.25s ease-out;
+    }
+
+    .dynamic-swipe.dyn-hover > .swipe-stack-card.top .flippable-card-wrapper {
+        translate: 0 -3px;
+        filter: drop-shadow(calc(var(--dyn-hx, 0) * -6px) calc(6px - var(--dyn-hy, 0) * 4px) 10px rgb(0 0 0 / 0.35));
+    }
+
+    .dynamic-swipe > .swipe-stack-card:not(.top, .swipe-stack-exiting) {
+        transition: transform 0.2s ease-out, translate 0.25s ease-out;
+    }
+
+    .dynamic-swipe.dyn-hover > .swipe-stack-card:not(.top, .swipe-stack-exiting) {
+        translate: calc(var(--dyn-hx, 0) * -4px) calc(var(--dyn-hy, 0) * -4px);
+    }
+}
+
 /* ==============================
   specific - carousel
  ================================ */
@@ -749,5 +787,9 @@
     .swipe-stack-card.swipe-stack-exiting.card-stack-exit-right,
     .swipe-stack-card.swipe-stack-exiting.card-stack-exit-up {
         animation-duration: 1ms;
+    }
+
+    .dynamic-swipe.dyn-spring > .swipe-stack-card.top {
+        transition: none;
     }
 }

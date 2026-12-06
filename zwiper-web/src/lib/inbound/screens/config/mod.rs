@@ -144,6 +144,12 @@ pub fn Config() -> Element {
             .as_ref()
             .map_or_default(|s| s.settings.foil_effect)
     });
+    let mut swipe_style = use_signal(|| {
+        session
+            .peek()
+            .as_ref()
+            .map_or_default(|s| s.settings.swipe_style)
+    });
 
     use_hook(move || {
         spawn(async move {
@@ -159,6 +165,7 @@ pub fn Config() -> Element {
                 pip_style.set(loaded.pip_style);
                 swipe_confirmations.set(loaded.swipe_confirmations);
                 foil_effect.set(loaded.foil_effect);
+                swipe_style.set(loaded.swipe_style);
             }
         });
     });
@@ -188,6 +195,16 @@ pub fn Config() -> Element {
             next,
             SettingChange::FoilEffect,
             |s| s.foil_effect,
+            Mirror::Session,
+        );
+    };
+    let toggle_swipe_style = move |_| {
+        let next = swipe_style.peek().toggled();
+        toggler.flip(
+            swipe_style,
+            next,
+            SettingChange::SwipeStyle,
+            |s| s.swipe_style,
             Mirror::Session,
         );
     };
@@ -266,6 +283,16 @@ pub fn Config() -> Element {
                     div { class: "settings-list",
                         div { class: "settings-list-header",
                             span { class: "settings-list-title", "Cards" }
+                        }
+                        div { class: "settings-row",
+                            RowLabel { label: config::SWIPE_STYLE, topic: HintTopic::SwipeStyle }
+                            div { class: "settings-row-value",
+                                Button {
+                                    variant: ButtonVariant::Action,
+                                    onclick: toggle_swipe_style,
+                                    {config::swipe_style_label(swipe_style())}
+                                }
+                            }
                         }
                         div { class: "settings-row",
                             RowLabel { label: config::SWIPE_CONFIRMATIONS, topic: HintTopic::SwipeConfirmations }

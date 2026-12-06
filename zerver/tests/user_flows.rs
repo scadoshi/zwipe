@@ -819,6 +819,54 @@ async fn foil_effect_setting_round_trips(pool: sqlx::PgPool) {
 }
 
 #[sqlx::test]
+async fn swipe_style_setting_round_trips(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, _) = app.register("swipestyleuser").await;
+
+    // Default: dynamic.
+    let (status, settings) = app.get(SETTINGS_ROUTE, Some(&token)).await;
+    assert_eq!(status, StatusCode::OK, "get settings: {settings}");
+    assert_eq!(settings["swipe_style"], "dynamic");
+
+    let (status, updated) = app
+        .patch(
+            SETTINGS_ROUTE,
+            json!({ "swipe_style": "classic" }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "update classic: {updated}");
+    assert_eq!(updated["swipe_style"], "classic");
+
+    // A payload from a client before the field leaves it alone.
+    let (status, updated) = app
+        .patch(
+            SETTINGS_ROUTE,
+            json!({ "foil_effect": "off" }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "older payload: {updated}");
+    assert_eq!(updated["swipe_style"], "classic");
+
+    let stored: String = sqlx::query_scalar("SELECT swipe_style FROM user_settings")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, "classic");
+
+    // A value that does not exist is rejected.
+    let (status, body) = app
+        .patch(
+            SETTINGS_ROUTE,
+            json!({ "swipe_style": "bogus" }),
+            Some(&token),
+        )
+        .await;
+    assert!(status.is_client_error(), "unknown value: {status} {body}");
+}
+
+#[sqlx::test]
 async fn pip_style_setting_round_trips(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
     let (token, _) = app.register("pipuser").await;

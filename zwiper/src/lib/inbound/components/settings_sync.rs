@@ -101,6 +101,7 @@ pub fn sync_settings(
                     pip_style: None,
                     swipe_confirmations: None,
                     foil_effect: None,
+                    swipe_style: None,
                 };
                 match http.update_settings(request, &current).await {
                     Ok(saved) => {

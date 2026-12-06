@@ -44,6 +44,7 @@ pub async fn update_settings(
         .pip_style(body.pip_style)
         .swipe_confirmations(body.swipe_confirmations)
         .foil_effect(body.foil_effect)
+        .swipe_style(body.swipe_style)
         .build()
         .map_err(ApiError::from)?;
 

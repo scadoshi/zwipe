@@ -221,6 +221,10 @@ pub fn use_swipe_control() -> SwipeControl {
     }
 }
 
+/// A swipe the stack plays: the direction, the card, where it was let go, and the dynamic throw
+/// it flies on, if any.
+type Thrown = (Swipe, Card, (f64, f64), Option<crate::Throw>);
+
 /// One committed card on its way off the stack.
 #[derive(Debug, Clone, PartialEq)]
 struct Exiting {
@@ -231,6 +235,8 @@ struct Exiting {
     direction: Direction,
     from_x: f64,
     from_y: f64,
+    /// The dynamic throw it flies on, or none for the keyframe exit.
+    throw: Option<crate::Throw>,
 }
 
 /// Where a drag started and where it is now, in window pixels.
@@ -261,7 +267,10 @@ impl Drag {
 /// writes elsewhere turns the image. A double tap on the top card lifts it
 /// ([`CardLift`](crate::CardLift)) to fill most of the screen; a tap never
 /// moves the card far enough to swipe, and nothing waits on a single tap,
-/// which does nothing.
+/// which does nothing. With the Dynamic swipe style the top card takes the
+/// dynamic swipe ([`use_dynamic_swipe`](crate::use_dynamic_swipe)) unless
+/// motion is reduced: it moves and turns with the finger and flies off as
+/// thrown, and keys and buttons throw it from rest.
 #[component]
 pub fn SwipeStack(
     cards: Vec<Card>,
@@ -293,7 +302,7 @@ pub fn SwipeStack(
     let top = cards.first().cloned();
     let allowed_for_control = allowed.clone();
 
-    let commit = use_callback(move |(swipe, card, from): (Swipe, Card, (f64, f64))| {
+    let commit = use_callback(move |(swipe, card, from, throw): Thrown| {
         // A swipe while the top card enters takes that card where it is: its
         // enter ends now, so the card under it comes up without one.
         if entering.is_some()
@@ -312,10 +321,43 @@ pub fn SwipeStack(
                 direction,
                 from_x: from.0,
                 from_y: from.1,
+                throw,
             });
         }
         on_swipe.call((swipe, card));
     });
+
+    // A dynamic gesture: a throw plays as a swipe whose exiting card flies on from it, and a tap
+    // counts toward the double tap that lifts the card.
+    let top_for_gesture = top.clone();
+    let allowed_for_gesture = allowed.clone();
+    let on_gesture = use_callback(move |gesture: crate::Gesture| {
+        let Some(card) = top_for_gesture.clone() else {
+            return;
+        };
+        match gesture {
+            crate::Gesture::Thrown(swipe, throw) if allowed_for_gesture.contains(&swipe) => {
+                let thrown = swipe.exit().map(|_| throw);
+                commit.call((swipe, card, (throw.x, throw.y), thrown));
+            }
+            crate::Gesture::Thrown(..) => {}
+            crate::Gesture::Tapped { from, to, touch } => {
+                let pointer = if touch {
+                    Pointer::Touch
+                } else {
+                    Pointer::Mouse
+                };
+                if taps.write().release(pointer, from, to, Utc::now()) {
+                    let id = card.scryfall_data.id;
+                    let face = faces.map_or(0, |f| f.peek().get(&id).copied().unwrap_or(0));
+                    lifted.set(Some((card.scryfall_data, face)));
+                }
+            }
+        }
+    });
+    let dynamic = crate::use_dynamic_swipe(on_gesture);
+    let dynamic_on = dynamic.on;
+    let dynamic_allowed = crate::DynamicSwipe::allowed(&allowed);
 
     // The details' Image button or its key: lift the top card, as a double tap does.
     let top_for_lift = top.clone();
@@ -347,7 +389,8 @@ pub fn SwipeStack(
             return;
         }
         if let Some(card) = top {
-            commit.call((swipe, card, (0.0, 0.0)));
+            let throw = dynamic_on.then(|| crate::Throw::from_rest(swipe));
+            commit.call((swipe, card, (0.0, 0.0), throw));
         }
     }));
 
@@ -420,7 +463,13 @@ pub fn SwipeStack(
 
     rsx! {
         div {
-            class: if held { "swipe-stack web-swipe-stack ghost-held" } else { "swipe-stack web-swipe-stack" },
+            class: format!(
+                "swipe-stack web-swipe-stack{}{}",
+                if held { " ghost-held" } else { "" },
+                if dynamic_on { " dynamic-swipe" } else { "" },
+            ),
+            "data-dynamic-host": "{dynamic.host}",
+            "data-allowed": "{dynamic_allowed}",
             // The cards under the top take no pointer, so a press that misses
             // the top card while it comes back from an undo lands here. It
             // ends the return, the card at rest under the pointer, and drags
@@ -594,7 +643,7 @@ fn release(
     drag: &mut Signal<Option<Drag>>,
     allowed: &[Swipe],
     card: Option<Card>,
-    commit: Callback<(Swipe, Card, (f64, f64))>,
+    commit: Callback<Thrown>,
 ) {
     let Some(d) = drag.take() else {
         return;
@@ -608,7 +657,7 @@ fn release(
         } else {
             (dx, 0.0)
         };
-        commit.call((swipe, card, from));
+        commit.call((swipe, card, from, None));
     }
 }
 
@@ -648,17 +697,24 @@ fn StackCardImage(
 /// takes the id once the flight ends.
 #[component]
 fn ExitingCard(gone: Exiting, on_end: EventHandler<Uuid>) -> Element {
-    let exit_class = match gone.direction {
-        Direction::Left => "card-stack-exit-left",
-        Direction::Right => "card-stack-exit-right",
-        Direction::Up => "card-stack-exit-up",
+    let exit_class = match (gone.throw, gone.direction) {
+        (Some(_), _) => "dynamic-exit",
+        (None, Direction::Left) => "card-stack-exit-left",
+        (None, Direction::Right) => "card-stack-exit-right",
+        (None, Direction::Up) => "card-stack-exit-up",
     };
     let key = gone.key;
     let rot = gone.from_x * TILT_PER_PX;
+    let style = gone.throw.map_or_else(
+        || format!("z-index: 100; --exit-from-x: {}px; --exit-from-y: {}px; --exit-from-rot: {rot}deg;", gone.from_x, gone.from_y),
+        |t| t.style(),
+    );
+    let throw = gone.throw.map(|t| t.data());
     rsx! {
         div {
             class: "swipe-stack-card swipe-stack-exiting {exit_class}",
-            style: "z-index: 100; --exit-from-x: {gone.from_x}px; --exit-from-y: {gone.from_y}px; --exit-from-rot: {rot}deg;",
+            style: "{style}",
+            "data-throw": throw,
             onanimationend: move |_| on_end.call(key),
             crate::FlippableCardImage {
                 sd: gone.card.scryfall_data.clone(),

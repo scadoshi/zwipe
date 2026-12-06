@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT user_id, theme, dark_mode, exclude_universes_beyond, universes_beyond_exceptions, pip_style, swipe_confirmations, foil_effect FROM user_settings WHERE user_id = $1",
+  "query": "SELECT user_id, theme, dark_mode, exclude_universes_beyond, universes_beyond_exceptions, pip_style, swipe_confirmations, foil_effect, swipe_style FROM user_settings WHERE user_id = $1",
   "describe": {
     "columns": [
       {
@@ -90,6 +90,17 @@
             "name": "foil_effect"
           }
         }
+      },
+      {
+        "ordinal": 8,
+        "name": "swipe_style",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_settings",
+            "name": "swipe_style"
+          }
+        }
       }
     ],
     "parameters": {
@@ -105,8 +116,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "12982f181b6f4a2bc5fbe3de6a5874910416f541cd861c62d1665f1185fd0793"
+  "hash": "0c1ccc2c7c826c1fc71024d868b38e9d98847819d94bc552b80944e89b53c34e"
 }

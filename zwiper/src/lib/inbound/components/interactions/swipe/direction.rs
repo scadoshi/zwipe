@@ -10,6 +10,29 @@ pub enum Direction {
     Down,
 }
 
+impl From<components::swipe_stack::Swipe> for Direction {
+    fn from(swipe: components::swipe_stack::Swipe) -> Self {
+        use components::swipe_stack::Swipe;
+        match swipe {
+            Swipe::Left => Self::Left,
+            Swipe::Right => Self::Right,
+            Swipe::Up => Self::Up,
+            Swipe::Down => Self::Down,
+        }
+    }
+}
+
+impl From<Direction> for components::swipe_stack::Swipe {
+    fn from(direction: Direction) -> Self {
+        match direction {
+            Direction::Left => Self::Left,
+            Direction::Right => Self::Right,
+            Direction::Up => Self::Up,
+            Direction::Down => Self::Down,
+        }
+    }
+}
+
 impl Direction {
     /// Converts the direction to a signed integer (-1 for Left/Up, 1 for Right/Down).
     pub fn as_i32(&self) -> i32 {

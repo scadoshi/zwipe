@@ -71,6 +71,7 @@ pub(super) fn ExceptionsSheet(
             pip_style: None,
             swipe_confirmations: None,
             foil_effect: None,
+            swipe_style: None,
         };
         open.set(false);
         spawn(async move {
