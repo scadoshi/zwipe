@@ -34,6 +34,7 @@ use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::hint::Role;
 use zwipe_ui::screens::remove_cards;
+use zwipe_ui::screens::remove_cards::BoardFilter;
 use zwipe_ui::stack::{CardStack, RemoveAction, StackAction};
 use zwipe_ui::stores::filters::FilterScope;
 use zwipe_ui::stores::undo;
@@ -59,31 +60,6 @@ use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
-
-/// Which board Remove trims.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BoardFilter {
-    /// The main deck.
-    Deck,
-    /// The maybeboard.
-    Maybeboard,
-    /// The sideboard.
-    Sideboard,
-    /// Every board.
-    All,
-}
-
-impl BoardFilter {
-    /// Whether an entry on `board` is in this view.
-    fn holds(self, board: Board) -> bool {
-        match self {
-            Self::Deck => board.is_active(),
-            Self::Maybeboard => board.is_maybeboard(),
-            Self::Sideboard => board.is_sideboard(),
-            Self::All => true,
-        }
-    }
-}
 
 /// The swipe directions Remove takes.
 const ALL_SWIPES: [Swipe; 4] = [Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down];
@@ -772,37 +748,29 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                 }
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container",
-                        // From and the board chips on their own line above
-                        // the card.
+                        // From, then the chip naming the current board, on
+                        // their own line above the card; a tap steps to the
+                        // next board.
                         SwipeSourceRow {
                             title: remove_cards::TITLE,
                             tone: Role::Error,
                             titled: titled(),
                             confirm,
                             at_end: current.is_none(),
-                            for (label, variant) in [
-                                ("Main", BoardFilter::Deck),
-                                ("Maybe", BoardFilter::Maybeboard),
-                                ("Side", BoardFilter::Sideboard),
-                                ("All", BoardFilter::All),
-                            ] {
-                                if !loaded() {
-                                    GhostChip {
-                                        key: "{label}",
-                                        chars: u8::try_from(label.len()).unwrap_or(u8::MAX),
-                                        button: true,
-                                        selected: view == variant,
-                                    }
-                                } else {
-                                    Chip {
-                                        key: "{label}",
-                                        selected: view == variant,
-                                        onclick: move |_| {
-                                            board_filter.set(variant);
-                                            bump();
-                                        },
-                                        "{label}"
-                                    }
+                            if !loaded() {
+                                GhostChip {
+                                    chars: u8::try_from(view.label().len()).unwrap_or(u8::MAX),
+                                    button: true,
+                                    selected: true,
+                                }
+                            } else {
+                                Chip {
+                                    selected: true,
+                                    onclick: move |_| {
+                                        board_filter.set(view.next());
+                                        bump();
+                                    },
+                                    "{view.label()}"
                                 }
                             }
                         }
