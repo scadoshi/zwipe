@@ -404,15 +404,6 @@ impl CopyView {
     }
 }
 
-/// Whether any of `printings` comes in more than one finish, so a copy picker holds the height of
-/// the finish chips' row on the printings that come in one.
-#[must_use]
-pub fn holds_finishes(printings: &[Card]) -> bool {
-    printings
-        .iter()
-        .any(|p| CardFinish::sold(&p.scryfall_data).len() > 1)
-}
-
 /// The printings of `all` a sheet lists, in their order: those with an image URL, plus `keep`
 /// (the printing a deck has, which shows as its stock card when it has none). A card with no
 /// image on any printing keeps them all.

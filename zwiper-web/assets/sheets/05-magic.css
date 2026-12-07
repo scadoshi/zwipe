@@ -997,9 +997,9 @@ button.set-chip:focus-visible {
     height: 1.1em;
 }
 
-/* Which printing shows under Printings' cover flow, and what it costs: the set (cut short
-   first), the number, the place among the printings, the artist and the prices, as one centered
-   row of chips that wraps. */
+/* Which printing shows under Printings' cover flow, and what it costs: the number, the place
+   among the printings, the artist and the prices, as one centered row of read-only chips that
+   wraps. */
 .printing-chips {
     display: flex;
     flex-wrap: wrap;
@@ -1010,30 +1010,7 @@ button.set-chip:focus-visible {
     margin-top: var(--space-2);
 }
 
-/* The finishes a deck entry's copy can be, under the printing's chips. */
-.printing-finishes {
-    justify-content: center;
-    margin-top: var(--space-2);
-}
-
-/* The row's height, kept on a printing sold in one finish. */
-.printing-finishes-held {
-    visibility: hidden;
-}
-
-.printing-chips-set {
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 /* The row's ghost while the printings load, each chip at about its size. */
-.printing-chips-ghost-set {
-    width: 7.5rem;
-}
-
 .printing-chips-ghost-number {
     width: 3.25rem;
 }

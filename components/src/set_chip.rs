@@ -49,16 +49,17 @@ pub fn SetSymbol(icon: String) -> Element {
     }
 }
 
-/// The chip for the set with the code `code` (`"dsk"`), named `name` for a screen reader. Inside a swipe card it keeps a press from starting a drag.
+/// The chip for the set with the code `code` (`"dsk"`), named `name` for a screen reader, with the set's symbol unless `symbol` is false. Inside a swipe card it keeps a press from starting a drag.
 #[component]
 pub fn SetChip(
     code: String,
     #[props(default)] name: Option<String>,
     #[props(default)] class: Option<String>,
+    #[props(default = true)] symbol: bool,
 ) -> Element {
     let chips = try_use_context::<SetChips>();
     let label = code.to_uppercase();
-    let icon = chips.and_then(|chips| {
+    let icon = chips.filter(|_| symbol).and_then(|chips| {
         chips
             .catalog
             .read()

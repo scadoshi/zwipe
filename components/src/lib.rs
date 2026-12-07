@@ -277,7 +277,7 @@ pub use printing_face::{
     use_opening_face, use_printing_face, use_printings_face_root,
 };
 pub use printing_sheet::{
-    ArtistChip, FinishChips, PRINTING_SHEET_BODY, PickedCopy, PrintingChips, PrintingChipsGhost,
+    ArtistChip, FinishChoice, PRINTING_SHEET_BODY, PickedCopy, PrintingChips, PrintingChipsGhost,
     PrintingDock, PrintingSheet, PrintingsFetch, PrintingsSource,
 };
 pub use remount::Remount;
