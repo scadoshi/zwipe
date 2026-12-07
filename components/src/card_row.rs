@@ -31,7 +31,7 @@ fn previews_on_hover(open: Option<Uuid>) -> bool {
 }
 
 /// Opens the row's detail, letting go of its hover preview, or shuts it
-/// when it is open.
+/// when it is open; `card_id` is the id the row stands for in `expanded_card`.
 fn toggle(
     mut expanded_card: Signal<Option<Uuid>>,
     card_id: Uuid,
@@ -54,6 +54,11 @@ pub fn CardRow(
     card: Card,
     qty: i32,
     mut expanded_card: Signal<Option<Uuid>>,
+    /// The id this row stands for in `expanded_card`: its card's by default. A page that shows
+    /// one card in several groups passes each showing's own ([`zwipe_ui::deck_cards::spot::Spot::key`]), so opening one row
+    /// leaves the card's other rows shut.
+    #[props(default)]
+    open_key: Option<Uuid>,
     /// Image action: the button renders when the card has art and a handler is
     /// provided; what "view image" means (fullscreen preview, overlay) is the
     /// host's business.
@@ -144,7 +149,8 @@ pub fn CardRow(
     let stats = stats && try_use_context::<crate::CardStatsSource>().is_some();
     // A memo, so the other rows sharing `expanded_card` render again only
     // when their own open state flips.
-    let is_expanded = use_memo(use_reactive!(|card_id| expanded_card() == Some(card_id)))();
+    let open_key = open_key.unwrap_or(card_id);
+    let is_expanded = use_memo(use_reactive!(|open_key| expanded_card() == Some(open_key)))();
     // The card details' crossfade, installed the first time the row opens, so its flip or meld
     // eases on every screen that shows rows.
     let swap_installed: Rc<Cell<bool>> = use_hook(|| Rc::new(Cell::new(false)));
@@ -321,11 +327,11 @@ pub fn CardRow(
                 tabindex: "0",
                 "aria-expanded": "{is_expanded}",
                 "aria-label": label,
-                onclick: move |_| toggle(expanded_card, card_id, hover_stack, &held_on_click),
+                onclick: move |_| toggle(expanded_card, open_key, hover_stack, &held_on_click),
                 onkeydown: move |evt: KeyboardEvent| {
                     if evt.key() == Key::Enter || evt.key() == Key::Character(" ".into()) {
                         evt.prevent_default();
-                        toggle(expanded_card, card_id, hover_stack, &held_on_key);
+                        toggle(expanded_card, open_key, hover_stack, &held_on_key);
                     }
                 },
                 if let Some(art) = art {

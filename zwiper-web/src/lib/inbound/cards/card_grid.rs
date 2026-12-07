@@ -21,6 +21,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_ui::deck_cards::keys::{RowInfo, RowKind};
+use zwipe_ui::deck_cards::spot::Spot;
 use zwipe_ui::deck_cards::stacks::Reveal;
 
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost, use_card_overlays};
@@ -125,7 +126,7 @@ pub fn CardGridKeys(
                 let id = card.scryfall_data.id;
                 let face = faces.peek().get(&id).copied().unwrap_or(0);
                 match pressed {
-                    CardGridKey::Details => details.click(id),
+                    CardGridKey::Details => details.click(Spot::new("", id)),
                     CardGridKey::Printings => printing.set(Some(card)),
                     CardGridKey::Image => preview.set(Some((card.scryfall_data, face))),
                     CardGridKey::SendTo => {

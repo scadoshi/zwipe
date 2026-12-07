@@ -12,6 +12,7 @@ use components::{MeldSource, MeldToggle};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_ui::deck_cards::spot::Spot;
 use zwipe_ui::shortcuts::ListLayout;
 
 use crate::inbound::cards::card_row::CardOverlays;
@@ -58,7 +59,7 @@ pub(crate) fn row_key(key: &str) -> Option<RowKey> {
 /// Sends the keyboard cursor's card when a key moved last ([`components::deck_cursor`]), else the
 /// card under the mouse, else the stack card whose drawer is open, as `stack:<id>` or
 /// `row:<id>`, else an empty string.
-const KEY_CARD_JS: &str = "const keyed = __KEYED__; const under = document.querySelectorAll('[data-row]:hover'); const open = document.querySelector('.bottom-sheet.show.__DRAWER__') && document.querySelector('.card-stack-slot.open[data-row]'); const card = keyed || (under.length ? under[under.length - 1] : open); dioxus.send(card ? (card.classList.contains('card-stack-slot') ? 'stack:' : 'row:') + card.getAttribute('data-row') : '');";
+const KEY_CARD_JS: &str = "const keyed = __KEYED__; const under = document.querySelectorAll('[data-row]:hover'); const open = document.querySelector('.bottom-sheet.show.__DRAWER__') && document.querySelector('.card-stack-slot.open[data-row]'); const card = keyed || (under.length ? under[under.length - 1] : open); dioxus.send(card ? (card.classList.contains('card-stack-slot') ? 'stack:' : 'row:') + card.getAttribute('data-row') + (card.hasAttribute('data-group') ? '@' + card.getAttribute('data-group') : '') : '');";
 
 /// [`KEY_CARD_JS`] with the drawer's class and the cursor's card filled in.
 pub(crate) fn key_card_js() -> String {
@@ -70,8 +71,8 @@ pub(crate) fn key_card_js() -> String {
 /// The card the keys act on in a grid of `cards`: the cursor's after a key, else the hovered one.
 pub(crate) async fn keyed_card(cards: &[Card]) -> Option<Card> {
     let found = document::eval(&key_card_js()).recv::<String>().await.ok()?;
-    let (_, id) = found.split_once(':')?;
-    let id = Uuid::try_parse(id).ok()?;
+    let (_, name) = found.split_once(':')?;
+    let (id, _) = components::deck_cursor::card_and_spot(name)?;
     cards.iter().find(|c| c.scryfall_data.id == id).cloned()
 }
 
@@ -123,14 +124,16 @@ pub(crate) fn use_card_row_keys_and(
             spawn(async move {
                 let mut found = document::eval(&key_card_js());
                 let hovered = found.recv::<String>().await.ok().and_then(|found| {
-                    let (kind, id) = found.split_once(':')?;
-                    Some((kind == "stack", Uuid::try_parse(id).ok()?))
+                    let (kind, name) = found.split_once(':')?;
+                    let (id, spot) = components::deck_cursor::card_and_spot(name)?;
+                    Some((kind == "stack", id, spot))
                 });
-                let open_stack = details
-                    .and_then(|d| d.reveal.peek().open())
-                    .map(|id| (true, id));
-                let open_row = (*expanded_card.peek()).map(|id| (false, id));
-                let Some((stacks, id)) = hovered.or(open_stack).or(open_row) else {
+                let open_stack = details.and_then(|d| {
+                    let reveal = *d.reveal.peek();
+                    reveal.open().map(|id| (true, id, reveal.pinned()))
+                });
+                let open_row = (*expanded_card.peek()).map(|id| (false, id, None));
+                let Some((stacks, id, spot)) = hovered.or(open_stack).or(open_row) else {
                     return;
                 };
                 let Some(card) = cards
@@ -168,7 +171,9 @@ pub(crate) fn use_card_row_keys_and(
                         }
                     }
                     RowKey::Details => match details {
-                        Some(details) if stacks => details.click(id),
+                        Some(details) if stacks => {
+                            details.click(spot.unwrap_or_else(|| Spot::new("", id)));
+                        }
                         _ => {
                             let mut expanded = expanded_card;
                             let next = (*expanded.peek() != Some(id)).then_some(id);

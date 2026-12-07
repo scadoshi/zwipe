@@ -20,6 +20,7 @@ use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck_cards::columns::{Side, Span};
 use zwipe_ui::deck_cards::keys::{RowInfo, RowKind, card_label};
 use zwipe_ui::deck_cards::listing::{Listed, RowMeta, main_row_of};
+use zwipe_ui::deck_cards::spot::Spot;
 use zwipe_ui::deck_cards::stacks::{CardsView, Gesture, Reveal, VIEW_LABEL};
 use zwipe_ui::deck_cards::{Group, columns};
 
@@ -104,8 +105,8 @@ pub fn use_stack_details(reveal: Signal<Reveal>, details_open: Signal<bool>) -> 
 /// Where a card opened from, which the drawer's side is measured against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Opened {
-    /// A card in the stacks.
-    Stack(Uuid),
+    /// A card in the stacks, at its spot.
+    Stack(Spot),
     /// A featured card.
     Featured(Uuid),
 }
@@ -115,7 +116,11 @@ impl Opened {
     /// phone's strip or the wide page's head, whichever the page draws.
     fn selector(self) -> String {
         match self {
-            Self::Stack(id) => format!(".card-stack-slot[data-row=\"{id}\"]"),
+            Self::Stack(spot) => format!(
+                ".card-stack-slot[data-row=\"{}\"][data-group=\"{}\"]",
+                spot.card(),
+                spot.group()
+            ),
             Self::Featured(id) => format!(
                 "[data-settle-key=\"featured-{id}\"], .deck-head-card-image[data-row=\"{id}\"]"
             ),
@@ -159,12 +164,12 @@ async fn measured_side(opened: Opened, now: Side) -> Option<Side> {
 }
 
 impl StackDetails {
-    /// A click on card `id`: its details open, in place of any open one, or close where they are
-    /// open.
-    pub fn click(self, id: Uuid) {
+    /// A click on the card at `spot`: its details open, in place of any open one, or close where
+    /// they are open and pinned there.
+    pub fn click(self, spot: Spot) {
         let Self { mut reveal, .. } = self;
-        reveal.write().apply(Gesture::Click(id));
-        self.show(Opened::Stack(id));
+        reveal.write().apply(Gesture::Click(spot));
+        self.show(Opened::Stack(spot));
     }
 
     /// A click or tap on featured card `id`: its details open, or close where they are open,
@@ -175,12 +180,12 @@ impl StackDetails {
         self.show(Opened::Featured(id));
     }
 
-    /// A tap on card `id` (phones): the first reveals it, a second on the revealed card opens its
-    /// details, and one on the open card closes them.
-    pub fn tap(self, id: Uuid) {
+    /// A tap on the card at `spot` (phones): the first reveals it, a second on the revealed card
+    /// opens its details, and one on the open card closes them.
+    pub fn tap(self, spot: Spot) {
         let Self { mut reveal, .. } = self;
-        reveal.write().apply(Gesture::Tap(id));
-        self.show(Opened::Stack(id));
+        reveal.write().apply(Gesture::Tap(spot));
+        self.show(Opened::Stack(spot));
     }
 
     /// Card `from`'s printing is now `to`: its reveal and its open details move with it, so the
@@ -193,7 +198,7 @@ impl StackDetails {
     /// A tap off every card (phones): the reveal goes back to the open card, or to none.
     pub fn dismiss(self) {
         let Self { mut reveal, .. } = self;
-        if reveal.peek().revealed() != reveal.peek().open() {
+        if reveal.peek().revealed() != reveal.peek().pinned() {
             reveal.write().apply(Gesture::Dismiss);
         }
     }
@@ -494,6 +499,7 @@ pub fn DeckCardsView(
     let mut left = sections;
     let right = left.split_off(columns::split_at(&row_counts));
     let band = |(section, rows): (DeckSection, Vec<RowInfo>)| {
+        let group = section.key.clone();
         rsx! {
             DeckBand {
                 key: "{section.key}",
@@ -513,6 +519,7 @@ pub fn DeckCardsView(
                         rsx! {
                             DeckRow {
                                 key: "{card_id}",
+                                group: group.clone(),
                                 row,
                                 board,
                                 currency,
@@ -615,6 +622,10 @@ fn row_actions(
 /// stats.
 #[component]
 pub fn DeckRow(
+    /// The key of the group the row shows in: its open state and face are this showing's
+    /// ([`Spot`]), so a card listed in several groups opens and flips in one.
+    #[props(default)]
+    group: String,
     row: RowInfo,
     board: Board,
     currency: PriceCurrency,
@@ -633,12 +644,14 @@ pub fn DeckRow(
         on_examples,
     } = host;
     let card_id = row.card.scryfall_data.id;
-    let shown_face = use_memo(use_reactive!(|card_id| faces
+    let spot = Spot::new(&group, card_id);
+    let spot_key = spot.key();
+    let shown_face = use_memo(use_reactive!(|spot_key| faces
         .read()
-        .get(&card_id)
+        .get(&spot_key)
         .copied()
         .unwrap_or(0)))();
-    let is_selected = use_memo(use_reactive!(|card_id| selected() == Some(card_id)))();
+    let is_selected = use_memo(use_reactive!(|spot_key| selected() == Some(spot_key)))();
     let listed_board = board;
     let RowInfo { card, qty, kind } = row;
     let row_name = card.scryfall_data.name.clone();
@@ -667,16 +680,18 @@ pub fn DeckRow(
         div {
             class: if is_selected { "web-deck-row selected" } else { "web-deck-row" },
             "data-row": "{card_id}",
+            "data-group": "{spot.group()}",
             onclick: move |_| face.set(0),
             div { class: "web-card-row", "data-row": "{card_id}",
                 CardRow {
                     card,
                     qty,
                     expanded_card: selected,
+                    open_key: Some(spot_key),
                     show_art: show_art.map(|on| on()),
                     on_image,
                     on_face_change: move |next: usize| {
-                        faces.write().insert(card_id, next);
+                        faces.write().insert(spot_key, next);
                     },
                     face: Some(shown_face),
                     on_qty_change: on_qty,
@@ -747,11 +762,11 @@ pub fn DeckStacks(
     let leave = use_callback(move |id| reveal.write().apply(Gesture::Leave(id)));
     let on_hover = (!touch).then_some(hover);
     let on_leave = (!touch).then_some(leave);
-    let on_select = use_callback(move |id: Uuid| {
+    let on_select = use_callback(move |spot: Spot| {
         if touch {
-            details.tap(id);
+            details.tap(spot);
         } else {
-            details.click(id);
+            details.click(spot);
         }
     });
     let shown = reveal();
@@ -786,7 +801,7 @@ pub fn DeckStacks(
                 .into_iter()
                 .map(|row| {
                     let face = shown_faces
-                        .get(&row.card.scryfall_data.id)
+                        .get(&Spot::new(&section.key, row.card.scryfall_data.id).key())
                         .copied()
                         .unwrap_or(0);
                     StackCard {
@@ -812,9 +827,10 @@ pub fn DeckStacks(
                         on_fold,
                         trailing,
                         CardStack {
+                            revealed: shown.revealed_in(&section.key, &ids),
+                            group: section.key.clone(),
                             cards,
                             dealing,
-                            revealed: shown.revealed_in(&ids),
                             on_hover,
                             on_leave,
                             on_select,
@@ -970,7 +986,13 @@ pub fn DeckStackDrawer(
         card, qty, kind, ..
     } = row;
     let card_id = card.scryfall_data.id;
-    let shown_face = faces.read().get(&card_id).copied().unwrap_or(0);
+    // The face is the pinned stack card's, the one the details came from; the card's own for
+    // details the featured strip opened.
+    let face_key = reveal()
+        .pinned()
+        .filter(|spot| spot.card() == card_id)
+        .map_or(card_id, Spot::key);
+    let shown_face = faces.read().get(&face_key).copied().unwrap_or(0);
     let on_image = on_image.map(|open| {
         let image_of = card.scryfall_data.clone();
         EventHandler::new(move |face: usize| open.call((image_of.clone(), face)))
@@ -1020,7 +1042,7 @@ pub fn DeckStackDrawer(
             class: DRAWER_CLASSES,
             face: Some(shown_face),
             on_face_change: move |face: usize| {
-                faces.write().insert(card_id, face);
+                faces.write().insert(face_key, face);
             },
             describe_tag,
             on_examples,
@@ -1148,7 +1170,7 @@ mod tests {
         let side = |dom: &VirtualDom| dom.in_runtime(|| *details.side.peek());
         let land = Uuid::from_u128(200);
         for _ in 0..2 {
-            dom.in_scope(ScopeId::APP, || details.tap(land));
+            dom.in_scope(ScopeId::APP, || details.tap(Spot::new("", land)));
             settle(&mut dom);
         }
         assert!(
@@ -1156,7 +1178,7 @@ mod tests {
             "the second tap opens it, once its side is settled"
         );
         assert_eq!(side(&dom), Side::Right, "unmeasured, it stays on the right");
-        dom.in_scope(ScopeId::APP, || details.click(land));
+        dom.in_scope(ScopeId::APP, || details.click(Spot::new("", land)));
         assert!(
             !open(&dom),
             "a close shuts it at once, with nothing to measure"
@@ -1173,10 +1195,11 @@ mod tests {
             NEXT_FRAME_JS.contains("requestAnimationFrame(() => requestAnimationFrame(done))"),
             "a new side paints before the drawer opens: {NEXT_FRAME_JS}"
         );
-        let stack = measure_js(Opened::Stack(id));
+        let stack = measure_js(Opened::Stack(Spot::new("", id)));
         assert!(
             stack.contains(&format!(
-                "[...document.querySelectorAll('.card-stack-slot[data-row=\"{id}\"]')].find((el) => el.offsetParent !== null)"
+                "[...document.querySelectorAll('.card-stack-slot[data-row=\"{id}\"][data-group=\"{}\"]')].find((el) => el.offsetParent !== null)",
+                Spot::new("", id).group()
             )),
             "{stack}"
         );
@@ -1216,10 +1239,10 @@ mod tests {
         let id = Uuid::from_u128(101);
         let depth = |dom: &VirtualDom| dom.in_runtime(|| stack.depth());
         assert_eq!(depth(&dom), 0, "nothing revealed");
-        dom.in_scope(ScopeId::APP, || details.tap(id));
+        dom.in_scope(ScopeId::APP, || details.tap(Spot::new("", id)));
         settle(&mut dom);
         assert!(
-            dom.in_runtime(|| details.reveal.peek().revealed() == Some(id)),
+            dom.in_runtime(|| details.reveal.peek().revealed().map(Spot::card) == Some(id)),
             "the first tap reveals the card"
         );
         assert_eq!(
@@ -1227,7 +1250,7 @@ mod tests {
             0,
             "a reveal takes no back step, so Back closes or leaves what shows"
         );
-        dom.in_scope(ScopeId::APP, || details.tap(id));
+        dom.in_scope(ScopeId::APP, || details.tap(Spot::new("", id)));
         settle(&mut dom);
         assert!(
             dom.in_runtime(|| *details.details_open.peek()),

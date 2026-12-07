@@ -1320,6 +1320,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                     trailing: tail(deck_cards::TOKENS_KEY),
                                     for token in tokens.iter() {
                                         CardRow {
+                                            group: Some(deck_cards::TOKENS_KEY.to_owned()),
                                             card: token.clone(),
                                             qty: 1,
                                             expanded_card,
@@ -1344,6 +1345,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                     let qty = *entry.deck_card.quantity;
                                     rsx! {
                                         CardRow {
+                                            group: Some(deck_cards::MAYBEBOARD_KEY.to_owned()),
                                             card: entry.card.clone(),
                                             qty,
                                             expanded_card,
@@ -1372,6 +1374,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                     let qty = *entry.deck_card.quantity;
                                     rsx! {
                                         CardRow {
+                                            group: Some(deck_cards::SIDEBOARD_KEY.to_owned()),
                                             card: entry.card.clone(),
                                             qty,
                                             expanded_card,
@@ -1397,6 +1400,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 trailing: tail(Slot::Commander.group_key()),
                                 if let Some(cmd) = displayed_commander {
                                     CardRow {
+                                        group: Some(Slot::Commander.group_key().to_owned()),
                                         card: cmd,
                                         qty: 1,
                                         expanded_card,
@@ -1406,6 +1410,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 }
                                 if let Some(partner) = displayed_partner {
                                     CardRow {
+                                        group: Some(Slot::Commander.group_key().to_owned()),
                                         card: partner,
                                         qty: 1,
                                         expanded_card,
@@ -1424,6 +1429,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 ontoggle: toggle_section(Slot::Background.group_key()),
                                 trailing: tail(Slot::Background.group_key()),
                                 CardRow {
+                                    group: Some(Slot::Background.group_key().to_owned()),
                                     card: bg,
                                     qty: 1,
                                     expanded_card,
@@ -1441,6 +1447,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 ontoggle: toggle_section(Slot::SignatureSpell.group_key()),
                                 trailing: tail(Slot::SignatureSpell.group_key()),
                                 CardRow {
+                                    group: Some(Slot::SignatureSpell.group_key().to_owned()),
                                     card: spell,
                                     qty: 1,
                                     expanded_card,
@@ -1471,6 +1478,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                             CardRow {
                                                 card,
                                                 qty,
+                                                group: Some(key.clone()),
                                                 expanded_card,
                                                 preview_card,
                                                 on_qty_change: move |delta: i32| driver.dispatch(Action::ChangeQuantity { card_id, delta }),
@@ -1503,6 +1511,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                     let is_mvp = row.is_some_and(|r| r.mvp);
                                     rsx! {
                                         CardRow {
+                                            group: Some(deck_cards::LANDS_KEY.to_owned()),
                                             card,
                                             qty,
                                             expanded_card,

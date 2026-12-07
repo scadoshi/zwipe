@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_ui::deck_cards::spot::Spot;
 
 use crate::{CardSkeleton, CardStack, StackCard};
 
@@ -44,7 +45,7 @@ pub fn CardResultsGrid(
                                 starred: false,
                             },
                         ],
-                        on_select: move |id: Uuid| on_select.call(id),
+                        on_select: move |spot: Spot| on_select.call(spot.card()),
                     }
                 }
             }
