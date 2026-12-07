@@ -1,0 +1,63 @@
+//! A deck page card leaning toward the mouse over it: a stack card, or a featured card in the head.
+//! A prototype.
+//!
+//! A mouse over a card in a deck page's stacks, or over a featured card's image in the page's head,
+//! leans it toward where the pointer is on it, from corner to corner, by at most 6 degrees each way
+//! (`MOST` in [`TILT_JS`]): the lift's hover lean (`window.__zwipeMotion.lean`), which leans the
+//! lifted card 4 degrees. While it leans it rises a little and a soft shine sits under the pointer.
+//! Leaving the card eases it back. A touch, a pen, a button held down, a dealing stack and
+//! `prefers-reduced-motion` lean nothing, and a tap stack (a phone's) has no hover to lean on.
+//!
+//! The lean is measured against a box the card's own turn, float and rise never move: a stack
+//! card's slot, or for a featured card the head card around it, at the image's own layout size,
+//! since the image tops it above its chips.
+
+use dioxus::prelude::*;
+
+/// The tilt, installed once per page. It writes the card's angles and the pointer's place on it
+/// into `--tilt-rx`, `--tilt-ry`, `--tilt-px` and `--tilt-py`, and marks it `tilting`; magic.css
+/// draws them.
+const TILT_JS: &str = r"if (!window.__zwipeCardTilt) {
+  window.__zwipeCardTilt = true;
+  const M = window.__zwipeMotion, MOST = 6;
+  const SEL = '.deck-stack .card-stack:not(.tap):not(.dealing) .card-stack-card, .deck-head-card > .deck-head-card-image';
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VARS = ['--tilt-rx', '--tilt-ry', '--tilt-px', '--tilt-py'];
+  let on = null;
+  const off = () => {
+    if (!on) return;
+    on.classList.remove('tilting');
+    for (const v of VARS) on.style.removeProperty(v);
+    on = null;
+  };
+  const frame = (c) => {
+    const r = c.parentElement.getBoundingClientRect();
+    return c.classList.contains('deck-head-card-image')
+      ? { left: r.left, top: r.top, width: c.offsetWidth, height: c.offsetHeight }
+      : r;
+  };
+  document.addEventListener('pointermove', (e) => {
+    const c = e.pointerType === 'mouse' && !e.buttons && !still() && e.target instanceof Element
+      ? e.target.closest(SEL)
+      : null;
+    if (c !== on) off();
+    if (!c || !c.parentElement) return;
+    on = c;
+    const r = frame(c), { rx, ry } = M.lean(r, e.clientX, e.clientY, MOST);
+    c.classList.add('tilting');
+    c.style.setProperty('--tilt-rx', rx.toFixed(2) + 'deg');
+    c.style.setProperty('--tilt-ry', ry.toFixed(2) + 'deg');
+    c.style.setProperty('--tilt-px', ((e.clientX - r.left) / Math.max(1, r.width) * 100).toFixed(1) + '%');
+    c.style.setProperty('--tilt-py', ((e.clientY - r.top) / Math.max(1, r.height) * 100).toFixed(1) + '%');
+  }, { passive: true });
+  // The pointer leaving the window leaves the card too.
+  document.addEventListener('pointerout', (e) => { if (!e.relatedTarget) off(); }, { passive: true });
+}";
+
+/// Installs the card tilt on the page, with the shared motion it reads.
+pub(crate) fn use_card_tilt() {
+    crate::use_card_motion();
+    use_hook(|| {
+        document::eval(TILT_JS);
+    });
+}

@@ -289,6 +289,8 @@ pub fn FeaturedCard(
     let sd_key = sd.clone();
     // A press past the slop is a drag, so its click opens nothing.
     let press = crate::press_slop::use_press_slop();
+    // A mouse over the image leans it toward the pointer, as a stack card does.
+    crate::card_tilt::use_card_tilt();
     let role_class = if role == "MVP" {
         "stat-chip deck-head-card-role-mvp"
     } else {
