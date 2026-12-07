@@ -13,11 +13,6 @@ use thiserror::Error;
 
 use crate::domain::card::scryfall_data::ScryfallData;
 
-/// Returned when a copy's finish is one its printing isn't sold in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("this printing doesn't come in that finish")]
-pub struct FinishNotSold;
-
 /// Returned when a string names no finish.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("invalid card finish")]
@@ -74,18 +69,16 @@ impl CardFinish {
         finishes.iter().any(|f| f == self.as_str())
     }
 
-    /// The finish a copy of the printing whose Scryfall `finishes` are `finishes` is stored with:
-    /// `chosen` when the printing is sold in it, the printing's default when nothing was chosen.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`FinishNotSold`] when `chosen` is a finish the printing isn't sold in.
-    pub fn settle(chosen: Option<Self>, finishes: &[String]) -> Result<Self, FinishNotSold> {
-        match chosen {
-            Some(finish) if finish.is_listed(finishes) => Ok(finish),
-            Some(_) => Err(FinishNotSold),
-            None => Ok(Self::default_in(finishes)),
-        }
+    /// The finish a write stores for a copy of the printing whose Scryfall `finishes` are
+    /// `finishes`: `chosen` when the printing is sold in it, else the printing's default. Every
+    /// write that sets a finish goes through it, so a finish the printing isn't sold in, such as
+    /// an older client echoing a row's stored nonfoil back on a foil-only printing, lands as the
+    /// copy the printing does come in.
+    #[must_use]
+    pub fn settle(chosen: Option<Self>, finishes: &[String]) -> Self {
+        chosen
+            .filter(|finish| finish.is_listed(finishes))
+            .unwrap_or_else(|| Self::default_in(finishes))
     }
 
     /// The default copy of a printing whose Scryfall `finishes` are `finishes`, as
@@ -214,18 +207,30 @@ mod tests {
     }
 
     #[test]
-    fn a_stored_finish_settles_on_one_the_printing_is_sold_in() {
-        let foil_only = vec!["foil".to_owned()];
-        assert_eq!(CardFinish::settle(None, &foil_only), Ok(CardFinish::Foil));
-        assert_eq!(
-            CardFinish::settle(Some(CardFinish::Foil), &foil_only),
-            Ok(CardFinish::Foil)
-        );
-        assert_eq!(
-            CardFinish::settle(Some(CardFinish::Nonfoil), &foil_only),
-            Err(FinishNotSold)
-        );
-        assert_eq!(CardFinish::settle(None, &[]), Ok(CardFinish::Nonfoil));
+    fn a_write_settles_on_a_finish_the_printing_is_sold_in() {
+        use CardFinish::{Etched, Foil, Nonfoil};
+        let cases: [(&[&str], Option<CardFinish>, CardFinish); 9] = [
+            // Sold in the finish asked for: kept.
+            (&["nonfoil", "foil"], Some(Foil), Foil),
+            (&["nonfoil", "foil", "etched"], Some(Etched), Etched),
+            (&["foil"], Some(Foil), Foil),
+            // Not sold in it: the printing's default.
+            (&["foil"], Some(Nonfoil), Foil),
+            (&["nonfoil"], Some(Foil), Nonfoil),
+            (&["nonfoil", "foil"], Some(Etched), Nonfoil),
+            (&["foil", "etched"], Some(Nonfoil), Foil),
+            // Nothing asked for: the default, nonfoil when Scryfall lists none.
+            (&["etched"], None, Etched),
+            (&[], None, Nonfoil),
+        ];
+        for (sold, chosen, want) in cases {
+            let finishes: Vec<String> = sold.iter().map(|f| (*f).to_owned()).collect();
+            assert_eq!(
+                CardFinish::settle(chosen, &finishes),
+                want,
+                "{chosen:?} on {sold:?}"
+            );
+        }
     }
 
     #[test]

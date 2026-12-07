@@ -7,7 +7,7 @@ pub mod models;
 use std::collections::HashMap;
 
 use sqlx::{QueryBuilder, query, query_as, query_scalar};
-use zwipe_core::domain::card::card_finish::{CardFinish, FinishNotSold};
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::domain::deck::requests::clear_deck_suppressions::ClearDeckSuppressions;
 use zwipe_core::domain::deck::requests::clone_deck::CloneDeck;
@@ -261,10 +261,8 @@ impl DeckRepository for Postgres {
             }
             None => None,
         };
-        // The copy's finish, one the printing is sold in: the one asked for, else its default.
         let finishes = printing_finishes(&mut tx, request.scryfall_data_id).await?;
-        let finish = CardFinish::settle(request.finish, &finishes)
-            .map_err(|FinishNotSold| CreateDeckCardError::FinishNotSold)?;
+        let finish = CardFinish::settle(request.finish, &finishes);
         let database_deck_card = query_as!(
             DatabaseDeckCard,
             "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, finish) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING deck_id, scryfall_data_id, oracle_id, quantity, board, mvp_at, flagged, finish",
@@ -1469,7 +1467,6 @@ impl DeckRepository for Postgres {
                 .get(&row.scryfall_data_id)
                 .map_or(&[][..], Vec::as_slice);
             CardFinish::settle(row.finish, sold)
-                .unwrap_or_else(|FinishNotSold| CardFinish::default_in(sold))
         };
         let mut qb: QueryBuilder<sqlx::Postgres> = QueryBuilder::new(
             "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, finish) ",
@@ -1697,8 +1694,8 @@ async fn printing_finishes(
 }
 
 /// The finish a patch leaves on its row, where it sets the finish or the printing: the finish
-/// asked for, which the target printing must be sold in; else the row's own while the new printing
-/// is sold in it; else the new printing's default. `None` when the patch touches neither.
+/// asked for, settled on the target printing ([`CardFinish::settle`]); else the row's own while
+/// the new printing is sold in it; else the new printing's default. `None` when the patch touches neither.
 async fn patch_finish(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     request: &UpdateDeckCard,
@@ -1711,9 +1708,7 @@ async fn patch_finish(
         .unwrap_or(request.scryfall_data_id);
     let finishes = printing_finishes(tx, target).await?;
     if let Some(asked) = request.finish {
-        return CardFinish::settle(Some(asked), &finishes)
-            .map(Some)
-            .map_err(|FinishNotSold| UpdateDeckCardError::FinishNotSold);
+        return Ok(Some(CardFinish::settle(Some(asked), &finishes)));
     }
     let current: String = query_scalar!(
         "SELECT finish FROM deck_cards WHERE deck_id = $1 AND scryfall_data_id = $2",

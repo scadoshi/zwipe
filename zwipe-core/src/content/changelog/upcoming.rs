@@ -22,5 +22,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Commander swipe from the Maybeboard is titled Maybeboard, so its chips stay on one row",
         "Stat tables drop the lines between rows, keeping the one under the header",
         "The wide card page's details panel hides its scroll bar, as the stats column does",
+        "Undo after removing a foil-only card works again in older app versions",
     ],
 }];

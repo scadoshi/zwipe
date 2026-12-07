@@ -1,5 +1,5 @@
 //! A deck card's finish: an add stores the one asked for where the printing is sold in it and
-//! the printing's default otherwise, a finish the printing isn't sold in is a 422, a patch sets it
+//! the printing's default otherwise (a finish the printing isn't sold in included), a patch sets it
 //! alone or with a printing, a new printing keeps the finish where it is sold in it, an import
 //! keeps a line's `*F*` or `*E*` where it can, a clone copies every finish, and the deck list's
 //! total prices each copy in its finish.
@@ -18,8 +18,8 @@ use common::{CardFixture, TestApp, card, seed_cards};
 use serde_json::{Value, json};
 use uuid::Uuid;
 use zwipe_core::http::paths::{
-    DECK_ROUTE, clone_deck_route, create_deck_card_route, import_deck_cards_route,
-    update_deck_card_route,
+    DECK_ROUTE, clone_deck_route, create_deck_card_route, delete_deck_card_route,
+    import_deck_cards_route, update_deck_card_route,
 };
 
 /// A verified user's commander deck holding nothing, and its token.
@@ -90,25 +90,63 @@ async fn an_add_stores_the_finish_asked_for_or_the_default(pool: sqlx::PgPool) {
 }
 
 #[sqlx::test]
-async fn a_finish_the_printing_is_not_sold_in_is_refused(pool: sqlx::PgPool) {
+async fn a_finish_the_printing_is_not_sold_in_lands_its_default(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
     let (both, etched) = two_printings();
     seed_cards(&pool, &[both.clone(), etched.clone()]).await;
     let (token, deck_id) = deck_for(&app, "unsold").await;
 
-    let (status, _) = add(&app, &token, deck_id, &both, Some("etched")).await;
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (status, body) = add(&app, &token, deck_id, &both, Some("etched")).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    assert_eq!(body["finish"], "nonfoil");
 
-    add(&app, &token, deck_id, &both, None).await;
-    let (status, _) = app
+    let (status, body) = app
         .patch(
             &update_deck_card_route(deck_id, both.id()),
             json!({ "finish": "etched" }),
             Some(&token),
         )
         .await;
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(stored_finish(&pool, deck_id).await, "nonfoil");
+
+    // A printing swap asking for a finish the new printing isn't sold in.
+    let (status, body) = app
+        .patch(
+            &update_deck_card_route(deck_id, both.id()),
+            json!({ "scryfall_data_id": etched.id().to_string(), "finish": "foil" }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(stored_finish(&pool, deck_id).await, "etched");
+}
+
+#[sqlx::test]
+async fn an_old_app_undo_re_adds_a_foil_only_row_it_removed(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let foil_only = card("Mox Amber").finishes(&["foil"]);
+    seed_cards(&pool, std::slice::from_ref(&foil_only)).await;
+    let (token, deck_id) = deck_for(&app, "oldundo").await;
+    add(&app, &token, deck_id, &foil_only, None).await;
+    // A row from before finishes were stored holds the column's nonfoil default.
+    sqlx::query("UPDATE deck_cards SET finish = 'nonfoil' WHERE deck_id = $1")
+        .bind(deck_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (status, _) = app
+        .delete(
+            &delete_deck_card_route(deck_id, foil_only.id()),
+            Some(&token),
+        )
+        .await;
+    assert!(status.is_success(), "{status}");
+
+    // Undo sends the stored finish back as it was.
+    let (status, body) = add(&app, &token, deck_id, &foil_only, Some("nonfoil")).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    assert_eq!(stored_finish(&pool, deck_id).await, "foil");
 }
 
 #[sqlx::test]
@@ -269,4 +307,54 @@ async fn the_deck_list_total_prices_each_copy_in_its_finish(pool: sqlx::PgPool) 
         (total - 12.0).abs() < 1e-9,
         "5 foil + 3 foil + 4 etched: {total}"
     );
+}
+
+#[sqlx::test]
+async fn the_finish_settle_migration_writes_each_row_s_shown_finish_once(pool: sqlx::PgPool) {
+    use zwipe_core::domain::card::card_finish::CardFinish;
+
+    let app = TestApp::new(pool.clone());
+    // (printing's finishes, stored finish before the migration)
+    let rows: [(&[&str], &str); 6] = [
+        (&["foil"], "nonfoil"),
+        (&["etched"], "nonfoil"),
+        (&["foil", "etched"], "nonfoil"),
+        (&["nonfoil", "foil"], "etched"),
+        (&["nonfoil", "foil"], "foil"),
+        (&[], "nonfoil"),
+    ];
+    let printings: Vec<CardFixture> = rows
+        .iter()
+        .enumerate()
+        .map(|(at, (sold, _))| card(&format!("Relic {at}")).finishes(sold))
+        .collect();
+    seed_cards(&pool, &printings).await;
+    let (token, deck_id) = deck_for(&app, "settlemig").await;
+    for (printing, (_, stored)) in printings.iter().zip(rows) {
+        add(&app, &token, deck_id, printing, None).await;
+        sqlx::query("UPDATE deck_cards SET finish = $1 WHERE scryfall_data_id = $2")
+            .bind(stored)
+            .bind(printing.id())
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+
+    let migration = include_str!("../migrations/20261206130000_deck_card_finish_settle.sql");
+    let settled = sqlx::raw_sql(migration).execute(&pool).await.unwrap();
+    assert_eq!(settled.rows_affected(), 4, "the four mismatched rows");
+    let again = sqlx::raw_sql(migration).execute(&pool).await.unwrap();
+    assert_eq!(again.rows_affected(), 0, "a rerun changes nothing");
+
+    for (printing, (sold, stored)) in printings.iter().zip(rows) {
+        let finishes: Vec<String> = sold.iter().map(|f| (*f).to_owned()).collect();
+        let shown = CardFinish::settle(Some(stored.parse().unwrap()), &finishes);
+        let now: String =
+            sqlx::query_scalar("SELECT finish FROM deck_cards WHERE scryfall_data_id = $1")
+                .bind(printing.id())
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(now, shown.as_str(), "{stored} on {sold:?}");
+    }
 }

@@ -46,9 +46,6 @@ impl From<UpdateDeckCardError> for ApiError {
             UpdateDeckCardError::PrintingMismatch => {
                 Self::UnprocessableEntity(UpdateDeckCardError::PrintingMismatch.to_string())
             }
-            UpdateDeckCardError::FinishNotSold => {
-                Self::UnprocessableEntity(messages::FINISH_NOT_SOLD.to_string())
-            }
             UpdateDeckCardError::LimitReached => {
                 Self::UnprocessableEntity(messages::CARD_LIMIT.to_string())
             }
