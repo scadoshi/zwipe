@@ -16,8 +16,9 @@ pub type Snapshot<I = Uuid> = orangui_core::grid_cursor::Snapshot<I>;
 /// How a screen's cursor walks its columns.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Walk {
-    /// The deck page's columns: up and down stop at a column's ends, and left and right go to the
-    /// nearest card by height in the next column ([`Snapshot::step`]).
+    /// The deck page's columns: up and down walk every card in reading order, from the foot of one
+    /// column on to the top of the next, and left and right go to the nearest card by height in
+    /// the next column ([`Snapshot::step`]).
     Columns,
     /// Lists side by side (the Commanders screen's Maybeboard and Suggested): up and down walk every
     /// card in reading order, from the end of one list on to the top of the next, and left and
@@ -49,17 +50,15 @@ pub fn step<I: Copy + PartialEq>(
                 stops
                     .iter()
                     .position(|stop| stop.id == id)
-                    .map(|at| (column, at))
+                    .map(|at| (id, column, at))
             })
     });
-    if let (Walk::Grid, Some(place)) = (walk, place) {
-        return grid_step(snapshot, place, step);
-    }
-    let (Walk::Lists, Some((column, at)), Some(id)) = (walk, place, from) else {
+    let Some((id, column, at)) = place else {
         return snapshot.step(from, step);
     };
-    match step {
-        Move::Up | Move::Down => {
+    match (walk, step) {
+        (Walk::Grid, _) => grid_step(snapshot, (column, at), step),
+        (Walk::Columns | Walk::Lists, Move::Up | Move::Down) => {
             let order = snapshot.order();
             let here = order.iter().position(|other| *other == id)?;
             let there = if step == Move::Down {
@@ -69,7 +68,7 @@ pub fn step<I: Copy + PartialEq>(
             };
             order.get(there).copied()
         }
-        Move::Left | Move::Right => {
+        (Walk::Lists, Move::Left | Move::Right) => {
             let mut columns: Box<dyn Iterator<Item = &Vec<Stop<I>>>> = if step == Move::Right {
                 Box::new(snapshot.columns.iter().skip(column.checked_add(1)?))
             } else {
@@ -78,7 +77,8 @@ pub fn step<I: Copy + PartialEq>(
             let list = columns.find(|stops| !stops.is_empty())?;
             list.get(at).or_else(|| list.last()).map(|stop| stop.id)
         }
-        Move::First | Move::Last => snapshot.step(from, step),
+        (Walk::Columns, Move::Left | Move::Right)
+        | (Walk::Columns | Walk::Lists, Move::First | Move::Last) => snapshot.step(from, step),
     }
 }
 
@@ -152,10 +152,11 @@ impl<I> Default for Head<I> {
     }
 }
 
-/// [`step`] on a page with a row of cards above its columns: up from a column's top card goes to
-/// the row's card nearest above it, left and right walk the row and stop at its ends, down from
-/// the row goes to the top card of the column nearest below, and nothing is above the row. Home
-/// and End go to the first and last card in the columns from anywhere.
+/// [`step`] on a page with a row of cards above its columns: up from a card where `walk` stops (a
+/// column's top, or the first card where up and down run on) goes to the row's card nearest above
+/// it, left and right walk the row and stop at its ends, down from the row goes to the top card of
+/// the column nearest below, and nothing is above the row. Home and End go to the first and last
+/// card in the columns from anywhere.
 #[must_use]
 pub fn step_with_head<I: Copy + PartialEq>(
     snapshot: &Snapshot<I>,
@@ -211,6 +212,7 @@ pub fn step_with_head<I: Copy + PartialEq>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::deck_cards::spot::Spot;
 
     fn stop(n: u128, center_y: f64) -> Stop<u128> {
         Stop {
@@ -334,22 +336,126 @@ mod tests {
     }
 
     #[test]
-    fn the_deck_page_s_columns_walk_as_before() {
+    fn the_deck_page_s_columns_cross_by_height_and_run_on_in_reading_order() {
         let page = lists();
         for (from, move_to) in [
-            (Some(4), Move::Down),
-            (Some(11), Move::Up),
             (Some(1), Move::Right),
             (Some(12), Move::Left),
             (Some(4), Move::Right),
+            (Some(2), Move::Down),
+            (Some(12), Move::Up),
             (None, Move::Down),
         ] {
             assert_eq!(
                 step(&page, from, move_to, Walk::Columns),
                 page.step(from, move_to),
-                "{from:?} {move_to:?}"
+                "{from:?} {move_to:?} moves as the snapshot does"
             );
         }
+        assert_eq!(
+            step(&page, Some(4), Move::Down, Walk::Columns),
+            Some(11),
+            "down from a column's foot goes on to the next column's top"
+        );
+        assert_eq!(
+            step(&page, Some(11), Move::Up, Walk::Columns),
+            Some(4),
+            "up from a column's top goes back to the column before's foot"
+        );
+        assert_eq!(step(&page, Some(12), Move::Down, Walk::Columns), None);
+    }
+
+    /// The stops `move_to` lands on, one press at a time from `from`, until it stops at an edge.
+    fn presses(page: &Snapshot<Spot>, head: &Head<Spot>, from: Spot, move_to: Move) -> Vec<Spot> {
+        let mut landed = Vec::new();
+        let mut at = from;
+        while let Some(next) = step_with_head(page, head, Some(at), move_to, Walk::Columns) {
+            assert!(landed.len() < 1000, "the walk loops at {next:?}");
+            landed.push(next);
+            at = next;
+        }
+        landed
+    }
+
+    /// Walks every stop of `page` down from its first and back up from its last, into the
+    /// featured card above.
+    fn walks_every_stop(page: &Snapshot<Spot>) {
+        let featured = Spot::new("featured", Uuid::from_u128(999));
+        let head = Head {
+            stops: vec![HeadStop {
+                id: featured,
+                center_x: 100.0,
+            }],
+            column_x: vec![100.0, 400.0],
+        };
+        let order = page.order();
+        let (Some(&first), Some(&last)) = (order.first(), order.last()) else {
+            panic!("an empty page");
+        };
+        let down = presses(page, &head, first, Move::Down);
+        assert_eq!(down, order.get(1..).unwrap_or_default(), "j from the top");
+        let mut back: Vec<Spot> = order.iter().rev().skip(1).copied().collect();
+        back.push(featured);
+        assert_eq!(presses(page, &head, last, Move::Up), back, "k from the end");
+    }
+
+    /// A card that shows in two groups: Pump at the foot of the left column, Ramp at the top of
+    /// the right.
+    fn twice() -> (Uuid, Uuid, Uuid) {
+        (Uuid::from_u128(1), Uuid::from_u128(2), Uuid::from_u128(3))
+    }
+
+    #[test]
+    fn j_and_k_walk_every_row_of_a_paired_list_with_a_card_in_two_groups() {
+        let (prishe, azusa, other) = twice();
+        let row = |group: &str, card: Uuid, y: f64| Stop {
+            id: Spot::new(group, card),
+            center_y: y,
+            in_view: true,
+        };
+        let page = Snapshot {
+            columns: vec![
+                vec![
+                    row("Draw", other, 10.0),
+                    row("Draw", prishe, 30.0),
+                    row("Pump", other, 70.0),
+                    row("Pump", prishe, 90.0),
+                ],
+                vec![
+                    row("Ramp", prishe, 10.0),
+                    row("Ramp", azusa, 30.0),
+                    row("Removal", prishe, 70.0),
+                ],
+            ],
+        };
+        walks_every_stop(&page);
+    }
+
+    #[test]
+    fn j_and_k_walk_every_card_of_the_stacks_with_a_card_in_two_groups() {
+        let (prishe, azusa, other) = twice();
+        let peek = |group: &str, card: Uuid, y: f64| Stop {
+            id: Spot::new(group, card),
+            center_y: y,
+            in_view: y < 600.0,
+        };
+        let page = Snapshot {
+            columns: vec![
+                vec![
+                    peek("Draw", other, 100.0),
+                    peek("Draw", prishe, 130.0),
+                    peek("Pump", prishe, 400.0),
+                    peek("Pump", azusa, 430.0),
+                    peek("Pump", other, 460.0),
+                ],
+                vec![
+                    peek("Ramp", prishe, 100.0),
+                    peek("Ramp", azusa, 130.0),
+                    peek("Removal", prishe, 700.0),
+                ],
+            ],
+        };
+        walks_every_stop(&page);
     }
 
     /// A grid of four columns and three rows, the last row holding two cards: 1 2 3 4, 5 6 7 8,
@@ -458,7 +564,7 @@ mod tests {
     }
 
     #[test]
-    fn up_from_a_column_s_top_card_goes_to_the_featured_card_nearest_above() {
+    fn up_from_the_first_card_goes_to_the_featured_card_nearest_above() {
         let (page, head) = headed();
         assert_eq!(
             step_with_head(&page, &head, Some(1), Move::Up, Walk::Columns),
@@ -466,7 +572,13 @@ mod tests {
         );
         assert_eq!(
             step_with_head(&page, &head, Some(11), Move::Up, Walk::Columns),
-            Some(93)
+            Some(2),
+            "up from a later column's top goes back to the foot of the column before"
+        );
+        assert_eq!(
+            step_with_head(&page, &head, Some(11), Move::Up, Walk::Grid),
+            Some(93),
+            "a walk that stops at a column's top goes up from any column"
         );
         assert_eq!(
             step_with_head(&page, &head, Some(12), Move::Up, Walk::Columns),

@@ -32,5 +32,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Printings has Foil and Etched toggles in its dock, and prices follow the finish you pick",
         "With Foil or Etched on in Printings, every printing sold in that finish shines, and the shine fades in and out",
         "The deck page featured cards lean toward the cursor on hover, the same as the stacks",
+        "Deck page: j and k run on from the bottom of a column to the top of the next, so every card is reachable",
     ],
 }];
