@@ -288,7 +288,10 @@ impl MetricsRepository for Postgres {
         .map_err(db)?;
 
         // What the batch takes back: swipes an undo reversed after their flush.
-        // Every subtraction stops at zero and none makes a row.
+        // Every subtraction stops at zero and none makes a row. A day's or a
+        // week's count gives up what it holds newest bucket first, back to the
+        // one before, so an undo just past midnight or into a new week finds
+        // the swipe in the bucket it counted in.
         let taking_back = !batch.taken_back.is_empty();
         let back_right = i64::from(batch.taken_back.swipes_right);
         let back_left = i64::from(batch.taken_back.swipes_left);
@@ -310,11 +313,21 @@ impl MetricsRepository for Postgres {
             .await
             .map_err(db)?;
             query!(
-                r#"UPDATE user_daily_activity
-                   SET swipes_right = GREATEST(swipes_right - $2, 0),
-                       swipes_left  = GREATEST(swipes_left  - $3, 0),
-                       swipes_up    = GREATEST(swipes_up    - $4, 0)
-                   WHERE user_id = $1 AND day = (NOW() AT TIME ZONE 'UTC')::date"#,
+                r#"WITH newer AS (
+                       SELECT day,
+                              COALESCE(SUM(swipes_right) OVER w, 0) AS right_newer,
+                              COALESCE(SUM(swipes_left)  OVER w, 0) AS left_newer,
+                              COALESCE(SUM(swipes_up)    OVER w, 0) AS up_newer
+                       FROM user_daily_activity
+                       WHERE user_id = $1 AND day >= (NOW() AT TIME ZONE 'UTC')::date - 1
+                       WINDOW w AS (ORDER BY day DESC ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
+                   )
+                   UPDATE user_daily_activity a
+                   SET swipes_right = a.swipes_right - LEAST(a.swipes_right, GREATEST($2::int8 - n.right_newer, 0)),
+                       swipes_left  = a.swipes_left  - LEAST(a.swipes_left,  GREATEST($3::int8 - n.left_newer,  0)),
+                       swipes_up    = a.swipes_up    - LEAST(a.swipes_up,    GREATEST($4::int8 - n.up_newer,    0))
+                   FROM newer n
+                   WHERE a.user_id = $1 AND a.day = n.day"#,
                 user_id,
                 back_right,
                 back_left,
@@ -850,24 +863,38 @@ impl MetricsRepository for Postgres {
                 week.add(sig)?;
             }
             query!(
-                r#"UPDATE user_week_signal
-                   SET swipes_right = GREATEST(swipes_right - $2, 0),
-                       swipes_left  = GREATEST(swipes_left  - $3, 0),
-                       swipes_up    = GREATEST(swipes_up    - $4, 0),
-                       added        = GREATEST(added        - $5, 0),
-                       skipped      = GREATEST(skipped      - $6, 0),
-                       maybed       = GREATEST(maybed       - $7, 0),
-                       removed      = GREATEST(removed      - $8, 0)
-                   WHERE user_id = $1
-                     AND week_start = (date_trunc('week', now() AT TIME ZONE 'utc'))::date"#,
+                r#"WITH newer AS (
+                       SELECT week_start,
+                              COALESCE(SUM(swipes_right) OVER w, 0) AS right_newer,
+                              COALESCE(SUM(swipes_left)  OVER w, 0) AS left_newer,
+                              COALESCE(SUM(swipes_up)    OVER w, 0) AS up_newer,
+                              COALESCE(SUM(added)        OVER w, 0) AS added_newer,
+                              COALESCE(SUM(skipped)      OVER w, 0) AS skipped_newer,
+                              COALESCE(SUM(maybed)       OVER w, 0) AS maybed_newer,
+                              COALESCE(SUM(removed)      OVER w, 0) AS removed_newer
+                       FROM user_week_signal
+                       WHERE user_id = $1
+                         AND week_start >= (date_trunc('week', now() AT TIME ZONE 'utc'))::date - 7
+                       WINDOW w AS (ORDER BY week_start DESC ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
+                   )
+                   UPDATE user_week_signal s
+                   SET swipes_right = s.swipes_right - LEAST(s.swipes_right, GREATEST($2::int8 - n.right_newer,   0)),
+                       swipes_left  = s.swipes_left  - LEAST(s.swipes_left,  GREATEST($3::int8 - n.left_newer,    0)),
+                       swipes_up    = s.swipes_up    - LEAST(s.swipes_up,    GREATEST($4::int8 - n.up_newer,      0)),
+                       added        = s.added        - LEAST(s.added,        GREATEST($5::int8 - n.added_newer,   0)),
+                       skipped      = s.skipped      - LEAST(s.skipped,      GREATEST($6::int8 - n.skipped_newer, 0)),
+                       maybed       = s.maybed       - LEAST(s.maybed,       GREATEST($7::int8 - n.maybed_newer,  0)),
+                       removed      = s.removed      - LEAST(s.removed,      GREATEST($8::int8 - n.removed_newer, 0))
+                   FROM newer n
+                   WHERE s.user_id = $1 AND s.week_start = n.week_start"#,
                 user_id,
-                int_column(back_right)?,
-                int_column(back_left)?,
-                int_column(back_up)?,
-                int_column(week.added)?,
-                int_column(week.skipped)?,
-                int_column(week.maybed)?,
-                int_column(week.removed)?,
+                back_right,
+                back_left,
+                back_up,
+                week.added,
+                week.skipped,
+                week.maybed,
+                week.removed,
             )
             .execute(&mut *tx)
             .await
@@ -1083,11 +1110,21 @@ impl MetricsRepository for Postgres {
         .map_err(db)?;
         if taking_back {
             query!(
-                r#"UPDATE platform_daily_usage
-                   SET swipes_right = GREATEST(swipes_right - $2, 0),
-                       swipes_left  = GREATEST(swipes_left  - $3, 0),
-                       swipes_up    = GREATEST(swipes_up    - $4, 0)
-                   WHERE day = (NOW() AT TIME ZONE 'UTC')::date AND platform = $1"#,
+                r#"WITH newer AS (
+                       SELECT day,
+                              COALESCE(SUM(swipes_right) OVER w, 0) AS right_newer,
+                              COALESCE(SUM(swipes_left)  OVER w, 0) AS left_newer,
+                              COALESCE(SUM(swipes_up)    OVER w, 0) AS up_newer
+                       FROM platform_daily_usage
+                       WHERE platform = $1 AND day >= (NOW() AT TIME ZONE 'UTC')::date - 1
+                       WINDOW w AS (ORDER BY day DESC ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
+                   )
+                   UPDATE platform_daily_usage p
+                   SET swipes_right = p.swipes_right - LEAST(p.swipes_right, GREATEST($2::int8 - n.right_newer, 0)),
+                       swipes_left  = p.swipes_left  - LEAST(p.swipes_left,  GREATEST($3::int8 - n.left_newer,  0)),
+                       swipes_up    = p.swipes_up    - LEAST(p.swipes_up,    GREATEST($4::int8 - n.up_newer,    0))
+                   FROM newer n
+                   WHERE p.platform = $1 AND p.day = n.day"#,
                 platform_key(platform),
                 back_right,
                 back_left,

@@ -91,11 +91,21 @@ impl Fixture {
         let bolt_oracle = bolt.oracle_id().unwrap();
         seed_cards(&pool, &[atraxa, bolt]).await;
         let deck_id = commander_deck(&app, &pool, &token, atraxa_id).await;
+        let user_id = Uuid::parse_str(&uid).unwrap();
+        // Registration starts the lifetime row in the background; the flushes
+        // below need it there first.
+        sqlx::query(
+            "INSERT INTO user_lifetime_counters (user_id) VALUES ($1) ON CONFLICT DO NOTHING",
+        )
+        .bind(user_id)
+        .execute(&pool)
+        .await
+        .unwrap();
         Self {
             app,
             pool,
             token,
-            user_id: Uuid::parse_str(&uid).unwrap(),
+            user_id,
             deck_id,
             atraxa_id,
             atraxa: atraxa_oracle,
@@ -267,5 +277,52 @@ async fn a_take_back_never_lowers_what_another_user_swiped(pool: sqlx::PgPool) {
         counts.get(8),
         Some(&Some(0)),
         "its own row empties: {counts:?}"
+    );
+}
+
+#[sqlx::test]
+async fn an_undo_across_midnight_takes_back_from_the_week_and_day_the_add_counted_in(
+    pool: sqlx::PgPool,
+) {
+    let f = Fixture::new(pool, "undomidnight").await;
+    f.flush(1, json!([f.bolt_signal(1, 0)]), json!([]), json!({}))
+        .await;
+    // The add counted before the week and the day rolled over.
+    for moved in [
+        "UPDATE user_week_signal SET week_start = week_start - 7 WHERE user_id = $1",
+        "UPDATE user_daily_activity SET day = day - 1 WHERE user_id = $1",
+    ] {
+        sqlx::query(moved)
+            .bind(f.user_id)
+            .execute(&f.pool)
+            .await
+            .unwrap();
+    }
+    sqlx::query("UPDATE platform_daily_usage SET day = day - 1 WHERE platform = 'unknown'")
+        .execute(&f.pool)
+        .await
+        .unwrap();
+
+    f.flush(
+        0,
+        json!([]),
+        json!([]),
+        json!({ "swipes_right": 1, "signals": [f.bolt_signal(1, 0)] }),
+    )
+    .await;
+    let totals: (i64, i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT COALESCE(SUM(added), 0)::int8 FROM user_week_signal WHERE user_id = $1),
+                (SELECT COALESCE(SUM(swipes_right), 0)::int8 FROM user_week_signal WHERE user_id = $1),
+                (SELECT COALESCE(SUM(swipes_right), 0)::int8 FROM user_daily_activity WHERE user_id = $1),
+                (SELECT COALESCE(SUM(swipes_right), 0)::int8 FROM platform_daily_usage WHERE platform = 'unknown')",
+    )
+    .bind(f.user_id)
+    .fetch_one(&f.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        totals,
+        (0, 0, 0, 0),
+        "Activity's ADDED, the week's swipes, the day's and the platform's are all back: {totals:?}"
     );
 }
