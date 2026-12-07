@@ -20,6 +20,9 @@ use dioxus::prelude::*;
 ///   center (`cx`, `cy`) and `half` its half diagonal. A push along the throw, growing from nothing,
 ///   carries it out through the edge it was thrown at by `T`, as a throw up that gravity would
 ///   bring back.
+/// - `lean(r, x, y, most)` gives `{ rx, ry }`, the turn in degrees about each axis that leans a
+///   card in the box `r` toward a pointer at `x`, `y`: up to `most` each way, at the box's edges,
+///   and none at its center. The lift's hover and a deck stack's hover tilt both read it.
 /// - `run(T, step, done)` calls `step(s)` each frame for `T` seconds, the first at once, then
 ///   `done()`; it returns a stop. A frame timestamp before the start counts as the start.
 pub const MOTION_JS: &str = r"if (!window.__zwipeMotion) {
@@ -28,6 +31,13 @@ pub const MOTION_JS: &str = r"if (!window.__zwipeMotion) {
   M.note = (d, e) => {
     d.trail.push([e.timeStamp, e.clientX, e.clientY]);
     while (d.trail.length > 2 && e.timeStamp - d.trail[0][0] > WINDOW * 2) d.trail.shift();
+  };
+  M.lean = (r, x, y, most) => {
+    const clamp = (v) => Math.max(-0.5, Math.min(0.5, v));
+    return {
+      rx: clamp((y - r.top) / Math.max(1, r.height) - 0.5) * 2 * most,
+      ry: -clamp((x - r.left) / Math.max(1, r.width) - 0.5) * 2 * most,
+    };
   };
   M.flickOf = (d, e) => {
     const tr = d.trail, [, lx, ly] = tr[tr.length - 1];

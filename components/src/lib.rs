@@ -136,6 +136,7 @@ pub mod settle;
 mod share_url;
 mod site_footer;
 mod stack_push;
+mod stack_tilt;
 mod stacks_ghost;
 mod staple_decks_chip;
 mod stats_strip_ghost;

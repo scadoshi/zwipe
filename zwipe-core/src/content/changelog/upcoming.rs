@@ -23,5 +23,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Stat tables drop the lines between rows, keeping the one under the header",
         "The wide card page's details panel hides its scroll bar, as the stats column does",
         "Undo after removing a foil-only card works again in older app versions",
+        "Card stacks on the deck page lean toward your cursor as you move over them",
     ],
 }];

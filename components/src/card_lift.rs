@@ -217,12 +217,7 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     if (drag || L.flying) return;
     const c = card(), p = place();
     const over = c && p && e.pointerType === 'mouse' && !e.buttons && !still() && e.target instanceof Element && c.contains(e.target) && !c.closest('.card-lift').classList.contains('dismissing');
-    let hx = 0, hy = 0;
-    if (over) {
-      const r = p.getBoundingClientRect(), clamp = (v) => Math.max(-0.5, Math.min(0.5, v));
-      hx = clamp((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2 * HOVER;
-      hy = -clamp((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2 * HOVER;
-    }
+    const { rx: hx, ry: hy } = over ? M.lean(p.getBoundingClientRect(), e.clientX, e.clientY, HOVER) : { rx: 0, ry: 0 };
     if (hx === L.hx && hy === L.hy) return;
     L.hx = hx; L.hy = hy;
     rest();
