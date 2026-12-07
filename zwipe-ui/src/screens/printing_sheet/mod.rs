@@ -358,6 +358,14 @@ impl State {
         Some(CopyView::of(&card.scryfall_data, self.chosen))
     }
 
+    /// The finish every printing in the cover flow shines in where it is sold in it, as the copy
+    /// it would be ([`CopyView::of`]): the one chosen last in [`Mode::PickCopy`]; `None` in the
+    /// other modes, where each shines as its default copy.
+    #[must_use]
+    pub fn flow_finish(&self) -> Option<CardFinish> {
+        self.chosen.filter(|_| self.picks_copy())
+    }
+
     /// Whether the sheet has a Save button at all.
     #[must_use]
     pub fn shows_save(&self) -> bool {

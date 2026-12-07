@@ -13,7 +13,9 @@
 //! no finish shows its printing's copy from there ([`use_shown_finish`]), so the lift, the details
 //! drawer and a row agree on how one deck card shines.
 
+use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -103,17 +105,105 @@ impl SheenMotion {
 
 /// The sheen for `finish` moving as `motion` says, or nothing for [`Finish::Matte`]. Put it last
 /// inside the image's positioned box; it takes no pointer events and hides from screen readers.
+///
+/// A sheen that turns on or off while the image stays (a Foil toggle in the Printings sheet)
+/// fades in or out rather than snapping where its host eases it (`assets/magic.css`): once it has shone, the layer stays with its last shine
+/// and fades to nothing for matte, and one that first shines after the
+/// image was drawn fades in from nothing. Under reduced motion it changes at once.
 #[component]
 pub fn CardSheen(finish: Finish, #[props(default)] motion: SheenMotion) -> Element {
-    if finish == Finish::Matte {
+    let first = use_hook(|| finish);
+    let last = use_hook(|| Rc::new(Cell::new(SheenLayer::default())));
+    let layer = last.get().next(finish);
+    last.set(layer);
+    let Some(shine) = layer.shine else {
         return rsx! {};
-    }
+    };
     rsx! {
         span {
             class: "card-sheen",
-            "data-finish": finish.name(),
+            "data-finish": shine.name(),
             "data-motion": motion.name(),
+            "data-lit": if layer.lit { "on" } else { "off" },
+            "data-fades-in": (finish != first).then_some("true"),
             "aria-hidden": "true",
         }
+    }
+}
+
+/// What a [`CardSheen`] draws: the shine its layer shows, and whether that shine is lit. A layer
+/// that has shone keeps its last shine unlit, so it can fade out over the image instead of
+/// vanishing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+struct SheenLayer {
+    /// The shine the layer draws, `None` until the card first shines.
+    shine: Option<Finish>,
+    /// Whether it shows; unlit, it has faded to nothing.
+    lit: bool,
+}
+
+impl SheenLayer {
+    /// The layer after the card's finish becomes `finish`: lit in it where it shines, else this
+    /// layer's shine unlit.
+    const fn next(self, finish: Finish) -> Self {
+        match finish {
+            Finish::Matte => Self {
+                shine: self.shine,
+                lit: false,
+            },
+            Finish::Foil | Finish::Etched => Self {
+                shine: Some(finish),
+                lit: true,
+            },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_card_that_never_shines_draws_no_layer() {
+        let layer = SheenLayer::default().next(Finish::Matte);
+        assert_eq!(layer.shine, None, "{layer:?}");
+    }
+
+    #[test]
+    fn turning_foil_off_keeps_the_foil_layer_to_fade_out() {
+        let lit = SheenLayer::default().next(Finish::Foil);
+        assert_eq!(
+            lit,
+            SheenLayer {
+                shine: Some(Finish::Foil),
+                lit: true
+            }
+        );
+        let off = lit.next(Finish::Matte);
+        assert_eq!(
+            off,
+            SheenLayer {
+                shine: Some(Finish::Foil),
+                lit: false
+            },
+            "fades, not gone"
+        );
+        assert_eq!(off.next(Finish::Foil), lit, "back on, lit again");
+    }
+
+    #[test]
+    fn switching_to_etched_shows_the_etched_shine() {
+        let layer = SheenLayer::default()
+            .next(Finish::Foil)
+            .next(Finish::Etched);
+        assert_eq!(
+            layer,
+            SheenLayer {
+                shine: Some(Finish::Etched),
+                lit: true
+            }
+        );
+        let off = layer.next(Finish::Matte);
+        assert_eq!(off.shine, Some(Finish::Etched), "fades out as etched");
     }
 }

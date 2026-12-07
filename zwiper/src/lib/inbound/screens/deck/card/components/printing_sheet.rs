@@ -183,6 +183,8 @@ pub(crate) fn PrintingSheet(
     };
     // The card in view shines as the copy is: a foil printing picked nonfoil stays matte.
     let flow_finish = copy.map(|c| c.shine);
+    // Every printing in the flow shines as a copy in the chosen finish where it is sold in it.
+    let flow_chosen = driver.model.read().flow_finish();
     let choose = use_callback(move |f: CardFinish| driver.dispatch(Action::ChooseFinish(f)));
     let printings_count = printings.len();
     let printing_face = use_printing_face(&card, face, open, &printings);
@@ -224,7 +226,7 @@ pub(crate) fn PrintingSheet(
                     } else if matches!(status, Status::Loading | Status::Several) {
                         // The same flow is the ghost while the printings load
                         // and then takes them, so the fan stays in place.
-                        CoverFlow { printings: shown, index, loading: status == Status::Loading, face: shown_face, finish: flow_finish }
+                        CoverFlow { printings: shown, index, loading: status == Status::Loading, face: shown_face, finish: flow_chosen }
 
                         // The printing in the middle as one row of chips.
                         if status == Status::Loading {

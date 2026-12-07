@@ -17,6 +17,7 @@ use std::collections::HashMap;
 use dioxus::html::geometry::WheelDelta;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_ui::card::finish::Finish;
 
@@ -204,8 +205,8 @@ fn tile(has_art: bool, arrival: Option<Arrival>) -> Tile {
 /// printings leaves it out). While `loading`, the flow is the printings'
 /// ghost and `printings` is not read. Each card keeps its place by its own
 /// printing's id, so a printing showing its melded card glides as itself.
-/// A shining printing draws its foil sheen ([`Finish::of`]), drifting on the middle card;
-/// `finish`, where the host has one, is the middle card's instead (the copy's chosen finish).
+/// Each printing draws its foil sheen, drifting on the middle card: as a copy in `finish` where the
+/// host picks one and the printing is sold in it, else as its default copy ([`Finish::shown`]).
 #[component]
 pub fn CoverFlow(
     printings: Vec<Card>,
@@ -213,7 +214,7 @@ pub fn CoverFlow(
     #[props(default)] on_pick: Option<EventHandler<()>>,
     #[props(default)] loading: bool,
     #[props(default)] face: usize,
-    #[props(default)] finish: Option<Finish>,
+    #[props(default)] finish: Option<CardFinish>,
 ) -> Element {
     crate::use_hover_tilt();
     let dynamic = crate::dynamic_focus::use_dynamic_focus();
@@ -469,10 +470,7 @@ pub fn CoverFlow(
                                         }
                                         // The middle card's sheen drifts; the ones behind hold still.
                                         CardSheen {
-                                            finish: match finish {
-                                                Some(chosen) if offset == 0 => chosen,
-                                                _ => Finish::of(&card.scryfall_data),
-                                            },
+                                            finish: Finish::shown(&card.scryfall_data, finish),
                                             motion: if offset == 0 { SheenMotion::Drift } else { SheenMotion::Still },
                                         }
                                     }
