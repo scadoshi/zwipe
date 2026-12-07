@@ -11,9 +11,10 @@
 //!
 //! The row's chips are read-only; what a press does sits in the sheet's dock ([`PrintingDock`]):
 //! the printing's set, which opens the set's page, and, on a sheet that picks a deck entry's copy
-//! ([`PickedCopy`]), the finishes the printing in view is sold in, where it comes in more than one.
-//! The chosen finish carries across printings that are sold in it, the prices follow it, and the
-//! middle card shines only when the copy is foil.
+//! ([`PickedCopy`]), the Foil and Etched toggles of the printing in view, one choice with nonfoil
+//! as both off, each where the printing can switch to it. The chosen finish carries across
+//! printings that are sold in it, the prices follow it, and the middle card shines only when the
+//! copy is foil.
 //!
 //! Components never call the API. The host provides a [`PrintingsSource`]: the printings it has
 //! fetched, by the card's Oracle id, and a callback that fetches them. Without a source the sheet
@@ -31,6 +32,8 @@ use zwipe_ui::card::info;
 use zwipe_ui::screens::printing_sheet as model;
 use zwipe_ui::shortcuts::{self, FlowKey};
 
+use crate::badge_ease::use_badge_ease;
+use crate::finish_toggle::FinishToggle;
 use crate::icons::{CHECK, DockIcon};
 use crate::keys::use_sheet_focus_handing_back;
 use crate::media::{KIT_MODAL_PX, use_min_width};
@@ -309,7 +312,7 @@ pub fn PrintingSheet(
     let narrow_focus = use_sheet_focus_handing_back(narrow_open.into(), NARROW_BODY);
     let wide_open = use_memo(move || open() && flow());
     let wide_focus = use_sheet_focus_handing_back(wide_open.into(), WIDE_BODY);
-    // A finish word focused on one printing goes when the next is sold in one finish, dropping
+    // A finish toggle focused on one printing goes when the next can't switch finish, dropping
     // focus to the page; the open body takes it back, so the keys keep stepping.
     use_effect(move || {
         let _ = index();
@@ -620,12 +623,12 @@ pub fn PrintingChips(
     }
 }
 
-/// The finish a sheet that picks a copy has chosen, and where a press on another goes.
+/// The finish a sheet that picks a copy has chosen, and where a finish toggle's press goes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FinishChoice {
     /// The copy's finish, one the printing in view is sold in.
     pub finish: CardFinish,
-    /// Takes the finish pressed.
+    /// Takes the finish a press leaves ([`model::toggle_finish`]).
     pub on_choose: Callback<CardFinish>,
 }
 
@@ -646,11 +649,11 @@ impl FinishChoice {
 
 /// A Printings sheet's actions, as one row of docks side by side: the set of `printing`, the
 /// printing in view, alone in its dock as its symbol and code, opening the set's page; then a dock
-/// with the finishes it is sold in as words, the chosen one a selected chip, where the sheet picks a copy
-/// (`finish`) and there are two or more, before Image where `lift` is given and Flip or Meld where
-/// the printings `turns`; then the pick alone in its dock, named `pick_label` and grayed until
-/// `changed`, where the sheet picks (`pick`). `class` places the row. A dock with nothing in it
-/// is left out, and the row draws nothing when every one would be.
+/// with the Foil and Etched toggles ([`model::finish_toggles`]) where the sheet picks a copy
+/// (`finish`), one choice with nonfoil as both off, before Image where `lift` is given and Flip
+/// or Meld where the printings `turns`; then the pick alone in its dock, named `pick_label` and
+/// grayed until `changed`, where the sheet picks (`pick`). `class` places the row. A dock with
+/// nothing in it is left out, and the row draws nothing when every one would be.
 #[component]
 pub fn PrintingDock(
     class: &'static str,
@@ -663,10 +666,12 @@ pub fn PrintingDock(
     pick_label: &'static str,
     #[props(default)] changed: bool,
 ) -> Element {
+    use_badge_ease();
     let sold = printing
         .as_ref()
         .map_or_default(|p| CardFinish::sold(&p.scryfall_data));
-    let finish = finish.filter(|_| sold.len() > 1);
+    let toggles = model::finish_toggles(&sold);
+    let finish = finish.filter(|_| !toggles.is_empty());
     let looks = lift.is_some() || turns;
     if printing.is_none() && finish.is_none() && !looks && pick.is_none() {
         return rsx! {};
@@ -685,15 +690,13 @@ pub fn PrintingDock(
             if finish.is_some() || looks {
                 div { class: "action-dock",
                     if let Some(choice) = finish {
-                        for f in sold {
-                            button {
+                        for f in toggles {
+                            FinishToggle {
                                 key: "{f}",
-                                r#type: "button",
-                                class: if f == choice.finish { "chip selected printing-finish" } else { "btn-action printing-finish" },
-                                "aria-pressed": f == choice.finish,
-                                onclick: move |_| choice.on_choose.call(f),
-                                onkeydown: keep_enter_here,
-                                {f.label()}
+                                finish: f,
+                                on: f == choice.finish,
+                                next: model::toggle_finish(choice.finish, f, &sold),
+                                on_choose: choice.on_choose,
                             }
                         }
                         if looks {
@@ -726,8 +729,8 @@ pub fn PrintingDock(
     }
 }
 
-/// Keeps an Enter on a control in the sheet to that control: the button presses or the word
-/// chooses, and the sheet's own Enter, its pick, doesn't run.
+/// Keeps an Enter on a control in the sheet to that control: the button presses, and the
+/// sheet's own Enter, its pick, doesn't run.
 #[expect(
     clippy::needless_pass_by_value,
     reason = "an onkeydown handler, which Dioxus hands the event by value"

@@ -183,7 +183,7 @@ fn the_narrow_sheet_shows_its_printing_as_one_row_of_read_only_chips() {
     assert!(!html.contains("printing-facts"), "no second line: {html}");
 }
 
-/// The card's open sheet picking a deck entry's copy of `printing`, the copy `finish`.
+/// The card's open sheet picking a deck entry's copy of `printing`, the copy `finish`, with Image.
 fn copy_sheet(printing: Card, finish: CardFinish) -> Element {
     let asked = use_signal(Vec::new);
     let fetched = printing.clone();
@@ -195,6 +195,7 @@ fn copy_sheet(printing: Card, finish: CardFinish) -> Element {
             open,
             on_save_copy: |_: PickedCopy| {},
             finish,
+            on_image: |_| {},
         }
     }
 }
@@ -218,14 +219,13 @@ fn a_copy_picker_docks_the_set_then_the_finishes_then_save_each_in_its_own_dock(
             && set.contains(r#"<span class="set-chip-code">M15</span>"#),
         "the set alone first: {set}"
     );
-    let nonfoil = find_in(finishes, "aria-pressed=false>Nonfoil<");
-    let foil = find_in(
-        finishes,
-        r#"class="chip selected printing-finish" aria-pressed=true>Foil<"#,
+    assert!(
+        finishes.contains(r#"data-action="foil" aria-label="Foil" aria-pressed=true"#),
+        "Foil chosen, its toggle on: {finishes}"
     );
     assert!(
-        nonfoil < foil,
-        "the finishes as sold, Foil chosen as a selected chip: {finishes}"
+        !finishes.contains("Nonfoil"),
+        "nonfoil is the toggle off, with no button of its own: {finishes}"
     );
     assert!(
         save.contains(r#"aria-label="Save""#) && !save.contains("printing-finish"),
@@ -233,17 +233,64 @@ fn a_copy_picker_docks_the_set_then_the_finishes_then_save_each_in_its_own_dock(
     );
 }
 
+/// [`card`] sold in `finishes`.
+fn sold_in(finishes: &[&str]) -> Card {
+    let mut printing = card();
+    printing.scryfall_data.finishes = finishes.iter().map(|f| (*f).to_owned()).collect();
+    printing
+}
+
 #[test]
-fn a_copy_picker_on_a_printing_sold_in_one_finish_docks_no_finishes() {
+fn a_printing_in_three_finishes_docks_foil_then_etched_as_one_choice_before_image() {
     fn app() -> Element {
-        let mut printing = card();
-        printing.scryfall_data.finishes = vec!["nonfoil".to_owned()];
-        copy_sheet(printing, CardFinish::Nonfoil)
+        copy_sheet(sold_in(&["nonfoil", "foil", "etched"]), CardFinish::Etched)
     }
     let html = render(app);
     let dock = dock(&html);
-    assert!(!dock.contains("printing-finish"), "{dock}");
-    assert!(dock.contains("set-chip-code"), "the set stays: {dock}");
+    let foil = find_in(
+        dock,
+        r#"data-action="foil" aria-label="Foil" aria-pressed=false"#,
+    );
+    let etched = find_in(
+        dock,
+        r#"data-action="etched" aria-label="Etched" aria-pressed=true"#,
+    );
+    let rule = find_in(dock, "action-dock-divider");
+    assert!(
+        foil < etched && etched < rule,
+        "Foil then Etched, Etched on, side by side before the rule: {dock}"
+    );
+    assert_eq!(
+        dock.matches("action-dock-divider").count(),
+        1,
+        "no rule between the two: {dock}"
+    );
+}
+
+#[test]
+fn a_printing_sold_in_one_finish_docks_no_toggle() {
+    fn foil() -> Element {
+        copy_sheet(sold_in(&["foil"]), CardFinish::Foil)
+    }
+    fn etched() -> Element {
+        copy_sheet(sold_in(&["etched"]), CardFinish::Etched)
+    }
+    fn nonfoil() -> Element {
+        copy_sheet(sold_in(&["nonfoil"]), CardFinish::Nonfoil)
+    }
+    let renders = [
+        ("foil", render(foil)),
+        ("etched", render(etched)),
+        ("nonfoil", render(nonfoil)),
+    ];
+    for (sold, html) in renders {
+        let dock = dock(&html);
+        assert!(
+            !dock.contains("printing-finish"),
+            "sold only {sold}: {dock}"
+        );
+        assert!(dock.contains("set-chip-code"), "the set stays: {dock}");
+    }
 }
 
 #[test]

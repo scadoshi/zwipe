@@ -87,6 +87,7 @@ mod drawer_swap;
 mod dynamic_focus;
 mod dynamic_swipe;
 pub mod featured_strip;
+mod finish_toggle;
 mod flagged;
 mod flippable_card_image;
 mod fold;

@@ -1011,8 +1011,8 @@ button.set-chip:focus-visible {
 }
 
 /* Printings' actions: docks side by side, as a page pairs its docks. The
-   set alone in its dock, the finishes with Image and Flip in the next, and
-   the pick alone in the last. */
+   set alone in its dock, the finish toggles with Image and Flip in the
+   next, and the pick alone in the last. */
 .printing-actions {
     display: flex;
     align-items: stretch;
@@ -1035,32 +1035,19 @@ button.set-chip:focus-visible {
     font-size: 0.8rem;
 }
 
-/* A finish word, the dock's button height, with a clear border the chosen
-   one's chip fills in, so a choice moves nothing. */
-.action-dock > .printing-finish {
-    padding: var(--space-2);
-    font-size: 0.8rem;
+/* A finish toggle's mark lights in the theme's star color while on, as a
+   starred card's star does: Foil's sparkle fills, Etched's lines take the
+   color. The card's outline keeps the text's. */
+.action-dock-btn.printing-finish .finish-mark {
+    transition: color 0.2s ease, fill 0.2s ease;
 }
 
-.action-dock > .printing-finish.btn-action {
-    border: 1px solid transparent;
+.action-dock-btn.printing-finish[aria-pressed="true"] .finish-mark {
+    color: var(--ink-color-star, var(--color-star));
 }
 
-/* The finish chosen: a selected chip (.chip.selected) whose corners nest in
-   the dock's, the dock's radius less its border and the inset between them,
-   as the dock's buttons do. */
-.action-dock > .printing-finish.chip {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.4rem;
-    margin: var(--dock-inset) 0;
-    border-radius: max(0.15rem, calc(var(--dock-radius) - 1px - var(--dock-inset)));
-}
-
-/* A dock that opens with the finishes keeps the dock's inset at that side,
-   so the chosen chip sits as far from the side as from the top and bottom. */
-.action-dock:has(> .printing-finish:first-child) {
-    padding-left: var(--dock-inset);
+.action-dock-btn.printing-finish[data-action="foil"][aria-pressed="true"] .finish-mark {
+    fill: currentColor;
 }
 
 /* In a sheet the row floats at its bottom right, where a sheet's dock sits. */

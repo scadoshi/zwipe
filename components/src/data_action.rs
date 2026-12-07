@@ -22,6 +22,12 @@ pub const STAR: &str = "star";
 /// A deck card's Flag toggle.
 pub const FLAG: &str = "flag";
 
+/// A Printings sheet's Foil toggle.
+pub const FOIL: &str = "foil";
+
+/// A Printings sheet's Etched toggle.
+pub const ETCHED: &str = "etched";
+
 /// The menu's palette button, which opens the theme sheet: orangui's mark, which its page keys'
 /// `t` presses too.
 pub const THEMES: &str = orangui::THEMES_ACTION;
