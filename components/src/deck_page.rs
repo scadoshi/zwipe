@@ -19,13 +19,9 @@ use zwipe_ui::deck::cards_label;
 use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck_cards::Display;
 
-use crate::card_face_buttons::{flip_button, meld_button};
+use crate::card_face_buttons::use_label_flip;
 use crate::icons::{DockIcon, FOLD, UNFOLD};
-use crate::meld::use_meld;
-use crate::{
-    Button, ButtonVariant, Chip, FlipControls, FlippableCardImage, IdentityPips, share_face,
-    use_shared_face,
-};
+use crate::{Button, ButtonVariant, Chip, FlipControls, FlippableCardImage, IdentityPips};
 
 /// The line under an empty card list.
 pub const NO_CARDS: &str = "No cards found";
@@ -283,22 +279,12 @@ pub fn FeaturedCard(
             on_load.call(());
         }
     }));
-    // The face the flip control shows, so a click opens that one: the page's shared face for
-    // the card where the page keeps `faces`, so its flip turns the drawer and the row too and
-    // theirs turn it.
-    let own_face = use_signal(|| 0usize);
-    let face = use_shared_face(faces, id).unwrap_or(own_face);
+    // The face the flip control shows, so a click opens that one. Flip and Meld lead the label
+    // row under the image, not over it.
+    let flip = use_label_flip(&sd, faces);
+    let face = flip.face();
     let sd_open = sd.clone();
     let sd_key = sd.clone();
-    // Flip and Meld lead the label row under the image, not over it: Flip for a double-faced
-    // card, which a meld half showing its melded card is not.
-    let meld = use_meld(&sd);
-    let total = meld
-        .shown()
-        .map_or_else(|| sd.face_count(), ScryfallData::face_count);
-    let cur = face().min(total.saturating_sub(1));
-    let on_face_change = share_face(faces, id);
-    let meld_shows = meld.available().then_some(meld);
     // A press past the slop is a drag, so its click opens nothing.
     let press = crate::press_slop::use_press_slop();
     // A mouse over the image leans it toward the pointer, as a stack card does.
@@ -363,7 +349,7 @@ pub fn FeaturedCard(
                         size: ImageSize::Normal,
                         draggable: false,
                         face: Some(face),
-                        on_face_change,
+                        on_face_change: flip.on_face_change(),
                         controls: FlipControls::Host,
                         on_load: move |()| {
                             if let Some(on_load) = on_load {
@@ -374,11 +360,8 @@ pub fn FeaturedCard(
                 }
             }
             div { class: "deck-head-card-chips",
-                if has_image && total > 1 {
-                    {flip_button("card-flip-button", face, cur, total, on_face_change)}
-                }
-                if let Some(meld) = meld_shows.filter(|_| has_image) {
-                    {meld_button(meld)}
+                if has_image {
+                    {flip.buttons()}
                 }
                 span { class: "stat-chip deck-head-card-name", "{name}" }
                 if !role.is_empty() {

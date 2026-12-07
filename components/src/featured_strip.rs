@@ -15,9 +15,9 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
 
-use crate::flippable_card_image::FlippableCardImage;
+use crate::card_face_buttons::use_label_flip;
+use crate::flippable_card_image::{FlipControls, FlippableCardImage};
 use crate::screen_return::ScreenReturns;
-use crate::{share_face, use_shared_face};
 
 /// The deal's keyframes, as the stylesheet names them (`.deck-featured.dealing`).
 const DEAL_ANIMATION: &str = "deck-featured-deal";
@@ -38,7 +38,8 @@ fn StripCard(
     let has_image = sd.primary_image_url(ImageSize::Normal).is_some();
     let id = sd.id;
     let keyed = card.clone();
-    let shared = use_shared_face(faces, id);
+    // Flip and Meld lead the name's line, under the image, as the deck page's featured cards do.
+    let flip = use_label_flip(&sd, faces);
     rsx! {
         div {
             class: "deck-featured-card",
@@ -66,12 +67,18 @@ fn StripCard(
                     size: ImageSize::Normal,
                     class: "deck-featured-image".to_string(),
                     draggable: false,
-                    face: shared,
-                    on_face_change: share_face(faces, id),
+                    face: Some(flip.face()),
+                    on_face_change: flip.on_face_change(),
+                    controls: FlipControls::Host,
                 }
             }
             div { class: "deck-featured-chips",
-                span { class: "stat-chip deck-featured-name", "{name}" }
+                div { class: "deck-featured-label",
+                    if has_image {
+                        {flip.buttons()}
+                    }
+                    span { class: "stat-chip deck-featured-name", "{name}" }
+                }
                 if !role.is_empty() {
                     span {
                         class: if role == "MVP" { "stat-chip deck-featured-role-mvp" } else { "stat-chip deck-featured-role-zone" },
@@ -223,6 +230,31 @@ mod tests {
         dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
         let html = dioxus_ssr::render(&dom);
         assert!(html.contains(r#"alt="Insectile Aberration""#), "{html}");
+    }
+
+    /// On a phone, Flip leads the name's line under the image, never over the image or the name.
+    #[test]
+    fn a_double_faced_strip_card_leads_its_name_line_with_flip() {
+        fn app() -> Element {
+            rsx! {
+                StripCard { card: two_faced(), role: "MVP".to_owned(), on_tap: |_: Card| {} }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (image, label) = html
+            .split_once(r#"class="deck-featured-label""#)
+            .expect("the name's line");
+        assert!(
+            !image.contains(r#"data-action="flip""#),
+            "nothing over the image: {image}"
+        );
+        let flip = label
+            .find(r#"data-action="flip""#)
+            .expect("Flip on the line");
+        let name = label.find("deck-featured-name").expect("the name chip");
+        assert!(flip < name, "Flip comes first: {label}");
     }
 
     #[test]

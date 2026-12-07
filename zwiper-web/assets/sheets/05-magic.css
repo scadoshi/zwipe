@@ -1680,6 +1680,19 @@ button.set-chip:focus-visible {
     -webkit-backface-visibility: hidden;
 }
 
+/* WebKit hides a face's back only for the face's own layer: a child on a
+   layer of its own (the cover flow's ghost, and the image over it) shows
+   through mirrored unless it hides its back too. The up side takes an
+   explicit turn so WebKit counts it as turned in 3D, as the down side is. */
+.two-sided-face > * {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.two-sided-face:not(.two-sided-back) {
+    transform: rotateY(0deg);
+}
+
 .two-sided-back {
     position: absolute;
     inset: 0;

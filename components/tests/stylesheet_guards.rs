@@ -355,6 +355,12 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
+        ".two-sided-face > *",
+        Want::Has("-webkit-backface-visibility: hidden;"),
+        "WebKit showed a printing's hidden face mirrored mid-turn: a face's child on its own layer hides its back itself",
+    ),
+    (
+        "",
         ".flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-pending",
         Want::Has("position: absolute;"),
         "e909b8470: a loading image lies over its ghost, which holds the card's box",
@@ -594,6 +600,12 @@ const SCREENS_A_ROWS: &[Row] = &[
 ];
 
 const SCREENS_B_ROWS: &[Row] = &[
+    (
+        "",
+        ".deck-featured-label > .card-flip-button",
+        Want::Has("z-index: 1;"),
+        "a phone's tap on a strip card's Flip opened the card: its tap box lay over the button",
+    ),
     (
         "",
         ".ub-chips-disabled .info-button",
