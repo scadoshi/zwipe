@@ -1,11 +1,13 @@
 //! The card search's results page in the app at `/search?q=<text>`, over the shared
 //! [`card_results`] model: every card the lookup matches for the text, in the card page's
-//! results grid, each opening its card page, and a ghost of the grid while they load. A text
-//! only one card matches opens that card's page in this page's place.
+//! results grid, and a ghost of the grid while they load. A text only one card matches opens
+//! that card's page in this page's place. A card tapped opens swipe mode (`&swipe=1`) on it to go
+//! through the results one card at a time, as a set's page does ([`BrowseSwipe`]); Back returns
+//! to the grid.
 
 use components::list_end::{ListEnd, NextPageOnEnd};
 use components::results_place::{self, KeptPlace, use_results_scroll, use_submits};
-use components::{CardResultsGrid, CardResultsGridGhost, LoadFailed};
+use components::{CardResultsGrid, CardResultsGridGhost, LoadFailed, SendTo, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -13,8 +15,13 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_ui::screens::card_results::{self, Action, Effect, State, Status};
 
+use crate::inbound::components::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::inbound::components::card_search::{lookup_cards, route_of};
+use crate::inbound::components::interactions::swipe::direction::Direction;
+use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::screen_header::ScreenHeader;
+use crate::inbound::components::ui_toast;
+use crate::inbound::router::Router;
 
 /// The page's model with the handles that perform its effects. Copy, so every handler and task
 /// holds its own.
@@ -24,6 +31,10 @@ struct Driver {
     session: Signal<Option<Session>>,
     client: Signal<ZwipeClient>,
     navigator: Navigator,
+    toasts: Toasts,
+    send_to: SendTo,
+    /// The top card's entrance after a step back.
+    entering: Signal<Option<Direction>>,
 }
 
 impl Driver {
@@ -33,6 +44,22 @@ impl Driver {
         let effects = model.write().update(action);
         for effect in effects {
             self.perform(effect);
+        }
+    }
+
+    /// Whether a live session is held.
+    fn signed_in(self) -> bool {
+        self.session
+            .peek()
+            .as_ref()
+            .is_some_and(|s| !s.is_expired())
+    }
+
+    /// Swipe mode's route for the text on screen.
+    fn swipe_route(self) -> Router {
+        Router::Search {
+            q: self.model.peek().query().to_owned(),
+            swipe: Some("1".to_owned()),
         }
     }
 
@@ -58,20 +85,38 @@ impl Driver {
                     self.navigator.push(route);
                 }
             }
+            Effect::OpenSwipe => {
+                self.navigator.push(self.swipe_route());
+            }
+            Effect::LogIn => {
+                // Sign-in comes back to the card on screen.
+                return_to::remember(self.swipe_route());
+                self.navigator.push(Router::Login {});
+            }
+            Effect::OpenSendTo(card) => self.send_to.open_with(*card, false),
+            Effect::Enter(side) => {
+                let mut entering = self.entering;
+                entering.set(Some(Direction::from(side)));
+            }
+            Effect::Toast(toast) => ui_toast::raise(self.toasts, toast),
         }
     }
 }
 
-/// `/search?q=<text>`.
+/// `/search?q=<text>`, with `&swipe=1` for swipe mode.
 #[component]
-pub fn Search(q: String) -> Element {
+pub fn Search(q: String, swipe: Option<String>) -> Element {
     let navigator = use_navigator();
     let driver = Driver {
         model: use_signal(State::new),
         session: use_context(),
         client: use_context(),
         navigator,
+        toasts: use_toast(),
+        send_to: use_context(),
+        entering: use_signal(|| None),
     };
+    let swiping = swipe.is_some();
     let dispatch = move |action: Action| driver.dispatch(action);
 
     // Back from a card finds the results it kept, every page loaded, scrolled where they were;
@@ -119,43 +164,63 @@ pub fn Search(q: String) -> Element {
     let title = state.title();
     let has_more = state.has_more();
     let dealt_from = state.dealt_from();
+    let view = BrowseView {
+        pile: state.pile(),
+        window: state.window().to_vec(),
+        offers_create: state.offers_create(),
+        message: state.message().unwrap_or(card_results::NO_MATCH),
+        failed: card_results::MORE_FAILED,
+    };
     drop(state);
 
-    let body = match status {
-        Status::Several => rsx! {
-            div { class: "screen-content content-enter card-page-list",
-                NextPageOnEnd { on_end: move |()| dispatch(Action::LoadMore) }
-                CardResultsGrid {
-                    title,
-                    cards,
-                    on_select: move |id: Uuid| dispatch(Action::Pick(id)),
-                    dealt_from,
-                }
-                // Scrolling to it loads the next page.
-                if has_more {
-                    ListEnd {}
-                }
+    let body = if swiping {
+        rsx! {
+            BrowseSwipe {
+                view,
+                entering: driver.entering,
+                on_next: move |()| dispatch(Action::Next),
+                on_back_one: move |()| dispatch(Action::BackOne),
+                on_send_to: move |()| dispatch(Action::SendTo { signed_in: driver.signed_in() }),
+                on_retry: move |()| dispatch(Action::Retry),
             }
-        },
-        Status::Loading => rsx! {
-            div { class: "screen-content card-page-list", CardResultsGridGhost {} }
-        },
-        Status::NoMatch => rsx! {
-            div { class: "screen-content card-page-list",
-                p { class: "card-page-message",
-                    span { class: "chip-note", {card_results::NO_MATCH} }
+        }
+    } else {
+        match status {
+            Status::Several => rsx! {
+                div { class: "screen-content content-enter card-page-list",
+                    NextPageOnEnd { on_end: move |()| dispatch(Action::LoadMore) }
+                    CardResultsGrid {
+                        title,
+                        cards,
+                        on_select: move |id: Uuid| dispatch(Action::Pick(id)),
+                        dealt_from,
+                    }
+                    // Scrolling to it loads the next page.
+                    if has_more {
+                        ListEnd {}
+                    }
                 }
-            }
-        },
-        Status::RateLimited | Status::Failed => {
-            let message = if status == Status::RateLimited {
-                card_results::RATE_LIMITED
-            } else {
-                card_results::FAILED
-            };
-            rsx! {
-                div { class: "screen-content",
-                    LoadFailed { message, on_retry: move |()| dispatch(Action::Retry) }
+            },
+            Status::Loading => rsx! {
+                div { class: "screen-content card-page-list", CardResultsGridGhost {} }
+            },
+            Status::NoMatch => rsx! {
+                div { class: "screen-content card-page-list",
+                    p { class: "card-page-message",
+                        span { class: "chip-note", {card_results::NO_MATCH} }
+                    }
+                }
+            },
+            Status::RateLimited | Status::Failed => {
+                let message = if status == Status::RateLimited {
+                    card_results::RATE_LIMITED
+                } else {
+                    card_results::FAILED
+                };
+                rsx! {
+                    div { class: "screen-content",
+                        LoadFailed { message, on_retry: move |()| dispatch(Action::Retry) }
+                    }
                 }
             }
         }

@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwipe_ui::screens::set_cards::{self, Action, Pile, Status};
+use zwipe_ui::screens::set_cards::{self, Action, Status};
+use zwipe_ui::stack::browse::Pile;
 
 use crate::list_end::{ListEnd, NextPageOnEnd};
 use crate::{CardResultsGrid, CardResultsGridGhost, LoadFailed};
@@ -94,31 +95,30 @@ fn pulled_back(from: (f64, f64), to: (f64, f64)) -> bool {
     dy >= BACK_PULL_PX && dy.abs() > dx.abs()
 }
 
-/// The swipe pile for `pile`: `stack` (the client's swipe stack) while cards show, `loading` while they load, `end` (the client's ghost card, saying the pile is done) past the last card, where a pull down goes Back one as a swipe down on a card does, the failed page's line with Retry, or `message` when there is none.
+/// A browse pile for `pile` (a set's swipe mode, the card search results'): `stack` (the client's swipe stack) while cards show, `loading` while they load, `end` (the client's ghost card, saying the pile is done) past the last card, where a pull down calls `on_back_one` as a swipe down on a card does, `failed` with Retry calling `on_retry` when the next page failed, or `message` when there is no card at all.
 #[component]
-pub fn SetPile(
+pub fn SwipePile(
     pile: Pile,
-    message: Option<&'static str>,
+    message: &'static str,
+    failed: &'static str,
     stack: Element,
     loading: Element,
     end: Element,
-    on_action: EventHandler<Action>,
+    on_back_one: EventHandler<()>,
+    on_retry: EventHandler<()>,
 ) -> Element {
     match pile {
         Pile::Showing => stack,
         Pile::Loading => loading,
         Pile::End => rsx! {
-            PileEnd { on_back: move |()| on_action.call(Action::BackOne), {end} }
+            PileEnd { on_back: move |()| on_back_one.call(()), {end} }
         },
         Pile::Failed => rsx! {
-            LoadFailed {
-                message: set_cards::MORE_FAILED,
-                on_retry: move |()| on_action.call(Action::Retry),
-            }
+            LoadFailed { message: failed, on_retry: move |()| on_retry.call(()) }
         },
         Pile::Empty => rsx! {
             div { class: "dict-empty",
-                span { class: "chip-note", {message.unwrap_or(set_cards::EMPTY)} }
+                span { class: "chip-note", {message} }
             }
         },
     }
@@ -145,13 +145,15 @@ mod tests {
     fn the_end_of_the_pile_is_the_client_s_ghost() {
         fn app() -> Element {
             rsx! {
-                SetPile {
+                SwipePile {
                     pile: Pile::End,
-                    message: None,
+                    message: set_cards::EMPTY,
+                    failed: set_cards::MORE_FAILED,
                     stack: rsx! {},
                     loading: rsx! {},
                     end: rsx! { div { class: "ghost", {set_cards::END} } },
-                    on_action: move |_| {},
+                    on_back_one: move |()| {},
+                    on_retry: move |()| {},
                 }
             }
         }

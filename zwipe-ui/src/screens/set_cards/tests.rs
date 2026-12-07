@@ -396,6 +396,27 @@ fn a_reload_resumes_swipe_mode_on_the_address_s_card_once_it_loads() {
 }
 
 #[test]
+fn a_link_s_card_asked_for_before_the_catalog_names_the_set_still_resumes() {
+    let mut state = State::new();
+    let _ = state.update(Action::Open("dsk".to_owned()));
+    let page = cards(3);
+    let held = page[2].scryfall_data.id;
+    assert!(
+        state.update(Action::Resume(held)).is_empty(),
+        "nothing to search yet"
+    );
+    let effects = state.update(Action::Set(Some(dsk(false))));
+    let [Effect::SearchCards { ticket, .. }] = &effects[..] else {
+        panic!("one search: {effects:?}");
+    };
+    let _ = state.update(Action::Loaded {
+        ticket: *ticket,
+        cards: page,
+    });
+    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(held));
+}
+
+#[test]
 fn a_card_past_the_first_page_pages_on_until_it_comes() {
     let mut state = State::new();
     let (ticket, _) = opened(&mut state);

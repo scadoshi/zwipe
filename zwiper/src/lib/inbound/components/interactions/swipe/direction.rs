@@ -33,6 +33,17 @@ impl From<Direction> for components::swipe_stack::Swipe {
     }
 }
 
+impl From<zwipe_ui::stack::Direction> for Direction {
+    fn from(direction: zwipe_ui::stack::Direction) -> Self {
+        use zwipe_ui::stack::Direction as Model;
+        match direction {
+            Model::Left => Self::Left,
+            Model::Right => Self::Right,
+            Model::Up => Self::Up,
+        }
+    }
+}
+
 impl Direction {
     /// Converts the direction to a signed integer (-1 for Left/Up, 1 for Right/Down).
     pub fn as_i32(&self) -> i32 {

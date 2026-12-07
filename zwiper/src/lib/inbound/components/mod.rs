@@ -6,6 +6,8 @@
 pub mod accordion;
 /// Authentication-related components (login form, register form).
 pub mod auth;
+/// A browse pile's swipe mode, which a set's page and the card search results open from a card.
+pub mod browse_swipe;
 /// The card filter: components' panel with the app's catalogs, toasts and hints.
 pub mod card_filter;
 /// The card search's lookup, signed in with a fresh session or signed out.

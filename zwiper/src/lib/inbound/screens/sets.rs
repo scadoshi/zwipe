@@ -2,40 +2,26 @@
 //!
 //! The Sets page lists every set newest first by year, from the app's catalog cache, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter; a card tapped opens swipe mode (`?swipe=1`) on it to go through the set one card at a time, Back returning to the grid, where the dock carries Send to, Create deck for a card that can lead and the details eye. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
 
-use components::icons::{DockIcon, EyeIcon, SEND};
 use components::results_place::{self, use_results_scroll};
-use components::{
-    CREATE_DECK, CreateDeckFrom, DockFilter, SEND_TO_ACTION, SendTo, SetCardsGrid, SetList,
-    SetPile, Toasts, USER_PLUS, use_kept, use_toast,
-};
+use components::{DockFilter, SendTo, SetCardsGrid, SetList, Toasts, use_kept, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
+use zwipe_ui::filter;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::screens::set_cards::{self, Destination};
 use zwipe_ui::screens::set_list::{self, Catalog};
-use zwipe_ui::{filter, stack};
 
+use crate::inbound::components::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::catalog_cache::CatalogCache;
-use crate::inbound::components::interactions::swipe::SwipeStack;
-use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::screen_header::ScreenHeader;
-use crate::inbound::components::telemetry::vocabulary::screen;
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
-use crate::inbound::screens::deck::card::components::card_info::{CardDetailsSheet, CardSkeleton};
-use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
-
-/// Pixels a swipe travels to commit.
-const SWIPE_DISTANCE_PX: f64 = 90.0;
-/// Pixels per millisecond a flick needs to commit.
-const SWIPE_SPEED_PX_PER_MS: f64 = 2.5;
 
 /// `/sets`: every set, newest first by year.
 #[component]
@@ -136,11 +122,7 @@ impl Driver {
             }
             set_cards::Effect::Enter(side) => {
                 let mut entering = self.entering;
-                entering.set(Some(match side {
-                    stack::Direction::Left => Direction::Left,
-                    stack::Direction::Right => Direction::Right,
-                    stack::Direction::Up => Direction::Up,
-                }));
+                entering.set(Some(Direction::from(side)));
             }
             set_cards::Effect::OpenSendTo(card) => self.send_to.open_with(*card, false),
             set_cards::Effect::Navigate(to) => {
@@ -199,9 +181,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     // The filter in the sheet starts from the one applied, which a kept page brings back.
     let mut filter = use_signal(|| driver.model.peek().filter().clone());
     let mut filter_open = use_signal(|| false);
-    let show_details = use_signal(|| false);
-    let mut printing_open = use_signal(|| false);
-    let lift_top = use_signal(|| false);
 
     let state = driver.model.read();
     let title = state.title();
@@ -211,85 +190,25 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let page_failed = state.page_failed();
     let dealt_from = state.dealt_from();
     let message = state.message();
-    let pile = state.pile();
-    let window = state.window().to_vec();
-    let current = state.current().cloned();
-    let offers_create = state.offers_create();
-    let no_card = current.is_none();
+    let view = BrowseView {
+        pile: state.pile(),
+        window: state.window().to_vec(),
+        offers_create: state.offers_create(),
+        message: message.unwrap_or(set_cards::EMPTY),
+        failed: set_cards::MORE_FAILED,
+    };
     let filtered = filter::shows_dot(state.filter());
     drop(state);
 
-    let create_from: Option<CreateDeckFrom> = try_use_context();
-
     let body = if swiping {
-        let swipe_config = SwipeConfig::new(
-            vec![Direction::Left, Direction::Down],
-            SWIPE_DISTANCE_PX,
-            SWIPE_SPEED_PX_PER_MS,
-        );
         rsx! {
-            div { class: "screen-content card-swipe content-enter",
-                div { class: "form-container",
-                    SetPile {
-                        pile,
-                        message,
-                        on_action: dispatch,
-                        loading: rsx! { CardSkeleton {} },
-                        end: rsx! { CardSkeleton { note: set_cards::END.to_owned() } },
-                        stack: rsx! {
-                            SwipeStack {
-                                lift: Some(lift_top),
-                                cards: window,
-                                config: swipe_config,
-                                entering: driver.entering,
-                                on_swipe_left: move |_card: Card| dispatch(set_cards::Action::Next),
-                                on_swipe_right: move |_card: Card| {},
-                                on_swipe_up: move |_card: Card| {},
-                                on_swipe_down: move |_card: Card| dispatch(set_cards::Action::BackOne),
-                            }
-                        },
-                    }
-                }
-            }
-            div { class: "action-dock action-dock-right",
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": zwipe_ui::send_to::TITLE,
-                    "data-action": SEND_TO_ACTION,
-                    disabled: no_card,
-                    onclick: move |_| dispatch(set_cards::Action::SendTo { signed_in: driver.signed_in() }),
-                    DockIcon { path: SEND }
-                }
-                if let (Some(create), Some(card)) = (create_from.filter(|_| offers_create), current.clone()) {
-                    button {
-                        class: "action-dock-btn",
-                        "aria-label": CREATE_DECK,
-                        onclick: move |_| create.0.call(card.clone()),
-                        DockIcon { path: USER_PLUS }
-                    }
-                }
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": "Card details",
-                    disabled: no_card,
-                    onclick: move |_| {
-                        let mut open = show_details;
-                        open.toggle();
-                    },
-                    EyeIcon {}
-                }
-            }
-            if let Some(card) = current {
-                CardDetailsSheet {
-                    on_image: move |()| {
-                        let mut lift = lift_top;
-                        lift.set(true);
-                    },
-                    open: show_details,
-                    card: card.clone(),
-                    on_printings: move |()| printing_open.set(true),
-                }
-                PrintingSheet { host_screen: screen::CARD, card, open: printing_open }
+            BrowseSwipe {
+                view,
+                entering: driver.entering,
+                on_next: move |()| dispatch(set_cards::Action::Next),
+                on_back_one: move |()| dispatch(set_cards::Action::BackOne),
+                on_send_to: move |()| dispatch(set_cards::Action::SendTo { signed_in: driver.signed_in() }),
+                on_retry: move |()| dispatch(set_cards::Action::Retry),
             }
         }
     } else {

@@ -291,6 +291,7 @@ mod tests {
             },
             Route::Search {
                 q: "sol".to_owned(),
+                swipe: None,
             },
             Route::Guides {},
             Route::GuidePage {

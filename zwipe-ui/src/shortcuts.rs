@@ -6,7 +6,7 @@
 use orangui_core::page_keys;
 
 use crate::hint::KeyIcon;
-use crate::screens::set_cards;
+use crate::stack::browse;
 
 /// Whether the deck page on show can be edited: the owner's own deck, or a shared deck read by
 /// anyone. A read-only page answers no key that changes the deck.
@@ -284,15 +284,15 @@ fn row_list_keys([moves, ends, open]: [&'static str; 3]) -> ScreenKeys {
     }
 }
 
-/// A set's swipe mode: its two swipes under Swipe, as its dock names them (Next on the left
+/// A browse pile's swipe mode (a set's, the card search results'): its two swipes under Swipe, as its dock names them (Next on the left
 /// arrow and `h`, Back one on the down arrow, `j` and `u`), and the keys that read the card on
 /// top under Card. Up and right are no swipe here, as no drag goes up or right.
 #[must_use]
-pub fn set_swipe_groups() -> Vec<SheetGroup> {
+pub fn browse_swipe_groups() -> Vec<SheetGroup> {
     sheet_groups(ScreenKeys {
         swipe: vec![
-            (&["←", "h"], set_cards::NEXT),
-            (&["↓", "j", "u"], set_cards::BACK_ONE),
+            (&["←", "h"], browse::NEXT),
+            (&["↓", "j", "u"], browse::BACK_ONE),
         ],
         card: card_read_rows_with_send_to(),
         ..ScreenKeys::default()

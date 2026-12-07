@@ -26,5 +26,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Card stacks on the deck page lean toward your cursor as you move over them",
         "Undoing a swipe just after midnight UTC or into a new week takes it back out of Activity's totals",
         "Loading screens on the web ghost the real controls, matching the app",
+        "Tap a search result to swipe through the results from that card",
     ],
 }];

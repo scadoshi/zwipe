@@ -96,9 +96,10 @@ pub enum Route {
         /// One printing of a card, `?printing=<id>` showing another printing of it.
         #[route("/card/:slug/:id?:open&:printing")]
         CardPrinting { slug: String, id: Uuid, open: Option<Ask>, printing: Option<Uuid> },
-        /// Every card the card search matches for `q`, from Enter with several matches.
-        #[route("/search?:q")]
-        Search { q: String },
+        /// Every card the card search matches for `q`, from Enter with several matches;
+        /// `swipe` names the card swipe mode shows, as a set's page does.
+        #[route("/search?:q&:swipe")]
+        Search { q: String, swipe: Option<String> },
         /// Every set, newest first by year, from the menu's Sets entry.
         #[route("/sets")]
         Sets {},

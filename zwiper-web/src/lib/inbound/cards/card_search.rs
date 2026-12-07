@@ -86,7 +86,10 @@ pub fn route_of(to: Destination) -> Option<Route> {
             printing: None,
         }),
         Destination::Printing { path } => path.parse().ok(),
-        Destination::Results { query } => Some(Route::Search { q: query }),
+        Destination::Results { query } => Some(Route::Search {
+            q: query,
+            swipe: None,
+        }),
     }
 }
 
@@ -179,9 +182,16 @@ mod tests {
         assert_eq!(
             route,
             Route::Search {
-                q: "solemn sim".to_owned()
+                q: "solemn sim".to_owned(),
+                swipe: None,
             }
         );
-        assert_eq!(route.to_string(), "/search?q=solemn%20sim");
+        // The router prints the unset swipe as a bare `&`, as it does every empty query part.
+        let printed = route.to_string();
+        assert_eq!(
+            printed.strip_suffix('&').unwrap_or(&printed),
+            "/search?q=solemn%20sim"
+        );
+        assert_eq!(printed.parse::<Route>().ok(), Some(route));
     }
 }
