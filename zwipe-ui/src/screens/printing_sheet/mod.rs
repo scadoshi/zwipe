@@ -404,13 +404,35 @@ impl CopyView {
     }
 }
 
-/// Whether any of `printings` comes in more than one finish, so a copy picker holds the height of
-/// the finish chips' row on the printings that come in one.
+/// The finish toggles a sheet that picks a copy shows for a printing `sold` in those finishes:
+/// Foil and Etched, each where the printing is sold in it and in at least one other finish. A
+/// printing sold in one finish shows none, as there is nothing to switch to.
 #[must_use]
-pub fn holds_finishes(printings: &[Card]) -> bool {
-    printings
-        .iter()
-        .any(|p| CardFinish::sold(&p.scryfall_data).len() > 1)
+pub fn finish_toggles(sold: &[CardFinish]) -> Vec<CardFinish> {
+    if sold.len() < 2 {
+        return Vec::new();
+    }
+    sold.iter()
+        .copied()
+        .filter(|f| *f != CardFinish::Nonfoil)
+        .collect()
+}
+
+/// The finish a press on the `pressed` toggle leaves, from `current`, on a printing `sold` in
+/// those finishes. An off toggle turns on, turning the other off. The on toggle turns off to the
+/// nonfoil, or, on a printing with no nonfoil, to the other toggle, so one of the pair stays on.
+#[must_use]
+pub fn toggle_finish(current: CardFinish, pressed: CardFinish, sold: &[CardFinish]) -> CardFinish {
+    if current != pressed {
+        return pressed;
+    }
+    if sold.contains(&CardFinish::Nonfoil) {
+        return CardFinish::Nonfoil;
+    }
+    sold.iter()
+        .copied()
+        .find(|f| *f != pressed)
+        .unwrap_or(current)
 }
 
 /// The printings of `all` a sheet lists, in their order: those with an image URL, plus `keep`

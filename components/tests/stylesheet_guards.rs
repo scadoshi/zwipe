@@ -25,7 +25,7 @@ const MOTION_OK: &str = "@media (prefers-reduced-motion: no-preference) {";
 const COARSE: &str = "@media (pointer: coarse) {";
 
 /// The selector that slides the page's docks away under an open form drawer.
-const DRAWER_DOCKS: &str = "body:has(.sheet-form-drawer > .bottom-sheet.show) .action-dock:not(.sheet-dock, .web-printing-save, .screen .screen *, .web-large-modal *)";
+const DRAWER_DOCKS: &str = "body:has(.sheet-form-drawer > .bottom-sheet.show) .action-dock:not(.sheet-dock, .web-printing-save, .printing-actions > *, .screen .screen *, .web-large-modal *)";
 
 const MAGIC_ROWS: &[Row] = &[
     (

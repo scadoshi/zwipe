@@ -66,11 +66,11 @@ fn each_change_pops_and_a_quick_run_of_taps_starts_each_pop_over() {
 }
 
 #[test]
-fn star_and_flag_pop_as_whole_buttons_when_turned_on() {
+fn star_flag_and_the_finish_toggles_pop_as_whole_buttons_when_turned_on() {
     let js = components::BADGE_EASE_JS;
     assert!(
-        js.contains("const PRESSES = '[data-action=\"star\"], [data-action=\"flag\"]';"),
-        "Star pops as Flag does: {js}"
+        js.contains("const PRESSES = '[data-action=\"star\"], [data-action=\"flag\"], [data-action=\"foil\"], [data-action=\"etched\"]';"),
+        "Star, Foil and Etched pop as Flag does: {js}"
     );
     assert!(
         js.contains(

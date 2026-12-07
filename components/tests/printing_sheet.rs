@@ -10,11 +10,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-use components::{MeldFetch, MeldSource, PrintingSheet, PrintingsFetch, PrintingsSource};
+use components::{
+    MeldFetch, MeldSource, PickedCopy, PrintingSheet, PrintingsFetch, PrintingsSource,
+};
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
 /// A real card as the API serves it, shared with zwipe-ui's tests.
@@ -152,7 +155,7 @@ fn a_printing_with_no_artist_has_no_artist_chip() {
 }
 
 #[test]
-fn the_narrow_sheet_shows_its_printing_as_one_row_of_chips() {
+fn the_narrow_sheet_shows_its_printing_as_one_row_of_read_only_chips() {
     let html = render(|| open_sheet(true));
     let (_, row) = html.split_once(r#"class="printing-chips""#).unwrap();
     let (row, _) = row.split_once("</div>").unwrap();
@@ -161,16 +164,6 @@ fn the_narrow_sheet_shows_its_printing_as_one_row_of_chips() {
         row.find(needle)
             .unwrap_or_else(|| panic!("{needle:?} in the row: {row}"))
     };
-    let set = at(r#"class="set-chip stat-chip stat-chip-p3 printing-chips-set""#);
-    at(&format!(
-        r#"class="set-chip-code">{}<"#,
-        data.set.to_uppercase()
-    ));
-    at(&format!(
-        r#"aria-label="{}, {}""#,
-        data.set_name,
-        data.set.to_uppercase()
-    ));
     let number = at(&format!(
         r#"class="stat-chip stat-chip-muted">#{}"#,
         data.collector_number
@@ -179,10 +172,133 @@ fn the_narrow_sheet_shows_its_printing_as_one_row_of_chips() {
     let artist = at("stat-chip stat-chip-p6 printing-artist");
     let price = at(r#"class="stat-chip stat-chip-money""#);
     assert!(
-        set < number && number < place && place < artist && artist < price,
-        "set, number, place, artist, then prices: {row}"
+        number < place && place < artist && artist < price,
+        "number, place, artist, then prices: {row}"
+    );
+    assert!(!row.contains("set-chip"), "the set is in the dock: {row}");
+    assert!(
+        !row.contains("<button"),
+        "nothing in the row presses: {row}"
     );
     assert!(!html.contains("printing-facts"), "no second line: {html}");
+}
+
+/// The card's open sheet picking a deck entry's copy of `printing`, the copy `finish`, with Image.
+fn copy_sheet(printing: Card, finish: CardFinish) -> Element {
+    let asked = use_signal(Vec::new);
+    let fetched = printing.clone();
+    use_context_provider(move || source(PrintingsFetch::Ready(vec![fetched.clone()]), asked));
+    let open = use_signal(|| true);
+    rsx! {
+        PrintingSheet {
+            card: printing,
+            open,
+            on_save_copy: |_: PickedCopy| {},
+            finish,
+            on_image: |_| {},
+        }
+    }
+}
+
+/// Where `needle` sits in `dock`.
+fn find_in(dock: &str, needle: &str) -> usize {
+    dock.find(needle)
+        .unwrap_or_else(|| panic!("{needle:?} in the dock: {dock}"))
+}
+
+#[test]
+fn a_copy_picker_docks_the_set_then_the_finishes_then_save_each_in_its_own_dock() {
+    let html = render(|| copy_sheet(card(), CardFinish::Foil));
+    let row = dock(&html);
+    let docks: Vec<&str> = row.split(r#"<div class="action-dock"#).skip(1).collect();
+    let [set, finishes, save] = docks[..] else {
+        panic!("three docks: {row}");
+    };
+    assert!(
+        set.contains("printing-set-dock")
+            && set.contains(r#"<span class="set-chip-code">M15</span>"#),
+        "the set alone first: {set}"
+    );
+    assert!(
+        finishes.contains(r#"data-action="foil" aria-label="Foil" aria-pressed=true"#),
+        "Foil chosen, its toggle on: {finishes}"
+    );
+    assert!(
+        !finishes.contains("Nonfoil"),
+        "nonfoil is the toggle off, with no button of its own: {finishes}"
+    );
+    assert!(
+        save.contains(r#"aria-label="Save""#) && !save.contains("printing-finish"),
+        "Save alone last: {save}"
+    );
+}
+
+/// [`card`] sold in `finishes`.
+fn sold_in(finishes: &[&str]) -> Card {
+    let mut printing = card();
+    printing.scryfall_data.finishes = finishes.iter().map(|f| (*f).to_owned()).collect();
+    printing
+}
+
+#[test]
+fn a_printing_in_three_finishes_docks_foil_then_etched_as_one_choice_before_image() {
+    fn app() -> Element {
+        copy_sheet(sold_in(&["nonfoil", "foil", "etched"]), CardFinish::Etched)
+    }
+    let html = render(app);
+    let dock = dock(&html);
+    let foil = find_in(
+        dock,
+        r#"data-action="foil" aria-label="Foil" aria-pressed=false"#,
+    );
+    let etched = find_in(
+        dock,
+        r#"data-action="etched" aria-label="Etched" aria-pressed=true"#,
+    );
+    let rule = find_in(dock, "action-dock-divider");
+    assert!(
+        foil < etched && etched < rule,
+        "Foil then Etched, Etched on, side by side before the rule: {dock}"
+    );
+    assert_eq!(
+        dock.matches("action-dock-divider").count(),
+        1,
+        "no rule between the two: {dock}"
+    );
+}
+
+#[test]
+fn a_printing_sold_in_one_finish_docks_no_toggle() {
+    fn foil() -> Element {
+        copy_sheet(sold_in(&["foil"]), CardFinish::Foil)
+    }
+    fn etched() -> Element {
+        copy_sheet(sold_in(&["etched"]), CardFinish::Etched)
+    }
+    fn nonfoil() -> Element {
+        copy_sheet(sold_in(&["nonfoil"]), CardFinish::Nonfoil)
+    }
+    let renders = [
+        ("foil", render(foil)),
+        ("etched", render(etched)),
+        ("nonfoil", render(nonfoil)),
+    ];
+    for (sold, html) in renders {
+        let dock = dock(&html);
+        assert!(
+            !dock.contains("printing-finish"),
+            "sold only {sold}: {dock}"
+        );
+        assert!(dock.contains("set-chip-code"), "the set stays: {dock}");
+    }
+}
+
+#[test]
+fn a_sheet_that_saves_a_printing_docks_its_set_but_no_finishes() {
+    let html = render(|| open_sheet(true));
+    let dock = dock(&html);
+    assert!(dock.contains("set-chip-code"), "{dock}");
+    assert!(!dock.contains("printing-finish"), "{dock}");
 }
 
 /// Each face's large image in [`two_faced`].
@@ -264,12 +380,12 @@ fn foot_row(html: &str) -> &str {
     row
 }
 
-/// The dock in the sheet's foot row, where Select (Save) sits.
+/// The actions in the sheet's foot row, where Select (Save) sits.
 fn dock(html: &str) -> &str {
     let row = foot_row(html);
     let (_, dock) = row
-        .split_once(r#"class="action-dock web-printing-save""#)
-        .unwrap_or_else(|| panic!("a dock in the foot row: {row}"));
+        .split_once(r#"class="printing-actions web-printing-actions""#)
+        .unwrap_or_else(|| panic!("the actions in the foot row: {row}"));
     dock
 }
 
@@ -292,7 +408,10 @@ fn a_two_faced_card_s_flip_sits_in_save_s_dock() {
         .find(r#"aria-label="Save""#)
         .unwrap_or_else(|| panic!("Save in the dock: {dock}"));
     assert!(flip < save, "Flip, then Save: {dock}");
-    assert!(!dock.contains("action-dock-divider"), "no rule: {dock}");
+    assert!(
+        !dock[flip..save].contains("action-dock-divider"),
+        "no rule between them: {dock}"
+    );
     assert_eq!(
         dock.matches(r#"class="action-dock-btn""#).count(),
         2,
@@ -317,7 +436,6 @@ fn a_sheet_that_only_looks_docks_flip_alone() {
     let html = render(app);
     let dock = dock(&html);
     assert!(dock.contains(r#"data-action="flip""#), "{dock}");
-    assert!(!dock.contains("action-dock-divider"), "{dock}");
     assert!(!dock.contains(r#"aria-label="Save""#), "{dock}");
 }
 

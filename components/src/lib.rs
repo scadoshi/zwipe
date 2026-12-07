@@ -89,6 +89,7 @@ mod drawer_swap;
 mod dynamic_focus;
 mod dynamic_swipe;
 pub mod featured_strip;
+mod finish_toggle;
 mod flagged;
 mod flippable_card_image;
 mod fold;
@@ -282,7 +283,7 @@ pub use printing_face::{
     use_opening_face, use_printing_face, use_printings_face_root,
 };
 pub use printing_sheet::{
-    ArtistChip, FinishChips, PRINTING_SHEET_BODY, PickedCopy, PrintingChips, PrintingChipsGhost,
+    ArtistChip, FinishChoice, PRINTING_SHEET_BODY, PickedCopy, PrintingChips, PrintingChipsGhost,
     PrintingDock, PrintingSheet, PrintingsFetch, PrintingsSource,
 };
 pub use remount::Remount;

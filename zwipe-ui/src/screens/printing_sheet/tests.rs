@@ -490,3 +490,51 @@ fn a_plain_pick_ignores_finish_chips() {
     assert!(!state.can_save(0));
     assert!(!state.picks_copy());
 }
+
+#[test]
+fn a_printing_shows_a_toggle_for_each_shiny_finish_it_can_switch_to() {
+    use CardFinish::{Etched, Foil, Nonfoil};
+    let cases: [(&[CardFinish], &[CardFinish]); 7] = [
+        (&[Nonfoil, Foil, Etched], &[Foil, Etched]),
+        (&[Nonfoil, Foil], &[Foil]),
+        (&[Nonfoil, Etched], &[Etched]),
+        (&[Foil, Etched], &[Foil, Etched]),
+        (&[Nonfoil], &[]),
+        (&[Foil], &[]),
+        (&[Etched], &[]),
+    ];
+    for (sold, want) in cases {
+        assert_eq!(finish_toggles(sold), want, "sold in {sold:?}");
+    }
+}
+
+#[test]
+fn a_toggle_turns_on_alone_and_turns_off_to_nonfoil() {
+    use CardFinish::{Etched, Foil, Nonfoil};
+    let all = [Nonfoil, Foil, Etched];
+    assert_eq!(toggle_finish(Nonfoil, Foil, &all), Foil, "foil turns on");
+    assert_eq!(
+        toggle_finish(Foil, Etched, &all),
+        Etched,
+        "etched on turns foil off"
+    );
+    assert_eq!(
+        toggle_finish(Etched, Etched, &all),
+        Nonfoil,
+        "etched off is nonfoil"
+    );
+    assert_eq!(
+        toggle_finish(Foil, Foil, &[Nonfoil, Foil]),
+        Nonfoil,
+        "foil off is nonfoil"
+    );
+}
+
+#[test]
+fn with_no_nonfoil_turning_one_toggle_off_turns_the_other_on() {
+    use CardFinish::{Etched, Foil};
+    let pair = [Foil, Etched];
+    assert_eq!(toggle_finish(Foil, Foil, &pair), Etched);
+    assert_eq!(toggle_finish(Etched, Etched, &pair), Foil);
+    assert_eq!(toggle_finish(Foil, Etched, &pair), Etched);
+}

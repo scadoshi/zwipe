@@ -28,5 +28,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Loading screens on the web ghost the real controls, matching the app",
         "Tap a search result to swipe through the results from that card",
         "Pressing / to open the filter puts the cursor in the name field every time",
+        "Printings has Foil and Etched toggles in its dock, and prices follow the finish you pick",
     ],
 }];
