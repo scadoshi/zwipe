@@ -79,6 +79,13 @@ const NARROW_BODY: &str = ".web-printing-sheet .bottom-sheet.show .web-printing-
 /// The open modal's body, which takes the keys from the kit's modal width on.
 const WIDE_BODY: &str = ".web-flow-sheet.show .web-flow-body";
 
+/// Focuses the open sheet's body after the next frame when focus has fallen to the page.
+fn refocus_body_js() -> String {
+    format!(
+        "requestAnimationFrame(() => {{ const a = document.activeElement; if (a && a !== document.body) return; document.querySelector('{NARROW_BODY}, {WIDE_BODY}')?.focus({{ preventScroll: true }}); }});"
+    )
+}
+
 /// Either open form's body, whichever shows: a host whose lift opened from the sheet focuses it
 /// again as the lift sets down, so the sheet's keys work at once.
 pub const PRINTING_SHEET_BODY: &str = ".web-printing-sheet .bottom-sheet.show .web-printing-body, .web-flow-sheet.show .web-flow-body";
@@ -302,6 +309,14 @@ pub fn PrintingSheet(
     let narrow_focus = use_sheet_focus_handing_back(narrow_open.into(), NARROW_BODY);
     let wide_open = use_memo(move || open() && flow());
     let wide_focus = use_sheet_focus_handing_back(wide_open.into(), WIDE_BODY);
+    // A finish word focused on one printing goes when the next is sold in one finish, dropping
+    // focus to the page; the open body takes it back, so the keys keep stepping.
+    use_effect(move || {
+        let _ = index();
+        if *open.peek() {
+            document::eval(&refocus_body_js());
+        }
+    });
     let visible_for_save = visible.clone();
     let save = use_callback(move |(): ()| {
         if read_only || !changed {
@@ -414,7 +429,7 @@ pub fn PrintingSheet(
                                     }
                                 } else if !loading {
                                     PrintingDock {
-                                        class: "web-printing-save",
+                                        class: "web-printing-actions",
                                         printing: visible,
                                         finish: FinishChoice::offered(picks_copy, shown_finish, choose),
                                         printing_face,
@@ -558,7 +573,7 @@ fn CoverFlowSheet(
                                 div { class: "web-flow-info",
                                     PrintingChips { card: card.clone(), at, count, finish }
                                     PrintingDock {
-                                        class: "web-printing-save",
+                                        class: "web-printing-actions",
                                         printing: card,
                                         finish: FinishChoice::offered(picks_copy, finish, on_choose),
                                         printing_face,
@@ -629,11 +644,13 @@ impl FinishChoice {
     }
 }
 
-/// A Printings sheet's dock, in groups apart from each other: the set of `printing`, the printing
-/// in view, as a word that opens the set's page; the finishes it is sold in as words, the chosen
-/// one on, where the sheet picks a copy (`finish`) and there are two or more; then Image where
-/// `lift` is given, Flip or Meld where the printings `turns`, and the pick, named `pick_label` and
-/// grayed until `changed`, where the sheet picks (`pick`). It draws nothing when it would be empty.
+/// A Printings sheet's actions, as one row of docks side by side: the set of `printing`, the
+/// printing in view, alone in its dock as its symbol and code, opening the set's page; then a dock
+/// with the finishes it is sold in as words, the chosen one outlined, where the sheet picks a copy
+/// (`finish`) and there are two or more, before Image where `lift` is given and Flip or Meld where
+/// the printings `turns`; then the pick alone in its dock, named `pick_label` and grayed until
+/// `changed`, where the sheet picks (`pick`). `class` places the row. A dock with nothing in it
+/// is left out, and the row draws nothing when every one would be.
 #[component]
 pub fn PrintingDock(
     class: &'static str,
@@ -650,60 +667,59 @@ pub fn PrintingDock(
         .as_ref()
         .map_or_default(|p| CardFinish::sold(&p.scryfall_data));
     let finish = finish.filter(|_| sold.len() > 1);
-    let acts = lift.is_some() || turns || pick.is_some();
-    if printing.is_none() && !acts {
+    let looks = lift.is_some() || turns;
+    if printing.is_none() && finish.is_none() && !looks && pick.is_none() {
         return rsx! {};
     }
     rsx! {
-        div { class: "action-dock {class}",
+        div { class: "printing-actions {class}",
             if let Some(card) = printing {
-                div { class: "dock-choice", onkeydown: keep_enter_here,
+                div { class: "action-dock printing-set-dock", onkeydown: keep_enter_here,
                     SetChip {
                         code: card.scryfall_data.set,
                         name: card.scryfall_data.set_name,
                         class: "btn-action dock-word",
-                        symbol: false,
                     }
                 }
-                if let Some(choice) = finish {
-                    span { class: "action-dock-divider" }
-                    div {
-                        class: "dock-choice",
-                        role: "group",
-                        "aria-label": "Finish",
-                        onkeydown: keep_enter_here,
+            }
+            if finish.is_some() || looks {
+                div { class: "action-dock",
+                    if let Some(choice) = finish {
                         for f in sold {
                             button {
                                 key: "{f}",
                                 r#type: "button",
-                                class: "btn-action dock-word",
+                                class: "btn-action dock-word printing-finish",
                                 "aria-pressed": f == choice.finish,
                                 onclick: move |_| choice.on_choose.call(f),
+                                onkeydown: keep_enter_here,
                                 {f.label()}
                             }
                         }
+                        if looks {
+                            span { class: "action-dock-divider" }
+                        }
+                    }
+                    if let Some(lift) = lift {
+                        PrintingImageButton { on_click: lift }
+                    }
+                    if turns {
+                        PrintingFaceButton { printing_face }
                     }
                 }
-                if acts {
-                    span { class: "action-dock-divider" }
-                }
-            }
-            if let Some(lift) = lift {
-                PrintingImageButton { on_click: lift }
-            }
-            if turns {
-                PrintingFaceButton { printing_face }
             }
             if let Some(pick) = pick {
-                button {
-                    r#type: "button",
-                    class: "action-dock-btn",
-                    "aria-label": pick_label,
-                    title: pick_label,
-                    disabled: !changed,
-                    onclick: move |_| pick.call(()),
-                    onkeydown: keep_enter_here,
-                    DockIcon { path: CHECK }
+                div { class: "action-dock",
+                    button {
+                        r#type: "button",
+                        class: "action-dock-btn",
+                        "aria-label": pick_label,
+                        title: pick_label,
+                        disabled: !changed,
+                        onclick: move |_| pick.call(()),
+                        onkeydown: keep_enter_here,
+                        DockIcon { path: CHECK }
+                    }
                 }
             }
         }

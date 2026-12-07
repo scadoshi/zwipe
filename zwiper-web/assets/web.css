@@ -1247,9 +1247,8 @@ body {
     outline: none;
 }
 
-/* The foot at the sheet's bottom: the printing's chips, then Save at the
-   right. Save is the dock's button, sitting in the foot rather than floating
-   over the sheet. */
+/* The foot at the sheet's bottom: the printing's chips, then its actions at
+   the right, sitting in the foot rather than floating over the sheet. */
 .web-printing-foot {
     display: flex;
     flex-direction: column;
@@ -1335,19 +1334,26 @@ body {
         max-height: none;
     }
 
+    /* The printing's chips centered under the flow, and its actions at the
+       row's right, the pane's bottom right corner. The empty first column
+       keeps the chips centered. */
     .web-flow-info {
         flex: none;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: center;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: end;
         gap: var(--space-2);
         padding-top: var(--space-4);
     }
 
-    /* The printing's chips share the row with Select, wrapping as one. */
     .web-flow-info > .printing-chips {
-        display: contents;
+        grid-column: 2;
+        margin-top: 0;
+    }
+
+    .web-flow-info > :is(.printing-actions, .action-dock) {
+        grid-column: 3;
+        justify-self: end;
     }
 }
 

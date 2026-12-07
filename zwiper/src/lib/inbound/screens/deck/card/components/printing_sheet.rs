@@ -251,12 +251,12 @@ pub(crate) fn PrintingSheet(
                     }
                 }
 
-                // The dock floats at the sheet's bottom right: the printing's
-                // set, its finishes, then Save where saving is possible at
-                // all, grayed until the carousel has moved off the printing it
-                // opened on.
+                // The docks float at the sheet's bottom right: the printing's
+                // set, its finishes and Image, then Save where saving is
+                // possible at all, grayed until the carousel has moved off the
+                // printing it opened on.
                 PrintingDock {
-                    class: "action-dock-right sheet-dock",
+                    class: "sheet-dock",
                     printing: visible_card.filter(|_| status != Status::Loading),
                     finish: FinishChoice::offered(picks_copy, shown_finish, choose),
                     printing_face,

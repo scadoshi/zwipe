@@ -1010,6 +1010,48 @@ button.set-chip:focus-visible {
     margin-top: var(--space-2);
 }
 
+/* Printings' actions: docks side by side, as a page pairs its docks. The
+   set alone in its dock, the finishes with Image and Flip in the next, and
+   the pick alone in the last. */
+.printing-actions {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-2);
+}
+
+.printing-actions > .action-dock {
+    position: static;
+    flex: none;
+    margin: 0;
+}
+
+/* The set's dock, its symbol and code closer to the dock's edges. */
+.action-dock.printing-set-dock {
+    padding: 0 var(--space-1);
+}
+
+.action-dock > .set-chip.dock-word {
+    gap: 0.35em;
+    font-size: 0.8rem;
+}
+
+/* A finish word keeps room for the outline round the chosen one. */
+.action-dock > .printing-finish {
+    padding-inline: var(--space-2);
+}
+
+/* The finish chosen: an outline round its word. */
+.action-dock > .printing-finish[aria-pressed="true"] {
+    outline: 1px solid var(--text-primary);
+    outline-offset: -1px;
+}
+
+/* In a sheet the row floats at its bottom right, where a sheet's dock sits. */
+.bottom-sheet .printing-actions.sheet-dock {
+    right: var(--corner-gap);
+    bottom: calc(var(--corner-gap) + var(--keyboard-inset, 0px));
+}
+
 /* The row's ghost while the printings load, each chip at about its size. */
 .printing-chips-ghost-number {
     width: 3.25rem;
@@ -2591,9 +2633,9 @@ html.keyboard-up .web-dock-pair {
     /* A modal's own dock, above the drawer, stays: a nested screen's (an
        Oracle tag's examples opened from the filter's dictionary) and a large
        modal's wherever it mounts (the examples opened from the deck form's
-       Oracle tags picker, outside any page screen). So does the Printings
-       sheet's (Flip or Meld beside Select) when it opens from the drawer. */
-    body:has(.sheet-form-drawer > .bottom-sheet.show) .action-dock:not(.sheet-dock, .web-printing-save, .screen .screen *, .web-large-modal *) {
+       Oracle tags picker, outside any page screen). So do the Printings
+       sheet's docks when it opens from the drawer. */
+    body:has(.sheet-form-drawer > .bottom-sheet.show) .action-dock:not(.sheet-dock, .web-printing-save, .printing-actions > *, .screen .screen *, .web-large-modal *) {
         transform: translateY(calc(100% + 2rem));
         opacity: 0;
         visibility: hidden;
@@ -2607,7 +2649,7 @@ html.keyboard-up .web-dock-pair {
 }
 
 @media (min-width: 60rem) and (prefers-reduced-motion: reduce) {
-    body:has(.sheet-form-drawer > .bottom-sheet.show) .action-dock:not(.sheet-dock, .web-printing-save, .screen .screen *, .web-large-modal *) {
+    body:has(.sheet-form-drawer > .bottom-sheet.show) .action-dock:not(.sheet-dock, .web-printing-save, .printing-actions > *, .screen .screen *, .web-large-modal *) {
         transform: none;
     }
 }
@@ -4189,7 +4231,7 @@ footer.site-footer .site-footer-note {
     }
 
     .action-dock:not(.sheet-dock),
-    body:has(.sheet-form-drawer > .bottom-sheet.show) .action-dock:not(.sheet-dock, .web-printing-save, .screen .screen *, .web-large-modal *) {
+    body:has(.sheet-form-drawer > .bottom-sheet.show) .action-dock:not(.sheet-dock, .web-printing-save, .printing-actions > *, .screen .screen *, .web-large-modal *) {
         transition: none;
     }
 

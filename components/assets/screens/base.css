@@ -275,30 +275,11 @@ button {
     vertical-align: middle;
 }
 
-/* A word button in an action dock (the deck page's Cards, Printings' set and
-   finishes), in its own group between rules, with a space-1 side padding so
-   it sits close to the rule and the dock's edge. */
-.action-dock .dock-word {
+/* A word button in an action dock (the deck page's Cards), past the rule
+   after the icons, with a space-1 side padding so it sits close to the rule
+   and the dock's edge. */
+.action-dock > .dock-word {
     padding-inline: var(--space-1);
-}
-
-/* A group of word buttons in a dock (Printings' set, its finishes), spaced
-   as the dock spaces its buttons. */
-.dock-choice {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-}
-
-/* The set's code in the dock, at the word buttons' size. */
-.dock-choice > .set-chip.dock-word {
-    font-size: 0.8rem;
-}
-
-/* The finish chosen: the accent, as a selected chip. */
-.dock-word[aria-pressed="true"] {
-    border-color: var(--accent-secondary);
-    color: var(--ink-accent-secondary, var(--accent-secondary));
 }
 
 /* A sign-in form's submit: the kit's full-width button under the last

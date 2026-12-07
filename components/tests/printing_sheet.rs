@@ -206,25 +206,27 @@ fn find_in(dock: &str, needle: &str) -> usize {
 }
 
 #[test]
-fn a_copy_picker_docks_the_set_then_the_finishes_then_its_actions_each_apart() {
+fn a_copy_picker_docks_the_set_then_the_finishes_then_save_each_in_its_own_dock() {
     let html = render(|| copy_sheet(card(), CardFinish::Foil));
-    let dock = dock(&html);
-    let set = find_in(dock, r#"<span class="set-chip-code">M15</span>"#);
-    let finishes = find_in(dock, r#"aria-label="Finish""#);
-    let nonfoil = find_in(dock, "aria-pressed=false>Nonfoil<");
-    let foil = find_in(dock, "aria-pressed=true>Foil<");
-    let save = find_in(dock, r#"aria-label="Save""#);
+    let row = dock(&html);
+    let docks: Vec<&str> = row.split(r#"<div class="action-dock"#).skip(1).collect();
+    let [set, finishes, save] = docks[..] else {
+        panic!("three docks: {row}");
+    };
     assert!(
-        set < finishes && finishes < nonfoil && nonfoil < foil && foil < save,
-        "the set, the finishes with Foil chosen, then Save: {dock}"
+        set.contains("printing-set-dock")
+            && set.contains(r#"<span class="set-chip-code">M15</span>"#),
+        "the set alone first: {set}"
     );
-    let rules: Vec<usize> = dock
-        .match_indices("action-dock-divider")
-        .map(|(i, _)| i)
-        .collect();
+    let nonfoil = find_in(finishes, "aria-pressed=false>Nonfoil<");
+    let foil = find_in(finishes, "aria-pressed=true>Foil<");
     assert!(
-        matches!(rules[..], [a, b] if set < a && a < finishes && foil < b && b < save),
-        "a rule after the set and one after the finishes: {dock}"
+        nonfoil < foil,
+        "the finishes as sold, Foil chosen: {finishes}"
+    );
+    assert!(
+        save.contains(r#"aria-label="Save""#) && !save.contains("printing-finish"),
+        "Save alone last: {save}"
     );
 }
 
@@ -237,9 +239,8 @@ fn a_copy_picker_on_a_printing_sold_in_one_finish_docks_no_finishes() {
     }
     let html = render(app);
     let dock = dock(&html);
-    assert!(!dock.contains(r#"aria-label="Finish""#), "{dock}");
+    assert!(!dock.contains("printing-finish"), "{dock}");
     assert!(dock.contains("set-chip-code"), "the set stays: {dock}");
-    assert_eq!(dock.matches("action-dock-divider").count(), 1, "{dock}");
 }
 
 #[test]
@@ -247,7 +248,7 @@ fn a_sheet_that_saves_a_printing_docks_its_set_but_no_finishes() {
     let html = render(|| open_sheet(true));
     let dock = dock(&html);
     assert!(dock.contains("set-chip-code"), "{dock}");
-    assert!(!dock.contains(r#"aria-label="Finish""#), "{dock}");
+    assert!(!dock.contains("printing-finish"), "{dock}");
 }
 
 /// Each face's large image in [`two_faced`].
@@ -329,12 +330,12 @@ fn foot_row(html: &str) -> &str {
     row
 }
 
-/// The dock in the sheet's foot row, where Select (Save) sits.
+/// The actions in the sheet's foot row, where Select (Save) sits.
 fn dock(html: &str) -> &str {
     let row = foot_row(html);
     let (_, dock) = row
-        .split_once(r#"class="action-dock web-printing-save""#)
-        .unwrap_or_else(|| panic!("a dock in the foot row: {row}"));
+        .split_once(r#"class="printing-actions web-printing-actions""#)
+        .unwrap_or_else(|| panic!("the actions in the foot row: {row}"));
     dock
 }
 
