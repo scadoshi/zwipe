@@ -21,5 +21,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Undoing a swipe in Add or Remove takes it back out of your stats",
         "Commander swipe from the Maybeboard is titled Maybeboard, so its chips stay on one row",
         "Stat tables drop the lines between rows, keeping the one under the header",
+        "The wide card page's details panel hides its scroll bar, as the stats column does",
     ],
 }];
