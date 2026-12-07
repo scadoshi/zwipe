@@ -1035,15 +1035,32 @@ button.set-chip:focus-visible {
     font-size: 0.8rem;
 }
 
-/* A finish word keeps room for the outline round the chosen one. */
+/* A finish word, the dock's button height, with a clear border the chosen
+   one's chip fills in, so a choice moves nothing. */
 .action-dock > .printing-finish {
-    padding-inline: var(--space-2);
+    padding: var(--space-2);
+    font-size: 0.8rem;
 }
 
-/* The finish chosen: an outline round its word. */
-.action-dock > .printing-finish[aria-pressed="true"] {
-    outline: 1px solid var(--text-primary);
-    outline-offset: -1px;
+.action-dock > .printing-finish.btn-action {
+    border: 1px solid transparent;
+}
+
+/* The finish chosen: a selected chip (.chip.selected) whose corners nest in
+   the dock's, the dock's radius less its border and the inset between them,
+   as the dock's buttons do. */
+.action-dock > .printing-finish.chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.4rem;
+    margin: var(--dock-inset) 0;
+    border-radius: max(0.15rem, calc(var(--dock-radius) - 1px - var(--dock-inset)));
+}
+
+/* A dock that opens with the finishes keeps the dock's inset at that side,
+   so the chosen chip sits as far from the side as from the top and bottom. */
+.action-dock:has(> .printing-finish:first-child) {
+    padding-left: var(--dock-inset);
 }
 
 /* In a sheet the row floats at its bottom right, where a sheet's dock sits. */

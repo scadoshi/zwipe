@@ -219,10 +219,13 @@ fn a_copy_picker_docks_the_set_then_the_finishes_then_save_each_in_its_own_dock(
         "the set alone first: {set}"
     );
     let nonfoil = find_in(finishes, "aria-pressed=false>Nonfoil<");
-    let foil = find_in(finishes, "aria-pressed=true>Foil<");
+    let foil = find_in(
+        finishes,
+        r#"class="chip selected printing-finish" aria-pressed=true>Foil<"#,
+    );
     assert!(
         nonfoil < foil,
-        "the finishes as sold, Foil chosen: {finishes}"
+        "the finishes as sold, Foil chosen as a selected chip: {finishes}"
     );
     assert!(
         save.contains(r#"aria-label="Save""#) && !save.contains("printing-finish"),

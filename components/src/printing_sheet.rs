@@ -646,7 +646,7 @@ impl FinishChoice {
 
 /// A Printings sheet's actions, as one row of docks side by side: the set of `printing`, the
 /// printing in view, alone in its dock as its symbol and code, opening the set's page; then a dock
-/// with the finishes it is sold in as words, the chosen one outlined, where the sheet picks a copy
+/// with the finishes it is sold in as words, the chosen one a selected chip, where the sheet picks a copy
 /// (`finish`) and there are two or more, before Image where `lift` is given and Flip or Meld where
 /// the printings `turns`; then the pick alone in its dock, named `pick_label` and grayed until
 /// `changed`, where the sheet picks (`pick`). `class` places the row. A dock with nothing in it
@@ -689,7 +689,7 @@ pub fn PrintingDock(
                             button {
                                 key: "{f}",
                                 r#type: "button",
-                                class: "btn-action dock-word printing-finish",
+                                class: if f == choice.finish { "chip selected printing-finish" } else { "btn-action printing-finish" },
                                 "aria-pressed": f == choice.finish,
                                 onclick: move |_| choice.on_choose.call(f),
                                 onkeydown: keep_enter_here,
