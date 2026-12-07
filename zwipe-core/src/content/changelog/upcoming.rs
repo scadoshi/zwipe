@@ -20,5 +20,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Undo in Add skips cards you already took back on the deck page, and the deck count stays right after undoing a promoted maybe",
         "Undoing a swipe in Add or Remove takes it back out of your stats",
         "Commander swipe from the Maybeboard is titled Maybeboard, so its chips stay on one row",
+        "Stat tables drop the lines between rows, keeping the one under the header",
     ],
 }];

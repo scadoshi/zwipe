@@ -4632,8 +4632,9 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 
 /* ---- Data table (table.data-table) ----
    A regular table any screen can use: a header row of plain column names
-   in the muted ink, then rows of cells under thin rules, the first and last
-   cells on the panel's own edge padding so the rules run edge to edge.
+   in the muted ink over a thin rule, then rows of cells with no rules
+   between them, the first and last cells on the panel's own edge padding so
+   the header's rule runs edge to edge.
    Numbers take .data-table-num: right-aligned, in figures of one width. The
    card page's stats panels (CardStatsWidget) are its first users. */
 
@@ -4665,8 +4666,8 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     color: var(--ink-text-muted, var(--text-muted));
 }
 
-.data-table tbody tr {
-    border-top: 1px solid var(--border-secondary);
+.data-table thead tr {
+    border-bottom: 1px solid var(--border-secondary);
 }
 
 /* A row's label may be a chip to tap, such as an Oracle tag that opens its
@@ -4685,12 +4686,8 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     margin-left: var(--space-1);
 }
 
-/* A detail row under a row (a tapped tag's description) belongs to it, so
-   it takes no rule, and its cell keeps only the panel's edge padding. */
-.data-table tbody tr.data-table-detail {
-    border-top: none;
-}
-
+/* A detail row under a row (a tapped tag's description) keeps only the
+   panel's edge padding. */
 .data-table .data-table-detail > td {
     padding: 0 var(--space-4);
 }
