@@ -15,10 +15,12 @@ use uuid::Uuid;
 use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::card::finish::Finish;
+use zwipe_ui::card::turn::Turn;
 
-use crate::icons::{DockIcon, FLIP};
+use crate::card_face_buttons::{flip_button, meld_button};
 use crate::meld::use_meld;
-use crate::{CardProxy, CardSheen, MELD, SheenMotion, data_action, use_shown_finish};
+use crate::two_sided::two_sided;
+use crate::{CardProxy, CardSheen, SheenMotion, use_shown_finish};
 
 /// Image URLs whose bytes have already arrived once this session. These
 /// render instantly; only first-time loads play the ease-in. Keyed by URL
@@ -119,6 +121,122 @@ fn face_image(
     view.face_image_url(face, size).map(str::to_owned)
 }
 
+/// The name of face `face` of `view`, its image's alt text: the card's own name for a
+/// single-faced card.
+fn face_name(view: &ScryfallData, face: usize) -> String {
+    view.card_faces
+        .as_ref()
+        .and_then(|faces| faces.get(face))
+        .map_or_else(|| view.name.clone(), |f| f.name.clone())
+}
+
+/// Whether the image at `url` has arrived: loaded here (`loaded`), or, where the host trusts it
+/// (`trust_seen`), loaded once anywhere this session.
+fn arrived(loaded: &[String], url: &str, trust_seen: bool) -> bool {
+    loaded.iter().any(|u| u == url) || (trust_seen && image_seen(url))
+}
+
+/// One face's art: its image, or `None` where it has none, and its alt text.
+#[derive(Debug, Clone, PartialEq)]
+struct FaceArt {
+    /// The image's URL.
+    url: Option<String>,
+    /// The face's name.
+    alt: String,
+}
+
+/// How a card's face images load here, for each face drawn.
+#[derive(Clone, Copy)]
+struct ImageLoad {
+    /// The size the images are served at.
+    size: ImageSize,
+    /// Whether the images are draggable.
+    draggable: bool,
+    /// Whether an image loaded once this session shows at once.
+    trust_seen: bool,
+    /// The image URLs loaded and decoded here.
+    loaded_here: Signal<Vec<String>>,
+    /// The printing whose image failed to load here.
+    failed_here: Signal<Option<Uuid>>,
+    /// The printing shown.
+    printing: Uuid,
+}
+
+impl ImageLoad {
+    /// Face `art` drawn: its ghost, the card's box in the ghost fill, in the image's place while
+    /// its bytes download, then under the image this element loaded itself, so the image eases
+    /// in over it; and the image, shown only once decoded so it never paints half drawn or a
+    /// frame late. `mark` names the card and face for the card details' crossfade, where no
+    /// two-sided card around it does.
+    fn draw(self, art: FaceArt, mark: Option<&str>) -> Element {
+        let Self {
+            size,
+            draggable,
+            trust_seen,
+            loaded_here,
+            failed_here,
+            printing,
+        } = self;
+        let FaceArt { url, alt } = art;
+        let Some(url) = url else {
+            return rsx! {};
+        };
+        let loaded = loaded_here.read().contains(&url);
+        let already = arrived(&loaded_here.read(), &url, trust_seen);
+        let ghost = match (already, loaded) {
+            (false, _) => Some(GhostState::Holding),
+            (true, true) => Some(GhostState::Covered),
+            (true, false) => None,
+        };
+        rsx! {
+            if let Some(state) = ghost {
+                img {
+                    class: state.class(),
+                    src: "{sizer(size)}",
+                    alt: "",
+                    draggable: false,
+                    "aria-hidden": "true",
+                }
+            }
+            img {
+                src: "{url}",
+                alt: "{alt}",
+                draggable,
+                class: if already { "img-loaded" } else { "img-pending" },
+                "data-face": mark,
+                onload: {
+                    move |_| {
+                        let url = url.clone();
+                        let mut loaded_here = loaded_here;
+                        spawn(async move {
+                            decoded(&url).await;
+                            mark_image_seen(&url);
+                            if !loaded_here.peek().contains(&url) {
+                                loaded_here.write().push(url);
+                            }
+                        });
+                    }
+                },
+                onerror: move |_| {
+                    let mut failed_here = failed_here;
+                    failed_here.set(Some(printing));
+                },
+            }
+        }
+    }
+}
+
+/// Where a [`FlippableCardImage`] draws its Flip and Meld buttons.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum FlipControls {
+    /// In a row under the card, centered.
+    #[default]
+    Under,
+    /// Not at all: the host draws them in a row of its own (the deck page's featured cards, in
+    /// their label row).
+    Host,
+}
+
 /// Renders a card image with a flip-icon overlay for cards that have multiple faces.
 ///
 /// Owns the `face_idx` state internally (seeded from `initial_face`), unless
@@ -177,9 +295,13 @@ pub fn FlippableCardImage(
     /// card on its own.
     #[props(default)]
     sheen: SheenMotion,
+    /// Where Flip and Meld go: under the card by default, or nowhere here where the host draws
+    /// them itself ([`FlipControls::Host`]).
+    #[props(default)]
+    controls: FlipControls,
 ) -> Element {
     let own_face: Signal<usize> = use_signal(move || initial_face);
-    let mut face_idx = face.unwrap_or(own_face);
+    let face_idx = face.unwrap_or(own_face);
     let mut announced: Signal<bool> = use_signal(|| false);
     let mut announce = move || {
         if !announced() {
@@ -189,8 +311,8 @@ pub fn FlippableCardImage(
             }
         }
     };
-    // The image URL this element has loaded and decoded itself.
-    let loaded_here: Signal<Option<String>> = use_signal(|| None);
+    // The image URLs this element has loaded and decoded itself, a face of each side.
+    let loaded_here: Signal<Vec<String>> = use_signal(Vec::new);
     // The printing whose image failed to load here, which then draws the text proxy on every
     // face: a failed image would otherwise leave the card see-through, and a printing whose
     // image is gone has lost every face's.
@@ -202,13 +324,18 @@ pub fn FlippableCardImage(
     let total = view.face_count();
     // Clamp so a stale/over-large `initial_face` still resolves to a real face.
     let cur = face_idx().min(total.saturating_sub(1));
-    let alt = view
-        .card_faces
-        .as_ref()
-        .and_then(|f| f.get(cur))
-        .map_or_else(|| view.name.clone(), |f| f.name.clone());
-    let image_url = face_image(view, cur, size, *failed_here.read());
+    let alt = face_name(view, cur);
+    let failed = *failed_here.read();
+    let image_url = face_image(view, cur, size, failed);
     let is_no_image = image_url.is_none();
+    // A double-faced card with art draws both faces, one on each side of a card that turns.
+    let turn = Turn::new(cur);
+    let sides = (total > 1 && !is_no_image).then(|| {
+        turn.sides(total).map(|face| FaceArt {
+            url: face_image(view, face, size, failed),
+            alt: face_name(view, face),
+        })
+    });
     // The card and face shown, which the card details' crossfade reads (`drawer_swap`).
     let face_mark = format!("{}:{cur}", view.id);
     let printing = view.id;
@@ -221,14 +348,14 @@ pub fn FlippableCardImage(
 
     let already_loaded = image_url
         .as_deref()
-        .is_some_and(|u| loaded_here.read().as_deref() == Some(u) || (trust_seen && image_seen(u)));
-
-    // The image's ghost: the card's box in the ghost fill, in the image's place while its bytes
-    // download, then under the image this element loaded itself, so the image eases in over it.
-    let ghost = match image_url.as_deref() {
-        Some(_) if !already_loaded => Some(GhostState::Holding),
-        Some(url) if loaded_here.read().as_deref() == Some(url) => Some(GhostState::Covered),
-        Some(_) | None => None,
+        .is_some_and(|u| arrived(&loaded_here.read(), u, trust_seen));
+    let image = ImageLoad {
+        size,
+        draggable,
+        trust_seen,
+        loaded_here,
+        failed_here,
+        printing,
     };
 
     // A cached image or a no-art card is settled before any load event.
@@ -251,45 +378,10 @@ pub fn FlippableCardImage(
             // image's own top-right corner, not the letterboxed wrapper, so there is
             // no layout shift between DFC and single-faced cards.
             div { class: "flip-face",
-                if let Some(state) = ghost {
-                    img {
-                        class: state.class(),
-                        src: "{sizer(size)}",
-                        alt: "",
-                        draggable: false,
-                        "aria-hidden": "true",
-                    }
-                }
-                if let Some(url) = image_url {
-                    img {
-                        src: "{url}",
-                        alt: "{alt}",
-                        draggable,
-                        class: if already_loaded { "img-loaded" } else { "img-pending" },
-                        "data-face": "{face_mark}",
-                        // Shown only once decoded, so it never paints half
-                        // drawn or a frame late.
-                        onload: {
-                            move |_| {
-                                let url = url.clone();
-                                let mut loaded_here = loaded_here;
-                                let mut announce = announce;
-                                spawn(async move {
-                                    decoded(&url).await;
-                                    mark_image_seen(&url);
-                                    loaded_here.set(Some(url.clone()));
-                                    announce();
-                                });
-                            }
-                        },
-                        onerror: {
-                            move |_| {
-                                let mut failed_here = failed_here;
-                                failed_here.set(Some(printing));
-                                announce();
-                            }
-                        },
-                    }
+                if let Some([up, down]) = sides {
+                    {two_sided(turn, Some(&face_mark), image.draw(up, None), image.draw(down, None))}
+                } else if let Some(url) = image_url {
+                    {image.draw(FaceArt { url: Some(url), alt }, Some(&face_mark))}
                 } else {
                     // No art, or art that failed: the card's text in the box the
                     // image would fill, Flip in its head for a multi-faced card.
@@ -303,25 +395,8 @@ pub fn FlippableCardImage(
                             sd,
                             face: cur,
                             profile,
-                            trailing: (flippable && total > 1).then(|| rsx! {
-                                button {
-                                    class: "card-action-btn card-action-icon",
-                                    "aria-label": "Flip",
-                                    title: "Flip",
-                                    "data-action": data_action::FLIP,
-                                    onclick: move |e| {
-                                        e.stop_propagation();
-                                        let next = (cur + 1) % total;
-                                        face_idx.set(next);
-                                        if let Some(handler) = on_face_change {
-                                            handler.call(next);
-                                        }
-                                    },
-                                    onpointerdown: move |e| { e.stop_propagation(); },
-                                    onmousedown: move |e| { e.stop_propagation(); },
-                                    ontouchstart: move |e| { e.stop_propagation(); },
-                                    DockIcon { path: FLIP }
-                                }
+                            trailing: (flippable && total > 1).then(|| {
+                                flip_button("card-action-btn card-action-icon", face_idx, cur, total, on_face_change)
                             }),
                         }
                         }
@@ -331,43 +406,17 @@ pub fn FlippableCardImage(
                 if !is_no_image && already_loaded {
                     CardSheen { finish: shown_finish, motion: sheen }
                 }
-                // Flip and Meld wait for the image itself, so neither shows over an empty
-                // image box while it loads; a stock card has its own Flip in its head.
-                if flippable && meld.available() && !is_no_image && already_loaded {
-                    button {
-                        class: if meld.on() { "card-flip-button card-meld-button selected" } else { "card-flip-button card-meld-button" },
-                        "data-action": data_action::MELD,
-                        "aria-label": "Meld",
-                        title: "Meld",
-                        "aria-pressed": "{meld.on()}",
-                        onclick: move |e: MouseEvent| {
-                            e.stop_propagation();
-                            meld.toggle();
-                        },
-                        onpointerdown: move |e| { e.stop_propagation(); },
-                        onmousedown: move |e| { e.stop_propagation(); },
-                        ontouchstart: move |e| { e.stop_propagation(); },
-                        DockIcon { path: MELD }
-                    }
-                }
-                if flippable && total > 1 && !is_no_image && already_loaded {
-                    button {
-                        class: "card-flip-button",
-                        "aria-label": "Flip",
-                        title: "Flip",
-                        "data-action": data_action::FLIP,
-                        onclick: move |e| {
-                            e.stop_propagation();
-                            let next = (cur + 1) % total;
-                            face_idx.set(next);
-                            if let Some(handler) = on_face_change {
-                                handler.call(next);
-                            }
-                        },
-                        onpointerdown: move |e| { e.stop_propagation(); },
-                        onmousedown: move |e| { e.stop_propagation(); },
-                        ontouchstart: move |e| { e.stop_propagation(); },
-                        DockIcon { path: FLIP }
+                // Flip and Meld, under the card, wait for the image itself, so neither shows
+                // under an empty image box while it loads; a stock card has its own Flip in its
+                // head. A host that draws them itself (`FlipControls::Host`) has none here.
+                if controls == FlipControls::Under && flippable && (total > 1 || meld.available()) && !is_no_image && already_loaded {
+                    div { class: "card-face-buttons",
+                        if total > 1 {
+                            {flip_button("card-flip-button", face_idx, cur, total, on_face_change)}
+                        }
+                        if meld.available() {
+                            {meld_button(meld)}
+                        }
                     }
                 }
             }

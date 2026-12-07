@@ -542,7 +542,7 @@ pub fn CardLift(
                     "data-lift-face": "{shown_face}",
                     onpointerdown: move |e| e.stop_propagation(),
                     onpointerup: move |e| e.stop_propagation(),
-                    div { class: "card-lift-face card-lift-front",
+                    div { class: "card-lift-face card-lift-front two-sided-face",
                         match front {
                             Some((url, alt)) => rsx! {
                                 img { src: "{url}", alt: "{alt}", draggable: false }
@@ -562,7 +562,7 @@ pub fn CardLift(
                         }
                     }
                     if let Some(back) = back {
-                        div { class: "card-lift-face card-lift-back",
+                        div { class: "card-lift-face card-lift-back two-sided-face two-sided-back",
                             match back {
                                 Some((url, alt)) => rsx! {
                                     img { src: "{url}", alt: "{alt}", draggable: false }
@@ -585,7 +585,7 @@ pub fn CardLift(
                     }
                     // A single-faced card's back, seen as a drag or a flick turns it over.
                     if let Some(url) = card_back {
-                        div { class: "card-lift-face card-lift-back",
+                        div { class: "card-lift-face card-lift-back two-sided-face two-sided-back",
                             img { src: "{url}", alt: "Card back", draggable: false }
                         }
                     }

@@ -18,10 +18,12 @@ use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{Board, deck_metrics};
 use zwipe_ui::card::finish::Finish;
+use zwipe_ui::card::turn::Turn;
 
 use crate::card_actions::{BoardMoveButtons, CardMarkButtons, CardStepper};
 use crate::hover_stack::{HeldEntry, HoverStack};
 use crate::meld::use_meld;
+use crate::two_sided::two_sided;
 use crate::{CardDetails, CardProxy, CardSheen, drawer_swap, use_copy_finish, use_shown_finish};
 
 /// Whether hovering a row shows its preview, with `open` the row whose detail is open: only
@@ -238,7 +240,7 @@ pub fn CardRow(
         "card-row-art art-hidden"
     };
     // The name sits beside the art, so the art has no alt of its own.
-    let art = art_url.map(|url| {
+    let thumb = move |url: String| {
         rsx! {
             img {
                 class: "{art_class}",
@@ -248,6 +250,19 @@ pub fn CardRow(
                 alt: "",
                 onerror: move |_| art_failed.set(Some(url.clone())),
             }
+        }
+    };
+    // A double-faced card's art turns as one card with two sides.
+    let total = shown.face_count();
+    let turn = Turn::new(face.unwrap_or(0));
+    let art = art_url.map(|url| {
+        let crop = |side: usize| shown.face_art_crop_url(side).map(str::to_string);
+        match turn.sides(total) {
+            [up, down] if !melded && total > 1 => {
+                let side = |url: Option<String>| url.map_or_else(|| rsx! {}, thumb);
+                two_sided(turn, None, side(crop(up)), side(crop(down)))
+            }
+            _ => thumb(url),
         }
     });
     // Compact-row price: the copy's price in the deck's currency; `None` (no

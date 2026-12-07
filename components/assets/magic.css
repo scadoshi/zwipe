@@ -1629,8 +1629,8 @@ button.set-chip:focus-visible {
     pointer-events: none;
 }
 
-.flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-pending,
-.flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered {
+.flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-pending,
+.flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost.covered {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -1639,17 +1639,69 @@ button.set-chip:focus-visible {
     max-height: none;
 }
 
-.flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered {
+.flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost.covered {
     animation: none;
 }
 
-.flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-loaded {
+.flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-loaded {
     position: relative;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .flippable-card-wrapper img.card-image-ghost {
         animation: none;
+    }
+}
+
+/* ---- Two-sided card (components::two_sided) ----
+   A double-faced card is one card with a face on each side, turned half a
+   turn about its vertical axis (`--flip-turns` half turns) to show the other.
+   The side up sizes the card as the image alone would; the side down lies over
+   it, turned away. The card lift's sides wear the same classes and its drag
+   sets their turn. */
+.two-sided {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+    transform-style: preserve-3d;
+    transform: perspective(1400px) rotateY(calc(var(--flip-turns, 0) * 180deg));
+    transition: transform 600ms cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+.two-sided-face {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+/* WebKit hides a face's back only for the face's own layer: a child on a
+   layer of its own (the cover flow's ghost, and the image over it) shows
+   through mirrored unless it hides its back too. The up side takes an
+   explicit turn so WebKit counts it as turned in 3D, as the down side is. */
+.two-sided-face > * {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.two-sided-face:not(.two-sided-back) {
+    transform: rotateY(0deg);
+}
+
+.two-sided-back {
+    position: absolute;
+    inset: 0;
+    transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .two-sided {
+        transition: none;
     }
 }
 
@@ -1721,11 +1773,11 @@ button.set-chip:focus-visible {
     flex: 0 0 auto;
 }
 
-.card-row-art-frame > .card-row-art.art-hidden {
+.card-row-art-frame .card-row-art.art-hidden {
     margin-right: 0;
 }
 
-.card-row-art-frame:has(> .art-hidden) {
+.card-row-art-frame:has(.art-hidden) {
     margin-right: calc(-1 * var(--space-2));
 }
 
@@ -1734,7 +1786,7 @@ button.set-chip:focus-visible {
     transition: opacity 0.25s ease;
 }
 
-.card-row-art-frame:has(> .art-hidden) > .card-sheen {
+.card-row-art-frame:has(.art-hidden) > .card-sheen {
     opacity: 0;
 }
 
@@ -1749,7 +1801,7 @@ button.set-chip:focus-visible {
 }
 
 /* A flow card's sheen waits for its image, and sits under the flow's veil. */
-.cover-flow-card img:not(.shown) ~ .card-sheen {
+.cover-flow-card:has(img:not(.shown)) > .card-sheen {
     display: none;
 }
 
@@ -2054,11 +2106,21 @@ button.set-chip:focus-visible {
     }
 }
 
-.card-flip-button {
+/* Flip and Meld under a card image, centered a little below it, where the
+   card lift puts its Flip: off the art, and out of the layout, so a
+   double-faced card's box is a single-faced one's. */
+.card-face-buttons {
     position: absolute;
-    top: 0.6rem;
-    right: 0.6rem;
+    top: calc(100% + 0.75rem);
+    left: 50%;
     z-index: 2;
+    display: flex;
+    gap: var(--space-2);
+    translate: -50% 0;
+    line-height: 1;
+}
+
+.card-flip-button {
     padding: var(--space-1) var(--space-3);
     border: 1px solid var(--border-primary);
     border-radius: var(--chip-radius);
@@ -2070,14 +2132,10 @@ button.set-chip:focus-visible {
     letter-spacing: 0.05em;
     line-height: 1;
     cursor: pointer;
-    opacity: 0.5;
-    transition:
-        opacity 0.15s ease,
-        transform 0.15s ease;
+    transition: transform 0.15s ease;
     box-shadow: var(--shadow-sm);
-    /* It shows the frame its image is in and fades in with it, over the
-       image's own fade, never at full strength over an image still near
-       empty. */
+    /* It shows the frame its image is in and fades in with it, never at full
+       strength under an image still near empty. */
     animation: flip-button-in 250ms ease;
 }
 
@@ -2087,10 +2145,9 @@ button.set-chip:focus-visible {
     }
 }
 
-/* The meld toggle sits where Flip does (a meld half never flips) and wears
-   the accent while the melded card shows. */
+/* The meld toggle sits beside Flip and wears the accent while the melded
+   card shows. */
 .card-flip-button.card-meld-button.selected {
-    opacity: 1;
     border-color: var(--accent-primary);
     color: var(--ink-accent-primary, var(--accent-primary));
 }
@@ -2544,6 +2601,14 @@ html.keyboard-up .web-dock-pair {
 
 .cover-flow-card img.shown {
     opacity: 1;
+}
+
+/* A double-faced printing turns as one card with two sides, each the card's
+   whole box. */
+.cover-flow-card > .two-sided,
+.cover-flow-card > .two-sided > .two-sided-face {
+    width: 100%;
+    height: 100%;
 }
 
 /* A printing's own ghost in the card's shape, under its image from the
@@ -3832,6 +3897,28 @@ footer.site-footer .site-footer-note {
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+/* A double-faced stack card turns as one card with two sides: each side is
+   the card's rounded box, so its box and shadow turn with it and nothing of
+   the button's own box shows round the card mid turn. */
+.card-stack-card:has(> .two-sided) {
+    overflow: visible;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+.card-stack-card > .two-sided,
+.card-stack-card > .two-sided > .two-sided-face {
+    width: 100%;
+    height: 100%;
+}
+
+.card-stack-card > .two-sided > .two-sided-face {
+    overflow: hidden;
+    border-radius: 4.75% / 3.4%;
+    background-color: var(--bg-raised);
+    box-shadow: var(--shadow-md);
 }
 
 

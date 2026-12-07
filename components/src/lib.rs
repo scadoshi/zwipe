@@ -48,6 +48,7 @@ mod buy;
 mod card_actions;
 mod card_details;
 mod card_details_sheet;
+mod card_face_buttons;
 mod card_filter;
 mod card_group;
 mod card_icon_button;
@@ -147,6 +148,7 @@ mod stats_strip_ghost;
 pub mod swipe_stack;
 mod theme;
 mod toast_screen;
+mod two_sided;
 
 pub use architecture::ZwipeArchitecture;
 pub use back_arrow::BackArrow;
@@ -226,7 +228,7 @@ pub use dynamic_swipe::{
     DynamicSwipe, ExitLook, Gesture, SwipeStyleSetting, Throw, use_dynamic_swipe,
 };
 pub use flagged::{Flagged, is_flagged};
-pub use flippable_card_image::{FlippableCardImage, reset_image_ease};
+pub use flippable_card_image::{FlipControls, FlippableCardImage, reset_image_ease};
 pub use fold::{FOLD_AT, Fold, SEE_LESS, SEE_MORE, SeeMore, fold_split};
 pub use ghost_card::{CardGhost, CardImageGhost, CardPageDockGhost, CardRowGhost, GhostCard};
 pub use group_buy::{GroupBuy, GroupBuyDialog, use_group_buy};

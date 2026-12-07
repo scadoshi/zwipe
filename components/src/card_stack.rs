@@ -12,11 +12,13 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_core::domain::deck::Board;
+use zwipe_ui::card::turn::Turn;
 use zwipe_ui::deck_cards::keys::card_label;
 use zwipe_ui::deck_cards::spot::Spot;
 use zwipe_ui::deck_cards::stacks;
 
 use crate::meld::{MeldSource, MeldToggle};
+use crate::two_sided::two_sided;
 use crate::{CardProxy, CardSheen, CopyFinishes};
 
 /// The class that draws a covered card's [`CardProxy`] as its top strip only.
@@ -86,7 +88,7 @@ pub fn CardStack(
     // A meld half with its Meld on shows its melded card.
     let melds = try_use_context::<MeldSource>();
     // The cards whose image failed to load, which draw their text instead.
-    let mut failed: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
+    let failed: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
     let hover = move |spot: Spot| {
         if let Some(handler) = on_hover {
             handler.call(spot);
@@ -120,6 +122,13 @@ pub fn CardStack(
                         None => card.scryfall_data.shown_face_image_url(face, ImageSize::Normal),
                     }
                     .map(str::to_owned);
+                    // A double-faced card's two faces, one on each side of a card that turns.
+                    let total = card.scryfall_data.face_count();
+                    let sides = (meld.shown().is_none() && total > 1).then(|| {
+                        Turn::new(face).sides(total).map(|side| {
+                            card.scryfall_data.shown_face_image_url(side, ImageSize::Normal).map(str::to_owned)
+                        })
+                    });
                     let finish = CopyFinishes::shown(copies, meld.shown().unwrap_or(&card.scryfall_data), None);
                     let mut class = String::from("card-stack-slot");
                     if tucked {
@@ -162,14 +171,10 @@ pub fn CardStack(
                                 // An image that is missing or failed leaves the
                                 // card's text in the card's box.
                                 if let Some(src) = image.filter(|_| !failed.read().contains(&id)) {
-                                    img {
-                                        src: "{src}",
-                                        alt: "",
-                                        loading: "lazy",
-                                        draggable: "false",
-                                        onerror: move |_| {
-                                            failed.write().insert(id);
-                                        },
+                                    if let Some([up, down]) = sides {
+                                        {two_sided(Turn::new(face), None, stack_image(up, failed, id), stack_image(down, failed, id))}
+                                    } else {
+                                        {stack_image(Some(src), failed, id)}
                                     }
                                     CardSheen { finish }
                                 } else {
@@ -200,6 +205,24 @@ pub fn CardStack(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/// A stack card's image at `src`, lazily loaded; one that fails marks card `id` in `failed`, so
+/// the card draws its text instead.
+fn stack_image(src: Option<String>, mut failed: Signal<HashSet<Uuid>>, id: Uuid) -> Element {
+    rsx! {
+        if let Some(src) = src {
+            img {
+                src: "{src}",
+                alt: "",
+                loading: "lazy",
+                draggable: "false",
+                onerror: move |_| {
+                    failed.write().insert(id);
+                },
             }
         }
     }

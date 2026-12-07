@@ -3,6 +3,7 @@
 pub mod default_printing;
 pub mod finish;
 pub mod info;
+pub mod turn;
 
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 

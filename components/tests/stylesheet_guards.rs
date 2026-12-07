@@ -355,55 +355,61 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-pending",
+        ".two-sided-face > *",
+        Want::Has("-webkit-backface-visibility: hidden;"),
+        "WebKit showed a printing's hidden face mirrored mid-turn: a face's child on its own layer hides its back itself",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-pending",
         Want::Has("position: absolute;"),
         "e909b8470: a loading image lies over its ghost, which holds the card's box",
     ),
     (
         "",
-        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered",
+        ".flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost.covered",
         Want::Has("position: absolute;"),
         "e909b8470: a loading image lies over its ghost, which holds the card's box",
     ),
     (
         "",
-        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-pending",
+        ".flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-pending",
         Want::Has("inset: 0;"),
         "e909b8470: the image and the covered ghost fill the other's box",
     ),
     (
         "",
-        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered",
+        ".flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost.covered",
         Want::Has("inset: 0;"),
         "e909b8470: the image and the covered ghost fill the other's box",
     ),
     (
         "",
-        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-pending",
+        ".flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-pending",
         Want::Has("width: 100%;"),
         "e909b8470: the image and the covered ghost fill the other's box",
     ),
     (
         "",
-        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered",
+        ".flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost.covered",
         Want::Has("width: 100%;"),
         "e909b8470: the image and the covered ghost fill the other's box",
     ),
     (
         "",
-        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-pending",
+        ".flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-pending",
         Want::Has("height: 100%;"),
         "e909b8470: the image and the covered ghost fill the other's box",
     ),
     (
         "",
-        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost.covered",
+        ".flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost.covered",
         Want::Has("height: 100%;"),
         "e909b8470: the image and the covered ghost fill the other's box",
     ),
     (
         "",
-        ".flippable-card-wrapper > div.flip-face > img.card-image-ghost + img.img-loaded",
+        ".flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-loaded",
         Want::Has("position: relative;"),
         "e909b8470: a loaded image paints over its ghost and takes the box",
     ),
@@ -594,6 +600,12 @@ const SCREENS_A_ROWS: &[Row] = &[
 ];
 
 const SCREENS_B_ROWS: &[Row] = &[
+    (
+        "",
+        ".deck-featured-label > .card-flip-button",
+        Want::Has("z-index: 1;"),
+        "a phone's tap on a strip card's Flip opened the card: its tap box lay over the button",
+    ),
     (
         "",
         ".ub-chips-disabled .info-button",

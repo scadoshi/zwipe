@@ -19,10 +19,9 @@ use zwipe_ui::deck::cards_label;
 use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck_cards::Display;
 
+use crate::card_face_buttons::use_label_flip;
 use crate::icons::{DockIcon, FOLD, UNFOLD};
-use crate::{
-    Button, ButtonVariant, Chip, FlippableCardImage, IdentityPips, share_face, use_shared_face,
-};
+use crate::{Button, ButtonVariant, Chip, FlipControls, FlippableCardImage, IdentityPips};
 
 /// The line under an empty card list.
 pub const NO_CARDS: &str = "No cards found";
@@ -280,11 +279,10 @@ pub fn FeaturedCard(
             on_load.call(());
         }
     }));
-    // The face the flip control shows, so a click opens that one: the page's shared face for
-    // the card where the page keeps `faces`, so its flip turns the drawer and the row too and
-    // theirs turn it.
-    let own_face = use_signal(|| 0usize);
-    let face = use_shared_face(faces, id).unwrap_or(own_face);
+    // The face the flip control shows, so a click opens that one. Flip and Meld lead the label
+    // row under the image, not over it.
+    let flip = use_label_flip(&sd, faces);
+    let face = flip.face();
     let sd_open = sd.clone();
     let sd_key = sd.clone();
     // A press past the slop is a drag, so its click opens nothing.
@@ -351,7 +349,8 @@ pub fn FeaturedCard(
                         size: ImageSize::Normal,
                         draggable: false,
                         face: Some(face),
-                        on_face_change: share_face(faces, id),
+                        on_face_change: flip.on_face_change(),
+                        controls: FlipControls::Host,
                         on_load: move |()| {
                             if let Some(on_load) = on_load {
                                 on_load.call(());
@@ -361,6 +360,9 @@ pub fn FeaturedCard(
                 }
             }
             div { class: "deck-head-card-chips",
+                if has_image {
+                    {flip.buttons()}
+                }
                 span { class: "stat-chip deck-head-card-name", "{name}" }
                 if !role.is_empty() {
                     span { class: "{role_class}", "{role}" }
@@ -613,6 +615,34 @@ mod tests {
         dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
         let html = dioxus_ssr::render(&dom);
         assert!(html.contains(r#"alt="Insectile Aberration""#), "{html}");
+        assert!(
+            html.contains(r#"style="--flip-turns: 1""#),
+            "turned over to the back: {html}"
+        );
+    }
+
+    #[test]
+    fn a_double_faced_featured_card_leads_its_label_row_with_flip() {
+        fn app() -> Element {
+            rsx! {
+                FeaturedCard { card: two_faced(), role: "MVP".to_owned() }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (image, chips) = html
+            .split_once(r#"class="deck-head-card-chips""#)
+            .expect("the label row");
+        assert!(
+            !image.contains(r#"data-action="flip""#),
+            "nothing over the image: {image}"
+        );
+        let flip = chips
+            .find(r#"data-action="flip""#)
+            .expect("Flip in the row");
+        let name = chips.find("deck-head-card-name").expect("the name chip");
+        assert!(flip < name, "Flip comes first: {chips}");
     }
 
     #[test]
