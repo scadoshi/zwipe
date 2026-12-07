@@ -451,7 +451,10 @@ fn a_two_faced_card_s_sheet_opens_on_the_face_its_row_shows() {
     }
     let html = render(app);
     assert!(html.contains(BACK_LARGE), "the back: {html}");
-    assert!(!html.contains(FRONT_LARGE), "not the front: {html}");
+    assert!(
+        html.contains(r#"style="--flip-turns: 1""#),
+        "turned over to the back: {html}"
+    );
 }
 
 #[test]
@@ -540,7 +543,10 @@ fn a_sheet_its_host_gives_no_face_opens_on_the_face_its_drawer_handed_it() {
     }
     let html = render(app);
     assert!(html.contains(BACK_LARGE), "the back: {html}");
-    assert!(!html.contains(FRONT_LARGE), "not the front: {html}");
+    assert!(
+        html.contains(r#"style="--flip-turns: 1""#),
+        "turned over to the back: {html}"
+    );
 }
 
 #[test]

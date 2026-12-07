@@ -20,10 +20,12 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_ui::card::finish::Finish;
+use zwipe_ui::card::turn::Turn;
 
 use crate::back_online::use_back_online;
 use crate::flippable_card_image::{decoded, mark_image_seen};
 use crate::icons::{ARROW_LEFT, ARROW_RIGHT, DockIcon};
+use crate::two_sided::two_sided;
 use crate::{CardProxy, CardSheen, SheenMotion};
 
 /// Answers once the browser has drawn three frames, by then the flow's
@@ -434,39 +436,23 @@ pub fn CoverFlow(
                                         class: "cover-flow-proxy",
                                     }
                                 },
-                                (shown, Some(url)) => {
-                                    let src = arrived.read().src(&url);
-                                    let decode_src = src.clone();
-                                    let loaded = url.clone();
-                                    let failed = url;
+                                (_, Some(url)) => {
+                                    let eager = offset == 0;
+                                    let alt = format!("{}, {}", card.scryfall_data.name, card.scryfall_data.set_name);
+                                    let mark = format!("{}:{face}", card.scryfall_data.id);
+                                    // A double-faced printing turns as one card with two sides.
+                                    let total = card.scryfall_data.face_count();
+                                    let turn = Turn::new(face);
+                                    let side_url = |side: usize| card.scryfall_data.shown_face_image_url(side, ImageSize::Large).map(str::to_owned);
                                     rsx! {
-                                        if shown.ghost() {
-                                            div { class: "cover-flow-ghost" }
-                                        }
-                                        img {
-                                            class: if shown.image_shown() { "shown" } else { "" },
-                                            src: "{src}",
-                                            alt: "{card.scryfall_data.name}, {card.scryfall_data.set_name}",
-                                            // The card and face shown, which the card details'
-                                            // crossfade reads (`drawer_swap`).
-                                            "data-face": "{card.scryfall_data.id}:{face}",
-                                            // The middle loads at once, the sheet
-                                            // sliding in from off screen; the rest
-                                            // as they come near.
-                                            loading: if offset == 0 { "eager" } else { "lazy" },
-                                            draggable: false,
-                                            onload: move |_| {
-                                                let loaded = loaded.clone();
-                                                let decode_src = decode_src.clone();
-                                                spawn(async move {
-                                                    decoded(&decode_src).await;
-                                                    mark_image_seen(&loaded);
-                                                    arrived.write().set(&loaded, Arrival::Decoded);
-                                                });
-                                            },
-                                            onerror: move |_| {
-                                                arrived.write().set(&failed, Arrival::Failed);
-                                            },
+                                        if total > 1 {
+                                            {
+                                                let [up, down] = turn.sides(total);
+                                                let side = |url: Option<String>| url.map_or_else(|| rsx! {}, |url| flow_image(url, &alt, None, eager, arrived));
+                                                two_sided(turn, Some(&mark), side(side_url(up)), side(side_url(down)))
+                                            }
+                                        } else {
+                                            {flow_image(url, &alt, Some(&mark), eager, arrived)}
                                         }
                                         // The middle card's sheen drifts; the ones behind hold still.
                                         CardSheen {
@@ -649,6 +635,50 @@ fn flow_window(selected: usize, count: usize) -> Vec<(usize, i32)> {
             (i, offset)
         })
         .collect()
+}
+
+/// A flow card's image at `url` with alt text `alt`, over its ghost until it has loaded and
+/// decoded (`arrived` records how far it has come). `mark` names the card and face shown, which
+/// the card details' crossfade reads (`drawer_swap`), where no two-sided card around it does.
+/// The middle card loads at once (`eager`), the sheet sliding in from off screen; the rest as
+/// they come near.
+fn flow_image(
+    url: String,
+    alt: &str,
+    mark: Option<&str>,
+    eager: bool,
+    mut arrived: Signal<Arrivals>,
+) -> Element {
+    let shown = tile(true, arrived.read().get(&url));
+    let src = arrived.read().src(&url);
+    let decode_src = src.clone();
+    let loaded = url.clone();
+    let failed = url;
+    rsx! {
+        if shown.ghost() {
+            div { class: "cover-flow-ghost" }
+        }
+        img {
+            class: if shown.image_shown() { "shown" } else { "" },
+            src: "{src}",
+            alt: "{alt}",
+            "data-face": mark,
+            loading: if eager { "eager" } else { "lazy" },
+            draggable: false,
+            onload: move |_| {
+                let loaded = loaded.clone();
+                let decode_src = decode_src.clone();
+                spawn(async move {
+                    decoded(&decode_src).await;
+                    mark_image_seen(&loaded);
+                    arrived.write().set(&loaded, Arrival::Decoded);
+                });
+            },
+            onerror: move |_| {
+                arrived.write().set(&failed, Arrival::Failed);
+            },
+        }
+    }
 }
 
 #[cfg(test)]

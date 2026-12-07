@@ -19,9 +19,12 @@ use zwipe_ui::deck::cards_label;
 use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck_cards::Display;
 
+use crate::card_face_buttons::{flip_button, meld_button};
 use crate::icons::{DockIcon, FOLD, UNFOLD};
+use crate::meld::use_meld;
 use crate::{
-    Button, ButtonVariant, Chip, FlippableCardImage, IdentityPips, share_face, use_shared_face,
+    Button, ButtonVariant, Chip, FlipControls, FlippableCardImage, IdentityPips, share_face,
+    use_shared_face,
 };
 
 /// The line under an empty card list.
@@ -287,6 +290,15 @@ pub fn FeaturedCard(
     let face = use_shared_face(faces, id).unwrap_or(own_face);
     let sd_open = sd.clone();
     let sd_key = sd.clone();
+    // Flip and Meld lead the label row under the image, not over it: Flip for a double-faced
+    // card, which a meld half showing its melded card is not.
+    let meld = use_meld(&sd);
+    let total = meld
+        .shown()
+        .map_or_else(|| sd.face_count(), ScryfallData::face_count);
+    let cur = face().min(total.saturating_sub(1));
+    let on_face_change = share_face(faces, id);
+    let meld_shows = meld.available().then_some(meld);
     // A press past the slop is a drag, so its click opens nothing.
     let press = crate::press_slop::use_press_slop();
     // A mouse over the image leans it toward the pointer, as a stack card does.
@@ -351,7 +363,8 @@ pub fn FeaturedCard(
                         size: ImageSize::Normal,
                         draggable: false,
                         face: Some(face),
-                        on_face_change: share_face(faces, id),
+                        on_face_change,
+                        controls: FlipControls::Host,
                         on_load: move |()| {
                             if let Some(on_load) = on_load {
                                 on_load.call(());
@@ -361,6 +374,12 @@ pub fn FeaturedCard(
                 }
             }
             div { class: "deck-head-card-chips",
+                if has_image && total > 1 {
+                    {flip_button("card-flip-button", face, cur, total, on_face_change)}
+                }
+                if let Some(meld) = meld_shows.filter(|_| has_image) {
+                    {meld_button(meld)}
+                }
                 span { class: "stat-chip deck-head-card-name", "{name}" }
                 if !role.is_empty() {
                     span { class: "{role_class}", "{role}" }
@@ -613,6 +632,34 @@ mod tests {
         dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
         let html = dioxus_ssr::render(&dom);
         assert!(html.contains(r#"alt="Insectile Aberration""#), "{html}");
+        assert!(
+            html.contains(r#"style="--flip-turns: 1""#),
+            "turned over to the back: {html}"
+        );
+    }
+
+    #[test]
+    fn a_double_faced_featured_card_leads_its_label_row_with_flip() {
+        fn app() -> Element {
+            rsx! {
+                FeaturedCard { card: two_faced(), role: "MVP".to_owned() }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (image, chips) = html
+            .split_once(r#"class="deck-head-card-chips""#)
+            .expect("the label row");
+        assert!(
+            !image.contains(r#"data-action="flip""#),
+            "nothing over the image: {image}"
+        );
+        let flip = chips
+            .find(r#"data-action="flip""#)
+            .expect("Flip in the row");
+        let name = chips.find("deck-head-card-name").expect("the name chip");
+        assert!(flip < name, "Flip comes first: {chips}");
     }
 
     #[test]

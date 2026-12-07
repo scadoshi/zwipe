@@ -72,16 +72,10 @@
     overflow: hidden;
     border-radius: 4.75% / 3.4%;
     background: var(--bg-secondary);
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
     box-shadow:
         0 0 0 1px rgb(0 0 0 / 0.28),
         0 2px 4px rgb(0 0 0 / 0.3),
         0 18px 40px rgb(0 0 0 / 0.35);
-}
-
-.card-lift-back {
-    transform: rotateY(180deg);
 }
 
 .card-lift-face img {
@@ -162,6 +156,8 @@
 
 /* A double-faced card's Flip sits under the card, clear of it as it turns. */
 .card-lift-place .card-lift-flip {
+    position: absolute;
+    z-index: 2;
     top: calc(100% + 0.75rem);
     right: 50%;
     transform: translateX(50%);
