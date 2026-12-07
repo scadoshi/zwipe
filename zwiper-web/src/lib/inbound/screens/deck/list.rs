@@ -29,7 +29,6 @@ use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open
 use crate::inbound::chrome::shortcuts::ShortcutsScreen;
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::router::Route;
-use crate::inbound::screens::deck::skeletons::DeckListSkeleton;
 use crate::inbound::shell::{DeckOpener, ScreenFrame};
 use crate::inbound::telemetry;
 use crate::outbound::deck_sort_store::DeckSortStore;
@@ -253,7 +252,7 @@ pub fn DeckList() -> Element {
                     if errored {
                         LoadFailed { message: deck_list::LOAD_FAILED, on_retry: move |()| decks.restart() }
                     } else if loading {
-                        DeckListSkeleton {}
+                        components::DeckListGhost {}
                     } else if !show_rows {
                         div { class: "message-empty",
                             span { class: "chip-note", "No decks" }

@@ -25,5 +25,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Undo after removing a foil-only card works again in older app versions",
         "Card stacks on the deck page lean toward your cursor as you move over them",
         "Undoing a swipe just after midnight UTC or into a new week takes it back out of Activity's totals",
+        "Loading screens on the web ghost the real controls, matching the app",
     ],
 }];

@@ -37,9 +37,7 @@ use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen};
 use crate::inbound::components::{hint_dialog, ui_toast};
 use crate::inbound::router::Router;
-use crate::inbound::screens::deck::components::skeletons::{
-    ChipGhost, ChipRowGhost, DeckListSkeleton,
-};
+use crate::inbound::screens::deck::components::skeletons::{ChipGhost, ChipRowGhost};
 
 /// The deck list's sort for the session, provided above the router so a
 /// visit starts where the last one left it. In memory only: an app restart
@@ -452,7 +450,7 @@ pub fn DeckList() -> Element {
                         }
                     }
                     if loading {
-                        DeckListSkeleton {}
+                        components::DeckListGhost {}
                     }
                     if failed {
                         LoadFailed { message: deck_list::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }

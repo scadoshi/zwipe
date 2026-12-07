@@ -158,18 +158,15 @@ pub(crate) fn ChipRowGhost(
             span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box",
                 span { {label} }
             }
-            for (i, (selected, chip)) in chips.into_iter().map(|c| (matches!(c, ChipGhost::Selected(_)), c)).enumerate() {
-                button {
-                    key: "{i}",
-                    r#type: "button",
-                    class: if selected { "chip selected ghost-box" } else { "chip ghost-box" },
-                    tabindex: "-1",
-                    match chip {
-                        ChipGhost::Text(words) | ChipGhost::Selected(words) => rsx! { span { {words} } },
-                        ChipGhost::Pip(color) => rsx! {
+            for (i, chip) in chips.into_iter().enumerate() {
+                match chip {
+                    ChipGhost::Text(words) => rsx! { components::ChipGhost { key: "{i}", label: words } },
+                    ChipGhost::Selected(words) => rsx! { components::ChipGhost { key: "{i}", label: words, selected: true } },
+                    ChipGhost::Pip(color) => rsx! {
+                        button { key: "{i}", r#type: "button", class: "chip ghost-box", tabindex: "-1",
                             i { class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost" }
-                        },
-                    }
+                        }
+                    },
                 }
             }
             {trailing}
@@ -355,87 +352,11 @@ pub(crate) fn DeckProfileSkeleton() -> Element {
     }
 }
 
-/// A deck row ghost's chips after its pips: the card count in the bare chip's tone, the price,
-/// the format, then the commander's name, each as `(tone class, words as wide as a loaded
-/// chip's)`, so they wrap where a loaded row's do.
-const DECK_ROW_GHOST_CHIPS: [(&str, &str); 4] = [
-    ("", "100 cards"),
-    ("stat-chip-money", "$000.00"),
-    ("stat-chip-p3", "Commander"),
-    ("stat-chip-p3", "Atraxa, Praetors' Voice"),
-];
-
-/// The deck list ghost's names, each its words' widths in characters, varied so the list reads
-/// like real mixed decks, each wrapping to two lines on a phone as a commander deck's name does.
-const DECK_LIST_GHOST_NAMES: [&[u8]; 5] = [
-    &[11, 10, 6, 2],
-    &[7, 3, 9, 8],
-    &[8, 2, 3, 8, 2],
-    &[9, 6, 10],
-    &[5, 7, 4, 9],
-];
-
-#[component]
-pub(crate) fn DeckListSkeleton() -> Element {
-    rsx! {
-        // The same DOM the loaded list renders: the "All" group container, its
-        // collapsible header, and deck rows inside, built from the live
-        // classes (`card-group`, `card-group-header`, `collapsible`,
-        // `card-row`, `deck-list-row`) rather than skeleton lookalikes, so the
-        // two can't drift apart. The header is its live box with the arrow
-        // and "All" drawn invisible, and the console above ghosts in the
-        // list screen.
-        div { class: "card-group deck-group",
-            div { class: "card-group-header group-collapsible expanded skeleton-deck-list-header ghost-box",
-                span { class: "card-row-arrow", "\u{25b8}" }
-                span { "All (0)" }
-            }
-            div { class: "collapsible open",
-                div { class: "collapsible-inner",
-                    for (i , words) in DECK_LIST_GHOST_NAMES.into_iter().enumerate() {
-                        div { key: "{i}", class: "card-row deck-row",
-                            // One tile, like the live one: art, then the name
-                            // with the chips flowing after it beside the art.
-                            div { class: "deck-list-row",
-                                div { class: "skeleton-bar skeleton-deck-list-art" }
-                                div { class: "deck-row-text",
-                                    h2 { class: "font-light text-base tracking-wide deck-list-name",
-                                        for (j , chars) in words.iter().enumerate() {
-                                            span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-                                            " "
-                                        }
-                                    }
-                                    div { class: "deck-row-chips",
-                                        span { class: "identity-pips ghost-box",
-                                            i { class: "ms ms-w ms-cost" }
-                                            i { class: "ms ms-u ms-cost" }
-                                        }
-                                        for (tone , words) in DECK_ROW_GHOST_CHIPS {
-                                            span { key: "{words}", class: "stat-chip ghost-box {tone}", span { {words} } }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use dioxus::dioxus_core::NoOpMutations;
 
     use super::*;
-
-    #[test]
-    fn the_decks_ghost_shows_five_decks() {
-        assert_eq!(DECK_LIST_GHOST_NAMES.len(), 5, "five ghost decks");
-        let html = render(DeckListSkeleton);
-        assert_eq!(html.matches("skeleton-deck-list-art").count(), 5, "{html}");
-    }
 
     fn render(app: fn() -> Element) -> String {
         let mut dom = VirtualDom::new(app);

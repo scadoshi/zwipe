@@ -1,7 +1,8 @@
 //! Pieces of a loading skeleton that stand in for the screens' own
-//! elements: a line of text, a `?`, a section of an accordion, a fold. Each
-//! draws the element's own classes with a ghost bar where the text goes,
-//! so it keeps the element's size and place.
+//! elements: a line of text, a `?`, a section of an accordion, a fold. A line
+//! of text is a ghost bar in the element that holds it; a control is its own
+//! box as a `ghost-box`, pulsing with its content drawn invisible, so each
+//! keeps the element's size and place.
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
@@ -11,9 +12,12 @@ use zwipe_core::domain::card::scryfall_data::colors::Color;
 #[component]
 pub fn GhostText(chars: u8) -> Element {
     rsx! {
-        span { class: "skeleton-bar web-ghost-text", style: "width: {chars}ch;" }
+        span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
     }
 }
+
+/// The line height of a button, which a ghost of one takes itself, being no control.
+const BUTTON_LINE: &str = "line-height: normal;";
 
 /// The word widths, in ch, a [`GhostWords`] cycles through.
 const GHOST_WORD_CHARS: [u8; 9] = [5, 3, 7, 4, 6, 2, 8, 4, 5];
@@ -43,28 +47,25 @@ pub fn GhostWords(chars: u16) -> Element {
 #[component]
 pub fn GhostHint() -> Element {
     rsx! {
-        span { class: "skeleton-bar skeleton-chip skeleton-info-button web-ghost-box" }
+        span { class: "info-button ghost-box", "?" }
     }
 }
 
-/// A chip whose label is `chars` wide: the chip's own box with a ghost bar
-/// for its label, so it keeps the chip's size, in the selected chip's color
-/// when `selected`. `button` sets the line height of the kit's `Chip`, a
-/// button. It does nothing.
+/// A chip whose label is `chars` wide: the chip's own box, its label drawn
+/// invisible, in the selected chip's color when `selected`. `button` sets the
+/// line height of the kit's `Chip`, a button. It does nothing.
 #[component]
 pub fn GhostChip(
     chars: u8,
     #[props(default)] button: bool,
     #[props(default)] selected: bool,
 ) -> Element {
-    let class = match (button, selected) {
-        (true, true) => "chip selected web-ghost-chip web-ghost-button",
-        (true, false) => "chip web-ghost-chip web-ghost-button",
-        (false, true) => "chip selected web-ghost-chip",
-        (false, false) => "chip web-ghost-chip",
-    };
     rsx! {
-        div { class, GhostText { chars } }
+        div {
+            class: if selected { "chip selected ghost-box" } else { "chip ghost-box" },
+            style: if button { BUTTON_LINE } else { "" },
+            GhostText { chars }
+        }
     }
 }
 
@@ -83,9 +84,7 @@ pub fn GhostSection(
         div { class: if open { "web-section open" } else { "web-section" },
             div { class: "web-section-head",
                 div { class: "web-section-title",
-                    span { class: "card-row-arrow web-section-arrow",
-                        span { class: "skeleton-bar web-ghost-text web-ghost-arrow" }
-                    }
+                    span { class: "card-row-arrow web-section-arrow ghost-box", "\u{25b8}" }
                     span { class: "settings-list-title", GhostText { chars } }
                 }
                 if let Some(accessory) = accessory {
@@ -117,9 +116,7 @@ pub fn GhostFold(
     rsx! {
         div { class: if folded { "deck-fold folded" } else { "deck-fold" },
             div { class: "deck-fold-head",
-                span { class: "card-row-arrow",
-                    span { class: "skeleton-bar web-ghost-text web-ghost-arrow" }
-                }
+                span { class: "card-row-arrow ghost-box", "\u{25b8}" }
                 GhostText { chars }
                 // A zero-width space holds the title's text line.
                 span { "\u{200b}" }
@@ -165,7 +162,7 @@ pub fn GhostChipBars(chips: Vec<u8>, #[props(default)] suffixed: bool) -> Elemen
 #[component]
 pub fn GhostButton(chars: u8) -> Element {
     rsx! {
-        span { class: "btn-action web-ghost-chip web-ghost-button", GhostText { chars } }
+        span { class: "btn-action ghost-box", style: BUTTON_LINE, GhostText { chars } }
     }
 }
 
@@ -173,9 +170,7 @@ pub fn GhostButton(chars: u8) -> Element {
 #[component]
 pub fn GhostIconButton() -> Element {
     rsx! {
-        span { class: "btn-action btn-icon web-ghost-chip",
-            span { class: "skeleton-bar web-ghost-icon" }
-        }
+        span { class: "btn-action btn-icon ghost-box" }
     }
 }
 
@@ -226,20 +221,29 @@ pub fn GhostList(
     }
 }
 
-/// A chip holding `color`'s mana pip ([`GhostPip`]), in the kit's `Chip` box. It does nothing.
+/// A chip holding `color`'s mana pip, in the kit's `Chip` box, the pip faint in its color. It
+/// does nothing.
 #[component]
 pub fn GhostPipChip(color: Color) -> Element {
     rsx! {
-        div { class: "chip web-ghost-chip web-ghost-button", GhostPip { color } }
+        div { class: "chip ghost-box", style: BUTTON_LINE, PipIcon { color } }
     }
 }
 
-/// `color`'s mana pip, tinted in the color's mana fill.
+/// `color`'s mana pip in a box of its own, faint in its color.
 #[component]
 pub fn GhostPip(color: Color) -> Element {
-    let fill = components::mana_var(color);
     rsx! {
-        span { class: "skeleton-bar web-ghost-pip skeleton-tinted", style: "--tone: var({fill});" }
+        span { class: "ghost-box", PipIcon { color } }
+    }
+}
+
+/// `color`'s mana symbol, which a `ghost-box` around it shows faint.
+#[component]
+fn PipIcon(color: Color) -> Element {
+    let letter = color.to_short_name().to_lowercase();
+    rsx! {
+        i { class: "ms ms-{letter} ms-cost" }
     }
 }
 
@@ -255,7 +259,7 @@ pub fn GhostShowRow(
 ) -> Element {
     rsx! {
         div { class: "chip-row",
-            span { class: "stat-chip stat-chip-p1 chip-row-label web-ghost-chip", GhostText { chars: label } }
+            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", GhostText { chars: label } }
             GhostChip { chars: 3, button: true, selected: true }
             for color in Color::all().into_iter().take(pips) {
                 GhostPipChip { key: "{color}", color }
@@ -282,7 +286,7 @@ pub fn GhostChipRow(
     let class = class.map_or_else(|| "chip-row".to_owned(), |c| format!("chip-row {c}"));
     rsx! {
         div { class,
-            span { class: "stat-chip stat-chip-p1 chip-row-label web-ghost-chip", GhostText { chars: label } }
+            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", GhostText { chars: label } }
             for (i, chars) in chips.into_iter().enumerate() {
                 GhostChip { key: "{i}", chars, button: true, selected: selected == Some(i) }
             }

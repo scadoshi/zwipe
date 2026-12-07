@@ -478,9 +478,9 @@ pub(super) fn MaybeboardPanel(
                 div { class: "flex-col web-maybeboard",
                     if is_loading() {
                         div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label web-ghost-chip", GhostText { chars: 9 } }
+                            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", GhostText { chars: 9 } }
                             // An empty field ghosts empty; the space keeps a typed field's height.
-                            div { class: "input-clear-wrap web-ghost-field",
+                            div { class: "input-clear-wrap quick-add-ghost",
                                 div {
                                     class: "input input-compact input-placeholder",
                                     style: "line-height: normal;",
@@ -644,7 +644,7 @@ pub(super) fn MaybeboardPanel(
                                             MoreGhostRows {
                                                 ghosts: ghosts.clone(),
                                                 on_animation_end: move |name: String| more_page.write().animation_ended(&name),
-                                                row_class: "web-ghost-card-row",
+                                                row_class: "skeleton-card-row-art",
                                             }
                                         },
                                     }}

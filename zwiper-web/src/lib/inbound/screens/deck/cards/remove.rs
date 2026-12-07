@@ -53,7 +53,6 @@ use crate::inbound::cards::swipe_confirm::{
     SwipeConfirm, SwipeScreenChips, SwipeSourceRow, Tone, use_swipe_confirm,
 };
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::ghost::GhostChip;
 use crate::inbound::chrome::media::{FULL_NAV_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, REMOVE_LABELS, Shortcut, ShortcutsScreen};
@@ -802,11 +801,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                             confirm,
                             at_end: current.is_none(),
                             if !loaded() {
-                                GhostChip {
-                                    chars: u8::try_from(view.label().len()).unwrap_or(u8::MAX),
-                                    button: true,
-                                    selected: true,
-                                }
+                                components::ChipGhost { label: view.label(), selected: true }
                             } else {
                                 Chip {
                                     selected: true,

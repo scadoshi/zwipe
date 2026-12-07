@@ -1536,12 +1536,6 @@
     margin-bottom: 0;
 }
 
-/* A tag's size, so the row sits where the loaded tags do. */
-.activity-ghost-tag {
-    width: 6.5rem;
-    height: 1.75rem;
-}
-
 /* Totals as BarChart lays it out: the title, 6rem of columns, the labels. */
 .activity-ghost-chart {
     display: flex;

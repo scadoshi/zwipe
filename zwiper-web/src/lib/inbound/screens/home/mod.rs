@@ -563,16 +563,16 @@ pub(crate) fn FlavorPanel(
             }
             div { class: "flavor-quote", style: "padding: var(--space-4);", GhostWords { chars: 130 } }
             div { class: "flavor-buy-row",
-                span { class: "flavor-name web-ghost-chip",
+                span { class: "flavor-name ghost-box",
                     span { "Card name" }
                 }
-                span { class: "flavor-price web-ghost-chip",
+                span { class: "flavor-price ghost-box",
                     span { "$0.00" }
                 }
-                span { class: "card-action-btn card-action-icon web-ghost-chip",
+                span { class: "card-action-btn card-action-icon ghost-box",
                     DockIcon { path: IMAGE_ICON }
                 }
-                span { class: "btn-action btn-icon cart-button web-ghost-chip" }
+                span { class: "btn-action btn-icon cart-button ghost-box" }
             }
         },
     };

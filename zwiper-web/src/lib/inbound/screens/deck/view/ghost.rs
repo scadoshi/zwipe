@@ -39,7 +39,7 @@ pub fn DeckHeadGhost(phone: bool) -> Element {
                 }
                 div { class: "deck-head-meta",
                     for (i, (tone, chars)) in [("p5", 8), ("p3", 9), ("p3", 24), ("money", 7)].into_iter().enumerate() {
-                        span { key: "{i}", class: "stat-chip stat-chip-{tone} web-ghost-chip", GhostText { chars } }
+                        span { key: "{i}", class: "stat-chip stat-chip-{tone} ghost-box", GhostText { chars } }
                     }
                 }
             }
@@ -48,11 +48,11 @@ pub fn DeckHeadGhost(phone: bool) -> Element {
                 for (i, (name, role)) in FEATURED_GHOSTS.into_iter().enumerate() {
                     div { key: "{i}", class: "deck-head-card",
                         div { class: "deck-head-card-image",
-                            div { class: "skeleton-bar web-ghost-card" }
+                            div { class: "skeleton-bar deck-head-card-ghost" }
                         }
                         div { class: "deck-head-card-chips",
-                            span { class: "stat-chip deck-head-card-name web-ghost-chip", GhostText { chars: name } }
-                            span { class: "stat-chip deck-head-card-role-zone web-ghost-chip", GhostText { chars: role } }
+                            span { class: "stat-chip deck-head-card-name ghost-box", GhostText { chars: name } }
+                            span { class: "stat-chip deck-head-card-role-zone ghost-box", GhostText { chars: role } }
                         }
                     }
                 }
@@ -72,9 +72,9 @@ pub fn DeckControlsGhost(view: CardsView) -> Element {
     let view_selected = usize::from(view == CardsView::Stacks);
     rsx! {
         div { class: "chip-row",
-            span { class: "stat-chip stat-chip-p1 chip-row-label web-ghost-chip", GhostText { chars: 9 } }
+            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", GhostText { chars: 9 } }
             div {
-                class: "input-clear-wrap web-ghost-field",
+                class: "input-clear-wrap quick-add-ghost",
                 // An empty field ghosts empty; the space keeps a typed field's height.
                 div {
                     class: "input input-compact input-placeholder",
@@ -98,7 +98,7 @@ pub fn DeckBandsGhost() -> Element {
             GhostFold { key: "{i}", chars: 12, hint: false,
                 div { class: "deck-band-rows",
                     for r in 0..rows {
-                        div { key: "{r}", class: "skeleton-card-row web-ghost-card-row",
+                        div { key: "{r}", class: "skeleton-card-row skeleton-card-row-art",
                             div { class: "skeleton-bar skeleton-card-thumb" }
                             div { class: "skeleton-bar skeleton-card-bar-row" }
                         }

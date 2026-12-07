@@ -34,7 +34,11 @@ use zwipe_ui::hint::HintTopic;
 use super::{DeckForm, SlotState};
 use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::authed::use_authed;
+use crate::inbound::chrome::ghost::GhostChip;
 use crate::inbound::screens::oracle_tag_dictionary::OracleTagDictionary;
+
+/// The tag grid ghost's chip widths, in characters, varied like loaded tag names.
+const TAG_GHOST_CHARS: [u8; 12] = [12, 8, 16, 5, 8, 12, 8, 5, 16, 8, 12, 5];
 
 /// Whether an open picker covers the form, as a screen over another does: on a window
 /// narrower than [`PICKER_DRAWER_PX`] (`narrow`) while any of the three (`open`) is open.
@@ -637,8 +641,8 @@ pub fn OracleTagPicker(form: DeckForm) -> Element {
             }
             div { class: "tag-grid",
                 if !loaded {
-                    for (i, size) in ["lg", "md", "xl", "sm", "md", "lg", "md", "sm", "xl", "md", "lg", "sm"].iter().enumerate() {
-                        div { key: "{i}", class: "skeleton-bar skeleton-chip skeleton-chip-{size}" }
+                    for (i, chars) in TAG_GHOST_CHARS.into_iter().enumerate() {
+                        GhostChip { key: "{i}", chars, button: true }
                     }
                 } else if results.is_empty() {
                     div { class: "chip-unselected", "No results" }

@@ -34,6 +34,13 @@ pub fn HeatCellsGhost(columns: usize) -> Element {
                     .await;
             },
             div { class: "heat-plot", style: "width:{width}px;aspect-ratio:{width} / {height};",
+                // The loaded heatmap's pinned weekday column, empty: it covers the gutter the
+                // scroller's mask leaves opaque, so weeks scrolled under it hide as they do once
+                // the grid loads.
+                div {
+                    class: "heat-axis",
+                    style: "width:{HEAT_LEFT}px;height:{height}px;margin-bottom:-{height}px;",
+                }
                 svg {
                     class: "heat-grid skeleton-heat",
                     style: "width:{width}px;",
@@ -42,5 +49,29 @@ pub fn HeatCellsGhost(columns: usize) -> Element {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_ghost_pins_an_empty_weekday_column_over_its_grid_as_the_loaded_heatmap_does() {
+        let mut dom =
+            VirtualDom::new_with_props(HeatCellsGhost, HeatCellsGhostProps { columns: 53 });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let axis = html
+            .find("class=\"heat-axis\"")
+            .unwrap_or_else(|| panic!("{html}"));
+        let grid = html
+            .find("heat-grid skeleton-heat")
+            .unwrap_or_else(|| panic!("{html}"));
+        assert!(axis < grid, "the axis comes before the grid: {html}");
+        assert!(
+            !html.contains("<text"),
+            "no weekday names in a ghost: {html}"
+        );
     }
 }

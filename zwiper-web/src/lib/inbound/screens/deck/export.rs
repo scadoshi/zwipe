@@ -15,9 +15,8 @@ use zwipe_core::http::contracts::deck::HttpSharedDeck;
 use zwipe_ui::deck::export::{self, Boards};
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 
-use super::skeletons::ChipRowSkeleton;
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::ghost::GhostText;
+use crate::inbound::chrome::ghost::{GhostChipRow, GhostText};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::not_found::DeadEnd;
 use crate::inbound::screens::shared_deck::{
@@ -117,7 +116,7 @@ fn ExportView(
             div { class: "screen-content content-enter web-export",
                 div { class: "import-controls",
                     if loading {
-                        ChipRowSkeleton { label: "md", chips: vec!["sm", "md", "sm"] }
+                        GhostChipRow { label: 6, chips: vec![4, 5, 4], selected: 0 }
                     } else {
                         div { class: "chip-row",
                             span { class: "stat-chip stat-chip-p1 chip-row-label", "Export" }
