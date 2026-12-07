@@ -339,10 +339,10 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
     let maybeboard = maybeboard.split_once("web-maybeboard").unwrap().1;
     // Show and its one Art chip, selected, as the loaded row holds.
     let show_row = concat!(
-        "<span class=\"stat-chip stat-chip-p1 chip-row-label web-ghost-chip\">",
-        "<span class=\"skeleton-bar web-ghost-text\" style=\"width: 4ch;\"></span></span>",
-        "<div class=\"chip selected web-ghost-chip web-ghost-button\">",
-        "<span class=\"skeleton-bar web-ghost-text\" style=\"width: 3ch;\"></span></div></div>",
+        "<span class=\"stat-chip stat-chip-p1 chip-row-label ghost-box\">",
+        "<span class=\"skeleton-bar ghost-text\" style=\"width: 4ch;\"></span></span>",
+        "<div class=\"chip selected ghost-box\" style=\"line-height: normal;\">",
+        "<span class=\"skeleton-bar ghost-text\" style=\"width: 3ch;\"></span></div></div>",
     );
     for (list, ghost) in [("Maybeboard", maybeboard), ("Suggested", suggested)] {
         assert!(ghost.contains(show_row), "{list}'s Show row: {ghost}");
@@ -379,7 +379,7 @@ async fn a_list_ghost_s_hint_follows_its_title() {
         assert!(!headers.is_empty(), "{path} ghosts a list with a ?");
         for header in headers {
             let (title, rest) = header.split_once("</span></span>").unwrap();
-            assert!(title.contains("web-ghost-text"), "{path}: {header:.300}");
+            assert!(title.contains("ghost-text"), "{path}: {header:.300}");
             assert!(
                 rest.starts_with("<span class=\"card-list-fold-hint\">"),
                 "{path}: the ? follows the title: {header:.300}"

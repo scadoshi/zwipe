@@ -19,9 +19,6 @@ use zwipe_ui::settings::{self, SettingChange, Toggles};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::chrome::ghost::{
-    GhostButton, GhostHint, GhostIconButton, GhostList, GhostText,
-};
 use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::config::exceptions::ExceptionsSheet;
@@ -248,7 +245,7 @@ pub fn Config() -> Element {
             },
             div { class: "screen-content content-enter",
                 if fetch() == config::Status::Loading {
-                    SettingsGhost {}
+                    components::SettingsGhost { class: "web-settings-pair" }
                 } else {
                     if fetch() == config::Status::Failed {
                         LoadFailed {
@@ -381,45 +378,6 @@ pub fn Config() -> Element {
             open: exceptions_open,
             exceptions: ub_exceptions,
             hint_open: ub_hint_open,
-        }
-    }
-}
-
-/// Both lists while the settings load, each row's label, `?` and controls as ghosts in their own
-/// boxes, so nothing moves when the settings land.
-#[component]
-fn SettingsGhost() -> Element {
-    rsx! {
-        div { class: "settings-sections web-settings-pair",
-            GhostList { chars: 10,
-                GhostRow { label: 5,
-                    GhostText { chars: 8 }
-                    GhostIconButton {}
-                    GhostIconButton {}
-                }
-                GhostRow { label: 4, GhostButton { chars: 7 } }
-                GhostRow { label: 11, GhostButton { chars: 2 } }
-            }
-            GhostList { chars: 5,
-                GhostRow { label: 11, GhostButton { chars: 7 } }
-                GhostRow { label: 19, GhostButton { chars: 5 } }
-                GhostRow { label: 16, GhostButton { chars: 4 } }
-                GhostRow { label: 10, GhostIconButton {} }
-            }
-        }
-    }
-}
-
-/// A settings row while it loads: its label `label` wide and its `?`, then `children`.
-#[component]
-fn GhostRow(label: u8, children: Element) -> Element {
-    rsx! {
-        div { class: "settings-row",
-            span { style: "display:flex;align-items:center;",
-                span { class: "settings-row-label", GhostText { chars: label } }
-                GhostHint {}
-            }
-            div { class: "settings-row-value", {children} }
         }
     }
 }

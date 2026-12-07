@@ -23,6 +23,10 @@ pub const NOTHING_YET: &str = "Swipe some cards to see your activity";
 /// The Totals chart's title, under the heatmap.
 pub const TOTALS: &str = "Totals";
 
+/// Words as wide as a loaded year's readout tags, which the loading ghost draws invisible in
+/// each tag's box. Two-digit counts keep the three on one line in a phone's narrow readout.
+pub const READOUT_GHOST_TAGS: [&str; 3] = ["00 swipes", "00 searches", "Last year"];
+
 /// The label on the chip row that picks the rate both charts show.
 pub const SHOW: &str = "Show";
 

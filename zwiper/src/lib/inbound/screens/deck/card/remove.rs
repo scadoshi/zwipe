@@ -563,13 +563,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                     span { class: "swipe-source-chips",
                         span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
                         if loading {
-                            button {
-                                r#type: "button",
-                                class: "chip selected ghost-box",
-                                tabindex: "-1",
-                                "aria-hidden": "true",
-                                span { "{board_filter.label()}" }
-                            }
+                            components::ChipGhost { label: board_filter.label(), selected: true }
                         } else {
                             Chip {
                                 selected: true,

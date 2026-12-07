@@ -92,9 +92,6 @@ impl Driver {
     }
 }
 
-/// Words as wide as a loaded year's readout tags, each drawn invisible in its tag's box.
-const READOUT_GHOST_TAGS: [&str; 3] = ["0,000 swipes", "0,000 searches", "Last year"];
-
 /// The screen while its first fetch is out, in the loaded sections' own boxes
 /// ([`SectionGhost`]): Activity open on the year's grid as empty cells
 /// ([`HeatCellsGhost`]), its three tags at a loaded year's widths, a rule, then
@@ -109,7 +106,7 @@ fn ActivitySkeleton() -> Element {
                 HeatCellsGhost { columns: GHOST_COLUMNS }
                 div { class: "heat-readout",
                     div { class: "heat-readout-row",
-                        for words in READOUT_GHOST_TAGS {
+                        for words in model::READOUT_GHOST_TAGS {
                             span { key: "{words}", class: "tag heat-readout-tag ghost-box", {words} }
                         }
                     }

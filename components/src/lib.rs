@@ -65,6 +65,7 @@ mod card_stack;
 mod card_stats_widget;
 mod changelog;
 mod charts;
+mod chip_ghost;
 mod clone_name_input;
 mod color_bars;
 mod confirm_words;
@@ -77,6 +78,7 @@ mod deck_cards_view;
 pub mod deck_cursor;
 mod deck_group;
 mod deck_hover_keys;
+mod deck_list_ghost;
 mod deck_page;
 mod deck_stats;
 mod details_clear;
@@ -132,6 +134,7 @@ mod send_to;
 mod set_cards;
 mod set_chip;
 mod set_list;
+mod settings_ghost;
 pub mod settle;
 mod share_url;
 mod site_footer;
@@ -186,6 +189,7 @@ pub use charts::{
     Bar, BarChart, BarOrientation, ChartLabel, ColorChart, DeckCharts, DrawOdds, LabelCase,
     ManaCurve, ManaFulfillment,
 };
+pub use chip_ghost::ChipGhost;
 pub use clone_name_input::CloneNameInput;
 pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
 pub use confirm_words::ConfirmWords;
@@ -200,6 +204,7 @@ pub use deck_cards_view::{
 };
 pub use deck_group::DeckGroupSection;
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
+pub use deck_list_ghost::DeckListGhost;
 pub use deck_page::{
     DeckBand, DeckControls, DeckFacts, DeckFold, DeckHead, DeckPage, DeckSection, FeaturedCard,
     NO_CARDS, sections,
@@ -289,6 +294,7 @@ pub use send_to::{
 pub use set_cards::{PileEnd, SetCardsGrid, SetPile};
 pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetSymbol, SetsGlyph};
 pub use set_list::SetList;
+pub use settings_ghost::SettingsGhost;
 pub use settle::use_settle;
 pub use share_url::{ShareUrl, shared_link_actions};
 pub use site_footer::SiteFooter;

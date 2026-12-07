@@ -437,7 +437,7 @@ pub(crate) fn SuggestedFold(
                             MoreGhostRows {
                                 ghosts: ghosts.clone(),
                                 on_animation_end: move |name: String| dispatch.call(Action::GhostsEnded(name)),
-                                row_class: "web-ghost-card-row",
+                                row_class: "skeleton-card-row-art",
                             }
                         },
                     }}

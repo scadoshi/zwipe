@@ -7,8 +7,8 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 
 use crate::inbound::chrome::ghost::{
-    GhostChipBars, GhostChipRow, GhostFold, GhostHint, GhostPip, GhostSection, GhostShowRow,
-    GhostText,
+    GhostButton, GhostChipBars, GhostChipRow, GhostFold, GhostHint, GhostPip, GhostSection,
+    GhostShowRow, GhostText,
 };
 
 /// The Card roles chart's ghost chips, as wide as the roles' short labels.
@@ -138,7 +138,7 @@ fn ListGhost(title: u8, swipe: bool) -> Element {
                 span { class: "card-list-fold-hint", GhostHint {} }
                 if swipe {
                     div { class: "card-group-header-actions",
-                        span { class: "skeleton-bar skeleton-chip web-ghost-action" }
+                        GhostButton { chars: 5 }
                     }
                 }
             }
@@ -217,9 +217,5 @@ mod tests {
             );
         }
         assert!(!html.contains("stat-chip"), "no chip ghosts: {html}");
-        assert!(
-            !html.contains("skeleton-chip web-ghost-count-chip"),
-            "no count chip ghosts: {html}"
-        );
     }
 }

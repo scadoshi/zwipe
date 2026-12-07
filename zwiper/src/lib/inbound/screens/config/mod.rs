@@ -267,7 +267,7 @@ pub fn Config() -> Element {
 
                 div { class: "screen-content content-enter",
                     if loading {
-                        SettingsGhost {}
+                        components::SettingsGhost { app_icon: app_icon::SUPPORTED }
                     } else {
                         div { class: "settings-sections",
 
@@ -466,75 +466,5 @@ pub fn Config() -> Element {
                     on: move |action| driver.dispatch(action),
                 }
             }
-    }
-}
-
-/// Both lists while the settings load, each row's label and `?` as ghosts and its controls as
-/// ghosts in their own boxes, so nothing moves when the settings land.
-#[component]
-fn SettingsGhost() -> Element {
-    rsx! {
-        div { class: "settings-sections",
-            GhostList { chars: 10,
-                GhostRow { label: 5,
-                    span { class: "skeleton-bar ghost-text", style: "width: 8ch;" }
-                    span { class: "btn-action btn-icon ghost-box" }
-                    span { class: "btn-action btn-icon ghost-box" }
-                }
-                GhostRow { label: 4, GhostButton { label: "Themed" } }
-                GhostRow { label: 11, GhostButton { label: "On" } }
-                if app_icon::SUPPORTED {
-                    GhostRow { label: 8,
-                        span { class: "skeleton-bar ghost-text", style: "width: 13ch;" }
-                        span { class: "btn-action btn-icon ghost-box" }
-                    }
-                }
-            }
-            GhostList { chars: 5,
-                GhostRow { label: 11, GhostButton { label: "Classic" } }
-                GhostRow { label: 19, GhostButton { label: "Chip" } }
-                GhostRow { label: 16, GhostButton { label: "Show" } }
-                GhostRow { label: 10, span { class: "btn-action btn-icon ghost-box" } }
-            }
-        }
-    }
-}
-
-/// A settings list while it loads: its title `chars` wide over `children`.
-#[component]
-fn GhostList(chars: u8, children: Element) -> Element {
-    rsx! {
-        div { class: "settings-list",
-            div { class: "settings-list-header",
-                span { class: "settings-list-title",
-                    span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-                }
-            }
-            {children}
-        }
-    }
-}
-
-/// A settings row while it loads: its label `label` wide and its `?`, then `children`.
-#[component]
-fn GhostRow(label: u8, children: Element) -> Element {
-    rsx! {
-        div { class: "settings-row",
-            span { style: "display:flex;align-items:center;",
-                span { class: "settings-row-label",
-                    span { class: "skeleton-bar ghost-text", style: "width: {label}ch;" }
-                }
-                span { class: "info-button ghost-box", "?" }
-            }
-            div { class: "settings-row-value", {children} }
-        }
-    }
-}
-
-/// An action button while it loads: its own box around `label`, drawn invisible.
-#[component]
-fn GhostButton(label: &'static str) -> Element {
-    rsx! {
-        span { class: "btn-action ghost-box", {label} }
     }
 }

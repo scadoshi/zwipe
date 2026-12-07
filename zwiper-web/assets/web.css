@@ -25,7 +25,7 @@
     }
 
     .input-clear-wrap:has(> #quick-add),
-    .input-clear-wrap.web-ghost-field,
+    .input-clear-wrap.quick-add-ghost,
     .input-clear-wrap:has(> #commander-maybeboard-search),
     #import-url,
     .input-clear-wrap:has(> #oracle-tag-dictionary-search) {
@@ -1882,39 +1882,8 @@ body {
 
 /* ---- Loading ghosts ----
 
-   A ghost of a line of text sits in the element that holds the text, so
-   the line keeps its height; its width is the text's, in ch. The rest
-   stand in for one control each at its size. */
-.skeleton-bar.web-ghost-text {
-    display: inline-block;
-    height: 0.8em;
-    vertical-align: middle;
-}
-
-.skeleton-bar.web-ghost-box {
-    display: inline-block;
-    vertical-align: middle;
-}
-
-.skeleton-bar.skeleton-chip.web-ghost-stepper {
-    width: 1.75rem;
-    height: 1.75rem;
-}
-
-.web-ghost-chip {
-    pointer-events: none;
-}
-
-/* A ghost chip or button is empty: what stands in for its label, pip or
-   icon keeps the box at the loaded one's size and draws nothing. */
-.web-ghost-chip > * {
-    visibility: hidden;
-}
-
-/* A sized chip ghost at the loaded chip's height. */
-.skeleton-bar.skeleton-chip:is(.skeleton-chip-sm, .skeleton-chip-md, .skeleton-chip-lg, .skeleton-chip-xl) {
-    height: 1.725rem;
-}
+   Lines of text are ghost bars and controls are ghost boxes, the app's
+   shared rules; these size the web's own ghost pieces. */
 
 /* A chip chart's ghost track at the loaded track's height. */
 .skeleton-bar.chart-track {
@@ -1923,74 +1892,17 @@ body {
 }
 
 /* A featured card's ghost fills the card's 5:7 slot with its corners. */
-.skeleton-bar.web-ghost-card {
+.skeleton-bar.deck-head-card-ghost {
     width: 100%;
     height: 100%;
     border-radius: 4.75% / 3.5%;
 }
 
-.web-ghost-chip.web-ghost-button {
-    line-height: normal;
-}
-
 /* A card row's ghost at a live row's height: the art crop's, and the pixel
    its mana pips add. */
-.skeleton-card-row.web-ghost-card-row {
+.skeleton-card-row.skeleton-card-row-art {
     box-sizing: border-box;
     min-height: calc(3.9rem + 1px);
-}
-
-.skeleton-bar.web-ghost-pip {
-    display: inline-block;
-    width: 1.43rem;
-    height: 1.43rem;
-    border-radius: 50%;
-    vertical-align: middle;
-}
-
-/* A ghost pip keeps its color: its mana fill, faint, as a tinted chip's, shown in a ghost chip
-   that draws nothing else. */
-.identity-pips .skeleton-bar.web-ghost-pip {
-    width: 1.55rem;
-    height: 1.55rem;
-    border-radius: 0.5rem;
-}
-
-.skeleton-bar.web-ghost-pip.skeleton-tinted {
-    visibility: visible;
-    background-color: color-mix(in srgb, var(--tone) 45%, transparent);
-}
-
-.skeleton-bar.web-ghost-icon {
-    display: inline-block;
-    width: 1rem;
-    height: 1rem;
-    vertical-align: middle;
-}
-
-.skeleton-bar.web-ghost-arrow {
-    width: 0.6em;
-    height: 0.6em;
-}
-
-
-.skeleton-bar.web-ghost-count {
-    width: 1.5ch;
-    height: 0.8em;
-}
-
-.skeleton-bar.skeleton-chip.web-ghost-count-chip {
-    display: inline-block;
-    width: 2.1rem;
-    height: 1.725rem;
-    vertical-align: middle;
-}
-
-.skeleton-bar.skeleton-chip.web-ghost-action {
-    display: inline-block;
-    width: 4.125rem;
-    height: 1.9875rem;
-    vertical-align: middle;
 }
 
 /* ---- Swipe select ---- */
