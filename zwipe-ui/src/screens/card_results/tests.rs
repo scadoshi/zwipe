@@ -135,20 +135,73 @@ fn retry_does_nothing_unless_a_lookup_failed() {
 }
 
 #[test]
-fn picking_a_card_opens_its_card_page() {
+fn a_pick_opens_swipe_on_that_card_and_the_grid_finds_the_last_card_seen() {
     let mut state = State::new();
     let (ticket, _) = loading(&mut state, "solemn");
-    let found = cards(&["Solemn Simulacrum", "Solemn Offering"]);
-    let id = found[1].scryfall_data.id;
+    let found = cards(&["Solemn Simulacrum", "Solemn Offering", "Solemn Recruit"]);
+    let picked = found[1].scryfall_data.id;
     let _ = state.update(Action::Loaded {
         ticket,
         cards: found,
     });
+    assert_eq!(state.seen(), None, "nothing seen before a pick");
+    assert_eq!(state.update(Action::Pick(picked)), [Effect::OpenSwipe]);
+    let name = |state: &State| state.current().map(|c| c.scryfall_data.name.clone());
+    assert_eq!(name(&state).as_deref(), Some("Solemn Offering"));
+
+    let _ = state.update(Action::Next);
+    assert_eq!(name(&state).as_deref(), Some("Solemn Recruit"));
+    let _ = state.update(Action::Next);
+    assert_eq!(state.pile(), Pile::End);
     assert_eq!(
-        state.update(Action::Pick(id)),
-        [Effect::Navigate(card_page("Solemn Offering"))]
+        state.seen().map(|c| c.scryfall_data.name.as_str()),
+        Some("Solemn Recruit"),
+        "past the end, the grid's cursor lands on the last card"
     );
-    assert_eq!(state.update(Action::Pick(uuid::Uuid::new_v4())), []);
+    assert!(matches!(
+        state.update(Action::BackOne).as_slice(),
+        [Effect::Enter(_)]
+    ));
+    assert_eq!(name(&state).as_deref(), Some("Solemn Recruit"));
+    let _ = state.update(Action::BackOne);
+    let _ = state.update(Action::BackOne);
+    assert_eq!(
+        state.update(Action::BackOne),
+        [Effect::Toast(Toast::quick(ToastKind::Info, AT_FIRST))]
+    );
+    assert_eq!(
+        state.update(Action::SendTo { signed_in: false }),
+        [Effect::LogIn]
+    );
+    assert!(matches!(
+        state.update(Action::SendTo { signed_in: true }).as_slice(),
+        [Effect::OpenSendTo(card)] if card.scryfall_data.name == "Solemn Simulacrum"
+    ));
+}
+
+#[test]
+fn a_swipe_link_resumes_on_its_card_paging_on_until_a_page_holds_it() {
+    let mut state = State::new();
+    let (ticket, _) = loading(&mut state, "goblin");
+    let names: Vec<String> = (0..LOOKUP_PAGE).map(|i| format!("Goblin {i}")).collect();
+    let first = cards(&names.iter().map(String::as_str).collect::<Vec<_>>());
+    let later = cards(&["Goblin Late", "Goblin Last"]);
+    let wanted = later[0].scryfall_data.id;
+    assert_eq!(state.update(Action::ResumeSwipe(wanted)), []);
+    let asked = state.update(Action::Loaded {
+        ticket,
+        cards: first,
+    });
+    let [Effect::Lookup { ticket: more, .. }] = asked.as_slice() else {
+        panic!("the first page lacks it, so the next is asked for: {asked:?}");
+    };
+    assert!(state.resuming());
+    let _ = state.update(Action::Loaded {
+        ticket: *more,
+        cards: later,
+    });
+    assert!(!state.resuming());
+    assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(wanted));
 }
 
 /// `n` cards named `prefix` 1 to `n`.

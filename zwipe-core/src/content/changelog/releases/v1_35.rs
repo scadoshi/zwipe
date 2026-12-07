@@ -12,6 +12,7 @@ pub(crate) const V1_35_0: Release = Release {
         "Going back or forward between two decks' Add or Remove shows each deck its own cards, and never adds one deck's cards to the other",
         "A card's details panel, the hover preview and the app's draw odds start fresh on the next card or deck",
         "Sets: tap a card to swipe the set from it, with the stats column on wide screens; Back returns to the grid on that card",
+        "Search results: tap a card to swipe the results from it, as in Sets; Back returns to the results on that card",
         "A set's card grid has the keys of search results: d details, i lift, p Printings, Shift+P Send to",
         "Remove picks up where you left off, with its undo history",
         "A deck name you already use shows on the name field in Create, Edit and Clone",

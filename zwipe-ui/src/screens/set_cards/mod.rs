@@ -14,11 +14,12 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 
-use crate::deck;
 use crate::generation::{Generation, Ticket};
-use crate::stack::{self, CardStack, Direction, StackAction};
+pub use crate::stack::browse::{AT_FIRST, BACK_ONE, END, NEXT, Pile};
+use crate::stack::browse::{BackOne, BrowsePile};
+use crate::stack::{self, Direction};
 use crate::stores::catalog::Catalog;
-use crate::timing::{LOAD_MORE_AT, PAGE_SIZE};
+use crate::timing::PAGE_SIZE;
 use crate::toast::{Toast, ToastKind};
 
 /// The line when the catalog has no set with the page's code.
@@ -35,18 +36,6 @@ pub const EMPTY: &str = "No cards in this set yet";
 
 /// The line when the filter leaves no card.
 pub const NO_MATCH: &str = stack::NO_CARDS_MATCH;
-
-/// The line past the swipe pile's last card.
-pub const END: &str = "No cards left. Swipe down to go back.";
-
-/// The toast for stepping back from the first card.
-pub const AT_FIRST: &str = "Already at the first card";
-
-/// The swipe dock's left button: the next card.
-pub const NEXT: &str = "Next";
-
-/// The swipe dock's down button, and the end panel's chip: the card before.
-pub const BACK_ONE: &str = "Back one";
 
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -71,31 +60,6 @@ pub enum Status {
     Empty,
     /// The cards, in [`State::cards`].
     Loaded,
-}
-
-/// What swipe mode shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Pile {
-    /// A page is out with no card to show: the card ghost.
-    Loading,
-    /// A card is up: [`State::current`].
-    Showing,
-    /// Past the last card with nothing more coming: [`END`].
-    End,
-    /// No card at all: [`State::message`].
-    Empty,
-    /// Past the last card shown while the next page failed: [`MORE_FAILED`] with Retry.
-    Failed,
-}
-
-/// A step forward through the pile. Its card leaves to the left, so a step back brings it in from there.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct Next;
-
-impl StackAction for Next {
-    fn exited(&self) -> Direction {
-        Direction::Left
-    }
 }
 
 /// Every load, tap and reply the page takes.
@@ -171,7 +135,7 @@ pub struct State {
     set: Option<CatalogSet>,
     status: Status,
     filter: CardQueryBuilder,
-    pile: CardStack<Next>,
+    pile: BrowsePile,
     tickets: Generation,
     /// Where the next page starts.
     offset: u32,
@@ -183,10 +147,6 @@ pub struct State {
     page_failed: bool,
     /// Where the newest next page's cards start in the grid, which deal in; `None` on a first page.
     dealt_from: Option<usize>,
-    /// Swipe mode opened on these cards since they loaded.
-    swiped: bool,
-    /// The address's card, until the pages hold it.
-    resume: Option<Uuid>,
 }
 
 impl State {
@@ -223,10 +183,7 @@ impl State {
                     return Vec::new();
                 }
                 self.land(cards);
-                match self.resume {
-                    Some(id) => self.resume_at(id),
-                    None => Vec::new(),
-                }
+                self.resume_waiting()
             }
             Action::Failed { ticket } => {
                 if self.paging == Some(ticket) {
@@ -254,7 +211,7 @@ impl State {
             Action::LoadMore => self.page().into_iter().collect(),
             Action::Filter(filter) => {
                 self.filter = *filter;
-                self.resume = None;
+                self.pile.give_up();
                 if self.set.is_some() {
                     self.search()
                 } else {
@@ -262,25 +219,17 @@ impl State {
                 }
             }
             Action::Pick(id) => {
-                if self.place(id) {
+                if self.pile.place(id) {
                     vec![Effect::Navigate(Destination::Swipe)]
                 } else {
                     Vec::new()
                 }
             }
             Action::Resume(id) => {
-                if self
-                    .current()
-                    .is_some_and(|card| card.scryfall_data.id == id)
-                {
+                if self.pile.wait_for(id) || self.status != Status::Loaded {
                     return Vec::new();
                 }
-                self.resume = Some(id);
-                if self.status == Status::Loaded {
-                    self.resume_at(id)
-                } else {
-                    Vec::new()
-                }
+                self.resume_waiting()
             }
             Action::Next => self.next(),
             Action::BackOne => self.back_one(),
@@ -305,34 +254,21 @@ impl State {
         self.search()
     }
 
-    /// Puts the pile's cursor on card `id`, every card before it a step back, in swipe mode; `false`, changing nothing, for a card the pile doesn't hold.
-    fn place(&mut self, id: Uuid) -> bool {
-        let (cards, _, _) = self.pile.park_state();
-        let Some(at) = cards.iter().position(|card| card.scryfall_data.id == id) else {
-            return false;
-        };
-        self.pile.restore(cards, at, vec![Next; at]);
-        self.swiped = true;
-        true
-    }
-
     /// Places the address's card if a page holds it, else asks for the next page; the set's end without it gives up and stays put.
-    fn resume_at(&mut self, id: Uuid) -> Vec<Effect> {
-        if self.place(id) {
-            self.resume = None;
+    fn resume_waiting(&mut self) -> Vec<Effect> {
+        if self.pile.place_waiting() {
             return Vec::new();
         }
         let more = self.page();
         if more.is_none() && self.paging.is_none() {
-            self.resume = None;
+            self.pile.give_up();
         }
         more.into_iter().collect()
     }
 
     /// Starts the search over from the first page under the current filter.
     fn search(&mut self) -> Vec<Effect> {
-        self.pile = CardStack::default();
-        self.swiped = false;
+        self.pile.reset();
         self.offset = 0;
         self.exhausted = false;
         self.page_failed = false;
@@ -393,14 +329,7 @@ impl State {
 
     /// Moves past the card on screen and asks for more when few are left ahead.
     fn next(&mut self) -> Vec<Effect> {
-        if self.current().is_none() {
-            return Vec::new();
-        }
-        let total = self.pile.len();
-        self.pile.record(Next);
-        self.pile.advance();
-        let seen = self.pile.index().saturating_add(1);
-        if seen >= total.saturating_sub(LOAD_MORE_AT) {
+        if self.pile.advance() {
             self.page().into_iter().collect()
         } else {
             Vec::new()
@@ -409,15 +338,11 @@ impl State {
 
     /// Steps back one card, or says the pile is at the first.
     fn back_one(&mut self) -> Vec<Effect> {
-        let Some(action) = self.pile.pop_action() else {
-            return vec![Effect::Toast(Toast::quick(ToastKind::Info, AT_FIRST))];
-        };
-        if !self.pile.step_back(&action) {
-            self.pile.record(action);
-            return Vec::new();
+        match self.pile.back_one() {
+            BackOne::Entered(side) => vec![Effect::Enter(side)],
+            BackOne::AtFirst => vec![Effect::Toast(Toast::quick(ToastKind::Info, AT_FIRST))],
+            BackOne::Nothing => Vec::new(),
         }
-        self.pile.cancel_entering();
-        vec![Effect::Enter(action.exited())]
     }
 
     /// What the client's catalog says about the page's code while the page waits on it: [`Action::Set`] once the catalog has loaded, [`Action::CatalogFailed`] when it failed with nothing cached, else `None`. The client sends it whenever its catalog settles.
@@ -513,17 +438,10 @@ impl State {
     /// What swipe mode shows.
     #[must_use]
     pub fn pile(&self) -> Pile {
-        if self.current().is_some() {
-            Pile::Showing
-        } else if self.status == Status::Loading || self.paging.is_some() {
-            Pile::Loading
-        } else if self.pile.is_empty() {
-            Pile::Empty
-        } else if self.page_failed {
-            Pile::Failed
-        } else {
-            Pile::End
-        }
+        self.pile.pile(
+            self.status == Status::Loading || self.paging.is_some(),
+            self.page_failed,
+        )
     }
 
     /// The card on screen in swipe mode.
@@ -535,16 +453,13 @@ impl State {
     /// Whether the address's card is still on its way, so the address keeps naming it.
     #[must_use]
     pub fn resuming(&self) -> bool {
-        self.resume.is_some()
+        self.pile.resuming()
     }
 
     /// The last card swipe mode showed, for the grid's cursor: the card on screen, else past the end the last card; `None` until a pick opens swipe mode.
     #[must_use]
     pub fn seen(&self) -> Option<&Card> {
-        if !self.swiped {
-            return None;
-        }
-        self.current().or_else(|| self.pile.cards().last())
+        self.pile.seen()
     }
 
     /// The cards a swipe stack draws: up to [`stack::STACK_DEPTH`] from the one on screen.
@@ -556,13 +471,13 @@ impl State {
     /// Whether Back one has a card to step back to: the pile holds any. A set with none has nothing to go back to, while the first card answers that it is the first.
     #[must_use]
     pub fn can_back_one(&self) -> bool {
-        !self.pile.is_empty()
+        self.pile.can_back_one()
     }
 
     /// Whether Create deck shows for the card on screen: it can lead a Commander deck.
     #[must_use]
     pub fn offers_create(&self) -> bool {
-        self.current().is_some_and(deck::can_lead)
+        self.pile.offers_create()
     }
 }
 

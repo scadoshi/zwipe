@@ -78,8 +78,8 @@ pub enum Router {
     CardPrinting { slug: String, id: Uuid },
     /// Every card the card search matches for `q`, from Enter with several
     /// matches.
-    #[route("/search?:q")]
-    Search { q: String },
+    #[route("/search?:q&:swipe")]
+    Search { q: String, swipe: Option<String> },
 
     /// Every set, newest first by year, from the menu's Sets entry.
     #[route("/sets")]

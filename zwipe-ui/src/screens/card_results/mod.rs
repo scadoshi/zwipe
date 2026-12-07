@@ -1,5 +1,6 @@
 //! The card search's results page, `/search?q=<text>`: every card the lookup matches for the
-//! text, drawn in the card page's several-cards grid, each opening its card page.
+//! text, drawn in the card page's several-cards grid, and a swipe mode that browses the same
+//! cards one at a time.
 //!
 //! Enter in the card search opens it with several matches. It looks the text up on load, the
 //! same lookup the bar sends but paged, [`LOOKUP_PAGE`] cards at a time, and an answer with a
@@ -8,8 +9,15 @@
 //! next page ([`Action::LoadMore`]) until a short page ends it. Text no card could have matches
 //! nothing without asking.
 //!
+//! Swipe mode is a set's swipe mode over the results ([`BrowsePile`]): a card picked in the grid
+//! opens it on that card, every card before it a step back, a left swipe moves on and a down
+//! swipe steps back one, paging on as it nears the end; the address's card resumes it on a reload
+//! or a link ([`Action::ResumeSwipe`]); Back to the grid finds the cursor on the last card shown
+//! ([`State::seen`]); Send to sends the card on screen, asking a signed-out visitor to log in.
+//! Whether swipe mode is up belongs to the route.
+//!
 //! The model holds the text and what came back; the client sends the lookup, with the session's
-//! token when one is held, and draws the grid.
+//! token when one is held, and draws the grid and the pile.
 
 #[cfg(test)]
 mod tests;
@@ -22,6 +30,9 @@ use zwipe_core::http::contracts::card::HttpCardLookup;
 use crate::generation::{Generation, Ticket};
 use crate::screens::card_search::{self, destination, name_lookup};
 pub use crate::screens::card_search::{Destination, Failure};
+use crate::stack::Direction;
+use crate::stack::browse::{AT_FIRST, BackOne, BrowsePile, Pile};
+use crate::toast::{Toast, ToastKind};
 
 /// The line when no card matches.
 pub const NO_MATCH: &str = card_search::NO_MATCH;
@@ -31,6 +42,8 @@ pub const RATE_LIMITED: &str = "Too many searches, try again in a moment";
 pub const FAILED: &str = "Couldn't search";
 /// The page's header and nav title in every state; the grid's heading says what was searched.
 pub const SCREEN_TITLE: &str = "Search results";
+/// The line when a next page failed, beside Retry, past the last card swipe mode shows.
+pub const MORE_FAILED: &str = "Couldn't load more results";
 
 /// What the page shows.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
@@ -75,8 +88,21 @@ pub enum Action {
     /// The list scrolled to its end, or the keyboard cursor's End: the next page, while the
     /// lookup may have more and no next page is out.
     LoadMore,
-    /// A card tapped, by its printing id.
+    /// A card tapped in the grid, or Enter on the cursor's, by its printing id: swipe mode opens
+    /// on it, with every card before it a step back.
     Pick(Uuid),
+    /// Swipe mode's card from the address, by its printing id, on a reload or a link: the cursor
+    /// goes to it with every card before it a step back, paging on until it loads.
+    ResumeSwipe(Uuid),
+    /// Moves past the card on screen, as its exit commits.
+    Next,
+    /// Steps back one card.
+    BackOne,
+    /// Send to on the card on screen.
+    SendTo {
+        /// Whether a session is held.
+        signed_in: bool,
+    },
 }
 
 /// What an action asks the client to do.
@@ -93,6 +119,16 @@ pub enum Effect {
     Replace(Destination),
     /// Opens a card.
     Navigate(Destination),
+    /// Opens swipe mode on the card picked.
+    OpenSwipe,
+    /// Opens the login page, for Send to signed out.
+    LogIn,
+    /// Opens Send to for this card.
+    OpenSendTo(Box<Card>),
+    /// Plays the top card's entrance from this side: a step back brought it back.
+    Enter(Direction),
+    /// Raises this toast.
+    Toast(Toast),
 }
 
 /// The results a page showed for one text, kept so Back from a card opens on them as they were:
@@ -117,7 +153,7 @@ impl Kept {
 pub struct State {
     query: String,
     status: Status,
-    cards: Vec<Card>,
+    pile: BrowsePile,
     tickets: Generation,
     /// Whether the last page was short, so the lookup has no more.
     exhausted: bool,
@@ -125,6 +161,8 @@ pub struct State {
     more: Option<Ticket>,
     /// Where the newest next page's cards start, which deal in; `None` on a first page.
     dealt_from: Option<usize>,
+    /// The last next page failed; Retry asks for it again.
+    page_failed: bool,
 }
 
 impl State {
@@ -150,7 +188,7 @@ impl State {
     #[must_use]
     pub fn cards(&self) -> &[Card] {
         if self.status == Status::Several {
-            &self.cards
+            self.pile.cards()
         } else {
             &[]
         }
@@ -167,54 +205,59 @@ impl State {
         match action {
             Action::Load(text) => {
                 text.trim().clone_into(&mut self.query);
-                self.cards.clear();
+                self.pile = BrowsePile::new();
                 self.more = None;
                 self.exhausted = false;
                 self.dealt_from = None;
+                self.page_failed = false;
                 self.lookup()
             }
             Action::Loaded { ticket, cards } if self.more == Some(ticket) => {
                 self.more = None;
-                self.dealt_from = Some(self.cards.len());
+                self.dealt_from = Some(self.pile.len());
                 self.exhausted = is_last_page(cards.len());
                 let fresh: Vec<Card> = cards
                     .into_iter()
                     .filter(|card| {
                         !self
-                            .cards
+                            .pile
+                            .cards()
                             .iter()
                             .any(|held| held.scryfall_data.id == card.scryfall_data.id)
                     })
                     .collect();
-                self.cards.extend(fresh);
-                Vec::new()
+                self.pile.append(fresh);
+                self.resume_waiting()
             }
             Action::Loaded { ticket, cards } => {
                 if !self.is_answer(ticket) {
                     return Vec::new();
                 }
                 self.exhausted = is_last_page(cards.len());
-                self.cards = cards;
-                if let [only] = self.cards.as_slice() {
+                if let [only] = cards.as_slice() {
                     return vec![Effect::Replace(destination(only))];
                 }
-                self.status = if self.cards.is_empty() {
+                self.status = if cards.is_empty() {
                     Status::NoMatch
                 } else {
                     Status::Several
                 };
-                Vec::new()
+                // The pile is empty here; appending keeps the address's card waiting.
+                self.pile.append(cards);
+                self.resume_waiting()
             }
             Action::Failed { ticket, .. } if self.more == Some(ticket) => {
                 self.more = None;
+                self.page_failed = true;
                 Vec::new()
             }
             Action::LoadMore => self.load_more(),
             Action::Resume(kept) => {
                 let _ = self.tickets.next_ticket();
                 self.query = kept.query;
-                self.cards = kept.cards;
+                self.pile = BrowsePile::from_cards(kept.cards);
                 self.exhausted = kept.exhausted;
+                self.page_failed = false;
                 self.more = None;
                 self.dealt_from = None;
                 self.status = Status::Several;
@@ -231,15 +274,55 @@ impl State {
             }
             Action::Retry => match self.status {
                 Status::Failed | Status::RateLimited => self.lookup(),
+                Status::Several if self.page_failed => self.load_more(),
                 Status::Loading | Status::Several | Status::NoMatch => Vec::new(),
             },
-            Action::Pick(id) => self
-                .cards()
-                .iter()
-                .find(|card| card.scryfall_data.id == id)
-                .map(|card| Effect::Navigate(destination(card)))
-                .into_iter()
-                .collect(),
+            Action::Pick(id) => {
+                if self.status == Status::Several && self.pile.place(id) {
+                    vec![Effect::OpenSwipe]
+                } else {
+                    Vec::new()
+                }
+            }
+            Action::ResumeSwipe(_) | Action::Next | Action::BackOne | Action::SendTo { .. } => {
+                self.browse(&action)
+            }
+        }
+    }
+
+    /// Takes one of swipe mode's actions.
+    fn browse(&mut self, action: &Action) -> Vec<Effect> {
+        match action {
+            Action::ResumeSwipe(id) => {
+                if self.pile.wait_for(*id) || self.status != Status::Several {
+                    return Vec::new();
+                }
+                self.resume_waiting()
+            }
+            Action::Next => {
+                if self.pile.advance() {
+                    self.load_more()
+                } else {
+                    Vec::new()
+                }
+            }
+            Action::BackOne => match self.pile.back_one() {
+                BackOne::Entered(side) => vec![Effect::Enter(side)],
+                BackOne::AtFirst => vec![Effect::Toast(Toast::quick(ToastKind::Info, AT_FIRST))],
+                BackOne::Nothing => Vec::new(),
+            },
+            Action::SendTo { signed_in } => match self.pile.current() {
+                None => Vec::new(),
+                Some(_) if !*signed_in => vec![Effect::LogIn],
+                Some(card) => vec![Effect::OpenSendTo(Box::new(card.clone()))],
+            },
+            Action::Load(_)
+            | Action::Resume(_)
+            | Action::Loaded { .. }
+            | Action::Failed { .. }
+            | Action::Retry
+            | Action::LoadMore
+            | Action::Pick(_) => Vec::new(),
         }
     }
 
@@ -263,16 +346,30 @@ impl State {
         }]
     }
 
+    /// Places the address's card if the results hold it, else asks for the next page; the
+    /// results' end without it gives up and stays put.
+    fn resume_waiting(&mut self) -> Vec<Effect> {
+        if self.pile.place_waiting() {
+            return Vec::new();
+        }
+        let more = self.load_more();
+        if more.is_empty() && self.more.is_none() {
+            self.pile.give_up();
+        }
+        more
+    }
+
     /// Asks for the next page, from as many cards as the list holds, while it may have more and
     /// none is out.
     fn load_more(&mut self) -> Vec<Effect> {
         if !self.has_more() || self.more.is_some() {
             return Vec::new();
         }
+        self.page_failed = false;
         let Some(lookup) = name_lookup(&self.query) else {
             return Vec::new();
         };
-        let Ok(offset) = u32::try_from(self.cards.len()) else {
+        let Ok(offset) = u32::try_from(self.pile.len()) else {
             self.exhausted = true;
             return Vec::new();
         };
@@ -307,9 +404,65 @@ impl State {
     pub fn kept(&self) -> Option<Kept> {
         (self.status == Status::Several).then(|| Kept {
             query: self.query.clone(),
-            cards: self.cards.clone(),
+            cards: self.pile.cards().to_vec(),
             exhausted: self.exhausted,
         })
+    }
+
+    /// What swipe mode shows.
+    #[must_use]
+    pub fn pile(&self) -> Pile {
+        self.pile.pile(
+            self.status == Status::Loading || self.more.is_some(),
+            self.page_failed,
+        )
+    }
+
+    /// The card on screen in swipe mode.
+    #[must_use]
+    pub fn current(&self) -> Option<&Card> {
+        self.pile.current()
+    }
+
+    /// The cards a swipe stack draws from the one on screen.
+    #[must_use]
+    pub fn window(&self) -> &[Card] {
+        self.pile.window()
+    }
+
+    /// The last card swipe mode showed, for the grid's cursor; `None` until a pick opens it.
+    #[must_use]
+    pub fn seen(&self) -> Option<&Card> {
+        self.pile.seen()
+    }
+
+    /// Whether the address's card is still on its way, so the address keeps naming it.
+    #[must_use]
+    pub fn resuming(&self) -> bool {
+        self.pile.resuming()
+    }
+
+    /// Whether Back one has a card to step back to.
+    #[must_use]
+    pub fn can_back_one(&self) -> bool {
+        self.pile.can_back_one()
+    }
+
+    /// Whether Create deck shows for the card on screen: it can lead a Commander deck.
+    #[must_use]
+    pub fn offers_create(&self) -> bool {
+        self.pile.offers_create()
+    }
+
+    /// The line in swipe mode when no card shows at all.
+    #[must_use]
+    pub fn message(&self) -> Option<&'static str> {
+        match self.status {
+            Status::NoMatch => Some(NO_MATCH),
+            Status::RateLimited => Some(RATE_LIMITED),
+            Status::Failed => Some(FAILED),
+            Status::Loading | Status::Several => None,
+        }
     }
 
     /// Whether a next page is out.

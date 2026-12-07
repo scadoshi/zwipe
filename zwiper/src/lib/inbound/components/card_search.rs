@@ -101,7 +101,10 @@ pub(crate) fn route_of(to: Destination) -> Option<Router> {
             slug: slug.to_string(),
         }),
         Destination::Printing { path } => path.parse().ok(),
-        Destination::Results { query } => Some(Router::Search { q: query }),
+        Destination::Results { query } => Some(Router::Search {
+            q: query,
+            swipe: None,
+        }),
     }
 }
 

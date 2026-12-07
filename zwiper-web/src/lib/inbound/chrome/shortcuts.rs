@@ -176,8 +176,9 @@ pub enum ShortcutsScreen {
     DeckList,
     /// A set's cards grid: the card search results' keys, with `f` and `/` for the filter.
     SetCards,
-    /// A set's swipe mode: Next and Back one, and the keys that read the card on top.
-    SetSwipe,
+    /// A browse pile's swipe mode, a set's or the card search results': Next and Back one, and
+    /// the keys that read the card on top.
+    BrowseSwipe,
 }
 
 /// What a card key does on a grid of cards (the card search's results, a set's cards), to the
@@ -279,7 +280,7 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
         ShortcutsScreen::Sets => shortcuts::sets_groups(),
         ShortcutsScreen::DeckList => shortcuts::deck_list_groups(),
         ShortcutsScreen::SetCards => shortcuts::set_cards_groups(),
-        ShortcutsScreen::SetSwipe => shortcuts::set_swipe_groups(),
+        ShortcutsScreen::BrowseSwipe => shortcuts::browse_swipe_groups(),
     }
 }
 
@@ -301,7 +302,7 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
         | ShortcutsScreen::CommanderMaybeboard
         | ShortcutsScreen::SearchResults
         | ShortcutsScreen::SetCards
-        | ShortcutsScreen::SetSwipe
+        | ShortcutsScreen::BrowseSwipe
         | ShortcutsScreen::Sets
         | ShortcutsScreen::DeckList => true,
         ShortcutsScreen::EditDeck | ShortcutsScreen::CardPage => false,
@@ -867,7 +868,7 @@ mod tests {
     /// are no row.
     #[test]
     fn the_set_swipe_lists_next_back_one_and_the_card_keys() {
-        let rows = sheet_rows(&ShortcutsScreen::SetSwipe);
+        let rows = sheet_rows(&ShortcutsScreen::BrowseSwipe);
         assert!(rows.contains(&(&["←", "h"][..], "Next")), "{rows:?}");
         assert!(
             rows.contains(&(&["↓", "j", "u"][..], "Back one")),
@@ -895,10 +896,10 @@ mod tests {
             assert!(swipe_screen_shortcut(key).is_some(), "{key} acts");
         }
         assert!(
-            claims_steps(&ShortcutsScreen::SetSwipe),
+            claims_steps(&ShortcutsScreen::BrowseSwipe),
             "j and k never scroll it"
         );
-        let sheet = sheet_groups(&ShortcutsScreen::SetSwipe);
+        let sheet = sheet_groups(&ShortcutsScreen::BrowseSwipe);
         assert!(
             !rows
                 .iter()
