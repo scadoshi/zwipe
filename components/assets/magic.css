@@ -3913,23 +3913,26 @@ footer.site-footer .site-footer-note {
     animation-play-state: paused;
 }
 
-/* A deck page stack card under a mouse leans toward the pointer (StackTilt's
-   --tilt-rx and --tilt-ry, at most 6 degrees), rises 0.35rem out of the
-   stack and wears a soft shine at the pointer (--tilt-px, --tilt-py). It
-   follows the pointer quickly and eases back over 450ms when it leaves. A
-   prototype. */
+/* A deck page stack card, or a featured card's image in the head, under a
+   mouse leans toward the pointer (CardTilt's --tilt-rx and --tilt-ry, at
+   most 6 degrees), rises 0.35rem and wears a soft shine at the pointer
+   (--tilt-px, --tilt-py). It follows the pointer quickly and eases back over
+   450ms when it leaves. A prototype. */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .deck-stack .card-stack:not(.tap) .card-stack-card {
+    .deck-stack .card-stack:not(.tap) .card-stack-card,
+    .deck-head-card > .deck-head-card-image {
         transform: perspective(60rem) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) translateY(calc(var(--tilt-rise, 0) * -0.35rem));
         transition: transform 450ms var(--ease-enter);
     }
 
-    .deck-stack .card-stack:not(.tap) .card-stack-card.tilting {
+    .deck-stack .card-stack:not(.tap) .card-stack-card.tilting,
+    .deck-head-card > .deck-head-card-image.tilting {
         --tilt-rise: 1;
         transition-duration: 120ms;
     }
 
-    .deck-stack .card-stack:not(.tap) .card-stack-card::after {
+    .deck-stack .card-stack:not(.tap) .card-stack-card::after,
+    .deck-head-card > .deck-head-card-image::after {
         content: "";
         position: absolute;
         inset: 0;
@@ -3939,9 +3942,28 @@ footer.site-footer .site-footer-note {
         transition: opacity 450ms var(--ease-enter);
     }
 
-    .deck-stack .card-stack:not(.tap) .card-stack-card.tilting::after {
+    .deck-stack .card-stack:not(.tap) .card-stack-card.tilting::after,
+    .deck-head-card > .deck-head-card-image.tilting::after {
         opacity: 1;
         transition-duration: 160ms;
+    }
+
+    /* The featured image also floats on hover (.floatable), so it keeps the
+       float's own ease beside the lean's, and its shine takes the card's
+       rounded corners. */
+    .deck-head-card > .deck-head-card-image {
+        position: relative;
+        transition:
+            transform 450ms var(--ease-enter),
+            --float-reach 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .deck-head-card > .deck-head-card-image.tilting {
+        transition-duration: 120ms, 0.8s;
+    }
+
+    .deck-head-card > .deck-head-card-image::after {
+        border-radius: 4.75% / 3.5%;
     }
 }
 

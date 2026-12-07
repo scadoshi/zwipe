@@ -64,7 +64,7 @@ pub fn CardStack(
 ) -> Element {
     crate::count_render!("CardStack");
     crate::stack_push::use_stack_push();
-    crate::stack_tilt::use_stack_tilt();
+    crate::card_tilt::use_card_tilt();
     let tap = on_hover.is_none();
     let at = revealed.and_then(|r| cards.iter().position(|c| c.card.scryfall_data.id == r));
     let (tucks, shifts) = if tap {
