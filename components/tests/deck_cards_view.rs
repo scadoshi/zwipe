@@ -16,6 +16,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::Board;
 use zwipe_ui::deck_cards::keys::{RowInfo, RowKind};
+use zwipe_ui::deck_cards::spot::Spot;
 use zwipe_ui::deck_cards::stacks::{Gesture, Reveal};
 
 /// A real card as the API serves it, shared with zwipe-ui's tests.
@@ -103,7 +104,7 @@ fn open_drawer(actions: Option<DeckEditActions>) -> Element {
     let id = card().scryfall_data.id;
     let reveal = use_signal(|| {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Click(id));
+        reveal.apply(Gesture::Click(Spot::new("", id)));
         reveal
     });
     let details = use_stack_details(reveal, use_signal(|| true));
@@ -243,16 +244,19 @@ fn a_second_tap_opens_the_drawer_and_a_tap_off_keeps_it() {
     let state = |dom: &VirtualDom| {
         dom.in_runtime(|| {
             let reveal = *details.reveal.peek();
-            (reveal.revealed(), *details.details_open.peek())
+            (
+                reveal.revealed().map(Spot::card),
+                *details.details_open.peek(),
+            )
         })
     };
-    dom.in_scope(ScopeId::APP, || details.tap(id));
+    dom.in_scope(ScopeId::APP, || details.tap(Spot::new("", id)));
     assert_eq!(state(&dom), (Some(id), false), "the first tap reveals");
     dom.in_runtime(|| details.dismiss());
     assert_eq!(state(&dom), (None, false), "a tap off closes the reveal");
     dom.in_scope(ScopeId::APP, || {
-        details.tap(id);
-        details.tap(id);
+        details.tap(Spot::new("", id));
+        details.tap(Spot::new("", id));
     });
     settle(&mut dom);
     assert_eq!(
@@ -336,7 +340,7 @@ fn back_after(touch: bool, taps: usize) -> (VirtualDom, BackProbe) {
     let probe = BACK.with(std::cell::Cell::get).unwrap();
     let id = Uuid::new_v4();
     for _ in 0..taps {
-        dom.in_scope(ScopeId::APP, || probe.details.tap(id));
+        dom.in_scope(ScopeId::APP, || probe.details.tap(Spot::new("", id)));
     }
     settle(&mut dom);
     (dom, probe)
@@ -347,7 +351,7 @@ fn back_passes_by_a_revealed_card() {
     let (dom, probe) = back_after(true, 1);
     let BackProbe { mut stack, details } = probe;
     assert!(
-        dom.in_runtime(|| details.reveal.peek().revealed())
+        dom.in_runtime(|| details.reveal.peek().revealed().map(Spot::card))
             .is_some(),
         "the tap reveals the card"
     );
@@ -443,4 +447,37 @@ fn pointer_stacks_keep_their_one_grid() {
     let html = render(|| stacks(false));
     assert!(!html.contains("deck-stacks-column"), "{html}");
     assert!(html.contains(r#"class="deck-stacks""#), "{html}");
+}
+
+/// The shared card listed in groups `A` and `B`, with the row in `A` open.
+fn one_card_in_two_groups() -> Element {
+    let id = card().scryfall_data.id;
+    let selected = use_signal(|| Some(Spot::new("A", id).key()));
+    let face = use_signal(|| 0);
+    let faces = use_signal(HashMap::new);
+    rsx! {
+        for group in ["A", "B"] {
+            DeckRow {
+                key: "{group}",
+                group: group.to_owned(),
+                row: row(),
+                board: Board::Deck,
+                currency: PriceCurrency::default(),
+                selected,
+                face,
+                faces,
+            }
+        }
+    }
+}
+
+#[test]
+fn opening_a_card_listed_in_two_groups_opens_the_one_row() {
+    let html = render(one_card_in_two_groups);
+    assert_eq!(html.matches("web-deck-row selected").count(), 1, "{html}");
+    assert_eq!(
+        html.matches("class=\"web-deck-row\"").count(),
+        1,
+        "the other showing stays shut"
+    );
 }

@@ -18,6 +18,7 @@ use dioxus::prelude::*;
 use orangui_core::page_keys::GG_WINDOW_MS;
 use uuid::Uuid;
 use zwipe_ui::deck_cards::cursor::{self, MOVE_KEYS, Move, Snapshot, Stop, Walk, move_for};
+use zwipe_ui::deck_cards::spot::{GroupId, Spot};
 
 use crate::deck_cards_view::StackDetails;
 use crate::keys::{PRESSED_KEY, STACK_DETAILS_CLASS, cursor_guard_js};
@@ -46,7 +47,7 @@ if (!window.__zwipeDeckTrack) {
     const stops = '__STOPS__';
     const head = '__HEAD__';
     // A featured card's stop is named apart from the same card's row or stack card.
-    const spot = (s) => (s.matches(head) ? 'head:' : '') + s.getAttribute('data-row');
+    const spot = (s) => (s.matches(head) ? 'head:' : '') + s.getAttribute('data-row') + (s.hasAttribute('data-group') ? '@' + s.getAttribute('data-group') : '');
     let previewed = null;
     const unpreview = () => { if (previewed) { const line = previewed; previewed = null; line.dispatchEvent(new MouseEvent('mouseleave')); } };
     document.addEventListener('mousemove', (e) => { if (e.movementX || e.movementY) { window.__zwipeDeckInput = 'mouse'; unpreview(); } }, true);
@@ -139,7 +140,7 @@ const onKey = (e) => {
     const box = (s) => (s && getComputedStyle(s).display === 'contents' && s.firstElementChild) || s;
     const all = [...document.querySelectorAll(stops)].filter((s) => box(s).offsetParent !== null && !s.closest('[inert]'));
     if (!all.length) return;
-    const spot = (s) => (s.matches(headStops) ? 'head:' : '') + s.getAttribute('data-row');
+    const spot = (s) => (s.matches(headStops) ? 'head:' : '') + s.getAttribute('data-row') + (s.hasAttribute('data-group') ? '@' + s.getAttribute('data-group') : '');
     const cards = all.filter((s) => !s.matches(headStops));
     const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest(stops);
     const shows = window.__zwipeDeckInput === 'key' && focused;
@@ -167,7 +168,7 @@ const onKey = (e) => {
     };
     const laid = grid ? gridColumns() : null;
     const height = window.innerHeight;
-    const as = (s) => { const r = box(s).getBoundingClientRect(); return [s.getAttribute('data-row'), r.top + r.height / 2, r.bottom > 0 && r.top < height]; };
+    const as = (s) => { const r = box(s).getBoundingClientRect(); return [spot(s), r.top + r.height / 2, r.bottom > 0 && r.top < height]; };
     const columns = laid ? laid.map((column) => column.map(as)) : holders.length ? holders.map((h) => cards.filter((s) => h.contains(s)).map(as)) : [cards.map(as)];
     const centerX = (el) => { const r = box(el).getBoundingClientRect(); return r.left + r.width / 2; };
     const columnX = laid ? laid.map((column) => centerX(column[0])) : holders.length ? holders.map(centerX) : [cards.length ? centerX(cards[0]) : 0];
@@ -201,7 +202,7 @@ window.__zwipeCursorHome = () => {
         const r = s.getBoundingClientRect();
         return s.offsetParent !== null && !s.closest('[inert]') && r.bottom > 0 && r.top < height;
     });
-    if (first && window.__zwipeDeckFocus) window.__zwipeDeckFocus(first.getAttribute('data-row'));
+    if (first && window.__zwipeDeckFocus) window.__zwipeDeckFocus(first.getAttribute('data-row') + (first.hasAttribute('data-group') ? '@' + first.getAttribute('data-group') : ''));
 };
 ";
 
@@ -238,7 +239,7 @@ pub fn keyed_js() -> String {
 
 /// Moves the cursor from card `__FROM__` to card `__TO__` where it sits on `__FROM__` or on its
 /// featured card, in the last reading order too, so a redraw hands focus to `__TO__`.
-const FOLLOW_JS: &str = "if (window.__zwipeDeckCursor === '__FROM__') window.__zwipeDeckCursor = '__TO__'; if (window.__zwipeDeckCursor === 'head:__FROM__') window.__zwipeDeckCursor = 'head:__TO__'; window.__zwipeDeckOrder = (window.__zwipeDeckOrder || []).map((id) => id === '__FROM__' ? '__TO__' : id);";
+const FOLLOW_JS: &str = "const follow = (id) => id === '__FROM__' ? '__TO__' : id === 'head:__FROM__' ? 'head:__TO__' : id && id.startsWith('__FROM__@') ? '__TO__' + id.slice('__FROM__'.length) : id; window.__zwipeDeckCursor = follow(window.__zwipeDeckCursor); window.__zwipeDeckOrder = (window.__zwipeDeckOrder || []).map(follow);";
 
 /// Card `from` is now card `to`, as a printing change or its Undo makes it: the keyboard cursor
 /// follows it, so focus lands on the card in its new printing rather than moving on.
@@ -306,8 +307,9 @@ impl RowOpen {
 #[cfg(target_arch = "wasm32")]
 const ROW_SETTLE_MS: u32 = 150;
 
-/// Opens list row `__ID__` where it is shut, as a click on its line does, which shuts the open one.
-const OPEN_ROW_JS: &str = "const row = document.querySelector('.web-deck-row[data-row=\"__ID__\"], .web-card-row[data-row=\"__ID__\"]'); if (row && !row.classList.contains('selected') && !row.querySelector('.card-row.expanded')) row.querySelector('.card-row-compact')?.click();";
+/// Opens the list row `__ROW__` picks where it is shut, as a click on its line does, which shuts
+/// the open one.
+const OPEN_ROW_JS: &str = "const row = document.querySelector('.web-deck-row__ROW__, .web-card-row__ROW__'); if (row && !row.classList.contains('selected') && !row.querySelector('.card-row.expanded')) row.querySelector('.card-row-compact')?.click();";
 
 /// [`TRACK_JS`] with the cursor's stops, the pressed key and the page keys' gg window filled in.
 fn track_js() -> String {
@@ -423,45 +425,100 @@ pub fn use_card_grid_cursor(details: Option<StackDetails>) {
 /// One card as the browser sends it: its id, vertical center and whether it is in view.
 type SentStop = (String, f64, bool);
 
-/// One featured card as the browser sends it: its stop's name ([`Spot`]) and horizontal center.
+/// One featured card as the browser sends it: its stop's name ([`StopName`]) and horizontal center.
 type SentHead = (String, f64);
 
 /// A stop the cursor lands on: a card in the List or Stacks, or a featured card in the deck head,
-/// named apart since a featured card is also one of the cards. The browser writes a featured
-/// card's stop as `head:` and its id.
+/// named apart since a featured card is also one of the cards. A deck page card also names its
+/// group (its `data-group`, a [`GroupId`]), since a grouping can show one card in several groups
+/// and the cursor stops on each showing ([`Spot`]). The browser writes a stop as its id, then `@`
+/// and its group where it has one, and a featured card's as `head:` and its id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Spot {
-    /// A card in the List or Stacks, by its Scryfall id.
-    Card(Uuid),
+pub(crate) enum StopName {
+    /// A card in the List or Stacks, by its Scryfall id and, on the deck page, its group.
+    Card(Uuid, Option<GroupId>),
     /// A featured card in the deck head, by its Scryfall id.
     Head(Uuid),
 }
 
-impl Spot {
+impl StopName {
     /// The card the stop shows.
     fn card(self) -> Uuid {
         match self {
-            Self::Card(id) | Self::Head(id) => id,
+            Self::Card(id, _) | Self::Head(id) => id,
+        }
+    }
+
+    /// The showing the stop is, where it names one.
+    fn spot(self) -> Option<Spot> {
+        match self {
+            Self::Card(id, Some(group)) => Some(Spot::at(group, id)),
+            Self::Card(_, None) | Self::Head(_) => None,
+        }
+    }
+
+    /// The selector of the stop's List row: its showing where it names one, else its card.
+    fn row_selector(self) -> String {
+        match self {
+            Self::Card(id, Some(group)) => {
+                format!("[data-row=\"{id}\"][data-group=\"{group}\"]")
+            }
+            Self::Card(id, None) | Self::Head(id) => format!("[data-row=\"{id}\"]"),
         }
     }
 }
 
-impl std::fmt::Display for Spot {
+/// The card and, where it names one, the showing in a card's name as the page writes it: its id,
+/// then `@` and its `data-group`. `None` for a name that doesn't parse or a featured card's.
+pub fn card_and_spot(name: &str) -> Option<(Uuid, Option<Spot>)> {
+    match name.parse().ok()? {
+        stop @ StopName::Card(id, _) => Some((id, stop.spot())),
+        StopName::Head(_) => None,
+    }
+}
+
+/// The selector suffix that picks card `id`'s list row: the row of `spot` where there is one,
+/// else the card's first.
+pub(crate) fn row_selector(id: Uuid, spot: Option<Spot>) -> String {
+    StopName::Card(id, spot.map(Spot::group)).row_selector()
+}
+
+impl std::fmt::Display for StopName {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Card(id) => write!(f, "{id}"),
+            Self::Card(id, None) => write!(f, "{id}"),
+            Self::Card(id, Some(group)) => write!(f, "{id}@{group}"),
             Self::Head(id) => write!(f, "head:{id}"),
         }
     }
 }
 
-impl std::str::FromStr for Spot {
-    type Err = uuid::Error;
+/// Why a stop's name doesn't parse.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum StopNameError {
+    /// Its card id isn't a UUID.
+    Card(uuid::Error),
+    /// Its group isn't a [`GroupId`].
+    Group(std::num::ParseIntError),
+}
+
+impl std::str::FromStr for StopName {
+    type Err = StopNameError;
 
     fn from_str(name: &str) -> Result<Self, Self::Err> {
-        match name.strip_prefix("head:") {
-            Some(id) => Uuid::try_parse(id).map(Self::Head),
-            None => Uuid::try_parse(name).map(Self::Card),
+        if let Some(id) = name.strip_prefix("head:") {
+            return Uuid::try_parse(id)
+                .map(Self::Head)
+                .map_err(StopNameError::Card);
+        }
+        match name.split_once('@') {
+            Some((id, group)) => Ok(Self::Card(
+                Uuid::try_parse(id).map_err(StopNameError::Card)?,
+                Some(group.parse().map_err(StopNameError::Group)?),
+            )),
+            None => Uuid::try_parse(name)
+                .map(|id| Self::Card(id, None))
+                .map_err(StopNameError::Card),
         }
     }
 }
@@ -470,7 +527,7 @@ impl std::str::FromStr for Spot {
 /// is the page's Stacks reveal and drawer, which follows the cursor while it is open.
 pub(crate) fn use_deck_cursor(details: Option<StackDetails>, walk: Walk) {
     let id = use_hook(Uuid::new_v4);
-    let mut order = use_signal(Vec::<Spot>::new);
+    let mut order = use_signal(Vec::<StopName>::new);
     // Each row move, so a settled opening that a later move overtook does nothing.
     let row_moves = use_signal(|| 0u32);
     use_hook(move || {
@@ -507,7 +564,7 @@ pub(crate) fn use_deck_cursor(details: Option<StackDetails>, walk: Walk) {
                     column_x,
                     ..head_of(&heads)
                 };
-                let from: Option<Spot> = from.and_then(|from| from.parse().ok());
+                let from: Option<StopName> = from.and_then(|from| from.parse().ok());
                 let Some(target) = land(&snapshot, &head, from, step, walk, &order.peek()) else {
                     continue;
                 };
@@ -518,17 +575,21 @@ pub(crate) fn use_deck_cursor(details: Option<StackDetails>, walk: Walk) {
                 match (Follow::of(&open), target) {
                     (Follow::Drawer, _) => {
                         let card = target.card();
-                        if let Some(details) = details
-                            && details.reveal.peek().open() != Some(card)
-                        {
-                            details.click(card);
+                        let at = target.spot().unwrap_or_else(|| Spot::new("", card));
+                        if let Some(details) = details {
+                            let reveal = *details.reveal.peek();
+                            let moved = reveal.open() != Some(card)
+                                || reveal.pinned().is_some_and(|pin| pin != at);
+                            if moved {
+                                details.click(at);
+                            }
                         }
                     }
-                    (Follow::Row, Spot::Card(card)) => {
-                        open_row(row_moves, card, RowOpen::of(held));
+                    (Follow::Row, StopName::Card(..)) => {
+                        open_row(row_moves, target, RowOpen::of(held));
                     }
                     // A featured card has no row to open.
-                    (Follow::Row, Spot::Head(_)) | (Follow::Nothing, _) => {}
+                    (Follow::Row, StopName::Head(_)) | (Follow::Nothing, _) => {}
                 }
             }
         });
@@ -540,11 +601,11 @@ pub(crate) fn use_deck_cursor(details: Option<StackDetails>, walk: Walk) {
 
 /// Opens List row `target` as `when` says: at once, or once no later row move has come for
 /// [`ROW_SETTLE_MS`]. Off the browser nothing is timed and it opens at once.
-fn open_row(mut moves: Signal<u32>, target: Uuid, when: RowOpen) {
+fn open_row(mut moves: Signal<u32>, target: StopName, when: RowOpen) {
     let count = moves.peek().wrapping_add(1);
     moves.set(count);
     let open = move || {
-        document::eval(&OPEN_ROW_JS.replace("__ID__", &target.to_string()));
+        document::eval(&OPEN_ROW_JS.replace("__ROW__", &target.row_selector()));
     };
     match when {
         RowOpen::Now => open(),
@@ -563,19 +624,20 @@ fn open_row(mut moves: Signal<u32>, target: Uuid, when: RowOpen) {
 }
 
 /// The browser's columns as a [`Snapshot`], dropping any card whose id doesn't parse.
-fn snapshot_of(columns: &[Vec<SentStop>]) -> Snapshot<Spot> {
+fn snapshot_of(columns: &[Vec<SentStop>]) -> Snapshot<StopName> {
     Snapshot {
         columns: columns
             .iter()
             .map(|column| {
                 column
                     .iter()
-                    .filter_map(|(id, center_y, in_view)| {
-                        Uuid::try_parse(id).ok().map(|id| Stop {
-                            id: Spot::Card(id),
+                    .filter_map(|(name, center_y, in_view)| match name.parse() {
+                        Ok(id @ StopName::Card(..)) => Some(Stop {
+                            id,
                             center_y: *center_y,
                             in_view: *in_view,
-                        })
+                        }),
+                        Ok(StopName::Head(_)) | Err(_) => None,
                     })
                     .collect()
             })
@@ -584,17 +646,17 @@ fn snapshot_of(columns: &[Vec<SentStop>]) -> Snapshot<Spot> {
 }
 
 /// The browser's featured cards as the row above the columns, left to right as drawn, keeping
-/// only the stops named as featured ([`Spot::Head`]); the columns' centers come separately.
-fn head_of(stops: &[SentHead]) -> cursor::Head<Spot> {
+/// only the stops named as featured ([`StopName::Head`]); the columns' centers come separately.
+fn head_of(stops: &[SentHead]) -> cursor::Head<StopName> {
     cursor::Head {
         stops: stops
             .iter()
             .filter_map(|(name, center_x)| match name.parse() {
-                Ok(id @ Spot::Head(_)) => Some(cursor::HeadStop {
+                Ok(id @ StopName::Head(_)) => Some(cursor::HeadStop {
                     id,
                     center_x: *center_x,
                 }),
-                Ok(Spot::Card(_)) | Err(_) => None,
+                Ok(StopName::Card(..)) | Err(_) => None,
             })
             .collect(),
         column_x: Vec::new(),
@@ -605,15 +667,16 @@ fn head_of(stops: &[SentHead]) -> cursor::Head<Spot> {
 /// last reading order) that still is, else the one before; else as [`cursor::step_with_head`]
 /// moves as `walk`, the featured cards in `head` a row above the columns.
 fn land(
-    snapshot: &Snapshot<Spot>,
-    head: &cursor::Head<Spot>,
-    from: Option<Spot>,
+    snapshot: &Snapshot<StopName>,
+    head: &cursor::Head<StopName>,
+    from: Option<StopName>,
     step: Move,
     walk: Walk,
-    order: &[Spot],
-) -> Option<Spot> {
-    let drawn =
-        |id: &Spot| snapshot.order().contains(id) || head.stops.iter().any(|stop| stop.id == *id);
+    order: &[StopName],
+) -> Option<StopName> {
+    let drawn = |id: &StopName| {
+        snapshot.order().contains(id) || head.stops.iter().any(|stop| stop.id == *id)
+    };
     if let Some(gone) = from.filter(|id| !drawn(id))
         && let Some(next) = snapshot.hand_on(gone, order)
     {
@@ -630,8 +693,8 @@ mod tests {
         Uuid::from_u128(n)
     }
 
-    fn card(n: u128) -> Spot {
-        Spot::Card(id(n))
+    fn card(n: u128) -> StopName {
+        StopName::Card(id(n), None)
     }
 
     fn sent(n: u128, y: f64) -> SentStop {
@@ -648,16 +711,56 @@ mod tests {
             assert!(STOP_SELECTOR.contains(featured), "{featured}");
         }
         assert_eq!(
-            "head:00000000-0000-0000-0000-000000000007".parse::<Spot>(),
-            Ok(Spot::Head(id(7)))
+            "head:00000000-0000-0000-0000-000000000007".parse::<StopName>(),
+            Ok(StopName::Head(id(7)))
         );
-        assert_eq!(id(7).to_string().parse::<Spot>(), Ok(Spot::Card(id(7))));
-        assert_eq!(Spot::Head(id(7)).to_string(), format!("head:{}", id(7)));
-        assert!("head:nope".parse::<Spot>().is_err());
+        assert_eq!(
+            id(7).to_string().parse::<StopName>(),
+            Ok(StopName::Card(id(7), None))
+        );
+        assert_eq!(StopName::Head(id(7)).to_string(), format!("head:{}", id(7)));
+        assert!("head:nope".parse::<StopName>().is_err());
         assert!(
             TRACK_JS.contains("const spot = (s) =>"),
             "the browser names a featured stop apart from the same card's row: {TRACK_JS}"
         );
+    }
+
+    #[test]
+    fn two_showings_of_one_card_are_two_stops() {
+        let counters = Spot::new("Counters", id(7));
+        let tokens = Spot::new("Tokens", id(7));
+        let name = |spot: Spot| format!("{}@{}", id(7), spot.group());
+        let (a, b): (StopName, StopName) = (
+            name(counters).parse().unwrap_or_else(|_| card(0)),
+            name(tokens).parse().unwrap_or_else(|_| card(0)),
+        );
+        assert_ne!(a, b, "the cursor tells the two showings apart");
+        assert_eq!((a.card(), b.card()), (id(7), id(7)));
+        assert_eq!((a.spot(), b.spot()), (Some(counters), Some(tokens)));
+        assert_eq!(
+            a.to_string(),
+            name(counters),
+            "it writes back as the browser names it"
+        );
+        assert_eq!(
+            a.row_selector(),
+            format!(
+                "[data-row=\"{}\"][data-group=\"{}\"]",
+                id(7),
+                counters.group()
+            ),
+            "a move opens the row of this showing"
+        );
+        assert!(
+            TRACK_JS.contains("s.getAttribute('data-row') + (s.hasAttribute('data-group') ? '@' + s.getAttribute('data-group') : '')"),
+            "{TRACK_JS}"
+        );
+        let snapshot = snapshot_of(&[vec![
+            (name(counters), 10.0, true),
+            (name(tokens), 90.0, true),
+        ]]);
+        assert_eq!(snapshot.order(), vec![a, b], "a column keeps both showings");
     }
 
     #[test]
@@ -673,7 +776,7 @@ mod tests {
         assert_eq!(
             head.stops,
             vec![cursor::HeadStop {
-                id: Spot::Head(id(9)),
+                id: StopName::Head(id(9)),
                 center_x: 120.0
             }],
             "only head stops make the row"
@@ -930,11 +1033,7 @@ mod tests {
     fn a_featured_card_that_changes_id_keeps_the_cursor_on_the_featured_card() {
         let js = follow_js(id(1), id(2));
         assert!(
-            js.contains(&format!(
-                "if (window.__zwipeDeckCursor === 'head:{}') window.__zwipeDeckCursor = 'head:{}';",
-                id(1),
-                id(2)
-            )),
+            js.contains(&format!("id === 'head:{}' ? 'head:{}'", id(1), id(2))),
             "{js}"
         );
     }
@@ -944,15 +1043,32 @@ mod tests {
         let js = follow_js(id(1), id(2));
         assert!(
             js.contains(&format!(
-                "if (window.__zwipeDeckCursor === '{}') window.__zwipeDeckCursor = '{}';",
+                "const follow = (id) => id === '{}' ? '{}'",
                 id(1),
                 id(2)
             )),
             "{js}"
         );
         assert!(
-            js.contains(&format!("id === '{}' ? '{}' : id", id(1), id(2))),
-            "{js}"
+            js.contains("window.__zwipeDeckCursor = follow(window.__zwipeDeckCursor);")
+                && js.contains(
+                    "window.__zwipeDeckOrder = (window.__zwipeDeckOrder || []).map(follow);"
+                ),
+            "the cursor and the reading order both follow: {js}"
+        );
+    }
+
+    #[test]
+    fn a_showing_that_changes_printing_keeps_its_group() {
+        let js = follow_js(id(1), id(2));
+        assert!(
+            js.contains(&format!(
+                "id && id.startsWith('{}@') ? '{}' + id.slice('{}'.length)",
+                id(1),
+                id(2),
+                id(1)
+            )),
+            "`card@group` becomes the new card in the same group: {js}"
         );
     }
 

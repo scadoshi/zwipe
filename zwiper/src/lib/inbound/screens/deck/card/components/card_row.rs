@@ -7,6 +7,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::Board;
+use zwipe_ui::deck_cards::spot::Spot;
 
 /// Context: resolve an oracle tag's description for the expandable otag reveal.
 /// Provided by the deck-cards view (which holds the catalog cache); absent
@@ -64,16 +65,24 @@ pub(crate) fn CardRow(
     /// Tags in place of the leading qty, forwarded to the shared row.
     #[props(default)]
     qty_tags: Vec<String>,
+    /// The key of the deck page group the row shows in, where a grouping can list one card in
+    /// several: its open state and face are then this showing's ([`Spot`]), not the card's.
+    #[props(default)]
+    group: Option<String>,
 ) -> Element {
     let scryfall_data_for_preview = card.scryfall_data.clone();
+    // The id the row's open state and face are kept by: its showing's in a group, else its card's.
+    let row_key = group.as_deref().map_or(card.scryfall_data.id, |g| {
+        Spot::new(g, card.scryfall_data.id).key()
+    });
     // Which face the expanded detail is flipped to (0 = front), so the fullscreen
     // preview opens on the side the user was viewing. Kept in sync via the shared
     // detail's `on_face_change`.
     let mut current_face = use_signal(|| 0usize);
     // The deck page's shared face for the card, where it keeps them.
     let deck_faces = try_use_context::<DeckFaces>().map(|DeckFaces(faces)| faces);
-    let shared_face = use_shared_face(deck_faces, scryfall_data_for_preview.id);
-    let share = share_face(deck_faces, scryfall_data_for_preview.id);
+    let shared_face = use_shared_face(deck_faces, row_key);
+    let share = share_face(deck_faces, row_key);
     // Deck's price-target currency, shared by the parent view via context so
     // every row prices in the same currency without threading a prop through
     // each call site. Falls back to USD outside that provider.
@@ -110,6 +119,7 @@ pub(crate) fn CardRow(
             card,
             qty,
             expanded_card,
+            open_key: Some(row_key),
             show_art,
             on_image: move |()| {
                 let face = shared_face.unwrap_or(current_face)();

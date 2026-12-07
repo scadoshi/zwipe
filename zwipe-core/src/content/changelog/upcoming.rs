@@ -19,6 +19,7 @@ pub const UPCOMING: &[Release] = &[Release {
         "Switching Add to the Maybeboard no longer shows a stray 'Try a filter' toast",
         "Undo in Add skips cards you already took back on the deck page, and the deck count stays right after undoing a promoted maybe",
         "Undoing a swipe in Add or Remove takes it back out of your stats",
+        "Hovering, opening or flipping a card that shows in several groups acts on that one only",
         "Commander swipe from the Maybeboard is titled Maybeboard, so its chips stay on one row",
         "Stat tables drop the lines between rows, keeping the one under the header",
         "The wide card page's details panel hides its scroll bar, as the stats column does",

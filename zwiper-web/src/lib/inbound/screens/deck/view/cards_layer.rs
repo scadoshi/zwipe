@@ -200,6 +200,7 @@ pub(crate) fn DeckCardsLayer(
                                         rsx! {
                                             DeckRow {
                                                 key: "{card_id}",
+                                                group: section.key.clone(),
                                                 row,
                                                 board,
                                                 currency,

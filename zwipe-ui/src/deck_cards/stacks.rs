@@ -9,6 +9,8 @@ use std::time::Duration;
 
 use uuid::Uuid;
 
+use crate::deck_cards::spot::Spot;
+
 /// How the deck page lists its cards.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CardsView {
@@ -91,20 +93,23 @@ pub fn shifted(count: usize, revealed: Option<usize>) -> Vec<bool> {
         .collect()
 }
 
-/// One step of the stacks' reveal and open state.
+/// One step of the stacks' reveal and open state. A gesture on a stack card names its [`Spot`], the
+/// card in the stack it was made in, so one deck card shown in several stacks reveals only where
+/// the reader is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Gesture {
     /// The pointer is over a card (web): it reveals in place.
-    Hover(Uuid),
+    Hover(Spot),
     /// The pointer left a card (web): the reveal goes back to the open card,
     /// or to none.
-    Leave(Uuid),
+    Leave(Spot),
     /// A click on a card (web): its details open, in place of any open one;
-    /// a click on the open card closes them.
-    Click(Uuid),
+    /// a click on the open card where it is pinned closes them, and one on another showing of
+    /// the open card moves the pin there.
+    Click(Spot),
     /// A tap on a card (phones): the first reveals it, a second on the same
     /// card opens its details, and one more closes them.
-    Tap(Uuid),
+    Tap(Spot),
     /// A click or tap on a featured card: its details open, or close where they are open, as a
     /// click does, but the same card in the stacks stays tucked, since the details did not come
     /// from it.
@@ -169,45 +174,52 @@ impl DealCue {
 }
 
 /// Which card shows in full and which card's details are open. The open
-/// card is pinned: it stays revealed when the pointer leaves it, a card under
-/// the pointer is revealed in its place (one at a time), and leaving every
-/// card brings the reveal back to it. The details never follow the reveal;
-/// only a click (or a second tap) moves them to another card, and a click
-/// on the open card closes them.
+/// card is pinned in the stack it opened from: it stays revealed there when the pointer leaves it,
+/// a card under the pointer is revealed in its place (one at a time), and leaving every card brings
+/// the reveal back to it. The details never follow the reveal; only a click (or a second tap) moves
+/// them to another card, and a click on the pinned card closes them.
+///
+/// Reveal and pin are a [`Spot`]'s, the card in one stack, so a card shown in several stacks lifts
+/// only in the one the reader is in. The details, and the drawer's card, are the deck card's.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Reveal {
     /// The card under the pointer, or the last tapped.
-    hovered: Option<Uuid>,
-    /// The card whose details are open, the pin.
+    hovered: Option<Spot>,
+    /// The card whose details are open.
     open: Option<Uuid>,
+    /// Where the open card shows pinned: the stack card its details came from, `None` for details
+    /// the featured strip opened, which no stack card shows for.
+    pin: Option<Spot>,
     /// The last card whose details opened, kept through a close.
     drawn: Option<Uuid>,
-    /// Whether the open details came from the featured strip, so no stack card shows for them.
-    featured: bool,
 }
 
 impl Reveal {
-    /// The card shown in full in the stack of `cards`: the one under the
-    /// pointer when it is in this stack, else the open one when it is, so a
-    /// hover in another stack leaves this one's open card revealed.
+    /// The card shown in full in the stack keyed `group`, holding `cards`: the one under the
+    /// pointer when it is in this stack, else the pinned one when it is, so a hover in another
+    /// stack leaves this one's pinned card revealed, and a card this stack shares with another
+    /// reveals only in the stack it was hovered or pinned in.
     #[must_use]
-    pub fn revealed_in(&self, cards: &[Uuid]) -> Option<Uuid> {
-        let here = |card: Option<Uuid>| card.filter(|c| cards.contains(c));
-        here(self.hovered).or_else(|| here(self.pinned()))
+    pub fn revealed_in(&self, group: &str, cards: &[Uuid]) -> Option<Uuid> {
+        let here = |spot: Option<Spot>| {
+            spot.filter(|s| s.in_group(group) && cards.contains(&s.card()))
+                .map(Spot::card)
+        };
+        here(self.hovered).or_else(|| here(self.pin))
     }
 
-    /// The open card when the stacks show it: none for details the featured strip opened.
-    const fn pinned(&self) -> Option<Uuid> {
-        if self.featured { None } else { self.open }
+    /// Where the open card shows pinned: none for details the featured strip opened.
+    #[must_use]
+    pub const fn pinned(&self) -> Option<Spot> {
+        self.pin
     }
 
-    /// The card shown in full in its stack: the one under the pointer, else
-    /// the open one.
+    /// The card shown in full in its stack: the one under the pointer, else the pinned one.
     #[must_use]
-    pub const fn revealed(&self) -> Option<Uuid> {
+    pub const fn revealed(&self) -> Option<Spot> {
         match self.hovered {
-            Some(card) => Some(card),
-            None => self.pinned(),
+            Some(spot) => Some(spot),
+            None => self.pin,
         }
     }
 
@@ -224,22 +236,31 @@ impl Reveal {
         self.drawn
     }
 
-    /// Opens `card`'s details, or closes them when they are already open.
-    fn pin(&mut self, card: Uuid) {
-        if self.open == Some(card) {
+    /// Opens the card at `spot` pinned there, or, from `None` (the featured strip), unpinned;
+    /// closes the details where that card is open and pinned there, or open unpinned.
+    fn pin(&mut self, card: Uuid, at: Option<Spot>) {
+        let here = self.pin.is_none() || self.pin == at;
+        if self.open == Some(card) && here {
             self.open = None;
+            self.pin = None;
         } else {
             self.open = Some(card);
+            self.pin = at;
             self.drawn = Some(card);
         }
     }
 
     /// Moves every mark on `from` to `to`: a card whose printing changed keeps its reveal and its
-    /// open details under its new id.
+    /// open details under its new id, in the same stacks.
     pub fn rekey(&mut self, from: Uuid, to: Uuid) {
-        for mark in [&mut self.hovered, &mut self.open, &mut self.drawn] {
+        for mark in [&mut self.open, &mut self.drawn] {
             if *mark == Some(from) {
                 *mark = Some(to);
+            }
+        }
+        for spot in [&mut self.hovered, &mut self.pin] {
+            if let Some(at) = spot.filter(|s| s.card() == from) {
+                *spot = Some(at.with_card(to));
             }
         }
     }
@@ -247,31 +268,33 @@ impl Reveal {
     /// Applies `gesture`.
     pub fn apply(&mut self, gesture: Gesture) {
         match gesture {
-            Gesture::Hover(card) => self.hovered = Some(card),
-            Gesture::Leave(card) => {
-                if self.hovered == Some(card) {
+            Gesture::Hover(spot) => self.hovered = Some(spot),
+            Gesture::Leave(spot) => {
+                if self.hovered == Some(spot) {
                     self.hovered = None;
                 }
             }
-            Gesture::Click(card) => {
-                self.featured = false;
-                self.pin(card);
-            }
-            Gesture::Tap(card) => {
-                if self.revealed() == Some(card) {
-                    self.featured = false;
-                    self.pin(card);
+            Gesture::Click(spot) => self.pin(spot.card(), Some(spot)),
+            Gesture::Tap(spot) => {
+                if self.revealed() == Some(spot) {
+                    self.pin(spot.card(), Some(spot));
                 } else {
-                    self.hovered = Some(card);
+                    self.hovered = Some(spot);
                 }
             }
             Gesture::Feature(card) => {
-                self.pin(card);
-                self.featured = self.open.is_some();
+                if self.open == Some(card) {
+                    self.open = None;
+                    self.pin = None;
+                } else {
+                    self.open = Some(card);
+                    self.pin = None;
+                    self.drawn = Some(card);
+                }
             }
             Gesture::Close => {
                 self.open = None;
-                self.featured = false;
+                self.pin = None;
             }
             Gesture::Dismiss => self.hovered = None,
         }
@@ -280,6 +303,11 @@ impl Reveal {
 
 #[cfg(test)]
 mod tests {
+    /// Card `card` in a page's one group.
+    fn at(card: Uuid) -> Spot {
+        Spot::new("", card)
+    }
+
     #[test]
     fn details_from_the_featured_strip_leave_the_stack_card_tucked() {
         let (card, other) = (Uuid::new_v4(), Uuid::new_v4());
@@ -287,30 +315,38 @@ mod tests {
         reveal.apply(Gesture::Feature(card));
         assert_eq!(reveal.open(), Some(card), "the details open");
         assert_eq!(reveal.drawn(), Some(card), "the drawer shows the card");
-        assert_eq!(reveal.revealed(), None, "no stack card shows for them");
-        assert_eq!(reveal.revealed_in(&[card, other]), None);
-
-        reveal.apply(Gesture::Hover(other));
-        assert_eq!(reveal.revealed(), Some(other), "a hover still reveals");
-        reveal.apply(Gesture::Leave(other));
-        assert_eq!(reveal.revealed(), None);
-
-        reveal.apply(Gesture::Click(card));
-        assert_eq!(reveal.open(), None, "a click on the open card closes it");
-        reveal.apply(Gesture::Click(card));
         assert_eq!(
-            reveal.revealed(),
+            reveal.revealed().map(Spot::card),
+            None,
+            "no stack card shows for them"
+        );
+        assert_eq!(reveal.revealed_in("", &[card, other]), None);
+
+        reveal.apply(Gesture::Hover(at(other)));
+        assert_eq!(
+            reveal.revealed().map(Spot::card),
+            Some(other),
+            "a hover still reveals"
+        );
+        reveal.apply(Gesture::Leave(at(other)));
+        assert_eq!(reveal.revealed().map(Spot::card), None);
+
+        reveal.apply(Gesture::Click(at(card)));
+        assert_eq!(reveal.open(), None, "a click on the open card closes it");
+        reveal.apply(Gesture::Click(at(card)));
+        assert_eq!(
+            reveal.revealed().map(Spot::card),
             Some(card),
             "the stack's own click reveals it"
         );
 
         reveal.apply(Gesture::Feature(other));
         assert_eq!(reveal.open(), Some(other));
-        assert_eq!(reveal.revealed(), None);
+        assert_eq!(reveal.revealed().map(Spot::card), None);
         reveal.apply(Gesture::Close);
-        reveal.apply(Gesture::Click(card));
+        reveal.apply(Gesture::Click(at(card)));
         assert_eq!(
-            reveal.revealed(),
+            reveal.revealed().map(Spot::card),
             Some(card),
             "a close forgets where the details came from"
         );
@@ -320,11 +356,11 @@ mod tests {
     fn a_new_printing_keeps_the_open_details_on_its_card() {
         let (old, new, other) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Click(old));
+        reveal.apply(Gesture::Click(at(old)));
         reveal.rekey(old, new);
         assert_eq!(reveal.open(), Some(new));
         assert_eq!(reveal.drawn(), Some(new));
-        assert_eq!(reveal.revealed(), Some(new));
+        assert_eq!(reveal.revealed().map(Spot::card), Some(new));
         reveal.rekey(other, old);
         assert_eq!(
             reveal.open(),
@@ -408,21 +444,97 @@ mod tests {
         let mut reveal = Reveal::default();
         let left = [id(1), id(2), id(3)];
         let right = [id(7), id(8)];
-        reveal.apply(Gesture::Click(id(1)));
-        reveal.apply(Gesture::Hover(id(7)));
+        reveal.apply(Gesture::Click(Spot::new("left", id(1))));
+        reveal.apply(Gesture::Hover(Spot::new("right", id(7))));
         assert_eq!(
-            reveal.revealed_in(&left),
+            reveal.revealed_in("left", &left),
             Some(id(1)),
             "the pinned stack holds its card"
         );
-        assert_eq!(reveal.revealed_in(&right), Some(id(7)));
-        reveal.apply(Gesture::Hover(id(3)));
+        assert_eq!(reveal.revealed_in("right", &right), Some(id(7)));
+        reveal.apply(Gesture::Hover(Spot::new("left", id(3))));
         assert_eq!(
-            reveal.revealed_in(&left),
+            reveal.revealed_in("left", &left),
             Some(id(3)),
             "a hover in its own stack still wins"
         );
-        assert_eq!(reveal.revealed_in(&right), None);
+        assert_eq!(reveal.revealed_in("right", &right), None);
+    }
+
+    /// Big Mother Mouser in three Card role stacks.
+    fn three_stacks() -> ([&'static str; 3], [Uuid; 2]) {
+        (["Aggression", "Counters", "Tokens"], [id(1), id(2)])
+    }
+
+    #[test]
+    fn hovering_one_showing_of_a_card_lifts_it_in_its_own_stack_alone() {
+        let (groups, cards) = three_stacks();
+        let mut reveal = Reveal::default();
+        reveal.apply(Gesture::Hover(Spot::new("Counters", id(1))));
+        let lifted: Vec<Option<Uuid>> = groups
+            .iter()
+            .map(|g| reveal.revealed_in(g, &cards))
+            .collect();
+        assert_eq!(lifted, [None, Some(id(1)), None], "only Counters lifts it");
+    }
+
+    #[test]
+    fn a_card_pinned_in_one_stack_stays_tucked_in_the_others() {
+        let (groups, cards) = three_stacks();
+        let mut reveal = Reveal::default();
+        let aggression = Spot::new("Aggression", id(1));
+        reveal.apply(Gesture::Click(aggression));
+        reveal.apply(Gesture::Leave(aggression));
+        let lifted: Vec<Option<Uuid>> = groups
+            .iter()
+            .map(|g| reveal.revealed_in(g, &cards))
+            .collect();
+        assert_eq!(lifted, [Some(id(1)), None, None]);
+        assert_eq!(reveal.open(), Some(id(1)), "the details are the card's");
+    }
+
+    #[test]
+    fn a_tap_reveals_one_showing_and_a_second_tap_there_opens_it() {
+        let (groups, cards) = three_stacks();
+        let mut reveal = Reveal::default();
+        let tokens = Spot::new("Tokens", id(1));
+        reveal.apply(Gesture::Tap(tokens));
+        let lifted: Vec<Option<Uuid>> = groups
+            .iter()
+            .map(|g| reveal.revealed_in(g, &cards))
+            .collect();
+        assert_eq!(lifted, [None, None, Some(id(1))]);
+        reveal.apply(Gesture::Tap(Spot::new("Counters", id(1))));
+        assert_eq!(
+            reveal.open(),
+            None,
+            "a tap on another showing only reveals it"
+        );
+        assert_eq!(reveal.revealed(), Some(Spot::new("Counters", id(1))));
+        reveal.apply(Gesture::Tap(Spot::new("Counters", id(1))));
+        assert_eq!(reveal.open(), Some(id(1)));
+        assert_eq!(reveal.pinned(), Some(Spot::new("Counters", id(1))));
+    }
+
+    #[test]
+    fn clicking_another_showing_of_the_open_card_moves_its_pin_and_keeps_it_open() {
+        let mut reveal = Reveal::default();
+        reveal.apply(Gesture::Click(Spot::new("Aggression", id(1))));
+        reveal.apply(Gesture::Click(Spot::new("Tokens", id(1))));
+        assert_eq!(reveal.open(), Some(id(1)), "the details stay open");
+        assert_eq!(reveal.pinned(), Some(Spot::new("Tokens", id(1))));
+        reveal.apply(Gesture::Click(Spot::new("Tokens", id(1))));
+        assert_eq!(reveal.open(), None, "a click where it is pinned closes it");
+    }
+
+    #[test]
+    fn a_new_printing_keeps_its_pin_in_the_same_stack() {
+        let mut reveal = Reveal::default();
+        reveal.apply(Gesture::Click(Spot::new("Tokens", id(1))));
+        reveal.rekey(id(1), id(9));
+        assert_eq!(reveal.pinned(), Some(Spot::new("Tokens", id(9))));
+        assert_eq!(reveal.revealed_in("Tokens", &[id(9)]), Some(id(9)));
+        assert_eq!(reveal.revealed_in("Counters", &[id(9)]), None);
     }
 
     #[test]
@@ -445,16 +557,16 @@ mod tests {
     #[test]
     fn hovering_over_a_pinned_card_reveals_the_hovered_one() {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Click(id(1)));
-        reveal.apply(Gesture::Leave(id(1)));
+        reveal.apply(Gesture::Click(at(id(1))));
+        reveal.apply(Gesture::Leave(at(id(1))));
         assert_eq!(
-            reveal.revealed(),
+            reveal.revealed().map(Spot::card),
             Some(id(1)),
             "the clicked card stays revealed after the cursor leaves it"
         );
-        reveal.apply(Gesture::Hover(id(2)));
+        reveal.apply(Gesture::Hover(at(id(2))));
         assert_eq!(
-            reveal.revealed(),
+            reveal.revealed().map(Spot::card),
             Some(id(2)),
             "only one card is revealed at a time"
         );
@@ -468,21 +580,21 @@ mod tests {
     #[test]
     fn leaving_every_card_returns_to_the_pinned_one() {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Click(id(1)));
-        reveal.apply(Gesture::Hover(id(2)));
-        reveal.apply(Gesture::Leave(id(2)));
-        assert_eq!(reveal.revealed(), Some(id(1)));
+        reveal.apply(Gesture::Click(at(id(1))));
+        reveal.apply(Gesture::Hover(at(id(2))));
+        reveal.apply(Gesture::Leave(at(id(2))));
+        assert_eq!(reveal.revealed().map(Spot::card), Some(id(1)));
     }
 
     #[test]
     fn a_click_on_another_card_repins_it() {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Click(id(1)));
-        reveal.apply(Gesture::Hover(id(2)));
-        reveal.apply(Gesture::Click(id(2)));
-        reveal.apply(Gesture::Leave(id(2)));
+        reveal.apply(Gesture::Click(at(id(1))));
+        reveal.apply(Gesture::Hover(at(id(2))));
+        reveal.apply(Gesture::Click(at(id(2))));
+        reveal.apply(Gesture::Leave(at(id(2))));
         assert_eq!(
-            (reveal.revealed(), reveal.open()),
+            (reveal.revealed().map(Spot::card), reveal.open()),
             (Some(id(2)), Some(id(2)))
         );
     }
@@ -491,10 +603,10 @@ mod tests {
     fn the_drawer_keeps_its_last_card_through_a_close() {
         let mut reveal = Reveal::default();
         assert_eq!(reveal.drawn(), None, "nothing drawn before a click");
-        reveal.apply(Gesture::Click(id(1)));
-        reveal.apply(Gesture::Click(id(2)));
+        reveal.apply(Gesture::Click(at(id(1))));
+        reveal.apply(Gesture::Click(at(id(2))));
         assert_eq!(reveal.drawn(), Some(id(2)), "a second click swaps the card");
-        reveal.apply(Gesture::Hover(id(3)));
+        reveal.apply(Gesture::Hover(at(id(3))));
         assert_eq!(reveal.drawn(), Some(id(2)), "hovering never swaps it");
         reveal.apply(Gesture::Close);
         assert_eq!(
@@ -507,45 +619,45 @@ mod tests {
     #[test]
     fn clicking_the_pinned_card_closes_it() {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Click(id(1)));
-        reveal.apply(Gesture::Click(id(1)));
+        reveal.apply(Gesture::Click(at(id(1))));
+        reveal.apply(Gesture::Click(at(id(1))));
         assert_eq!(reveal.open(), None, "a second click closes, as Escape does");
         assert_eq!(
             reveal.drawn(),
             Some(id(1)),
             "the drawer eases out with its card"
         );
-        reveal.apply(Gesture::Click(id(1)));
-        reveal.apply(Gesture::Click(id(2)));
+        reveal.apply(Gesture::Click(at(id(1))));
+        reveal.apply(Gesture::Click(at(id(2))));
         assert_eq!(reveal.open(), Some(id(2)), "another card still swaps");
     }
 
     #[test]
     fn tapping_the_pinned_card_closes_it() {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Tap(id(1)));
-        reveal.apply(Gesture::Tap(id(1)));
+        reveal.apply(Gesture::Tap(at(id(1))));
+        reveal.apply(Gesture::Tap(at(id(1))));
         assert_eq!(reveal.open(), Some(id(1)), "the second tap opens");
-        reveal.apply(Gesture::Tap(id(1)));
+        reveal.apply(Gesture::Tap(at(id(1))));
         assert_eq!(reveal.open(), None, "a tap on the open card closes it");
     }
 
     #[test]
     fn closing_clears_the_pin() {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Click(id(1)));
-        reveal.apply(Gesture::Leave(id(1)));
+        reveal.apply(Gesture::Click(at(id(1))));
+        reveal.apply(Gesture::Leave(at(id(1))));
         reveal.apply(Gesture::Close);
         assert_eq!(
-            (reveal.revealed(), reveal.open()),
+            (reveal.revealed().map(Spot::card), reveal.open()),
             (None, None),
             "with the drawer closed, leaving tucks back as before"
         );
-        reveal.apply(Gesture::Click(id(1)));
-        reveal.apply(Gesture::Hover(id(3)));
+        reveal.apply(Gesture::Click(at(id(1))));
+        reveal.apply(Gesture::Hover(at(id(3))));
         reveal.apply(Gesture::Close);
         assert_eq!(
-            reveal.revealed(),
+            reveal.revealed().map(Spot::card),
             Some(id(3)),
             "closing under the cursor keeps the hovered card revealed"
         );
@@ -594,33 +706,33 @@ mod tests {
     #[test]
     fn hover_reveals_and_leaving_tucks_back() {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Hover(id(1)));
-        assert_eq!(reveal.revealed(), Some(id(1)));
-        reveal.apply(Gesture::Hover(id(2)));
+        reveal.apply(Gesture::Hover(at(id(1))));
+        assert_eq!(reveal.revealed().map(Spot::card), Some(id(1)));
+        reveal.apply(Gesture::Hover(at(id(2))));
         assert_eq!(
-            reveal.revealed(),
+            reveal.revealed().map(Spot::card),
             Some(id(2)),
             "moving onto the next card reveals it"
         );
-        reveal.apply(Gesture::Leave(id(1)));
+        reveal.apply(Gesture::Leave(at(id(1))));
         assert_eq!(
-            reveal.revealed(),
+            reveal.revealed().map(Spot::card),
             Some(id(2)),
             "a late leave of the old card changes nothing"
         );
-        reveal.apply(Gesture::Leave(id(2)));
-        assert_eq!(reveal.revealed(), None);
+        reveal.apply(Gesture::Leave(at(id(2))));
+        assert_eq!(reveal.revealed().map(Spot::card), None);
         assert_eq!(reveal.open(), None, "hover never opens the details");
     }
 
     #[test]
     fn a_click_opens_and_another_click_swaps() {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Click(id(1)));
+        reveal.apply(Gesture::Click(at(id(1))));
         assert_eq!(reveal.open(), Some(id(1)));
-        reveal.apply(Gesture::Hover(id(3)));
+        reveal.apply(Gesture::Hover(at(id(3))));
         assert_eq!(reveal.open(), Some(id(1)), "the details don't follow hover");
-        reveal.apply(Gesture::Click(id(2)));
+        reveal.apply(Gesture::Click(at(id(2))));
         assert_eq!(
             reveal.open(),
             Some(id(2)),
@@ -633,15 +745,18 @@ mod tests {
     #[test]
     fn a_first_tap_reveals_and_a_second_opens() {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Tap(id(1)));
-        assert_eq!((reveal.revealed(), reveal.open()), (Some(id(1)), None));
-        reveal.apply(Gesture::Tap(id(2)));
+        reveal.apply(Gesture::Tap(at(id(1))));
         assert_eq!(
-            (reveal.revealed(), reveal.open()),
+            (reveal.revealed().map(Spot::card), reveal.open()),
+            (Some(id(1)), None)
+        );
+        reveal.apply(Gesture::Tap(at(id(2))));
+        assert_eq!(
+            (reveal.revealed().map(Spot::card), reveal.open()),
             (Some(id(2)), None),
             "a tap on another card moves the reveal"
         );
-        reveal.apply(Gesture::Tap(id(2)));
+        reveal.apply(Gesture::Tap(at(id(2))));
         assert_eq!(
             reveal.open(),
             Some(id(2)),
@@ -649,7 +764,7 @@ mod tests {
         );
         reveal.apply(Gesture::Close);
         assert_eq!(
-            (reveal.revealed(), reveal.open()),
+            (reveal.revealed().map(Spot::card), reveal.open()),
             (Some(id(2)), None),
             "closing keeps the card revealed"
         );
@@ -658,12 +773,15 @@ mod tests {
     #[test]
     fn a_tap_off_every_card_closes_the_reveal() {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Tap(id(1)));
+        reveal.apply(Gesture::Tap(at(id(1))));
         reveal.apply(Gesture::Dismiss);
-        assert_eq!((reveal.revealed(), reveal.open()), (None, None));
-        reveal.apply(Gesture::Tap(id(1)));
         assert_eq!(
-            (reveal.revealed(), reveal.open()),
+            (reveal.revealed().map(Spot::card), reveal.open()),
+            (None, None)
+        );
+        reveal.apply(Gesture::Tap(at(id(1))));
+        assert_eq!(
+            (reveal.revealed().map(Spot::card), reveal.open()),
             (Some(id(1)), None),
             "the next tap reveals again, not opens"
         );
@@ -672,11 +790,11 @@ mod tests {
     #[test]
     fn a_tap_off_every_card_leaves_the_open_card() {
         let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Tap(id(1)));
-        reveal.apply(Gesture::Tap(id(1)));
+        reveal.apply(Gesture::Tap(at(id(1))));
+        reveal.apply(Gesture::Tap(at(id(1))));
         reveal.apply(Gesture::Dismiss);
         assert_eq!(
-            (reveal.revealed(), reveal.open()),
+            (reveal.revealed().map(Spot::card), reveal.open()),
             (Some(id(1)), Some(id(1))),
             "the open card stays pinned and revealed"
         );

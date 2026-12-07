@@ -13,6 +13,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_core::domain::deck::Board;
 use zwipe_ui::deck_cards::keys::card_label;
+use zwipe_ui::deck_cards::spot::Spot;
 use zwipe_ui::deck_cards::stacks;
 
 use crate::meld::{MeldSource, MeldToggle};
@@ -40,7 +41,9 @@ pub struct StackCard {
 /// after it moving down to make room, and floats once it has settled: a small
 /// lift and a slow sway, which mark it in place of an outline.
 /// A pointer over a card or focus on it calls `on_hover` and leaving calls
-/// `on_leave`; a click or Enter calls `on_select`.
+/// `on_leave`; a click or Enter calls `on_select`. Each names the card's [`Spot`]: the card in
+/// the group keyed `group`, the stack's group on a page that shows one card in several stacks,
+/// so what the reader does to one showing stays on it. A host with one group leaves it empty.
 ///
 /// With no `on_hover` the stack is in tap mode, for phones, and carries the
 /// `tap` class: a card's mouseenter, mouseleave, focus and blur call
@@ -56,11 +59,12 @@ pub struct StackCard {
 #[component]
 pub fn CardStack(
     cards: Vec<StackCard>,
+    #[props(default)] group: String,
     #[props(default)] revealed: Option<Uuid>,
     #[props(default)] dealing: bool,
-    #[props(default)] on_hover: Option<EventHandler<Uuid>>,
-    #[props(default)] on_leave: Option<EventHandler<Uuid>>,
-    on_select: EventHandler<Uuid>,
+    #[props(default)] on_hover: Option<EventHandler<Spot>>,
+    #[props(default)] on_leave: Option<EventHandler<Spot>>,
+    on_select: EventHandler<Spot>,
 ) -> Element {
     crate::count_render!("CardStack");
     crate::stack_push::use_stack_push();
@@ -83,14 +87,14 @@ pub fn CardStack(
     let melds = try_use_context::<MeldSource>();
     // The cards whose image failed to load, which draw their text instead.
     let mut failed: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
-    let hover = move |id: Uuid| {
+    let hover = move |spot: Spot| {
         if let Some(handler) = on_hover {
-            handler.call(id);
+            handler.call(spot);
         }
     };
-    let leave = move |id: Uuid| {
+    let leave = move |spot: Spot| {
         if let Some(handler) = on_leave {
-            handler.call(id);
+            handler.call(spot);
         }
     };
     let mut stack_class = String::from("card-stack");
@@ -106,6 +110,7 @@ pub fn CardStack(
             for (index, (((StackCard { card, qty, face, board, starred }, tucked), shifted), exposed)) in cards.into_iter().zip(tucks).zip(shifts).zip(full).enumerate() {
                 {
                     let id = card.scryfall_data.id;
+                    let spot = Spot::new(&group, id);
                     let name = card.scryfall_data.name.clone();
                     let meld = MeldToggle::of(&card.scryfall_data, melds);
                     // The card a proxy draws: the melded card while Meld is on.
@@ -129,12 +134,14 @@ pub fn CardStack(
                     let label = card_label(&name, qty, board);
                     rsx! {
                         // `data-row` names the card, as a list row does, so a
-                        // host can find the card under the cursor.
+                        // host can find the card under the cursor; `data-group` names
+                        // the group, so the two name this showing of it.
                         div {
                             key: "{id}",
                             role: "listitem",
                             class: "{class}",
                             "data-row": "{id}",
+                            "data-group": "{spot.group()}",
                             style: dealing.then(|| format!("--deal-i: {index}")),
                             button {
                                 r#type: "button",
@@ -142,15 +149,15 @@ pub fn CardStack(
                                 // Opens the card's details: they crossfade from an open card's.
                                 "data-swap": "card",
                                 "aria-label": "{label}",
-                                onmouseenter: move |_| hover(id),
-                                onmouseleave: move |_| leave(id),
-                                onfocus: move |_| hover(id),
-                                onblur: move |_| leave(id),
+                                onmouseenter: move |_| hover(spot),
+                                onmouseleave: move |_| leave(spot),
+                                onfocus: move |_| hover(spot),
+                                onblur: move |_| leave(spot),
                                 onclick: move |event: MouseEvent| {
                                     if tap {
                                         event.stop_propagation();
                                     }
-                                    on_select.call(id);
+                                    on_select.call(spot);
                                 },
                                 // An image that is missing or failed leaves the
                                 // card's text in the card's box.

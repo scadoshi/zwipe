@@ -78,6 +78,7 @@ fn screen_key(key: &str) -> Option<ScreenKey> {
 
 use zwipe_ui::deck_cards::keys::RowKind;
 pub(crate) use zwipe_ui::deck_cards::listing::{Listed, RowMeta as Meta, board_of, list_rows};
+use zwipe_ui::deck_cards::spot::Spot;
 use zwipe_ui::write_repeat::WriteKey;
 
 /// The engine's state and actions. `Copy`: every field is a signal, a memo
@@ -793,8 +794,9 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                         components::deck_cursor::follow_card(old_id, new_id);
                         *zone.write().slot_mut(slot) = Some(picked.clone());
                         printing.set(Some((picked, Some(slot))));
-                        if *selected.peek() == Some(old_id) {
-                            selected.set(Some(new_id));
+                        let open_row = *selected.peek();
+                        if let Some(open) = open_row {
+                            selected.set(Some(Spot::follow(open, old_id, new_id)));
                         }
                     }
                 }
@@ -836,8 +838,9 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                     e.deck_card.finish = finish;
                 }
                 printing.set(Some((picked, None)));
-                if *selected.peek() == Some(old_id) {
-                    selected.set(Some(new_id));
+                let open_row = *selected.peek();
+                if let Some(open) = open_row {
+                    selected.set(Some(Spot::follow(open, old_id, new_id)));
                 }
             }
         });
@@ -1067,8 +1070,9 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                     ));
                     e.deck_card.scryfall_data_id = old_id;
                 }
-                if *selected.peek() == Some(new_id) {
-                    selected.set(Some(old_id));
+                let open_row = *selected.peek();
+                if let Some(open) = open_row {
+                    selected.set(Some(Spot::follow(open, new_id, old_id)));
                 }
                 let request = deck_cards::copy_patch(new_id, old_id, old_finish);
                 spawn_write(async move {
