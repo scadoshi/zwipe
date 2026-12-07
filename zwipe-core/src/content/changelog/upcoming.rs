@@ -27,5 +27,6 @@ pub const UPCOMING: &[Release] = &[Release {
         "Undoing a swipe just after midnight UTC or into a new week takes it back out of Activity's totals",
         "Loading screens on the web ghost the real controls, matching the app",
         "Tap a search result to swipe through the results from that card",
+        "Pressing / to open the filter puts the cursor in the name field every time",
     ],
 }];

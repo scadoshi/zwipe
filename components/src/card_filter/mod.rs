@@ -53,11 +53,17 @@ use crate::{DockAction, DrawerSheet, SheetDim, use_overlay_back};
 /// The attribute of the name field `/` focuses, the Name section's "Name contains" box.
 const NAME_FIELD: &str = "data-filter-name";
 
-/// Focuses the open filter's name field ([`NAME_FIELD`]) once its section has drawn, trying each
-/// frame for about half a second, with its text selected.
+/// How long `/` keeps trying to focus the name field, in milliseconds: past the sheet's entry,
+/// which focuses its close button within its first second unless focus is already in the sheet.
+const NAME_FOCUS_MS: u32 = 1500;
+
+/// Focuses the open filter's name field ([`NAME_FIELD`]) with its text selected, trying each frame
+/// until the field holds focus or [`NAME_FOCUS_MS`] pass. A focus call can land while the sheet is
+/// still hidden and not take, so finding the field is not enough. Focus the user moves to anything
+/// else in the sheet, past its close button, ends the tries.
 fn focus_name_js() -> String {
     format!(
-        "(() => {{ let tries = 30; const step = () => {{ const el = document.querySelector('.bottom-sheet.show.card-filter-sheet input[{NAME_FIELD}]'); if (el) {{ el.focus({{ preventScroll: true }}); if (el.select) el.select(); return; }} if (tries > 0) {{ tries -= 1; requestAnimationFrame(step); }} }}; step(); }})()"
+        "(() => {{ const until = Date.now() + {NAME_FOCUS_MS}; const step = () => {{ const sheet = document.querySelector('.bottom-sheet.show.card-filter-sheet'); const el = sheet && sheet.querySelector('input[{NAME_FIELD}]'); const a = document.activeElement; if (sheet && a && a !== sheet && sheet.contains(a) && a !== el && !a.classList.contains('sheet-close')) return; if (el) {{ el.focus({{ preventScroll: true }}); if (document.activeElement === el) {{ if (el.select) el.select(); return; }} }} if (Date.now() < until) requestAnimationFrame(step); }}; step(); }})()"
     )
 }
 
@@ -431,14 +437,16 @@ async fn sleep_ms(ms: u32) {
 mod tests {
     use super::*;
 
+    /// Guards the shipped bug where `/` left focus on the sheet's close button: the script must
+    /// confirm `document.activeElement` is the name field before it stops retrying.
     #[test]
     fn slash_focuses_the_name_field_of_the_open_filter_alone() {
         let js = focus_name_js();
         assert!(
-            js.contains(&format!(
-                ".bottom-sheet.show.card-filter-sheet input[{NAME_FIELD}]"
-            )),
+            js.contains(".bottom-sheet.show.card-filter-sheet")
+                && js.contains(&format!("input[{NAME_FIELD}]")),
             "{js}"
         );
+        assert!(js.contains("if (document.activeElement === el)"), "{js}");
     }
 }
