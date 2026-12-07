@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH newer AS (\n                       SELECT day,\n                              COALESCE(SUM(swipes_right) OVER w, 0) AS right_newer,\n                              COALESCE(SUM(swipes_left)  OVER w, 0) AS left_newer,\n                              COALESCE(SUM(swipes_up)    OVER w, 0) AS up_newer\n                       FROM platform_daily_usage\n                       WHERE platform = $1 AND day >= (NOW() AT TIME ZONE 'UTC')::date - 1\n                       WINDOW w AS (ORDER BY day DESC ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)\n                   )\n                   UPDATE platform_daily_usage p\n                   SET swipes_right = p.swipes_right - LEAST(p.swipes_right, GREATEST($2::int8 - n.right_newer, 0)),\n                       swipes_left  = p.swipes_left  - LEAST(p.swipes_left,  GREATEST($3::int8 - n.left_newer,  0)),\n                       swipes_up    = p.swipes_up    - LEAST(p.swipes_up,    GREATEST($4::int8 - n.up_newer,    0))\n                   FROM newer n\n                   WHERE p.platform = $1 AND p.day = n.day",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "06b0d6e230813464918a90e44c945b1245491d487fdf4bc5135bcc4df8e5b4de"
+}
