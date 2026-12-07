@@ -249,6 +249,8 @@ pub fn PrintingSheet(
     let changed = count > 0 && (at != initial() || copy.is_some_and(|c| c.finish != opened_finish));
     // The middle card shines as the copy is: a foil printing picked nonfoil stays matte.
     let flow_finish = copy.map(|c| c.shine);
+    // Every printing in the flow shines as a copy in the chosen finish where it is sold in it.
+    let flow_chosen = picked().or(finish).filter(|_| picks_copy);
     let choose = use_callback(move |f: CardFinish| picked.set(Some(f)));
     let printing_face = use_printing_face(&card, face, open, &all);
     let turns = printing_face.turn != FaceTurn::None;
@@ -369,7 +371,7 @@ pub fn PrintingSheet(
                 on_lift: lift,
                 picks_copy,
                 finish: shown_finish,
-                flow_finish,
+                flow_chosen,
                 on_choose: choose,
             }
         };
@@ -415,7 +417,7 @@ pub fn PrintingSheet(
                     if failed {
                         LoadFailed { message: model::LOAD_FAILED, on_retry: retry }
                     } else if loading || visible.is_some() {
-                        CoverFlow { printings: shown, index, loading, face: shown_face, finish: flow_finish }
+                        CoverFlow { printings: shown, index, loading, face: shown_face, finish: flow_chosen }
                         // The printing's chips, then its dock at the right, at
                         // the sheet's bottom. Save is grayed until a
                         // different printing shows.
@@ -480,10 +482,11 @@ fn CoverFlowSheet(
     can_lift: bool,
     on_lift: Callback<()>,
     // Whether the sheet picks a copy, offering the finishes; `finish` is the centered printing's
-    // copy, `flow_finish` how it shines, and `on_choose` takes a finish chip's press.
+    // copy, `flow_chosen` the finish every printing in the flow shines in where it is sold in it,
+    // and `on_choose` takes a finish chip's press.
     picks_copy: bool,
     finish: Option<CardFinish>,
-    flow_finish: Option<Finish>,
+    flow_chosen: Option<CardFinish>,
     on_choose: Callback<CardFinish>,
 ) -> Element {
     let layer = use_overlay_back_action(open.into(), on_leave);
@@ -560,7 +563,7 @@ fn CoverFlowSheet(
                                 index,
                                 loading,
                                 face: (printing_face.face)(),
-                                finish: flow_finish,
+                                finish: flow_chosen,
                                 on_pick: (!read_only).then(|| EventHandler::new(move |()| on_select.call(()))),
                             }
                             if loading {

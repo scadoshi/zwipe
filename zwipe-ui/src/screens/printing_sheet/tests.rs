@@ -1,4 +1,5 @@
 use super::*;
+use crate::card::finish::Finish;
 use crate::test_support::card;
 
 /// No effects.
@@ -479,6 +480,48 @@ fn each_printing_shows_the_chosen_finish_where_it_is_sold_in_it() {
         state.shown_finish(0),
         Some(CardFinish::Foil),
         "back on one sold in foil"
+    );
+}
+
+/// How each printing of `all` shines in the cover flow of `state`.
+fn flow_shines(state: &State, all: &[Card]) -> Vec<Finish> {
+    all.iter()
+        .map(|c| Finish::shown(&c.scryfall_data, state.flow_finish()))
+        .collect()
+}
+
+#[test]
+fn with_foil_on_every_printing_in_the_flow_sold_in_foil_shines_not_just_the_middle() {
+    let all = finished_printings();
+    let mut state = loaded_on(Mode::PickCopy(CardFinish::Nonfoil), &all, 0);
+    assert_eq!(
+        flow_shines(&state, &all),
+        [Finish::Matte, Finish::Foil, Finish::Matte],
+        "nonfoil: only the foil-only printing shines"
+    );
+    let _ = state.update(Action::ChooseFinish(CardFinish::Foil));
+    assert_eq!(
+        flow_shines(&state, &all),
+        [Finish::Foil, Finish::Foil, Finish::Matte],
+        "foil: each printing sold in foil shines; the nonfoil-only one stays plain"
+    );
+    let _ = state.update(Action::ChooseFinish(CardFinish::Nonfoil));
+    assert_eq!(
+        flow_shines(&state, &all),
+        [Finish::Matte, Finish::Foil, Finish::Matte],
+        "foil off again"
+    );
+}
+
+#[test]
+fn a_sheet_that_picks_no_copy_shines_each_printing_as_its_default() {
+    let all = finished_printings();
+    let mut state = loaded_on(Mode::Pick, &all, 0);
+    let _ = state.update(Action::ChooseFinish(CardFinish::Foil));
+    assert_eq!(state.flow_finish(), None);
+    assert_eq!(
+        flow_shines(&state, &all),
+        [Finish::Matte, Finish::Foil, Finish::Matte]
     );
 }
 

@@ -1753,6 +1753,26 @@ button.set-chip:focus-visible {
     display: none;
 }
 
+/* A card that stops shining keeps its sheen unlit (components::CardSheen). */
+.card-sheen[data-lit="off"] {
+    opacity: 0;
+}
+
+/* The Printings sheet's cards fade their sheen in and out as Foil or Etched
+   turns on and off, on the kit's entrance curve; one that first shines after
+   its image was drawn fades in from nothing. */
+.cover-flow-card > .card-sheen,
+.carousel-card-image .card-sheen {
+    transition: opacity 250ms var(--ease-enter);
+}
+
+@starting-style {
+    .cover-flow-card > .card-sheen[data-fades-in],
+    .carousel-card-image .card-sheen[data-fades-in] {
+        opacity: 0;
+    }
+}
+
 /* Foil effect off in Config: every card draws as a nonfoil. */
 .foil-effect-off .card-sheen {
     display: none;
@@ -1761,6 +1781,11 @@ button.set-chip:focus-visible {
 @media (prefers-reduced-motion: reduce) {
     .card-sheen[data-motion="drift"]::before {
         animation: none;
+    }
+
+    .cover-flow-card > .card-sheen,
+    .carousel-card-image .card-sheen {
+        transition: none;
     }
 }
 
