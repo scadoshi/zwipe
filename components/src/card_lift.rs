@@ -17,6 +17,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::card::finish::Finish;
+use zwipe_ui::shortcuts::{self, LiftKey};
 
 use crate::icons::{DockIcon, FLIP};
 use crate::{FlippableCardImage, data_action, use_shown_finish};
@@ -90,13 +91,6 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   document.addEventListener('click', mark, true);
   // A key lifts with nothing pressed; a key that presses a button notes it again in its click.
   document.addEventListener('keydown', () => { L.anchor = null; }, true);
-  // I, the key that lifts a card, sets it down again, as Esc does, before the screen behind hears it.
-  document.addEventListener('keydown', (e) => {
-    const lift = document.querySelector('.card-lift');
-    if (!/^[iI]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || !lift || lift.classList.contains('dismissing') || L.flying || !L.onClose) return;
-    if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]')) return;
-    e.preventDefault(); e.stopPropagation(); L.onClose();
-  }, true);
   // The box a lift grows out of and sets back into: a swipe card's art, inside the card's larger
   // box, else the source itself.
   const boxOf = (el) => {
@@ -362,6 +356,44 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   L.drop = () => { if (L.src) L.src.classList.remove('card-lift-source'); L.src = null; };
 }";
 
+/// The keys an open lift answers itself ([`shortcuts::lift_key`]), installed once per page as
+/// `window.__zwipeLiftKeys`. It listens in the capture phase, ahead of every screen, and stops each
+/// key it takes, so the screen behind never hears it: I sets the card down, as Esc does, and V
+/// presses the lift's own Flip, else its Meld. A key while typing, with a modifier, or while the
+/// lift sets down or flies off passes on.
+fn lift_keys_js() -> String {
+    let actions = shortcuts::LIFT_KEYS
+        .iter()
+        .filter_map(|key| {
+            let action = match shortcuts::lift_key(key)? {
+                LiftKey::SetDown => "down",
+                LiftKey::Flip => "flip",
+            };
+            Some(format!("{key:?}: '{action}'"))
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let flip = data_action::FLIP_OR_MELD
+        .iter()
+        .map(|action| format!(".card-lift [data-action={action}]"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "if (!window.__zwipeLiftKeys) {{
+  window.__zwipeLiftKeys = true;
+  const ACTIONS = {{ {actions} }};
+  document.addEventListener('keydown', (e) => {{
+    const L = window.__zwipeLift, lift = document.querySelector('.card-lift'), act = ACTIONS[e.key];
+    if (!act || !L || e.ctrlKey || e.metaKey || e.altKey || !lift || lift.classList.contains('dismissing') || L.flying) return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]')) return;
+    if (act === 'down' && !L.onClose) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (act === 'down') L.onClose(); else document.querySelector('{flip}')?.click();
+  }}, true);
+}}"
+    )
+}
+
 /// Lifts the card that just mounted, and sends `true` each time it is flicked away or I sets it
 /// down. See
 /// [`LIFT_JS`].
@@ -385,6 +417,7 @@ pub fn use_card_lift() {
     crate::use_card_motion();
     use_hook(|| {
         document::eval(LIFT_JS);
+        document::eval(&lift_keys_js());
     });
 }
 
@@ -682,11 +715,27 @@ mod tests {
         assert!(LIFT_JS.contains("const tell = L.onClose;"));
     }
 
-    /// I sets an open lift down through the host, as Esc does, and the screen behind never hears
-    /// it to lift another card.
+    /// An open lift answers every lift key the way zwipe-ui routes it, I setting it down through
+    /// the host and V pressing its own Flip or Meld, and stops the key so the screen behind never
+    /// hears it (a swipe screen's V would turn the card under the lift).
     #[test]
-    fn the_i_key_closes_the_view_through_the_host() {
-        assert!(LIFT_JS.contains("e.preventDefault(); e.stopPropagation(); L.onClose();"));
+    fn the_lift_takes_its_keys_from_the_screen_behind() {
+        let js = lift_keys_js();
+        for key in shortcuts::LIFT_KEYS {
+            let action = match shortcuts::lift_key(key) {
+                Some(LiftKey::SetDown) => "down",
+                Some(LiftKey::Flip) => "flip",
+                None => panic!("{key} is a lift key"),
+            };
+            assert!(
+                js.contains(&format!("\"{key}\": '{action}'")),
+                "{key}: {js}"
+            );
+        }
+        assert!(js.contains("e.preventDefault(); e.stopImmediatePropagation();"));
+        assert!(js.contains("L.onClose()"));
+        assert!(js.contains(".card-lift [data-action=flip], .card-lift [data-action=meld]"));
+        assert!(js.contains("}, true);"), "in the capture phase: {js}");
     }
 
     /// A lift holds the scrollers it sits in from the moment it opens, cancels the touches and

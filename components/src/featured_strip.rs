@@ -73,7 +73,7 @@ fn StripCard(
                 }
             }
             div { class: "deck-featured-chips",
-                div { class: "deck-featured-label",
+                div { class: "featured-label deck-featured-label",
                     if has_image {
                         {flip.buttons()}
                     }
@@ -244,7 +244,7 @@ mod tests {
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
         let (image, label) = html
-            .split_once(r#"class="deck-featured-label""#)
+            .split_once(r#"class="featured-label deck-featured-label""#)
             .expect("the name's line");
         assert!(
             !image.contains(r#"data-action="flip""#),

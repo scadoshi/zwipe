@@ -84,6 +84,29 @@ pub fn flow_key(key: &str) -> Option<FlowKey> {
     }
 }
 
+/// What a key does while a card is lifted up close. The lift answers these keys itself, whatever
+/// screen it opened from, and the screen behind it never hears them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LiftKey {
+    /// Sets the card down, as Esc does: `i`, the key that lifted it.
+    SetDown,
+    /// Turns the lifted card over, or toggles its meld, as `v` does a card ([`CardKey::Flip`]).
+    Flip,
+}
+
+/// Every key a lifted card answers ([`lift_key`]), for the browser's listener.
+pub const LIFT_KEYS: [&str; 4] = ["i", "I", "v", "V"];
+
+/// The lift action `key` stands for.
+#[must_use]
+pub fn lift_key(key: &str) -> Option<LiftKey> {
+    match key {
+        "i" | "I" => Some(LiftKey::SetDown),
+        "v" | "V" => Some(LiftKey::Flip),
+        _ => None,
+    }
+}
+
 /// The heading over the Printings sheet's own keys.
 pub const IN_PRINTINGS: &str = "In printings";
 
@@ -1093,6 +1116,26 @@ mod tests {
             assert_eq!(flow_key(key), Some(FlowKey::Image), "{key}");
         }
         assert!(PRINTINGS_SHEET_ROWS.contains(&(&["i"][..], IMAGE_ROW)));
+    }
+
+    /// With a card lifted, `v` turns the lift, as it turns a card anywhere else, and `i` sets it
+    /// down; the lift takes both, so the swipe card under it never turns.
+    #[test]
+    fn a_lifted_card_takes_v_and_i_from_the_screen_behind() {
+        for key in LIFT_KEYS {
+            assert!(lift_key(key).is_some(), "{key} is a lift key");
+        }
+        for key in ["v", "V"] {
+            assert_eq!(lift_key(key), Some(LiftKey::Flip), "{key}");
+            assert_eq!(card_key(key), Some(CardKey::Flip), "{key}");
+        }
+        for key in ["i", "I"] {
+            assert_eq!(lift_key(key), Some(LiftKey::SetDown), "{key}");
+            assert_eq!(flow_key(key), Some(FlowKey::Image), "{key}");
+        }
+        for key in ["h", "l", "ArrowLeft", "d", "f", "p", "Escape"] {
+            assert_eq!(lift_key(key), None, "{key} is left to the screen");
+        }
     }
 
     #[test]
