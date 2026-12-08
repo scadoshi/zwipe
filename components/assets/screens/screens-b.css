@@ -1323,8 +1323,7 @@
     gap: var(--space-1);
     margin-top: var(--space-2);
     min-width: 0;
-    /* The name on one line and the role under it on every card, so the
-       strip keeps its height when a card comes or goes. */
+    /* The name and the role line under it, the height of a one-line name. */
     min-height: 2.5rem;
 }
 
@@ -1341,8 +1340,8 @@
     background-color: var(--border-muted);
 }
 
-/* The strip's name line (`.featured-label`): its buttons take a chip's
-   size, so the line is a chip tall either way and the strip's height holds. */
+/* The strip's role line (`.featured-label`): its buttons take a chip's
+   size, so the line is a chip tall either way. */
 .deck-featured-label {
     align-items: stretch;
 }
@@ -1354,13 +1353,6 @@
     z-index: 1;
     padding: 0.1rem var(--space-2);
     font-size: 0.62rem;
-}
-
-.deck-featured-name {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* ── Deck cards header ───────────────────────────────────────────────────

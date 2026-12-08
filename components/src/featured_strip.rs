@@ -38,7 +38,7 @@ fn StripCard(
     let has_image = sd.primary_image_url(ImageSize::Normal).is_some();
     let id = sd.id;
     let keyed = card.clone();
-    // Flip and Meld lead the name's line, under the image, as the deck page's featured cards do.
+    // Flip and Meld follow the role chip under the name, as on the deck page's featured cards.
     let flip = use_label_flip(&sd, faces);
     rsx! {
         div {
@@ -73,16 +73,16 @@ fn StripCard(
                 }
             }
             div { class: "deck-featured-chips",
+                span { class: "stat-chip featured-name deck-featured-name", "{name}" }
                 div { class: "featured-label deck-featured-label",
+                    if !role.is_empty() {
+                        span {
+                            class: if role == "MVP" { "stat-chip deck-featured-role-mvp" } else { "stat-chip deck-featured-role-zone" },
+                            "{role}"
+                        }
+                    }
                     if has_image {
                         {flip.buttons()}
-                    }
-                    span { class: "stat-chip deck-featured-name", "{name}" }
-                }
-                if !role.is_empty() {
-                    span {
-                        class: if role == "MVP" { "stat-chip deck-featured-role-mvp" } else { "stat-chip deck-featured-role-zone" },
-                        "{role}"
                     }
                 }
             }
@@ -232,9 +232,10 @@ mod tests {
         assert!(html.contains(r#"alt="Insectile Aberration""#), "{html}");
     }
 
-    /// On a phone, Flip leads the name's line under the image, never over the image or the name.
+    /// On a phone, the name has its line to itself, and Flip follows the role chip under it,
+    /// never over the image or the name.
     #[test]
-    fn a_double_faced_strip_card_leads_its_name_line_with_flip() {
+    fn a_double_faced_strip_card_puts_flip_after_its_role_under_the_name() {
         fn app() -> Element {
             rsx! {
                 StripCard { card: two_faced(), role: "MVP".to_owned(), on_tap: |_: Card| {} }
@@ -243,18 +244,22 @@ mod tests {
         let mut dom = VirtualDom::new(app);
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
-        let (image, label) = html
+        let (above, line) = html
             .split_once(r#"class="featured-label deck-featured-label""#)
-            .expect("the name's line");
+            .expect("the line under the name");
         assert!(
-            !image.contains(r#"data-action="flip""#),
-            "nothing over the image: {image}"
+            !above.contains(r#"data-action="flip""#),
+            "nothing over the image or the name: {above}"
         );
-        let flip = label
+        assert!(
+            above.contains("deck-featured-name"),
+            "the name above: {above}"
+        );
+        let role = line.find("deck-featured-role").expect("the role chip");
+        let flip = line
             .find(r#"data-action="flip""#)
             .expect("Flip on the line");
-        let name = label.find("deck-featured-name").expect("the name chip");
-        assert!(flip < name, "Flip comes first: {label}");
+        assert!(role < flip, "the role, then Flip: {line}");
     }
 
     #[test]

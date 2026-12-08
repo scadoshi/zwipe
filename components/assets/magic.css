@@ -3375,18 +3375,29 @@ html.keyboard-up .web-dock-pair {
    as Home's deck tiles set theirs. A long name ellipsizes inside its chip. */
 .deck-head-card-chips {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
     gap: var(--space-1);
     margin-top: var(--space-2);
     min-width: 0;
 }
 
-/* A featured card's name line, on the deck page and the phone strip: Flip
-   and Meld for a double-faced card or a meld half, then the name, which
-   gives up width to them and cuts short, so Flip always heads the line. */
+/* A featured card's name, on the deck page and the phone strip: a line of
+   its own, the card's full width, wrapping inside the chip rather than
+   cutting a long name short. */
+.featured-name {
+    align-self: stretch;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+/* The line under a featured card's name: its role chip, then Flip and Meld
+   for a double-faced card or a meld half. */
 .featured-label {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
@@ -3396,17 +3407,6 @@ html.keyboard-up .web-dock-pair {
 
 .featured-label > .card-flip-button {
     flex: none;
-}
-
-.featured-label > .stat-chip {
-    min-width: 0;
-}
-
-.deck-head-card-name {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* Compound selectors so the role colors outrank the chip's own tone. */
