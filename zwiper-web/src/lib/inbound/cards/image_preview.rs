@@ -7,7 +7,6 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_ui::card::finish::Finish;
 
-use crate::inbound::chrome::shortcuts::{self, CardKey};
 use crate::outbound::timer;
 
 /// Focuses the open lift's wrapper, for its keys, without scrolling the page.
@@ -24,7 +23,7 @@ const DISMISS: Duration = Duration::from_millis(CARD_LIFT_MS);
 /// The card in `card` lifted over everything ([`CardLift`]), opened on its
 /// face (0 = front). A clear click beside it, Esc or I sets it down, and a
 /// card opened while it does lifts once it has. A drag carries and turns it,
-/// the flip control turns a double-faced card, and F flips it too.
+/// the flip control turns a double-faced card, and V turns it too (the lift answers V itself).
 #[component]
 pub fn ImagePreview(
     mut card: Signal<Option<(ScryfallData, usize)>>,
@@ -77,13 +76,6 @@ pub fn ImagePreview(
                 onmounted: move |_| {
                     document::eval(FOCUS_JS);
                 },
-                onkeydown: move |e: Event<KeyboardData>| {
-                    if let Key::Character(key) = e.key()
-                        && shortcuts::card_key(&key) == Some(CardKey::Flip)
-                    {
-                        flip_shown_card();
-                    }
-                },
                 CardLift {
                     key: "{sd.id}",
                     sd,
@@ -96,12 +88,4 @@ pub fn ImagePreview(
             }
         }
     }
-}
-
-/// Presses the open preview's flip control, else its Meld toggle, if the card has either.
-fn flip_shown_card() {
-    document::eval(&shortcuts::press_first_js(
-        ".image-preview-container",
-        &components::data_action::FLIP_OR_MELD,
-    ));
 }

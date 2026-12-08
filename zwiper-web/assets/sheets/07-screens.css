@@ -3578,16 +3578,10 @@ img.card-ghost {
     background-color: var(--border-muted);
 }
 
-/* The name's line: Flip and Meld for a double-faced card or a meld half,
-   then the name, which gives up width to them. The buttons take a chip's
+/* The strip's name line (`.featured-label`): its buttons take a chip's
    size, so the line is a chip tall either way and the strip's height holds. */
 .deck-featured-label {
-    display: flex;
     align-items: stretch;
-    justify-content: center;
-    gap: var(--space-1);
-    max-width: 100%;
-    min-width: 0;
 }
 
 /* Over the card's own tap box, which a touch screen spreads over the whole
@@ -3595,13 +3589,11 @@ img.card-ghost {
 .deck-featured-label > .card-flip-button {
     position: relative;
     z-index: 1;
-    flex: none;
     padding: 0.1rem var(--space-2);
     font-size: 0.62rem;
 }
 
 .deck-featured-name {
-    min-width: 0;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;

@@ -3382,7 +3382,28 @@ html.keyboard-up .web-dock-pair {
     min-width: 0;
 }
 
+/* A featured card's name line, on the deck page and the phone strip: Flip
+   and Meld for a double-faced card or a meld half, then the name, which
+   gives up width to them and cuts short, so Flip always heads the line. */
+.featured-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    max-width: 100%;
+    min-width: 0;
+}
+
+.featured-label > .card-flip-button {
+    flex: none;
+}
+
+.featured-label > .stat-chip {
+    min-width: 0;
+}
+
 .deck-head-card-name {
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
