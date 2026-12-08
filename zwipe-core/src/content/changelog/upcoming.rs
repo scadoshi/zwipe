@@ -10,7 +10,8 @@ pub const UPCOMING: &[Release] = &[Release {
     date: None,
     entries: &[
         "Double-faced cards now turn over in 3D everywhere they flip, and Flip sits under the card instead of on it",
-        "With a card lifted up close, v turns it over and nothing behind it, and Flip stays at the head of a featured card's name however long the name",
+        "With a card lifted up close, v turns it over and nothing behind it",
+        "Featured cards show their whole name on a line of its own, with Flip after the role chip below it",
         "Export lists each board A to Z",
         "On Sets and Decks the arrow keys and h j k l pick a row and Enter opens it",
         "Commander swipe and tag examples keep the card clear of the side panels on narrower windows",

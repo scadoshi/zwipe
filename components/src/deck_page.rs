@@ -279,8 +279,8 @@ pub fn FeaturedCard(
             on_load.call(());
         }
     }));
-    // The face the flip control shows, so a click opens that one. Flip and Meld lead the label
-    // row under the image, not over it.
+    // The face the flip control shows, so a click opens that one. Flip and Meld follow the role
+    // chip on the line under the name, not over the image.
     let flip = use_label_flip(&sd, faces);
     let face = flip.face();
     let sd_open = sd.clone();
@@ -360,14 +360,14 @@ pub fn FeaturedCard(
                 }
             }
             div { class: "deck-head-card-chips",
+                span { class: "stat-chip featured-name deck-head-card-name", "{name}" }
                 div { class: "featured-label",
+                    if !role.is_empty() {
+                        span { class: "{role_class}", "{role}" }
+                    }
                     if has_image {
                         {flip.buttons()}
                     }
-                    span { class: "stat-chip deck-head-card-name", "{name}" }
-                }
-                if !role.is_empty() {
-                    span { class: "{role_class}", "{role}" }
                 }
             }
         }
@@ -624,7 +624,7 @@ mod tests {
     }
 
     #[test]
-    fn a_double_faced_featured_card_leads_its_label_row_with_flip() {
+    fn a_double_faced_featured_card_puts_flip_after_its_role_under_the_name() {
         fn app() -> Element {
             rsx! {
                 FeaturedCard { card: two_faced(), role: "MVP".to_owned() }
@@ -640,19 +640,20 @@ mod tests {
             !image.contains(r#"data-action="flip""#),
             "nothing over the image: {image}"
         );
-        // Flip and the name share one line, which never wraps, so a long name can't push Flip
-        // onto a line of its own; the role chip follows outside it.
-        let (_, line) = chips
+        // The name has its line to itself; the role and then Flip share the line under it.
+        let (name, line) = chips
             .split_once(r#"class="featured-label""#)
-            .expect("the name's line");
-        let (line, _) = line
-            .split_once("deck-head-card-role")
-            .expect("the role chip after the line");
+            .expect("the line under the name");
+        assert!(
+            name.contains("deck-head-card-name"),
+            "the name first: {chips}"
+        );
+        assert!(!name.contains(r#"data-action="flip""#), "{name}");
+        let role = line.find("deck-head-card-role").expect("the role chip");
         let flip = line
             .find(r#"data-action="flip""#)
             .expect("Flip on the line");
-        let name = line.find("deck-head-card-name").expect("the name chip");
-        assert!(flip < name, "Flip comes first: {line}");
+        assert!(role < flip, "the role, then Flip: {line}");
     }
 
     #[test]
