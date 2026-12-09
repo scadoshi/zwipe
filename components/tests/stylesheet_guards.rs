@@ -36,9 +36,9 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".chip:has(i.ms.ms-cost.ms-w) {",
+        ".chip i.ms.ms-cost.ms-w",
         Want::Has("--pip-fill: var(--mana-white-ink, var(--mana-white));"),
-        "where white is the page color the White chip's ring, symbol and picked fill take the text ink",
+        "where white is the page color the White chip's ring, symbol and picked fill take the text ink, the pip's own white fill overridden",
     ),
     (
         "",

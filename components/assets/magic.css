@@ -691,8 +691,10 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
 }
 
 /* Where a theme's white is its page color, the theme sets the white ink to
-   its text color, so the ring, the symbol and the picked fill read. */
-.chip:has(i.ms.ms-cost.ms-w) {
+   its text color, so the ring, the symbol and the picked fill read. The pip
+   inside sets it too, over the pip rule's white, as the symbol reads it there. */
+.chip:has(i.ms.ms-cost.ms-w),
+.chip i.ms.ms-cost.ms-w {
     --pip-fill: var(--mana-white-ink, var(--mana-white));
 }
 
