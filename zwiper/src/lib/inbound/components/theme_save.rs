@@ -1,5 +1,5 @@
 //! Saving the theme to the account, shared by Settings and the main menu's
-//! theme buttons.
+//! theme button.
 //!
 //! Both drive a `zwipe_ui::screens::config` model and draw in the
 //! app-wide `Signal<ThemeConfig>`. What they share sits here: the sheet that
@@ -9,7 +9,7 @@
 //! on the device (the session upkeep stores every theme change) and a
 //! profile's theme takes over at login.
 
-use components::{ThemeConfig, ThemeSheet};
+use components::{ModeSwitch, ThemeConfig, ThemeSheet};
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
@@ -94,10 +94,16 @@ pub fn saved(mut theme_config: Signal<ThemeConfig>, theme: Theme) {
 /// The kit's theme sheet over the app's live theme, handing each pick on as
 /// an action. A tap draws the whole app in the pick and hands it on as
 /// [`Action::KeepTheme`], which persists it and toasts once the server
-/// answers; the sheet stays open to keep browsing.
+/// answers; the sheet stays open to keep browsing. Light and dark sit in the
+/// header, a press on the other mode handed on as [`Action::ToggleDarkMode`].
 #[component]
 pub fn ThemeSaveSheet(open: Signal<bool>, on: EventHandler<Action>) -> Element {
     let theme_config: Signal<ThemeConfig> = use_context();
+    let is_dark = theme_config.read().is_dark;
+    let toggle = use_callback(move |()| {
+        let shown = theme_of(theme_config.peek().clone());
+        on.call(Action::ToggleDarkMode { shown });
+    });
 
     rsx! {
         // The native app's sheet is the rows alone; the sites and the web app keep the search.
@@ -105,6 +111,7 @@ pub fn ThemeSaveSheet(open: Signal<bool>, on: EventHandler<Action>) -> Element {
             open,
             theme: theme_config,
             search: false,
+            trailing: rsx! { ModeSwitch { is_dark, on_toggle: toggle } },
             on_save: move |picked: ThemeConfig| {
                 on.call(Action::KeepTheme(theme_of(picked)));
             },
@@ -128,5 +135,17 @@ mod tests {
         let html = dioxus_ssr::render(&dom);
         assert!(html.contains("pref-row"), "the rows: {html}");
         assert!(!html.contains("theme-search"), "no search field: {html}");
+        let title = html.find("sheet-title").expect("the header's title");
+        let light = html
+            .find(r#"aria-label="Light""#)
+            .expect("light in the header");
+        let dark = html
+            .find(r#"aria-label="Dark""#)
+            .expect("dark in the header");
+        let rows = html.find("pref-row").expect("the rows");
+        assert!(
+            title < light && light < dark && dark < rows,
+            "light then dark in the header, after the title: {html}"
+        );
     }
 }

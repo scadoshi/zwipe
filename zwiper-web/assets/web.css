@@ -523,9 +523,10 @@ body {
 /* Where the full bar fits, it shows the app's list as pills, in the app's
    order, with the menu footer's icons after them. */
 @media (min-width: 1240px) {
-    /* The bar leaves out the link to the page you're on; the drawer keeps
-       it, lit. */
-    .web-app-nav .nav-links > li.nav-here {
+    /* The bar leaves out the link to the page you're on, a text link or an
+       icon square; the drawer keeps it, filled. */
+    .web-app-nav .nav-links > li.nav-here,
+    .web-app-nav .nav-trailing-row .nav-icon[aria-current="page"] {
         display: none;
     }
 
@@ -549,19 +550,21 @@ body {
     }
 
     /* One height across the bar: the icon buttons and the card search's
-       glass stand as tall as the text pills and the search box (2rem). The
-       back square keeps its 36px. */
-    .web-shell .nav-trailing-row .nav-icon,
-    .web-shell .nav-trailing-row .app-nav-logout,
+       glass are 36px squares, as tall as the search box and the back
+       square; Log out, plain text, stands as tall. */
+    .web-shell .nav-trailing-row :is(.nav-icon, .app-nav-support),
     .web-app-nav .card-search-nav .card-search-label.nav-icon {
-        height: 2rem;
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0;
     }
 
-    /* The `!` takes the icons' box, so it reads as one of them. */
+    .web-shell .nav-trailing-row .app-nav-logout {
+        height: 2.25rem;
+    }
+
+    /* The `!` is a glyph, set at the icons' size. */
     .web-shell .nav-trailing-row .app-nav-support {
-        width: 2.2rem;
-        height: 2rem;
-        padding: 0;
         font-size: 1rem;
         font-weight: 700;
     }

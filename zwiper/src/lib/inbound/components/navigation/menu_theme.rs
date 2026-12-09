@@ -1,8 +1,8 @@
-//! The main menu's theme buttons, after the footer's icons: a palette
-//! that folds the menu and raises the Themes sheet, and the mode's sun or
-//! moon, which flips Dark/Light.
+//! The main menu's theme button, after the footer's icons: a palette that
+//! folds the menu and raises the Themes sheet, whose header holds light and
+//! dark.
 //!
-//! The pair and the sheet each drive a `zwipe_ui::screens::config` model and
+//! The palette and the sheet each drive a `zwipe_ui::screens::config` model and
 //! save through the same path as Settings (see
 //! [`theme_save`](crate::inbound::components::theme_save)), so none of them
 //! disagree: all draw the app-wide theme and all persist to the account's
@@ -12,7 +12,7 @@
 //! [`ThemeSheetOpen`](crate::inbound::components::navigation::menu_theme::ThemeSheetOpen)
 //! joins it to the palette.
 
-use components::{ModeIcon, PaletteIcon, ThemeConfig, Toasts, use_toast};
+use components::{PaletteIcon, ThemeConfig, Toasts, use_toast};
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_ui::screens::config::{Action, Effect, Sheet, State};
@@ -20,7 +20,7 @@ use zwipe_ui::screens::config::{Action, Effect, Sheet, State};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::navigation::menu::MenuOpen;
 use crate::inbound::components::telemetry::vocabulary::{ProfileScreen, Screen};
-use crate::inbound::components::theme_save::{self, ThemeSaveSheet, theme_config_of, theme_of};
+use crate::inbound::components::theme_save::{self, ThemeSaveSheet, theme_config_of};
 use crate::inbound::components::ui_toast;
 
 /// Whether the menu's Themes sheet is up. Provided at the app root, above the
@@ -113,29 +113,17 @@ fn use_driver() -> Driver {
     }
 }
 
-/// The menu's theme buttons, two footer icons: the palette folds the menu
-/// and raises the Themes sheet, and the sun or moon names the mode in use and
-/// flips it, saving at once, to the profile or, signed out, to the device.
+/// The menu's theme button, a footer icon: the palette folds the menu and
+/// raises the Themes sheet, whose header holds light and dark.
 #[component]
 pub fn MenuTheme() -> Element {
-    let theme_config: Signal<ThemeConfig> = use_context();
     let driver = use_driver();
-    let is_dark = theme_config.read().is_dark;
     rsx! {
         button {
             class: "btn-action nav-icon",
             "aria-label": "Theme",
             onclick: move |_| driver.dispatch(Action::OpenThemes),
             PaletteIcon {}
-        }
-        button {
-            class: "btn-action nav-icon",
-            "aria-label": if is_dark { "Switch to light" } else { "Switch to dark" },
-            onclick: move |_| {
-                let shown = theme_of(theme_config.peek().clone());
-                driver.dispatch(Action::ToggleDarkMode { shown });
-            },
-            ModeIcon { dark: is_dark }
         }
     }
 }

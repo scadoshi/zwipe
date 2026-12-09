@@ -34,6 +34,30 @@ const DOCK_GAP: &str = "calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-
 
 const WEB_ROWS: &[Row] = &[
     (
+        "@media (min-width: 1240px) {",
+        ".web-app-nav .nav-links > li.nav-here,",
+        Want::Has("display: none;"),
+        "the full bar hides the link to the page on view; the drawer keeps it, filled",
+    ),
+    (
+        "@media (min-width: 1240px) {",
+        ".web-app-nav .nav-trailing-row .nav-icon[aria-current=\"page\"] {",
+        Want::Has("display: none;"),
+        "the full bar hides the icon square of the page on view, as it does a text link",
+    ),
+    (
+        "@media (min-width: 1240px) {",
+        ".web-shell .nav-trailing-row :is(.nav-icon, .app-nav-support),",
+        Want::Has("width: 2.25rem;"),
+        "the bar's icon buttons are 36px squares",
+    ),
+    (
+        "@media (min-width: 1240px) {",
+        ".web-shell .nav-trailing-row :is(.nav-icon, .app-nav-support),",
+        Want::Has("height: 2.25rem;"),
+        "the bar's icon buttons are 36px squares",
+    ),
+    (
         NARROW,
         ".web-activity .activity-passes {",
         Want::Has("order: 1;"),

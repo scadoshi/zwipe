@@ -17,7 +17,7 @@ use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::config::exceptions::ExceptionsSheet;
-pub(crate) use crate::inbound::screens::config::themes::{ThemesSheet, use_toggle_dark_mode};
+pub(crate) use crate::inbound::screens::config::themes::ThemesSheet;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 use crate::outbound::session_store::SessionStore;

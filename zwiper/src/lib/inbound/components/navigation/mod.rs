@@ -15,6 +15,6 @@ pub mod return_to;
 /// The main menu behind the header's hamburger.
 pub mod menu;
 
-/// The main menu's theme buttons: the palette opening the Themes sheet, and
-/// the sun or moon flipping Dark/Light.
+/// The main menu's theme button: the palette opening the Themes sheet, whose
+/// header holds light and dark.
 pub mod menu_theme;

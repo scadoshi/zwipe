@@ -220,17 +220,9 @@ const FRAME_ROOT: &str = ".screen.web-screen";
 pub(crate) fn WebFooter() -> Element {
     rsx! {
         SiteFooter { class: "web-site-footer".to_owned(),
-            Link { to: Route::PrivacyPolicy {}, class: "nav-cta", "Privacy policy" }
-            a {
-                class: "nav-cta",
-                href: COMMUNITY_URL,
-                "Community"
-            }
-            a {
-                class: "nav-cta",
-                href: CONTRIBUTE_URL,
-                "Contribute"
-            }
+            Link { to: Route::PrivacyPolicy {}, "Privacy policy" }
+            a { href: COMMUNITY_URL, "Community" }
+            a { href: CONTRIBUTE_URL, "Contribute" }
         }
     }
 }

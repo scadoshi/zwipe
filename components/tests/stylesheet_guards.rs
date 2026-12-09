@@ -30,6 +30,12 @@ const DRAWER_DOCKS: &str = "body:has(.sheet-form-drawer > .bottom-sheet.show) .a
 const MAGIC_ROWS: &[Row] = &[
     (
         "",
+        ".card-search .card-search-input {",
+        Want::Has("height: 2.25rem;"),
+        "every search field is one compact 36px height, matching the nav icon squares",
+    ),
+    (
+        "",
         ".swipe-dock-pair",
         Want::Has("right: var(--pair-gap);"),
         "a283d6592 (690): the lone dock pair sits the bottom row's gap off the right edge",
@@ -543,6 +549,18 @@ const FILTER_ROWS: &[Row] = &[
 ];
 
 const BASE_ROWS: &[Row] = &[
+    (
+        "",
+        ".app-nav-logout {",
+        Want::Has("background: none;"),
+        "Log out is plain text, in the bar and the drawer",
+    ),
+    (
+        "",
+        ".mode-switch {",
+        Want::Has("gap: var(--space-2);"),
+        "light and dark are two separate buttons, 8px apart",
+    ),
     (
         "",
         ".screen",

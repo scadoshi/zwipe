@@ -5,8 +5,8 @@ use dioxus::prelude::*;
 /// The year the footer's copyright names.
 const COPYRIGHT_YEAR: u16 = 2026;
 
-/// The footer: the copyright and `children` (the host's links, as
-/// `nav-cta` pills) in one centered row, then the Scryfall credit and the
+/// The footer: the copyright and `children` (the host's links, plain
+/// text) in one centered row, then the Scryfall credit and the
 /// Fan Content notice as one note across the footer's width. `class` adds
 /// the host's own classes to the footer.
 #[component]

@@ -1,6 +1,6 @@
-//! zwipe's own sheets draw no visible border on a filled button or chip. The kit fills them, and
-//! on iOS the squircle mask cuts a border at every corner, so an outline a zwipe rule adds shows as
-//! broken lines on a phone. A field's clear × keeps its red outline and goes unmasked instead
+//! zwipe's own sheets draw no visible border on a filled button or chip, nor on a nav or footer
+//! link, which are plain text. The kit fills buttons and chips, and on iOS the squircle mask cuts
+//! a border at every corner, so an outline a zwipe rule adds shows as broken lines on a phone. A field's clear × keeps its red outline and goes unmasked instead
 //! (`filter.css`).
 
 #![expect(
@@ -45,7 +45,12 @@ const CONTROLS: &[&str] = &[
     "card-flip-button",
     "otag-examples-btn",
     "set-chip",
+    "app-nav-support",
+    "app-nav-logout",
 ];
+
+/// The lists of plain text links: a rule may not outline a link or button inside one.
+const LINK_LISTS: &[&str] = &["nav-links", "footer-links", "site-footer-row", "menu-rows"];
 
 /// `css` without its comments.
 fn strip_comments(css: &str) -> String {
@@ -132,6 +137,20 @@ fn targets_control(selector: &str) -> bool {
     })
 }
 
+/// Whether one selector styles a link or button inside one of the [`LINK_LISTS`].
+fn targets_plain_link(selector: &str) -> bool {
+    let bare = without_arguments(selector);
+    let subject = bare.rsplit([' ', '>', '+', '~']).next().unwrap_or("");
+    let element: String = subject
+        .chars()
+        .take_while(char::is_ascii_alphanumeric)
+        .collect();
+    matches!(element.as_str(), "a" | "button")
+        && LINK_LISTS
+            .iter()
+            .any(|list| bare.contains(&format!(".{list} ")) || bare.contains(&format!(".{list}>")))
+}
+
 /// The visible border declarations in `body`: a border, its width or its color, on any side,
 /// unless none, zero or transparent.
 fn visible_borders(body: &str) -> Vec<String> {
@@ -158,7 +177,7 @@ fn visible_borders(body: &str) -> Vec<String> {
 }
 
 #[test]
-fn no_zwipe_rule_outlines_a_kit_button_or_chip() {
+fn no_zwipe_rule_outlines_a_kit_button_a_chip_or_a_nav_link() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let mut outlined = Vec::new();
     for sheet in SHEETS {
@@ -169,7 +188,7 @@ fn no_zwipe_rule_outlines_a_kit_button_or_chip() {
                 continue;
             }
             for one in selector.split(',').map(str::trim) {
-                if targets_control(one) {
+                if targets_control(one) || targets_plain_link(one) {
                     outlined.push(format!("{sheet}: {one} {{ {} }}", borders.join("; ")));
                 }
             }
@@ -177,7 +196,7 @@ fn no_zwipe_rule_outlines_a_kit_button_or_chip() {
     }
     assert!(
         outlined.is_empty(),
-        "kit buttons and chips are filled, with no border:\n{}",
+        "kit buttons and chips are filled and nav and footer links are plain text, with no border:\n{}",
         outlined.join("\n")
     );
 }
@@ -188,14 +207,27 @@ fn the_check_sees_an_outlined_control_and_passes_a_plain_one() {
                .panel:not(.btn) { border: 1px solid red; }\n\
                .chip-xs { border: 1px solid transparent; }\n\
                .btn::after { border: 2px solid red; }\n\
-               .x :is(.chip, .nav-icon) { border-color: red; }\n";
+               .x :is(.chip, .nav-icon) { border-color: red; }\n\
+               .footer-links > a:hover { border: 1px solid red; }\n\
+               .web-app-nav .nav-links > li > a { border-bottom: 2px solid red; }\n\
+               .footer-links > a { color: red; }\n";
     let outlined: Vec<String> = rules(css)
         .into_iter()
         .filter(|(selector, body)| {
             !visible_borders(body).is_empty()
-                && selector.split(',').any(|s| targets_control(s.trim()))
+                && selector
+                    .split(',')
+                    .any(|s| targets_control(s.trim()) || targets_plain_link(s.trim()))
         })
         .map(|(selector, _)| selector)
         .collect();
-    assert_eq!(outlined, [".row > .btn:hover", ".x :is(.chip, .nav-icon)"]);
+    assert_eq!(
+        outlined,
+        [
+            ".row > .btn:hover",
+            ".x :is(.chip, .nav-icon)",
+            ".footer-links > a:hover",
+            ".web-app-nav .nav-links > li > a",
+        ]
+    );
 }

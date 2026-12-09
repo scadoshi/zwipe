@@ -59,7 +59,7 @@ pub fn MenuFoot(
             }
             if signed_in {
                 button {
-                    class: "btn-action app-nav-logout",
+                    class: "app-nav-logout",
                     onclick: move |_| on_log_out.call(()),
                     {LOG_OUT}
                 }
@@ -74,7 +74,7 @@ fn SupportButton(report: DialogAction) -> Element {
     let mut open = use_signal(|| false);
     rsx! {
         button {
-            class: "btn-action app-nav-support",
+            class: "btn-action nav-icon app-nav-support",
             "aria-label": support::BUTTON_LABEL,
             onclick: move |_| open.set(true),
             {support::GLYPH}
@@ -120,6 +120,19 @@ mod tests {
         let mut dom = VirtualDom::new_with_props(app, Shape { current, signed_in });
         dom.rebuild_in_place();
         dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn log_out_is_plain_text_and_the_help_button_an_icon_square() {
+        let html = render(None, true);
+        assert!(
+            html.contains(r#"<button class="app-nav-logout""#),
+            "no button class fills Log out: {html}"
+        );
+        assert!(
+            html.contains(r#"class="btn-action nav-icon app-nav-support""#),
+            "{html}"
+        );
     }
 
     #[test]

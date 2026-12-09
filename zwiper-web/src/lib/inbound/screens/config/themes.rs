@@ -4,7 +4,7 @@
 //! out, a pick is kept on this device (the root stores every theme change)
 //! and a profile's theme takes over at login.
 
-use components::{SheetFrame, SheetWide, ThemeConfig, ThemeSheet};
+use components::{ModeSwitch, SheetFrame, SheetWide, ThemeConfig, ThemeSheet};
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
@@ -69,6 +69,8 @@ pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
     let mut theme: Signal<ThemeConfig> = use_context();
     let session: Signal<Option<Session>> = use_context();
     let authed = use_authed();
+    let toggle = use_toggle_dark_mode();
+    let is_dark = theme.read().is_dark;
 
     let save = move |picked: ThemeConfig| {
         ThemeStore::browser().save(&picked);
@@ -97,7 +99,12 @@ pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
     rsx! {
         div { class: "web-theme-sheet",
             SheetFrame { wide: SheetWide::Drawer,
-                ThemeSheet { open, theme, on_save: save }
+                ThemeSheet {
+                    open,
+                    theme,
+                    on_save: save,
+                    trailing: rsx! { ModeSwitch { is_dark, on_toggle: toggle } },
+                }
             }
         }
     }

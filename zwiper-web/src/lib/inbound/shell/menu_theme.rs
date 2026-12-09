@@ -1,30 +1,25 @@
-//! The main menu's theme buttons, after the footer's icons: a palette that
-//! opens the Themes sheet and the mode's sun or moon, which flips Dark/Light.
+//! The main menu's theme button, after the footer's icons: a palette that
+//! opens the Themes sheet, whose header holds light and dark.
 //!
-//! Both save through Settings' own path (the sheet and the dark mode toggle
-//! in `screens::config`), so the pair and Settings never disagree. The sheet
+//! The sheet saves through Settings' own path (`screens::config`). The sheet
 //! mounts beside the nav, outside the drawer, so `t` raises it with the
 //! drawer closed; with the drawer open it rises over it.
 
-use components::{ModeIcon, PaletteIcon, ThemeConfig};
+use components::PaletteIcon;
 use dioxus::prelude::*;
 
-use crate::inbound::screens::config::{ThemesSheet, use_toggle_dark_mode};
+use crate::inbound::screens::config::ThemesSheet;
 
 /// Whether the menu's Themes sheet is up. Each nav provides it and mounts
 /// [`MenuThemeSheet`] beside its bar, and the palette in its drawer sets it.
 #[derive(Clone, Copy)]
 pub(super) struct ThemeSheetOpen(pub(super) Signal<bool>);
 
-/// The menu's theme buttons, two footer icons: the palette (and `t`, which
-/// presses it) opens the Themes sheet, and the sun or moon names the mode in
-/// use and flips it, saving at once.
+/// The menu's theme button, a footer icon: the palette (and `t`, which
+/// presses it) opens the Themes sheet.
 #[component]
 pub fn MenuTheme() -> Element {
-    let theme: Signal<ThemeConfig> = use_context();
-    let toggle = use_toggle_dark_mode();
     let ThemeSheetOpen(mut sheet_open) = use_context();
-    let is_dark = theme.read().is_dark;
     rsx! {
         button {
             class: "btn-action nav-icon",
@@ -32,12 +27,6 @@ pub fn MenuTheme() -> Element {
             "data-action": components::data_action::THEMES,
             onclick: move |_| sheet_open.set(true),
             PaletteIcon {}
-        }
-        button {
-            class: "btn-action nav-icon",
-            "aria-label": if is_dark { "Switch to light" } else { "Switch to dark" },
-            onclick: move |_| toggle.call(()),
-            ModeIcon { dark: is_dark }
         }
     }
 }
@@ -47,5 +36,23 @@ pub fn MenuTheme() -> Element {
 pub fn MenuThemeSheet(open: Signal<bool>) -> Element {
     rsx! {
         ThemesSheet { open }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_menu_holds_the_palette_alone_with_no_light_or_dark() {
+        fn app() -> Element {
+            use_context_provider(|| ThemeSheetOpen(Signal::new(false)));
+            rsx! { MenuTheme {} }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert_eq!(html.matches("<button").count(), 1, "{html}");
+        assert!(html.contains(r#"aria-label="Theme""#), "{html}");
     }
 }

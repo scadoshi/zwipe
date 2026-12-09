@@ -415,9 +415,9 @@ pub fn Nav() -> Element {
 pub fn Footer() -> Element {
     rsx! {
         ::components::SiteFooter {
-            Link { to: Route::Privacy {}, class: "nav-cta", "Privacy policy" }
-            Link { to: Route::Community {}, class: "nav-cta", "Community" }
-            Link { to: Route::Contribute {}, class: "nav-cta", "Contribute" }
+            Link { to: Route::Privacy {}, "Privacy policy" }
+            Link { to: Route::Community {}, "Community" }
+            Link { to: Route::Contribute {}, "Contribute" }
         }
     }
 }

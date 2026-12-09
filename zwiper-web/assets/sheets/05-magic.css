@@ -3768,22 +3768,22 @@ footer.site-footer {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: var(--space-2);
+    gap: var(--space-2) var(--space-4);
     margin: 0;
 }
 
-/* The footer's links are pills in the nav's colors: the text color at
+/* The footer's links are plain text in the nav's colors: the text color at
    rest, the accent under a mouse. */
-.footer-links > .nav-cta,
-.footer-links > .nav-cta:visited {
+.footer-links > a,
+.footer-links > a:visited {
     color: var(--text-primary);
+    font-weight: 500;
+    text-decoration: none;
 }
 
 @media (hover: hover) {
-    .footer-links > .nav-cta:hover,
-    .footer-links > .nav-cta:visited:hover {
+    .footer-links > a:hover {
         color: var(--ink-accent-primary, var(--accent-primary));
-        border-color: var(--accent-primary);
     }
 }
 
@@ -4421,7 +4421,7 @@ h3.group-heading {
 .card-search .card-search-input {
     box-sizing: border-box;
     width: 100%;
-    height: 2rem;
+    height: 2.25rem;
     margin: 0;
     padding: 0 var(--space-2);
     text-align: left;
@@ -4431,7 +4431,6 @@ h3.group-heading {
     color: var(--text-primary);
     font-family: "JetBrains Mono", monospace;
     font-size: 0.875rem;
-    box-shadow: var(--shadow-sm);
 }
 
 .card-search .card-search-input:focus {

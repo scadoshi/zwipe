@@ -771,9 +771,9 @@ button {
 }
 
 /* The menu's footer is the kit's .nav-trailing-row: the ! and, signed in,
-   the Home, Account, Settings and About icons with the Theme palette and
-   the mode's sun or moon at one end, and Log out at the other. The two
-   text buttons sit at the icons' height and fade. */
+   the Home, Account, Settings and About icons with the Theme palette at
+   one end, and Log out at the other. The ! is an icon square; Log out is
+   plain text at the icons' height. */
 .app-nav-support,
 .app-nav-logout {
     display: inline-flex;
@@ -785,14 +785,34 @@ button {
     opacity: var(--fade-corner);
 }
 
+.app-nav-logout {
+    padding-inline: var(--space-1);
+    border: none;
+    background: none;
+    color: var(--text-primary);
+    font-weight: 500;
+    cursor: pointer;
+}
+
 /* At the foot of the folded nav's drawer the footer's icons are 36px
-   squares at the kit's icon gray, the `!` with them, and Log out is the
-   kit's gray button to their right, taking the next line where the row
-   runs out. */
+   squares at the kit's icon gray, the `!` with them, and Log out is plain
+   text to their right, taking the next line where the row runs out. */
 /* The drawer's rows are the apps' nav links, which the bar colors as links;
    in the drawer they read in the text color, as the kit's own rows do. */
 .menu-rows > ul > li > :is(a, button):not([aria-current="page"]) {
     color: var(--text-primary);
+}
+
+/* The Themes sheet header's light and dark: two separate squares, 8px
+   apart. */
+.mode-switch {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.mode-switch > .nav-icon {
+    width: 2.25rem;
+    height: 2.25rem;
 }
 
 .menu-icons > .nav-trailing-row {
