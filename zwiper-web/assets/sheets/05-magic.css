@@ -5404,10 +5404,12 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 
 /* The slow drift turns about the eye, not the ball: a few degrees each way. */
 .sphere-spin {
+    transform-origin: 0 0 var(--eye, 600px);
     animation: sphere-yaw 56s ease-in-out infinite;
 }
 
 .sphere-tilt {
+    transform-origin: 0 0 var(--eye, 600px);
     animation: sphere-pitch 38s ease-in-out infinite;
 }
 
@@ -5415,38 +5417,69 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     transform: translateZ(var(--center, -300px));
 }
 
+/* A tile has no box of its own: its strips are the ball's children, so each can sit tangent to
+   the ball at its own spot. */
 .sphere-card {
-    position: absolute;
-    left: calc(var(--tw, 400px) / -2);
-    top: calc(var(--th, 280px) / -2);
-    width: var(--tw, 400px);
-    height: var(--th, 280px);
-    transform-style: preserve-3d;
-    transform: rotateY(var(--yaw)) rotateX(var(--pitch)) translateZ(calc(var(--radius, 1400px) * -1));
-    backface-visibility: hidden;
+    display: contents;
 }
 
-/* The house corner (14px on a control 36px tall, scaled by height), a squircle
-   where the browser draws one and a plain round where it does not. */
-.sphere-art {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: calc(var(--th, 280px) * 0.39);
-    corner-shape: squircle;
+.sphere-pic {
+    display: none;
+}
+
+/* One strip of a tile: a flat piece, wide as a quarter of the tile (and 3px more, so the
+   seams between flat pieces at an angle close), facing the middle at its own turn and the tile's tilt, showing its slice of the
+   card's art box (the part of a small card image the art crop takes). */
+.sphere-strip {
+    --art-left: 0.0765;
+    --art-top: 0.1135;
+    --art-width: 0.8399;
+    --art-height: 0.4394;
+    --strip: calc(var(--tw, 360px) / var(--strips, 4));
+    --corner: min(var(--chip-radius, 0.875rem), calc(var(--th, 262px) * 0.39));
+    position: absolute;
+    left: calc((var(--strip) + var(--overlap, 0px)) / -2);
+    top: calc(var(--th, 262px) / -2);
+    width: calc(var(--strip) + var(--overlap, 0px));
+    height: var(--th, 262px);
+    transform: rotateY(var(--yaw)) rotateX(var(--pitch)) translateZ(calc(var(--radius, 1400px) * -1));
     backface-visibility: hidden;
+    background-image: var(--art);
+    background-repeat: no-repeat;
+    background-size: calc(var(--tw, 360px) / var(--art-width)) calc(var(--th, 262px) / var(--art-height));
+    background-position:
+        calc(var(--tw, 360px) / var(--art-width) * var(--art-left) * -1 - var(--i) * var(--strip) + var(--overlap, 0px) / 2)
+        calc(var(--th, 262px) / var(--art-height) * var(--art-top) * -1);
     opacity: 0;
 }
 
-/* Swoop: each tile flies in from the viewer's side, twisting, a beat after the
-   one before, the middle first. The last lands at 900ms (opening.rs's SWOOP).
-   A fade needs no flight, only the layer's own opacity. */
-.opening[data-cards="in"][data-motion="swoop"] .sphere-art {
-    animation: sphere-swoop 0.58s cubic-bezier(0.2, 0.8, 0.3, 1) var(--delay, 0ms) both;
+/* The house corner (14px, less on anything short of 36px, where it scales with the height), a
+   squircle where the browser draws one and a plain round where it does not, on the tile's outer
+   corners only. The wall's own perspective then shrinks it with the tile's distance. */
+.sphere-strip[data-edge="only"] {
+    border-radius: var(--corner);
+    corner-shape: squircle;
 }
 
-.opening[data-cards="in"][data-motion="fade"] .sphere-art {
+.sphere-strip[data-edge="first"] {
+    border-radius: var(--corner) 0 0 var(--corner);
+    corner-shape: squircle;
+}
+
+.sphere-strip[data-edge="last"] {
+    border-radius: 0 var(--corner) var(--corner) 0;
+    corner-shape: squircle;
+}
+
+/* Swoop: each tile flies out from the middle of the ball toward the viewer, a beat after the one
+   before, the middle first. Its last tile lands at 900ms (opening.rs's SWOOP). A fade needs no
+   flight, only the layer's own opacity. The motion is in the individual properties, which apply
+   outside the strip's own transform. */
+.opening[data-cards="in"][data-motion="swoop"] .sphere-strip {
+    animation: sphere-swoop var(--flight, 580ms) cubic-bezier(0.2, 0.8, 0.3, 1) var(--delay, 0ms) both;
+}
+
+.opening[data-cards="in"][data-motion="fade"] .sphere-strip {
     opacity: 1;
 }
 
@@ -5459,40 +5492,34 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 @keyframes sphere-swoop {
     from {
         opacity: 0;
-        transform: translate3d(calc(var(--fx) * var(--tw, 400px)), calc(var(--fy) * var(--th, 280px)), 360px) rotateZ(var(--spin)) scale(0.4);
+        translate: calc(var(--fx) * var(--tw, 360px)) calc(var(--fy) * var(--th, 262px)) 360px;
+        scale: 0.6;
     }
 
     to {
         opacity: 1;
-        transform: none;
+        translate: none;
+        scale: none;
     }
 }
 
 @keyframes sphere-yaw {
-    0%, 100% {
-        transform: translateZ(var(--eye, 600px)) rotateY(0deg) translateZ(calc(var(--eye, 600px) * -1));
-    }
-
     25% {
-        transform: translateZ(var(--eye, 600px)) rotateY(5deg) translateZ(calc(var(--eye, 600px) * -1));
+        transform: rotateY(5deg);
     }
 
     75% {
-        transform: translateZ(var(--eye, 600px)) rotateY(-5deg) translateZ(calc(var(--eye, 600px) * -1));
+        transform: rotateY(-5deg);
     }
 }
 
 @keyframes sphere-pitch {
-    0%, 100% {
-        transform: translateZ(var(--eye, 600px)) rotateX(0deg) translateZ(calc(var(--eye, 600px) * -1));
-    }
-
     25% {
-        transform: translateZ(var(--eye, 600px)) rotateX(2deg) translateZ(calc(var(--eye, 600px) * -1));
+        transform: rotateX(2deg);
     }
 
     75% {
-        transform: translateZ(var(--eye, 600px)) rotateX(-2deg) translateZ(calc(var(--eye, 600px) * -1));
+        transform: rotateX(-2deg);
     }
 }
 
@@ -5502,7 +5529,7 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
         animation: none;
     }
 
-    .opening[data-cards="in"][data-motion="swoop"] .sphere-art {
+    .opening[data-cards="in"][data-motion="swoop"] .sphere-strip {
         animation: none;
         opacity: 1;
     }

@@ -295,10 +295,7 @@ pub use menu_foot::MenuFoot;
 pub use menu_section::MenuSection;
 pub use mode_switch::ModeSwitch;
 pub use more_ghost_rows::MoreGhostRows;
-pub use opening::{
-    Input as OpeningInput, Motion as OpeningMotion, Opening, OpeningContext, OpeningState,
-    Phase as OpeningPhase, use_opening,
-};
+pub use opening::Opening;
 pub use oracle_tag_examples::{ExamplesPage, ExamplesSource, OracleTagExamples};
 pub use oracle_text::OracleText;
 pub use orangui::{

@@ -721,6 +721,12 @@ body {
     padding: 0;
 }
 
+/* The last field's own bottom margin (an input or a password field's wrapper) would add to the
+   button's 2.5rem; the gap from the last input to the button is the 2.5rem alone. */
+.auth-pane .form-plain > :has(+ .form-submit) {
+    margin-bottom: 0;
+}
+
 .web-public .web-site-footer {
     position: relative;
     z-index: 1;
