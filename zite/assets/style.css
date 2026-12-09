@@ -360,10 +360,9 @@ code {
     padding: var(--space-2) var(--space-5) var(--space-3);
 }
 
-/* Mark, stats and sentence sit on the page color, split by a full-bleed
-   rule. The rule and stats are emitted together
-   by StatsStrip, so both vanish if the metrics fetch fails. */
-.hero-card {
+/* Mark, figures and sentence stack on the page color, with no rule between
+   them. */
+.hero-body {
     display: flex;
     flex-direction: column;
     /* Match the .page content width (the column less its 1.5rem side
@@ -373,7 +372,7 @@ code {
     padding: var(--space-4) 0;
 }
 
-/* The mark and the figures share the card's first row. They stack on a
+/* The mark and the figures share the first row. They stack on a
    narrow screen, where the sentence has no room beside anything. */
 .hero-head {
     display: flex;
@@ -410,8 +409,8 @@ code {
     margin: 0;
 }
 
-/* The rule + stats are inserted together once metrics resolve; ease them in
-   instead of snapping the card taller. */
+/* The figures arrive once metrics resolve; ease them in instead of
+   snapping the hero taller. */
 @keyframes hero-stats-in {
     from {
         opacity: 0;
@@ -424,26 +423,19 @@ code {
     }
 }
 
-/* A full-bleed rule between the mark and the sentence: a sideways shadow of
-   the rule's color, clipped to the rule's own height, adds no scrollable
-   width, as the kit's feed rules do. */
-.hero-rule {
-    height: 1px;
-    border: none;
-    background: var(--border-secondary);
-    box-shadow: 0 0 0 100vmax var(--border-secondary);
-    clip-path: inset(0 -100vmax);
-    align-self: stretch;
-    margin: var(--space-4) 0;
-    animation: hero-stats-in 0.4s ease-out both;
-}
-
-/* Three boxed figures, the same tile cairn's home screen uses: a sunk panel
-   with the number in the accent over its label. The tile and its sizes are
-   the shared StatsStrip in components.css; this sets its font and entrance. */
+/* Three unboxed figures: the number in the accent over its label, straight on
+   the page color. The kit draws each as a sunk tile; the box goes here. The
+   sizes are the shared StatsStrip's in components.css; this sets its font
+   and entrance. */
 .stats-strip {
     font-family: "JetBrains Mono", monospace;
     animation: hero-stats-in 0.4s ease-out both;
+}
+
+.stats-strip .stat {
+    border: 0;
+    border-radius: 0;
+    background: none;
 }
 
 @media (max-width: 30rem) {
@@ -462,7 +454,6 @@ code {
     padding: var(--space-5) 0;
     font-size: 0.875rem;
 }
-
 
 /* ── Featured flavor ──────────────────────────────────────────────────────
    The hour's shared flavor pick, same card the app home shows, flipping at
@@ -582,7 +573,7 @@ h2.panel-title {
 .form-page {
     max-width: 25rem;
     /* bottom margin auto absorbs the free space in the flex column, pinning a
-       following footer to the bottom without stretching this card. */
+       following footer to the bottom without stretching the column. */
     /* The page gutter on each side, so a phone never runs it edge to edge. */
     width: calc(100% - 3rem);
     margin: 0 auto auto;
@@ -966,7 +957,6 @@ nav .card-search-label.nav-icon svg {
     }
 }
 
-
 /* ==================
         about, as a feed
  ==================== */
@@ -1021,7 +1011,6 @@ nav .card-search-label.nav-icon svg {
     font-size: 0.875rem;
 }
 
-
 .home-step h2 {
     font-size: 1.125rem;
     margin: 0 0 var(--space-2);
@@ -1047,7 +1036,6 @@ nav .card-search-label.nav-icon svg {
     gap: var(--space-2);
     align-items: center;
 }
-
 
 /* The App Store rating beside the testimonials heading. */
 .home-step h2 .rating-tag {
@@ -1094,7 +1082,6 @@ nav .card-search-label.nav-icon svg {
     padding-top: var(--space-5);
     padding-bottom: var(--space-5);
 }
-
 
 .page .gallery-rule {
     margin-left: 0;

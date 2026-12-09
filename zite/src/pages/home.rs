@@ -152,7 +152,7 @@ pub fn Home() -> Element {
                 h1 { class: "sr-only", "Zwipe, the Magic: The Gathering deck builder for phone and web" }
                 // Keyed on the replay count so the spacing animation runs again
                 // with the decode.
-                div { class: "hero-card",
+                div { class: "hero-body",
                     // The mark, then the numbers it stands for, then the sentence
                     // under both.
                     div { class: "hero-head",
@@ -161,7 +161,6 @@ pub fn Home() -> Element {
                         }
                         StatsStrip {}
                     }
-                    hr { class: "hero-rule" }
                     p { class: "tagline",
                         "The "
                         a { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
