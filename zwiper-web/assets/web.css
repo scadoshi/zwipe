@@ -523,10 +523,6 @@ body {
 /* Where the full bar fits, it shows the app's list as pills, in the app's
    order, with the menu footer's icons after them. */
 @media (min-width: 1240px) {
-    .web-nav-narrow {
-        display: none !important;
-    }
-
     /* The bar leaves out the link to the page you're on; the folded menu
        keeps it, filled. */
     .web-app-nav .nav-links > li.nav-here {
