@@ -87,7 +87,7 @@ pub fn SendToButton(card: Card) -> Element {
     }
 }
 
-/// Starts a new deck with a card as its commander, through the client's create gate. A client provides it beside [`SendTo`] so every card's details carry Create deck next to Send to.
+/// Starts a new deck with a card as its commander, through the client's create gate. A client provides it beside [`SendTo`] for the hosts that offer Create deck, such as a browse swipe's dock.
 #[derive(Clone, Copy)]
 #[expect(
     missing_debug_implementations,
@@ -97,25 +97,6 @@ pub struct CreateDeckFrom(pub Callback<Card>);
 
 /// The label of the button that starts a deck with the card as commander.
 pub const CREATE_DECK: &str = "Create deck";
-
-/// Create deck for `card`, when [`CreateDeckFrom`] is provided and the card can lead a Commander deck; nothing otherwise.
-#[component]
-pub fn CreateDeckButton(card: Card) -> Element {
-    let Some(create) = try_use_context::<CreateDeckFrom>() else {
-        return rsx! {};
-    };
-    if !zwipe_ui::deck::can_lead(&card) {
-        return rsx! {};
-    }
-    rsx! {
-        CardIconButton {
-            label: CREATE_DECK,
-            path: crate::USER_PLUS,
-            action: "create-deck",
-            on_click: move |()| create.0.call(card.clone()),
-        }
-    }
-}
 
 /// How many decks the popup listed the last time it loaded them, kept for the session: its ghost
 /// rows draw that many, so its size holds as the decks arrive.

@@ -536,7 +536,6 @@ pub fn CardDetailsPanel(
                                 SetButton { code: set_code, name: set_name }
                                 if send_to {
                                     crate::SendToButton { card: card.clone() }
-                                    crate::CreateDeckButton { card: card.clone() }
                                 }
                                 CardMarkButtons {
                                     mvp: edit.mvp,
@@ -569,7 +568,6 @@ pub fn CardDetailsPanel(
                             SetButton { code: set_code, name: set_name }
                             if send_to {
                                 crate::SendToButton { card: card.clone() }
-                                crate::CreateDeckButton { card: card.clone() }
                             }
                             if let Some(handler) = on_printings {
                                 FootButton { label: "Printings", action: data_action::PRINTINGS, on_click: handler }
