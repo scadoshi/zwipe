@@ -36,6 +36,12 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
+        ".chip:has(i.ms.ms-cost.ms-w) {",
+        Want::Has("--pip-fill: var(--mana-white-ink, var(--mana-white));"),
+        "where white is the page color the White chip's ring, symbol and picked fill take the text ink",
+    ),
+    (
+        "",
         ".card-search .card-search-input {",
         Want::Has("height: 2.25rem;"),
         "every search field is one compact 36px height, matching the nav icon squares",
