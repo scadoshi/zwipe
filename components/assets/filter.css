@@ -265,22 +265,15 @@
     color: var(--ink-color-error, var(--color-error));
     padding: var(--space-1) var(--space-2);
     margin-left: var(--space-1);
-    border: 1px solid var(--color-error);
     border-radius: var(--chip-radius);
-    /* Opaque fill so the page grid doesn't show through the button. */
-    background-color: var(--bg-primary);
     transition: all 0.2s ease;
 }
 
-/* A field's clear × keeps its red outline, so where WebKit masks buttons to
-   a squircle (iOS) it keeps plain rounded corners instead: the mask would
-   cut the outline at each corner. The kit's mask rule leaves a focused
-   button out too; naming that matches its weight. */
-@supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
-    :is(.clear-btn, .input-clear-btn):not(:focus-visible) {
-        border-radius: var(--chip-radius);
-        -webkit-mask-box-image: none;
-    }
+/* A field's clear × is filled in a tint of the clear red, with no outline
+   for the squircle mask to cut. */
+:is(.clear-btn, .input-clear-btn) {
+    border: 0;
+    background-color: color-mix(in srgb, var(--color-error) 14%, transparent);
 }
 
 /* The kit's keyboard ring, as on the chips' ×: `all: unset` dropped the
