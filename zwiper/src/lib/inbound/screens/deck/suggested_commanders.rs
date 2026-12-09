@@ -12,8 +12,6 @@
 //! What the screen knows and does is `zwipe_ui::screens::playstyle`; this
 //! file draws its state and performs its effects.
 
-use std::iter;
-
 use components::hint::HintButton;
 use components::{
     Bar, BarChart, BarOrientation, CardListFold, CardListFoldGhost, CardRoleChips, Chip, ColorBars,
@@ -27,7 +25,6 @@ use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
-use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::card::search_card::card_type::CardType;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::suggestions::{
@@ -41,7 +38,7 @@ use zwipe_ui::screens::playstyle::{
     self as model, Action, Destination, Effect, Section, State, Status,
 };
 
-use super::components::skeletons::{BuilderProfileSkeleton, ChipGhost, ChipRowGhost};
+use super::components::skeletons::BuilderProfileSkeleton;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
@@ -90,8 +87,6 @@ fn StapleRow(
 
 /// How many rows the Staples list ghosts while Playstyle loads, as the web's does.
 const STAPLE_GHOST_ROWS: usize = 6;
-/// The Color row ghost's pips: a typical three-color staples list, as the web's.
-const STAPLE_GHOST_PIPS: usize = 3;
 
 /// [`StaplesPanel`] while Playstyle loads: the Type and Color rows with All selected, then the
 /// list's header and rows, each a ghost in its own box.
@@ -99,23 +94,7 @@ const STAPLE_GHOST_PIPS: usize = 3;
 fn StaplesGhost() -> Element {
     rsx! {
         CardListFoldGhost { chars: model::STAPLES_TITLE.len(), hint: true, rows: STAPLE_GHOST_ROWS,
-            ChipRowGhost {
-                label: model::TYPE,
-                // The types most staples lists hold, so the row wraps where the loaded row does.
-                chips: iter::once(ChipGhost::Selected(model::ALL.to_owned()))
-                    .chain(
-                        ["Creature", "Artifact", "Enchantment", "Sorcery", "Land"]
-                            .map(|name| ChipGhost::Text(name.to_owned())),
-                    )
-                    .collect::<Vec<_>>(),
-            }
-            ChipRowGhost {
-                label: model::COLOR,
-                // A typical three-color list, which fits one line on a phone; a five-color one wraps.
-                chips: iter::once(ChipGhost::Selected(model::ALL.to_owned()))
-                    .chain(Color::all().into_iter().take(STAPLE_GHOST_PIPS).map(ChipGhost::Pip))
-                    .collect::<Vec<_>>(),
-            }
+            components::StaplesControlsGhost {}
         }
     }
 }

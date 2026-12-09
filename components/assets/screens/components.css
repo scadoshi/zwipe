@@ -94,67 +94,6 @@
     padding-bottom: 0;
 }
 
-/* The color row's chips: no fill and an outline in the pip's own color with
-   the symbol in that color; picked, the chip fills with the pip's color and
-   the symbol takes the page color. The outline is an inset ring in place of
-   the kit's clear 1px border, the padding taking the border's room back, so
-   the chip keeps its size. The pip inside drops its own fill, edge and
-   shadow, so the chip is the pip. */
-.deck-color-row .chip:has(> .ms-cost) {
-    --fill: transparent;
-    --on-fill: var(--pip-choice);
-    border: 0;
-    padding: calc(var(--space-1) + 1px) calc(var(--space-2) + 1px);
-    box-shadow: inset 0 0 0 1.5px var(--pip-choice);
-}
-
-.deck-color-row .chip.selected:has(> .ms-cost) {
-    --fill: var(--pip-choice);
-    --on-fill: var(--bg-primary);
-}
-
-.deck-color-row .chip:has(> .ms-w) {
-    --pip-choice: var(--mana-white);
-}
-
-.deck-color-row .chip:has(> .ms-u) {
-    --pip-choice: var(--mana-blue);
-}
-
-.deck-color-row .chip:has(> .ms-b) {
-    --pip-choice: var(--mana-black);
-}
-
-.deck-color-row .chip:has(> .ms-r) {
-    --pip-choice: var(--mana-red);
-}
-
-.deck-color-row .chip:has(> .ms-g) {
-    --pip-choice: var(--mana-green);
-}
-
-.deck-color-row .chip > i.ms.ms-cost {
-    background: none;
-    border: 0;
-    box-shadow: none;
-    color: inherit;
-}
-
-/* WebKit without corner-shape masks chips to a squircle, which cuts the
-   ring at the corners, so a color chip keeps plain rounded corners there
-   instead. */
-@supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
-    .deck-color-row .chip:has(> .ms-cost) {
-        border-radius: var(--chip-radius);
-        -webkit-mask-box-image: none;
-    }
-}
-
-/* A ghost color chip is its outline alone. */
-.deck-color-row .chip.ghost-box > i.ms.ms-cost {
-    visibility: hidden;
-}
-
 /* The row's text inset and the art's own smaller inset: the art sits nearer
    the corner than the text, so it is bigger, and takes the row's corner less
    its inset, so it nests in the row's curve. The fill, its hover and the

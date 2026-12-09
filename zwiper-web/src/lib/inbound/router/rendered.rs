@@ -336,10 +336,10 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
     let maybeboard = maybeboard.split_once("web-maybeboard").unwrap().1;
     // Show and its one Art chip, selected, as the loaded row holds.
     let show_row = concat!(
-        "<span class=\"chip-row-label ghost-box\">",
+        "<span class=\"chip-row-label\">",
         "<span class=\"skeleton-bar ghost-text\" style=\"width: 4ch\"></span></span>",
-        "<div class=\"chip selected ghost-box\" style=\"line-height: normal;\">",
-        "<span class=\"skeleton-bar ghost-text\" style=\"width: 3ch\"></span></div></div>",
+        "<button type=\"button\" class=\"chip selected ghost-box\" tabindex=\"-1\" ",
+        "aria-hidden=\"true\"><span>Art</span></button></div>",
     );
     for (list, ghost) in [("Maybeboard", maybeboard), ("Suggested", suggested)] {
         assert!(ghost.contains(show_row), "{list}'s Show row: {ghost}");
@@ -397,7 +397,7 @@ async fn the_staples_ghost_puts_its_chip_rows_under_the_heading() {
         .split_once("web-playstyle-cell web-playstyle-staples\">")
         .unwrap();
     let head = staples.find("deck-fold-head group-head").unwrap();
-    let chips = staples.find("<div class=\"chip-row\">").unwrap();
+    let chips = staples.find("<div class=\"chip-row\"").unwrap();
     let rows = staples.find("<div class=\"card-row\" aria-hidden").unwrap();
     assert!(
         head < chips && chips < rows,

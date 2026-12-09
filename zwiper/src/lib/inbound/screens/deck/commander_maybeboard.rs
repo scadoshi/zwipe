@@ -16,8 +16,9 @@ use std::collections::HashSet;
 use std::iter;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, DangerZoneGhost,
-    DialogAction, DockFilter, ListMore, MoreGhostRows, ScreenTitle, Toasts, use_toast,
+    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, ChipGhostItem,
+    ChipRowGhost, DangerZoneGhost, DialogAction, DockFilter, ListMore, MoreGhostRows, ScreenTitle,
+    Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -40,7 +41,6 @@ use zwipe_ui::screens::{deck_list, suggested_commanders};
 
 use super::commanders_suggested::SuggestedSection;
 use super::components::danger_zone::DangerZoneAction;
-use super::components::skeletons::{ChipGhost, ChipRowGhost};
 use super::components::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::card_filter::CardFilterPanel;
@@ -419,14 +419,14 @@ pub fn CommanderMaybeboard() -> Element {
                             components::QuickAddGhost {}
                             ChipRowGhost {
                                 label: model::SHOW,
-                                chips: vec![ChipGhost::words(model::ART, show_row_art())],
+                                chips: vec![ChipGhostItem::words(model::ART, show_row_art())],
                             }
                             ChipRowGhost {
                                 label: deck_list::SORT,
                                 chips: SortBy::ALL
                                     .into_iter()
-                                    .map(|by| ChipGhost::words(by.label(), sort.by == by))
-                                    .chain(iter::once(ChipGhost::Text(sort.direction.to_string())))
+                                    .map(|by| ChipGhostItem::words(by.label(), sort.by == by))
+                                    .chain(iter::once(ChipGhostItem::Text(sort.direction.to_string())))
                                     .collect::<Vec<_>>(),
                             }
                         }

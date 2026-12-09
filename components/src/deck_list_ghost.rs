@@ -1,15 +1,17 @@
 //! The Decks list while it loads, which the app and the web draw. The controls: each plain label
-//! as a line of ghost text, then its chips as the live chips' own boxes, the color row's chips
-//! outlined in their colors with no symbol. The list: five rows with no group head, as Group by
+//! as a line of ghost text, then its chips as the live chips' own boxes; the color row has no
+//! label. The list: five rows with no group head, as Group by
 //! None draws them, each the live entry with the art as a ghost box, the name as ghost bars and
 //! the pips and chips in their own boxes, drawn invisible.
+
+use std::iter;
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_ui::deck::list::{GroupBy, Sort, SortBy};
 use zwipe_ui::screens::deck_list;
 
-use crate::{ChipGhost, GhostText};
+use crate::{ChipGhostItem, ChipRowGhost};
 
 /// A row's chips after its name line: the format, the commander's name, the count toward the
 /// target in the bare chip's tone, then the price, each as `(tone class, words as wide as a
@@ -31,44 +33,27 @@ const NAMES: [&[u8]; 5] = [
     &[5, 7, 4, 9],
 ];
 
-/// A plain row label's ghost: the label's own element holding a line of ghost text.
-#[component]
-fn LabelGhost(label: &'static str) -> Element {
-    let chars = u16::try_from(label.chars().count()).unwrap_or(u16::MAX);
-    rsx! {
-        span { class: "chip-row-label", GhostText { chars } }
-    }
-}
-
 /// Group by, Sort and the color row while the decks load, `group_by` and `sort` picked as the
 /// loaded rows will have them.
 #[component]
 pub fn DeckListControlsGhost(group_by: GroupBy, sort: Sort) -> Element {
     rsx! {
-        div { class: "chip-row", "aria-hidden": "true",
-            LabelGhost { label: deck_list::GROUP_BY }
-            for option in GroupBy::ALL {
-                ChipGhost { key: "{option.label()}", label: option.label().to_owned(), selected: option == group_by }
-            }
+        ChipRowGhost {
+            label: deck_list::GROUP_BY,
+            chips: GroupBy::ALL.map(|option| ChipGhostItem::words(option.label(), option == group_by)).to_vec(),
         }
-        div { class: "chip-row", "aria-hidden": "true",
-            LabelGhost { label: deck_list::SORT }
-            for by in SortBy::ALL {
-                ChipGhost { key: "{by.label()}", label: by.label().to_owned(), selected: by == sort.by }
-            }
-            ChipGhost { label: sort.direction.to_string() }
+        ChipRowGhost {
+            label: deck_list::SORT,
+            chips: SortBy::ALL
+                .into_iter()
+                .map(|by| ChipGhostItem::words(by.label(), by == sort.by))
+                .chain(iter::once(ChipGhostItem::Text(sort.direction.to_string())))
+                .collect::<Vec<_>>(),
         }
-        div { class: "chip-row deck-color-row", "aria-hidden": "true",
-            ChipGhost { label: deck_list::SHOW_ALL.to_owned(), selected: true }
-            for color in Color::all() {
-                button {
-                    key: "{color.to_short_name()}",
-                    r#type: "button",
-                    class: "chip ghost-box",
-                    tabindex: "-1",
-                    i { class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost" }
-                }
-            }
+        ChipRowGhost {
+            chips: iter::once(ChipGhostItem::words(deck_list::SHOW_ALL, true))
+                .chain(Color::all().into_iter().map(ChipGhostItem::Pip))
+                .collect::<Vec<_>>(),
         }
     }
 }

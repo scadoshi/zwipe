@@ -51,16 +51,15 @@ pub fn cards_label(count: i64) -> String {
     }
 }
 
-/// The count with the format's target for a deck's list entry: `98/100 cards` in Commander and
-/// Duel, `58/60 cards` in Oathbreaker and Brawl, else [`cards_label`].
+/// The count with the format's target for a deck's list entry, `98/100 cards`, where the format
+/// fixes the deck's size (its least and most cards are the same); else [`cards_label`].
 #[must_use]
 pub fn count_toward_target(profile: &DeckProfile, count: i64) -> String {
-    use zwipe_core::domain::deck::Format;
-    let target = match profile.format {
-        Some(Format::Commander | Format::Duel) => Some(100),
-        Some(Format::Oathbreaker | Format::Brawl | Format::StandardBrawl) => Some(60),
-        _ => None,
-    };
+    let target = profile.format.and_then(|format| {
+        format
+            .min_cards()
+            .filter(|&min| Some(min) == format.max_cards())
+    });
     target.map_or_else(
         || cards_label(count),
         |target| format!("{count}/{target} cards"),
@@ -112,6 +111,36 @@ mod tests {
 
     use super::*;
     use crate::test_support::deck_profile;
+
+    /// A fixed-size format shows its size as the target; any other shows the count alone.
+    #[test]
+    fn the_count_names_a_target_only_for_a_fixed_size_format() {
+        let mut profile = deck_profile("Counted");
+        assert_eq!(count_toward_target(&profile, 1), "1 card", "no format");
+        for (format, shown) in [
+            (Format::Commander, "98/100 cards"),
+            (Format::Duel, "98/100 cards"),
+            (Format::PauperCommander, "98/100 cards"),
+            (Format::Brawl, "98/100 cards"),
+            (Format::HistoricBrawl, "98/100 cards"),
+            (Format::Oathbreaker, "98/60 cards"),
+            (Format::StandardBrawl, "98/60 cards"),
+            (Format::Standard, "98 cards"),
+            (Format::Gladiator, "98 cards"),
+        ] {
+            profile.format = Some(format);
+            assert_eq!(count_toward_target(&profile, 98), shown, "{format:?}");
+        }
+        for &format in Format::all() {
+            profile.format = Some(format);
+            let fixed = format.min_cards().is_some() && format.min_cards() == format.max_cards();
+            assert_eq!(
+                count_toward_target(&profile, 7).contains('/'),
+                fixed,
+                "{format:?}"
+            );
+        }
+    }
 
     #[test]
     fn a_row_prices_the_deck_in_its_own_currency_and_only_when_priced() {

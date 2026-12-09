@@ -1,12 +1,11 @@
 //! Pieces of a loading skeleton that stand in for the screens' own
-//! elements: a line of text, a `?`, a chip, a row of chips. A line
+//! elements: a line of text, a chip, an icon button, a row of chips. A line
 //! of text is a ghost bar in the element that holds it; a control is its own
 //! box as a `ghost-box`, pulsing with its content drawn invisible, so each
 //! keeps the element's size and place.
 
 pub use components::{GhostText, GhostWords};
 use dioxus::prelude::*;
-use zwipe_core::domain::card::scryfall_data::colors::Color;
 
 /// The line height of a button, which a ghost of one takes itself, being no control.
 const BUTTON_LINE: &str = "line-height: normal;";
@@ -37,68 +36,22 @@ pub fn GhostIconButton() -> Element {
     }
 }
 
-/// A chip holding `color`'s mana pip, in the kit's `Chip` box, the pip faint in its color. It
-/// does nothing.
-#[component]
-pub fn GhostPipChip(color: Color) -> Element {
-    rsx! {
-        div { class: "chip ghost-box", style: BUTTON_LINE, PipIcon { color } }
-    }
-}
-
-/// `color`'s mana symbol, which a `ghost-box` around it shows faint.
-#[component]
-fn PipIcon(color: Color) -> Element {
-    let letter = color.to_short_name().to_lowercase();
-    rsx! {
-        i { class: "ms ms-{letter} ms-cost" }
-    }
-}
-
-/// A row over colors: its tinted label `label` wide (`Show` by default),
-/// `All`, selected, the first `pips` colors' pip chips in WUBRG order (all five by default), then
-/// `Art` when `art`, then `trailing`.
-#[component]
-pub fn GhostShowRow(
-    #[props(default = 4)] label: u16,
-    #[props(default = 5)] pips: usize,
-    #[props(default = true)] art: bool,
-    #[props(default)] trailing: Option<Element>,
-) -> Element {
-    rsx! {
-        div { class: "chip-row",
-            span { class: "chip-row-label ghost-box", GhostText { chars: label } }
-            GhostChip { chars: 3, button: true, selected: true }
-            for color in Color::all().into_iter().take(pips) {
-                GhostPipChip { key: "{color}", color }
-            }
-            if art {
-                GhostChip { chars: 3, button: true }
-            }
-            {trailing}
-        }
-    }
-}
-
-/// A chip row: its tinted label `label` wide, then the kit's chips whose
-/// labels are `chips` wide, the one at `selected` in the selected chip's
-/// color, then `trailing`, with the loaded row's `class` beside `chip-row`.
+/// A chip row: its plain label `label` characters wide, then chips whose labels are `chips`
+/// characters wide, the one at `selected` picked, in the shared row ghost.
 #[component]
 pub fn GhostChipRow(
     label: u16,
     chips: Vec<u16>,
     #[props(default)] selected: Option<usize>,
-    #[props(default)] class: Option<String>,
-    #[props(default)] trailing: Option<Element>,
 ) -> Element {
-    let class = class.map_or_else(|| "chip-row".to_owned(), |c| format!("chip-row {c}"));
     rsx! {
-        div { class,
-            span { class: "chip-row-label ghost-box", GhostText { chars: label } }
-            for (i, chars) in chips.into_iter().enumerate() {
-                GhostChip { key: "{i}", chars, button: true, selected: selected == Some(i) }
-            }
-            {trailing}
+        components::ChipRowGhost {
+            label: "0".repeat(usize::from(label)),
+            chips: chips
+                .into_iter()
+                .enumerate()
+                .map(|(i, chars)| components::ChipGhostItem::chars(chars, selected == Some(i)))
+                .collect::<Vec<_>>(),
         }
     }
 }

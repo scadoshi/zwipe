@@ -11,7 +11,7 @@ use zwipe_ui::screens::{
 };
 
 use crate::inbound::cards::card_row::ShowRowArt;
-use crate::inbound::chrome::ghost::{GhostChip, GhostChipRow};
+use crate::inbound::chrome::ghost::GhostChip;
 use crate::inbound::screens::playstyle::{SuggestedFold, Suggestions};
 
 /// The list's header.
@@ -31,7 +31,7 @@ pub(super) fn SuggestedPanel(list: Suggestions, expanded_card: Signal<Option<Uui
             div { class: "flex-col web-suggested",
                 if list.is_loading() {
                     components::CardListFoldGhost { chars: suggested::LIST_TITLE.len(), action: maybeboard_model::SWIPE, hint: true, rows: LIST_PAGE_ROWS,
-                        GhostChipRow { label: 4, chips: vec![3], selected: 0 }
+                        components::ChipRowGhost { label: maybeboard_model::SHOW, chips: vec![components::ChipGhostItem::words(maybeboard_model::ART, show_row_art())] }
                     }
                     div { class: "card-list-more", GhostChip { chars: 9, button: true } }
                     DangerZoneGhost { label: suggested::CLEAR_SKIPS, button: maybeboard_model::CLEAR }

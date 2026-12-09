@@ -33,7 +33,6 @@ use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_row::{CardRow, ShowRowArt};
 use crate::inbound::cards::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::ghost::GhostChipRow;
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
 use crate::outbound::maybeboard_sort_store::MaybeboardSortStore;
@@ -469,8 +468,15 @@ pub(super) fn MaybeboardPanel(
                     if is_loading() {
                         components::CardListFoldGhost { chars: maybeboard_model::BOARD_TITLE.len(), action: maybeboard_model::SWIPE, rows: 3,
                             components::QuickAddGhost {}
-                            GhostChipRow { label: 4, chips: vec![3], selected: 0 }
-                            GhostChipRow { label: 4, chips: vec![12, 4, 10, 5, 9], selected: 0 }
+                            components::ChipRowGhost { label: maybeboard_model::SHOW, chips: vec![components::ChipGhostItem::words(maybeboard_model::ART, show_row_art())] }
+                            components::ChipRowGhost {
+                                label: zwipe_ui::screens::deck_list::SORT,
+                                chips: zwipe_ui::commander::maybeboard::SortBy::ALL
+                                    .into_iter()
+                                    .map(|by| components::ChipGhostItem::words(by.label(), sort().by == by))
+                                    .chain(std::iter::once(components::ChipGhostItem::Text(sort().direction.to_string())))
+                                    .collect::<Vec<_>>(),
+                            }
                         }
                         DangerZoneGhost { label: maybeboard_model::CLEAR_MAYBEBOARD, button: maybeboard_model::CLEAR }
                     } else {

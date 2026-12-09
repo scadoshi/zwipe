@@ -243,7 +243,7 @@ pub fn DeckList() -> Element {
                             }
                         }
                         // The colors carry their own meaning, so the row needs no label.
-                        div { class: "chip-row deck-color-row",
+                        div { class: "chip-row",
                             Chip {
                                 selected: all_on,
                                 onclick: move |_| driver.dispatch(Action::ShowAll),

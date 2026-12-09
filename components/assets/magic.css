@@ -573,7 +573,7 @@ i.ms.ms-cost {
     justify-content: center;
     line-height: 1;
     border-radius: 0.3em;
-    /* The ink is the glyph (and a choice chip's outline), derived from the
+    /* The ink is the glyph, derived from the
        fill below as every pip's is. `--pip-fill` starts as mana-font's own fill for {C} and the
        generic numerals; a colored pip names its own. */
     --pip-fill: #beb9b2;
@@ -591,11 +591,6 @@ i.ms.ms-cost {
     --ms-mana-b: var(--mana-black);
     --ms-mana-r: var(--mana-red);
     --ms-mana-g: var(--mana-green);
-}
-
-/* A pip inside a choice chip keeps its ink outline. */
-.chip i.ms.ms-cost {
-    border-color: var(--pip-ink);
 }
 
 /* Each colored pip names its fill, the `--mana-*` color the theme (or
@@ -643,9 +638,7 @@ i.ms.ms-cost:is(.ms-w, .ms-u, .ms-b, .ms-r, .ms-g, .ms-wp, .ms-up, .ms-bp, .ms-r
    OKLab lightness 0.55 (black on a dark theme, the deeper colors on a light
    one) takes a light ink instead, the fill mixed 30% into white, so the
    glyph keeps at least 3:1 against its fill on every theme. The clamp is
-   that switch: 1 for a dark fill, 0 otherwise. In a choice chip, a fill
-   that matches the background (white on a light theme, black on some dark
-   ones) is still edged by its ink, which contrasts with both. */
+   that switch: 1 for a dark fill, 0 otherwise. */
 i.ms.ms-cost:is(.ms-w, .ms-u, .ms-b, .ms-r, .ms-g, .ms-wp, .ms-up, .ms-bp, .ms-rp, .ms-gp),
 i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, .ms-gw, .ms-gu),
 i.ms.ms-cost:is(.ms-wup, .ms-wbp, .ms-ubp, .ms-urp, .ms-brp, .ms-bgp, .ms-rwp, .ms-rgp, .ms-gwp, .ms-gup) {
@@ -680,13 +673,7 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
     }
 }
 
-/* A hybrid's two glyphs each take their own half's ink, and in a choice chip
-   the outline around the pair stays colorless. */
-.chip i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, .ms-gw, .ms-gu),
-.chip i.ms.ms-cost:is(.ms-wup, .ms-wbp, .ms-ubp, .ms-urp, .ms-brp, .ms-bgp, .ms-rwp, .ms-rgp, .ms-gwp, .ms-gup),
-.chip i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, .ms-cr, .ms-cg) {
-    border-color: #393835;
-}
+/* A hybrid's two glyphs each take their own half's ink. */
 i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, .ms-gw, .ms-gu)::before,
 i.ms.ms-cost:is(.ms-wup, .ms-wbp, .ms-ubp, .ms-urp, .ms-brp, .ms-bgp, .ms-rwp, .ms-rgp, .ms-gwp, .ms-gup)::before {
     color: var(--pip-ink);
@@ -695,6 +682,51 @@ i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, 
 i.ms.ms-cost:is(.ms-wup, .ms-wbp, .ms-ubp, .ms-urp, .ms-brp, .ms-bgp, .ms-rwp, .ms-rgp, .ms-gwp, .ms-gup)::after,
 i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, .ms-cr, .ms-cg)::after {
     color: var(--pip-ink-2);
+}
+
+/* A chip holding a mana pip is a choice in that pip's color. Unpicked, it is
+   the kit's gray chip with the symbol in the pip's color; picked, it fills
+   with the pip's color and the symbol takes the pip's ink, which the fill's
+   lightness picks. The pip inside is its symbol alone, with no fill of its
+   own; a ghost chip hides it, so the ghost is the chip's shape alone. */
+.chip:has(> i.ms.ms-cost) {
+    --pip-fill: #beb9b2;
+}
+
+.chip:has(> .ms-w) {
+    --pip-fill: var(--mana-white);
+}
+
+.chip:has(> .ms-u) {
+    --pip-fill: var(--mana-blue);
+}
+
+.chip:has(> .ms-b) {
+    --pip-fill: var(--mana-black);
+}
+
+.chip:has(> .ms-r) {
+    --pip-fill: var(--mana-red);
+}
+
+.chip:has(> .ms-g) {
+    --pip-fill: var(--mana-green);
+}
+
+.chip.selected:has(> i.ms.ms-cost) {
+    --fill: var(--pip-fill);
+}
+
+.chip > i.ms.ms-cost {
+    background: none;
+}
+
+.chip:not(.ghost-box) > i.ms.ms-cost {
+    color: var(--pip-fill);
+}
+
+.chip.selected:not(.ghost-box) > i.ms.ms-cost {
+    color: var(--pip-ink);
 }
 
 /* Colorless/generic pips render a numeral that crowds the squircle border.

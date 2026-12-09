@@ -3,10 +3,10 @@ use std::collections::{HashMap, HashSet};
 use ::components::featured_strip::FeaturedStrip;
 use components::icons::{self};
 use components::{
-    Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckRowHost, DeckSection,
-    DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog, GroupFold, PickedCopy,
-    ScreenTitle, TailPlace, Toasts, group_tail, use_group_buy, use_settle, use_stack_details,
-    use_stack_details_sync, use_toast,
+    Button, ButtonVariant, CardsViewSwitch, Chip, ChipGhostItem, ChipRowGhost, DeckEditActions,
+    DeckRowHost, DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog,
+    GroupFold, PickedCopy, ScreenTitle, TailPlace, Toasts, group_tail, use_group_buy, use_settle,
+    use_stack_details, use_stack_details_sync, use_toast,
 };
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
@@ -56,9 +56,7 @@ use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, component, screen};
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
-use crate::inbound::screens::deck::components::skeletons::{
-    ChipGhost, ChipRowGhost, DeckCardListSkeleton,
-};
+use crate::inbound::screens::deck::components::skeletons::DeckCardListSkeleton;
 use crate::inbound::screens::deck::missing_deck;
 use crate::inbound::screens::deck::view::{HeldDeck, OpenOnCards};
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
@@ -1258,17 +1256,17 @@ pub fn View(deck_id: Uuid) -> Element {
                         ChipRowGhost {
                             label: zwipe_ui::deck_cards::stacks::VIEW_LABEL,
                             chips: [CardsView::List, CardsView::Stacks]
-                                .map(|choice| ChipGhost::words(choice.label(), view() == choice))
+                                .map(|choice| ChipGhostItem::words(choice.label(), view() == choice))
                                 .to_vec(),
                         }
                         ChipRowGhost {
                             label: deck_cards::GROUP_BY,
-                            chips: GroupByOption::all().into_iter().map(|option| ChipGhost::words(option.to_string(), group_by == option)).collect::<Vec<_>>(),
+                            chips: GroupByOption::all().into_iter().map(|option| ChipGhostItem::words(option.to_string(), group_by == option)).collect::<Vec<_>>(),
                         }
                         ChipRowGhost {
                             label: deck_cards::BOARDS,
                             chips: [(Board::Deck, show_deck), (Board::Maybeboard, show_maybe), (Board::Sideboard, show_side)]
-                                .map(|(board, on)| ChipGhost::words(deck_cards::board_label(board), on))
+                                .map(|(board, on)| ChipGhostItem::words(deck_cards::board_label(board), on))
                                 .to_vec(),
                         }
                         ChipRowGhost {
@@ -1279,7 +1277,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 (deck_cards::ART, show_row_art()),
                                 (zwipe_ui::deck_cards::FLAGGED, flagged_only),
                             ]
-                                .map(|(words, on)| ChipGhost::words(words, on))
+                                .map(|(words, on)| ChipGhostItem::words(words, on))
                                 .to_vec(),
                             trailing: rsx! {
                                 span { class: "btn-action btn-icon deck-fold-all ghost-box" }

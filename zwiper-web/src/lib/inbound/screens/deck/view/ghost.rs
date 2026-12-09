@@ -1,10 +1,12 @@
 //! The deck page's controls, bands and foot while the deck loads, in the loaded page's own
 //! elements. Nothing in them works.
 
+use components::{ChipGhostItem, ChipRowGhost};
 use dioxus::prelude::*;
-use zwipe_ui::deck_cards::stacks::CardsView;
+use zwipe_ui::deck_cards::stacks::{CardsView, VIEW_LABEL};
+use zwipe_ui::screens::deck_cards::{BOARDS, GROUP_BY, SHOW};
 
-use crate::inbound::chrome::ghost::{GhostChipRow, GhostIconButton};
+use crate::inbound::chrome::ghost::GhostIconButton;
 
 /// Ghost rows in each band, the Commander band's one then a full group.
 const BAND_ROWS: [usize; 2] = [1, 5];
@@ -13,14 +15,26 @@ const BAND_ROWS: [usize; 2] = [1, 5];
 /// Show with the fold-all button.
 #[component]
 pub fn DeckControlsGhost(view: CardsView) -> Element {
-    let view_selected = usize::from(view == CardsView::Stacks);
     rsx! {
         components::QuickAddGhost {}
-        GhostChipRow { label: 4, chips: vec![4, 6], selected: view_selected, class: "deck-view-switch" }
-        GhostChipRow { label: 8, chips: vec![4, 10, 5, 9], selected: 0 }
-        GhostChipRow { label: 6, chips: vec![4, 5, 4], selected: 0 }
-        GhostChipRow { label: 4, chips: vec![12, 3], selected: 1, trailing: rsx! { GhostIconButton {} } }
+        ChipRowGhost {
+            label: VIEW_LABEL,
+            chips: [CardsView::List, CardsView::Stacks].map(|choice| ChipGhostItem::words(choice.label(), choice == view)).to_vec(),
+            class: "deck-view-switch",
+        }
+        ChipRowGhost { label: GROUP_BY, chips: chars(&[4, 10, 5, 9], 0) }
+        ChipRowGhost { label: BOARDS, chips: chars(&[4, 5, 4], 0) }
+        ChipRowGhost { label: SHOW, chips: chars(&[12, 3], 1), trailing: rsx! { GhostIconButton {} } }
     }
+}
+
+/// Chips `widths` characters wide, the one at `selected` picked.
+fn chars(widths: &[u16], selected: usize) -> Vec<ChipGhostItem> {
+    widths
+        .iter()
+        .enumerate()
+        .map(|(i, &width)| ChipGhostItem::chars(width, i == selected))
+        .collect()
 }
 
 /// The bands: a group's fold with its card rows.

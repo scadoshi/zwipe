@@ -228,7 +228,7 @@ pub use charts::{
     ManaCurve, ManaFulfillment,
 };
 pub use chip_bars_ghost::ChipBarsGhost;
-pub use chip_ghost::ChipGhost;
+pub use chip_ghost::{ChipGhost, ChipGhostItem, ChipRowGhost};
 pub use clone_name_input::CloneNameInput;
 pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
 pub use commander_quick_add::{CommanderQuickAdd, QuickAddGhost};
@@ -331,8 +331,8 @@ pub use password_fields::PasswordFields;
 pub use picker_search::use_picker_search;
 pub use picker_sheet::{PICKER_DRAWER_PX, PickerChoice, PickerSearch, PickerSheet};
 pub use playstyle_parts::{
-    IdentityName, ProfileSectionGhost, StapleColorChips, StapleTypeChips, SummaryGhost,
-    SummaryRows, TagTable, TagTableGhost, identity_key,
+    IdentityName, ProfileSectionGhost, StapleColorChips, StapleTypeChips, StaplesControlsGhost,
+    SummaryGhost, SummaryRows, TagTable, TagTableGhost, identity_key,
 };
 pub use pressable::{Pressable, is_press};
 pub use printing_face::{

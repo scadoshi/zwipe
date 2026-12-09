@@ -1,6 +1,8 @@
 //! Playstyle's pieces, the same on the web and in the app: an identity as its name and pips, the
 //! Summary rows, the oracle tags table, and the Staples list's Type and Color rows.
 
+use std::iter;
+
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::{Color, identity_name};
 use zwipe_core::domain::card::search_card::card_type::CardType;
@@ -11,7 +13,10 @@ use zwipe_ui::playstyle::{
 use zwipe_ui::screens::playstyle as model;
 
 use crate::hint::HintButton;
-use crate::{Chip, ChipBarsGhost, ColorBarsGhost, DataBar, DataBarGhost, GhostText, OtagDef};
+use crate::{
+    Chip, ChipBarsGhost, ChipGhostItem, ChipRowGhost, ColorBarsGhost, DataBar, DataBarGhost,
+    GhostText, OtagDef,
+};
 
 /// A chip's stable key: the identity's codes, `C` for colorless.
 #[must_use]
@@ -283,6 +288,29 @@ pub fn StapleColorChips(
                     IdentityName { identity: chip.pips() }
                 }
             }
+        }
+    }
+}
+
+/// The Staples Type and Color rows while Playstyle loads, All picked in each: the types most
+/// staples lists hold and a typical three-color list, so the rows wrap where loaded rows do.
+#[component]
+pub fn StaplesControlsGhost() -> Element {
+    rsx! {
+        ChipRowGhost {
+            label: model::TYPE,
+            chips: iter::once(ChipGhostItem::words(model::ALL, true))
+                .chain(
+                    ["Creature", "Artifact", "Enchantment", "Sorcery", "Land"]
+                        .map(|name| ChipGhostItem::words(name, false)),
+                )
+                .collect::<Vec<_>>(),
+        }
+        ChipRowGhost {
+            label: model::COLOR,
+            chips: iter::once(ChipGhostItem::words(model::ALL, true))
+                .chain([Color::White, Color::Blue, Color::Black].map(ChipGhostItem::Pip))
+                .collect::<Vec<_>>(),
         }
     }
 }

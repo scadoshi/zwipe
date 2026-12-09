@@ -7,8 +7,9 @@
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, DangerZoneGhost,
-    DialogAction, ListMore, LoadFailed, MoreGhostRows, Toasts, use_toast,
+    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, ChipGhostItem,
+    ChipRowGhost, DangerZoneGhost, DialogAction, ListMore, LoadFailed, MoreGhostRows, Toasts,
+    use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -23,7 +24,6 @@ use zwipe_ui::screens::commander_maybeboard as maybeboard_model;
 use zwipe_ui::screens::suggested_commanders::{self as model, Action, Effect, Page, State};
 
 use super::components::danger_zone::DangerZoneAction;
-use super::components::skeletons::{ChipGhost, ChipRowGhost};
 use super::suggested_commanders::SuggestionRow;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::telemetry::vocabulary::Screen;
@@ -216,7 +216,7 @@ pub(crate) fn SuggestedSection(
                 CardListFoldGhost { chars: model::LIST_TITLE.len(), action: maybeboard_model::SWIPE, hint: true, rows: LIST_PAGE_ROWS,
                     ChipRowGhost {
                         label: maybeboard_model::SHOW,
-                        chips: vec![ChipGhost::words(maybeboard_model::ART, show_row_art())],
+                        chips: vec![ChipGhostItem::words(maybeboard_model::ART, show_row_art())],
                     }
                 }
                 div { class: "card-list-more",

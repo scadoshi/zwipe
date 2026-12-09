@@ -185,7 +185,7 @@ pub fn DeckList() -> Element {
                             }
                         }
                         // The colors carry their own meaning, so the row needs no label.
-                        div { class: "chip-row deck-color-row", "data-settle": "",
+                        div { class: "chip-row", "data-settle": "",
                             Chip {
                                 selected: filter.is_all(),
                                 onclick: move |_| show.write().clear(),
