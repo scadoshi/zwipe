@@ -643,21 +643,11 @@ button {
     transition: border-color 0.15s ease;
 }
 
-/* Back and the hamburger are the nav's icon squares at every width: 36px, a
-   6% fill that deepens to 14% under a mouse, no border. */
-.app-nav .nav-toggle {
-    width: 2.25rem;
-    height: 2.25rem;
-    opacity: 1;
-}
-
-.app-nav-back,
-.app-nav .nav-toggle {
+/* Back is the nav's icon square at every width, as the kit draws the
+   hamburger: 36px, a 6% fill that deepens to 14% under a mouse, no border. */
+.app-nav-back {
     background: color-mix(in srgb, var(--text-primary) 6%, transparent);
     border: none;
-}
-
-.app-nav-back {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -672,8 +662,7 @@ button {
 }
 
 @media (hover: hover) {
-    .app-nav-back:hover,
-    .app-nav .nav-toggle:hover {
+    .app-nav-back:hover {
         background: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
 }
