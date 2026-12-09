@@ -135,10 +135,21 @@ button {
     text-align: left;
 }
 
-/* The Credits section's body: two short paragraphs under its h2. Their links share the
-   privacy policy's link rule. */
+/* About's panels, Credits and Changelog, each a panel gap below what precedes
+   it; one with nothing above it sits where every screen's first panel does. */
+.about-panel {
+    margin-top: var(--panel-gap);
+}
+
+.about-panel:first-child {
+    margin-top: 0;
+}
+
+/* The Credits panel's body: two short paragraphs as the row text, with the
+   row's padding. Their links share the privacy policy's link rule. */
 .about-credits {
-    font-size: 0.875rem;
+    padding: var(--space-3) var(--space-4);
+    font-size: 0.85rem;
     line-height: 1.5;
     color: var(--text-primary);
     text-align: left;
@@ -681,13 +692,6 @@ button {
     text-align: left;
 }
 
-/* Content right under a screen's title starts at the title's own bottom
-   margin: one --space-5 (24px) between them, as in the app, where the title
-   sits inside the content. */
-.screen-title + .screen-content {
-    padding-top: 0;
-}
-
 /* A results list pads its own column, so its title starts on that edge
    with no pad of its own. */
 .card-page-list > .screen-title {
@@ -777,6 +781,13 @@ button {
    in the drawer they read in the text color, as the kit's own rows do. */
 .menu-rows > ul > li > :is(a, button):not([aria-current="page"]) {
     color: var(--text-primary);
+}
+
+/* The Themes sheet header's light and dark: two separate squares, 8px
+   apart. */
+.mode-switch {
+    display: flex;
+    gap: var(--space-2);
 }
 
 .menu-icons > .nav-trailing-row {
@@ -880,77 +891,18 @@ button {
   utilities - page header
   ======================== */
 
-.import-controls {
-    /* Fixed flex child inside the grid-painted .screen-content: stays put
-       while .import-scroll below owns the scrolling (dictionary pattern).
-       Bottom padding stays thin so the scroll fade starts right against
-       the hint bubble. */
-    flex: 0 0 auto;
-    width: 100%;
-    max-width: 40rem;
-    padding: var(--space-3) var(--space-4) var(--space-1) var(--space-4);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-}
-
-/* An import's card lists: an output window of its own that scrolls inside
-   its panel, so a long import never stretches the screen. The panel's
-   border edges it, with no fade. */
-.import-output {
-    max-height: min(22rem, 50vh);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-/* The scroll container under the console: imported entries / the decklist
-   slide under the pinned rows and fade out at the edges, mirroring
-   .dict-list. */
-.import-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    width: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    -webkit-mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        #000 1rem,
-        #000 calc(100% - 1rem),
-        transparent 100%
-    );
-    mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        #000 1rem,
-        #000 calc(100% - 1rem),
-        transparent 100%
-    );
-}
-
 .hl-key {
     color: var(--ink-accent-tertiary, var(--accent-tertiary));
     font-weight: 500;
 }
 
-.import-hint {
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
-    padding: var(--panel-pad);
-    margin-top: var(--space-2);
-}
-
-/* Min-version gate blocking screen: on the page color, the headline pulsing red. */
-.update-required-title {
-    margin: 0 0 var(--space-2);
-    font-size: 1.3125rem;
+/* Min-version gate blocking screen — the headline pulses red. */
+/* Compound selector so it outranks orangui's .settings-list-title color. */
+.settings-list-title.update-required-title {
+    display: block;
     color: #ff3030;
     font-weight: bold;
+    text-transform: uppercase;
     animation: update-required-pulse 1.6s ease-in-out infinite;
 }
 
@@ -987,7 +939,7 @@ button {
         transition: none;
     }
 
-    .update-required-title {
+    .settings-list-title.update-required-title {
         animation: none;
     }
 }
@@ -1051,16 +1003,15 @@ button {
     margin-bottom: var(--panel-gap);
 }
 
-/* The deck list: each group's head over its decks, or the decks alone under
-   Group by None. A deck entry is a filled squircle with no outline or
-   shadow: the command zone's art at the left, then the name and its pips on
-   one line and the chips on the next, each wrapping at natural widths. */
+/* The deck list: each group's head over its decks one under another. A deck
+   is its own panel, edge to edge: the command zone's art at the left, the
+   name beside it, then the pips and the chips wrapping under them. */
 
-/* The chip rows, their wrapped lines and the group heads sit one
-   --deck-list-gap apart. The decks sit 2px apart as card rows do: the row's
-   own 2px under it, and 2px between the two columns of a wide window. An open
-   group's decks sit the gap under its head, so the next head's margin is the
-   only gap after them. */
+/* Every row on Decks sits one --deck-list-gap from the next: the chip rows
+   and their wrapped lines, the group chips, the decks. The first group's
+   chip takes the last chip row's margin; a group that follows another takes
+   its own. An open group's decks sit the gap under its chip, with nothing
+   added after the last, so the next chip's margin is the only gap. */
 .deck-list-stack {
     --deck-list-gap: var(--space-3);
 }
@@ -1075,7 +1026,7 @@ button {
 }
 
 .deck-list-stack .deck-group > .deck-fold-body > .deck-fold-inner {
-    gap: 0 2px;
+    gap: var(--deck-list-gap);
 }
 
 .deck-list-stack .deck-group:not(.folded) > .deck-fold-head + .deck-fold-body {
@@ -1083,68 +1034,69 @@ button {
     padding-bottom: 0;
 }
 
-/* The ungrouped rows have no head, so nothing follows them but the page.
-   With no fold to open, they never clip a row's hover grow. */
-.deck-list-stack .deck-ungrouped > .deck-fold-body {
-    padding-bottom: 0;
-}
-
-/* With no fold to open, the rows show their hover grow past the list's edge. */
-.deck-ungrouped > .deck-fold-body > .deck-fold-inner {
-    overflow: visible;
-}
-
-/* The row's text inset and the art's own smaller inset: the art sits nearer
-   the corner than the text, so it is bigger, and takes the row's corner less
-   its inset, so it nests in the row's curve. The fill, its hover and the
-   2px under a row come from .card-row. */
+/* The row's corner, the text's inset, and the art's own smaller inset: the
+   art sits nearer the corner than the text, so it is bigger, and takes the
+   corner less the border and its inset, so it nests in the row's curve and
+   is rounder. */
 .deck-row {
     --deck-row-inset: var(--space-3);
     --deck-row-art-inset: var(--space-1);
     --deck-row-art-size: 4.5rem;
     padding: var(--deck-row-inset) var(--space-4);
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-secondary);
     border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-sm);
     cursor: pointer;
 }
 
-/* The art, then one column with the name line over the chip line. */
-.deck-list-row {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-    min-width: 0;
+/* A deck is a whole panel, so the last in its group keeps the bottom edge
+   the card list's last row gives up. */
+.card-row.deck-row:last-child {
+    border-bottom: 1px solid var(--border-secondary);
 }
 
-/* The command zone's art crops lead the row, one after another for two
-   (partners, or oathbreaker and signature spell): squares cropped from the
-   center, tucked into the row's top-left corner at the art's inset. The
-   reach above and below takes the inset back out of the room it asks for,
-   so the square sits within the text's height rather than setting it. */
-.deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art) {
+/* The command zone's art crops lead the row beside the text column. Two
+   crops (partners, or oathbreaker and signature spell) follow one another.
+   Each is a fixed square tucked into the row's top-left corner at the art's
+   own inset, cropped from its center, its corners nesting in the row's at
+   that inset (see .deck-row). The reach above and below takes the inset back
+   out of the room it asks for, so the square sits within the name and chips'
+   height rather than setting it; a taller row keeps it at the top. */
+.deck-row-art-img {
     flex: 0 0 auto;
+    align-self: flex-start;
     width: var(--deck-row-art-size);
     height: var(--deck-row-art-size);
     margin-top: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
     margin-bottom: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
     object-fit: cover;
     object-position: center;
-    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--deck-row-art-inset)));
+    border-radius: max(0.15rem, calc(var(--panel-radius) - 1px - var(--deck-row-art-inset)));
+    border: 1px solid var(--border-secondary);
+    box-shadow: var(--shadow-sm);
 }
 
+/* The first crop reaches left to the art's inset too, so it sits in the
+   row's corner; a second crop follows it in the row's flow. */
 .deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art):first-child {
     margin-left: calc(var(--deck-row-art-inset) - var(--space-4));
 }
 
-.deck-row-text {
-    flex: 1 1 0;
+/* The art, then one column with the name and the chips, so the chips wrap
+   beside the art rather than under it. */
+.deck-list-row {
     display: flex;
-    flex-direction: column;
+    align-items: flex-start;
     gap: var(--space-2);
     min-width: 0;
 }
 
-/* Line 1: the name, then the pips, wrapping under it when the name is long. */
-.deck-row-title {
+/* The column takes the rest of the row as one wrapping line: the name
+   first, then the pips, the count and the chips flowing right after it and
+   onto the lines below. */
+.deck-row-text {
+    flex: 1 1 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1152,26 +1104,67 @@ button {
     min-width: 0;
 }
 
-/* The name is an h3 on the type scale: 1rem, bold, normal spacing. */
+/* A name longer than the column wraps inside it, and the chips follow on
+   the next line. */
 .deck-list-name {
+    flex: 0 1 auto;
     min-width: 0;
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: 0;
+    max-width: 100%;
+    margin: 0 var(--space-1) 0 0;
     overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
-/* Line 2: the chips at their natural widths, filled, with no outline. */
+/* The chips' box steps aside, so each chip is an item of the name's line
+   and wraps with it. */
 .deck-row-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+    display: contents;
 }
 
-.deck-row-chips .stat-chip {
-    border-color: transparent;
+/* A row led by its art: the art floats in the row's corner and the name,
+   pips and chips run as one wrapping line beside it, then under it at the
+   row's full width, so a long chip list leaves no empty column under the
+   art. The items keep the row's gaps through their margins: 4px above and
+   below, so lines sit 8px apart with each item centered on its line, and
+   8px after each. The text box gives the outer 4px back. The name stays
+   inline, so a long one wraps beside the art. */
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) {
+    display: flow-root;
+}
+
+.deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art) {
+    float: left;
+    margin-right: var(--space-2);
+}
+
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) > .deck-row-text {
+    display: block;
+    margin: calc(-1 * var(--space-1)) 0;
+}
+
+/* The first line is always a chip line tall, a name alone on it too, so
+   the line that wraps under the art starts the same distance below it on
+   every row: a zero-width strut in the chip's box. */
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) > .deck-row-text::before {
+    content: "\200b";
+    display: inline-block;
+    width: 0;
+    padding: 0.2rem 0;
+    border-block: 1px solid transparent;
+    margin: var(--space-1) 0;
+    font-size: 0.75rem;
+    vertical-align: middle;
+}
+
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) .deck-list-name {
+    display: inline;
+    margin-right: calc(var(--space-1) + var(--space-2));
+    vertical-align: middle;
+}
+
+.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) .deck-row-chips > * {
+    vertical-align: middle;
+    margin: var(--space-1) var(--space-2) var(--space-1) 0;
 }
 
 /* Tag chips inside a deck-detail info row wrap instead of forcing one line. */
@@ -1323,6 +1316,20 @@ button {
     padding: var(--space-2) 0;
 }
 
+.skeleton-card-group {
+    margin-bottom: var(--panel-gap);
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-secondary);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+
+.skeleton-card-group-header {
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--border-secondary);
+}
+
 .skeleton-card-row {
     display: flex;
     align-items: center;
@@ -1337,6 +1344,14 @@ button {
 
 .skeleton-card-row:last-child {
     border-bottom: none;
+}
+
+.skeleton-card-bar-header {
+    width: 35%;
+}
+
+.skeleton-card-bar-header-wide {
+    width: 50%;
 }
 
 .skeleton-card-bar-row {
@@ -1363,25 +1378,60 @@ button {
 
 .skeleton-chip.skeleton-tinted {
     background-color: color-mix(in srgb, var(--tone) 12%, transparent);
-    border-color: transparent;
+    border-color: color-mix(in srgb, var(--tone) 35%, transparent);
     border-radius: var(--chip-radius);
+}
+
+/* Home screen flavor text skeleton */
+.skeleton-flavor {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+}
+
+.skeleton-flavor-line {
+    height: 0.7rem;
+}
+
+.skeleton-flavor-line-1 {
+    width: 65%;
+}
+.skeleton-flavor-line-2 {
+    width: 75%;
+}
+.skeleton-flavor-line-3 {
+    width: 55%;
 }
 
 /* Deck list skeleton (deck list screen) */
 /* The deck list skeleton borrows the live list's own classes (the fold,
-   .deck-group, .card-row, .deck-row, .deck-list-row, and the art's size
-   with .deck-row-art-img), so the grid and the rows come from one place. */
+   .deck-group, the group head, .card-row, .deck-row,
+   .deck-list-row), so the head, the tile grid and the tile panels all come
+   from one place. Only the ghosted bars below are skeleton-specific. */
+
+/* Stands in for the command zone art (matches .deck-row-art-img). */
+.skeleton-deck-list-art {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    width: var(--deck-row-art-size);
+    height: var(--deck-row-art-size);
+    margin-top: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
+    margin-bottom: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
+    border-radius: max(0.15rem, calc(var(--panel-radius) - 1px - var(--deck-row-art-inset)));
+}
 
 .skeleton-deck-list-title {
     width: 6rem;
     height: 1rem;
 }
 
-/* Export screen: the Decklist panel's ghost holds a textarea-shaped block
-   while the deck loads. */
+/* Export's decklist ghost: the box's own size and corners while the deck
+   loads. */
 .skeleton-export-textarea {
-    min-height: 16rem;
-    border-radius: 0.375rem;
+    min-height: 14rem;
+    border-radius: var(--chip-radius);
     background-color: var(--border-muted);
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
@@ -1447,6 +1497,75 @@ button {
     .skeleton-export-textarea {
         animation: none;
     }
+}
+
+/* ---- Import's and Export's drawer bodies (web and app) ----
+   The picks are rows of a plain label then their chips, 8px apart, the
+   chips lined up past the longest label. The explainer is one muted line.
+   The field's label sits 1.5rem under the picks and .5rem over its box.
+   After a run the count and Back lead, then each group is an h3 over its
+   read-only chips. */
+.import-body,
+.export-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+}
+
+.import-body > .chip-row > .chip-row-label {
+    min-width: 2.75rem;
+}
+
+.import-hint {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.import-body > .label,
+.import-body > form,
+.export-body > .label {
+    margin-top: 1.5rem;
+}
+
+.import-body > .label,
+.export-body > .label {
+    margin-bottom: var(--space-2);
+}
+
+.import-text,
+.export-text {
+    box-sizing: border-box;
+    min-height: 14rem;
+    margin-bottom: 0;
+    resize: vertical;
+}
+
+.export-body > .label.ghost-box {
+    align-self: flex-start;
+}
+
+.import-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.import-count > p {
+    margin: 0;
+}
+
+.import-body > h3 {
+    margin: 1.5rem 0 var(--space-2);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.import-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--space-1);
 }
 
 /* ---- The Deck drawer's body (Add and Remove, web and app) ----
@@ -2241,14 +2360,40 @@ img.card-ghost {
     margin-right: var(--space-1);
 }
 
-/* Home's title and board run from the top; neither shrinks to make room. */
+/* Home's panels center while they fit and scroll from the top once they
+   don't: the auto margins collapse to zero on overflow, where a centered
+   column would push its top out of reach. No panel shrinks to make room. */
 .home-content {
-    /* Room under the board once the column scrolls, matching the top. */
+    /* Room under the last panel once the column scrolls, matching the top. */
     --content-pad-bottom: var(--space-4);
 }
 
 .home-content > * {
     flex-shrink: 0;
+}
+
+.home-content > :first-child {
+    margin-top: auto;
+}
+
+.home-content > :last-child {
+    margin-bottom: auto;
+}
+
+@keyframes flavor-enter {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.flavor-quote {
+    color: var(--text-primary);
+    animation: flavor-enter 0.2s ease-out 0.1s backwards;
 }
 
 @keyframes row-enter {
@@ -2262,10 +2407,66 @@ img.card-ghost {
     }
 }
 
-/* The start frame holds through any delay; the end frame is the row's own,
-   so nothing holds after, and a hovered row's grow can take the transform. */
 .row-enter {
-    animation: row-enter 0.25s ease-out backwards;
+    animation: row-enter 0.25s ease-out both;
+}
+
+/* Card name and price tags, then the Image button and the cart, centered on
+   their own lines below the quote, under a full-bleed rule like a panel's
+   action bar. Wraps the rest to a new line before the name is forced to
+   wrap internally. */
+.flavor-buy-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4) 0;
+    border-top: 1px solid var(--border-secondary);
+}
+
+/* The card's name and USD price as tags, under the quote. */
+.flavor-name,
+.flavor-price {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    padding: var(--space-2) var(--space-3);
+    font-size: 0.8rem;
+    border-radius: var(--chip-radius);
+    animation: flavor-enter 0.3s ease-out 0.15s backwards;
+}
+
+/* Cap the width and let a long name wrap. Give wrapped lines a comfortable
+   line-height so descenders never touch the line below, then trim the vertical
+   padding by the same amount the taller line-box adds, so a single-line name
+   stays the exact height of the price tag while wrapped names grow taller. */
+.flavor-name {
+    display: inline-block;
+    max-width: 100%;
+    flex-shrink: 0;
+    padding: var(--space-1) var(--space-3);
+    line-height: 1.3;
+    white-space: normal;
+    text-align: center;
+    color: var(--ink-palette-1, var(--palette-1));
+    background-color: color-mix(in srgb, var(--palette-1) 12%, transparent);
+}
+
+/* USD price in the theme's money color. */
+.flavor-price {
+    flex-shrink: 0;
+    color: var(--ink-color-money, var(--color-money));
+    background-color: color-mix(in srgb, var(--color-money) 12%, transparent);
+    font-variant-numeric: tabular-nums;
+}
+
+/* A button on the row takes its line's height, level with the tags. */
+.flavor-buy-row > .card-action-btn,
+.flavor-buy-row > .cart-button {
+    align-self: stretch;
+    height: auto;
 }
 
 /* =========================
@@ -2296,28 +2497,28 @@ img.card-ghost {
     white-space: nowrap;
 }
 
-.chip-bubble {
-    display: flex;
+.chip-bubble,
+.chip-bubble-error {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
+    gap: var(--space-2);
+    max-width: 100%;
     padding: var(--space-1) var(--space-2);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-primary);
+    background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
     border-radius: var(--chip-radius);
     font-size: 0.75rem;
-    margin-bottom: var(--space-1);
+}
+
+.chip-bubble > :last-child {
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .chip-bubble-error {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--space-1) var(--space-2);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-error);
-    border-radius: var(--chip-radius);
-    font-size: 0.75rem;
-    margin-bottom: var(--space-1);
+    background-color: color-mix(in srgb, var(--color-error) 22%, transparent);
+}
+
+.chip-bubble-error > :last-child {
+    color: var(--ink-color-error, var(--color-error));
 }
 
 /* A card list's Show more sits centered under its panel as a chip row sits
@@ -2419,6 +2620,15 @@ img.card-ghost {
     min-width: 0;
     overflow-wrap: anywhere;
     word-break: break-word;
+}
+
+/* Full-bleed divider under a card's title, out through the card's padding
+   to its border. */
+.box-rule {
+    border: none;
+    border-top: 1px solid var(--border-secondary);
+    margin: var(--space-1) calc(-1 * var(--panel-pad)) var(--space-2);
+    align-self: stretch;
 }
 
 .badge-verified {
@@ -2630,8 +2840,8 @@ img.card-ghost {
 }
 
 /* ---- Popouts (components::popout): Send to and the Sets page's Year ----
-   A popout is a kit panel's box (its background, corner and float shadow,
-   with no outline) set loose in the window,
+   A popout is a kit panel's box (its background, the stronger border the
+   card details panel has, its corner and shadow) set loose in the window,
    its script placing it and sizing it both ways. It shows from when the
    script places it until it has run back in. Its body scrolls once it
    reaches the room it has. */
@@ -2644,7 +2854,7 @@ img.card-ghost {
     max-height: min(var(--popout-room, 70vh), 28rem);
     overflow: hidden;
     background-color: var(--bg-primary);
-    border: none;
+    border: 1px solid var(--border-primary);
     border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);
     z-index: calc(var(--overlay-z, 240) + 1);
@@ -2922,7 +3132,7 @@ img.card-ghost {
     padding: var(--space-3) var(--space-4) calc(var(--content-pad-bottom, 0px) + env(safe-area-inset-bottom, 0px) + var(--space-4));
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-2);
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
     mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
 }
@@ -2933,16 +3143,26 @@ img.card-ghost {
     padding-bottom: 0;
 }
 
-/* A tag on the page color, set off from the next by space alone: no box, no rule. */
 .dict-row {
+    padding: var(--panel-pad);
     text-align: left;
+    border: 1px solid var(--border-secondary);
+    border-radius: var(--panel-radius);
+    background-color: var(--bg-primary);
+    box-shadow: var(--shadow-sm);
     animation: dict-row-in 0.18s ease-out both;
+}
+
+.dict-row-divider {
+    border: none;
+    border-top: 1px solid var(--border-secondary);
+    margin: var(--space-2) calc(-1 * var(--panel-pad)) 0;
 }
 
 .dict-row-actions {
     display: flex;
     gap: var(--space-2);
-    margin-top: var(--space-3);
+    margin-top: var(--space-2);
 }
 
 @keyframes dict-row-in {
@@ -2981,13 +3201,12 @@ img.card-ghost {
     margin-top: var(--space-2);
 }
 
-/* A parent tag: a read-only chip, filled, no outline. */
 .dict-parent {
     color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     padding: 0.05rem var(--space-2);
+    border: 1px solid var(--border-muted);
     border-radius: var(--chip-radius);
-    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
 .dict-empty {
@@ -3026,10 +3245,10 @@ img.card-ghost {
   privacy policy
  ==================== */
 
-/* A feed on the page color: each section under a window-wide rule (magic.css), no box. */
 .privacy-content {
     display: flex;
     flex-direction: column;
+    gap: var(--panel-gap);
     width: calc(100% - 2rem);
     max-width: 40rem;
     padding-bottom: var(--space-4);
@@ -3039,13 +3258,11 @@ img.card-ghost {
 }
 
 .privacy-section {
-    position: relative;
-    max-width: 46rem;
-    padding-block: var(--space-5);
-}
-
-.privacy-section:first-child {
-    padding-top: 0;
+    padding: var(--panel-pad);
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-secondary);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-sm);
 }
 
 .privacy-section > :first-child {
@@ -3056,32 +3273,39 @@ img.card-ghost {
     margin-bottom: 0;
 }
 
-.privacy-content h2 {
-    margin-bottom: var(--space-2);
-    font-size: 1.125rem;
-    font-weight: 700;
-    color: var(--text-primary);
+/* The first panel's heading row: the title, then the revision chip. */
+.privacy-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
 }
 
-/* The revision date over the intro: small and muted. */
-.privacy-content .privacy-updated {
-    font-size: 0.75rem;
-    color: var(--ink-text-muted, var(--text-muted));
+.privacy-head h2 {
+    margin: 0;
+}
+
+.privacy-content h2 {
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    color: var(--ink-accent-primary, var(--accent-primary));
+}
+
+.privacy-section hr {
+    border: none;
+    border-top: 1px solid var(--border-secondary);
+    margin: var(--space-3) calc(-1 * var(--panel-pad)) var(--space-4);
 }
 
 .privacy-content p,
 .privacy-content ul {
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     margin-top: var(--space-2);
 }
 
 .privacy-content ul {
     padding-left: var(--space-5);
-    list-style: square;
-}
-
-.privacy-content li::marker {
-    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .privacy-content li {
@@ -3352,7 +3576,7 @@ img.card-ghost {
    persist across pip/filter narrowing, so the cascade doesn't replay there;
    a quick-added row mounts near the top and eases in the same way. */
 .maybeboard-list .card-row {
-    animation: row-enter 0.3s ease-out backwards;
+    animation: row-enter 0.3s ease-out both;
     animation-delay: var(--row-delay, 320ms);
 }
 
@@ -3520,9 +3744,14 @@ img.card-ghost {
     font-size: 0.65rem;
 }
 
-/* The Totals columns under the heatmap, set off by space alone. */
+/* The full-bleed rule between the heatmap's tags and Totals. */
+.activity-rule {
+    margin-top: var(--space-3);
+}
+
+/* The Totals columns under that rule. */
 .activity-outcomes {
-    margin-top: var(--space-5);
+    margin-top: var(--space-3);
 }
 
 /* A section's one-line note, such as a rate with nothing to show. */
@@ -3667,6 +3896,9 @@ img.card-ghost {
         transition: none;
     }
 
+    .flavor-quote,
+    .flavor-name,
+    .flavor-price,
     .row-enter,
     .dict-row,
     .maybeboard-list .card-row {
@@ -3683,621 +3915,6 @@ img.card-ghost {
 @media (prefers-reduced-motion: reduce) {
     .maybeboard-list .card-list-ghosts ~ .card-row {
         animation: card-list-ghosts-fade-in var(--enter-duration) var(--ease-enter) both;
-    }
-}
-
-/* ------------------------------------------------------------------
-   Home's board (components::HomeBoard): the activity line, This week
-   beside Playstyle, the hand, then Recent decks beside Explore. No
-   boxes: each part is an h2 and spacing. The swipe outcomes take the
-   action colors: added green, maybe yellow, skipped gray.
-   ------------------------------------------------------------------ */
-.home-board {
-    --outcome-added: var(--color-success);
-    --outcome-maybe: var(--color-warning);
-    --outcome-skipped: var(--text-muted);
-    display: flex;
-    flex-direction: column;
-    gap: 2.5rem;
-    width: 100%;
-    min-width: 0;
-    padding-block: 1rem 2.5rem;
-}
-
-.home-board .outcome-added { --c: var(--outcome-added); }
-.home-board .outcome-maybe { --c: var(--outcome-maybe); }
-.home-board .outcome-skipped { --c: var(--outcome-skipped); }
-
-.home-h2 {
-    margin: 0;
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1.3;
-}
-
-.home-h2-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-}
-
-@media (hover: hover) {
-    .home-h2-link:hover {
-        color: var(--ink-accent-primary, var(--accent-primary));
-    }
-}
-
-.home-muted,
-.home-line {
-    margin: 0;
-    font-size: 0.875rem;
-    color: var(--text-secondary, var(--text-muted));
-}
-
-.home-line > b {
-    color: var(--text-primary);
-    font-size: 1.125rem;
-    font-variant-numeric: tabular-nums;
-}
-
-/* The activity line: heading, You and All 8px apart, the counts. */
-.home-activity {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.5rem;
-}
-
-.home-scope {
-    display: flex;
-    gap: 8px;
-}
-
-.home-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-}
-
-.home-stat {
-    font-size: 1.125rem;
-    color: var(--ink-accent-primary, var(--accent-primary));
-    white-space: nowrap;
-}
-
-.home-stat > b {
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-}
-
-/* This week beside Playstyle; stacked under 700px. */
-.home-widgets {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem 3rem;
-}
-
-.home-widget {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-width: 0;
-}
-
-/* The week: seven fixed days, Monday first, 72px bars stacked by outcome. */
-.home-week-chart {
-    position: relative;
-    display: flex;
-    gap: 8px;
-}
-
-.home-day {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    width: 2.25rem;
-    outline: none;
-}
-
-.home-day-n {
-    min-height: 1rem;
-    font-size: 0.75rem;
-    color: var(--text-secondary, var(--text-muted));
-    font-variant-numeric: tabular-nums;
-}
-
-.home-day-bar {
-    display: flex;
-    align-items: flex-end;
-    width: 100%;
-    height: 72px;
-}
-
-.home-day.slot .home-day-bar {
-    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-}
-
-.home-day.slot.future .home-day-bar {
-    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
-}
-
-.home-day.ghost .home-day-bar {
-    height: 72px;
-}
-
-.home-day-stack {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 1px;
-    width: 100%;
-}
-
-.home-day-stack > i {
-    min-height: 1px;
-    background: var(--c);
-}
-
-.home-day-letter {
-    display: grid;
-    place-items: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    font-size: 0.75rem;
-    line-height: 1;
-    color: var(--text-secondary, var(--text-muted));
-}
-
-.home-day.future .home-day-letter {
-    opacity: 0.45;
-}
-
-.home-day:is(.today, :focus-visible) .home-day-letter {
-    background: var(--accent-primary);
-    color: var(--bg-primary);
-    font-weight: 700;
-}
-
-@media (hover: hover) {
-    .home-day:hover .home-day-letter {
-        background: var(--accent-primary);
-        color: var(--bg-primary);
-        font-weight: 700;
-    }
-}
-
-/* A day's split, and a Playstyle segment's share, in a filled chip under the chart. */
-.home-chip {
-    position: absolute;
-    top: calc(100% + 6px);
-    z-index: 3;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 3px 8px;
-    white-space: nowrap;
-    font-size: 0.75rem;
-    color: var(--text-secondary, var(--text-muted));
-    background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
-    border-radius: var(--chip-radius);
-    corner-shape: squircle;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 120ms ease-out;
-}
-
-.home-chip b,
-.home-key b {
-    color: var(--text-primary);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
-.home-chip > span,
-.home-key > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.home-chip.start { left: 0; }
-.home-chip.end { right: 0; }
-.home-chip.middle { left: 50%; transform: translateX(-50%); }
-
-:is(.home-day, .home-ps-seg):focus-visible > .home-chip {
-    opacity: 1;
-}
-
-@media (hover: hover) {
-    :is(.home-day, .home-ps-seg):hover > .home-chip {
-        opacity: 1;
-    }
-}
-
-.home-sq {
-    display: inline-block;
-    flex: none;
-    width: 8px;
-    height: 8px;
-    background: var(--c);
-}
-
-.home-key {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 14px;
-    min-height: 1.5rem;
-    font-size: 0.75rem;
-    color: var(--text-secondary, var(--text-muted));
-}
-
-/* Playstyle: one 18px bar, each segment its pip inside and its share under it. A segment too
-   narrow for them shows them only while pointed at or focused. */
-.home-ps {
-    position: relative;
-    display: flex;
-    gap: 2px;
-    width: 100%;
-    padding-bottom: 1.75rem;
-}
-
-.home-ps-seg {
-    position: relative;
-    flex: 1 1 0;
-    min-width: 0;
-    container-type: inline-size;
-    outline: none;
-}
-
-.home-ps-fill {
-    display: grid;
-    place-items: center;
-    height: 18px;
-    background: var(--c);
-}
-
-.home-ps-fill > .ms {
-    font-size: 14px;
-    line-height: 1;
-    color: color-mix(in oklab, var(--c) 42%, black);
-}
-
-.home-ps-pct {
-    display: block;
-    margin-top: 4px;
-    text-align: center;
-    font-size: 0.75rem;
-    color: var(--text-secondary, var(--text-muted));
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-@container (max-width: 34px) {
-    .home-ps-seg:not(:focus-visible) .home-ps-fill > .ms,
-    .home-ps-seg:not(:focus-visible) .home-ps-pct {
-        visibility: hidden;
-    }
-}
-
-@media (hover: hover) {
-    @container (max-width: 34px) {
-        .home-ps-seg:hover .home-ps-fill > .ms,
-        .home-ps-seg:hover .home-ps-pct {
-            visibility: visible;
-        }
-    }
-}
-
-.home-ps-seg:focus-visible .home-ps-pct {
-    color: var(--text-primary);
-}
-
-@media (hover: hover) {
-    .home-ps-seg:hover .home-ps-pct {
-        color: var(--text-primary);
-    }
-}
-
-.home-ps.empty .home-ps-fill {
-    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
-}
-
-.home-ps-seg.ghost .home-ps-fill {
-    height: 18px;
-}
-
-/* The hand: cards placed on an arc by Home's fan (--x, --y, --a), the lifted one up, larger and
-   labeled, its neighbors parted (--dx). */
-.home-hand {
-    position: relative;
-    z-index: 5;
-    width: 100%;
-    height: var(--home-hand-h);
-    min-height: 12rem;
-    touch-action: manipulation;
-}
-
-.home-hand-card {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: var(--cw);
-    z-index: var(--z);
-    color: inherit;
-    text-decoration: none;
-    outline: none;
-    transform: translate(calc(var(--x) + var(--dx, 0px)), var(--y)) rotate(var(--a));
-    transition: transform 200ms cubic-bezier(.2, .8, .2, 1);
-}
-
-.home-hand-card.lifted {
-    z-index: 50;
-}
-
-.home-hand-lift {
-    display: block;
-    transform-origin: 50% 100%;
-    transition: transform 200ms cubic-bezier(.2, .8, .2, 1);
-}
-
-.home-hand-card.lifted .home-hand-lift {
-    transform: translateY(var(--lift)) scale(1.1);
-}
-
-.home-hand-tilt {
-    position: relative;
-    display: block;
-    overflow: hidden;
-    border-radius: 4.75% / 3.5%;
-    box-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
-    transform: perspective(60rem) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
-    transition: transform 200ms cubic-bezier(.2, .8, .2, 1);
-}
-
-.home-hand-card.lifted .home-hand-tilt {
-    box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
-}
-
-.home-hand-tilt.tilting {
-    transition-duration: 120ms;
-}
-
-.home-hand-tilt::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 200ms;
-    background: radial-gradient(circle at var(--tilt-px, 50%) var(--tilt-py, 50%), rgb(255 255 255 / 0.16), transparent 60%);
-}
-
-.home-hand-tilt.tilting::after {
-    opacity: 1;
-}
-
-.home-hand-tilt > img {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 488 / 680;
-}
-
-.home-hand-ghost {
-    aspect-ratio: 488 / 680;
-    box-shadow: none;
-}
-
-.home-hand-chip {
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 10px);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 10px;
-    white-space: nowrap;
-    font-size: 0.75rem;
-    font-weight: 600;
-    background: var(--accent-primary);
-    color: var(--bg-primary);
-    border-radius: var(--chip-radius);
-    corner-shape: squircle;
-    pointer-events: none;
-    opacity: 0;
-    transform: translateX(-50%) rotate(calc(-1 * var(--a))) translateY(6px);
-    transition: opacity 160ms ease-out, transform 200ms cubic-bezier(.2, .8, .2, 1);
-}
-
-.home-hand-card.lifted .home-hand-chip {
-    opacity: 1;
-    transform: translateX(-50%) rotate(calc(-1 * var(--a))) translateY(0);
-}
-
-.home-hand-timer {
-    padding-left: 8px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    border-left: 1px solid color-mix(in srgb, var(--bg-primary) 35%, transparent);
-}
-
-/* The first-deck card back: the page color a step up, a thin accent frame, a large + and a
-   filled Create deck that always shows. */
-.home-hand-back {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    aspect-ratio: 488 / 680;
-    background: color-mix(in srgb, var(--text-primary) 9%, var(--bg-primary));
-}
-
-.home-hand-back::before {
-    content: "";
-    position: absolute;
-    inset: 6% 7%;
-    border: 1px solid color-mix(in srgb, var(--accent-primary) 45%, transparent);
-}
-
-.home-hand-plus {
-    margin-top: -14%;
-    font-size: calc(var(--cw) * 0.34);
-    font-weight: 300;
-    line-height: 1;
-    color: var(--ink-accent-primary, var(--accent-primary));
-}
-
-.home-hand-create {
-    position: absolute;
-    left: 50%;
-    bottom: 17%;
-    padding: 5px 12px;
-    white-space: nowrap;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    background: var(--accent-primary);
-    color: var(--bg-primary);
-    border-radius: var(--chip-radius);
-    corner-shape: squircle;
-    transform: translateX(-50%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .home-hand-card,
-    .home-hand-lift,
-    .home-hand-tilt,
-    .home-hand-chip {
-        transition: none;
-    }
-
-    .home-hand-tilt {
-        transform: none;
-    }
-}
-
-/* Recent decks about three quarters, Explore the rest, tops aligned; stacked under 700px. */
-.home-lower {
-    display: grid;
-    grid-template-columns: 3fr 1fr;
-    align-items: start;
-    gap: 2rem 3rem;
-}
-
-.home-recent,
-.home-explore {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    min-width: 0;
-}
-
-.home-deck-rows > .load-failed {
-    justify-content: flex-start;
-}
-
-.home-recent .deck-list-name {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
-}
-
-.home-deck-plus {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 64px;
-    height: 64px;
-    font-size: 2rem;
-    font-weight: 300;
-    line-height: 1;
-    color: var(--ink-accent-primary, var(--accent-primary));
-    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-}
-
-.home-explore-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.home-explore-entry {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 10px;
-    text-align: left;
-    color: inherit;
-    font: inherit;
-    background: none;
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    corner-shape: squircle;
-    cursor: pointer;
-}
-
-@media (hover: hover) {
-    .home-explore-entry:not(.ghost):hover {
-        background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-    }
-}
-
-.home-explore-thumb {
-    flex: none;
-    width: 48px;
-    height: 48px;
-    object-fit: cover;
-}
-
-.home-explore-icon {
-    display: grid;
-    place-items: center;
-    font-size: 1.125rem;
-    color: var(--text-secondary, var(--text-muted));
-}
-
-.home-explore-icon .set-symbol {
-    width: 24px;
-    height: 24px;
-}
-
-.home-explore-glyph {
-    width: 24px;
-    height: 24px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-}
-
-.home-explore-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
-.home-explore-line {
-    font-size: 0.875rem;
-    font-weight: 700;
-}
-
-.home-explore-hint {
-    font-size: 0.75rem;
-    color: var(--text-secondary, var(--text-muted));
-}
-
-@media (max-width: 700px) {
-    .home-widgets,
-    .home-lower {
-        grid-template-columns: 1fr;
     }
 }
 /* ---- Card lift ----

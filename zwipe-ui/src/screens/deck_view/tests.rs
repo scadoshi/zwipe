@@ -470,11 +470,11 @@ fn the_action_bar_and_more_items_go_where_the_app_goes() {
         ),
         (
             Action::More(MoreItem::ImportCards),
-            Effect::Navigate(Destination::ImportDeck(id)),
+            Effect::OpenDrawer(Drawer::Import),
         ),
         (
             Action::More(MoreItem::ExportCards),
-            Effect::Navigate(Destination::ExportDeck(id)),
+            Effect::OpenDrawer(Drawer::Export),
         ),
         (
             Action::More(MoreItem::CloneDeck),

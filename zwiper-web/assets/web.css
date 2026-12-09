@@ -25,7 +25,6 @@
     .input-clear-wrap:has(> #quick-add),
     .input-clear-wrap.quick-add-ghost,
     .input-clear-wrap:has(> #commander-maybeboard-search),
-    #import-url,
     .input-clear-wrap:has(> #oracle-tag-dictionary-search) {
         max-width: var(--web-field-max);
     }
@@ -291,35 +290,6 @@ body {
 .web-columns,
 .web-column {
     display: contents;
-}
-
-/* ---- Input panels ----
-
-   On a wide window an import or export form wears a panel. */
-.web-form-panel {
-    margin: 0 auto;
-    box-sizing: border-box;
-}
-
-@media (min-width: 900px) {
-    .web-form-panel {
-        width: 100%;
-        padding: var(--panel-pad);
-        background-color: var(--bg-primary);
-        border: 1px solid var(--border-secondary);
-        border-radius: var(--panel-radius);
-        box-shadow: var(--shadow-sm);
-    }
-
-    /* The panel's title, the screen's name, as a panel header across its
-       top like the flavor card's. */
-    .web-form-panel > .web-form-head {
-        display: flex;
-        justify-content: center;
-        margin: calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad)) var(--space-5);
-        border-radius: var(--panel-radius) var(--panel-radius) 0 0;
-    }
-
 }
 
 /* The results grid pads its own column; its title starts on its edge. */
@@ -1905,138 +1875,6 @@ body {
     }
 }
 
-/* ---- Import, Export ---- */
-
-@media (min-width: 900px) {
-    /* Import and Export run the column's width: the controls, then the
-       input or the decklist, then Import's results under it. The phone's
-       scroll wrapper adds no box here; the screen's column scrolls. */
-    .web-import.screen-content,
-    .web-export.screen-content {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        align-items: start;
-        align-content: start;
-        width: 100%;
-        max-width: 72rem;
-        margin: 0 auto;
-        padding: var(--space-4) var(--space-5) var(--space-6);
-        box-sizing: border-box;
-    }
-
-    /* Import's panels sit a panel gap apart. */
-    .web-import.screen-content {
-        grid-template-columns: minmax(0, 1fr);
-        row-gap: var(--panel-gap);
-    }
-
-    .web-import > .import-controls,
-    .web-export > .import-controls {
-        max-width: none;
-        padding: 0 0 var(--space-3);
-    }
-
-    .web-import > .import-scroll,
-    .web-export > .import-scroll,
-    .web-import-body.container-sm,
-    .web-export-body.container-sm {
-        display: contents;
-    }
-
-    .web-import-results {
-        min-width: 0;
-    }
-
-    .web-export.screen-content {
-        flex: 1 1 auto;
-    }
-
-    .web-export > .import-controls .chip-row {
-        flex-wrap: wrap;
-    }
-
-    /* The decklist runs to the window's foot, under the page head, the
-       chips and its panel's header. */
-    .web-export-body textarea,
-    .web-export-body .skeleton-export-textarea {
-        min-height: calc(100vh - 26rem) !important;
-    }
-}
-
-/* The decklist's ghost sits in its line as the textarea does, so the
-   panel keeps the textarea's height. */
-.web-export-body .skeleton-export-textarea {
-    display: inline-block;
-    width: 100%;
-    vertical-align: baseline;
-}
-
-/* A panel's ghost while its screen loads: the title bar centered, as the
-   header it stands in for. */
-.web-form-panel > .skeleton-card-header {
-    display: flex;
-    justify-content: center;
-}
-
-.web-form-panel > .skeleton-card-header > .skeleton-section-label {
-    margin-bottom: 0;
-}
-
-/* Import's and Export's boxes and Import's results sit in headed panels,
-   as the deck form's fields do, a panel gap apart; the chip rows and the
-   explainer stay on the grid above them. */
-.web-import-results {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-}
-
-.web-import-results:empty {
-    display: none;
-}
-
-.web-import .web-form-fields > .input,
-.web-export .web-form-fields > .input {
-    margin-bottom: 0;
-}
-
-.web-import-cards > :last-child {
-    margin-bottom: 0;
-}
-
-/* On a wide window the output window runs through the panel's padding to
-   the header's rule and the panel's foot, and puts the padding back inside,
-   so its scroll meets the panel's edges. */
-@media (min-width: 900px) {
-    .web-form-panel > .import-output {
-        box-sizing: border-box;
-        margin: calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
-        padding: var(--panel-pad);
-        border-radius: 0 0 var(--panel-radius) var(--panel-radius);
-    }
-}
-
-/* Below the breakpoint the panels take the screen's width with the page
-   gutter, and the list scrolls under the pinned chips with its fade at
-   the top only, past the screen's foot like the pickers. */
-@media (max-width: 899px) {
-    .web-import-body.container-sm,
-    .web-export-body.container-sm {
-        display: flex;
-        flex-direction: column;
-        gap: var(--panel-gap);
-        width: 100%;
-        max-width: none;
-        padding: var(--panel-gap) 0 6rem;
-    }
-
-    .web-import > .import-scroll,
-    .web-export > .import-scroll {
-        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1rem);
-        mask-image: linear-gradient(to bottom, transparent 0, #000 1rem);
-    }
-}
-
 /* ---- Deck view ---- */
 
 /* The deck page runs the window's width inside the page gutter, so the
@@ -2145,34 +1983,6 @@ body {
     }
 }
 
-/* Below the breakpoint a form is a headed panel: on a public screen under
-   the hero with its chips in a bar along its foot and the flavor card
-   after, on the deck form one panel per group. */
-@media (max-width: 899px) {
-    .web-form-panel {
-        width: calc(100% - 2rem);
-        margin: 0 var(--space-4);
-        padding: 0;
-        background-color: var(--bg-primary);
-        border: 1px solid var(--border-secondary);
-        border-radius: var(--panel-radius);
-        box-shadow: var(--shadow-sm);
-        box-sizing: border-box;
-        overflow: hidden;
-    }
-
-    .web-form-panel > .web-form-head {
-        display: flex;
-        justify-content: center;
-    }
-
-    .web-form-panel > form,
-    .web-form-panel > .web-form-fields {
-        padding: var(--space-4);
-    }
-
-}
-
 /* ---- Between a phone and the breakpoint ----
 
    A window wider than a phone and narrower than 900px (a tablet, half a
@@ -2200,22 +2010,9 @@ body {
         max-width: none;
     }
 
-    .import-controls {
-        max-width: none;
-        padding-left: var(--space-5);
-        padding-right: var(--space-5);
-    }
-
     /* The kit's lists keep to 40rem; on the page they run the column. */
     .web-main .settings-list:not(.bottom-sheet .settings-list) {
         max-width: none;
-    }
-
-    /* A form panel sits in the gutter like every other panel. */
-    .web-form-panel {
-        width: calc(100% - 3rem);
-        margin-left: var(--space-5);
-        margin-right: var(--space-5);
     }
 
     /* Home and the sign-in screens: the hero and the cards beside it at

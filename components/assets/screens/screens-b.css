@@ -64,28 +64,28 @@
     white-space: nowrap;
 }
 
-.chip-bubble {
-    display: flex;
+.chip-bubble,
+.chip-bubble-error {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
+    gap: var(--space-2);
+    max-width: 100%;
     padding: var(--space-1) var(--space-2);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-primary);
+    background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
     border-radius: var(--chip-radius);
     font-size: 0.75rem;
-    margin-bottom: var(--space-1);
+}
+
+.chip-bubble > :last-child {
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .chip-bubble-error {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--space-1) var(--space-2);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-error);
-    border-radius: var(--chip-radius);
-    font-size: 0.75rem;
-    margin-bottom: var(--space-1);
+    background-color: color-mix(in srgb, var(--color-error) 22%, transparent);
+}
+
+.chip-bubble-error > :last-child {
+    color: var(--ink-color-error, var(--color-error));
 }
 
 /* A card list's Show more sits centered under its panel as a chip row sits

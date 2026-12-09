@@ -36,6 +36,8 @@ use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog};
 use crate::inbound::router::Route;
 use crate::inbound::screens::deck::cards::editor::{Editor, use_deck_editor, use_deck_row_host};
 use crate::inbound::screens::deck::cards::quick_add::QuickAdd;
+use crate::inbound::screens::deck::export::ExportDeckDrawer;
+use crate::inbound::screens::deck::import::ImportDeckDrawer;
 
 /// Anchors inside the boxes the deck page scrolls in: the page's column, and a phone's Cards layer.
 const DECK_SCROLLERS: [&str; 2] = [".deck-profile-page", ".web-deck-cards-view"];
@@ -134,6 +136,9 @@ pub fn DeckWidePage(
             rows.set(held);
         }
     });
+    // Import and Export, drawers over the page.
+    let mut import_open = use_signal(|| false);
+    let mut export_open = use_signal(|| false);
     // A fix made at the foot reloads the deck once it has landed, so the
     // rows, the counts and the warnings follow.
     use_effect(move || {
@@ -289,12 +294,16 @@ pub fn DeckWidePage(
                 DeckFoot {
                     loaded: loaded(),
                     warnings,
-                    actions: Some(WarningActions { deck_id, fixes }),
+                    actions: Some(WarningActions {
+                        deck_id,
+                        fixes,
+                        on_import: Callback::new(move |()| import_open.set(true)),
+                    }),
                     unpriced,
                     data: rsx! {
                         DataPanel {
-                            import: Some(Route::ImportDeck { deck_id }),
-                            export: Route::ExportDeck { deck_id },
+                            on_import: Some(Callback::new(move |()| import_open.set(true))),
+                            on_export: Callback::new(move |()| export_open.set(true)),
                             has_cards,
                         }
                     },
@@ -349,6 +358,8 @@ pub fn DeckWidePage(
             },
             extra: rsx! {
                 OneTimeHintDialog { hint: OneTimeHint::DeckCards, open: hint_open }
+                ImportDeckDrawer { deck_id, open: import_open, on_imported: ed.reload }
+                ExportDeckDrawer { deck_id, open: export_open }
                 // A sheet kept for Back waits for the deck, so it opens in the render the drawer
                 // does and stacks over a drawer it was opened from, as it was left.
                 if let Some((card, _)) = printing().filter(|_| loaded()) {

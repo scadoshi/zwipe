@@ -880,69 +880,9 @@ button {
   utilities - page header
   ======================== */
 
-.import-controls {
-    /* Fixed flex child inside the grid-painted .screen-content: stays put
-       while .import-scroll below owns the scrolling (dictionary pattern).
-       Bottom padding stays thin so the scroll fade starts right against
-       the hint bubble. */
-    flex: 0 0 auto;
-    width: 100%;
-    max-width: 40rem;
-    padding: var(--space-3) var(--space-4) var(--space-1) var(--space-4);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-}
-
-/* An import's card lists: an output window of its own that scrolls inside
-   its panel, so a long import never stretches the screen. The panel's
-   border edges it, with no fade. */
-.import-output {
-    max-height: min(22rem, 50vh);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-/* The scroll container under the console: imported entries / the decklist
-   slide under the pinned rows and fade out at the edges, mirroring
-   .dict-list. */
-.import-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    width: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    -webkit-mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        #000 1rem,
-        #000 calc(100% - 1rem),
-        transparent 100%
-    );
-    mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        #000 1rem,
-        #000 calc(100% - 1rem),
-        transparent 100%
-    );
-}
-
 .hl-key {
     color: var(--ink-accent-tertiary, var(--accent-tertiary));
     font-weight: 500;
-}
-
-.import-hint {
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
-    padding: var(--panel-pad);
-    margin-top: var(--space-2);
 }
 
 /* Min-version gate blocking screen: on the page color, the headline pulsing red. */

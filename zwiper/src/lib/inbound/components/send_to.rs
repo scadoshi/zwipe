@@ -135,8 +135,6 @@ fn failure_message(error: &ClientError, deck: &str) -> String {
 fn deck_of(route: &Router) -> Option<Uuid> {
     if let Router::ViewDeck { deck_id, .. }
     | Router::EditDeck { deck_id }
-    | Router::ImportDeck { deck_id }
-    | Router::ExportDeck { deck_id }
     | Router::AddDeckCard { deck_id }
     | Router::RemoveDeckCard { deck_id } = route
     {
@@ -163,8 +161,6 @@ const fn host_screen(route: &Router) -> Screen {
         Router::CreateDeck => Screen::Deck(DeckScreen::Create),
         Router::EditDeck { .. } => Screen::Deck(DeckScreen::Edit),
         Router::ViewDeck { .. } => Screen::Deck(DeckScreen::View),
-        Router::ImportDeck { .. } => Screen::Deck(DeckScreen::Import),
-        Router::ExportDeck { .. } => Screen::Deck(DeckScreen::Export),
         Router::AddDeckCard { .. } => Screen::Deck(DeckScreen::CardAdd),
         Router::RemoveDeckCard { .. } => Screen::Deck(DeckScreen::CardRemove),
         Router::CardNamed { .. }

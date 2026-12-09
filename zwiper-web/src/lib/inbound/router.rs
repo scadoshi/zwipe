@@ -25,9 +25,7 @@ use crate::inbound::screens::commanders::CommanderMaybeboard;
 use crate::inbound::screens::config::Config;
 use crate::inbound::screens::deck::cards::add::AddDeckCard;
 use crate::inbound::screens::deck::cards::remove::RemoveDeckCard;
-use crate::inbound::screens::deck::export::{ExportDeck, SharedDeckExport};
 use crate::inbound::screens::deck::form::{CreateDeck, EditDeck};
-use crate::inbound::screens::deck::import::ImportDeck;
 use crate::inbound::screens::deck::list::DeckList;
 use crate::inbound::screens::deck::view::ViewDeck;
 use crate::inbound::screens::guides::{GuidePage, Guides};
@@ -85,9 +83,6 @@ pub enum Route {
         /// A shared deck at its public link, read only. Only the token names the deck.
         #[route("/:owner/deck/:slug/:token?:view")]
         SharedDeck { owner: String, slug: String, token: String, view: Option<DeckView> },
-        /// A shared deck's decklist, read only, as the owner's Export.
-        #[route("/:owner/deck/:slug/:token/export")]
-        SharedDeckExport { owner: String, slug: String, token: String },
         /// A card by its name's slug, `?open=send-to` opening Send to once it shows and
         /// `?printing=<id>` showing that printing of it.
         #[route("/card/:slug?:open&:printing")]
@@ -146,12 +141,6 @@ pub enum Route {
         /// A deck: profile, sections and stats.
         #[route("/decks/:deck_id?:view")]
         ViewDeck { deck_id: Uuid, view: Option<DeckView> },
-        /// Cards from a pasted list.
-        #[route("/decks/:deck_id/import")]
-        ImportDeck { deck_id: Uuid },
-        /// The deck as a text list.
-        #[route("/decks/:deck_id/export")]
-        ExportDeck { deck_id: Uuid },
         /// Swipe to add cards.
         #[route("/decks/:deck_id/add")]
         AddDeckCard { deck_id: Uuid },
@@ -248,8 +237,6 @@ mod tests {
                 Route::RemoveDeckCard { deck_id },
                 format!("/decks/{d}/remove"),
             ),
-            (Route::ImportDeck { deck_id }, format!("/decks/{d}/import")),
-            (Route::ExportDeck { deck_id }, format!("/decks/{d}/export")),
             (
                 Route::SharedDeck {
                     owner: "scotty".to_owned(),
@@ -267,14 +254,6 @@ mod tests {
                     view: Some(DeckView::Cards),
                 },
                 format!("/scotty/deck/elves-go-wide/{d}?view=cards"),
-            ),
-            (
-                Route::SharedDeckExport {
-                    owner: "scotty".to_owned(),
-                    slug: "elves-go-wide".to_owned(),
-                    token: d.to_string(),
-                },
-                format!("/scotty/deck/elves-go-wide/{d}/export"),
             ),
         ];
         for (route, path) in routes {
@@ -311,6 +290,9 @@ mod tests {
             "/deck",
             "/deck/create",
             "/deck/suggested-commanders",
+            "/decks/01234567-89ab-cdef-0123-456789abcdef/import",
+            "/decks/01234567-89ab-cdef-0123-456789abcdef/export",
+            "/scotty/deck/elves/01234567-89ab-cdef-0123-456789abcdef/export",
         ] {
             assert!(
                 matches!(Route::from_str(old), Ok(Route::NotFound { .. })),

@@ -335,9 +335,11 @@ fn CloneDeckDialog(source_deck_id: Uuid, default_name: String, open: Signal<bool
                     id: Some(id),
                 };
                 let cloned = match authed
-                    .try_run_name_field("clone_deck", |c, s| async move {
-                        c.clone_deck(source_deck_id, &body, &s).await
-                    })
+                    .try_run_field(
+                        "clone_deck",
+                        ClientError::is_deck_name_taken,
+                        |c, s| async move { c.clone_deck(source_deck_id, &body, &s).await },
+                    )
                     .await
                 {
                     Ok(cloned) => cloned,

@@ -417,20 +417,11 @@ const SECTION_CLOSE_MS: u32 = 300;
 fn keep_while_closing(mut closing: Signal<Option<Section>>, section: Section) {
     closing.set(Some(section));
     spawn(async move {
-        sleep_ms(SECTION_CLOSE_MS).await;
+        crate::sleep::sleep_ms(SECTION_CLOSE_MS).await;
         if *closing.peek() == Some(section) {
             closing.set(None);
         }
     });
-}
-
-/// Waits `ms` milliseconds: the browser's timer on the web, tokio's in the
-/// app.
-pub(crate) async fn sleep_ms(ms: u32) {
-    #[cfg(target_arch = "wasm32")]
-    gloo_timers::future::TimeoutFuture::new(ms).await;
-    #[cfg(not(target_arch = "wasm32"))]
-    tokio::time::sleep(std::time::Duration::from_millis(u64::from(ms))).await;
 }
 
 #[cfg(test)]
