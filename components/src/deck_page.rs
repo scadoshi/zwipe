@@ -527,7 +527,10 @@ pub fn DeckFold(
             div {
                 class: if level == HeadingLevel::Sub { "deck-fold-head" } else { "deck-fold-head group-head" },
                 onclick: move |_| flip(folded, &fold_key),
-                if level == HeadingLevel::Sub {
+                // A ghost's title has no words yet, so it is no heading.
+                if ghost {
+                    div { class: "group-heading", {toggle} }
+                } else if level == HeadingLevel::Sub {
                     h3 { class: "group-heading", {toggle} }
                 } else {
                     h2 { class: "group-heading", {toggle} }

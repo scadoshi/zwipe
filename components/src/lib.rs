@@ -237,8 +237,8 @@ pub use deck_page::{
     NO_CARDS, sections,
 };
 pub use deck_stats::{
-    BudgetBody, CurrencyChips, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody, StatHints,
-    StatTopic, TagsBody, charted, draw_odds_hint,
+    BudgetBody, CurrencyChips, DeckStats, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody,
+    ProfileRows, StatHints, StatTopic, TagsBody, charted, draw_odds_hint,
 };
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};
 pub use dock_count::{DockButtonGhost, DockCountGhost};

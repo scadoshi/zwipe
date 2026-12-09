@@ -10,6 +10,8 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::deck_tag_label;
 use zwipe_ui::colors::ColorCounts;
+use zwipe_ui::deck::command_zone::Slot;
+use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::StatsProfile;
 
 use crate::{Chip, ColorChart, DeckCharts, DrawOdds, ManaCurve, ManaFulfillment};
@@ -53,6 +55,40 @@ pub fn InfoRow(label: String, value: String) -> Element {
         div { class: "settings-row",
             span { class: "settings-row-label", "{label}" }
             span { class: "info-row-value", "{value}" }
+        }
+    }
+}
+
+/// The Profile's rows: name, card count, format, the command zone and power
+/// level, and who shares a shared deck.
+#[component]
+pub fn ProfileRows(info: DeckInfo) -> Element {
+    let label = Slot::Commander.label(info.format);
+    let commander_name = info.commander.clone().unwrap_or_else(|| "None".to_owned());
+    let format = info
+        .format
+        .map_or_else(|| "None".to_owned(), |f| f.display_name().to_owned());
+    rsx! {
+        InfoRow { label: "Name", value: info.name.clone() }
+        if let Some(owner) = info.owner.clone() {
+            InfoRow { label: "Shared by", value: owner }
+        }
+        InfoRow { label: "Cards", value: info.cards.to_string() }
+        InfoRow { label: "Format", value: format }
+        if info.format.is_some_and(|f| f.has_commander()) {
+            InfoRow { label, value: commander_name }
+        }
+        if let Some(name) = info.partner.clone() {
+            InfoRow { label: Slot::Partner.label(info.format), value: name }
+        }
+        if let Some(name) = info.background.clone() {
+            InfoRow { label: Slot::Background.label(info.format), value: name }
+        }
+        if let Some(name) = info.signature_spell.clone() {
+            InfoRow { label: Slot::SignatureSpell.label(info.format), value: name }
+        }
+        if let Some(power) = info.power_level {
+            InfoRow { label: "Power level", value: power.display_name() }
         }
     }
 }
@@ -272,4 +308,55 @@ pub fn DrawOddsStepper(metrics: DeckMetrics) -> Element {
 #[must_use]
 pub fn draw_odds_hint() -> Option<Element> {
     try_use_context::<StatHints>().map(|hints| hints.0.call(StatTopic::DrawOdds))
+}
+
+/// A deck's stat folds under its Profile, the same on every client: Budget (with its currency
+/// chips once there are cards), Tags, Distributions, Mana and Draw odds, each shown when it has
+/// something to show. `stats` and `metrics` are `None` until they load.
+#[component]
+pub fn DeckStats(
+    stats: Option<StatsProfile>,
+    metrics: Option<DeckMetrics>,
+    land_target: Option<i32>,
+    currency: Signal<PriceCurrency>,
+    folded: Signal<std::collections::HashSet<String>>,
+    #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
+    #[props(default)] on_examples: Option<Callback<String>>,
+) -> Element {
+    let charts = charted(metrics.as_ref());
+    let has_cards = metrics.is_some();
+    let land_count = metrics.as_ref().map_or(0, |m| m.land_count);
+    rsx! {
+        if let Some(p) = stats {
+            if p.has_budget(has_cards) {
+                crate::DeckFold {
+                    fold_key: "Budget",
+                    title: "Budget",
+                    folded,
+                    accessory: has_cards.then(|| rsx! { CurrencyChips { currency } }),
+                    BudgetBody { profile: p.clone(), metrics, currency }
+                }
+            }
+            if p.tag_count() > 0 {
+                crate::DeckFold { fold_key: "Tags", title: "Tags", folded,
+                    TagsBody { profile: p }
+                }
+            }
+        }
+        if let Some(m) = charts.clone() {
+            crate::DeckFold { fold_key: "Distributions", title: "Distributions", folded,
+                DistributionsBody { metrics: m, describe_tag, on_examples }
+            }
+        }
+        if charts.is_some() || land_target.is_some() {
+            crate::DeckFold { fold_key: "Mana", title: "Mana", folded,
+                ManaBody { charts: charts.clone(), land_count, land_target }
+            }
+        }
+        if let Some(m) = charts {
+            crate::DeckFold { fold_key: "Draw odds", title: "Draw odds", folded, accessory: draw_odds_hint(),
+                DrawOddsStepper { metrics: m }
+            }
+        }
+    }
 }

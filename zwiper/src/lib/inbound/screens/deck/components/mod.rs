@@ -6,16 +6,8 @@ pub(crate) mod clone_deck_dialog;
 pub(crate) mod collapsible_section;
 /// A one-action Danger zone panel for the foot of a list screen.
 pub(crate) mod danger_zone;
-/// Collapsible "Budget" section (land target, price target) for the view.
-pub(crate) mod deck_budget_section;
-/// Deck chart visualizations for the view screen.
-pub(crate) mod deck_charts;
 /// The Create and Edit screen: the form's model, its effects and its overlays.
 pub(crate) mod deck_form;
-/// Deck profile info and warnings section for the view screen.
-pub(crate) mod deck_profile;
-/// Collapsible "Tags" section (deck tags, oracle tags, other tags) for the view.
-pub(crate) mod deck_tags_section;
 /// Deck warnings section with remove buttons for card-specific warnings.
 pub(crate) mod deck_warnings;
 /// The view screen's Share and Clear skips dialogs.

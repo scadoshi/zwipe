@@ -1,51 +1,15 @@
 //! The deck page's Profile rows and its Warnings with their fixes.
 
-use components::{Button, ButtonVariant, Chip, InfoRow};
+use components::{Button, ButtonVariant, Chip};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::DeckWarning;
-use zwipe_ui::deck::form::Slot;
-use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::warning::{self, Fix};
 use zwipe_ui::screens::deck_view;
 
 use crate::inbound::router::Route;
-
-/// The Profile's rows: name, card count, format, the command zone and power
-/// level, and who shares a shared deck.
-#[component]
-pub fn ProfileRows(info: DeckInfo) -> Element {
-    let label = Slot::Commander.label(info.format);
-    let commander_name = info.commander.clone().unwrap_or_else(|| "None".to_owned());
-    let format = info
-        .format
-        .map_or_else(|| "None".to_owned(), |f| f.display_name().to_owned());
-    rsx! {
-        InfoRow { label: "Name", value: info.name.clone() }
-        if let Some(owner) = info.owner.clone() {
-            InfoRow { label: "Shared by", value: owner }
-        }
-        InfoRow { label: "Cards", value: info.cards.to_string() }
-        InfoRow { label: "Format", value: format }
-        if info.format.is_some_and(|f| f.has_commander()) {
-            InfoRow { label, value: commander_name }
-        }
-        if let Some(name) = info.partner.clone() {
-            InfoRow { label: Slot::Partner.label(info.format), value: name }
-        }
-        if let Some(name) = info.background.clone() {
-            InfoRow { label: Slot::Background.label(info.format), value: name }
-        }
-        if let Some(name) = info.signature_spell.clone() {
-            InfoRow { label: Slot::SignatureSpell.label(info.format), value: name }
-        }
-        if let Some(power) = info.power_level {
-            InfoRow { label: "Power level", value: power.display_name() }
-        }
-    }
-}
 
 /// What a warning's fix buttons do, handed in by the screen.
 #[derive(Debug, Clone, Copy, PartialEq)]

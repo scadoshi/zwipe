@@ -9,15 +9,14 @@ use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use components::featured_strip::FeaturedStrip;
-use components::hint::HintButton;
 use components::icons::DockIcon;
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
 use components::{
-    BudgetBody, Button, ButtonVariant, CART, Chip, CurrencyChips, DeckCardsView, DeckControls,
-    DeckEditActions, DeckFacts, DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer,
-    DistributionsBody, DockFilter, DrawOddsStepper, FeaturedCard, GroupBuyDialog, HoverStackHost,
-    ManaBody, StackDetails, StoreDialog, TagsBody, charted, deck_sections, use_group_buy,
-    use_hover_stack, use_layer_presence, use_stack_details_sync, use_wide_crossing,
+    Button, ButtonVariant, CART, Chip, DeckCardsView, DeckControls, DeckEditActions, DeckFacts,
+    DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer, DeckStats, DockFilter,
+    FeaturedCard, GroupBuyDialog, HoverStackHost, ProfileRows, StackDetails, StoreDialog,
+    deck_sections, use_group_buy, use_hover_stack, use_layer_presence, use_stack_details_sync,
+    use_wide_crossing,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -42,12 +41,10 @@ use super::cards_layer::DeckCardsLayer;
 use super::ghost::{
     DeckBandsGhost, DeckControlsGhost, DeckHeadGhost, DeckProfileGhost, DeckStatsGhost,
 };
-use super::sections::ProfileRows;
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamples, OtagExamplesHost, OtagExamplesOpen};
 use crate::inbound::cards::stack_view::{CardsViewSwitch, use_stacks_dealing};
-use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::media::use_wide;
 use crate::outbound::timer;
 
@@ -299,9 +296,6 @@ pub(crate) fn DeckPageBody(
             shut.extend(section_keys.iter().cloned());
         }
     };
-    let charts = charted(metrics.as_ref());
-    let has_cards = metrics.is_some();
-    let land_count = metrics.as_ref().map_or(0, |m| m.land_count);
     // The Oracle tag lookups the rows and the Distributions charts hand to their tags.
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
@@ -445,45 +439,7 @@ pub(crate) fn DeckPageBody(
                     if !loaded {
                         DeckStatsGhost {}
                     }
-                    if let Some(p) = stats {
-                        if p.has_budget(has_cards) {
-                            DeckFold {
-                                fold_key: "Budget",
-                                title: "Budget",
-                                folded,
-                                accessory: has_cards.then(|| rsx! { CurrencyChips { currency } }),
-                                BudgetBody { profile: p.clone(), metrics, currency }
-                            }
-                        }
-                        if p.tag_count() > 0 {
-                            DeckFold { fold_key: "Tags", title: "Tags", folded,
-                                TagsBody { profile: p }
-                            }
-                        }
-                    }
-                    if let Some(m) = charts.clone() {
-                        DeckFold { fold_key: "Distributions", title: "Distributions", folded,
-                            DistributionsBody {
-                                metrics: m,
-                                describe_tag,
-                                on_examples,
-                            }
-                        }
-                    }
-                    if charts.is_some() || land_target.is_some() {
-                        DeckFold { fold_key: "Mana", title: "Mana", folded,
-                            ManaBody { charts: charts.clone(), land_count, land_target }
-                        }
-                    }
-                    if let Some(m) = charts {
-                        DeckFold {
-                            fold_key: "Draw odds",
-                            title: "Draw odds",
-                            folded,
-                            accessory: rsx! { HintButton { topic: HintTopic::DrawOdds } },
-                            DrawOddsStepper { metrics: m }
-                        }
-                    }
+                    DeckStats { stats, metrics, land_target, currency, folded, describe_tag, on_examples }
                 },
                 foot,
             }

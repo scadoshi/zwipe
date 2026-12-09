@@ -3,29 +3,28 @@
 //! What the screen knows and does is `zwipe_ui::screens::deck_view`; this
 //! file draws its state and performs its effects.
 
+use std::collections::HashSet;
+
 use ::components::screen_return::{ScreenReturns, replay_entrances, use_screen_returns};
-use components::hint::HintButton;
 use components::icons::{CloneIcon, DockIcon, EditIcon, ShareIcon};
 use components::{
-    AlertDialog, Button, ButtonVariant, CART, Chip, DialogAction, LoadFailed, ScreenTitle,
-    StoreDialog, TOAST_NORMAL, ToastOptions, Toasts, use_back_online, use_layer_presence,
-    use_overlay_back_action, use_toast,
+    AlertDialog, Button, ButtonVariant, CART, DeckFold, DeckStats, DialogAction, LoadFailed,
+    ProfileRows, ScreenTitle, StoreDialog, TOAST_NORMAL, ToastOptions, Toasts, use_back_online,
+    use_layer_presence, use_overlay_back_action, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::Deck;
-use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck::HttpCloneDeck;
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::buy;
-use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::deck::command_zone::Slot;
-use zwipe_ui::deck::view::DeckView;
+use zwipe_ui::deck::profile::DeckInfo;
+use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_view::{
     self, Action, Destination, Dialog, DockItem, Effect, MoreItem, Section, State,
@@ -35,12 +34,6 @@ use zwipe_ui::write_repeat::{Unconfirmed, Verdict, WriteKey};
 use super::card::components::undo_log::UndoStore;
 use super::components::clone_deck_dialog::CloneDeckDialog;
 use super::components::collapsible_section::CollapsibleSection;
-use super::components::deck_budget_section::DeckBudgetSection;
-use super::components::deck_charts::{
-    ColorChart, DeckCharts, DrawOdds, ManaBalanceRow, ManaCurve, ManaFulfillment,
-};
-use super::components::deck_profile::DeckProfileSection;
-use super::components::deck_tags_section::DeckTagsSection;
 use super::components::deck_warnings::DeckWarnings;
 use super::components::more_buttons::{DeckDialogs, MoreButtons, use_deck_dialogs};
 use super::components::skeletons::{DeckProfileSkeleton, DeckStatsSkeleton};
@@ -48,7 +41,6 @@ use super::missing_deck;
 use crate::inbound::components::auth::authed::{Authed, answer_of, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
-use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::components::navigation::back_handler;
 use crate::inbound::components::navigation::deck_opener::DeckOpener;
 use crate::inbound::components::screen_header::ScreenHeader;
@@ -603,6 +595,16 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // open section. Budget is open on a fresh visit, and Back finds the same one open.
     let open_section: Signal<Option<String>> =
         components::use_kept(deck_view::KEPT_OPEN_SECTION, deck_view::first_open_section);
+    // The folds the user shut, kept for Back.
+    let folded: Signal<HashSet<String>> = components::use_kept("deck folded", HashSet::new);
+    // The Budget chips' currency, handed on to the model as it changes.
+    let shown_currency = use_signal(|| driver.model.peek().currency());
+    use_effect(move || {
+        let picked = shown_currency();
+        if driver.model.peek().currency() != picked {
+            driver.dispatch(Action::PickCurrency(picked));
+        }
+    });
     // Back finds the Profile scrolled where it was left, and its chips open as they were.
     let profile_ready = use_memo(move || {
         let state = driver.model.read();
@@ -622,7 +624,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let profile = state.profile().cloned();
     let commander = state.commander().cloned();
     let card_count = state.card_count();
-    let chart_metrics = state.charted().cloned();
+    let metrics = state.metrics().cloned();
     let sections = state.sections();
     let stats_loading = state.stats_loading();
     // Until the deck and its cards land the cart is a ghost holding its place in the dock.
@@ -630,13 +632,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let warnings = state.warnings().to_vec();
     let unpriced = state.unpriced_cards();
     let currency = state.currency();
-    let currency_chips = state.currency_chips_shown();
-    let total_line = state.total_price_line();
-    let average_line = state.average_price_line();
-    let pt_line = state.average_pt_line();
-    let lands_line = state.lands_line();
-    let mana_value_line = state.average_mana_value_line();
-    let tags_badge = state.badge(Section::Tags).unwrap_or_default();
     let warnings_badge = state.badge(Section::Warnings).unwrap_or_default();
     let more_enabled: Vec<MoreItem> = MoreItem::ALL
         .into_iter()
@@ -650,25 +645,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let clone_name = state.clone_name();
     let delete_body = state.delete_body();
     drop(state);
-
-    let mana_curve_bars: Option<[(usize, u32); 7]> =
-        chart_metrics.as_ref().map(DeckMetrics::mana_curve_bars);
-    let type_bars: Option<Vec<(&str, usize, u32)>> =
-        chart_metrics.as_ref().map(DeckMetrics::type_bars);
-    let color_bars: Option<Vec<zwipe_ui::colors::Bar>> = chart_metrics
-        .as_ref()
-        .map(|metrics| ColorCounts::from(metrics).bars());
-    let category_bars: Option<Vec<(&str, usize, u32)>> =
-        chart_metrics.as_ref().and_then(DeckMetrics::card_role_bars);
-    let role_tags = chart_metrics.as_ref().map(|m| m.card_role_tags.clone());
-    let oracle_tag_bars: Option<Vec<(String, usize, u32)>> = chart_metrics
-        .as_ref()
-        .and_then(DeckMetrics::oracle_tag_bars);
-
-    let draw_odds_data: Option<(u32, Vec<(&'static str, u32)>)> =
-        chart_metrics.as_ref().map(DeckMetrics::draw_odds_buckets);
-    let mana_balance_rows: Option<Vec<ManaBalanceRow>> =
-        chart_metrics.as_ref().map(DeckMetrics::mana_balance_rows);
 
     rsx! {
             div {
@@ -686,146 +662,21 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                             rsx! {
                             div { class: "content-enter",
                                   style: "width: calc(100% - 2rem); display: flex; flex-direction: column; gap: var(--panel-gap); padding: 0 0 var(--space-4);",
-                                DeckProfileSection {
-                                    deck_profile: deck_profile.clone(),
-                                    commander: commander,
-                                    card_count: card_count,
-                                }
-
-                                if sections.contains(&Section::Budget) {
-                                    CollapsibleSection {
-                                        title: Section::Budget.title().to_string(),
-                                        open_section: open_section,
-                                        header_accessory: {
-                                            if currency_chips {
-                                                rsx! {
-                                                    div { class: "chip-row", style: "margin-bottom:0;",
-                                                        for option in PriceCurrency::all().iter().copied() {
-                                                            Chip {
-                                                                selected: currency == option,
-                                                                onclick: move |_| driver.dispatch(Action::PickCurrency(option)),
-                                                                "{option.label()}"
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            } else {
-                                                rsx! {}
-                                            }
-                                        },
-                                        DeckBudgetSection {
-                                            total: total_line,
-                                            average: average_line,
-                                        }
+                                DeckFold { fold_key: "Profile", title: "Profile", folded,
+                                    div { class: "deck-stat-body",
+                                        ProfileRows { info: DeckInfo::of_profile(&deck_profile, card_count, commander.map(|c| c.scryfall_data.name)) }
                                     }
                                 }
-
-                                if sections.contains(&Section::Tags) {
-                                    CollapsibleSection {
-                                        title: Section::Tags.title().to_string(),
-                                        badge: tags_badge,
-                                        open_section: open_section,
-                                        DeckTagsSection { deck_profile }
-                                    }
+                                DeckStats {
+                                    stats: Some(StatsProfile::from(&deck_profile)),
+                                    metrics,
+                                    land_target: deck_profile.land_target,
+                                    currency: shown_currency,
+                                    folded,
+                                    describe_tag,
+                                    on_examples: open_examples,
                                 }
-
-                                // Mana shows for a curve (mainboard cards) or just a
-                                // land target, so the Lands goal-vs-actual stays
-                                // visible even on an otherwise-empty deck.
-                                if sections.contains(&Section::Mana) {
-                                  // Nested column: keep its gap equal to the outer
-                                  // sections column so Distributions/Mana/Draw odds
-                                  // space like every other section pair.
-                                  div { class: "content-enter",
-                                        style: "display: flex; flex-direction: column; gap: var(--panel-gap);",
-                                    // Distributions stays mainboard-only.
-                                    if sections.contains(&Section::Distributions) {
-                                        CollapsibleSection {
-                                            title: Section::Distributions.title().to_string(),
-                                            open_section: open_section,
-                                            div { class: "deck-stat-body",
-                                                if let Some(value) = pt_line {
-                                                    div { class: "settings-row",
-                                                        span { class: "settings-row-label", {deck_view::AVERAGE_PT} }
-                                                        span { class: "info-row-value", style: "white-space:nowrap;", "{value}" }
-                                                    }
-                                                }
-                                                // Keyed by deck so the charts' folds and open
-                                                // rows start over when the route moves to
-                                                // another deck. In its own block because a
-                                                // key goes on a block's first node.
-                                                {rsx! {
-                                                    DeckCharts {
-                                                        key: "{deck_id}",
-                                                        type_bars: type_bars.clone(),
-                                                        category_bars: category_bars.clone(),
-                                                        oracle_tag_bars,
-                                                        role_tags: role_tags.clone(),
-                                                        describe_tag,
-                                                        on_examples: open_examples,
-                                                        type_hint: rsx! { HintButton { topic: HintTopic::TypeChart } },
-                                                        role_hint: rsx! { HintButton { topic: HintTopic::RoleChart } },
-                                                        oracle_tag_hint: rsx! { HintButton { topic: HintTopic::OracleTagChart } },
-                                                    }
-                                                }}
-                                            }
-                                        }
-                                    }
-
-                                    CollapsibleSection {
-                                        title: Section::Mana.title().to_string(),
-                                        open_section: open_section,
-                                        div { class: "deck-stat-body",
-                                            // Lands: actual count, shown as `actual / target`
-                                            // when a land target is set.
-                                            div { class: "settings-row",
-                                                span { class: "settings-row-label", {deck_view::LANDS} }
-                                                span { class: "info-row-value", "{lands_line}" }
-                                            }
-                                            if let Some(value) = mana_value_line {
-                                                div { class: "settings-row",
-                                                    span { class: "settings-row-label", {deck_view::AVERAGE_MANA_VALUE} }
-                                                    span { class: "info-row-value", "{value}" }
-                                                }
-                                            }
-                                            if let Some(mana_curve_bars) = mana_curve_bars.as_ref() {
-                                                ManaCurve {
-                                                    mana_curve_bars: *mana_curve_bars,
-                                                    hint: rsx! { HintButton { topic: HintTopic::ManaCurve } },
-                                                }
-                                            }
-                                            if let Some(bars) = color_bars {
-                                                ColorChart {
-                                                    bars,
-                                                    hint: rsx! { HintButton { topic: HintTopic::ColorChart } },
-                                                }
-                                            }
-                                            if let Some(rows) = mana_balance_rows {
-                                                ManaFulfillment {
-                                                    rows: rows,
-                                                    hint: rsx! { HintButton { topic: HintTopic::ManaFulfillment } },
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    if let Some((deck_size, buckets)) = draw_odds_data.clone() {
-                                        CollapsibleSection {
-                                            title: Section::DrawOdds.title().to_string(),
-                                            open_section: open_section,
-                                            header_accessory: rsx! { HintButton { topic: HintTopic::DrawOdds } },
-                                            div { class: "deck-stat-body",
-                                                components::Remount { id: "{deck_id}",
-                                                    DrawOdds {
-                                                        deck_size: deck_size,
-                                                        buckets: buckets.clone(),
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                  }
-                                } else if stats_loading {
+                                if stats_loading {
                                     DeckStatsSkeleton {}
                                 }
 
