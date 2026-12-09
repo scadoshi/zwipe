@@ -1,6 +1,7 @@
 //! The Change password sheet, a centered modal on a wide window, with its
 //! confirm dialog stacked on top.
 
+use components::hint::open_topic;
 use components::icons::{CHECK, DockIcon};
 use components::keys::{SHEET_ENTER, use_sheet_focus};
 use components::{
@@ -21,7 +22,7 @@ use zwipe_ui::write_repeat::{self, FormAnswer, FormRepeat};
 
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::enter_submit::EnterSubmit;
-use crate::inbound::chrome::hint_topic::{self, HintTopic};
+use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::telemetry;
 
 /// Current, new and confirm. Only the new password is judged, once it or the
@@ -206,7 +207,7 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
                         label: "New password",
                         input_type: "password",
                         error: password_error.as_deref().map(sentence_case),
-                        on_info: hint_topic::open_topic(HintTopic::Password),
+                        on_info: open_topic(HintTopic::Password),
                     }
                     TextInput {
                         value: confirm,

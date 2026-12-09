@@ -2,6 +2,7 @@
 //! a panel headed with the screen's name, `Back to log in` as a chip along
 //! its foot, then the featured flavor card.
 
+use components::hint::open_topic;
 use components::{Button, ButtonVariant, ScreenTitle, TextInput, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -20,7 +21,7 @@ use crate::inbound::components::home_flavor::PublicFlavor;
 use crate::inbound::components::home_hero::HomeHero;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::anonymous;
-use crate::inbound::components::{info_button, ui_toast};
+use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
 use crate::inbound::screens::auth::login::LoginPrefill;
 
@@ -186,7 +187,7 @@ pub fn Register() -> Element {
                         label: Field::Password.label(),
                         input_type: "password",
                         error: password_error.as_deref().map(sentence_case),
-                        on_info: info_button::open_topic(HintTopic::Password),
+                        on_info: open_topic(HintTopic::Password),
                     }
                     TextInput {
                         value: driver.confirm_password,

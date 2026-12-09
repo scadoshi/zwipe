@@ -1,5 +1,6 @@
 //! The deck fields the create and edit screens share: name, format, the command zone, power level, budget and tags, drawn from the screen model.
 
+use components::hint::{HintButton, open_topic};
 use components::{Chip, ClearWrap, Pressable, TextInput};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -14,7 +15,6 @@ use zwipe_ui::text::sentence_case;
 
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::hint_host::HintTopic;
-use crate::inbound::components::info_button::{self, InfoButton};
 
 /// The form's fields in three panels, Profile, Budget and Tags, drawn from `model`. Every tap goes out through `on_action`; a field's Swipe chip asks the screen to open that slot's swipe picker through `on_swipe`. `name` is the name input's text, which the screen keeps in step with the model.
 #[component]
@@ -47,7 +47,7 @@ pub(crate) fn DeckFields(
                 // Deck name
                 TextInput {
                     label: model::DECK_NAME,
-                    on_info: info_button::open_topic(HintTopic::DeckName),
+                    on_info: open_topic(HintTopic::DeckName),
                     value: name,
                     id: "deck_name",
                     maxlength: deck_name::MAX_LENGTH,
@@ -60,7 +60,7 @@ pub(crate) fn DeckFields(
                 div {
                     div { class: "label-row",
                         label { class: "label", {model::FORMAT} }
-                        InfoButton { topic: HintTopic::Format }
+                        HintButton { topic: HintTopic::Format }
                     }
 
                     ClearWrap {
@@ -82,7 +82,7 @@ pub(crate) fn DeckFields(
                 div {
                     div { class: "label-row",
                         label { class: "label", {model::POWER_LEVEL} }
-                        InfoButton { topic: HintTopic::PowerLevel }
+                        HintButton { topic: HintTopic::PowerLevel }
                         if power_level.is_some() {
                             button {
                                 class: "clear-btn",
@@ -115,7 +115,7 @@ pub(crate) fn DeckFields(
                 div {
                     div { class: "label-row",
                         label { class: "label", {model::LAND_TARGET} }
-                        InfoButton { topic: HintTopic::LandTarget }
+                        HintButton { topic: HintTopic::LandTarget }
                         if land_target.is_some() {
                             button {
                                 class: "clear-btn",
@@ -148,7 +148,7 @@ pub(crate) fn DeckFields(
                 div { style: "margin-top: var(--space-4);",
                     div { class: "label-row",
                         label { class: "label", {model::PRICE_TARGET} }
-                        InfoButton { topic: HintTopic::PriceTarget }
+                        HintButton { topic: HintTopic::PriceTarget }
                         // The currencies on the label's line.
                         div { class: "label-row-chips",
                             for currency in PriceCurrency::all().iter().copied() {
@@ -191,7 +191,7 @@ pub(crate) fn DeckFields(
                 div {
                     div { class: "label-row",
                         label { class: "label", {model::DECK_TAGS} }
-                        InfoButton { topic: HintTopic::DeckTags }
+                        HintButton { topic: HintTopic::DeckTags }
                         span { class: "field-count", "{deck_tags.len()}/{MAX_DECK_TAGS}" }
                         if !deck_tags.is_empty() {
                             button {
@@ -236,7 +236,7 @@ pub(crate) fn DeckFields(
                 div {
                     div { class: "label-row",
                         label { class: "label", {model::ORACLE_TAGS} }
-                        InfoButton { topic: HintTopic::OracleTags }
+                        HintButton { topic: HintTopic::OracleTags }
                         span { class: "field-count", "{oracle_tags.len()}/{MAX_DECK_ORACLE_TAGS}" }
                         if !oracle_tags.is_empty() {
                             button {
@@ -283,7 +283,7 @@ pub(crate) fn DeckFields(
                 div {
                     div { class: "label-row",
                         label { class: "label", {model::OTHER_TAGS} }
-                        InfoButton { topic: HintTopic::OtherTags }
+                        HintButton { topic: HintTopic::OtherTags }
                         if !other_tags.is_empty() {
                             button {
                                 class: "clear-btn",
@@ -338,7 +338,7 @@ fn SlotField(
             div {
                 div { class: "label-row",
                     label { class: "label", {label} }
-                    InfoButton { topic }
+                    HintButton { topic }
                     button {
                         r#type: "button",
                         class: if filter_on { "chip-xs selected" } else { "chip-xs" },

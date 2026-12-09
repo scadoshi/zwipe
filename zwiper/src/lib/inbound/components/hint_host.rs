@@ -1,6 +1,6 @@
 //! App-root hint host: a sender/receiver for on-demand "?" help.
 //!
-//! An [`InfoButton`](crate::inbound::components::info_button::InfoButton)
+//! An [`HintButton`](::components::hint::HintButton)
 //! anywhere in the tree posts a [`HintTopic`](zwipe_ui::hint::HintTopic) to
 //! a context signal; this single
 //! [`HintHost`](crate::inbound::components::hint_host::HintHost), mounted at

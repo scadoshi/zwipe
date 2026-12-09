@@ -6,6 +6,7 @@
 //! Clear skips dialog and its Swipe select. [`use_held`] loads the builder
 //! profile Playstyle draws and the deck count the reasons count against.
 
+use components::hint::HintButton;
 use components::{
     AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, ListMore, MoreGhostRows,
     Mounted, TOAST_LONG, spawn_write, use_mounted,
@@ -29,7 +30,7 @@ use crate::inbound::caches::CreateDeckSeed;
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
+use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
 
@@ -400,7 +401,7 @@ pub(crate) fn SuggestedFold(
             title,
             open,
             hint: rsx! {
-                InfoButton { topic: HintTopic::SuggestionList }
+                HintButton { topic: HintTopic::SuggestionList }
             },
             actions: rsx! {
                 Button {

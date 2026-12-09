@@ -14,6 +14,7 @@
 
 use std::iter;
 
+use components::hint::HintButton;
 use components::{
     Bar, BarChart, BarOrientation, CardListFold, CardListFoldHeaderGhost, CardRoleChips,
     CardRowGhost, Chip, ColorBars, DataBar, LoadFailed, OtagDef, RoleTags, ScreenTitle,
@@ -48,7 +49,6 @@ use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::components::home_play_style::ColorsEmpty;
-use crate::inbound::components::info_button::InfoButton;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{Screen, screen};
 use crate::inbound::components::ui_toast;
@@ -134,15 +134,15 @@ fn TagTable(rows: Vec<TagRow>) -> Element {
                     th { scope: "col", {model::TAG_COLUMN} }
                     th { scope: "col", class: "data-table-bar",
                         {model::DECKS_COLUMN}
-                        InfoButton { topic: HintTopic::SuggestionTagDecks }
+                        HintButton { topic: HintTopic::SuggestionTagDecks }
                     }
                     th { scope: "col", class: "data-table-bar",
                         {model::CARDS_COLUMN}
-                        InfoButton { topic: HintTopic::SuggestionTagCards }
+                        HintButton { topic: HintTopic::SuggestionTagCards }
                     }
                     th { scope: "col", class: "data-table-bar",
                         {model::IMPACT_COLUMN}
-                        InfoButton { topic: HintTopic::SuggestionTagImpact }
+                        HintButton { topic: HintTopic::SuggestionTagImpact }
                     }
                 }
             }
@@ -397,7 +397,7 @@ fn StaplesPanel(
             CardListFold {
                 title: model::STAPLES_TITLE,
                 hint: rsx! {
-                    InfoButton { topic: HintTopic::SuggestionStaples }
+                    HintButton { topic: HintTopic::SuggestionStaples }
                 },
                 for staple in rows {
                     StapleRow {
@@ -462,7 +462,7 @@ pub(crate) fn BuilderProfileSections(
                 title: Section::Colors.title(),
                 open_section,
                 header_accessory: rsx! {
-                    InfoButton { topic: HintTopic::Colors }
+                    HintButton { topic: HintTopic::Colors }
                 },
                 if let Some(counts) = color_counts {
                     ColorBars { bars: counts.bars() }
@@ -481,7 +481,7 @@ pub(crate) fn BuilderProfileSections(
                 title: Section::Roles.title(),
                 open_section,
                 header_accessory: rsx! {
-                    InfoButton { topic: HintTopic::SuggestionRoleChart }
+                    HintButton { topic: HintTopic::SuggestionRoleChart }
                 },
                 BarChart {
                     bars: roles,
@@ -497,7 +497,7 @@ pub(crate) fn BuilderProfileSections(
                 title: Section::Tags.title(),
                 open_section,
                 header_accessory: rsx! {
-                    InfoButton { topic: HintTopic::SuggestionTagChart }
+                    HintButton { topic: HintTopic::SuggestionTagChart }
                 },
                 TagTable { rows: tags }
             }

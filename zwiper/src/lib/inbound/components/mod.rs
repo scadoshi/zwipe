@@ -33,7 +33,6 @@ pub mod home_hero;
 /// Home's Colors panel: a bar per color with the card count across the user's decks, and the Playstyle chip.
 pub mod home_play_style;
 /// Persistent, on-demand "?" help button (not one-time, no session dependency).
-pub mod info_button;
 /// Interactive components (buttons, links, etc.).
 pub mod interactions;
 /// The app's lifecycle, fed by the native shell's window events.

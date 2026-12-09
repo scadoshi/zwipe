@@ -4,6 +4,7 @@
 //! file draws its state and performs its effects.
 
 use ::components::screen_return::{ScreenReturns, replay_entrances, use_screen_returns};
+use components::hint::HintButton;
 use components::icons::{CloneIcon, DockIcon, EditIcon, ShareIcon};
 use components::{
     AlertDialog, Button, ButtonVariant, CART, Chip, DialogAction, LoadFailed, ScreenTitle,
@@ -48,7 +49,6 @@ use crate::inbound::components::auth::authed::{Authed, answer_of, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::hint_host::HintTopic;
-use crate::inbound::components::info_button::InfoButton;
 use crate::inbound::components::navigation::back_handler;
 use crate::inbound::components::navigation::deck_opener::DeckOpener;
 use crate::inbound::components::screen_header::ScreenHeader;
@@ -763,9 +763,9 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                                         role_tags: role_tags.clone(),
                                                         describe_tag,
                                                         on_examples: open_examples,
-                                                        type_hint: rsx! { InfoButton { topic: HintTopic::TypeChart } },
-                                                        role_hint: rsx! { InfoButton { topic: HintTopic::RoleChart } },
-                                                        oracle_tag_hint: rsx! { InfoButton { topic: HintTopic::OracleTagChart } },
+                                                        type_hint: rsx! { HintButton { topic: HintTopic::TypeChart } },
+                                                        role_hint: rsx! { HintButton { topic: HintTopic::RoleChart } },
+                                                        oracle_tag_hint: rsx! { HintButton { topic: HintTopic::OracleTagChart } },
                                                     }
                                                 }}
                                             }
@@ -791,19 +791,19 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                             if let Some(mana_curve_bars) = mana_curve_bars.as_ref() {
                                                 ManaCurve {
                                                     mana_curve_bars: *mana_curve_bars,
-                                                    hint: rsx! { InfoButton { topic: HintTopic::ManaCurve } },
+                                                    hint: rsx! { HintButton { topic: HintTopic::ManaCurve } },
                                                 }
                                             }
                                             if let Some(bars) = color_bars {
                                                 ColorChart {
                                                     bars,
-                                                    hint: rsx! { InfoButton { topic: HintTopic::ColorChart } },
+                                                    hint: rsx! { HintButton { topic: HintTopic::ColorChart } },
                                                 }
                                             }
                                             if let Some(rows) = mana_balance_rows {
                                                 ManaFulfillment {
                                                     rows: rows,
-                                                    hint: rsx! { InfoButton { topic: HintTopic::ManaFulfillment } },
+                                                    hint: rsx! { HintButton { topic: HintTopic::ManaFulfillment } },
                                                 }
                                             }
                                         }
@@ -813,7 +813,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                         CollapsibleSection {
                                             title: Section::DrawOdds.title().to_string(),
                                             open_section: open_section,
-                                            header_accessory: rsx! { InfoButton { topic: HintTopic::DrawOdds } },
+                                            header_accessory: rsx! { HintButton { topic: HintTopic::DrawOdds } },
                                             div { class: "deck-stat-body",
                                                 components::Remount { id: "{deck_id}",
                                                     DrawOdds {

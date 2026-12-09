@@ -1,6 +1,7 @@
 //! Playstyle's card rows: a suggestion with the reasons it fits, and the
 //! Staples panel with its Type and Color filters.
 
+use components::hint::HintButton;
 use components::{CardListFold, CardRoleChips, Chip, StapleDecksChip};
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -20,7 +21,7 @@ use zwipe_ui::screens::playstyle::WHY;
 use super::chips::{IdentityPips, identity_key};
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
-use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
+use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::router::Route;
 
 /// The Staples group's title.
@@ -189,7 +190,7 @@ pub fn StaplesPanel(
             CardListFold {
                 title: STAPLES_TITLE,
                 hint: rsx! {
-                    InfoButton { topic: HintTopic::SuggestionStaples }
+                    HintButton { topic: HintTopic::SuggestionStaples }
                 },
                 if rows.is_empty() {
                     div { class: "activity-total activity-total-group",

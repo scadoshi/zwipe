@@ -1,5 +1,6 @@
 //! Change password bottom sheet.
 
+use components::hint::open_topic;
 use components::{
     ActionDock, AlertDialog, BottomSheet, Button, ButtonVariant, DialogAction, DockAction,
     DockPlace, TextInput, icons,
@@ -10,7 +11,6 @@ use zwipe_ui::text::sentence_case;
 
 use super::driver::{Driver, use_field_sync};
 use crate::inbound::components::hint_host::HintTopic;
-use crate::inbound::components::info_button;
 
 /// Bottom sheet for updating the user's password. The current password is
 /// never judged here, so one that predates the policy can still be changed.
@@ -66,7 +66,7 @@ pub fn ChangePasswordSheet(open: Signal<bool>) -> Element {
                     label: Field::NewPassword.label(),
                     input_type: "password",
                     error: password_error.as_deref().map(sentence_case),
-                    on_info: info_button::open_topic(HintTopic::Password),
+                    on_info: open_topic(HintTopic::Password),
                 }
 
                 TextInput {

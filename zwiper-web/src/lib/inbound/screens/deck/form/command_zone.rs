@@ -7,6 +7,7 @@
 //! one. A picked card clears when typing starts, never on a click, a kept
 //! deviation from the app.
 
+use components::hint::HintButton;
 use components::{ClearWrap, TOAST_NORMAL};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
@@ -19,7 +20,6 @@ use zwipe_ui::timing::COMMAND_ZONE_SEARCH_DEBOUNCE;
 
 use super::DeckForm;
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::chrome::hint_topic::InfoButton;
 use crate::inbound::telemetry;
 use crate::outbound::timer;
 
@@ -191,7 +191,7 @@ pub fn CommandZoneField(form: DeckForm, slot: Slot, label: String) -> Element {
         div {
             div { class: "label-row",
                 label { class: "label", r#for: input_id(slot), "{label}" }
-                InfoButton { topic: slot.hint((form.format)()) }
+                HintButton { topic: slot.hint((form.format)()) }
                 button {
                     r#type: "button",
                     class: if filter_on() { "chip-xs selected" } else { "chip-xs" },

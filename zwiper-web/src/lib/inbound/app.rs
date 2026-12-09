@@ -4,6 +4,7 @@
 
 use std::time::Duration;
 
+use components::hint::HintButton;
 use components::{
     DialogHostView, ThemeConfig, ToastStack, use_dialog_host, use_overlay_back_stack,
 };
@@ -14,7 +15,7 @@ use zwipe_core::domain::user::models::settings::PipStyle;
 use zwipe_ui::deck_cards::cursor::MOVE_KEYS;
 
 use crate::inbound::chrome::fresh_build::{NewBuildNotice, use_new_build_watch};
-use crate::inbound::chrome::hint_topic::{HintHost, HintTopic, InfoButton};
+use crate::inbound::chrome::hint_topic::{HintHost, HintTopic};
 use crate::inbound::chrome::leave_guard::{self, GuardedHistory, RouteOverlays};
 use crate::inbound::chrome::overlay_steps::StepMove;
 use crate::inbound::chrome::shortcuts_sheet::{ShortcutsSheet, use_shortcuts_root};
@@ -112,7 +113,7 @@ pub fn App() -> Element {
     // The deck page's stat panels open the web's hints from their `?`.
     use_context_provider(|| {
         components::StatHints(Callback::new(|topic: components::StatTopic| {
-            rsx! { InfoButton { topic: stat_hint_topic(topic) } }
+            rsx! { HintButton { topic: stat_hint_topic(topic) } }
         }))
     });
     let dialogs = use_dialog_host();

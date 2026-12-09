@@ -6,6 +6,7 @@
 mod exceptions;
 mod themes;
 
+use components::hint::HintButton;
 use components::{
     Button, ButtonVariant, DarkModeButton, IconButton, LoadFailed, TOAST_NORMAL, ThemeConfig, icons,
 };
@@ -19,7 +20,7 @@ use zwipe_ui::settings::{self, SettingChange, Toggles};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
+use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::config::exceptions::ExceptionsSheet;
 pub(crate) use crate::inbound::screens::config::themes::{ThemesSheet, use_toggle_dark_mode};
@@ -388,7 +389,7 @@ fn RowLabel(label: String, topic: HintTopic) -> Element {
     rsx! {
         span { style: "display:flex;align-items:center;",
             span { class: "settings-row-label", "{label}" }
-            InfoButton { topic }
+            HintButton { topic }
         }
     }
 }

@@ -4,6 +4,7 @@
 //! window's deck page folds in its own panel, and a `*Section` wrapper
 //! that draws the body in the phone's accordion.
 
+use components::hint::HintButton;
 use components::{
     BudgetBody, Button, ButtonVariant, Chip, CurrencyChips, DistributionsBody, DrawOddsStepper,
     InfoRow, ManaBody, TagsBody, charted,
@@ -21,7 +22,7 @@ use zwipe_ui::deck::warning::{self, Fix};
 use zwipe_ui::screens::deck_view;
 
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
-use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
+use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::section::CollapsibleSection;
 use crate::inbound::router::Route;
 
@@ -133,7 +134,7 @@ pub fn StatsSections(
             CollapsibleSection {
                 title: "Draw odds",
                 open_section,
-                header_accessory: rsx! { InfoButton { topic: HintTopic::DrawOdds } },
+                header_accessory: rsx! { HintButton { topic: HintTopic::DrawOdds } },
                 DrawOddsStepper { metrics: m }
             }
         }

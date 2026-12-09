@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use components::featured_strip::FeaturedStrip;
+use components::hint::HintButton;
 use components::icons::DockIcon;
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
 use components::{
@@ -46,7 +47,7 @@ use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamples, OtagExamplesHost, OtagExamplesOpen};
 use crate::inbound::cards::stack_view::{CardsViewSwitch, use_stacks_dealing};
-use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
+use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::media::use_wide;
 use crate::outbound::timer;
 
@@ -491,7 +492,7 @@ pub(crate) fn DeckPageBody(
                             fold_key: "Draw odds",
                             title: "Draw odds",
                             folded,
-                            accessory: rsx! { InfoButton { topic: HintTopic::DrawOdds } },
+                            accessory: rsx! { HintButton { topic: HintTopic::DrawOdds } },
                             DrawOddsStepper { metrics: m }
                         }
                     }

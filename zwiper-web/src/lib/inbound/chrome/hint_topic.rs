@@ -1,5 +1,4 @@
-//! The `?` hints: the one root host that draws the open topic's dialog,
-//! and the `?` button that posts one.
+//! The `?` hints: the one root host that draws the open topic's dialog.
 //!
 //! A `?` posts its [`HintTopic`] into a root `Signal<Option<HintTopic>>`, and
 //! [`HintHost`] draws it as a dialog with one `Got it` button. One hint shows
@@ -40,21 +39,4 @@ pub fn HintHost() -> Element {
             }
         }
     }
-}
-
-/// The inline `?` beside a field or row label. It posts `topic` to the root
-/// host and stops the click there.
-#[component]
-pub fn InfoButton(topic: HintTopic) -> Element {
-    let mut hint: Signal<Option<HintTopic>> = use_context();
-    rsx! {
-        components::InfoButton { onclick: move |_| hint.set(Some(topic)) }
-    }
-}
-
-/// A click handler that posts `topic`, for the `on_info` `?` of a kit field
-/// such as [`TextInput`](components::TextInput).
-pub fn open_topic(topic: HintTopic) -> EventHandler<MouseEvent> {
-    let mut hint: Signal<Option<HintTopic>> = consume_context();
-    EventHandler::new(move |_| hint.set(Some(topic)))
 }

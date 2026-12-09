@@ -7,6 +7,7 @@ pub mod app_icon_sheet;
 pub mod universes_beyond;
 
 use app_icon_sheet::AppIconSheet;
+use components::hint::HintButton;
 use components::{
     Button, ButtonVariant, DarkModeButton, IconButton, ScreenTitle, TOAST_NORMAL, ThemeConfig,
     ToastOptions, Toasts, icons, use_toast,
@@ -24,7 +25,6 @@ use zwipe_ui::screens::config::{self as model, Action, Destination, Effect, Shee
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::hint_host::HintTopic;
-use crate::inbound::components::info_button::InfoButton;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{ProfileScreen, Screen};
 use crate::inbound::components::theme_save::{self, ThemeSaveSheet, theme_config_of, theme_of};
@@ -282,7 +282,7 @@ pub fn Config() -> Element {
                                     class: "settings-row",
                                     span { style: "display:flex;align-items:center;",
                                         span { class: "settings-row-label", {model::THEME} }
-                                        InfoButton { topic: HintTopic::Theme }
+                                        HintButton { topic: HintTopic::Theme }
                                     }
                                     div { class: "settings-row-value",
                                         span { { user::settings::display_theme_name(&theme_config().name) } }
@@ -305,7 +305,7 @@ pub fn Config() -> Element {
                                     class: "settings-row",
                                     span { style: "display:flex;align-items:center;",
                                         span { class: "settings-row-label", {model::PIPS} }
-                                        InfoButton { topic: HintTopic::Pips }
+                                        HintButton { topic: HintTopic::Pips }
                                     }
                                     div { class: "settings-row-value",
                                         Button {
@@ -323,7 +323,7 @@ pub fn Config() -> Element {
                                     class: "settings-row",
                                     span { style: "display:flex;align-items:center;",
                                         span { class: "settings-row-label", {model::FOIL_EFFECT} }
-                                        InfoButton { topic: HintTopic::FoilEffect }
+                                        HintButton { topic: HintTopic::FoilEffect }
                                     }
                                     div { class: "settings-row-value",
                                         Button {
@@ -340,7 +340,7 @@ pub fn Config() -> Element {
                                         class: "settings-row",
                                         span { style: "display:flex;align-items:center;",
                                             span { class: "settings-row-label", "App icon" }
-                                            InfoButton { topic: HintTopic::AppIcon }
+                                            HintButton { topic: HintTopic::AppIcon }
                                         }
                                         div { class: "settings-row-value",
                                             if app_icon_follows() {
@@ -372,7 +372,7 @@ pub fn Config() -> Element {
                                     class: "settings-row",
                                     span { style: "display:flex;align-items:center;",
                                         span { class: "settings-row-label", {model::SWIPE_STYLE} }
-                                        InfoButton { topic: HintTopic::SwipeStyle }
+                                        HintButton { topic: HintTopic::SwipeStyle }
                                     }
                                     div { class: "settings-row-value",
                                         Button {
@@ -388,7 +388,7 @@ pub fn Config() -> Element {
                                     class: "settings-row",
                                     span { style: "display:flex;align-items:center;",
                                         span { class: "settings-row-label", {model::SWIPE_CONFIRMATIONS} }
-                                        InfoButton { topic: HintTopic::SwipeConfirmations }
+                                        HintButton { topic: HintTopic::SwipeConfirmations }
                                     }
                                     div { class: "settings-row-value",
                                         Button {
@@ -404,7 +404,7 @@ pub fn Config() -> Element {
                                     class: "settings-row",
                                     span { style: "display:flex;align-items:center;",
                                         span { class: "settings-row-label", {model::UNIVERSES_BEYOND} }
-                                        InfoButton { topic: HintTopic::UniversesBeyond }
+                                        HintButton { topic: HintTopic::UniversesBeyond }
                                     }
                                     div { class: "settings-row-value",
                                         Button {

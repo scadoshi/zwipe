@@ -3,6 +3,7 @@
 //! (deck, oracle and other tags). A wide window puts `Profile` and `Budget`
 //! in the left column and `Tags` in the right.
 
+use components::hint::{HintButton, open_topic};
 use components::{Chip, ClearWrap, TextInput};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -17,7 +18,7 @@ use zwipe_ui::text::sentence_case;
 use super::DeckForm;
 use super::command_zone::CommandZoneField;
 use crate::inbound::chrome::enter_submit::EnterSubmit;
-use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton, open_topic};
+use crate::inbound::chrome::hint_topic::HintTopic;
 
 /// The deck name input's id.
 pub const DECK_NAME_ID: &str = "deck_name";
@@ -146,7 +147,7 @@ fn ProfileFields(form: DeckForm, on_submit: EventHandler<()>) -> Element {
                 div {
                     div { class: "label-row",
                         label { class: "label", "Format" }
-                        InfoButton { topic: HintTopic::Format }
+                        HintButton { topic: HintTopic::Format }
                     }
                     ClearWrap {
                         filled: format.is_some(),
@@ -173,7 +174,7 @@ fn ProfileFields(form: DeckForm, on_submit: EventHandler<()>) -> Element {
                 div {
                     div { class: "label-row",
                         label { class: "label", "Power level" }
-                        InfoButton { topic: HintTopic::PowerLevel }
+                        HintButton { topic: HintTopic::PowerLevel }
                         if power_level().is_some() {
                             button {
                                 class: "clear-btn",
@@ -224,7 +225,7 @@ fn BudgetFields(form: DeckForm) -> Element {
                 div {
                     div { class: "label-row",
                         label { class: "label", "Land target" }
-                        InfoButton { topic: HintTopic::LandTarget }
+                        HintButton { topic: HintTopic::LandTarget }
                         if land_target().is_some() {
                             button {
                                 class: "clear-btn",
@@ -255,7 +256,7 @@ fn BudgetFields(form: DeckForm) -> Element {
                 div { style: "margin-top: var(--space-4);",
                     div { class: "label-row",
                         label { class: "label", r#for: "price_target", "Price target" }
-                        InfoButton { topic: HintTopic::PriceTarget }
+                        HintButton { topic: HintTopic::PriceTarget }
                         // The currencies on the label's line.
                         div { class: "label-row-chips",
                             for each in PriceCurrency::all().iter().copied() {
@@ -310,7 +311,7 @@ fn TagFields(form: DeckForm, on_submit: EventHandler<()>) -> Element {
                 div {
                     div { class: "label-row",
                         label { class: "label", "Deck tags" }
-                        InfoButton { topic: HintTopic::DeckTags }
+                        HintButton { topic: HintTopic::DeckTags }
                         span { class: "field-count", "{tags.read().len()}/{MAX_DECK_TAGS}" }
                         if !tags.read().is_empty() {
                             button {
@@ -347,7 +348,7 @@ fn TagFields(form: DeckForm, on_submit: EventHandler<()>) -> Element {
                 div { style: "margin-top: var(--space-4);",
                     div { class: "label-row",
                         label { class: "label", "Oracle tags" }
-                        InfoButton { topic: HintTopic::OracleTags }
+                        HintButton { topic: HintTopic::OracleTags }
                         span { class: "field-count", "{oracle_tags.read().len()}/{MAX_DECK_ORACLE_TAGS}" }
                         if !oracle_tags.read().is_empty() {
                             button {
@@ -384,7 +385,7 @@ fn TagFields(form: DeckForm, on_submit: EventHandler<()>) -> Element {
                 div { style: "margin-top: var(--space-4);",
                     div { class: "label-row",
                         label { class: "label", "Other tags" }
-                        InfoButton { topic: HintTopic::OtherTags }
+                        HintButton { topic: HintTopic::OtherTags }
                         if !other_tags.read().is_empty() {
                             button {
                                 class: "clear-btn",

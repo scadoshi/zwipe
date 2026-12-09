@@ -8,6 +8,7 @@ mod change_username;
 mod delete_account;
 mod verification;
 
+use components::hint::HintButton;
 use components::{Button, ButtonVariant, IconButton, icons};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
@@ -15,7 +16,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_ui::screens::account::{self as model, MoreItem};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
-use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
+use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::logout_dialog::LogoutDialog;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::account::change_email::ChangeEmailSheet;
@@ -173,7 +174,7 @@ fn RowLabel(label: String, topic: HintTopic) -> Element {
     rsx! {
         span { style: "display:flex;align-items:center;",
             span { class: "settings-row-label", "{label}" }
-            InfoButton { topic }
+            HintButton { topic }
         }
     }
 }

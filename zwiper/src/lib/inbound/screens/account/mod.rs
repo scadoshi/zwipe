@@ -17,6 +17,7 @@ mod components;
 /// The model with the handles that perform its effects.
 mod driver;
 
+use ::components::hint::HintButton;
 use ::components::{Button, ButtonVariant, IconButton, ScreenTitle, icons};
 use change_email::ChangeEmailSheet;
 use change_password::ChangePasswordSheet;
@@ -34,7 +35,6 @@ use zwipe_ui::screens::account::{self as model, Action, MoreItem, Row, Sheet};
 use self::driver::{Driver, use_driver};
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::hint_host::HintTopic;
-use crate::inbound::components::info_button::InfoButton;
 use crate::inbound::components::logout_dialog::LogoutDialog;
 use crate::inbound::components::screen_header::ScreenHeader;
 
@@ -94,7 +94,7 @@ pub fn Account() -> Element {
                                     class: "settings-row",
                                     span { style: "display:flex;align-items:center;",
                                         span { class: "settings-row-label", {Row::Email.label()} }
-                                        InfoButton { topic: HintTopic::Email }
+                                        HintButton { topic: HintTopic::Email }
                                     }
                                     div { class: "settings-row-value",
                                         EmailVerification {
@@ -128,7 +128,7 @@ pub fn Account() -> Element {
                                         class: "settings-row",
                                         span { style: "display:flex;align-items:center;",
                                         span { class: "settings-row-label", {Row::Verification.label()} }
-                                        InfoButton { topic: HintTopic::Verification }
+                                        HintButton { topic: HintTopic::Verification }
                                     }
                                         div { class: "settings-row-value",
                                             VerificationActions {}

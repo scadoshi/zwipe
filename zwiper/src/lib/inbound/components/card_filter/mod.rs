@@ -14,6 +14,7 @@
 //!
 //! The one-time `filter` hint opens the first time the sheet opens.
 
+use components::hint::HintButton;
 use components::{DictionarySlot, use_toast};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
@@ -27,7 +28,6 @@ use zwipe_ui::toast::Toast;
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::hint_host::HintTopic;
-use crate::inbound::components::info_button::InfoButton;
 use crate::inbound::components::ui_toast;
 use crate::inbound::screens::oracle_tag_dictionary::OracleTagDictionary;
 
@@ -79,7 +79,7 @@ pub fn CardFilterPanel(
             on_toast: move |t: Toast| ui_toast::raise(toast, t),
             on_hint: move |()| hint_open.set(true),
             oracle_tags_info: rsx! {
-                InfoButton { topic: HintTopic::FilterOracleTags }
+                HintButton { topic: HintTopic::FilterOracleTags }
             },
             hint: rsx! {
                 OneTimeHintDialog { open: hint_open, hint: OneTimeHint::Filter }

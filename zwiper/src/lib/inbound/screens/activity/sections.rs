@@ -5,6 +5,7 @@
 //! grammar. Every number and line comes from the screen's model and
 //! `zwipe_ui::activity`; this module draws them.
 
+use components::hint::HintButton;
 use components::{
     BarChart, BarOrientation, CardListFold, Chip, HeatCell, Heatmap, LabelCase, OtagDef, RoleTags,
 };
@@ -17,7 +18,6 @@ use zwipe_ui::activity::{self, HeatLayout, RateKind, WEEKDAY_LABELS};
 use zwipe_ui::screens::activity::{self as model, Action, Rates, Section, State};
 
 use crate::inbound::components::hint_host::HintTopic;
-use crate::inbound::components::info_button::InfoButton;
 use crate::inbound::screens::deck::card::components::card_row::{
     CardRow, OtagDescribe, OtagExamplesOpen,
 };
@@ -193,7 +193,7 @@ pub(crate) fn ActivitySections(
                 title: Section::Activity.title(),
                 open_section,
                 header_accessory: rsx! {
-                    InfoButton { topic: HintTopic::Activity }
+                    HintButton { topic: HintTopic::Activity }
                 },
                 if let Some(layout) = heat.clone() {
                     for run in [opens()] {
@@ -219,7 +219,7 @@ pub(crate) fn ActivitySections(
             title: Section::Roles.title(),
             open_section,
             header_accessory: rsx! {
-                InfoButton { topic: HintTopic::RoleRates }
+                HintButton { topic: HintTopic::RoleRates }
             },
             {roles_body}
         }
@@ -227,7 +227,7 @@ pub(crate) fn ActivitySections(
             title: Section::Tags.title(),
             open_section,
             header_accessory: rsx! {
-                InfoButton { topic: HintTopic::TagRates }
+                HintButton { topic: HintTopic::TagRates }
             },
             {tags_body}
         }
@@ -304,7 +304,7 @@ pub(crate) fn HardPassesPanel(
         CardListFold {
             title: model::PASSES_TITLE,
             hint: rsx! {
-                InfoButton { topic: HintTopic::HardPasses }
+                HintButton { topic: HintTopic::HardPasses }
             },
             if let Some(line) = line {
                 div { class: "activity-total activity-total-group",

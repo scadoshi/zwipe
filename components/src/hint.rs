@@ -275,3 +275,19 @@ mod tests {
         ));
     }
 }
+
+/// The `?` beside a field or row label: posts `topic` to the root hint host, which draws it.
+#[component]
+pub fn HintButton(topic: HintTopic) -> Element {
+    let mut hint: Signal<Option<HintTopic>> = use_context();
+    rsx! {
+        crate::InfoButton { onclick: move |_| hint.set(Some(topic)) }
+    }
+}
+
+/// A click handler that posts `topic`, for the `on_info` `?` of a kit field such as
+/// [`TextInput`](crate::TextInput).
+pub fn open_topic(topic: HintTopic) -> EventHandler<MouseEvent> {
+    let mut hint: Signal<Option<HintTopic>> = consume_context();
+    EventHandler::new(move |_| hint.set(Some(topic)))
+}

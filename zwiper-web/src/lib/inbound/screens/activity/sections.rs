@@ -3,6 +3,7 @@
 //! number comes from zwipe-ui's `activity`; this module draws it.
 
 use chrono::NaiveDate;
+use components::hint::HintButton;
 use components::{
     BarChart, BarOrientation, CardListFold, Chip, HeatCell, Heatmap, LabelCase, OtagDef, RoleTags,
 };
@@ -16,7 +17,7 @@ use zwipe_ui::activity::{
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::charts::chart_bars;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
-use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
+use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::section::CollapsibleSection;
 
 /// The accordion title of the heatmap section, open on entry.
@@ -95,7 +96,7 @@ pub fn ActivityYear(activity: HttpActivity, open_section: Signal<Option<String>>
                     title: ACTIVITY_TITLE,
                     open_when_wide: true,
                     open_section,
-                    header_accessory: rsx! { InfoButton { topic: HintTopic::Activity } },
+                    header_accessory: rsx! { HintButton { topic: HintTopic::Activity } },
                     div { class: "web-activity-year-body",
                         if has_days {
                             div { class: "web-activity-heat",
@@ -166,7 +167,7 @@ pub fn ActivityRates(activity: HttpActivity, open_section: Signal<Option<String>
                 title: ROLES_TITLE,
                 open_when_wide: true,
                 open_section,
-                header_accessory: rsx! { InfoButton { topic: HintTopic::RoleRates } },
+                header_accessory: rsx! { HintButton { topic: HintTopic::RoleRates } },
                 if activity.roles.is_empty() {
                     div { class: "activity-total",
                         span { class: "chip-note", "{ROLES_EMPTY}" }
@@ -199,7 +200,7 @@ pub fn ActivityRates(activity: HttpActivity, open_section: Signal<Option<String>
                 title: TAGS_TITLE,
                 open_when_wide: true,
                 open_section,
-                header_accessory: rsx! { InfoButton { topic: HintTopic::TagRates } },
+                header_accessory: rsx! { HintButton { topic: HintTopic::TagRates } },
                 if activity.tags.is_empty() {
                     div { class: "activity-total",
                         span { class: "chip-note", "{TAGS_EMPTY}" }
@@ -293,7 +294,7 @@ pub fn HardPassesPanel(passes: Vec<HttpHardPass>, expanded_card: Signal<Option<U
         CardListFold {
             title: PASSES_TITLE,
             hint: rsx! {
-                InfoButton { topic: HintTopic::HardPasses }
+                HintButton { topic: HintTopic::HardPasses }
             },
             if passes.is_empty() {
                 div { class: "activity-total activity-total-group",

@@ -17,6 +17,7 @@
 //! What the screen knows and does is `zwipe_ui::screens::about`; this file
 //! draws its state and performs its effects.
 
+use components::hint::HintButton;
 use components::{Button, ButtonVariant, Changelog as ChangelogView, ScreenTitle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -25,7 +26,6 @@ use zwipe_ui::screens::about::{self, Action, Destination, Effect, Row, State};
 
 use crate::inbound::components::auth::session_upkeep::ChangelogCache;
 use crate::inbound::components::hint_host::HintTopic;
-use crate::inbound::components::info_button::InfoButton;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::router::Router;
 use crate::outbound::open_url;
@@ -102,7 +102,7 @@ pub fn About() -> Element {
                         div { class: "settings-row",
                             span { style: "display:flex;align-items:center;",
                                 span { class: "settings-row-label", {Row::Website.label()} }
-                                InfoButton { topic: HintTopic::Website }
+                                HintButton { topic: HintTopic::Website }
                             }
                             div { class: "settings-row-value",
                                 Button {

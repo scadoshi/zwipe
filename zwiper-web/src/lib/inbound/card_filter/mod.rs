@@ -16,6 +16,7 @@
 //! section.
 
 use components::DictionarySlot;
+use components::hint::HintButton;
 use dioxus::prelude::*;
 use dioxus_primitives::toast::use_toast;
 use zwipe_client::ZwipeClient;
@@ -26,7 +27,7 @@ use zwipe_ui::stores::catalog::Kind;
 use zwipe_ui::toast::Toast;
 
 use crate::inbound::catalog::CatalogCache;
-use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
+use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
 use crate::inbound::chrome::toast::raise;
 use crate::inbound::screens::oracle_tag_dictionary::OracleTagDictionary;
@@ -66,7 +67,7 @@ pub fn CardFilterPanel(
             on_hint: move |()| hint_open.set(true),
             on_first_open: move |()| open_and_record_hint(OneTimeHint::Filter, session, client, hint_open),
             oracle_tags_info: rsx! {
-                InfoButton { topic: HintTopic::FilterOracleTags }
+                HintButton { topic: HintTopic::FilterOracleTags }
             },
             hint: rsx! {
                 OneTimeHintDialog { hint: OneTimeHint::Filter, open: hint_open }

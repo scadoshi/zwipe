@@ -3,12 +3,12 @@
 //! compact (a deck can carry many oracle tags). Rendered inside a
 //! [`CollapsibleSection`](super::collapsible_section::CollapsibleSection).
 
+use components::hint::HintButton;
 use dioxus::prelude::*;
 use zwipe_core::domain::deck;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 
 use crate::inbound::components::hint_host::HintTopic;
-use crate::inbound::components::info_button::InfoButton;
 
 /// The tag rows (deck tags, oracle tags, other tags), each shown only when
 /// non-empty. A stat body like Distributions' and Mana's, so its first row sits
@@ -21,7 +21,7 @@ pub(crate) fn DeckTagsSection(deck_profile: DeckProfile) -> Element {
                 div { class: "settings-row info-row-stacked",
                     span { style: "display:flex;align-items:center;gap:var(--space-1);",
                         span { class: "settings-row-label", "Deck tags" }
-                        InfoButton { topic: HintTopic::DeckViewDeckTags }
+                        HintButton { topic: HintTopic::DeckViewDeckTags }
                     }
                     span { class: "info-row-value info-row-tags",
                         for tag in deck_profile.tags.iter() {
@@ -34,7 +34,7 @@ pub(crate) fn DeckTagsSection(deck_profile: DeckProfile) -> Element {
                 div { class: "settings-row info-row-stacked",
                     span { style: "display:flex;align-items:center;gap:var(--space-1);",
                         span { class: "settings-row-label", "Oracle tags" }
-                        InfoButton { topic: HintTopic::DeckViewOracleTags }
+                        HintButton { topic: HintTopic::DeckViewOracleTags }
                     }
                     span { class: "info-row-value info-row-tags",
                         for slug in deck_profile.oracle_tags.iter() {

@@ -3,6 +3,7 @@
 
 use std::collections::HashSet;
 
+use components::hint::HintButton;
 use components::{
     BarChart, BarOrientation, ColorBars, ColorsEmpty, DataBar, DeckFold, OtagDef, RoleTags,
 };
@@ -16,7 +17,7 @@ use zwipe_ui::screens::playstyle::{SUMMARY_DECKS, SUMMARY_TOP_COLOR, SUMMARY_TOP
 use super::chips::IdentityPips;
 use crate::inbound::cards::charts::{chart_bars, color_bars};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
-use crate::inbound::chrome::hint_topic::{HintTopic, InfoButton};
+use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::section::CollapsibleSection;
 
 /// The Colors section's title, the one open on entry.
@@ -87,7 +88,7 @@ pub fn BuilderProfileSections(
                 title: COLORS_TITLE,
                 open_section,
                 folds,
-                accessory: rsx! { InfoButton { topic: HintTopic::Colors } },
+                accessory: rsx! { HintButton { topic: HintTopic::Colors } },
                 if let Some(bars) = colors {
                     ColorBars { bars }
                 } else {
@@ -104,7 +105,7 @@ pub fn BuilderProfileSections(
                     title: ROLES_TITLE,
                     open_section,
                     folds,
-                    accessory: rsx! { InfoButton { topic: HintTopic::SuggestionRoleChart } },
+                    accessory: rsx! { HintButton { topic: HintTopic::SuggestionRoleChart } },
                     BarChart {
                         bars: roles,
                         orientation: BarOrientation::Horizontal,
@@ -121,7 +122,7 @@ pub fn BuilderProfileSections(
                     title: TAGS_TITLE,
                     open_section,
                     folds,
-                    accessory: rsx! { InfoButton { topic: HintTopic::SuggestionTagChart } },
+                    accessory: rsx! { HintButton { topic: HintTopic::SuggestionTagChart } },
                     TagTable { rows: tags }
                 }
             }
@@ -215,15 +216,15 @@ fn TagTable(rows: Vec<TagRow>) -> Element {
                     th { scope: "col", "Tag" }
                     th { scope: "col", class: "data-table-bar",
                         "Decks"
-                        InfoButton { topic: HintTopic::SuggestionTagDecks }
+                        HintButton { topic: HintTopic::SuggestionTagDecks }
                     }
                     th { scope: "col", class: "data-table-bar",
                         "Cards"
-                        InfoButton { topic: HintTopic::SuggestionTagCards }
+                        HintButton { topic: HintTopic::SuggestionTagCards }
                     }
                     th { scope: "col", class: "data-table-bar",
                         "Impact"
-                        InfoButton { topic: HintTopic::SuggestionTagImpact }
+                        HintButton { topic: HintTopic::SuggestionTagImpact }
                     }
                 }
             }

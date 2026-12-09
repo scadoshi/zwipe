@@ -8,6 +8,7 @@
 //! What the screen knows and does is `zwipe_ui::screens::register`; this
 //! file draws its state and performs its effects.
 
+use components::hint::open_topic;
 use components::{Button, ButtonVariant, TextInput};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -24,7 +25,7 @@ use zwipe_ui::text::sentence_case;
 use zwipe_ui::write_repeat::FormAnswer;
 
 use crate::inbound::chrome::enter_submit::EnterSubmit;
-use crate::inbound::chrome::hint_topic::{self, HintTopic};
+use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
 use crate::inbound::screens::auth::hero::{PublicFlavor, PublicHero};
@@ -210,7 +211,7 @@ pub fn Register() -> Element {
                                 label: Field::Password.label(),
                                 input_type: "password",
                                 error: password_error.as_deref().map(sentence_case),
-                                on_info: hint_topic::open_topic(HintTopic::Password),
+                                on_info: open_topic(HintTopic::Password),
                             }
                             TextInput {
                                 value: driver.confirm_password,

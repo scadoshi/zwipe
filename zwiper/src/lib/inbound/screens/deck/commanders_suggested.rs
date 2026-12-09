@@ -5,6 +5,7 @@
 //! What the list knows and does is `zwipe_ui::screens::suggested_commanders`, which the web's
 //! Commanders screen runs on too; this file draws its state and performs its effects.
 
+use components::hint::HintButton;
 use components::{
     AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldHeaderGhost, CardRowGhost, Chip,
     DangerZoneGhost, DialogAction, ListMore, LoadFailed, MoreGhostRows, Toasts, use_toast,
@@ -25,7 +26,6 @@ use super::components::skeletons::{ChipGhost, ChipRowGhost};
 use super::suggested_commanders::SuggestionRow;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::hint_host::HintTopic;
-use crate::inbound::components::info_button::InfoButton;
 use crate::inbound::components::telemetry::vocabulary::Screen;
 use crate::inbound::components::ui_toast;
 use crate::inbound::screens::deck::card::components::card_row::ShowRowArt;
@@ -244,7 +244,7 @@ pub(crate) fn SuggestedSection(
                     title: model::LIST_TITLE,
                     open: fold_open,
                     hint: rsx! {
-                        InfoButton { topic: HintTopic::SuggestionList }
+                        HintButton { topic: HintTopic::SuggestionList }
                     },
                     actions: rsx! {
                         Button {
