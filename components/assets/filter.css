@@ -451,7 +451,7 @@
 
 /* A lone toggle or a small field shares its label's row, right after the
    label: Mana value's box, a power or toughness stepper, Sort order's chip,
-   Price's min and max (its currencies drop under them). Every other row
+   Price's min and max. Every other row
    takes the full width. */
 .card-filter-accordion .accordion-content .flex-col {
   flex-direction: row;
@@ -467,8 +467,7 @@
 .card-filter-accordion .label-row:has(+ .input-number-single),
 .card-filter-accordion .label-row:has(+ .stepper),
 .card-filter-accordion .label-row:has(+ .flex-row.flex-center),
-.card-filter-accordion .label-row:has(+ .flex-center > .card-filter-chip:only-child),
-.card-filter-accordion .label-row:has(+ .card-filter-chips-center + .flex-row.flex-center) {
+.card-filter-accordion .label-row:has(+ .flex-center > .card-filter-chip:only-child) {
   flex: 0 0 auto;
   width: auto;
   margin-block: 0;
@@ -478,8 +477,7 @@
    label never joins this row. */
 .card-filter-accordion .label-row + .stepper,
 .card-filter-accordion .label-row + .flex-row.flex-center,
-.card-filter-accordion .label-row + .flex-center:has(> .card-filter-chip:only-child),
-.card-filter-accordion .card-filter-chips-center + .flex-row.flex-center {
+.card-filter-accordion .label-row + .flex-center:has(> .card-filter-chip:only-child) {
   flex: 1 0 auto;
   min-width: 35%;
   justify-content: flex-start;
@@ -490,14 +488,6 @@
 .card-filter-accordion .label-row + .input-number-single {
   flex: 0 0 auto;
   margin: 0 auto 0 var(--space-3);
-}
-
-.card-filter-accordion .label-row:has(+ .card-filter-chips-center + .flex-row.flex-center) {
-  order: -2;
-}
-
-.card-filter-accordion .card-filter-chips-center + .flex-row.flex-center {
-  order: -1;
 }
 
 .accordion-content {

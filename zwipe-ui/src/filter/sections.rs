@@ -789,9 +789,9 @@ fn group_rows(group: Group, b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
         ],
         Price => vec![
             label(b, "Price", None, Clear::Price),
-            Row::Chips(ChipSet::Currency),
             Row::Number(NumberField::PriceMin),
             Row::Number(NumberField::PriceMax),
+            Row::Chips(ChipSet::Currency),
         ],
         Sort => vec![
             label(b, "Sort by", None, Clear::Sort),
