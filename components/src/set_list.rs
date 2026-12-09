@@ -1,4 +1,4 @@
-//! The Sets page's list, drawn the way the deck list draws decks: a collapsible group per release year, each set a row with its symbol where a deck's art leads, its name, then its chips (the Previews badge, the code, the release date and the card count). Over the years sits the Year control, which opens the year picker. The ghost is the same boxes with nothing in them.
+//! The Sets page's list: a section per release year on the page color, a window-wide rule between years, each year folding its set rows. A row is a filled squircle with the set's symbol, its name and a line of muted facts (the Previews mark, the code, the release date and the card count). Over the years sits the Year button, which opens the year picker. The ghost is the same shapes with nothing in them.
 
 use dioxus::prelude::*;
 use zwipe_ui::screens::set_list::{self, Action, Body, Listing, Row, Year, YearChoice};
@@ -27,7 +27,7 @@ pub fn SetList(
     on_action: EventHandler<Action>,
 ) -> Element {
     rsx! {
-        div { class: "flex-col deck-list-stack set-list {class}", "data-cursor-grid": "",
+        div { class: "set-list {class}", "data-cursor-grid": "",
             match body {
                 Body::Loading => rsx! {
                     ControlsGhost {}
@@ -92,7 +92,7 @@ fn YearControls(
     rsx! {
             button {
                 r#type: "button",
-                class: "chip set-year-open",
+                class: "set-year-open",
                 "data-action": YEARS_POPOUT.action,
                 "aria-expanded": if open() { "true" } else { "false" },
                 onclick: move |_| open.toggle(),
@@ -100,7 +100,7 @@ fn YearControls(
                 {set_list::YEARS_TITLE}
             }
             if all_picked {
-                span { class: "chip-unselected", {set_list::ALL_YEARS} }
+                span { class: "set-year-all", {set_list::ALL_YEARS} }
             }
             for heading in picked {
                 PickedYear { key: "{heading}", heading, on_action }
@@ -139,7 +139,7 @@ fn YearControls(
 fn PickedYear(heading: String, on_action: EventHandler<Action>) -> Element {
     let year = heading.clone();
     rsx! {
-        div { class: "chip selected flex items-center gap-05",
+        div { class: "set-year-pick",
             "{heading}"
             button {
                 r#type: "button",
@@ -172,19 +172,19 @@ fn SetYear(year: Year, ontoggle: EventHandler<String>, onopen: EventHandler<Stri
     let count = year.rows.len();
     let heading = year.heading.clone();
     rsx! {
-        div {
-            class: if expanded { "card-group deck-group set-year row-enter" } else { "card-group deck-group set-year row-enter collapsed" },
+        section { class: "set-year row-enter",
             Pressable {
-                class: if expanded { "card-group-header group-collapsible expanded" } else { "card-group-header group-collapsible" },
+                class: if expanded { "set-year-head expanded" } else { "set-year-head" },
                 expanded,
                 onpress: move |()| ontoggle.call(heading.clone()),
                 span { class: "card-row-arrow", "▸" }
-                "{year.heading} ({count})"
+                h2 { "{year.heading}" }
+                span { class: "set-year-count", "{count}" }
             }
             div {
                 class: if expanded { "collapsible open" } else { "collapsible" },
                 inert: (!expanded).then_some(true),
-                div { class: "collapsible-inner",
+                div { class: "collapsible-inner set-rows",
                     for row in year.rows {
                         SetRow { key: "{row.code}", row, onopen }
                     }
@@ -200,101 +200,65 @@ fn SetRow(row: Row, onopen: EventHandler<String>) -> Element {
     let code = row.code.clone();
     rsx! {
         Pressable {
-            class: "card-row deck-row set-row",
+            class: "card-row set-row",
             row: set_list::stop_id(&row.code).map(|id| id.to_string()),
             onpress: move |()| onopen.call(code.clone()),
-            div { class: "deck-list-row",
-                span { class: "set-row-symbol",
-                    SetSymbol { icon: row.icon_svg_uri }
-                }
-                div { class: "deck-row-text",
-                    h2 { class: "font-light text-base tracking-wide deck-list-name", "{row.name}" }
-                    div { class: "deck-row-chips",
-                        if row.previewing {
-                            span { class: "stat-chip stat-chip-warning set-row-previews", {set_list::PREVIEWS} }
-                        }
-                        span { class: "stat-chip stat-chip-p3", "{row.code_label}" }
-                        if let Some(date) = row.date {
-                            span { class: "stat-chip stat-chip-muted", "{date}" }
-                        }
-                        span { class: "stat-chip", "{row.count}" }
+            span { class: "set-row-symbol",
+                SetSymbol { icon: row.icon_svg_uri }
+            }
+            div { class: "set-row-text",
+                h3 { "{row.name}" }
+                div { class: "set-row-chips",
+                    if row.previewing {
+                        span { class: "set-row-previews", {set_list::PREVIEWS} }
                     }
+                    span { "{row.code_label}" }
+                    if let Some(date) = row.date {
+                        span { "{date}" }
+                    }
+                    span { "{row.count}" }
                 }
             }
         }
     }
 }
 
-/// The picked year chips the ghost draws: the newest year and the one previewing ahead of it, as
-/// the page opens on most of the year.
-const GHOST_PICKED: [&str; 2] = ["2027", "2026"];
-
-/// The search row while the catalog loads, from the live classes: the label chip, the field's box,
-/// the Year chip and the picked year chips, their text kept for size and drawn invisible.
+/// The search row while the catalog loads: the field's box, the Year button and the two picked
+/// year chips the page opens on, as shapes.
 #[component]
 fn ControlsGhost() -> Element {
     rsx! {
         div { class: FILTER_ROW, "aria-hidden": "true",
-            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", "Search" }
             div { class: "input-clear-wrap",
-                input {
-                    class: "{FILTER_FIELD} ghost-box",
-                    r#type: "text",
-                    tabindex: "-1",
-                    readonly: true,
-                    disabled: true,
-                }
+                div { class: "{FILTER_FIELD} skeleton-bar set-ghost-field" }
             }
-            button {
-                r#type: "button",
-                class: "chip set-year-open ghost-box",
-                tabindex: "-1",
-                DockIcon { path: FUNNEL }
-                {set_list::YEARS_TITLE}
-            }
-            for heading in GHOST_PICKED {
-                div { key: "{heading}", class: "chip selected flex items-center gap-05 ghost-box",
-                    "{heading}"
-                    button { r#type: "button", class: "chip-remove", tabindex: "-1", "\u{00d7}" }
-                }
-            }
+            span { class: "skeleton-bar set-ghost-year" }
+            span { class: "skeleton-bar set-ghost-pick" }
+            span { class: "skeleton-bar set-ghost-pick" }
         }
     }
 }
 
-/// The chip ghosts of each ghost row: the code, the date and the count.
-const GHOST_ROWS: [[&str; 3]; 6] = [
-    ["sm", "lg", "md"],
-    ["sm", "lg", "md"],
-    ["sm", "lg", "sm"],
-    ["sm", "lg", "md"],
-    ["sm", "lg", "md"],
-    ["sm", "lg", "sm"],
-];
+/// How many ghost rows the list draws while the catalog loads.
+const GHOST_ROWS: usize = 6;
 
-/// The list while the catalog loads: one open year group with ghost rows, from the live classes, the header's text drawn invisible.
+/// The list while the catalog loads: one open year with ghost rows, each a symbol square, a name
+/// bar and the row's chips as bars.
 #[component]
 fn SetListGhost() -> Element {
     rsx! {
-        div { class: "card-group deck-group set-year",
-            div { class: "card-group-header group-collapsible expanded skeleton-deck-list-header ghost-box",
-                span { class: "card-row-arrow", "\u{25b8}" }
-                span { "2026 (00)" }
-            }
-            div { class: "collapsible open",
-                div { class: "collapsible-inner",
-                    for (i, chips) in GHOST_ROWS.iter().enumerate() {
-                        div { key: "{i}", class: "card-row deck-row set-row",
-                            div { class: "deck-list-row",
-                                span { class: "skeleton-bar set-row-symbol set-row-symbol-ghost" }
-                                div { class: "deck-row-text",
-                                    div { class: "skeleton-bar skeleton-deck-list-title" }
-                                    div { class: "deck-row-chips",
-                                        for (j, size) in chips.iter().enumerate() {
-                                            div { key: "{j}", class: "skeleton-bar skeleton-chip skeleton-chip-{size}" }
-                                        }
-                                    }
-                                }
+        section { class: "set-year", "aria-hidden": "true",
+            div { class: "set-year-head skeleton-bar set-ghost-head" }
+            div { class: "set-rows",
+                for i in 0..GHOST_ROWS {
+                    div { key: "{i}", class: "set-row",
+                        span { class: "set-row-symbol skeleton-bar" }
+                        div { class: "set-row-text",
+                            span { class: "skeleton-bar set-ghost-name" }
+                            div { class: "set-row-chips",
+                                span { class: "skeleton-bar set-ghost-chip" }
+                                span { class: "skeleton-bar set-ghost-chip" }
+                                span { class: "skeleton-bar set-ghost-chip" }
                             }
                         }
                     }

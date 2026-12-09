@@ -4,7 +4,7 @@
 
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
-use zwipe_ui::screens::set_list::{Body, Listing, Year, YearChoice};
+use zwipe_ui::screens::set_list::{Body, Listing, Row, Year, YearChoice};
 
 fn render(app: fn() -> Element) -> String {
     let mut dom = VirtualDom::new(app);
@@ -76,7 +76,7 @@ fn each_picked_year_is_a_chip_with_an_x() {
 fn nothing_picked_reads_all_years() {
     let html = render(|| listing(&[], false));
     assert!(
-        html.contains(r#"<span class="chip-unselected">All years</span>"#),
+        html.contains(r#"<span class="set-year-all">All years</span>"#),
         "{html}"
     );
     assert!(!html.contains("chip-remove"), "{html}");
@@ -87,8 +87,8 @@ fn the_year_chip_opens_the_popout_out_of_itself() {
     let html = render(|| listing(&["2026"], false));
     assert!(html.contains(r#"data-action="set-year""#), "{html}");
     assert!(
-        html.contains(r#"<button type="button" class="chip set-year-open""#),
-        "the Year chip is a button chip: {html}"
+        html.contains(r#"<button type="button" class="set-year-open""#),
+        "the Year button: {html}"
     );
     assert!(
         ahead(&html, "set-year-open", "M4 5h16l-6 7.5V19l-4 1v-7.5z"),
@@ -125,7 +125,7 @@ fn the_open_popout_holds_all_years_then_every_year_picked_or_not() {
 }
 
 #[test]
-fn the_ghost_draws_the_search_and_the_year_row_from_the_live_classes() {
+fn the_ghost_draws_the_controls_and_one_year_as_shapes_with_no_words() {
     fn ghost() -> Element {
         let years_open = use_signal(|| false);
         let search = use_signal(String::new);
@@ -135,25 +135,58 @@ fn the_ghost_draws_the_search_and_the_year_row_from_the_live_classes() {
     }
     let html = render(ghost);
     assert!(
-        html.contains(r#"class="stat-chip stat-chip-p1 chip-row-label ghost-box">Search<"#),
-        "{html}"
-    );
-    assert!(
-        html.contains(r#"class="guide-search-input ghost-box""#),
-        "{html}"
-    );
-    assert!(
         html.contains(r#"class="guide-filter set-filter""#),
         "{html}"
     );
-    assert_eq!(
-        html.matches("chip selected flex items-center gap-05 ghost-box")
-            .count(),
-        2,
+    assert_eq!(html.matches("set-ghost-pick").count(), 2, "{html}");
+    assert_eq!(html.matches(r#"class="set-row""#).count(), 6, "{html}");
+    assert!(ahead(&html, "set-filter", "set-ghost-head"), "{html}");
+    let text = html
+        .split('>')
+        .filter_map(|part| part.split('<').next())
+        .collect::<String>();
+    assert!(text.trim().is_empty(), "the ghost shows no words: {text}");
+}
+
+#[test]
+fn a_year_is_a_section_of_filled_rows_with_no_deck_row_classes() {
+    fn open() -> Element {
+        let years_open = use_signal(|| false);
+        let search = use_signal(String::new);
+        let body = Body::Years(Listing {
+            years: vec![Year {
+                heading: "2026".to_owned(),
+                expanded: true,
+                rows: vec![Row {
+                    code: "dft".to_owned(),
+                    name: "Aetherdrift".to_owned(),
+                    code_label: "DFT".to_owned(),
+                    date: Some("Feb 14, 2026".to_owned()),
+                    count: "276 cards".to_owned(),
+                    icon_svg_uri: String::new(),
+                    previewing: false,
+                }],
+            }],
+            picked: Vec::new(),
+            choices: Vec::new(),
+            searching: false,
+        });
+        rsx! {
+            components::SetList { body, class: "", years_open, search, on_action: |_| {} }
+        }
+    }
+    let html = render(open);
+    assert!(
+        html.contains(r#"<section class="set-year row-enter">"#),
         "{html}"
     );
     assert!(
-        ahead(&html, "set-filter", "skeleton-deck-list-header"),
+        ahead(&html, "<h2>2026</h2>", "<h3>Aetherdrift</h3>"),
         "{html}"
     );
+    assert!(ahead(&html, ">DFT<", ">Feb 14, 2026<"), "{html}");
+    assert!(ahead(&html, ">Feb 14, 2026<", ">276 cards<"), "{html}");
+    for gone in ["deck-row", "deck-list-stack", "card-group", "stat-chip"] {
+        assert!(!html.contains(gone), "{gone} is gone: {html}");
+    }
 }

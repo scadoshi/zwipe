@@ -859,11 +859,79 @@ button.set-chip:focus-visible {
     mask: var(--set-icon) center / contain no-repeat;
 }
 
-/* The Sets page's row leads with the set's symbol in the text color, where a deck row leads
-   with its art. */
+/* ---- The Sets page: years as sections on the page color with a window-wide rule between them,
+   each set a filled squircle row, its chips plain text, so the page reads as a feed. ---- */
+
+.set-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.set-year {
+    position: relative;
+    padding-block: var(--space-4);
+}
+
+.set-year + .set-year::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: var(--border-secondary);
+    box-shadow: 0 0 0 100vmax var(--border-secondary);
+    clip-path: inset(0 -100vmax);
+}
+
+/* The header is the year, its count muted and a small caret, with no box. */
+.set-year-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+    cursor: pointer;
+    user-select: none;
+}
+
+.set-year-head.expanded .card-row-arrow {
+    transform: rotate(90deg);
+}
+
+.set-year-head h2 {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
+.set-year-count {
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.set-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-2);
+}
+
+.set-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .set-row:hover {
+        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    }
+}
+
 .set-row-symbol {
-    flex: 0 0 auto;
-    align-self: center;
+    flex: none;
     display: inline-flex;
     width: 2.25rem;
     height: 2.25rem;
@@ -875,18 +943,78 @@ button.set-chip:focus-visible {
     height: 100%;
 }
 
-.set-row-symbol-ghost {
+.set-row-text {
+    min-width: 0;
+}
+
+.set-row-text h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+/* The row's chips share its line as muted words, under the name, wrapping as one line. */
+.set-row-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    margin-top: var(--space-1);
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+}
+
+/* The glass sits inside the field at its left, so the text starts past it; the field is the
+   buttons' height. */
+.set-filter .guide-search-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 2.25rem;
+    padding-left: 2.1rem;
+}
+
+.set-year-all {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.8125rem;
+}
+
+.set-row-previews {
+    color: var(--ink-color-warning, var(--color-warning));
+    font-weight: 700;
+}
+
+.set-ghost-head {
+    width: 6rem;
+    height: 1.75rem;
+}
+
+.set-ghost-name {
+    display: block;
+    width: 10rem;
+    height: 1rem;
+}
+
+.set-ghost-chip {
+    width: 3.5rem;
+    height: 0.75rem;
+}
+
+.set-row > .set-row-symbol.skeleton-bar {
     border-radius: var(--chip-radius);
 }
 
-/* A set row's chips always take their own line under the name, so every row reads the same:
-   the row's chip box, which a deck row lets its chips flow out of, keeps them as a wrapping
-   line of its own. */
-.set-row .deck-row-chips {
-    display: flex;
-    flex-wrap: wrap;
-    flex-basis: 100%;
-    gap: var(--space-2);
+.set-ghost-field {
+    height: 2.25rem;
+}
+
+.set-ghost-year {
+    width: 5rem;
+    height: 2.25rem;
+    border-radius: var(--chip-radius);
+}
+
+.set-ghost-pick {
+    width: 3.5rem;
+    height: 2.25rem;
+    border-radius: var(--chip-radius);
 }
 
 /* ---- Filter row: Guides' search and tags, and the Sets page's search and
@@ -961,12 +1089,28 @@ button.set-chip:focus-visible {
     display: contents;
 }
 
-/* The Year chip is a button chip, the kit's hover and press with it, the Filter button's funnel
-   at the chip's text size before its word, so it reads as what opens the popout. */
-.set-year-open {
+/* The Year button and each picked year are squircles in the neutral fill, the picks in the
+   accent fill, the Filter button's funnel before the word. */
+.set-year-open,
+.set-year-pick {
     display: inline-flex;
     align-items: center;
     gap: 0.35em;
+    height: 2.25rem;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--chip-radius);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    cursor: pointer;
+}
+
+.set-year-pick {
+    background: var(--accent-secondary);
+    color: var(--bg-primary);
 }
 
 .set-year-open > .action-dock-icon {
