@@ -429,6 +429,17 @@
   font-weight: 700;
 }
 
+/* A label inside a section sits left in the text color, under the section
+   name it belongs to. */
+.card-filter-accordion .label-row {
+  justify-content: flex-start;
+}
+
+.card-filter-accordion .label-xs {
+  color: var(--text-primary);
+  text-align: left;
+}
+
 .accordion-content {
   display: grid;
   grid-template-rows: 0fr;
