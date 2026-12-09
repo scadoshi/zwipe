@@ -1173,12 +1173,6 @@ button.set-chip:focus-visible {
     width: 4.25rem;
 }
 
-/* Printings' title bar keeps the title clear of the × on both sides, so a long name stays
-   centered and is cut short before the button. */
-:is(.web-printing-sheet, .web-flow-sheet, .app-printing-sheet) .sheet-header {
-    padding-inline: 3.6rem;
-}
-
 /* Printings is titled with the card's name, cut short where the bar can't hold it. */
 :is(.web-printing-sheet, .web-flow-sheet, .app-printing-sheet) .sheet-title {
     min-width: 0;
@@ -1230,13 +1224,15 @@ button.set-chip:focus-visible {
     font-family: inherit;
     font-size: 0.85rem;
     border-radius: var(--chip-radius);
-    border: 1px solid var(--border-primary);
-    background-color: var(--bg-primary);
+    /* The kit's gray fill, no outline: the squircle mask cuts a border. The
+       clear edge keeps the button's height. */
+    border: 1px solid transparent;
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);
     cursor: pointer;
     line-height: 1;
     transition:
-        border-color 0.15s,
+        background-color 0.15s,
         color 0.15s;
 }
 
@@ -1263,7 +1259,6 @@ button.set-chip:focus-visible {
 }
 
 .card-action-btn.card-action-icon[data-action="star"][aria-pressed="true"] {
-    border-color: var(--color-star);
     color: var(--ink-color-star, var(--color-star));
 }
 
@@ -1279,9 +1274,8 @@ button.set-chip:focus-visible {
 }
 
 @media (hover: hover) {
-    .card-action-btn:hover {
-        border-color: var(--palette-2);
-        color: var(--ink-palette-2, var(--palette-2));
+    .card-action-btn:not(:disabled, .selected):hover {
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }
 
@@ -1397,11 +1391,11 @@ button.set-chip:focus-visible {
 
 .otag-examples-btn {
     padding: 0.1rem var(--space-2);
-    border: 1px solid var(--palette-2);
+    border: 1px solid transparent;
     border-radius: var(--chip-radius);
     font-size: 0.72rem;
-    color: var(--ink-palette-2, var(--palette-2));
-    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     cursor: pointer;
 }
 
@@ -1422,17 +1416,10 @@ button.set-chip:focus-visible {
     margin-bottom: var(--space-4);
 }
 
-/* A drawer titled with a card's or a deck's name keeps the title clear of
-   the ×: an inset on both sides as wide as the button and its gap, so the
-   title stays centered and a long name wraps inside it, breaking a word
-   only when it can't fit. */
-:is(.card-details-drawer, .deck-drawer-sheet) > .sheet-header {
-    padding-inline: 3.6rem;
-}
-
+/* A drawer titled with a card's or a deck's name wraps a long name inside
+   the title, breaking a word only when it can't fit. */
 :is(.card-details-drawer, .deck-drawer-sheet) > .sheet-header > .sheet-title {
     min-width: 0;
-    text-align: center;
     overflow-wrap: anywhere;
 }
 
@@ -2226,9 +2213,10 @@ button.set-chip:focus-visible {
 
 .card-flip-button {
     padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--border-primary);
+    border: 1px solid transparent;
     border-radius: var(--chip-radius);
-    background: var(--bg-primary);
+    /* The kit's gray, made opaque over the card's image. */
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), var(--bg-primary));
     color: var(--text-primary);
     font-family: "JetBrains Mono", monospace;
     font-size: 0.75rem;
@@ -2249,17 +2237,12 @@ button.set-chip:focus-visible {
     }
 }
 
-/* The meld toggle sits beside Flip and wears the accent while the melded
-   card shows. */
-.card-flip-button.card-meld-button.selected {
-    border-color: var(--accent-primary);
-    color: var(--ink-accent-primary, var(--accent-primary));
-}
-
-/* A details action that toggles, such as Meld, wears the accent while on. */
+/* A toggle that is on takes the accent fill: the meld toggle beside Flip
+   while the melded card shows, or a details action such as Meld. */
+.card-flip-button.card-meld-button.selected,
 .card-action-btn.selected {
-    border-color: var(--accent-primary);
-    color: var(--ink-accent-primary, var(--accent-primary));
+    background-color: var(--accent-primary);
+    color: var(--on-accent-primary, var(--bg-primary));
 }
 
 /* Card details showing a melded card: which card it melds with. */
@@ -4647,13 +4630,6 @@ nav:has(> .card-search-nav) > .nav-panel {
     transition:
         opacity 160ms ease-out,
         transform 160ms ease-out;
-}
-
-/* The dropdown opens over the page, so its edge and its unselected card
-   chips take the strong border, as the page's floating things do. The
-   chips elsewhere keep the kit's soft one. */
-.card-search-drop .chip-unselected {
-    border-color: var(--border-primary);
 }
 
 /* The links the grown box lies over fade while it has focus. */

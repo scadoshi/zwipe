@@ -6,9 +6,7 @@
 
 use zwipe_core::domain::user::hints::OneTimeHint;
 
-use super::{
-    Block, HintContent, KeyIcon, Role, bullet, emph, icon_key, icon_key_in, key, key_in, line, text,
-};
+use super::{Block, HintContent, KeyIcon, Role, bullet, emph, icon_key, key, line, text};
 use crate::deck::form::Slot;
 
 /// Which overlay the Swipe select hint opens over; its copy changes with it.
@@ -57,7 +55,7 @@ fn building_a_deck() -> Vec<Block> {
         )]),
         bullet(vec![
             text("Tap a field's "),
-            key_in("?", Role::Palette6),
+            key("?"),
             text(" for what it does"),
         ]),
     ]
@@ -161,7 +159,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             vec![
                 bullet(vec![
                     text("Tap a row's "),
-                    key_in("?", Role::Palette6),
+                    key("?"),
                     text(" for what it does"),
                 ]),
                 bullet(vec![
@@ -176,7 +174,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 bullet(vec![text("Set how Zwipe looks and which cards it shows")]),
                 bullet(vec![
                     text("Tap a row's "),
-                    key_in("?", Role::Palette6),
+                    key("?"),
                     text(" for what it does"),
                 ]),
             ],
@@ -227,7 +225,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     text(" undoes"),
                 ]),
                 bullet(vec![
-                    icon_key_in(KeyIcon::Star, Role::Star),
+                    icon_key(KeyIcon::Star),
                     text(" marks up to three MVPs, and suggestions lean toward their roles"),
                 ]),
             ],
@@ -305,7 +303,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 bullet(vec![
                     icon_key(KeyIcon::Check),
                     text(" uses it. "),
-                    icon_key_in(KeyIcon::Eraser, Role::Warning),
+                    icon_key(KeyIcon::Eraser),
                     text(" then "),
                     icon_key(KeyIcon::Check),
                     text(" goes back to the default view"),
@@ -328,7 +326,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 bullet(vec![
                     key("Add"),
                     text(" keeps your current cards. "),
-                    key_in("Replace", Role::Warning),
+                    key("Replace"),
                     text(" swaps the board's contents"),
                 ]),
                 bullet(vec![key("Board"), text(" picks where the cards go")]),
@@ -351,7 +349,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             vec![
                 bullet(vec![
                     text("Tap a "),
-                    key_in("letter", Role::Palette1),
+                    key("letter"),
                     text(" to browse, or "),
                     emph("search", Role::Secondary),
                     text(" by name or description"),
@@ -399,10 +397,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     key("Create deck"),
                     text(" starts a deck with that commander"),
                 ]),
-                bullet(vec![
-                    key_in("Remove", Role::Error),
-                    text(" takes it off the list"),
-                ]),
+                bullet(vec![key("Remove"), text(" takes it off the list")]),
             ],
         ),
         OneTimeHint::Commanders => commanders_hint(),
@@ -447,7 +442,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 ]),
                 line(vec![
                     text("Each section's "),
-                    key_in("?", Role::Palette6),
+                    key("?"),
                     text(" explains it"),
                 ]),
             ],

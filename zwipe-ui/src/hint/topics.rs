@@ -6,7 +6,7 @@
 use zwipe_core::domain::auth::models::password;
 use zwipe_core::domain::deck::MAX_DECK_TAGS;
 
-use super::{Block, HintContent, KeyIcon, Role, bullet, emph, icon_key, key, key_in, line, text};
+use super::{Block, HintContent, KeyIcon, Role, bullet, emph, icon_key, key, line, text};
 
 /// A `?` beside a row, a field label or a chart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -586,7 +586,7 @@ fn commander(noun: &str) -> Vec<Block> {
     vec![
         bullet(vec![
             text("With "),
-            key_in("Filter", Role::Warning),
+            key("Filter"),
             text(&format!(
                 " lit, search shows only cards that can lead this format. Turn it off to set any card as the {noun}"
             )),
@@ -599,7 +599,7 @@ fn commander(noun: &str) -> Vec<Block> {
 /// as they do on the `field` field.
 fn works_as(field: &str) -> Block {
     bullet(vec![
-        key_in("Filter", Role::Warning),
+        key("Filter"),
         text(" and "),
         key("Swipe"),
         text(&format!(" work as on {field}")),

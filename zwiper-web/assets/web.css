@@ -573,61 +573,6 @@ body {
     display: contents;
 }
 
-/* The bar's icons, the card search's glass, the `!` and Log out answer a
-   mouse as the pills beside them do: the accent on the glyph and the
-   border, at full strength. In the folded menu too, under a mouse at any
-   width. */
-@media (hover: hover) {
-    .web-shell :is(.nav-trailing-row .btn-action, .card-search-label.nav-icon) {
-        transition:
-            color 0.15s,
-            border-color 0.15s,
-            opacity 0.15s;
-    }
-
-    .web-shell :is(.nav-trailing-row .btn-action, .card-search-label.nav-icon):hover {
-        opacity: 1;
-        color: var(--ink-accent-primary, var(--accent-primary));
-        border-color: var(--accent-primary);
-    }
-}
-
-/* ---- Hover on buttons in panels ----
-
-   A mouse lights a panel header's button, and the cover flow's step
-   arrows, as the nav pills light: the accent on its text and border,
-   nothing moved or resized. */
-@media (hover: hover) {
-    .settings-list-header .btn-action:not(:disabled, .btn-action-danger):hover,
-    .cover-flow-step:not(:disabled):hover {
-        color: var(--ink-accent-primary, var(--accent-primary));
-        border-color: var(--accent-primary);
-    }
-
-    /* Every chip a click acts on, the same way: the kit's Chip and the
-       chips drawn as buttons or links, the filter's small toggles and its
-       remove marks, the card search's results, the deck page's fold-all
-       and a card group's fold header. A selected chip keeps its look;
-       label and count chips are spans and divs and stay still. */
-    :is(button, a):is(.chip, .chip-xs, .chip-remove, .card-search-chip):not(.selected, .disabled, :disabled):hover,
-    .deck-fold-all:not(:disabled):hover,
-    .card-group-header.group-collapsible:hover {
-        color: var(--ink-accent-primary, var(--accent-primary));
-        border-color: var(--accent-primary);
-    }
-
-    /* Every hint and help button the same way and at full strength where
-       it rests faded: the `?` beside a title (the kit's InfoButton), a swipe
-       screen's corner `?` and a sheet's or drawer's title-bar `?`. Color,
-       border and opacity only: the corner buttons hold their place with a
-       transform. A dialog's buttons keep the kit's own hover. */
-    :is(.info-button, .drawer-sheet-hint, .page-header-corner):not(:disabled, [aria-disabled="true"]):hover {
-        opacity: 1;
-        color: var(--ink-accent-primary, var(--accent-primary));
-        border-color: var(--accent-primary);
-    }
-}
-
 /* ---- Hover the kit leaves to the app ----
 
    orangui lights every button, row and field under a mouse; these are the

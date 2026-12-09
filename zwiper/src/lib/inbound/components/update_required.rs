@@ -44,7 +44,7 @@ pub fn UpdateRequired() -> Element {
                         }
                     }
                     a {
-                        class: "btn",
+                        class: "btn btn-primary",
                         href: "{WEB_BASE}{STORE_PATH}",
                         target: "_blank",
                         style: "text-decoration: none; display: block; margin-top: var(--space-4);",

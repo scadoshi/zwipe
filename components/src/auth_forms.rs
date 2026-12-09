@@ -51,6 +51,7 @@ fn AuthForm(
                 {children}
                 div { class: "form-submit",
                     Button {
+                        primary: true,
                         disabled: off,
                         onclick: move |event: MouseEvent| {
                             event.prevent_default();

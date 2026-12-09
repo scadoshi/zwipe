@@ -263,12 +263,13 @@
 
 /* ---- Labels and field errors (orangui::FieldLabel, TextInput) ---- */
 
-/* The label's type, color and gap below are soft defaults. */
+/* The label's type, color, side and gap below are soft defaults. */
 :where(.label) {
     font-size: 1rem;
-    font-weight: 400;
-    letter-spacing: 0.1em;
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--text-primary);
+    text-align: left;
     margin-bottom: var(--space-2);
 }
 
@@ -276,14 +277,18 @@
     display: block;
 }
 
-/* A label with a "?": the label and the "?" are centered together as one
-   group. The button stands taller than the label's text, so the row owns
-   the gap below rather than the label: otherwise the "?" sits almost on the
-   input. The gap between them is the button's own margin-left. */
+/* A label with a "?": the label and the "?" lead the row together, on the
+   field's left edge. The button stands taller than the label's text, so the
+   row owns the gap below rather than the label: otherwise the "?" sits
+   almost on the input. The gap between them is the button's own
+   margin-left. Soft: where the row sits and its gap below. */
+:where(.label-hint) {
+    justify-content: flex-start;
+    margin-bottom: var(--space-2);
+}
+
 .label-hint {
     display: flex;
-    justify-content: center;
-    margin-bottom: var(--space-3);
 }
 
 .label-hint-anchor {
@@ -613,7 +618,7 @@
     box-sizing: border-box;
     border: none;
     border-radius: var(--chip-radius);
-    background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);
     font-family: inherit;
     font-size: 0.875rem;
@@ -642,16 +647,17 @@
     --on-fill: var(--on-color-error, var(--bg-primary));
 }
 
-/* Hover and press deepen a gray button. Scoped to the confirm's row, so a
-   hint's footer keeps its own hover. */
+/* Hover and press step a gray button by the kit's gray steps, which on the
+   dialog's raised surface ease it toward the surface (components.css).
+   Scoped to the confirm's row, so a hint's footer keeps its own hover. */
 @media (hover: hover) {
     .alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):hover {
-        background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }
 
 .alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):active {
-    background-color: color-mix(in srgb, var(--text-primary) 24%, transparent);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* Hover and press move a colored fill away from its ink, toward the ink
@@ -856,7 +862,7 @@
     padding: 0 var(--space-3);
     box-sizing: border-box;
     border: none;
-    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);
     font-family: inherit;
     font-size: 0.875rem;
@@ -869,6 +875,6 @@
 
 @media (hover: hover) {
     .hint-foot > :is(a, button):hover {
-        background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }

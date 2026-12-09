@@ -318,14 +318,6 @@ button {
     margin-top: 2.5rem;
 }
 
-/* The form's one primary action is filled in the accent. */
-.auth-form .form-submit > .btn {
-    border-color: transparent;
-    background: var(--accent-primary);
-    color: var(--on-accent-primary);
-    font-weight: 700;
-}
-
 /* Check your email's line, a text line's 1.5rem over the link under it. */
 .auth-line {
     margin: 0 0 1.5rem;
@@ -344,9 +336,8 @@ button {
     margin-top: var(--space-4);
 }
 
-/* A form of plain fields (sign in, the account's changes): labels on the
-   left in the text color, as in the deck form, half a rem over their input
-   and a rem under the field before. */
+/* A form of plain fields (sign in, the account's changes): the kit's left
+   labels, half a rem over their input and a rem under the field before. */
 .form-plain {
     display: flex;
     flex-direction: column;
@@ -426,11 +417,6 @@ button {
     margin-top: 1rem;
 }
 
-:is(.deck-form, .form-plain) .label-hint {
-    justify-content: flex-start;
-    margin-bottom: 0.5rem;
-}
-
 .deck-form .label-row {
     display: flex;
     flex-wrap: wrap;
@@ -438,13 +424,6 @@ button {
     justify-content: flex-start;
     gap: 8px;
     margin-bottom: 0.5rem;
-}
-
-:is(.deck-form, .form-plain) .label {
-    color: var(--text-primary);
-    font-weight: 500;
-    text-transform: none;
-    letter-spacing: 0;
 }
 
 .deck-form .field-count {
@@ -795,10 +774,10 @@ button {
     opacity: var(--fade-corner);
 }
 
-/* At the foot of the folded nav's drawer the footer's icons are the kit's
-   36px squares and Log out is plain text to their right, taking the next
-   line where the row runs out. The square for the screen on view is lit as
-   the drawer's rows are. */
+/* At the foot of the folded nav's drawer the footer's icons are 36px
+   squares at the kit's icon gray, the `!` with them, and Log out is the
+   kit's gray button to their right, taking the next line where the row
+   runs out. */
 /* The drawer's rows are the apps' nav links, which the bar colors as links;
    in the drawer they read in the text color, as the kit's own rows do. */
 .menu-rows > ul > li > :is(a, button):not([aria-current="page"]) {
@@ -821,32 +800,14 @@ button {
     width: 36px;
     height: 36px;
     padding: 0;
-    border: none;
-    border-radius: var(--chip-radius);
-    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
-    color: var(--text-primary);
     opacity: 1;
-}
-
-.menu-icons .nav-icon[aria-current="page"] {
-    background: var(--accent-primary);
-    color: var(--on-accent-primary);
+    --gray-rest: 6%;
+    --gray-hover: 14%;
 }
 
 .menu-icons .app-nav-logout {
     height: 36px;
-    padding-inline: 0;
-    border: none;
-    background: none;
-    color: var(--text-primary);
     opacity: 1;
-}
-
-@media (hover: hover) {
-    .menu-icons .nav-icon:not([aria-current="page"]):hover,
-    .menu-icons .app-nav-support:hover {
-        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
-    }
 }
 
 /* ==================
@@ -2106,7 +2067,7 @@ img.card-ghost {
 .home-hero .stats-source > .hero-scope {
     transition:
         width 0.25s ease,
-        border-color 0.15s,
+        background-color 0.15s,
         color 0.15s;
 }
 
@@ -2242,8 +2203,8 @@ img.card-ghost {
 }
 
 .chip-xs.selected {
-    border-color: var(--accent-secondary);
-    color: var(--ink-accent-secondary, var(--accent-secondary));
+    background-color: var(--accent-primary);
+    color: var(--on-accent-primary, var(--bg-primary));
 }
 
 /* An empty swipe stack's note at full strength, with a chip's edge and the
@@ -2302,11 +2263,6 @@ img.card-ghost {
 
 .bottom-sheet .carousel-card-image {
     max-height: 38vh;
-}
-
-/* On top of the shared app.css .sheet-header. */
-.sheet-header {
-    gap: var(--space-3);
 }
 
 .sheet-content .btn {

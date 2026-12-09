@@ -425,7 +425,7 @@ img.card-ghost {
 .home-hero .stats-source > .hero-scope {
     transition:
         width 0.25s ease,
-        border-color 0.15s,
+        background-color 0.15s,
         color 0.15s;
 }
 
@@ -561,8 +561,8 @@ img.card-ghost {
 }
 
 .chip-xs.selected {
-    border-color: var(--accent-secondary);
-    color: var(--ink-accent-secondary, var(--accent-secondary));
+    background-color: var(--accent-primary);
+    color: var(--on-accent-primary, var(--bg-primary));
 }
 
 /* An empty swipe stack's note at full strength, with a chip's edge and the
@@ -621,11 +621,6 @@ img.card-ghost {
 
 .bottom-sheet .carousel-card-image {
     max-height: 38vh;
-}
-
-/* On top of the shared app.css .sheet-header. */
-.sheet-header {
-    gap: var(--space-3);
 }
 
 .sheet-content .btn {

@@ -205,8 +205,9 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
     );
 }
 
-/// The drawer fold mounts the menu's links once the page answers, so a prerendered page holds
-/// no way to Sets at all: the header draws no button of its own for it.
+/// The bar draws no Sets button of its own: Sets is a menu entry, and the drawer mounts its
+/// entries once the page measures its fold, so a render of the shell holds no link to Sets. The
+/// menu's entries are pinned in `shell::top_nav`'s tests.
 #[tokio::test]
 async fn the_header_holds_no_sets_button() {
     for signed_in in [false, true] {

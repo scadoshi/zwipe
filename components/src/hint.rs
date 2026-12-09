@@ -81,8 +81,8 @@ pub(crate) fn HintSpans(spans: Vec<Span>) -> Element {
         for span in spans {
             match span {
                 Span::Text(text) => rsx! { "{text}" },
-                Span::Key { label, role, icon } => rsx! {
-                    HintKey { color: role.css_var(),
+                Span::Key { label, icon } => rsx! {
+                    HintKey {
                         if let Some(icon) = icon {
                             KeyGlyph { icon }
                             if !label.is_empty() {

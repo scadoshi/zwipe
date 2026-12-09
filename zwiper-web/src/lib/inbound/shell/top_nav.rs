@@ -6,7 +6,7 @@
 //! search, and the hamburger on the right, which opens the kit's menu drawer.
 //! The header follows the scroll there (`assets/header_hide.js`).
 
-use components::{BackArrow, Decode, NavBar, NavFold, ScreenHint, use_overlay_back};
+use components::{BackArrow, Decode, NavBar, NavFold, ScreenHint};
 use dioxus::prelude::*;
 use zwipe_core::domain::logo;
 
@@ -16,6 +16,7 @@ use crate::inbound::chrome::leave_guard::LeaveDialog;
 use crate::inbound::router::Route;
 use crate::inbound::shell::deck_opener::DeckOpener;
 use crate::inbound::shell::menu_footer::MenuFooter;
+use crate::inbound::shell::menu_theme::{MenuThemeSheet, ThemeSheetOpen};
 use crate::inbound::shell::nav::{self, Back, MenuOpen, Section, label_of, route_of, section_of};
 
 /// The screen on view's title, `?` and back override, which its frame sets.
@@ -119,6 +120,7 @@ pub fn Shell() -> Element {
     let route: Route = use_route();
     let current = section_of(&route);
     let open = use_menu_open(&route);
+    let themes = use_context_provider(|| ThemeSheetOpen(Signal::new(false))).0;
     let own = use_context_provider(|| Signal::new(None::<PageTitle>));
     use_context_provider(|| OverlayTitles(Signal::new(Vec::new())));
     let page = use_shown_title(own);
@@ -130,6 +132,7 @@ pub fn Shell() -> Element {
     rsx! {
         div { class: "web-shell",
             LeaveDialog {}
+            MenuThemeSheet { open: themes }
             div { class: "web-app-nav",
                 NavBar {
                     open,
@@ -190,6 +193,7 @@ fn public_links() -> [(Route, &'static str); 4] {
 pub fn PublicNav() -> Element {
     let route: Route = use_route();
     let open = use_menu_open(&route);
+    let themes = use_context_provider(|| ThemeSheetOpen(Signal::new(false))).0;
     let own: Signal<Option<PageTitle>> = use_context();
     let page = use_shown_title(own);
     use_screen_hint(page);
@@ -220,17 +224,17 @@ pub fn PublicNav() -> Element {
                 fold: NavFold::Drawer,
             }
         }
+        MenuThemeSheet { open: themes }
     }
 }
 
 /// The root's menu state. A new route closes the menu: the state outlives
-/// the screen, so the kit's close transition plays over the new one. While
-/// the menu is open, Escape and the browser's back close it instead of
-/// leaving the screen.
+/// the screen, so the kit's close transition plays over the new one. The
+/// drawer's sheet registers itself on the overlay stack, so Escape and the
+/// browser's back close it instead of leaving the screen.
 fn use_menu_open(route: &Route) -> Signal<bool> {
     let route = route.clone();
     let mut open = use_context::<MenuOpen>().0;
-    use_overlay_back(open);
     use_effect(use_reactive!(|route| {
         let _ = route;
         open.set(false);
@@ -238,19 +242,26 @@ fn use_menu_open(route: &Route) -> Signal<bool> {
     open
 }
 
-/// One nav entry, lit when it is `current`. A tap navigates and leaves the
-/// menu to the next screen to close; on the screen it opens, it closes the
-/// menu instead.
+/// One nav entry, lit when it is `current`. A plain anchor, so the lit row
+/// stays lit on the section's sub pages, where the router's `Link` would
+/// clear `aria-current`. A tap closes the menu and, off the screen it opens,
+/// a sub page included, navigates there. A modified click is left to the
+/// browser, for a new tab or window.
 #[component]
 fn NavLink(to: Route, label: &'static str, current: bool, mut open: Signal<bool>) -> Element {
     rsx! {
-        Link {
-            to,
+        a {
+            href: "{to}",
             class: if current { "active" } else { "" },
             "aria-current": current.then_some("page"),
-            onclick: move |_| {
-                if current {
-                    open.set(false);
+            onclick: move |evt: MouseEvent| {
+                if evt.modifiers().intersects(Modifiers::CONTROL | Modifiers::META | Modifiers::SHIFT | Modifiers::ALT) {
+                    return;
+                }
+                evt.prevent_default();
+                open.set(false);
+                if router().full_route_string() != to.to_string() {
+                    navigator().push(to.clone());
                 }
             },
             "{label}"
@@ -385,9 +396,11 @@ mod tests {
 
     #[test]
     fn the_signed_in_menu_lists_sets_and_a_set_s_page_lights_it() {
-        assert!(
-            Section::LISTED.contains(&Section::Sets),
-            "the signed-in menu lists Sets"
+        let labels: Vec<&str> = Section::LISTED.into_iter().map(label_of).collect();
+        assert_eq!(
+            labels,
+            ["Decks", "Playstyle", "Activity", "Commanders", "Sets"],
+            "the signed-in menu's entries before Guides"
         );
         assert_eq!(
             section_of(&Route::SetCards {
@@ -397,6 +410,30 @@ mod tests {
             Some(Section::Sets),
             "a set's page lights Sets"
         );
+    }
+
+    #[test]
+    fn an_entry_is_lit_by_its_section_not_by_the_router() {
+        #[derive(Props, Clone, Copy, PartialEq)]
+        struct Lit {
+            current: bool,
+        }
+        fn entry(lit: Lit) -> Element {
+            let open = use_signal(|| true);
+            rsx! { NavLink { to: Route::Guides {}, label: GUIDES, current: lit.current, open } }
+        }
+        let render = |current| {
+            let mut dom = VirtualDom::new_with_props(entry, Lit { current });
+            dom.rebuild_in_place();
+            dioxus_ssr::render(&dom)
+        };
+        let lit = render(true);
+        assert!(
+            lit.contains("href=\"/guides\"") && lit.contains("aria-current=\"page\""),
+            "a lit entry links its section and is marked the current page whatever route is on view: {lit}"
+        );
+        let dark = render(false);
+        assert!(!dark.contains("aria-current"), "{dark}");
     }
 
     #[test]

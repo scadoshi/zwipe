@@ -21,23 +21,9 @@ pub mod topics;
 pub use self::one_time::SwipeSelectMode;
 pub use self::topics::HintTopic;
 
-/// The theme color a key chip or an emphasized word takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+/// The theme color an emphasized word takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Role {
-    /// The theme's first palette swatch.
-    Palette1,
-    /// The theme's second palette swatch, every key chip's color unless the
-    /// copy names another.
-    #[default]
-    Palette2,
-    /// The theme's third palette swatch.
-    Palette3,
-    /// The theme's fourth palette swatch.
-    Palette4,
-    /// The theme's fifth palette swatch.
-    Palette5,
-    /// The theme's sixth palette swatch, the `?` button's color.
-    Palette6,
     /// The primary accent.
     Primary,
     /// The secondary accent.
@@ -50,8 +36,6 @@ pub enum Role {
     Error,
     /// The warning color: the maybeboard, resets and up swipes.
     Warning,
-    /// The star color: a starred card's star.
-    Star,
 }
 
 impl Role {
@@ -60,19 +44,12 @@ impl Role {
     #[must_use]
     pub fn css_var(self) -> &'static str {
         match self {
-            Self::Palette1 => "--palette-1",
-            Self::Palette2 => "--palette-2",
-            Self::Palette3 => "--palette-3",
-            Self::Palette4 => "--palette-4",
-            Self::Palette5 => "--palette-5",
-            Self::Palette6 => "--palette-6",
             Self::Primary => "--accent-primary",
             Self::Secondary => "--accent-secondary",
             Self::Tertiary => "--accent-tertiary",
             Self::Success => "--color-success",
             Self::Error => "--color-error",
             Self::Warning => "--color-warning",
-            Self::Star => "--color-star",
         }
     }
 }
@@ -244,8 +221,6 @@ pub enum Span {
     Key {
         /// The words on the chip; empty for an icon-only chip.
         label: String,
-        /// The chip's color.
-        role: Role,
         /// An icon before the label, or the chip's whole content when the
         /// label is empty.
         icon: Option<KeyIcon>,
@@ -332,30 +307,18 @@ fn text(text: &str) -> Span {
     Span::Text(text.to_owned())
 }
 
-/// A key chip in the default color.
+/// A key chip.
 fn key(label: &str) -> Span {
-    key_in(label, Role::default())
-}
-
-/// A key chip in `role`'s color.
-fn key_in(label: &str, role: Role) -> Span {
     Span::Key {
         label: label.to_owned(),
-        role,
         icon: None,
     }
 }
 
-/// An icon button's key chip, the icon alone, in the default color.
+/// An icon button's key chip, the icon alone.
 pub(crate) fn icon_key(icon: KeyIcon) -> Span {
-    icon_key_in(icon, Role::default())
-}
-
-/// An icon button's key chip, the icon alone, in `role`'s color.
-fn icon_key_in(icon: KeyIcon, role: Role) -> Span {
     Span::Key {
         label: String::new(),
-        role,
         icon: Some(icon),
     }
 }
@@ -387,16 +350,11 @@ mod tests {
         let block = bullet(vec![
             key("Apply"),
             text(" uses it. "),
-            key_in("Reset", Role::Warning),
+            key("Reset"),
             text(" then "),
             emph("Apply", Role::Primary),
         ]);
         assert_eq!(block.plain(), "Apply uses it. Reset then Apply");
-        assert_eq!(
-            Role::default(),
-            Role::Palette2,
-            "key chips default to palette 2"
-        );
     }
 
     #[test]
@@ -405,7 +363,7 @@ mod tests {
             text("The "),
             icon_key(KeyIcon::Plus),
             text(" adds and the "),
-            icon_key_in(KeyIcon::Undo, Role::Warning),
+            icon_key(KeyIcon::Undo),
             text(" resets"),
         ]);
         assert_eq!(block.plain(), "The plus adds and the undo resets");
@@ -413,21 +371,11 @@ mod tests {
             icon_key(KeyIcon::Edit),
             Span::Key {
                 label: String::new(),
-                role: Role::Palette2,
                 icon: Some(KeyIcon::Edit),
-            }
-        );
-        assert_eq!(
-            icon_key_in(KeyIcon::Check, Role::Success),
-            Span::Key {
-                label: String::new(),
-                role: Role::Success,
-                icon: Some(KeyIcon::Check),
             }
         );
         let labeled = Span::Key {
             label: "light".to_owned(),
-            role: Role::default(),
             icon: Some(KeyIcon::Light),
         };
         assert_eq!(labeled.text(), "light", "a labeled key keeps its words");
@@ -450,17 +398,11 @@ mod tests {
         assert_eq!(KeyIcon::from_name("flip"), Some(KeyIcon::Flip));
         assert_eq!(KeyIcon::from_name("meld"), Some(KeyIcon::Meld));
         assert_eq!(KeyIcon::from_name("star"), Some(KeyIcon::Star));
-        assert_eq!(
-            Role::Star.css_var(),
-            "--color-star",
-            "a starred thing's own color"
-        );
         assert_eq!(KeyIcon::from_name(""), None);
     }
 
     #[test]
     fn roles_name_the_css_variables_the_app_uses() {
-        assert_eq!(Role::Palette2.css_var(), "--palette-2");
         assert_eq!(Role::Tertiary.css_var(), "--accent-tertiary");
         assert_eq!(Role::Warning.css_var(), "--color-warning");
     }

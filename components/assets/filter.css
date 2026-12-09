@@ -141,7 +141,7 @@
 .chip-xs {
     display: inline-block;
     padding: 0.15rem var(--space-2);
-    border: 1px solid var(--border-primary);
+    border: 1px solid transparent;
     border-radius: var(--chip-radius);
     /* A button element, so the host's face has to be named. */
     font-family: inherit;
@@ -149,8 +149,7 @@
     color: var(--text-primary);
     cursor: pointer;
     transition: all 0.2s ease;
-    background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
 }
 
 /* `position: relative` after `all: unset` keeps the touch target's tap box
@@ -271,6 +270,17 @@
     /* Opaque fill so the page grid doesn't show through the button. */
     background-color: var(--bg-primary);
     transition: all 0.2s ease;
+}
+
+/* A field's clear × keeps its red outline, so where WebKit masks buttons to
+   a squircle (iOS) it keeps plain rounded corners instead: the mask would
+   cut the outline at each corner. The kit's mask rule leaves a focused
+   button out too; naming that matches its weight. */
+@supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
+    :is(.clear-btn, .input-clear-btn):not(:focus-visible) {
+        border-radius: var(--chip-radius);
+        -webkit-mask-box-image: none;
+    }
 }
 
 /* The kit's keyboard ring, as on the chips' ×: `all: unset` dropped the

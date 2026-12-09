@@ -122,8 +122,8 @@ pub fn MenuLinks(open: Signal<bool>, route: Router) -> Element {
     }
 }
 
-/// One menu row, lit when it is `current`. A tap pushes `to`; on the screen
-/// it opens, it closes the menu instead.
+/// One menu row, lit when it is `current`. A tap closes the menu and, off
+/// the screen it opens, pushes `to`.
 #[component]
 fn MenuEntry(label: &'static str, to: Router, current: bool, mut open: Signal<bool>) -> Element {
     let route: Router = use_route();
@@ -133,9 +133,8 @@ fn MenuEntry(label: &'static str, to: Router, current: bool, mut open: Signal<bo
             class: if current { "nav-link active" } else { "nav-link" },
             "aria-current": current.then_some("page"),
             onclick: move |_| {
-                if to == route {
-                    open.set(false);
-                } else {
+                open.set(false);
+                if to != route {
                     nav.push(to.clone());
                 }
             },
@@ -164,10 +163,9 @@ pub fn MenuFooter(open: Signal<bool>) -> Element {
             signed_in: session.read().is_some(),
             on_section: move |section| {
                 let to = route_of(section);
-                if to == here {
-                    let mut open = open;
-                    open.set(false);
-                } else {
+                let mut open = open;
+                open.set(false);
+                if to != here {
                     nav.push(to);
                 }
             },

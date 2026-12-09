@@ -10,9 +10,7 @@
 //! [`MenuThemeSheet`](crate::inbound::components::navigation::menu_theme::MenuThemeSheet),
 //! beside the router, and
 //! [`ThemeSheetOpen`](crate::inbound::components::navigation::menu_theme::ThemeSheetOpen)
-//! joins it to the palette. The header
-//! holds no fixed layer of its own: on iOS a header holding one is drawn a
-//! status bar inset low on the frame a theme wipe captures.
+//! joins it to the palette.
 
 use components::{ModeIcon, PaletteIcon, ThemeConfig, Toasts, use_toast};
 use dioxus::prelude::*;

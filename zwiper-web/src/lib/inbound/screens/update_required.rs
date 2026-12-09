@@ -25,7 +25,7 @@ pub fn UpdateRequired() -> Element {
                         }
                     }
                     button {
-                        class: "btn",
+                        class: "btn btn-primary",
                         style: "display: block; width: 100%; margin-top: var(--space-4);",
                         onclick: move |_| {
                             document::eval("window.location.reload()");
