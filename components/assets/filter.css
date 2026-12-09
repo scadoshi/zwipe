@@ -505,9 +505,14 @@
 }
 
 .card-filter-accordion .filter-sub .label-xs {
-  min-width: 8.5rem;
   color: var(--ink-text-muted, var(--text-muted));
   letter-spacing: 0.04em;
+}
+
+/* Only a row with a field keeps its label a set width, so the fields line
+   up; chips follow their label directly. */
+.card-filter-accordion .filter-sub:has(> .input-clear-wrap) .label-xs {
+  min-width: 8.5rem;
 }
 
 .filter-sub > .input-clear-wrap {
@@ -785,9 +790,10 @@
 }
 
 /* The picker result the arrow keys point at. */
+/* The result Enter would pick is marked by a deeper fill, not an outline. */
 .card-filter-highlight {
-    border-color: var(--accent-primary);
-    color: var(--ink-accent-primary, var(--accent-primary));
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--text-primary) 22%, transparent);
 }
 
 /* ---- Reduced motion ----
