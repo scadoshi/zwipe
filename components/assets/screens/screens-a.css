@@ -576,7 +576,7 @@ img.card-ghost {
 
 /* An empty swipe stack's note at full strength, with a chip's edge and the
    subtle text color: faded on a light theme it was a smudge on the page. */
-.message-empty:has(> .chip-note) {
+.message-empty:has(> :is(.chip-note, .set-note)) {
     opacity: 1;
 }
 

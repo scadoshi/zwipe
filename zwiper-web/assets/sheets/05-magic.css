@@ -1005,7 +1005,8 @@ button.set-chip:focus-visible {
     padding-left: 2.1rem;
 }
 
-.set-filter .tag-chip {
+.set-filter .tag-chip,
+.set-controls .tag-chip-ghost {
     height: 2.25rem;
     gap: 0.35em;
 }
