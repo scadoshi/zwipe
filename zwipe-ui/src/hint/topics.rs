@@ -224,7 +224,9 @@ impl HintTopic {
                 .map(|r| bullet(vec![text(r)]))
                 .collect(),
             Self::Theme => vec![
-                bullet(vec![text("The app's palette. Picks preview as you tap")]),
+                bullet(vec![text(
+                    "The app's palette. Each theme previews as you pick it",
+                )]),
                 bullet(vec![text(
                     "The last group holds the high contrast and color blind themes",
                 )]),
@@ -398,10 +400,10 @@ impl HintTopic {
             )])],
             Self::TypeChart => vec![line(vec![text("Mainboard cards by type")])],
             Self::RoleChart => vec![line(vec![text(
-                "Mainboard cards by role, like ramp or removal. Cards with no role are left out. Tap a role to see its tags",
+                "Mainboard cards by role, like ramp or removal. Cards with no role are left out. Select a role to see its tags",
             )])],
             Self::OracleTagChart => vec![line(vec![text(
-                "Mainboard cards by Oracle tag, the finer tags under each role. Tap a tag for what it means",
+                "Mainboard cards by Oracle tag, the finer tags under each role. Select a tag for what it means",
             )])],
             Self::ColorChart => vec![line(vec![text(
                 "Mainboard cards by color identity; a two-color card counts for both",
@@ -447,10 +449,10 @@ impl HintTopic {
                 )]),
             ],
             Self::SuggestionRoleChart => vec![line(vec![text(
-                "How many of your decks have a tag in each role. Tap a role for its tags",
+                "How many of your decks have a tag in each role. Select a role for its tags",
             )])],
             Self::SuggestionTagChart => vec![line(vec![text(
-                "Your 10 most impactful tags, highest first. Tap a tag to see what it means",
+                "Your 10 most impactful tags, highest first. Select a tag to see what it means",
             )])],
             Self::SuggestionTagDecks => vec![line(vec![text(
                 "How many of your decks have this tag. The more decks, the higher its impact",
@@ -466,7 +468,7 @@ impl HintTopic {
                     "Commanders you haven't built, ranked against all your decks, best fit first",
                 )]),
                 bullet(vec![
-                    text("Tap a row to see why it fits. "),
+                    text("Select a row to see why it fits. "),
                     key("Swipe"),
                     text(" goes further down the same ranking"),
                 ]),
@@ -476,7 +478,7 @@ impl HintTopic {
                     "The cards in the most of your decks, with the share of your decks that run each",
                 )]),
                 bullet(vec![text(
-                    "Basic lands are left out. Tap a Type or Color chip to narrow it",
+                    "Basic lands are left out. Select a Type or Color chip to narrow it",
                 )]),
             ],
             Self::Activity => vec![
@@ -484,7 +486,7 @@ impl HintTopic {
                     "Your swipes and searches each day over the last year, a darker square for a busier day",
                 )]),
                 bullet(vec![text(
-                    "A lit square is one of your biggest days. Tap a square to see its counts",
+                    "A lit square is one of your biggest days. Select a square to see its counts",
                 )]),
                 bullet(vec![
                     key("Totals"),
@@ -514,7 +516,7 @@ impl HintTopic {
                     text(" is the share of added cards you later took out"),
                 ]),
                 bullet(vec![text(
-                    "Tap a role to see the tags you swiped under it. A grey role has none yet",
+                    "Select a role to see the tags you swiped under it. A grey role has none yet",
                 )]),
                 bullet(vec![text("From your decks with a commander")]),
             ],
@@ -528,7 +530,7 @@ impl HintTopic {
                     text("; it switches both charts"),
                 ]),
                 bullet(vec![text(
-                    "A tag everyone passes on shows only after a lot of skips. Tap a tag to see what it means",
+                    "A tag everyone passes on shows only after a lot of skips. Select a tag to see what it means",
                 )]),
                 bullet(vec![text(
                     "From your decks with a commander, for tags dealt at least 10 times",

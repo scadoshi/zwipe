@@ -388,7 +388,7 @@ mod tests {
     }
 
     #[test]
-    fn the_filter_labels_with_a_chip_and_clears_through_the_shared_wrap() {
+    fn the_filter_labels_in_plain_text_and_clears_through_the_shared_wrap() {
         let empty = filter_html("");
         assert!(
             empty.contains(r#"class="chip-row-label">Filter<"#),

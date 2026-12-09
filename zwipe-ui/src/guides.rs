@@ -544,7 +544,7 @@ mod tests {
         assert!(app.contains("open commanders from the menu"), "{app}");
         assert!(!app.contains("commanders in the nav"), "{app}");
         assert!(!app.contains("open playstyle"), "{app}");
-        assert!(web.contains("tap commanders in the nav"), "{web}");
+        assert!(web.contains("select commanders in the nav"), "{web}");
         assert!(!web.contains("open playstyle"), "{web}");
         for read in [&app, &web] {
             assert!(

@@ -30,7 +30,7 @@ pub const UPCOMING: &[Release] = &[Release {
         "Card stacks on the deck page lean toward your cursor as you move over them",
         "Undoing a swipe just after midnight UTC or into a new week takes it back out of Activity's totals",
         "Loading screens on the web ghost the real controls, matching the app",
-        "Tap a search result to swipe through the results from that card",
+        "Select a search result to swipe through the results from that card",
         "Pressing / to open the filter puts the cursor in the name field every time",
         "Printings has Foil and Etched toggles in its dock, and prices follow the finish you pick",
         "With Foil or Etched on in Printings, every printing sold in that finish shines, and the shine fades in and out",

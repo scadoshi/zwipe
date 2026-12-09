@@ -14,7 +14,7 @@ pub fn content() -> HintContent {
         blocks: vec![
             line(vec![text("Every card that matches your search.")]),
             line(vec![text(
-                "Tap one to swipe through the results from it, with its details and stats.",
+                "Select one to swipe through the results from it, with its details and stats.",
             )]),
         ],
     }
@@ -30,7 +30,7 @@ mod tests {
         assert_eq!(hint.title, "Search results");
         assert_eq!(
             hint.plain(),
-            "Every card that matches your search.\nTap one to swipe through the results from it, with its details and stats."
+            "Every card that matches your search.\nSelect one to swipe through the results from it, with its details and stats."
         );
     }
 }

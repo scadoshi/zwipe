@@ -203,7 +203,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Build by swiping"),
             Block::P(
-                "Open the deck and tap the [[plus]] in its dock (on a phone, open Cards first), then act on the top card with a flick:",
+                "Open the deck and press the [[plus]] in its dock (on a phone, open Cards first), then act on the top card with a flick:",
             ),
             Block::Swipe(&[
                 ("right", "add the card to your deck"),
@@ -225,7 +225,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Review and refine"),
             Block::P(
-                "The deck view shows live stats, charts, and warnings with one-tap fixes. Trim with the remove flow, set a budget or land target, import or export. Each has its own guide below.",
+                "The deck view shows live stats, charts, and warnings with quick fixes. Trim with the remove flow, set a budget or land target, import or export. Each has its own guide below.",
             ),
             Block::Image {
                 file: "getting-started/03-deck-cards-2.webp",
@@ -260,12 +260,12 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Lift a card up close"),
             Block::P(
-                "Double tap the top card, or press `i` on the web, to lift it to the middle of the screen. The [[image]] in its details does the same.",
+                "Press the top card twice, or press `i` on the web, to lift it to the middle of the screen. The [[image]] in its details does the same.",
             ),
             Block::Bullets(&[
                 "Drag it to turn it. Keep going and it turns all the way round, to its back face or the card back.",
                 "Flick it to toss it away. It flies off the way you threw it, even up.",
-                "Tap the dimmed screen to set it down.",
+                "Press anywhere on the dimmed screen to set it down.",
             ]),
             Block::Image {
                 file: "swipe-to-build/04-card-lift.webp",
@@ -330,7 +330,7 @@ pub static GUIDES: &[Guide] = &[
             ]),
             Block::H2("Boards, filter, and refresh"),
             Block::P(
-                "The board chips at the bottom left pick the pool: Main, Maybe, Side, or All. The [[funnel]] narrows it. The [[refresh]] restarts the stack and clears your undo history.",
+                "The board chips at the bottom left pick the pool: Main, Maybe, or Side. The [[funnel]] narrows it. The [[refresh]] restarts the stack and clears your undo history.",
             ),
             Block::Image {
                 file: "remove-cards/01-remove-swipe.webp",
@@ -368,7 +368,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Changed your mind? Clear skips"),
             Block::P(
-                "Open the deck, scroll to the Danger zone panel and tap `Clear` beside Clear skips. Every card you skipped or removed for that deck comes back right away.",
+                "Open the deck, scroll to the Danger zone panel and press `Clear` beside Clear skips. Every card you skipped or removed for that deck comes back right away.",
             ),
             Block::Image {
                 file: "swipe-memory/01-clear-skips.webp",
@@ -466,7 +466,7 @@ pub static GUIDES: &[Guide] = &[
                 "Show narrows the list: color pips keep decks whose identity contains every pip you pick, tag chips match any tag, and All resets. Sort orders the decks by Name, Size, Format, Last changed, or Price, and its last chip flips the direction.",
             ),
             Block::H2("Collapse what you're done with"),
-            Block::P("Tap a group header to fold it. Collapses last for the visit."),
+            Block::P("Select a group header to fold it. Collapses last for the visit."),
             Block::Note(
                 "A deck's own card list has its own controls. See Work a deck's card list.",
             ),
@@ -499,7 +499,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Collapse what you're done with"),
             Block::P(
-                "Tap a group header to fold it; Tokens, Lands, Maybeboard, and Sideboard fold too. The last button in the Show row folds every group at once. Collapses last for the visit.",
+                "Select a group header to fold it; Tokens, Lands, Maybeboard, and Sideboard fold too. The last button in the Show row folds every group at once. Collapses last for the visit.",
             ),
             Block::Image {
                 file: "organize-and-browse/02-cards-by-type-collapsed-2.webp",
@@ -507,9 +507,9 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::H2("A card's row"),
-            Block::P("Tap a row to open it. Under the card's details are its actions:"),
+            Block::P("Select a row to open it. Under the card's details are its actions:"),
             Block::Bullets(&[
-                "[[image]] lifts the card up close: drag it to turn it, flick it to toss it, tap the dimmed screen to set it down.",
+                "[[image]] lifts the card up close: drag it to turn it, flick it to toss it, press the dimmed screen to set it down.",
                 "[[send]] sends it to another of your decks, on the board you pick.",
                 "[[star]] makes it one of the deck's three MVPs. See Star your deck's MVPs.",
                 "[[flag]] flags it, for the Flagged chip to find later.",
@@ -526,7 +526,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Quick add"),
             Block::P(
-                "Quick add at the top of the card list searches by name and adds a result to your mainboard with one tap. It reaches cards you skipped while swiping.",
+                "Quick add at the top of the card list searches by name and adds a result to your mainboard in one step. It reaches cards you skipped while swiping.",
             ),
             Block::Image {
                 file: "organize-and-browse/03-quick-add-results-2.webp",
@@ -547,7 +547,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Where it is"),
             Block::P(
-                "On a wide window it's the [[search]] and the Card search box in the nav, on app.zwipe.net and on zwipe.net. On a phone, in the app and on both sites, tap the [[search]] at the top of the screen and the box opens across the header. On the web, `/` puts the cursor in it.",
+                "On a wide window it's the [[search]] and the Card search box in the nav, on app.zwipe.net and on zwipe.net. On a phone, in the app and on both sites, press the [[search]] at the top of the screen and the box opens across the header. On the web, `/` puts the cursor in it.",
             ),
             Block::Image {
                 file: "card-search/01-search-chips.webp",
@@ -556,7 +556,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Searching"),
             Block::Bullets(&[
-                "Type part of a name. The first 10 matches show as chips under the box; tap one to open its card.",
+                "Type part of a name. The first 10 matches show as chips under the box; select one to open its card.",
                 "Punctuation between words counts as a space, so `fire ice` finds Fire // Ice.",
                 "Enter opens the card when only one matches. With several it opens Search results, a page of every match under what you typed, each opening its card.",
                 "The ✕ empties the box.",
@@ -600,7 +600,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Find a set"),
             Block::P(
-                "Tap the [[sets]] next to the [[search]] at the top of the screen, in the app and on the web. Each row shows the set's code, release date, and card count. A set that isn't out yet sits at the top of its year, marked `Previews`.",
+                "Press the [[sets]] next to the [[search]] at the top of the screen, in the app and on the web. Each row shows the set's code, release date, and card count. A set that isn't out yet sits at the top of its year, marked `Previews`.",
             ),
             Block::Image {
                 file: "sets/01-sets-page.webp",
@@ -609,7 +609,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("A set's page"),
             Block::P(
-                "A set's page shows its cards in collector number order. The [[funnel]] filters and sorts them like any card list, and tapping a card opens its card page. See Filter the card pool.",
+                "A set's page shows its cards in collector number order. The [[funnel]] filters and sorts them like any card list, and selecting a card opens its card page. See Filter the card pool.",
             ),
             Block::Image {
                 file: "sets/02-set-page.webp",
@@ -633,11 +633,11 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::P(
-                "Double tap the card to lift it up close, as on the swipe screens. See Build a deck by swiping.",
+                "Press the card twice to lift it up close, as on the swipe screens. See Build a deck by swiping.",
             ),
             Block::H2("From a card"),
             Block::P(
-                "A card's details have a button with its set's name and code. Tap it to open that set's page.",
+                "A card's details have a button with its set's name and code that opens the set's page.",
             ),
         ],
     },
@@ -689,7 +689,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Pick a format"),
             Block::P(
-                "Tap a format to see its details (pool, size, life, command zone); tap again to clear. Commander formats are listed first.",
+                "Pick a format to see its details (pool, size, life, command zone); pick it again to clear. Commander formats are listed first.",
             ),
             Block::Bullets(&[
                 "Commander formats: `Brawl`, `Commander`, `Duel Commander`, `Historic Brawl`, `Oathbreaker`, `Pauper Commander`, `PreDH`, `Standard Brawl`.",
@@ -709,7 +709,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::Steps(&[
                 "Type to search. Filter on limits results to eligible cards; off searches any card by name.",
-                "Tap Swipe for the Swipe select screen, most-played first: right to choose, left to skip, up to save it for later, down to undo.",
+                "Press Swipe for the Swipe select screen, most-played first: right to choose, left to skip, up to save it for later, down to undo.",
             ]),
             Block::P(
                 "Partner and Background appear only when your commander supports them. Oathbreaker needs a signature spell within the planeswalker's colors.",
@@ -778,7 +778,7 @@ pub static GUIDES: &[Guide] = &[
                 &[
                     Block::H2("The Commanders screen"),
                     Block::P(
-                        "Tap Commanders in the nav. It holds two lists side by side, stacked on a phone: Maybeboard, the commanders you save, and Suggested, the ones that fit your decks. Each list has its own Show row and Swipe. The [[funnel]] at the bottom right narrows both lists at once.",
+                        "Select Commanders in the nav. It holds two lists side by side, stacked on a phone: Maybeboard, the commanders you save, and Suggested, the ones that fit your decks. Each list has its own Show row and Swipe. The [[funnel]] at the bottom right narrows both lists at once.",
                     ),
                 ],
             ),
@@ -794,7 +794,7 @@ pub static GUIDES: &[Guide] = &[
             ]),
             Block::H2("Swipe from the Maybeboard"),
             Block::P(
-                "The Maybeboard's Swipe deals commanders you haven't saved, most played first. Tap From at the bottom left to swipe your saved commanders instead:",
+                "The Maybeboard's Swipe deals commanders you haven't saved, most played first. Press From at the bottom left to swipe your saved commanders instead:",
             ),
             Block::Swipe(&[
                 ("right", "start a new deck with it"),
@@ -819,14 +819,14 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Finding it"),
             Block::Bullets(&[
-                "On the Home screen, tap Playstyle on the Colors panel. It's also in the menu.",
+                "On the Home screen, press Playstyle on the Colors panel. It's also in the menu.",
                 "Your colors, card roles and Oracle tags come first.",
                 "Staples lists the cards in the most of your decks: each row shows the share of decks that run it, and an expanded row the count, like 4 of 6. Basic lands are left out. Type and Color chips narrow it, and it has a `?` too.",
                 "Suggested commanders are on the Commanders screen. See Suggested commanders.",
             ]),
             Block::H2("What your decks say"),
             Block::P(
-                "Colors has a bar per color with its mana pip and how many of your cards are that color, colorless last. It's the same panel as on Home. Each section folds; tap its header to open or close it.",
+                "Colors has a bar per color with its mana pip and how many of your cards are that color, colorless last. It's the same panel as on Home. Each section folds; select its header to open or close it.",
             ),
             Block::Image {
                 file: "playstyle/01-colors.webp",
@@ -835,8 +835,8 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::Bullets(&[
                 "Summary shows how many decks were read, your most built color combination and your top single color.",
-                "Card roles shows how many of your decks fill each role, like ramp or removal. Tap a role to see its tags.",
-                "Oracle tags lists your 10 most impactful tags. Tap a tag to see what it means.",
+                "Card roles shows how many of your decks fill each role, like ramp or removal. Select a role to see its tags.",
+                "Oracle tags lists your 10 most impactful tags. Select a tag to see what it means.",
                 "Colors, Card roles and Oracle tags each have a `?` in their header.",
             ]),
             Block::H2("How a tag's impact adds up"),
@@ -876,7 +876,7 @@ pub static GUIDES: &[Guide] = &[
             Block::Only(
                 Surface::Web,
                 &[Block::P(
-                    "Tap Commanders in the nav. Suggested sits beside your Maybeboard, under it on a phone: the 10 commanders that fit your decks best, and Show more adds 10 more, once. Its `?` explains the ranking, and the [[funnel]] at the bottom right narrows it along with the Maybeboard.",
+                    "Select Commanders in the nav. Suggested sits beside your Maybeboard, under it on a phone: the 10 commanders that fit your decks best, and Show more adds 10 more, once. Its `?` explains the ranking, and the [[funnel]] at the bottom right narrows it along with the Maybeboard.",
                 )],
             ),
             Block::P("Until you've built a deck, Suggested shows popular commanders instead."),
@@ -887,7 +887,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Why this commander"),
             Block::P(
-                "Expand a row and tap Why this commander? for the Oracle tags it shares with your decks and the colors you keep building in. While you swipe, the card's details sheet shows the same reasons.",
+                "Expand a row and press Why this commander? for the Oracle tags it shares with your decks and the colors you keep building in. While you swipe, the card's details sheet shows the same reasons.",
             ),
             Block::Image {
                 file: "playstyle/03-why-this-commander.webp",
@@ -927,7 +927,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Finding it"),
             Block::P(
-                "On the Home screen, tap Activity under the counters. Each section has a `?`.",
+                "On the Home screen, press Activity under the counters. Each section has a `?`.",
             ),
             Block::Image {
                 file: "activity/01-heatmap-and-totals-2.webp",
@@ -936,10 +936,10 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("What's on it"),
             Block::Bullets(&[
-                "Activity is a heatmap of the last year, a square per day, darker the more you swiped and searched. Tap a square for its counts. Totals, under it, counts the cards dealt to your decks: added, skipped, saved to a maybeboard, or added and later removed.",
+                "Activity is a heatmap of the last year, a square per day, darker the more you swiped and searched. Select a square for its counts. Totals, under it, counts the cards dealt to your decks: added, skipped, saved to a maybeboard, or added and later removed.",
                 "Card roles and Oracle tags share a Show chip row: Added, Skipped and Maybeboard are shares of the cards dealt to you, and Removed is the share of cards you added and later took out. Pick one in either section and both follow.",
-                "Card roles shows your rate for each role. Tap one to see the tags you swiped under it.",
-                "Oracle tags lists up to ten tags where your rate is higher than other players', highest first. Tap a tag to see what it means.",
+                "Card roles shows your rate for each role. Select one to see the tags you swiped under it.",
+                "Oracle tags lists up to ten tags where your rate is higher than other players', highest first. Select a tag to see what it means.",
                 "Both read your decks with a commander, for roles and tags dealt at least 10 times.",
                 "Most skipped lists cards you skip and never add or save, with the skip count and, in an open row, the commanders you skipped it under. Skips are weighed against other players': a card most people pass on needs a lot of skips to show up, one they usually keep needs two.",
             ]),
@@ -1027,11 +1027,11 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Adding tags"),
             Block::P(
-                "Open Tags from the edit form, then tap to add or remove; each tag shows its definition up top. Search by name, and use × to clear them all.",
+                "Open Tags from the edit form, then select a tag to add or remove it; each tag shows its definition up top. Search by name, and use × to clear them all.",
             ),
             Block::Image {
                 file: "deck-tags/01-tag-picker.webp",
-                alt: "The Deck tags picker at five of five, the tapped tag's definition above the list",
+                alt: "The Deck tags picker at five of five, the selected tag's definition above the list",
                 caption: None,
             },
             Block::H2("How many"),
@@ -1072,7 +1072,7 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::Note(
-                "Tap Dictionary in the picker to look a tag up. See Browse the Oracle tags dictionary.",
+                "Press Dictionary in the picker to look a tag up. See Browse the Oracle tags dictionary.",
             ),
             Block::H2("What they do"),
             Block::P(
@@ -1100,11 +1100,11 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Opening it"),
             Block::P(
-                "In the Oracle tags picker (Tags on the deck's edit form), tap Dictionary next to Search; the picker's `?` has a Dictionary button too. On the filter sheet, the Oracle tags section has one for include and one for exclude.",
+                "In the Oracle tags picker (Tags on the deck's edit form), press Dictionary next to Search; the picker's `?` has a Dictionary button too. On the filter sheet, the Oracle tags section has one for include and one for exclude.",
             ),
             Block::H2("Browse by letter"),
             Block::P(
-                "An A to Z rail runs across the top, plus # for tags that start with a number. Tap a letter to list its tags alphabetically.",
+                "An A to Z rail runs across the top, plus # for tags that start with a number. Select a letter to list its tags alphabetically.",
             ),
             Block::Image {
                 file: "oracle-tag-dictionary/01-by-letter.webp",
@@ -1143,7 +1143,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Drilling down"),
             Block::P(
-                "Tap a role chip to see the Oracle tags under it. A trailing \"Other tags\" chip holds tags that fall under no role.",
+                "Select a role chip to see the Oracle tags under it. A trailing \"Other tags\" chip holds tags that fall under no role.",
             ),
             Block::Image {
                 file: "card-roles/01-role-chips-2.webp",
@@ -1152,7 +1152,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Roles"),
             Block::P(
-                "The deck view's Distributions section has a Card roles chart, the same roles counted across the whole deck. Tap a role to see the Oracle tags your cards carry under it.",
+                "The deck view's Distributions section has a Card roles chart, the same roles counted across the whole deck. Select a role to see the Oracle tags your cards carry under it.",
             ),
         ],
     },
@@ -1181,11 +1181,11 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Card roles: the summary"),
             Block::P(
-                "You never assign card roles; they're computed from a card's Oracle tags and shown as chips (Removal, Ramp, Card advantage) when you expand a card's row or open its rules. Tap a role to see the Oracle tags under it. You can filter the stack by role.",
+                "You never assign card roles; they're computed from a card's Oracle tags and shown as chips (Removal, Ramp, Card advantage) when you expand a card's row or open its rules. Select a role to see the Oracle tags under it. You can filter the stack by role.",
             ),
             Block::Image {
                 file: "tags-roles-and-oracle-tags/02-role-to-oracle-tags-2.webp",
-                alt: "A card's row expanded: its card roles, with Ramp tapped to show the Oracle tags under it",
+                alt: "A card's row expanded: its card roles, with Ramp selected to show the Oracle tags under it",
                 caption: None,
             },
             Block::H2("How it flows"),
@@ -1209,7 +1209,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Star a card"),
             Block::P(
-                "In a deck's card list, expand a card's row and tap [[star]]. A gold ★ marks the row; tapping [[star]] again frees the slot.",
+                "In a deck's card list, expand a card's row and press [[star]]. A gold ★ marks the row; pressing [[star]] again frees the slot.",
             ),
             Block::Image {
                 file: "deck-mvps/01-featured-strip-2.webp",
@@ -1243,8 +1243,8 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Create the link"),
             Block::Steps(&[
-                "Open the deck and tap the [[share]] in its dock.",
-                "Tap Create link.",
+                "Open the deck and press the [[share]] in its dock.",
+                "Press Create link.",
                 "The link copies to your clipboard.",
             ]),
             Block::Image {
@@ -1257,7 +1257,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("What viewers see"),
             Block::P(
-                "The page mirrors your deck view: name, format, and tags up top, your commander and starred MVPs as card images (tap one for the full art), and the same collapsible sections as the app: Budget, Tags, Distributions, Mana, and Draw odds.",
+                "The page mirrors your deck view: name, format, and tags up top, your commander and starred MVPs as card images (select one for the full art), and the same collapsible sections as the app: Budget, Tags, Distributions, Mana, and Draw odds.",
             ),
             Block::Image {
                 file: "share-your-deck/02-shared-page-app.webp",
@@ -1311,7 +1311,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Warnings"),
             Block::P(
-                "Rule problems (size, copy limit, off-color, missing commander, over budget, under land target) list here with a count badge and often a one-tap fix.",
+                "Rule problems (size, copy limit, off-color, missing commander, over budget, under land target) list here with a count badge and often a quick fix.",
             ),
         ],
     },
@@ -1342,7 +1342,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Exporting"),
             Block::P(
-                "Export builds a plain decklist with Commander, Deck, Maybeboard, and Sideboard sections. Toggle which boards to include, then tap the [[copy]].",
+                "Export builds a plain decklist with Commander, Deck, Maybeboard, and Sideboard sections. Toggle which boards to include, then press the [[copy]].",
             ),
             Block::Image {
                 file: "import-export/03-export.webp",

@@ -14,9 +14,9 @@ pub fn content() -> HintContent {
         blocks: vec![
             line(vec![text("Someone shared this deck with you.")]),
             line(vec![
-                text("Tap a card for its details, or "),
+                text("Select a card for its details. "),
                 icon_key(KeyIcon::Cart),
-                text(" to buy the cards you want."),
+                text(" buys the cards you want."),
             ]),
         ],
     }
@@ -32,7 +32,7 @@ mod tests {
         assert_eq!(hint.title, "Shared deck");
         assert_eq!(
             hint.plain(),
-            "Someone shared this deck with you.\nTap a card for its details, or cart to buy the cards you want."
+            "Someone shared this deck with you.\nSelect a card for its details. cart buys the cards you want."
         );
     }
 }
