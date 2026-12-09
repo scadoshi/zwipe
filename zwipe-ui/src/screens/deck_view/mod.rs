@@ -68,24 +68,6 @@ pub const DATA: &str = "Data";
 /// The title of the last panel, which holds Clear skips and Delete.
 pub const DANGER_ZONE: &str = "Danger zone";
 
-/// The Budget section's running total row.
-pub const TOTAL_PRICE: &str = "Total price";
-
-/// The Budget section's average price row.
-pub const AVERAGE_CARD_PRICE: &str = "Average card price";
-
-/// The average price row's value when no card has a price in the picked currency.
-pub const NO_PRICE: &str = "N/A";
-
-/// The Distributions section's average power and toughness row.
-pub const AVERAGE_PT: &str = "Average P/T";
-
-/// The Mana section's land count row.
-pub const LANDS: &str = "Lands";
-
-/// The Mana section's average mana value row.
-pub const AVERAGE_MANA_VALUE: &str = "Average mana value";
-
 /// The button that closes the Share dialog.
 pub const CLOSE: &str = "Close";
 
@@ -1199,71 +1181,6 @@ impl State {
     #[must_use]
     pub fn currency(&self) -> PriceCurrency {
         self.currency
-    }
-
-    /// The Budget section's currency chips: shown once the deck has metrics.
-    #[must_use]
-    pub fn currency_chips_shown(&self) -> bool {
-        self.metrics().is_some()
-    }
-
-    /// The [`TOTAL_PRICE`] row's value in the picked currency. `None` until the profile loads.
-    #[must_use]
-    pub fn total_price_line(&self) -> Option<String> {
-        let total = self.metrics().and_then(|m| self.totals(m).0);
-        self.profile()
-            .map(|p| view::total_price_line(p, total, self.currency))
-    }
-
-    /// The [`AVERAGE_CARD_PRICE`] row's value in the picked currency, [`NO_PRICE`] when nothing is priced. `None` without metrics, which hides the row.
-    #[must_use]
-    pub fn average_price_line(&self) -> Option<String> {
-        let metrics = self.metrics()?;
-        Some(
-            self.totals(metrics)
-                .1
-                .map_or_else(|| NO_PRICE.to_owned(), |v| self.currency.format_amount(v)),
-        )
-    }
-
-    /// The running total and average in the picked currency.
-    fn totals(&self, metrics: &DeckMetrics) -> (Option<f64>, Option<f64>) {
-        match self.currency {
-            PriceCurrency::Usd => (metrics.total_price_usd, metrics.avg_price_usd),
-            PriceCurrency::Eur => (metrics.total_price_eur, metrics.avg_price_eur),
-            PriceCurrency::Tix => (metrics.total_price_tix, metrics.avg_price_tix),
-        }
-    }
-
-    /// The [`AVERAGE_PT`] row's value, `power / toughness` with `-` for a missing side. `None` when neither is known, which hides the row.
-    #[must_use]
-    pub fn average_pt_line(&self) -> Option<String> {
-        let metrics = self.metrics()?;
-        if metrics.avg_power.is_none() && metrics.avg_toughness.is_none() {
-            return None;
-        }
-        let side = |v: Option<f64>| v.map_or_else(|| "-".to_owned(), |v| format!("{v:.1}"));
-        Some(format!(
-            "{} / {}",
-            side(metrics.avg_power),
-            side(metrics.avg_toughness)
-        ))
-    }
-
-    /// The [`LANDS`] row's value: the land count, then ` / ` and the land target when the deck has one.
-    #[must_use]
-    pub fn lands_line(&self) -> String {
-        let count = self.metrics().map_or(0, |m| m.land_count);
-        match self.profile().and_then(|p| p.land_target) {
-            Some(target) => format!("{count} / {target}"),
-            None => count.to_string(),
-        }
-    }
-
-    /// The [`AVERAGE_MANA_VALUE`] row's value, to one decimal. `None` without a mainboard card, which hides the row.
-    #[must_use]
-    pub fn average_mana_value_line(&self) -> Option<String> {
-        self.charted().map(|m| format!("{:.1}", m.avg_cmc))
     }
 
     /// Whether an action button can be pressed: Export waits for a card.

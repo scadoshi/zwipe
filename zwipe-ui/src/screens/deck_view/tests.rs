@@ -368,7 +368,6 @@ fn the_deck_lands_with_metrics_and_stats_sections() {
     );
     assert!(!state.stats_loading());
     assert!(state.buy_links().is_some());
-    assert!(state.currency_chips_shown());
 }
 
 #[test]
@@ -380,7 +379,6 @@ fn an_empty_deck_shows_no_stats_and_falls_back_to_the_profile_count() {
     assert!(!state.has_cards());
     assert_eq!(state.card_count(), 3);
     assert_eq!(state.sections(), []);
-    assert!(!state.currency_chips_shown());
 }
 
 #[test]
@@ -395,7 +393,6 @@ fn a_land_target_shows_mana_and_hides_the_skeleton() {
     });
     assert_eq!(state.sections(), [Section::Mana]);
     assert!(!state.stats_loading(), "Mana stands in for the skeleton");
-    assert_eq!(state.lands_line(), "0 / 36");
 }
 
 #[test]
@@ -437,43 +434,13 @@ fn tags_and_warnings_show_with_their_badges() {
 }
 
 #[test]
-fn the_budget_lines_follow_the_picked_currency() {
-    let (mut profile, built) = two_cards("Budget");
-    profile.price_target = Some(100.0);
-    let mut state = loaded(&profile, built);
-    let total = state.total_price_line();
-    assert!(
-        total.as_deref().is_some_and(|t| t.ends_with(" / $100.00")),
-        "{total:?}"
-    );
-    let _ = state.update(Action::PickCurrency(PriceCurrency::Tix));
-    let metrics = state.metrics().cloned();
-    let average = state.average_price_line();
-    let want = metrics.and_then(|m| m.avg_price_tix).map_or_else(
-        || NO_PRICE.to_owned(),
-        |v| PriceCurrency::Tix.format_amount(v),
-    );
-    assert_eq!(average, Some(want));
-}
-
-#[test]
-fn unpriced_cards_are_a_warning_and_the_budget_lines_stay_plain() {
+fn unpriced_cards_are_a_warning() {
     let profile = deck_profile("Budget");
     let mut unpriced = card("Mystery Card");
     unpriced.scryfall_data.prices.usd = None;
     let state = loaded(
         &profile,
         deck(profile.clone(), vec![card("Sol Ring"), unpriced]),
-    );
-    let total = state.total_price_line();
-    let average = state.average_price_line();
-    assert!(
-        total.as_deref().is_some_and(|t| !t.contains("unpriced")),
-        "{total:?}"
-    );
-    assert!(
-        average.as_deref().is_some_and(|a| !a.contains("unpriced")),
-        "{average:?}"
     );
     let names: Vec<String> = state
         .unpriced_cards()
@@ -486,17 +453,6 @@ fn unpriced_cards_are_a_warning_and_the_budget_lines_stay_plain() {
         "the deck has no other warning, and Warnings shows for the unpriced card"
     );
     assert_eq!(state.badge(Section::Warnings).as_deref(), Some("1"));
-}
-
-#[test]
-fn the_average_lines_hide_without_metrics() {
-    let profile = deck_profile("Empty");
-    let state = loaded(&profile, deck(profile.clone(), Vec::new()));
-    assert_eq!(state.average_price_line(), None);
-    assert_eq!(state.average_pt_line(), None);
-    assert_eq!(state.average_mana_value_line(), None);
-    assert_eq!(state.lands_line(), "0");
-    assert_eq!(state.total_price_line().as_deref(), Some("$0.00"));
 }
 
 #[test]
@@ -956,14 +912,6 @@ fn the_copy_matches_the_app() {
         ]
         .map(Dialog::title),
         ["Clone deck", "Share deck", "Clear skips", "Delete deck"]
-    );
-    assert_eq!(
-        [TOTAL_PRICE, AVERAGE_CARD_PRICE, NO_PRICE],
-        ["Total price", "Average card price", "N/A"]
-    );
-    assert_eq!(
-        [AVERAGE_PT, LANDS, AVERAGE_MANA_VALUE],
-        ["Average P/T", "Lands", "Average mana value"]
     );
     assert_eq!([CLOSE, CANCEL], ["Close", "Cancel"]);
     assert_eq!(

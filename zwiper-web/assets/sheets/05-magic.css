@@ -3512,19 +3512,23 @@ html.keyboard-up .swipe-dock-pair {
     gap: var(--space-4);
 }
 
-/* The deck's name, then its owner's chip on the same line, wrapping under
-   the name only when the line runs out. */
+/* The deck's name, then its `?` and its owner's chip on the same line; a long
+   name wraps within its own box, so they stay beside it. */
 .deck-head-name {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-3);
     min-width: 0;
 }
 
+.deck-head-name > :not(.deck-head-title) {
+    flex-shrink: 0;
+}
+
 .deck-head-title {
     margin: 0;
-    font-size: 1.6rem;
+    min-width: 0;
+    font-size: 1.3125rem;
     font-weight: 700;
     letter-spacing: 0.02em;
     overflow-wrap: anywhere;

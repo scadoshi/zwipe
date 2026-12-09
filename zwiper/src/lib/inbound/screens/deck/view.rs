@@ -8,9 +8,9 @@ use std::collections::HashSet;
 use ::components::screen_return::{ScreenReturns, replay_entrances, use_screen_returns};
 use components::icons::{CloneIcon, DockIcon, EditIcon, ShareIcon};
 use components::{
-    AlertDialog, Button, ButtonVariant, CART, DeckFold, DeckStats, DialogAction, LoadFailed,
-    ProfileRows, ScreenTitle, StoreDialog, TOAST_NORMAL, ToastOptions, Toasts, use_back_online,
-    use_layer_presence, use_overlay_back_action, use_toast,
+    AlertDialog, Button, ButtonVariant, CART, DeckFacts, DeckFold, DeckHead, DeckStats,
+    DialogAction, LoadFailed, ProfileRows, ScreenHint, ScreenTitle, StoreDialog, TOAST_NORMAL,
+    ToastOptions, Toasts, use_back_online, use_layer_presence, use_overlay_back_action, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -595,6 +595,9 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // open section. Budget is open on a fresh visit, and Back finds the same one open.
     let open_section: Signal<Option<String>> =
         components::use_kept(deck_view::KEPT_OPEN_SECTION, deck_view::first_open_section);
+    // The head's `?` opens the first-deck tour.
+    let screen_hint = use_signal(|| Some(Callback::new(move |()| first_deck_hint_open.set(true))));
+    use_context_provider(|| ScreenHint(screen_hint.into()));
     // The folds the user shut, kept for Back.
     let folded: Signal<HashSet<String>> = components::use_kept("deck folded", HashSet::new);
     // The Budget chips' currency, handed on to the model as it changes.
@@ -656,12 +659,18 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 div {
                     class: "screen-content",
                     "inert": profile_covered.then_some(""),
-                    ScreenTitle { title: deck_view::TITLE, on_hint: move |()| first_deck_hint_open.set(true) }
+                    if profile.is_none() {
+                        ScreenTitle { title: deck_view::TITLE, on_hint: move |()| first_deck_hint_open.set(true) }
+                    }
                     match profile {
                         Some(deck_profile) => {
                             rsx! {
                             div { class: "content-enter",
                                   style: "width: calc(100% - 2rem); display: flex; flex-direction: column; gap: var(--panel-gap); padding: 0 0 var(--space-4);",
+                                DeckHead {
+                                    name: deck_profile.name.to_string(),
+                                    facts: DeckFacts::of_profile(&deck_profile, metrics.as_ref(), currency),
+                                }
                                 DeckFold { fold_key: "Profile", title: "Profile", folded,
                                     div { class: "deck-stat-body",
                                         ProfileRows { info: DeckInfo::of_profile(&deck_profile, card_count, commander.map(|c| c.scryfall_data.name)) }

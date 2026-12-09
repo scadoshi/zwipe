@@ -13,8 +13,11 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
+use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
-use zwipe_core::domain::deck::{Format, PowerLevel};
+use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
+use zwipe_core::domain::deck::deck_profile::DeckProfile;
+use zwipe_core::domain::deck::{Format, PowerLevel, deck_tag_label};
 use zwipe_ui::deck::cards_label;
 use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck_cards::Display;
@@ -46,6 +49,47 @@ pub struct DeckFacts {
     pub other_tags: Vec<String>,
     /// The deck's price, formatted, when it has one.
     pub price: Option<String>,
+}
+
+impl DeckFacts {
+    /// The facts of the owner's deck `p`, its count and price read from `metrics` when they are
+    /// in, the price in `currency`.
+    #[must_use]
+    pub fn of_profile(
+        p: &DeckProfile,
+        metrics: Option<&DeckMetrics>,
+        currency: PriceCurrency,
+    ) -> Self {
+        let price = metrics.and_then(|m| match currency {
+            PriceCurrency::Eur => m.total_price_eur,
+            PriceCurrency::Tix => m.total_price_tix,
+            PriceCurrency::Usd => m.total_price_usd,
+        });
+        Self {
+            cards: i64::try_from(zwipe_ui::deck::profile::card_count(p, metrics))
+                .unwrap_or(p.card_count),
+            format: p.format,
+            power_level: p.power_level,
+            zone_names: [
+                p.commander_name.clone(),
+                p.partner_commander_name.clone(),
+                p.background_name.clone(),
+                p.signature_spell_name.clone(),
+            ]
+            .into_iter()
+            .flatten()
+            .collect(),
+            tags: p.tags.iter().map(|t| deck_tag_label(t)).collect(),
+            other_tags: p
+                .other_tags
+                .iter()
+                .map(|t| t.display_name().to_owned())
+                .collect(),
+            price: price
+                .filter(|v| *v > 0.0)
+                .map(|v| currency.format_amount(v)),
+        }
+    }
 }
 
 /// One card group of the list.

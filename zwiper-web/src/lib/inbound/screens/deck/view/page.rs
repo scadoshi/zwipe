@@ -14,8 +14,8 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
-use zwipe_core::domain::deck::{DeckEntry, deck_tag_label};
-use zwipe_ui::deck::profile::{self, DeckInfo};
+use zwipe_core::domain::deck::DeckEntry;
+use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::StatsProfile;
 use zwipe_ui::deck_cards::stacks::Reveal;
 use zwipe_ui::filter::picker::Sources;
@@ -198,33 +198,10 @@ pub fn DeckWidePage(
         currency: shown,
         open: open_unpriced,
     };
-    let price = metrics.as_ref().and_then(|m| match shown {
-        PriceCurrency::Eur => m.total_price_eur,
-        PriceCurrency::Tix => m.total_price_tix,
-        PriceCurrency::Usd => m.total_price_usd,
-    });
     let name = held_profile.as_ref().map(|p| p.name.to_string());
-    let facts = held_profile.as_ref().map(|p| DeckFacts {
-        cards: i64::try_from(profile::card_count(p, metrics.as_ref())).unwrap_or(p.card_count),
-        format: p.format,
-        power_level: p.power_level,
-        zone_names: [
-            p.commander_name.clone(),
-            p.partner_commander_name.clone(),
-            p.background_name.clone(),
-            p.signature_spell_name.clone(),
-        ]
-        .into_iter()
-        .flatten()
-        .collect(),
-        tags: p.tags.iter().map(|t| deck_tag_label(t)).collect(),
-        other_tags: p
-            .other_tags
-            .iter()
-            .map(|t| t.display_name().to_owned())
-            .collect(),
-        price: price.filter(|v| *v > 0.0).map(|v| shown.format_amount(v)),
-    });
+    let facts = held_profile
+        .as_ref()
+        .map(|p| DeckFacts::of_profile(p, metrics.as_ref(), shown));
     let land_target = held_profile.as_ref().and_then(|p| p.land_target);
     let stats = held_profile.as_ref().map(StatsProfile::from);
     // On a phone, the Profile, read from the cards as edited here, as the wide page's facts are,
