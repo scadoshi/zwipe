@@ -188,7 +188,7 @@ mod tests {
         let html = render(AccountShown {
             pending: Some(Pending {
                 email: "new@zwipe.test".to_owned(),
-                note: Some("That link expired. Tap [[pencil]] to send a new one".to_owned()),
+                note: Some("That link expired. [[pencil]] sends a new one".to_owned()),
             }),
             ..verified()
         });

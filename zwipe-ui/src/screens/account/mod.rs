@@ -91,7 +91,7 @@ pub const CHANGE_CANCELLED: &str = "Email change cancelled";
 pub const CHECK_VERIFICATION: &str = "Check verification";
 
 /// The toast after a pending email change's link expired unused: the address stays as it was. `[[pencil]]` is the Email row's pencil, which the toast stack draws.
-pub const CHANGE_LINK_EXPIRED: &str = "That link expired. Tap [[pencil]] to send a new one";
+pub const CHANGE_LINK_EXPIRED: &str = "That link expired. [[pencil]] sends a new one";
 
 /// The toast after a fresh link for a pending email change went out to `address`.
 #[must_use]

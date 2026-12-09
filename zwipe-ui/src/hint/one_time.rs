@@ -54,9 +54,9 @@ fn building_a_deck() -> Vec<Block> {
             "Deck tags and Oracle tags shape which cards we suggest",
         )]),
         bullet(vec![
-            text("Tap a field's "),
+            text("A field's "),
             key("?"),
-            text(" for what it does"),
+            text(" says what it does"),
         ]),
     ]
 }
@@ -133,7 +133,7 @@ pub fn first_deck(layout: DeckLayout) -> HintContent {
             "Import, export and delete are at the bottom of the page",
         )]),
         bullet(vec![text(
-            "Warnings flag rule problems, each with a one-tap fix",
+            "Warnings flag rule problems, each with a quick fix",
         )]),
     ]);
     content("Welcome to your deck", blocks)
@@ -157,11 +157,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::Profile => content(
             "Your account",
             vec![
-                bullet(vec![
-                    text("Tap a row's "),
-                    key("?"),
-                    text(" for what it does"),
-                ]),
+                bullet(vec![text("A row's "), key("?"), text(" says what it does")]),
                 bullet(vec![
                     key("Danger zone"),
                     text(" at the bottom logs you out or deletes your account"),
@@ -172,11 +168,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             "Settings",
             vec![
                 bullet(vec![text("Set how Zwipe looks and which cards it shows")]),
-                bullet(vec![
-                    text("Tap a row's "),
-                    key("?"),
-                    text(" for what it does"),
-                ]),
+                bullet(vec![text("A row's "), key("?"), text(" says what it does")]),
             ],
         ),
         OneTimeHint::UniversesBeyondExceptions => content(
@@ -188,7 +180,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::DeckList => content(
             "Your decks",
             vec![
-                bullet(vec![text("Tap a deck to open it")]),
+                bullet(vec![text("Pick a deck to open it")]),
                 bullet(vec![
                     key("Group by"),
                     text(" groups the list by format, color or tag, "),
@@ -206,7 +198,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::DeckCards => content(
             "Browsing your deck",
             vec![
-                line(vec![text("Tap a row for details, quantity and printings")]),
+                line(vec![text("Pick a row for details, quantity and printings")]),
                 bullet(vec![
                     key("Group by"),
                     text(" groups the rows and "),
@@ -348,7 +340,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             "Oracle tags",
             vec![
                 bullet(vec![
-                    text("Tap a "),
+                    text("Pick a "),
                     key("letter"),
                     text(" to browse, or "),
                     emph("search", Role::Secondary),
@@ -749,13 +741,13 @@ mod tests {
                 "In the dock, pencil changes the name, format, command zone, tags and targets",
                 "Beside it, clone clones the deck and share shares a link",
                 "Import, export and delete are at the bottom of the page",
-                "Warnings flag rule problems, each with a one-tap fix",
+                "Warnings flag rule problems, each with a quick fix",
             ]
         );
         assert_eq!(
             plain(content_for(OneTimeHint::DeckCards).unwrap()),
             [
-                "Tap a row for details, quantity and printings",
+                "Pick a row for details, quantity and printings",
                 "Group by groups the rows and Boards picks main, maybe or side",
                 "In the bar, plus adds, minus removes, funnel filters and undo undoes",
                 "star marks up to three MVPs, and suggestions lean toward their roles",

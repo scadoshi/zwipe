@@ -17,14 +17,14 @@ use crate::toast::{Toast, ToastKind};
 pub const PICKER_BAR_HINT: &str = "Hint";
 
 /// The format picker's bar before a tap.
-pub const FORMAT_BAR_EMPTY: &str = "Tap a format to see its details here.";
+pub const FORMAT_BAR_EMPTY: &str = "Pick a format to see its details here.";
 
 /// The deck tag picker's bar before a tap.
-pub const DECK_TAG_BAR_EMPTY: &str = "Tap a tag to see its definition here.";
+pub const DECK_TAG_BAR_EMPTY: &str = "Pick a tag to see its definition here.";
 
 /// The oracle tag picker's bar before a tap.
 pub const ORACLE_TAG_BAR_EMPTY: &str =
-    "Tap a tag to see what it means. Picking a deck tag pre-selects some of these for you.";
+    "Pick a tag to see what it means. Picking a deck tag pre-selects some of these for you.";
 
 /// The oracle tag picker's bar for a tag the catalog has no description for.
 pub const ORACLE_TAG_NO_DESCRIPTION: &str = "No description for this tag.";
@@ -94,13 +94,13 @@ impl Picker {
     pub fn hint(self) -> HintContent {
         let blocks = match self {
             Self::Format => vec![
-                bullet("Tap the picked format again to clear it"),
+                bullet("Pick the current format again to clear it"),
                 bullet("Changing the format clears the commander and signature spell"),
             ],
             Self::DeckTags => {
                 let mut blocks = HintTopic::DeckTags.blocks();
                 blocks.push(bullet(
-                    "Tap a tag to add or remove it. The bar up top shows what it means",
+                    "Pick a tag to add or remove it. The bar up top shows what it means",
                 ));
                 blocks
             }
@@ -636,14 +636,14 @@ mod tests {
         assert_eq!(Picker::OracleTags.bar_empty(), ORACLE_TAG_BAR_EMPTY);
         assert_eq!(
             Picker::Format.hint().plain(),
-            "Tap the picked format again to clear it\nChanging the format clears the commander and signature spell"
+            "Pick the current format again to clear it\nChanging the format clears the commander and signature spell"
         );
         let deck_tags = Picker::DeckTags.hint();
         assert_eq!(deck_tags.title, "Deck tags");
         assert_eq!(deck_tags.blocks[..3], HintTopic::DeckTags.blocks()[..]);
         assert_eq!(
             deck_tags.blocks[3].plain(),
-            "Tap a tag to add or remove it. The bar up top shows what it means"
+            "Pick a tag to add or remove it. The bar up top shows what it means"
         );
         assert_eq!(Picker::OracleTags.hint(), HintTopic::OracleTags.content());
     }

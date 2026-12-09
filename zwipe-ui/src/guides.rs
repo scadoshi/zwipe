@@ -384,9 +384,9 @@ mod tests {
     #[test]
     fn a_line_splits_into_text_keywords_and_icons() {
         assert_eq!(
-            tokens("Tap the [[funnel]], then `Apply`."),
+            tokens("Open the [[funnel]], then `Apply`."),
             vec![
-                Inline::Text("Tap the "),
+                Inline::Text("Open the "),
                 Inline::Icon("funnel"),
                 Inline::Text(", then "),
                 Inline::Keyword("Apply"),
@@ -433,8 +433,8 @@ mod tests {
     #[test]
     fn the_search_haystack_drops_icon_tokens_and_backticks() {
         assert_eq!(
-            prose("Tap the [[funnel]], then `Apply`."),
-            "Tap the , then Apply."
+            prose("Open the [[funnel]], then `Apply`."),
+            "Open the , then Apply."
         );
         let guide = find("swipe-to-build").expect("the swipe guide ships");
         let hay = haystack(guide, Surface::App);

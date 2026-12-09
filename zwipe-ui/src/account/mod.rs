@@ -207,7 +207,7 @@ pub fn delete_label(remaining_secs: u64) -> String {
 pub fn pending_note(expires_at: DateTime<Utc>, now: DateTime<Utc>) -> String {
     let left = expires_at.signed_duration_since(now);
     if left <= chrono::Duration::zero() {
-        return "Link expired; tap [[pencil]] to send a new one".to_owned();
+        return "Link expired; [[pencil]] sends a new one".to_owned();
     }
     if left < chrono::Duration::minutes(1) {
         return "Link expires in less than a minute".to_owned();
@@ -320,11 +320,11 @@ mod tests {
         assert_eq!(note(Duration::minutes(59)), "Link expires in 59 minutes");
         assert_eq!(
             note(Duration::seconds(-5)),
-            "Link expired; tap [[pencil]] to send a new one"
+            "Link expired; [[pencil]] sends a new one"
         );
         assert_eq!(
             note(Duration::zero()),
-            "Link expired; tap [[pencil]] to send a new one"
+            "Link expired; [[pencil]] sends a new one"
         );
     }
 
