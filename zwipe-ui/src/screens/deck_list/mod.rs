@@ -26,13 +26,10 @@ pub const GROUP_BY: &str = "Group by";
 /// The Sort row's label.
 pub const SORT: &str = "Sort";
 
-/// The Show row's label.
-pub const SHOW: &str = "Show";
-
-/// The Show chip that unpicks everything.
+/// The color row's chip that unpicks everything.
 pub const SHOW_ALL: &str = "All";
 
-/// The Show chip that folds the tag row open and closed.
+/// The color row's chip that folds the tag row open and closed.
 pub const TAGS: &str = "Tags";
 
 /// The line in place of the list when the decks failed to load.

@@ -87,6 +87,7 @@ mod deck_actions;
 mod deck_cards_view;
 pub mod deck_cursor;
 mod deck_drawer;
+mod deck_entry;
 mod deck_fold_ghost;
 mod deck_form;
 mod deck_group;
@@ -243,12 +244,13 @@ pub use deck_cards_view::{
     use_stack_details_sync,
 };
 pub use deck_drawer::{DeckDrawerBody, DeckDrawerGhost, DeckDrawerSheet, DeckOpener};
+pub use deck_entry::DeckEntry;
 pub use deck_fold_ghost::{DeckFoldGhost, DeckProfileGhost};
 pub use deck_form::{DeckFields, DeckFormPickers, DeckFormSkeleton};
 pub use deck_group::DeckGroupSection;
 pub use deck_head_ghost::{DeckHeadGhost, GhostWords};
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
-pub use deck_list_ghost::DeckListGhost;
+pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost};
 pub use deck_page::{
     DeckBand, DeckControls, DeckFacts, DeckFold, DeckHead, DeckPage, DeckSection, FeaturedCard,
     GroupFold, NO_CARDS, sections,

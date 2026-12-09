@@ -114,7 +114,7 @@
 /* ---- CardRow (components::CardRow) ---- */
 
 /* A card row is a filled rectangle, square and unframed, 2px from the next.
-   A deck entry (.deck-row) keeps its own look. */
+   A deck entry (.deck-row) takes the same fill and hover. */
 .card-row {
     margin-bottom: 2px;
     padding: var(--space-2) var(--space-4);
@@ -125,7 +125,7 @@
 }
 
 @media (hover: hover) {
-    .card-row:not(.deck-row, .card-row-note, .expanded):hover {
+    .card-row:not(.card-row-note, .expanded):hover {
         background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
 }

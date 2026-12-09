@@ -1,22 +1,28 @@
-//! The deck list while it loads, which the app and the web draw: the `All` group in its live
-//! classes, its header the live box with the arrow and title drawn invisible, over five ghost
-//! rows. Each row is the live tile: the art as a ghost box, the name as ghost bars wrapping where
-//! a loaded name does, then the pips and chips in their own boxes, drawn invisible.
+//! The Decks list while it loads, which the app and the web draw. The controls: each plain label
+//! as a line of ghost text, then its chips as the live chips' own boxes, the color row's chips
+//! outlined in their colors with no symbol. The list: five rows with no group head, as Group by
+//! None draws them, each the live entry with the art as a ghost box, the name as ghost bars and
+//! the pips and chips in their own boxes, drawn invisible.
 
 use dioxus::prelude::*;
+use zwipe_core::domain::card::scryfall_data::colors::Color;
+use zwipe_ui::deck::list::{GroupBy, Sort, SortBy};
+use zwipe_ui::screens::deck_list;
 
-/// A row's chips after its pips: the card count in the bare chip's tone, the price, the format,
-/// then the commander's name, each as `(tone class, words as wide as a loaded chip's)`, so they
-/// wrap where a loaded row's do.
+use crate::{ChipGhost, GhostText};
+
+/// A row's chips after its name line: the format, the commander's name, the count toward the
+/// target in the bare chip's tone, then the price, each as `(tone class, words as wide as a
+/// loaded chip's)`, so they wrap where a loaded row's do.
 const ROW_CHIPS: [(&str, &str); 4] = [
-    ("", "100 cards"),
-    ("stat-chip-money", "$000.00"),
     ("stat-chip-p3", "Commander"),
     ("stat-chip-p3", "Atraxa, Praetors' Voice"),
+    ("", "100/100 cards"),
+    ("stat-chip-money", "$000.00"),
 ];
 
 /// The rows' names, each its words' widths in characters, varied so the list reads like mixed
-/// decks, each wrapping to two lines on a phone as a commander deck's name does.
+/// decks.
 const NAMES: [&[u8]; 5] = [
     &[11, 10, 6, 2],
     &[7, 3, 9, 8],
@@ -25,29 +31,77 @@ const NAMES: [&[u8]; 5] = [
     &[5, 7, 4, 9],
 ];
 
-/// The deck list's `All` group while the decks load.
+/// A plain row label's ghost: the label's own element holding a line of ghost text.
+#[component]
+fn LabelGhost(label: &'static str) -> Element {
+    let chars = u16::try_from(label.chars().count()).unwrap_or(u16::MAX);
+    rsx! {
+        span { class: "chip-row-label", GhostText { chars } }
+    }
+}
+
+/// Group by, Sort and the color row while the decks load, `group_by` and `sort` picked as the
+/// loaded rows will have them.
+#[component]
+pub fn DeckListControlsGhost(group_by: GroupBy, sort: Sort) -> Element {
+    rsx! {
+        div { class: "chip-row", "aria-hidden": "true",
+            LabelGhost { label: deck_list::GROUP_BY }
+            for option in GroupBy::ALL {
+                ChipGhost { key: "{option.label()}", label: option.label().to_owned(), selected: option == group_by }
+            }
+        }
+        div { class: "chip-row", "aria-hidden": "true",
+            LabelGhost { label: deck_list::SORT }
+            for by in SortBy::ALL {
+                ChipGhost { key: "{by.label()}", label: by.label().to_owned(), selected: by == sort.by }
+            }
+            ChipGhost { label: sort.direction.to_string() }
+        }
+        div { class: "chip-row deck-color-row", "aria-hidden": "true",
+            ChipGhost { label: deck_list::SHOW_ALL.to_owned(), selected: true }
+            for color in Color::all() {
+                button {
+                    key: "{color.to_short_name()}",
+                    r#type: "button",
+                    class: "chip ghost-box",
+                    tabindex: "-1",
+                    i { class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost" }
+                }
+            }
+        }
+    }
+}
+
+/// The decks while they load.
 #[component]
 pub fn DeckListGhost() -> Element {
     rsx! {
-        crate::DeckFoldGhost { chars: 7, hint: false, class: "deck-group",
-            for (i, words) in NAMES.into_iter().enumerate() {
-                div { key: "{i}", class: "card-row deck-row",
-                    div { class: "deck-list-row",
-                        div { class: "skeleton-bar skeleton-deck-list-art" }
-                        div { class: "deck-row-text",
-                            h2 { class: "font-light text-base tracking-wide deck-list-name",
-                                for (j, chars) in words.iter().enumerate() {
-                                    span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-                                    " "
-                                }
-                            }
-                            div { class: "deck-row-chips",
-                                span { class: "identity-pips ghost-box",
-                                    i { class: "ms ms-w ms-cost" }
-                                    i { class: "ms ms-u ms-cost" }
-                                }
-                                for (tone, words) in ROW_CHIPS {
-                                    span { key: "{words}", class: "stat-chip ghost-box {tone}", span { {words} } }
+        div { class: "deck-group deck-ungrouped", "aria-hidden": "true",
+            div { class: "deck-fold-body",
+                div { class: "deck-fold-inner",
+                    for (i, words) in NAMES.into_iter().enumerate() {
+                        div { key: "{i}", class: "card-row deck-row",
+                            div { class: "deck-list-row",
+                                div { class: "skeleton-bar skeleton-deck-list-art" }
+                                div { class: "deck-row-text",
+                                    div { class: "deck-row-title",
+                                        div { class: "deck-list-name",
+                                            for (j, chars) in words.iter().enumerate() {
+                                                span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                                                " "
+                                            }
+                                        }
+                                        span { class: "identity-pips ghost-box",
+                                            i { class: "ms ms-w ms-cost" }
+                                            i { class: "ms ms-u ms-cost" }
+                                        }
+                                    }
+                                    div { class: "deck-row-chips",
+                                        for (tone, words) in ROW_CHIPS {
+                                            span { key: "{words}", class: "stat-chip ghost-box {tone}", span { {words} } }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -69,7 +123,7 @@ mod tests {
     }
 
     #[test]
-    fn the_list_ghost_is_five_live_rows_with_every_chip_a_ghost_box() {
+    fn the_list_ghost_is_five_live_rows_with_every_chip_a_ghost_box_and_no_head() {
         let html = render(DeckListGhost);
         assert_eq!(
             html.matches("class=\"card-row deck-row\"").count(),
@@ -81,6 +135,26 @@ mod tests {
             NAMES.len() * ROW_CHIPS.len(),
             "{html}"
         );
-        assert!(!html.contains("web-ghost"), "{html}");
+        assert!(!html.contains("deck-fold-head"), "{html}");
+    }
+
+    /// The labels are plain text, so their ghosts are text lines, never boxes, and the color
+    /// row has no label.
+    #[test]
+    fn the_controls_ghost_labels_are_text_lines() {
+        fn controls() -> Element {
+            rsx! { DeckListControlsGhost { group_by: GroupBy::None, sort: Sort::default() } }
+        }
+        let html = render(controls);
+        assert_eq!(
+            html.matches("class=\"chip-row-label\"").count(),
+            2,
+            "{html}"
+        );
+        assert!(!html.contains("chip-row-label ghost-box"), "{html}");
+        assert!(
+            html.matches("class=\"chip ghost-box\"").count() >= 5,
+            "{html}"
+        );
     }
 }

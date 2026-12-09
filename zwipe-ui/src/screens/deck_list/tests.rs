@@ -357,7 +357,6 @@ fn the_copy_matches_the_app() {
         [
             TITLE,
             GROUP_BY,
-            SHOW,
             SHOW_ALL,
             TAGS,
             LOAD_FAILED,
@@ -367,7 +366,6 @@ fn the_copy_matches_the_app() {
         [
             "Decks",
             "Group by",
-            "Show",
             "All",
             "Tags",
             "Couldn't load decks",

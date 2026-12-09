@@ -1,5 +1,5 @@
-//! Decks: every deck the user has, with Group by, Sort, the Show row and its tags,
-//! collapsible groups, and Create as the dock's `+` behind its gate. On a keyboard the arrows and
+//! Decks: every deck the user has, with Group by, Sort, the color row and its tags,
+//! collapsible groups (the rows alone under Group by None), and Create as the dock's `+` behind its gate. On a keyboard the arrows and
 //! `h` `j` `k` `l` walk the decks as laid out, across the groups, and Enter opens one (the shared
 //! row cursor).
 //!
@@ -10,21 +10,18 @@ use std::collections::HashSet;
 
 use components::deck_cursor::use_row_list_cursor;
 use components::icons::{DockIcon, PLUS};
-use components::{Chip, DeckGroupSection, LoadFailed, Pressable, TOAST_LONG};
+use components::{Chip, DeckEntry, DeckGroupSection, LoadFailed, TOAST_LONG};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::deck::DeckProfile;
-use zwipe_core::domain::deck::deck_tag::deck_tag_label;
 use zwipe_ui::deck::list::{self, GroupBy, Show, SortBy};
-use zwipe_ui::deck::{card_count, cards_label, command_zone, count_fits, price_label};
 use zwipe_ui::screens::deck_list;
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::ghost::{GhostChipRow, GhostShowRow};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::ShortcutsScreen;
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
@@ -149,9 +146,7 @@ pub fn DeckList() -> Element {
                 // The decks settle into place on a sort, a regroup or a filter.
                 div { class: "flex-col web-deck-list deck-list-stack", "data-settle-scope": "", "data-cursor-grid": "",
                     if loading {
-                        GhostChipRow { label: 8, chips: vec![4, 6, 5, 3], selected: 0 }
-                        GhostChipRow { label: 4, chips: vec![4, 4, 6, 12, 5, 9], selected: 0 }
-                        GhostShowRow { art: false }
+                        components::DeckListControlsGhost { group_by: group_by(), sort: sort() }
                     } else if show_rows {
                         div { class: "chip-row", "data-settle": "",
                             span { class: "chip-row-label", "Group by" }
@@ -189,8 +184,8 @@ pub fn DeckList() -> Element {
                                 "{sort().direction}"
                             }
                         }
-                        div { class: "chip-row", "data-settle": "",
-                            span { class: "chip-row-label", "Show" }
+                        // The colors carry their own meaning, so the row needs no label.
+                        div { class: "chip-row deck-color-row", "data-settle": "",
                             Chip {
                                 selected: filter.is_all(),
                                 onclick: move |_| show.write().clear(),
@@ -263,16 +258,29 @@ pub fn DeckList() -> Element {
                                 span { class: "chip-note", "No decks match" }
                             }
                         }
-                        for group in list::group(&shown, group_by()) {
-                            DeckGroupSection {
-                                key: "{group.key()}",
-                                group_key: group.key(),
-                                header: group.header.clone(),
-                                pips: group.pips.clone(),
-                                count: Some(group.decks.len()),
-                                collapsed,
-                                for profile in group.decks {
-                                    DeckRow { key: "{profile.id}", profile }
+                        // Group by None lists the rows alone, in a group's grid with no head.
+                        if group_by() == GroupBy::None {
+                            div { class: "deck-group deck-ungrouped",
+                                div { class: "deck-fold-body",
+                                    div { class: "deck-fold-inner",
+                                        for profile in shown {
+                                            WebDeckEntry { key: "{profile.id}", profile }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            for group in list::group(&shown, group_by()) {
+                                DeckGroupSection {
+                                    key: "{group.key()}",
+                                    group_key: group.key(),
+                                    header: group.header.clone(),
+                                    pips: group.pips.clone(),
+                                    count: Some(group.decks.len()),
+                                    collapsed,
+                                    for profile in group.decks {
+                                        WebDeckEntry { key: "{profile.id}", profile }
+                                    }
                                 }
                             }
                         }
@@ -294,87 +302,21 @@ pub fn DeckList() -> Element {
     }
 }
 
-/// One deck: its command-zone art, name, pips and chips. A click opens it.
+/// One deck's entry; a press opens it, remembering Decks as where it was opened from.
 #[component]
-fn DeckRow(profile: DeckProfile) -> Element {
+fn WebDeckEntry(profile: DeckProfile) -> Element {
     let navigator = use_navigator();
     let opener: DeckOpener = use_context();
-    let count = card_count(&profile);
-    let count_bad = !count_fits(&profile, count);
-    let pips = list::identity_colors(&profile);
-    let art = command_zone::art(&profile).into_iter().map(str::to_owned);
     let deck_id = profile.id;
     rsx! {
-        Pressable {
-            class: "card-row deck-row row-enter",
+        DeckEntry {
+            profile,
             settle_key: deck_id.to_string(),
             row: deck_id.to_string(),
-            onpress: move |()| {
+            onopen: move |()| {
                 opener.record(deck_id, Route::DeckList {});
                 navigator.push(Route::ViewDeck { deck_id, view: None });
             },
-            div { class: "deck-list-row",
-                for url in art {
-                    img {
-                        key: "{url}",
-                        class: "deck-row-art-img",
-                        src: "{url}",
-                        loading: "lazy",
-                        draggable: false,
-                        alt: "",
-                    }
-                }
-                // The name, then the chips flowing after it, in one column beside the art.
-                div { class: "deck-row-text",
-                    h2 { class: "font-light text-base tracking-wide deck-list-name",
-                        "{profile.name}"
-                    }
-                    // The pips, the count and the chips follow the name on its line.
-                    div { class: "deck-row-chips",
-                        if !pips.is_empty() {
-                            span { class: "identity-pips",
-                                for color in pips {
-                                    i {
-                                        key: "{color.to_short_name()}",
-                                        class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost",
-                                    }
-                                }
-                            }
-                        }
-                        // "1 card" for one, "{count} cards" otherwise.
-                        span {
-                            class: if count_bad { "stat-chip stat-chip-warning" } else { "stat-chip" },
-                            {cards_label(count)}
-                        }
-                        if let Some(price) = price_label(&profile) {
-                            span { class: "stat-chip stat-chip-money", "{price}" }
-                        }
-                        if let Some(format) = profile.format {
-                            span { class: "stat-chip stat-chip-p3", "{format.display_name()}" }
-                        }
-                        if let Some(power) = profile.power_level {
-                            span { class: "stat-chip stat-chip-p5", "{power.display_name()}" }
-                        }
-                        for name in [
-                            profile.commander_name.clone(),
-                            profile.partner_commander_name.clone(),
-                            profile.background_name.clone(),
-                            profile.signature_spell_name.clone(),
-                        ]
-                            .into_iter()
-                            .flatten()
-                        {
-                            span { class: "stat-chip stat-chip-p3", "{name}" }
-                        }
-                        for tag in profile.tags.iter() {
-                            span { key: "{tag}", class: "stat-chip stat-chip-muted", "{deck_tag_label(tag)}" }
-                        }
-                        for tag in profile.other_tags.iter() {
-                            span { key: "{tag}", class: "stat-chip stat-chip-p5", "{tag.display_name()}" }
-                        }
-                    }
-                }
-            }
         }
     }
 }

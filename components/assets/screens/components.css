@@ -58,15 +58,15 @@
     margin-bottom: var(--panel-gap);
 }
 
-/* The deck list: each group's head over its decks one under another. A deck
-   is its own panel, edge to edge: the command zone's art at the left, the
-   name beside it, then the pips and the chips wrapping under them. */
+/* The deck list: each group's head over its decks, or the decks alone under
+   Group by None. A deck entry is a filled squircle with no outline or
+   shadow: the command zone's art at the left, then the name and its pips on
+   one line and the chips on the next, each wrapping at natural widths. */
 
 /* Every row on Decks sits one --deck-list-gap from the next: the chip rows
-   and their wrapped lines, the group chips, the decks. The first group's
-   chip takes the last chip row's margin; a group that follows another takes
-   its own. An open group's decks sit the gap under its chip, with nothing
-   added after the last, so the next chip's margin is the only gap. */
+   and their wrapped lines, the group heads, the decks. An open group's decks
+   sit the gap under its head, with nothing added after the last, so the next
+   head's margin is the only gap. */
 .deck-list-stack {
     --deck-list-gap: var(--space-3);
 }
@@ -89,69 +89,119 @@
     padding-bottom: 0;
 }
 
-/* The row's corner, the text's inset, and the art's own smaller inset: the
-   art sits nearer the corner than the text, so it is bigger, and takes the
-   corner less the border and its inset, so it nests in the row's curve and
-   is rounder. */
+/* The ungrouped rows have no head, so nothing follows them but the page. */
+.deck-list-stack .deck-ungrouped > .deck-fold-body {
+    padding-bottom: 0;
+}
+
+/* The color row's chips: no fill and an outline in the pip's own color with
+   the symbol in that color; picked, the chip fills with the pip's color and
+   the symbol takes the page color. The pip inside drops its own fill, edge
+   and shadow, so the chip is the pip. */
+.deck-color-row .chip:has(> .ms-cost) {
+    --fill: transparent;
+    --on-fill: var(--pip-choice);
+    border: 1.5px solid var(--pip-choice);
+}
+
+.deck-color-row .chip.selected:has(> .ms-cost) {
+    --fill: var(--pip-choice);
+    --on-fill: var(--bg-primary);
+}
+
+.deck-color-row .chip:has(> .ms-w) {
+    --pip-choice: var(--mana-white);
+}
+
+.deck-color-row .chip:has(> .ms-u) {
+    --pip-choice: var(--mana-blue);
+}
+
+.deck-color-row .chip:has(> .ms-b) {
+    --pip-choice: var(--mana-black);
+}
+
+.deck-color-row .chip:has(> .ms-r) {
+    --pip-choice: var(--mana-red);
+}
+
+.deck-color-row .chip:has(> .ms-g) {
+    --pip-choice: var(--mana-green);
+}
+
+.deck-color-row .chip > i.ms.ms-cost {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    color: inherit;
+}
+
+/* WebKit without corner-shape masks chips to a squircle, which cuts an
+   outline at the corners, so an outlined color chip keeps plain rounded
+   corners there instead. */
+@supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
+    .deck-color-row .chip:has(> .ms-cost) {
+        border-radius: var(--chip-radius);
+        -webkit-mask-box-image: none;
+    }
+}
+
+/* A ghost color chip is its outline alone. */
+.deck-color-row .chip.ghost-box > i.ms.ms-cost {
+    visibility: hidden;
+}
+
+/* The row's text inset and the art's own smaller inset: the art sits nearer
+   the corner than the text, so it is bigger, and takes the row's corner less
+   its inset, so it nests in the row's curve. The fill, its hover and the
+   2px under a row come from .card-row. */
 .deck-row {
     --deck-row-inset: var(--space-3);
     --deck-row-art-inset: var(--space-1);
     --deck-row-art-size: 4.5rem;
     padding: var(--deck-row-inset) var(--space-4);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
     border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
     cursor: pointer;
 }
 
-/* A deck is a whole panel, so the last in its group keeps the bottom edge
-   the card list's last row gives up. */
-.card-row.deck-row:last-child {
-    border-bottom: 1px solid var(--border-secondary);
+/* The art, then one column with the name line over the chip line. */
+.deck-list-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-width: 0;
 }
 
-/* The command zone's art crops lead the row beside the text column. Two
-   crops (partners, or oathbreaker and signature spell) follow one another.
-   Each is a fixed square tucked into the row's top-left corner at the art's
-   own inset, cropped from its center, its corners nesting in the row's at
-   that inset (see .deck-row). The reach above and below takes the inset back
-   out of the room it asks for, so the square sits within the name and chips'
-   height rather than setting it; a taller row keeps it at the top. */
-.deck-row-art-img {
+/* The command zone's art crops lead the row, one after another for two
+   (partners, or oathbreaker and signature spell): squares cropped from the
+   center, tucked into the row's top-left corner at the art's inset. The
+   reach above and below takes the inset back out of the room it asks for,
+   so the square sits within the text's height rather than setting it. */
+.deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art) {
     flex: 0 0 auto;
-    align-self: flex-start;
     width: var(--deck-row-art-size);
     height: var(--deck-row-art-size);
     margin-top: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
     margin-bottom: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
     object-fit: cover;
     object-position: center;
-    border-radius: max(0.15rem, calc(var(--panel-radius) - 1px - var(--deck-row-art-inset)));
-    border: 1px solid var(--border-secondary);
-    box-shadow: var(--shadow-sm);
+    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--deck-row-art-inset)));
 }
 
-/* The first crop reaches left to the art's inset too, so it sits in the
-   row's corner; a second crop follows it in the row's flow. */
 .deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art):first-child {
     margin-left: calc(var(--deck-row-art-inset) - var(--space-4));
 }
 
-/* The art, then one column with the name and the chips, so the chips wrap
-   beside the art rather than under it. */
-.deck-list-row {
+.deck-row-text {
+    flex: 1 1 0;
     display: flex;
-    align-items: flex-start;
+    flex-direction: column;
     gap: var(--space-2);
     min-width: 0;
 }
 
-/* The column takes the rest of the row as one wrapping line: the name
-   first, then the pips, the count and the chips flowing right after it and
-   onto the lines below. */
-.deck-row-text {
-    flex: 1 1 0;
+/* Line 1: the name, then the pips, wrapping under it when the name is long. */
+.deck-row-title {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -159,67 +209,32 @@
     min-width: 0;
 }
 
-/* A name longer than the column wraps inside it, and the chips follow on
-   the next line. */
+/* The name is an h3 on the type scale: 1rem, bold, normal spacing. */
 .deck-list-name {
-    flex: 0 1 auto;
     min-width: 0;
-    max-width: 100%;
-    margin: 0 var(--space-1) 0 0;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0;
     overflow-wrap: anywhere;
-    word-break: break-word;
 }
 
-/* The chips' box steps aside, so each chip is an item of the name's line
-   and wraps with it. */
+/* The pips are filled squares with no outline and no shadow. */
+.deck-row-title .identity-pips i.ms.ms-cost {
+    border-color: transparent;
+    box-shadow: none;
+}
+
+/* Line 2: the chips at their natural widths, filled, with no outline. */
 .deck-row-chips {
-    display: contents;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
 }
 
-/* A row led by its art: the art floats in the row's corner and the name,
-   pips and chips run as one wrapping line beside it, then under it at the
-   row's full width, so a long chip list leaves no empty column under the
-   art. The items keep the row's gaps through their margins: 4px above and
-   below, so lines sit 8px apart with each item centered on its line, and
-   8px after each. The text box gives the outer 4px back. The name stays
-   inline, so a long one wraps beside the art. */
-.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) {
-    display: flow-root;
-}
-
-.deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art) {
-    float: left;
-    margin-right: var(--space-2);
-}
-
-.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) > .deck-row-text {
-    display: block;
-    margin: calc(-1 * var(--space-1)) 0;
-}
-
-/* The first line is always a chip line tall, a name alone on it too, so
-   the line that wraps under the art starts the same distance below it on
-   every row: a zero-width strut in the chip's box. */
-.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) > .deck-row-text::before {
-    content: "\200b";
-    display: inline-block;
-    width: 0;
-    padding: 0.2rem 0;
-    border-block: 1px solid transparent;
-    margin: var(--space-1) 0;
-    font-size: 0.75rem;
-    vertical-align: middle;
-}
-
-.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) .deck-list-name {
-    display: inline;
-    margin-right: calc(var(--space-1) + var(--space-2));
-    vertical-align: middle;
-}
-
-.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) .deck-row-chips > * {
-    vertical-align: middle;
-    margin: var(--space-1) var(--space-2) var(--space-1) 0;
+.deck-row-chips .stat-chip {
+    border-color: transparent;
 }
 
 /* Tag chips inside a deck-detail info row wrap instead of forcing one line. */
@@ -462,20 +477,8 @@
 
 /* Deck list skeleton (deck list screen) */
 /* The deck list skeleton borrows the live list's own classes (the fold,
-   .deck-group, the group head, .card-row, .deck-row,
-   .deck-list-row), so the head, the tile grid and the tile panels all come
-   from one place. Only the ghosted bars below are skeleton-specific. */
-
-/* Stands in for the command zone art (matches .deck-row-art-img). */
-.skeleton-deck-list-art {
-    flex: 0 0 auto;
-    align-self: flex-start;
-    width: var(--deck-row-art-size);
-    height: var(--deck-row-art-size);
-    margin-top: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
-    margin-bottom: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
-    border-radius: max(0.15rem, calc(var(--panel-radius) - 1px - var(--deck-row-art-inset)));
-}
+   .deck-group, .card-row, .deck-row, .deck-list-row, and the art's size
+   with .deck-row-art-img), so the grid and the rows come from one place. */
 
 .skeleton-deck-list-title {
     width: 6rem;
