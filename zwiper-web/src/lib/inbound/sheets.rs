@@ -75,11 +75,12 @@ pub const SHEETS: [Asset; 12] = [
     ),
 ];
 
-/// The fonts `01-fonts.css` (components' `FONTS_CSS`) names, bundled without
-/// a hash suffix so its `/assets/` urls and `index.html`'s preloads can name
-/// them. Their contents
+/// The fonts `01-fonts.css` (components' `FONTS_CSS`) names, then the kit's
+/// Iosevka Aile files and license (`WEB_FONT_FILES`) that the Font pick's
+/// first-paint script names, all bundled without a hash suffix so the
+/// `/assets/` urls and `index.html`'s preloads can name them. Their contents
 /// never change, so they need no cache-busting name.
-pub const FONTS: [Asset; 3] = [
+pub const FONTS: [Asset; 7] = [
     asset!(
         "/assets/fonts/jetbrains-mono-400.woff2",
         AssetOptions::builder().with_hash_suffix(false)
@@ -90,6 +91,22 @@ pub const FONTS: [Asset; 3] = [
     ),
     asset!(
         "/assets/fonts/jetbrains-mono-700.woff2",
+        AssetOptions::builder().with_hash_suffix(false)
+    ),
+    asset!(
+        "/assets/fonts/iosevka-aile-400.woff2",
+        AssetOptions::builder().with_hash_suffix(false)
+    ),
+    asset!(
+        "/assets/fonts/iosevka-aile-500.woff2",
+        AssetOptions::builder().with_hash_suffix(false)
+    ),
+    asset!(
+        "/assets/fonts/iosevka-aile-700.woff2",
+        AssetOptions::builder().with_hash_suffix(false)
+    ),
+    asset!(
+        "/assets/fonts/OFL-Iosevka.txt",
         AssetOptions::builder().with_hash_suffix(false)
     ),
 ];
@@ -178,6 +195,22 @@ mod tests {
             .collect();
         on_disk.sort();
         assert_eq!(on_disk, linked, "every file in assets/sheets is linked");
+    }
+
+    #[test]
+    fn the_kit_font_files_are_bundled_as_the_kit_ships_them() {
+        let bundled: Vec<PathBuf> = FONTS
+            .iter()
+            .map(|font| PathBuf::from(font.bundled().absolute_source_path()))
+            .collect();
+        for (file, bytes) in components::WEB_FONT_FILES {
+            let path = crate_dir().join("assets/fonts").join(file);
+            assert!(bundled.contains(&path), "{file} is not in FONTS");
+            assert!(
+                std::fs::read(&path).ok().as_deref() == Some(bytes),
+                "assets/fonts/{file} differs from the kit's; copy it from orangui's assets/fonts"
+            );
+        }
     }
 
     #[test]

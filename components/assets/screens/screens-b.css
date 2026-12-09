@@ -353,7 +353,9 @@
     letter-spacing: 0;
 }
 
-.settings-choices {
+/* The Font row's kit buttons (orangui's FontChoice) sit like every row's choices. */
+.settings-choices,
+.settings-feed .font-choice {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;

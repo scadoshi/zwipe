@@ -9,8 +9,8 @@ pub mod universes_beyond;
 
 use app_icon_sheet::AppIconSheet;
 use components::{
-    DarkModeButton, IconButton, Loaded, ScreenTitle, SettingRow, SettingsLists, Shown, ThemeConfig,
-    ToastOptions, Toasts, icons, use_toast,
+    DarkModeButton, Font, IconButton, Loaded, ScreenTitle, SettingRow, SettingsLists, Shown,
+    ThemeConfig, ToastOptions, Toasts, icons, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -29,8 +29,8 @@ use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{ProfileScreen, Screen};
 use crate::inbound::components::{hint_dialog, theme_save, ui_toast};
-use crate::outbound::app_icon;
 use crate::outbound::session::Persist;
+use crate::outbound::{app_icon, font_store};
 
 /// The toast when the OS turns down an app icon change.
 pub(crate) const APP_ICON_FAILED: &str = "Couldn't change the app icon";
@@ -172,6 +172,7 @@ fn keep_in_session(mut session: Signal<Option<Session>>, write: impl FnOnce(&mut
 #[component]
 pub fn Config() -> Element {
     let pip_style: Signal<PipStyle> = use_context();
+    let mut font: Signal<Font> = use_context();
     let toast = use_toast();
 
     let mut app_icon_open = use_signal(|| false);
@@ -270,6 +271,11 @@ pub fn Config() -> Element {
                         } else {
                             Action::Pick(change)
                         });
+                    },
+                    font: font(),
+                    on_font: move |face| {
+                        font.set(face);
+                        font_store::infallible_save(face);
                     },
                     on_exceptions: move |()| driver.dispatch(Action::OpenExceptions),
                     on_exceptions_hint: move |()| ub_hint_open.set(true),

@@ -1,9 +1,11 @@
 //! Settings' two lists, the same on the web and in the app: Appearance and Cards, each a bold
 //! heading over its rows, a row's label and `?` on the left and its control on the right. A
 //! setting with a few values shows them all as separate chips, the saved one filled; a chip saves
-//! its value. While the settings load every row is a ghost in its place.
+//! its value. Appearance's Font row is the kit's two faces, each named in its own face, kept on
+//! the device rather than the account. While the settings load every row is a ghost in its place.
 
 use dioxus::prelude::*;
+use orangui::{Font, FontChoice};
 use zwipe_core::domain::user::settings::{FoilEffect, PipStyle, SwipeConfirmations, SwipeStyle};
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::config;
@@ -121,14 +123,17 @@ fn rows(shown: &Shown) -> [Vec<Row>; 2] {
     ]
 }
 
-/// Appearance and Cards over `shown`. A chip calls `on_pick` with its change. `app_icon` is the
-/// app's App icon row, which sits at the end of Appearance. While the settings load every row is
-/// shapes only: no words, no `?`, no lit chip.
+/// Appearance and Cards over `shown`. A chip calls `on_pick` with its change. `font` is the
+/// device's face, which its row's buttons change through `on_font`. `app_icon` is the app's App
+/// icon row, which sits at the end of Appearance. While the settings load every row is shapes
+/// only: no words, no `?`, no lit chip.
 #[component]
 pub fn SettingsLists(
     shown: Shown,
     loaded: Loaded,
     on_pick: EventHandler<SettingChange>,
+    font: Font,
+    on_font: EventHandler<Font>,
     on_exceptions: EventHandler<()>,
     on_exceptions_hint: EventHandler<()>,
     #[props(default)] app_icon: Option<Element>,
@@ -159,6 +164,17 @@ pub fn SettingsLists(
             section {
                 {heading(config::APPEARANCE)}
                 {list(appearance)}
+                SettingRow { label: config::FONT, topic: HintTopic::Font, ghost,
+                    if ghost {
+                        div { class: "settings-choices",
+                            for face in Font::ALL {
+                                ChipGhost { key: "{face.label()}", label: face.label() }
+                            }
+                        }
+                    } else {
+                        FontChoice { font, on_pick: on_font }
+                    }
+                }
                 if ghost && app_icon.is_some() {
                     SettingRow { label: config::APP_ICON, topic: HintTopic::AppIcon, ghost, {pencil_ghost.clone()} }
                 } else {
@@ -302,6 +318,8 @@ mod tests {
                         shown: shown(),
                         loaded,
                         on_pick: |change| PICKED.with(|p| p.borrow_mut().push(change)),
+                        font: Font::IosevkaAile,
+                        on_font: |_| {},
                         on_exceptions: |()| {},
                         on_exceptions_hint: |()| {},
                     }
@@ -334,9 +352,36 @@ mod tests {
     }
 
     #[test]
+    fn the_font_row_sits_in_appearance_with_the_picked_face_lit() {
+        let html = render(Loaded::Yes);
+        let font = html.find(">Font<").expect("a Font row");
+        let cards = html.find(">Cards<").expect("the Cards heading");
+        assert!(font < cards, "Font is in Appearance: {html}");
+        let row = html
+            .split(r#"<div class="font-choice""#)
+            .nth(1)
+            .and_then(|rest| rest.split("</div>").next())
+            .expect("the kit's font buttons");
+        let mono = row.split("<button").nth(1).unwrap_or_default();
+        let aile = row.split("<button").nth(2).unwrap_or_default();
+        assert!(
+            mono.contains(r#"class="chip""#) && mono.contains("JetBrains Mono<"),
+            "{row}"
+        );
+        assert!(
+            aile.contains(r#"class="chip selected""#) && aile.contains("Iosevka Aile<"),
+            "{row}"
+        );
+    }
+
+    #[test]
     fn while_loading_every_row_is_shapes_only_and_after_a_failed_load_only_pips_work() {
         let html = render(Loaded::Waiting);
-        assert_eq!(html.matches("chip ghost-box").count(), 11, "{html}");
+        assert_eq!(html.matches("chip ghost-box").count(), 13, "{html}");
+        assert!(
+            !html.contains("font-choice"),
+            "the Font row is shapes too: {html}"
+        );
         assert!(!html.contains("selected"), "nothing lit: {html}");
         assert!(!html.contains("<svg"), "no live pencil: {html}");
         assert!(
@@ -365,6 +410,8 @@ mod tests {
                     shown: Shown { hide_universes_beyond: false, ..shown() },
                     loaded: Loaded::Yes,
                     on_pick: |_| {},
+                    font: Font::JetBrainsMono,
+                    on_font: |_| {},
                     on_exceptions: |()| {},
                     on_exceptions_hint: |()| {},
                 }

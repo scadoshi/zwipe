@@ -23,6 +23,8 @@ pub enum HintTopic {
     Pips,
     /// Whether a lifted foil card draws as foil.
     FoilEffect,
+    /// The typeface the app's words are set in.
+    Font,
     /// How a swipe stack's top card moves.
     SwipeStyle,
     /// What the swipe screens say after a swipe.
@@ -113,13 +115,14 @@ pub enum HintTopic {
 
 impl HintTopic {
     /// Every topic, in the app's order.
-    pub const ALL: [Self; 48] = [
+    pub const ALL: [Self; 49] = [
         Self::Password,
         Self::Email,
         Self::Verification,
         Self::Theme,
         Self::Pips,
         Self::FoilEffect,
+        Self::Font,
         Self::SwipeStyle,
         Self::SwipeConfirmations,
         Self::AppIcon,
@@ -174,6 +177,7 @@ impl HintTopic {
             Self::Theme => "Theme",
             Self::Pips => "Pips",
             Self::FoilEffect => "Foil effect",
+            Self::Font => "Font",
             Self::SwipeStyle => "Swipe style",
             Self::SwipeConfirmations => "Swipe confirmations",
             Self::AppIcon => "App icon",
@@ -297,6 +301,17 @@ impl HintTopic {
                     text(" adds a sheen to foil and etched copies wherever their image shows"),
                 ]),
                 bullet(vec![key("Off"), text(" shows every card as a nonfoil")]),
+            ],
+            Self::Font => vec![
+                bullet(vec![
+                    key("JetBrains Mono"),
+                    text(" gives every letter the same width"),
+                ]),
+                bullet(vec![
+                    key("Iosevka Aile"),
+                    text(" is narrower, so more words fit on a line"),
+                ]),
+                bullet(vec![text("Saved on this device, not your account")]),
             ],
             Self::Pips => vec![
                 bullet(vec![

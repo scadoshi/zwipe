@@ -74,6 +74,9 @@ pub fn swipe_confirmations_label(value: SwipeConfirmations) -> &'static str {
     }
 }
 
+/// The Font row's label: the typeface the app's words are set in, kept on the device.
+pub const FONT: &str = "Font";
+
 /// The Foil effect row's label: whether a lifted foil card draws as foil.
 pub const FOIL_EFFECT: &str = "Foil effect";
 

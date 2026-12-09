@@ -14,6 +14,15 @@ use crate::outbound::storage::{BrowserStorage, Storage};
 /// The storage key the theme lives under.
 pub const THEME_KEY: &str = "zwiper-web.theme";
 
+/// The storage key the Font pick lives under, beside the theme: the kit's
+/// `use_persisted_font` writes it and the page shell's first-paint script
+/// reads it.
+pub const FONT_KEY: &str = "zwiper-web.font";
+
+/// Where the page serves the Iosevka Aile files (`sheets::FONTS`), as the
+/// first-paint script names them.
+pub const FONT_BASE: &str = "/assets";
+
 /// What the store holds: the theme last shown, and the server's as last seen.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct Stored {
@@ -252,6 +261,26 @@ mod tests {
 
         // The CSP lets this exact script run.
         let script = between(INDEX_HTML, "<script>", "</script>");
+        let hash = base64(&Sha256::digest(script.as_bytes()));
+        assert!(
+            HEADERS.contains(&format!("'sha256-{hash}'")),
+            "deploy/_headers' script-src lacks 'sha256-{hash}'"
+        );
+    }
+
+    #[test]
+    fn the_font_first_paint_is_the_kits() {
+        use sha2::{Digest, Sha256};
+
+        let script = components::font_first_paint_js(FONT_KEY, FONT_BASE);
+        assert!(
+            INDEX_HTML.contains(&format!("<script>{script}</script>")),
+            "index.html's Font script differs from the kit's: {script}"
+        );
+        assert!(
+            INDEX_HTML.find(&script) < INDEX_HTML.find("</head>"),
+            "the Font script runs in the head"
+        );
         let hash = base64(&Sha256::digest(script.as_bytes()));
         assert!(
             HEADERS.contains(&format!("'sha256-{hash}'")),

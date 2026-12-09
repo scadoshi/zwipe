@@ -5,7 +5,7 @@
 mod exceptions;
 mod themes;
 
-use components::{LoadFailed, Loaded, SettingsLists, Shown};
+use components::{Font, LoadFailed, Loaded, SettingsLists, Shown};
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::models::settings::{PipStyle, UserSettings};
@@ -107,6 +107,7 @@ fn from_session<T: Default>(session: Signal<Option<Session>>, read: fn(&UserSett
 pub fn Config() -> Element {
     telemetry::use_telemetry_screen(Screen::Profile(ProfileScreen::Settings));
     let mut pip_style: Signal<PipStyle> = use_context();
+    let mut font: Signal<Font> = use_context();
     let session: Signal<Option<Session>> = use_context();
     let authed = use_authed();
     let hint_open = use_one_time_hint(OneTimeHint::Config);
@@ -224,6 +225,8 @@ pub fn Config() -> Element {
                     shown,
                     loaded,
                     on_pick: pick,
+                    font: font(),
+                    on_font: move |face| font.set(face),
                     on_exceptions: move |()| exceptions_open.set(true),
                     on_exceptions_hint: move |()| ub_hint_open.set(true),
                 }

@@ -66,6 +66,11 @@
                 if (/-light$/.test(key)) root.classList.add("first-paint-light");
             })();
         </script>
+        <!-- The Font pick before the first paint: Iosevka Aile's faces, and
+             when it is the stored pick, the root's font-aile class and the
+             files' preloads (orangui's font_first_paint_js, which a test
+             keeps this copy equal to). Its hash is in deploy/_headers too. -->
+        <script>try{var d=document,s=d.createElement("style");s.textContent="@font-face{font-family:'Iosevka Aile';font-style:normal;font-weight:400;font-display:block;src:url(/assets/iosevka-aile-400.woff2) format('woff2');}@font-face{font-family:'Iosevka Aile';font-style:normal;font-weight:500;font-display:block;src:url(/assets/iosevka-aile-500.woff2) format('woff2');}@font-face{font-family:'Iosevka Aile';font-style:normal;font-weight:700;font-display:block;src:url(/assets/iosevka-aile-700.woff2) format('woff2');}";d.head.appendChild(s);if(localStorage.getItem("zwiper-web.font")==="\"IosevkaAile\""){d.documentElement.classList.add("font-aile");["/assets/iosevka-aile-400.woff2","/assets/iosevka-aile-500.woff2","/assets/iosevka-aile-700.woff2"].forEach(function(u){var l=d.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="anonymous";l.href=u;d.head.appendChild(l)})}}catch(e){}</script>
     </head>
     <body>
         <div id="main"></div>

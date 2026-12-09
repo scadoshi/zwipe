@@ -38,6 +38,7 @@ fn Root(session: Option<Session>, drawers: bool) -> Element {
     use_context_provider(|| SharedUsageBuffer::new(ClientPlatform::Web, APP_VERSION));
     use_context_provider(|| Signal::new(ThemeConfig::default()));
     use_context_provider(|| Signal::new(PipStyle::default()));
+    use_context_provider(|| Signal::new(components::Font::default()));
     caches::use_root_caches();
     catalog::use_catalog_cache();
     card_stores::use_card_stores();
@@ -323,6 +324,28 @@ async fn the_deck_form_and_its_ghost_hold_profile_tags_and_budget_in_one_form() 
     assert!(
         !ghost.contains("<h2>Profile"),
         "the ghost has no words: {ghost}"
+    );
+}
+
+#[tokio::test]
+async fn settings_holds_a_font_row_in_appearance_shapes_only_while_it_loads() {
+    let html = page(true, Route::Config {});
+    let font = html
+        .find(r#"<span class="ghost-box">Font</span>"#)
+        .expect("a Font row");
+    let cards = html
+        .find(r#"<span class="ghost-box">Cards</span>"#)
+        .expect("the Cards heading");
+    assert!(font < cards, "Font sits in Appearance: {html}");
+    let row = html.get(font..cards).unwrap_or_default();
+    assert_eq!(
+        row.matches("chip ghost-box").count(),
+        2,
+        "both faces as ghosts: {row}"
+    );
+    assert!(
+        !row.contains("font-choice"),
+        "no live buttons while loading: {row}"
     );
 }
 

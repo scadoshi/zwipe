@@ -1,7 +1,7 @@
 //! The zwiper app: logging, crash capture, then the Dioxus launch.
 
 use components::hint::HintHost;
-use components::{DialogHostView, ThemeConfig, ToastStack, use_dialog_host};
+use components::{DialogHostView, Font, ThemeConfig, ToastStack, use_dialog_host};
 use dioxus::prelude::*;
 #[cfg(not(target_arch = "wasm32"))]
 use tracing_subscriber::EnvFilter;
@@ -16,18 +16,10 @@ use zwiper::inbound::components::navigation::menu::MenuOpen;
 use zwiper::inbound::components::navigation::menu_theme::{MenuThemeSheet, ThemeSheetOpen};
 use zwiper::inbound::components::update_required::UpdateRequired;
 use zwiper::inbound::router::Router;
+use zwiper::outbound::font_store;
 
 const FAVICON: Asset = asset!("/assets/favicon/favicon.ico");
 const MAIN_CSS: Asset = asset!("/assets/main.css");
-
-// Self-hosted JetBrains Mono. Registered via asset!() (not a CSS url(), which
-// manganis does not bundle) so the woff2 files ship in the app bundle. The full
-// font includes U+2580–U+259F block elements at the monospace advance width,
-// fontsource's subsets drop them, so the ASCII logo's block glyphs otherwise
-// fall back to a misaligned symbol font on Android WebView.
-const FONT_JBM_400: Asset = asset!("/assets/fonts/jetbrains-mono-400.woff2");
-const FONT_JBM_500: Asset = asset!("/assets/fonts/jetbrains-mono-500.woff2");
-const FONT_JBM_700: Asset = asset!("/assets/fonts/jetbrains-mono-700.woff2");
 
 fn main() -> anyhow::Result<()> {
     logo::Zwiper::print();
@@ -133,6 +125,7 @@ fn ThemeWrapper(children: Element) -> Element {
         document::eval(&format!("document.documentElement.className = {class:?};"));
     });
     let pips = components::pip_style_class(use_context::<Signal<PipStyle>>()());
+    let font = use_context::<Signal<Font>>()().class();
     let session = try_use_context::<Signal<Option<Session>>>();
     // The swipe style the card motion follows, from the session; signed out, the default.
     let swipe_style = use_memo(move || {
@@ -148,7 +141,7 @@ fn ThemeWrapper(children: Element) -> Element {
     );
     rsx! {
         // No cover over the first screen: it builds as its parts arrive.
-        div { class: "app-shell {class} {pips} {foil}", {children} }
+        div { class: "app-shell {class} {pips} {foil} {font}", {children} }
     }
 }
 
@@ -191,18 +184,16 @@ fn App() -> Element {
     use_context_provider(|| ThemeSheetOpen(Signal::new(false)));
     // The deck page's stat panels open the hints from their `?`.
     components::use_stat_hints();
+    // The face the words are set in, this device's pick from Settings.
+    use_context_provider(|| Signal::new(font_store::restored()));
     // Above the router too: the deck view's Back reads what Home or the deck
     // list recorded before it mounted.
     DeckOpener::use_provider();
     rsx! {
         document::Link { rel: "icon", href: FAVICON }
-        document::Style {
-            {format!(
-                "@font-face{{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url({FONT_JBM_400}) format('woff2');}}\
-                 @font-face{{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url({FONT_JBM_500}) format('woff2');}}\
-                 @font-face{{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:swap;src:url({FONT_JBM_700}) format('woff2');}}"
-            )}
-        }
+        // Both faces from the kit's bundled files: JetBrains Mono complete, so the logo's block
+        // characters draw at the monospace width, and Iosevka Aile for the Font pick.
+        components::FontFaces {}
         document::Style { {components::THEMES_CSS} }
         document::Style { {components::COMPONENTS_CSS} }
         document::Style { {components::MAGIC_CSS} }
@@ -253,10 +244,11 @@ fn App() -> Element {
 mod tests {
     use super::*;
 
-    /// The shell with the root's theme and pip contexts around a stand-in screen.
+    /// The shell with the root's theme, pip and font contexts around a stand-in screen.
     fn shell() -> Element {
         use_context_provider(|| Signal::new(ThemeConfig::default()));
         use_context_provider(|| Signal::new(PipStyle::default()));
+        use_context_provider(|| Signal::new(Font::IosevkaAile));
         rsx! {
             ThemeWrapper { p { "screen" } }
         }
@@ -269,5 +261,9 @@ mod tests {
         let html = dioxus_ssr::render(&dom);
         assert!(html.contains("<p>screen</p>"), "{html}");
         assert!(!html.contains("splash"), "{html}");
+        assert!(
+            html.contains("font-aile"),
+            "the shell carries the picked face: {html}"
+        );
     }
 }

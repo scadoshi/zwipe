@@ -434,7 +434,7 @@ button.clear-btn:not(:focus-visible) {
   cursor: pointer;
   transition: background-color 0.2s ease;
   margin: 0;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-ui, "JetBrains Mono", monospace);
 }
 
 .accordion-item[data-open="true"] .accordion-trigger {

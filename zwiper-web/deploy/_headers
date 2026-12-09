@@ -3,9 +3,10 @@
 # The Content-Security-Policy runs as Report-Only: the browser logs what the
 # policy would block to the console and blocks nothing. Once a click-through
 # shows no violations, the header is renamed to Content-Security-Policy.
-# The script-src hash is index.html's first-paint script; the test
-# `first_paint_matches_the_themes` in src/lib/outbound/theme_store.rs fails
-# when the script changes and the hash here does not.
+# The script-src hashes are index.html's two first-paint scripts, the
+# theme's and the Font pick's; the tests `first_paint_matches_the_themes`
+# and `the_font_first_paint_is_the_kits` in src/lib/outbound/theme_store.rs
+# fail when a script changes and its hash here does not.
 #
 # Every response revalidates (no-cache), so a refresh always loads the
 # newest index.html and the bundle it names. The bundle is not marked
@@ -18,7 +19,7 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-8TbqlEX4orvPt2bNhPSI3w5H0it5TI00K3oA0KLksDY='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://cards.scryfall.io https://svgs.scryfall.io; connect-src 'self' https://api.zwipe.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-8TbqlEX4orvPt2bNhPSI3w5H0it5TI00K3oA0KLksDY=' 'sha256-1PZ1TEBpHW6ZbveS8VFebE+5ifSHuDY2OqFYKWsWHNI='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://cards.scryfall.io https://svgs.scryfall.io; connect-src 'self' https://api.zwipe.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 /version.json
   ! Cache-Control

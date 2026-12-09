@@ -27,6 +27,7 @@ use crate::inbound::screens::update_required::UpdateRequired;
 use crate::inbound::session::upkeep;
 use crate::inbound::shell::{DeckOpener, MenuOpen, use_footer_lift};
 use crate::inbound::{caches, card_stores, catalog, telemetry};
+use crate::outbound::theme_store::FONT_KEY;
 use crate::outbound::timer;
 
 const FAVICON: Asset = asset!("/assets/favicon.ico");
@@ -121,6 +122,10 @@ pub fn App() -> Element {
     use_context_provider(|| Signal::new(zwipe_ui::write_repeat::Unconfirmed::default()));
     // The `?` buttons post here and the HintHost draws the topic.
     use_context_provider(|| Signal::new(None::<HintTopic>));
+    // The face the words are set in, kept in this browser and marked on the page's root, where
+    // the shell's first-paint script marked it already.
+    let font = components::use_persisted_font(FONT_KEY);
+    use_context_provider(|| font);
     // The splash plays once a tab session. While it plays the gate is
     // closed until it starts to fade, and the entrances wait on it; a load
     // that skips it opens the gate at once.
