@@ -316,8 +316,8 @@
 
 /* Price reads as a money tag: a small green (success) pill, right-aligned in
    its column. */
-/* Compact-row metadata tags (price, P/T, loyalty) share the deck-list stat-chip
-   look: colored text on a faint tint with a soft same-hue outline. */
+/* Compact-row metadata tags (price, P/T, loyalty): read-only, so colored text on a faint
+   tint with no outline. */
 .card-row-price,
 .card-row-stat {
     flex: 0 0 auto;
@@ -333,7 +333,6 @@
     font-variant-numeric: tabular-nums;
     color: var(--ink-color-money, var(--color-money));
     background-color: color-mix(in srgb, var(--color-money) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--color-money) 35%, var(--tone-base, transparent));
 }
 
 /* P/T (creatures) and loyalty (planeswalkers): a number in the theme's stat
@@ -341,7 +340,6 @@
 .card-row-stat {
     color: var(--ink-palette-5, var(--color-stat, var(--palette-5)));
     background-color: color-mix(in srgb, var(--palette-5) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--palette-5) 35%, var(--tone-base, transparent));
 }
 
 .card-row-colors {
@@ -436,7 +434,6 @@
         z-index: 2;
         border-radius: var(--panel-radius);
         background-color: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-primary));
-        box-shadow: var(--shadow-sm);
     }
 }
 
@@ -795,15 +792,16 @@ i.ms.ms-cost.ms-gp {
     color: var(--ink-text-muted, var(--text-muted));
 }
 
-/* Non-interactive info chip (type line, rarity, set) in an expanded card row. */
+/* Non-interactive info chip (type line, rarity, set) in an expanded card row: filled, no
+   outline. */
 .detail-chip {
     display: inline-block;
     padding: 0.15rem var(--space-2);
-    border: 1px solid var(--border-primary);
+    border: 1px solid transparent;
     border-radius: var(--chip-radius);
     font-size: 0.75rem;
     color: var(--ink-text-muted, var(--text-muted));
-    background-color: var(--bg-primary);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
 /* Color-coded meta chips, consistent with the no-image card: type = accent-1,
@@ -811,19 +809,16 @@ i.ms.ms-cost.ms-gp {
 .detail-chip-type {
     color: var(--ink-palette-1, var(--palette-1));
     background-color: color-mix(in srgb, var(--palette-1) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--palette-1) 35%, var(--tone-base, transparent));
 }
 
 .detail-chip-rarity {
     color: var(--ink-palette-4, var(--palette-4));
     background-color: color-mix(in srgb, var(--palette-4) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--palette-4) 35%, var(--tone-base, transparent));
 }
 
 .detail-chip-set {
     color: var(--ink-palette-3, var(--palette-3));
     background-color: color-mix(in srgb, var(--palette-3) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--palette-3) 35%, var(--tone-base, transparent));
 }
 
 /* The set chip: the set's symbol in the chip's text color, then the code. As a button it keeps
@@ -1223,7 +1218,6 @@ button.set-chip:focus-visible {
 .detail-chip-pt {
     color: var(--ink-palette-5, var(--color-stat, var(--palette-5)));
     background-color: color-mix(in srgb, var(--palette-5) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--palette-5) 35%, var(--tone-base, transparent));
     font-weight: 700;
 }
 
@@ -1384,7 +1378,6 @@ button.set-chip:focus-visible {
 }
 
 .card-detail-otags .detail-chip {
-    border-color: var(--palette-1);
     color: var(--ink-palette-1, var(--palette-1));
 }
 
