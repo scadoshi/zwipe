@@ -81,6 +81,7 @@ mod cover_flow;
 mod danger_zone;
 pub mod data_action;
 mod data_bar;
+mod deck_actions;
 mod deck_cards_view;
 pub mod deck_cursor;
 mod deck_drawer;
@@ -222,6 +223,7 @@ pub use copy_room::{CopyRoom, can_add_copy};
 pub use cover_flow::CoverFlow;
 pub use danger_zone::{DangerZoneAction, DangerZoneGhost};
 pub use data_bar::{DataBar, DataBarGhost};
+pub use deck_actions::DeckActions;
 pub use deck_cards_view::{
     CardsViewSwitch, DRAWER_CLASSES, DeckCardsView, DeckEditActions, DeckRow, DeckRowHost,
     DeckStackDrawer, DeckStacks, OnPrinting, StackDetails, deck_sections, use_stack_details,
@@ -238,7 +240,7 @@ pub use deck_page::{
 };
 pub use deck_stats::{
     BudgetBody, CurrencyChips, DeckStats, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody,
-    ProfileRows, StatHints, StatTopic, TagsBody, charted, draw_odds_hint,
+    ProfileRows, StatHints, StatTopic, TagsBody, charted, draw_odds_hint, first_folded,
 };
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};
 pub use dock_count::{DockButtonGhost, DockCountGhost};

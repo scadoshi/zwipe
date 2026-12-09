@@ -422,7 +422,7 @@ button {
 
 .deck-form .form-field + .form-field,
 .deck-form .collapsible + .form-field,
-.deck-form :is(.form-field, .collapsible.open) + .collapsible.open {
+.deck-form .form-field ~ .collapsible.open {
     margin-top: 1rem;
 }
 

@@ -51,9 +51,6 @@ use crate::outbound::timer;
 /// The phone's Profile, the page the Cards layer covers.
 const PROFILE_ROOT: &str = ".deck-profile-page";
 
-/// The stat panels' fold keys, shut when the page opens.
-const FOLDED_STATS: [&str; 5] = ["Budget", "Tags", "Distributions", "Mana", "Draw odds"];
-
 /// Scrolls the wide page to its cards' controls.
 const CARDS_SCROLL_JS: &str = "document.querySelector('.deck-controls')?.scrollIntoView({ block: 'start', behavior: 'smooth' });";
 
@@ -157,9 +154,8 @@ pub(crate) fn DeckPageBody(
     // The rows' hover stack, drawn outside the rows and the page's entrance, whose transforms
     // would pin it to them instead of the window.
     let hover_stack = use_hover_stack();
-    let folded: Signal<HashSet<String>> = components::use_kept("deck folded", || {
-        FOLDED_STATS.into_iter().map(String::from).collect()
-    });
+    let folded: Signal<HashSet<String>> =
+        components::use_kept("deck folded", components::first_folded);
     // A phone draws the Profile as the page and the Cards as a layer over it.
     let wide = use_wide();
     let phone = !wide();

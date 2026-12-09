@@ -107,11 +107,16 @@ pub fn GhostFold(
 ) -> Element {
     rsx! {
         div { class: if folded { "deck-fold folded" } else { "deck-fold" },
-            div { class: "deck-fold-head",
-                span { class: "card-row-arrow ghost-box", "\u{25b8}" }
-                GhostText { chars }
-                // A zero-width space holds the title's text line.
-                span { "\u{200b}" }
+            // The real fold's blocks, so the head lands at the same height.
+            div { class: "deck-fold-head group-head",
+                div { class: "group-heading",
+                    span { class: "deck-fold-toggle",
+                        span { class: "card-row-arrow ghost-box", "\u{25b8}" }
+                        GhostText { chars }
+                        // A zero-width space holds the title's text line.
+                        span { "\u{200b}" }
+                    }
+                }
                 if let Some(accessory) = accessory {
                     div { class: "deck-fold-accessory", {accessory} }
                 } else if hint {

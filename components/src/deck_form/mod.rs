@@ -121,9 +121,6 @@ pub fn DeckFields(
     let name_error = state.name_error().map(sentence_case);
     drop(state);
     let format = values.format;
-    // Set by a command-zone search that took an Enter, so the submit that Enter goes on to fire
-    // saves nothing.
-    let mut enter_taken = use_signal(|| false);
     let deck_tags = values
         .tags
         .iter()
@@ -148,10 +145,6 @@ pub fn DeckFields(
             novalidate: true,
             onsubmit: move |event| {
                 event.prevent_default();
-                if enter_taken() {
-                    enter_taken.set(false);
-                    return;
-                }
                 on_action.call(Action::Save);
             },
             button { r#type: "submit", hidden: true }
@@ -180,7 +173,7 @@ pub fn DeckFields(
                     }
                 }
                 for slot in Slot::ALL {
-                    SlotField { key: "{slot:?}", slot, model, on_action, on_swipe, tap_clears, enter_taken }
+                    SlotField { key: "{slot:?}", slot, model, on_action, on_swipe, tap_clears }
                 }
                 div { class: "form-field",
                     LabelRow { text: model::POWER_LEVEL, topic: HintTopic::PowerLevel,

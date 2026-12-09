@@ -2,6 +2,9 @@
 //! owner's Danger zone. A shared deck passes no warning actions, so its warnings read only, and
 //! its Data offers Export alone.
 
+use std::collections::HashSet;
+
+use components::DeckFold;
 use dioxus::prelude::*;
 use zwipe_core::domain::deck::DeckWarning;
 
@@ -33,6 +36,7 @@ pub(crate) fn DeckFoot(
 ) -> Element {
     let count = warnings_count(&warnings, unpriced.as_ref());
     let warned = use_warned(count > 0);
+    let folded: Signal<HashSet<String>> = components::use_kept("deck foot folded", HashSet::new);
     if !loaded {
         return rsx! {
             DeckFootGhost {}
@@ -41,14 +45,7 @@ pub(crate) fn DeckFoot(
     rsx! {
         div { class: "web-column",
             if warned {
-                div { class: "web-section open warn web-deck-warnings", "data-settle-key": "warnings",
-                    div { class: "web-section-head",
-                        div { class: "web-section-title",
-                            span { class: "settings-list-title", "Warnings" }
-                            span { class: "web-section-badge", "{count}" }
-                        }
-                    }
-                    hr { class: "web-section-rule" }
+                DeckFold { fold_key: "Warnings", title: "Warnings ({count})", folded,
                     WarningsBody { warnings, actions, unpriced }
                 }
             }

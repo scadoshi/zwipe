@@ -8,9 +8,10 @@ use std::collections::HashSet;
 use ::components::screen_return::{ScreenReturns, replay_entrances, use_screen_returns};
 use components::icons::{CloneIcon, DockIcon, EditIcon, ShareIcon};
 use components::{
-    AlertDialog, Button, ButtonVariant, CART, DeckFacts, DeckFold, DeckHead, DeckStats,
-    DialogAction, LoadFailed, ProfileRows, ScreenHint, ScreenTitle, StoreDialog, TOAST_NORMAL,
-    ToastOptions, Toasts, use_back_online, use_layer_presence, use_overlay_back_action, use_toast,
+    AlertDialog, Button, ButtonVariant, CART, DeckActions, DeckFacts, DeckFold, DeckHead,
+    DeckStats, DialogAction, LoadFailed, ProfileRows, ScreenHint, ScreenTitle, StoreDialog,
+    TOAST_NORMAL, ToastOptions, Toasts, use_back_online, use_layer_presence,
+    use_overlay_back_action, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -33,7 +34,6 @@ use zwipe_ui::write_repeat::{Unconfirmed, Verdict, WriteKey};
 
 use super::card::components::undo_log::UndoStore;
 use super::components::clone_deck_dialog::CloneDeckDialog;
-use super::components::collapsible_section::CollapsibleSection;
 use super::components::deck_warnings::DeckWarnings;
 use super::components::more_buttons::{DeckDialogs, MoreButtons, use_deck_dialogs};
 use super::components::skeletons::{DeckProfileSkeleton, DeckStatsSkeleton};
@@ -591,15 +591,12 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         otag_examples_open.set(true);
     });
 
-    // Accordion state for the deck-view sections, holds the title of the one
-    // open section. Budget is open on a fresh visit, and Back finds the same one open.
-    let open_section: Signal<Option<String>> =
-        components::use_kept(deck_view::KEPT_OPEN_SECTION, deck_view::first_open_section);
     // The head's `?` opens the first-deck tour.
     let screen_hint = use_signal(|| Some(Callback::new(move |()| first_deck_hint_open.set(true))));
     use_context_provider(|| ScreenHint(screen_hint.into()));
     // The folds the user shut, kept for Back.
-    let folded: Signal<HashSet<String>> = components::use_kept("deck folded", HashSet::new);
+    let folded: Signal<HashSet<String>> =
+        components::use_kept("deck folded", components::first_folded);
     // The Budget chips' currency, handed on to the model as it changes.
     let shown_currency = use_signal(|| driver.model.peek().currency());
     use_effect(move || {
@@ -690,11 +687,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                 }
 
                                 if sections.contains(&Section::Warnings) {
-                                    CollapsibleSection {
-                                        title: Section::Warnings.title().to_string(),
-                                        warn: true,
-                                        open_section: open_section,
-                                        badge: warnings_badge,
+                                    DeckFold { fold_key: "Warnings", title: "Warnings ({warnings_badge})", folded,
                                         DeckWarnings {
                                             warnings: warnings,
                                             unpriced,
@@ -709,19 +702,17 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     }
                                 }
 
-                                ActionPanel {
+                                DeckActions {
                                     title: deck_view::DATA,
                                     danger: false,
-                                    items: vec![MoreItem::ImportCards, MoreItem::ExportCards],
-                                    enabled: more_enabled.clone(),
-                                    driver,
+                                    items: vec![MoreItem::ImportCards, MoreItem::ExportCards].into_iter().map(|item| (item, more_enabled.contains(&item))).collect::<Vec<_>>(),
+                                    on_pick: move |item| driver.dispatch(Action::More(item)),
                                 }
-                                ActionPanel {
+                                DeckActions {
                                     title: deck_view::DANGER_ZONE,
                                     danger: true,
-                                    items: vec![MoreItem::ClearSkips, MoreItem::DeleteDeck],
-                                    enabled: more_enabled,
-                                    driver,
+                                    items: vec![MoreItem::ClearSkips, MoreItem::DeleteDeck].into_iter().map(|item| (item, more_enabled.contains(&item))).collect::<Vec<_>>(),
+                                    on_pick: move |item| driver.dispatch(Action::More(item)),
                                 }
 
                             }
@@ -891,42 +882,5 @@ mod tests {
                 view: None
             }
         );
-    }
-}
-
-/// A panel of the deck's actions, one row each: the action's name, then its
-/// button, disabled while the model says it can't run. `danger` titles the
-/// panel in the danger color, as Account's Danger zone is.
-#[component]
-fn ActionPanel(
-    title: &'static str,
-    danger: bool,
-    items: Vec<MoreItem>,
-    enabled: Vec<MoreItem>,
-    driver: Driver,
-) -> Element {
-    rsx! {
-        div { class: "settings-list",
-            div { class: "settings-list-header",
-                span {
-                    class: if danger { "settings-list-title danger-zone-title" } else { "settings-list-title" },
-                    {title}
-                }
-            }
-            for item in items {
-                div { key: "{item.label()}", class: "settings-row",
-                    span { class: "settings-row-label", {item.label()} }
-                    div { class: "settings-row-value",
-                        Button {
-                            variant: ButtonVariant::Action,
-                            disabled: !enabled.contains(&item),
-                            danger: item.is_danger(),
-                            onclick: move |_| driver.dispatch(Action::More(item)),
-                            {item.short_label()}
-                        }
-                    }
-                }
-            }
-        }
     }
 }

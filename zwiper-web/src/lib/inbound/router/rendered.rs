@@ -309,6 +309,26 @@ async fn the_not_found_page_names_itself_once() {
 }
 
 #[tokio::test]
+async fn a_phone_draws_the_shared_deck_page() {
+    // Off the browser the window reads as a phone's.
+    let html = page(
+        true,
+        Route::ViewDeck {
+            deck_id: deck_id(),
+            view: None,
+        },
+    );
+    assert!(
+        html.contains(r#"class="deck-page deck-page-split""#),
+        "the phone splits the one shared page: {html}"
+    );
+    assert!(
+        html.contains(r#"data-fold="Profile""#) || html.contains("deck-fold"),
+        "{html}"
+    );
+}
+
+#[tokio::test]
 async fn clone_and_share_wait_for_the_deck() {
     let html = page(
         true,

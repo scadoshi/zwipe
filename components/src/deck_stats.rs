@@ -310,6 +310,15 @@ pub fn draw_odds_hint() -> Option<Element> {
     try_use_context::<StatHints>().map(|hints| hints.0.call(StatTopic::DrawOdds))
 }
 
+/// The stat folds shut on a first visit: every one but Budget.
+#[must_use]
+pub fn first_folded() -> std::collections::HashSet<String> {
+    ["Tags", "Distributions", "Mana", "Draw odds"]
+        .into_iter()
+        .map(String::from)
+        .collect()
+}
+
 /// A deck's stat folds under its Profile, the same on every client: Budget (with its currency
 /// chips once there are cards), Tags, Distributions, Mana and Draw odds, each shown when it has
 /// something to show. `stats` and `metrics` are `None` until they load.
@@ -358,5 +367,21 @@ pub fn DeckStats(
                 DrawOddsStepper { metrics: m }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_first_visit_opens_on_budget_alone() {
+        let shut = first_folded();
+        assert!(!shut.contains("Budget"));
+        assert!(
+            ["Tags", "Distributions", "Mana", "Draw odds"]
+                .iter()
+                .all(|k| shut.contains(*k))
+        );
     }
 }

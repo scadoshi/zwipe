@@ -2436,14 +2436,6 @@ body {
     }
 }
 
-@media (min-width: 900px) {
-
-    /* Warnings at the foot, open, in the section's own warning dress. */
-    .web-deck-warnings {
-        margin: 0;
-    }
-}
-
 /* ---- Add and Remove cards ---- */
 
 /* Below the breakpoint it is the app's swipe screen: the card, its prices

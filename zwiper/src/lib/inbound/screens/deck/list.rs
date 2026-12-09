@@ -15,7 +15,7 @@
 use std::iter;
 
 use components::icons::{self};
-use components::{Chip, DockAction, IdentityPips, LoadFailed, Pressable, ScreenTitle};
+use components::{CardGroup, Chip, DockAction, LoadFailed, Pressable, ScreenTitle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -147,44 +147,6 @@ fn route(destination: Destination) -> Router {
             view: None,
         },
         Destination::CreateDeck => Router::CreateDeck,
-    }
-}
-
-/// One collapsible section of the deck list: the card list's group grammar
-/// (tap the header to fold, arrow rotates, rows stay mounted and hide via
-/// CSS).
-#[component]
-fn DeckGroupSection(
-    header: String,
-    pips: Option<Vec<Color>>,
-    count: usize,
-    expanded: bool,
-    ontoggle: EventHandler,
-    children: Element,
-) -> Element {
-    rsx! {
-        div {
-            class: if expanded { "card-group deck-group row-enter" } else { "card-group deck-group row-enter collapsed" },
-            Pressable {
-                class: if expanded { "card-group-header group-collapsible expanded" } else { "card-group-header group-collapsible" },
-                expanded,
-                onpress: move |()| ontoggle.call(()),
-                span { class: "card-row-arrow", "▸" }
-                if let Some(pips) = pips.as_ref().filter(|p| !p.is_empty()) {
-                    // Same wrapper the deck rows use, so a group's pips are the
-                    // size of the pips on the decks beneath it.
-                    IdentityPips { colors: pips.clone() }
-                    "({count})"
-                } else {
-                    "{header} ({count})"
-                }
-            }
-            div {
-                class: if expanded { "collapsible open" } else { "collapsible" },
-                inert: (!expanded).then_some(true),
-                div { class: "collapsible-inner", {children} }
-            }
-        }
     }
 }
 
@@ -464,11 +426,13 @@ pub fn DeckList() -> Element {
                     // collapsible headers, the same grammar as a deck's card
                     // list. Ungrouped is simply the single "All" group.
                     for (group, expanded) in groups {
-                        DeckGroupSection {
+                        CardGroup {
                             key: "{group.key()}",
-                            header: group.header.clone(),
+                            // A color group reads as its pips and count alone.
+                            title: if group.pips.as_ref().is_some_and(|p| !p.is_empty()) { String::new() } else { group.header.clone() },
                             pips: group.pips.clone(),
                             count: group.decks.len(),
+                            class: "deck-group",
                             expanded,
                             ontoggle: {
                                 let group_key = group.key();

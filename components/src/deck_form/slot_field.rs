@@ -48,8 +48,7 @@ fn enter_pick(results: Option<&Results>, at: usize) -> Option<Card> {
 
 /// One command-zone field, eased open and shut as the format calls for it; a shut one is inert,
 /// so Tab passes over it. The arrow keys light a result and Enter picks it; Enter never sends
-/// the form from here, so it marks `enter_taken` for the form's submit to pass over. With
-/// `tap_clears`, a tap on the input clears its card.
+/// the form from here. With `tap_clears`, a tap on the input clears its card.
 #[component]
 pub(super) fn SlotField(
     slot: Slot,
@@ -57,7 +56,6 @@ pub(super) fn SlotField(
     on_action: EventHandler<Action>,
     on_swipe: EventHandler<Slot>,
     tap_clears: bool,
-    mut enter_taken: Signal<bool>,
 ) -> Element {
     let state = model.read();
     let show = state.shows(slot);
@@ -115,8 +113,8 @@ pub(super) fn SlotField(
                                 event.prevent_default();
                                 lit.set(next);
                             } else if key == Key::Enter {
+                                // Held back from the form, whose submit would save.
                                 event.prevent_default();
-                                enter_taken.set(true);
                                 // Bound first, so the model's read ends before the pick writes it.
                                 let pick = enter_pick(model.peek().results(slot).as_ref(), lit());
                                 if let Some(card) = pick {

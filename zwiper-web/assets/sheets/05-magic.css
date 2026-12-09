@@ -5300,3 +5300,34 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
         display: none;
     }
 }
+
+/* A deck's action sections at its foot (DeckActions): a bold heading over even rows, straight on
+   the page, a row taking a faint fill under the pointer. */
+.deck-actions {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.deck-actions h2 {
+    margin: 0 0 var(--space-2);
+    color: var(--text-primary);
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.deck-actions h2.danger-zone-title {
+    color: var(--ink-color-error, var(--color-error));
+}
+
+.deck-actions .settings-row {
+    margin: 0 calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--chip-radius);
+}
+
+@media (hover: hover) {
+    .deck-actions .settings-row:hover {
+        background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    }
+}

@@ -140,17 +140,8 @@ pub enum Destination {
     Deck(Uuid),
 }
 
-/// The kept slot (`components::use_kept`) for the phone Profile's open section, so Back finds the same one open.
-pub const KEPT_OPEN_SECTION: &str = "deck open section";
-
 /// The prefix the deck screen keeps its open role and tag chips under for Back (`components::KeptChips`).
 pub const KEPT_CHIPS: &str = "deck";
-
-/// The section the phone Profile opens with on a fresh visit.
-#[must_use]
-pub fn first_open_section() -> Option<String> {
-    Some(Section::Budget.title().to_owned())
-}
 
 /// One section under the profile, in the order [`State::sections`] lists them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
