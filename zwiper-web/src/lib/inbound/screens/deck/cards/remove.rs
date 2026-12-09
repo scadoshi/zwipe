@@ -12,8 +12,8 @@ use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, DockEye, DockFilter, FromRow, Mounted, SheetFrame, SheetWide, TOAST_QUICK,
-    spawn_write, use_details_eye, use_mounted,
+    CardGhost, DeckDrawerSheet, DockCount, DockEye, DockFilter, FromRow, Mounted, STATS_COLUMN_PX,
+    SheetFrame, SheetWide, TOAST_QUICK, spawn_write, use_details_eye, use_min_width, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
@@ -29,7 +29,8 @@ use zwipe_core::domain::card::search_card::cards::Cards;
 use zwipe_core::domain::deck::deck_metrics::deck_price;
 use zwipe_core::domain::deck::{Board, DeckEntry, DeckProfile};
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
-use zwipe_ui::deck_signals::{Crossing, budget_crossing, land_count, land_crossing};
+use zwipe_ui::deck::drawer::{self, Verb};
+use zwipe_ui::deck_signals::{Crossing, DeckFill, budget_crossing, land_count, land_crossing};
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::screens::remove_cards;
@@ -43,7 +44,7 @@ use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 use zwipe_ui::write_repeat::WriteKey;
 use zwipe_ui::{deck_cards, filter};
 
-use super::{OneLine, SwipeDetails};
+use super::{OneLine, SwipeDeckDrawer, SwipeDetails};
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::card_stores::{CardStores, Restore};
 use crate::inbound::cards::card_info::CardDetailsSheet;
@@ -740,6 +741,8 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
         },
     ));
 
+    let deck_column = use_min_width(STATS_COLUMN_PX);
+    let mut deck_open = use_signal(|| false);
     let current = stack.read().current_wrapping().cloned();
     let next = stack.read().next_wrapping().cloned();
     let (window, entering) = {
@@ -774,10 +777,26 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
         bump();
     };
     let buttons = REMOVE_LABELS.buttons();
+    let (deck_drawer, fill) = profile.read().as_ref().map_or((None, None), |p| {
+        let entries = entries.read();
+        (
+            Some(drawer::of_deck(
+                Verb::RemoveFrom,
+                p,
+                &entries,
+                &zone_cards.read(),
+            )),
+            DeckFill::new(p.format, drawer::card_count(p, &entries)),
+        )
+    });
+    // From the stats column's width the Deck drawer stands at the left: its title is the page's
+    // heading, and it holds the count the dock carries narrower.
+    let deck_column = deck_column();
 
     rsx! {
         ScreenFrame {
             title: remove_cards::TITLE,
+            titled: deck_column,
             on_hint: move |()| hint_open.set(true),
             div { class: "screen-content card-swipe content-enter web-cards-swipe",
                 div { class: "web-cards-swipe-main",
@@ -810,6 +829,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                         }
                     }
                 }
+                SwipeDeckDrawer { drawer: deck_drawer.clone() }
                 SwipeDetails {
                     card: current.clone(),
                     next,
@@ -840,6 +860,9 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                             DockIcon { path: REFRESH }
                         }
                         DockEye { eye, disabled: current.is_none() }
+                        if let Some(fill) = fill.filter(|_| !deck_column) {
+                            DockCount { fill, open: deck_open(), on_press: move |()| deck_open.toggle() }
+                        }
                     }
                 }
             }
@@ -863,6 +886,9 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             filter,
             config: panel_config,
             on_apply,
+        }
+        if !deck_column {
+            DeckDrawerSheet { open: deck_open, drawer: deck_drawer }
         }
         OneTimeHintDialog { hint: OneTimeHint::RemoveDeckCards, open: hint_open }
     }

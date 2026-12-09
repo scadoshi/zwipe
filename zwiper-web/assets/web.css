@@ -2096,14 +2096,14 @@ body {
         animation-name: web-swipe-body-in;
     }
 
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats) {
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .web-deck-drawer) {
         animation: content-enter 0.3s ease-out both;
     }
 
     /* The column's held entrance makes it the containing block of a fixed
        layer, so while its top card is lifted it has none, and the lift
        fills the window. */
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats):has(.image-preview-container) {
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .web-deck-drawer):has(.image-preview-container) {
         animation: none;
     }
 
@@ -2174,10 +2174,31 @@ body {
     }
 }
 
-/* From the stats column's 1280px the card page's card keeps clear of both
-   columns. */
+/* ---- The Deck drawer on a wide window ----
+
+   From 1280px, where it fits beside the card and the details, Add's Deck
+   drawer stands at the left as the details' mirror: the same inset under the
+   bar and from the edge, the same width, running to the window's foot (no
+   dock sits under it) and scrolling inside itself. */
 @media (min-width: 1280px) {
-    .web-main .web-cards-swipe.screen-content:has(> .web-card-stats) {
+    .web-deck-drawer {
+        position: fixed;
+        top: calc(var(--web-dock-panel-top) - var(--space-2));
+        left: calc(1rem - var(--space-2));
+        z-index: 40;
+        width: calc(var(--web-dock-panel-width) + 2 * var(--space-2));
+        max-height: calc(100dvh - var(--web-dock-panel-top) - 1rem + var(--space-2));
+        padding: var(--space-2) var(--space-2) 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        box-sizing: border-box;
+    }
+}
+
+/* From the stats column's 1280px the card keeps clear of a left column
+   (the card page's stats, Add's Deck drawer) as of the details. */
+@media (min-width: 1280px) {
+    .web-main .web-cards-swipe.screen-content:has(> :is(.web-card-stats, .web-deck-drawer)) {
         padding-left: calc(var(--web-dock-panel-width) + 2rem);
     }
 }
@@ -2224,7 +2245,7 @@ body {
 }
 
 @media (min-width: 900px) and (prefers-reduced-motion: reduce) {
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats) {
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .web-deck-drawer) {
         animation: none;
     }
 }

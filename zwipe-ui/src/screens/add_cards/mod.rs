@@ -11,17 +11,17 @@ use std::collections::HashSet;
 
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::card::search_card::cards::Cards;
-use zwipe_core::domain::deck::{Board, Deck, DeckCard, DeckEntry, Format, Quantity};
+use zwipe_core::domain::deck::{Board, Deck, DeckCard, DeckEntry, Format};
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck::HttpDeckCardSearch;
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
 use zwipe_core::http::contracts::metrics::PileEndKind;
 
 use crate::add::{self, AddDeck};
+use crate::deck::drawer::DeckDrawer;
 use crate::deck_signals::{self, Crossing, DeckFill, Level};
 use crate::filter::AddContext;
 use crate::generation::{Generation, Ticket};
@@ -999,27 +999,14 @@ impl State {
 
     /// Puts `card` back on the maybeboard this screen keeps of the deck, off the deck and out of its count.
     fn back_on_maybeboard(&mut self, deck_id: Uuid, card: Card) {
-        let card_id = card.scryfall_data.id;
-        let oracle_id = card.scryfall_data.oracle_id;
-        let finish = CardFinish::default_for(&card.scryfall_data);
         if let Some(add_deck) = &mut self.deck {
-            if let Some(oracle_id) = oracle_id {
+            if let Some(oracle_id) = card.scryfall_data.oracle_id {
                 add_deck.in_deck.remove(&oracle_id);
             }
-            add_deck.count_out();
-            add_deck.maybeboard.push(DeckEntry {
-                card,
-                deck_card: DeckCard {
-                    deck_id,
-                    scryfall_data_id: card_id,
-                    oracle_id: oracle_id.unwrap_or_default(),
-                    quantity: Quantity::one(),
-                    board: Board::Maybeboard,
-                    mvp_at: None,
-                    flagged: false,
-                    finish,
-                },
-            });
+            add_deck.count_out(&card);
+            add_deck
+                .maybeboard
+                .push(add::entry(deck_id, card, Board::Maybeboard));
         }
     }
 
@@ -1071,7 +1058,7 @@ impl State {
                             .retain(|e| e.card.scryfall_data.id != card_id);
                         // Promoted since: the delete took it off the main deck.
                         if add_deck.maybeboard.len() == before {
-                            add_deck.count_out();
+                            add_deck.count_out(&card);
                         }
                     }
                     vec![confirm(ToastKind::Success, UNDID_MAYBEBOARD)]
@@ -1331,26 +1318,21 @@ impl State {
         let Some(add_deck) = &mut self.deck else {
             return Vec::new();
         };
+        let (lands, price) = (add_deck.land_count(), add_deck.total_price());
         let mut signals = Vec::new();
-        signals.extend(add_deck.count_in());
-        if card.scryfall_data.is_land() {
-            let before = add_deck.land_count;
-            add_deck.land_count = before.saturating_add(1);
-            signals.extend(deck_signals::land_crossing(
-                add_deck.land_target,
-                before,
-                add_deck.land_count,
-                Crossing::Up,
-            ));
-        }
+        signals.extend(add_deck.count_in(card.clone()));
+        signals.extend(deck_signals::land_crossing(
+            add_deck.land_target,
+            lands,
+            add_deck.land_count(),
+            Crossing::Up,
+        ));
         if add_deck.budget.is_some_and(|b| b > 0.0) {
-            let before = add_deck.total_price;
-            add_deck.total_price = before + deck_signals::price_of(card, add_deck.currency);
             signals.extend(deck_signals::budget_crossing(
                 add_deck.budget,
                 add_deck.currency,
-                before,
-                add_deck.total_price,
+                price,
+                add_deck.total_price(),
             ));
         }
         signals
@@ -1361,15 +1343,9 @@ impl State {
 
     /// Lowers the card count, the land count and the running price for an undone main board add.
     fn rewind_counts(&mut self, card: &Card) {
-        let Some(add_deck) = &mut self.deck else {
-            return;
-        };
-        add_deck.count_out();
-        if card.scryfall_data.is_land() {
-            add_deck.land_count = add_deck.land_count.saturating_sub(1).max(0);
+        if let Some(add_deck) = &mut self.deck {
+            add_deck.count_out(card);
         }
-        let price = deck_signals::price_of(card, add_deck.currency);
-        add_deck.total_price = (add_deck.total_price - price).max(0.0);
     }
 
     /// Moves the Search cursor past the committed card, warning near the cap or fetching the next page.
@@ -1445,7 +1421,7 @@ impl State {
             if let Some(oracle_id) = card.scryfall_data.oracle_id {
                 add_deck.in_deck.insert(oracle_id);
             }
-            full = add_deck.count_in();
+            full = add_deck.count_in(card.clone());
         }
         self.maybeboard.record(MaybeboardAction::Promote {
             card: Box::new(card),
@@ -1714,6 +1690,12 @@ impl State {
     #[must_use]
     pub fn fill(&self) -> Option<DeckFill> {
         self.deck.as_ref().and_then(AddDeck::fill)
+    }
+
+    /// What the Deck drawer shows; `None` before the deck is in.
+    #[must_use]
+    pub fn drawer(&self) -> Option<DeckDrawer> {
+        self.deck.as_ref().map(AddDeck::drawer)
     }
 
     /// The deck facts the Search filter is built from; empty before the deck is in.

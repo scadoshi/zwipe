@@ -7,7 +7,9 @@
 use std::collections::HashMap;
 
 use components::icons::{self, EyeIcon};
-use components::{DockAction, DockFilter, FromRow, ToastOptions, Toasts, use_toast};
+use components::{
+    DeckDrawerSheet, DockAction, DockCount, DockFilter, FromRow, ToastOptions, Toasts, use_toast,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -446,6 +448,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     // drawer show it, and either's flip turns it, so the image and the details turn together.
     let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
     let mut printing_open = use_signal(|| false);
+    let mut deck_open = use_signal(|| false);
 
     // Incrementing this re-runs the filter. Readers only see that it moved,
     // so bumps wrap.
@@ -547,6 +550,8 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     let current = state.current().cloned();
     let board_filter = state.board();
     let loading = state.status() == Status::Loading;
+    let fill = state.fill();
+    let deck_drawer = state.drawer();
     drop(state);
 
     let no_card = current.is_none();
@@ -652,6 +657,9 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                         },
                         EyeIcon {}
                     }
+                    if let Some(fill) = fill {
+                        DockCount { fill, open: deck_open(), on_press: move |()| deck_open.toggle() }
+                    }
                 }
             }
 
@@ -677,6 +685,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                 }
             }
 
+            DeckDrawerSheet { open: deck_open, drawer: deck_drawer }
             OneTimeHintDialog { open: swipe_hint_open, hint: OneTimeHint::RemoveDeckCards }
 
             CardFilterPanel {

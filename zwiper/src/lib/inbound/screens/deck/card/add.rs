@@ -8,8 +8,8 @@ use std::collections::HashMap;
 
 use components::icons::{self, BoltIcon, EyeIcon};
 use components::{
-    DockAction, DockCount, DockFilter, FromRow, LoadFailed, Mounted, ToastOptions, Toasts,
-    spawn_in_order, use_back_online, use_mounted, use_toast,
+    DeckDrawerSheet, DockAction, DockCount, DockFilter, FromRow, LoadFailed, Mounted, ToastOptions,
+    Toasts, spawn_in_order, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -627,6 +627,7 @@ fn AddFor(deck_id: Uuid) -> Element {
     // drawer show it, and either's flip turns it, so the image and the details turn together.
     let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
     let mut printing_open = use_signal(|| false);
+    let mut deck_open = use_signal(|| false);
     let mut filters_overlay_open = use_signal(|| false);
     // Gesture start point for the end-of-stack skeleton, which accepts a
     // down-swipe to undo back into the pile (no card, so no SwipeStack).
@@ -744,6 +745,7 @@ fn AddFor(deck_id: Uuid) -> Element {
         context,
         shows_dot,
         fill,
+        deck_drawer,
     ) = {
         let model = driver.model.read();
         (
@@ -760,6 +762,7 @@ fn AddFor(deck_id: Uuid) -> Element {
             model.context(),
             model.shows_dot(&filter_builder.read()),
             model.fill(),
+            model.drawer(),
         )
     };
     // Only the server search needs intent: Maybeboard filters client-side
@@ -934,7 +937,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                         EyeIcon {}
                     }
                     if let Some(fill) = fill {
-                        DockCount { fill }
+                        DockCount { fill, open: deck_open(), on_press: move |()| deck_open.toggle() }
                     }
                 }
             }
@@ -983,6 +986,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                 }
             }
 
+            DeckDrawerSheet { open: deck_open, drawer: deck_drawer }
             OneTimeHintDialog { open: driver.hint_open, hint: OneTimeHint::AddDeckCards }
 
             CardFilterPanel {

@@ -22,10 +22,10 @@ use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, DockButtonGhost, DockCount, DockCountGhost, DockEye, DockFilter, FromRow,
-    LoadFailed, Mounted, PileEnd, PrintingsFace, SheetFrame, SheetWide, next_card_face,
-    open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order, use_back_online,
-    use_details_eye, use_mounted,
+    CardGhost, DeckDrawerSheet, DockButtonGhost, DockCount, DockCountGhost, DockEye, DockFilter,
+    FromRow, LoadFailed, Mounted, PileEnd, PrintingsFace, STATS_COLUMN_PX, SheetFrame, SheetWide,
+    next_card_face, open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order,
+    use_back_online, use_details_eye, use_min_width, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -49,7 +49,7 @@ use zwipe_ui::timing::PILE_REVEAL_FALLBACK;
 use zwipe_ui::toast::{Toast, ToastKind};
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
 
-use super::SwipeDetails;
+use super::{SwipeDeckDrawer, SwipeDetails};
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_info::{
@@ -760,6 +760,8 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         driver.dispatch(side.map_or(Action::Undo, Action::Swipe));
     };
 
+    let deck_column = use_min_width(STATS_COLUMN_PX);
+    let mut deck_open = use_signal(|| false);
     let state = model.read();
     let at = state.source();
     let pile = state.pile();
@@ -792,13 +794,18 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let shows_synergy = state.shows_synergy();
     let can_undo = state.can_undo();
     let fill = state.fill();
+    let deck_drawer = state.drawer();
     drop(state);
+    // From the stats column's width the Deck drawer stands at the left: its title is the page's
+    // heading, and it holds the count the dock carries narrower.
+    let deck_column = deck_column();
     let entering = driver.entering(at)();
     let buttons = labels.buttons();
 
     rsx! {
         ScreenFrame {
             title: add_cards::TITLE,
+            titled: deck_column,
             on_hint: move |()| hint_open.set(true),
             div { class: "screen-content card-swipe content-enter web-cards-swipe",
                 div { class: "web-cards-swipe-main",
@@ -848,6 +855,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                         }
                     }
                 }
+                SwipeDeckDrawer { drawer: deck_drawer.clone() }
                 SwipeDetails {
                     card: current.clone(),
                     next,
@@ -894,10 +902,12 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                             DockIcon { path: REFRESH }
                         }
                         DockEye { eye, disabled: !has_current }
-                        if let Some(fill) = fill {
-                            DockCount { fill }
-                        } else if deck_loading {
-                            DockCountGhost {}
+                        if !deck_column {
+                            if let Some(fill) = fill {
+                                DockCount { fill, open: deck_open(), on_press: move |()| deck_open.toggle() }
+                            } else if deck_loading {
+                                DockCountGhost {}
+                            }
                         }
                     }
                 }
@@ -945,6 +955,9 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                     },
                 }
             }
+        }
+        if !deck_column {
+            DeckDrawerSheet { open: deck_open, drawer: deck_drawer }
         }
         // The panel follows a source switch itself, keeping an edited draft over the new filter.
         CardFilterPanel {

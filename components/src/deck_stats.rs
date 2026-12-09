@@ -42,7 +42,7 @@ pub enum StatTopic {
 pub struct StatHints(pub Callback<StatTopic, Element>);
 
 /// The `?` for `topic` from the [`StatHints`] in context; nothing without one.
-fn hint(topic: StatTopic) -> Element {
+pub(crate) fn hint(topic: StatTopic) -> Element {
     try_use_context::<StatHints>().map_or_else(|| rsx! {}, |hints| hints.0.call(topic))
 }
 

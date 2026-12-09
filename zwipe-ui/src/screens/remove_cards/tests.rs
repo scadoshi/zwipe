@@ -1443,3 +1443,18 @@ fn the_same_filter_again_keeps_the_card_on_top() {
         "a filter change deals from the first"
     );
 }
+
+#[test]
+fn the_deck_drawer_shows_once_the_deck_is_in_and_follows_a_removal() {
+    let built = deck_of(&["Bolt", "Opt"]);
+    let (state, _) = loading(&built.deck_profile);
+    assert_eq!(state.drawer(), None, "nothing to show while it loads");
+    let mut state = loaded(built);
+    let drawer = state.drawer().expect("the deck is in");
+    assert_eq!(drawer.verb, crate::deck::drawer::Verb::RemoveFrom);
+    assert_eq!(drawer.name, "Trim");
+    assert_eq!(drawer.targets.first().map(String::as_str), Some("2 cards"));
+    let _ = swipe_and_land(&mut state, Action::Remove);
+    let after = state.drawer().expect("still in");
+    assert_eq!(after.targets.first().map(String::as_str), Some("1 card"));
+}

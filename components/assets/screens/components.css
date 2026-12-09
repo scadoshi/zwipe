@@ -665,3 +665,47 @@
         animation: none;
     }
 }
+
+/* ---- The Deck drawer's body (Add and Remove, web and app) ----
+   The title is the page's h1: the verb muted at regular weight, the deck's
+   name carrying the line. The targets are read-only chips; each command zone
+   card is a row of its square art, its name and its role. */
+.deck-drawer-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    text-align: left;
+}
+
+.deck-drawer-title {
+    margin: 0;
+    font-size: 1.3125rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.deck-drawer-verb {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-weight: 400;
+}
+
+.deck-drawer-zone {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.deck-drawer-art {
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    object-fit: cover;
+    border-radius: var(--chip-radius);
+}
+
+.deck-drawer-zone-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+}
+

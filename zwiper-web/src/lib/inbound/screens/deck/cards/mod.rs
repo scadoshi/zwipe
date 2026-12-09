@@ -10,8 +10,9 @@ pub mod remove;
 use std::collections::HashMap;
 
 use components::{
-    CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, CardStatsGhost, StatsPlace,
-    TOAST_NORMAL, share_face, use_shared_face, use_wide,
+    CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, CardStatsGhost, DeckDrawerBody,
+    DeckDrawerGhost, Panel, STATS_COLUMN_PX, StatsPlace, TOAST_NORMAL, share_face, use_min_width,
+    use_shared_face, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts};
@@ -82,6 +83,26 @@ impl OneLine {
             (None, Some((Tone::Success, text))) => confirm.success(text),
             (None, Some((Tone::Info, text))) => confirm.info(text),
             (None, None) => {}
+        }
+    }
+}
+
+/// The Deck drawer at the left from [`STATS_COLUMN_PX`], where it fits beside the card and its
+/// details: the deck's targets, command zone and charts, or their ghost until the deck is in.
+#[component]
+fn SwipeDeckDrawer(drawer: Option<zwipe_ui::deck::drawer::DeckDrawer>) -> Element {
+    if !use_min_width(STATS_COLUMN_PX)() {
+        return rsx! {};
+    }
+    rsx! {
+        div { class: "web-deck-drawer",
+            Panel { class: "deck-drawer-panel",
+                if let Some(drawer) = drawer {
+                    DeckDrawerBody { drawer }
+                } else {
+                    DeckDrawerGhost {}
+                }
+            }
         }
     }
 }

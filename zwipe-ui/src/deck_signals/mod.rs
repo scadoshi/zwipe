@@ -1,8 +1,7 @@
 //! What the card screens tell the user as a deck changes: the main board's land count against its land target, its price against its budget, and its size against its format's fixed size.
 
-use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
-use zwipe_core::domain::deck::deck_metrics::{budget_tier, card_price};
+use zwipe_core::domain::deck::deck_metrics::budget_tier;
 use zwipe_core::domain::deck::{DeckEntry, Format};
 
 /// How loud a signal is.
@@ -116,12 +115,6 @@ pub fn full_crossing(format: Option<Format>, before: i64, after: i64) -> Option<
         .then(|| (Level::Warning, format!("Deck is full: {}", fill.label())))
 }
 
-/// One copy's price toward the budget: its price in the currency, or nothing.
-#[must_use]
-pub fn price_of(card: &Card, currency: PriceCurrency) -> f64 {
-    card_price(&card.scryfall_data, currency).unwrap_or(0.0)
-}
-
 #[cfg(test)]
 mod tests {
     use zwipe_core::domain::deck::{Board, Quantity};
@@ -208,15 +201,6 @@ mod tests {
     }
 
     #[test]
-    fn a_card_without_a_price_adds_nothing() {
-        let mut c = card("Bolt");
-        c.scryfall_data.prices.usd = None;
-        c.scryfall_data.prices.usd_foil = None;
-        c.scryfall_data.prices.usd_etched = None;
-        assert!(price_of(&c, PriceCurrency::Usd).abs() < f64::EPSILON);
-    }
-
-    #[test]
     fn a_printing_with_no_usd_price_counts_zero_and_shows_no_usd_chip() {
         // A foil-only printing, as Judge Gift Cards' Edgar Markov: its foil
         // price neither counts toward the deck nor shows as its price.
@@ -229,7 +213,6 @@ mod tests {
         forest.scryfall_data.prices.usd = Some("0.25".to_owned());
         let entries = deck(deck_profile("Surfer test"), vec![forest]).entries;
 
-        assert!(price_of(&edgar, PriceCurrency::Usd).abs() < f64::EPSILON);
         let total = zwipe_core::domain::deck::deck_metrics::deck_price(
             &entries,
             std::slice::from_ref(&edgar),

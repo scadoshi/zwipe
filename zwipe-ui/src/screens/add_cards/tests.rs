@@ -1,5 +1,5 @@
 use zwipe_core::domain::card::search_card::card_type::CardType;
-use zwipe_core::domain::deck::Format;
+use zwipe_core::domain::deck::{Format, Quantity};
 
 use super::*;
 use crate::test_support::{card, deck, deck_profile};

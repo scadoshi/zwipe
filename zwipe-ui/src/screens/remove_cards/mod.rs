@@ -17,11 +17,12 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::card::search_card::cards::Cards;
-use zwipe_core::domain::deck::{Board, Deck, DeckCard, DeckEntry, deck_metrics};
+use zwipe_core::domain::deck::{Board, Deck, DeckCard, DeckEntry, DeckProfile, deck_metrics};
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
 
-use crate::deck_signals::{self, Crossing, Level};
+use crate::deck::drawer::{self, DeckDrawer, Verb};
+use crate::deck_signals::{self, Crossing, DeckFill, Level};
 use crate::generation::{Generation, Ticket};
 use crate::stack::{CardStack, Direction, NO_CARDS_LEFT, RemoveAction, StackAction};
 use crate::stores::undo::{self, UndoAction};
@@ -490,6 +491,8 @@ pub struct State {
     board: BoardFilter,
     entries: Vec<DeckEntry>,
     command_zone_cards: Vec<Card>,
+    /// The deck's profile, which the Deck drawer and the dock's count read.
+    profile: Option<DeckProfile>,
     /// The deck's own land target; no land toast without one.
     land_target: Option<i32>,
     budget: Option<f64>,
@@ -620,6 +623,7 @@ impl State {
         self.currency = profile.price_target_currency.unwrap_or(PriceCurrency::Usd);
         self.command_zone_cards = deck.command_zone_cards;
         self.entries = deck.entries;
+        self.profile = Some(profile);
         self.fetch = Fetch::Loaded;
         self.rerun();
     }
@@ -1157,6 +1161,26 @@ impl State {
     /// The main board and command zone's total in the budget's currency.
     fn price(&self) -> f64 {
         deck_metrics::deck_price(&self.entries, &self.command_zone_cards, self.currency)
+    }
+
+    /// The deck's count against its format's fixed size, which the dock shows. `None` before
+    /// the deck is in or when its format has no fixed size.
+    #[must_use]
+    pub fn fill(&self) -> Option<DeckFill> {
+        let profile = self.profile.as_ref()?;
+        DeckFill::new(profile.format, drawer::card_count(profile, &self.entries))
+    }
+
+    /// What the Deck drawer shows; `None` before the deck is in.
+    #[must_use]
+    pub fn drawer(&self) -> Option<DeckDrawer> {
+        let profile = self.profile.as_ref()?;
+        Some(drawer::of_deck(
+            Verb::RemoveFrom,
+            profile,
+            &self.entries,
+            &self.command_zone_cards,
+        ))
     }
 
     /// The deck's entry for the printing `card_id`.

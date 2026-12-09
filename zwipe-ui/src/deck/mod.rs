@@ -3,6 +3,7 @@
 pub mod command_zone;
 pub mod copies;
 mod create_gate;
+pub mod drawer;
 pub mod export;
 pub mod form;
 pub mod list;

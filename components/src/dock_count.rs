@@ -5,12 +5,29 @@ use zwipe_ui::deck_signals::DeckFill;
 
 use crate::icons::{self, DockIcon};
 
-/// `97/100` after a divider, the dock's last item, in the plain text color. A host shows it only when the format has a fixed size.
+/// `97/100` after a divider, the dock's last item. A host shows it only when the format has a
+/// fixed size. With `on_press` it is a dock button that opens the Deck drawer, lit while
+/// `open`; without, plain text.
 #[component]
-pub fn DockCount(fill: DeckFill) -> Element {
+pub fn DockCount(
+    fill: DeckFill,
+    #[props(default)] on_press: Option<EventHandler<()>>,
+    #[props(default)] open: bool,
+) -> Element {
+    let label = fill.label();
     rsx! {
         span { class: "action-dock-divider" }
-        span { class: "dock-count", "aria-label": "Deck size {fill.label()}", "{fill.label()}" }
+        if let Some(on_press) = on_press {
+            button {
+                class: if open { "action-dock-btn dock-count action-dock-on" } else { "action-dock-btn dock-count" },
+                "aria-label": "Deck {label}",
+                "aria-pressed": "{open}",
+                onclick: move |_| on_press.call(()),
+                "{label}"
+            }
+        } else {
+            span { class: "dock-count", "aria-label": "Deck size {label}", "{label}" }
+        }
     }
 }
 

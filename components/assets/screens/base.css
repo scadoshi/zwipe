@@ -268,6 +268,13 @@ button {
     white-space: nowrap;
 }
 
+/* As the button that opens the Deck drawer, it takes its figures' width at a
+   dock button's height. */
+.action-dock-btn.dock-count {
+    width: auto;
+    padding: 0 var(--space-2);
+}
+
 /* The count's ghost: a bar as wide as `00/100` in the count's own figures. */
 .dock-count-ghost > .skeleton-bar {
     display: inline-block;

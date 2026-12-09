@@ -4,16 +4,18 @@ use std::collections::HashSet;
 
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::colors::{Color, Colors};
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::deck_metrics::deck_price;
-use zwipe_core::domain::deck::{Deck, DeckEntry, Format};
+use zwipe_core::domain::deck::{Board, Deck, DeckCard, DeckEntry, DeckProfile, Format, Quantity};
 use zwipe_core::http::contracts::deck::HttpDeckCardSearch;
 
+use crate::deck::drawer::{self, DeckDrawer, Verb};
 use crate::deck_signals::{self, DeckFill, Level, land_count};
 use crate::filter::{AddContext, ensure_lands_excluded};
-use crate::{deck, timing};
+use crate::timing;
 
 /// The deck as Add sees it.
 #[derive(Debug, Clone, PartialEq)]
@@ -30,14 +32,14 @@ pub struct AddDeck {
     pub in_deck: HashSet<Uuid>,
     /// The maybeboard, which the Maybeboard source swipes.
     pub maybeboard: Vec<DeckEntry>,
-    /// The main deck plus the command zone, counting copies, as the deck list counts it. The maybeboard and sideboard stay out.
-    pub card_count: i64,
-    /// Lands on the main board, counting copies.
-    pub land_count: i32,
+    /// The deck's profile, which the Deck drawer reads.
+    pub profile: DeckProfile,
+    /// The main board with this screen's adds, which the counts and the Deck drawer's charts read.
+    pub main: Vec<DeckEntry>,
+    /// The command zone's cards.
+    pub command_zone: Vec<Card>,
     /// The deck's own land target, which the toast uses; the format default only stops lands.
     pub land_target: Option<i32>,
-    /// The main board's price.
-    pub total_price: f64,
     /// The deck's price target, if set.
     pub budget: Option<f64>,
     /// The currency the price and budget are in.
@@ -74,31 +76,68 @@ impl AddDeck {
                 .filter(|e| e.deck_card.board.is_maybeboard())
                 .cloned()
                 .collect(),
-            card_count: main_count(deck).saturating_add(deck::command_zone_size(profile)),
-            land_count: land_count(&deck.entries),
+            profile: profile.clone(),
+            main: deck
+                .entries
+                .iter()
+                .filter(|e| e.deck_card.board.is_active())
+                .cloned()
+                .collect(),
+            command_zone: deck.command_zone_cards.clone(),
             land_target: profile.land_target,
-            total_price: deck_price(&deck.entries, &deck.command_zone_cards, currency),
             budget: profile.price_target,
             currency,
         }
     }
 
+    /// The main deck plus the command zone, counting copies, as the deck list counts it. The
+    /// maybeboard and sideboard stay out.
+    #[must_use]
+    pub fn card_count(&self) -> i64 {
+        drawer::card_count(&self.profile, &self.main)
+    }
+
+    /// Lands on the main board, counting copies.
+    #[must_use]
+    pub fn land_count(&self) -> i32 {
+        land_count(&self.main)
+    }
+
+    /// The main board's and the command zone's price.
+    #[must_use]
+    pub fn total_price(&self) -> f64 {
+        deck_price(&self.main, &self.command_zone, self.currency)
+    }
+
+    /// What the Deck drawer shows of this deck.
+    #[must_use]
+    pub fn drawer(&self) -> DeckDrawer {
+        drawer::of_deck(Verb::AddTo, &self.profile, &self.main, &self.command_zone)
+    }
+
     /// The card count against the format's fixed size, which the dock shows. `None` when the format has no fixed size.
     #[must_use]
     pub fn fill(&self) -> Option<DeckFill> {
-        DeckFill::new(self.format, self.card_count)
+        DeckFill::new(self.format, self.card_count())
     }
 
-    /// Counts one more card on the main deck, returning the warning when it fills the deck.
-    pub fn count_in(&mut self) -> Option<(Level, String)> {
-        let before = self.card_count;
-        self.card_count = before.saturating_add(1);
-        deck_signals::full_crossing(self.format, before, self.card_count)
+    /// Puts one `card` on the main deck, returning the warning when it fills the deck.
+    pub fn count_in(&mut self, card: Card) -> Option<(Level, String)> {
+        let before = self.card_count();
+        self.main.push(entry(self.id, card, Board::Deck));
+        deck_signals::full_crossing(self.format, before, self.card_count())
     }
 
-    /// Counts one card off the main deck, never below zero.
-    pub fn count_out(&mut self) {
-        self.card_count = self.card_count.saturating_sub(1).max(0);
+    /// Takes the newest copy of `card` off the main deck, if it is there.
+    pub fn count_out(&mut self, card: &Card) {
+        let id = card.scryfall_data.id;
+        if let Some(at) = self
+            .main
+            .iter()
+            .rposition(|e| e.card.scryfall_data.id == id)
+        {
+            self.main.remove(at);
+        }
     }
 
     /// Whether the main board reached its land target, or the format's default when the deck sets none.
@@ -106,7 +145,7 @@ impl AddDeck {
     pub fn lands_at_target(&self) -> bool {
         self.land_target
             .or_else(|| self.format.and_then(|f| f.default_land_target()))
-            .is_some_and(|target| self.land_count >= target)
+            .is_some_and(|target| self.land_count() >= target)
     }
 
     /// The deck facts Add's search filter is built from.
@@ -150,14 +189,22 @@ impl AddDeck {
     }
 }
 
-/// Cards on the main board, counting copies.
-fn main_count(deck: &Deck) -> i64 {
-    deck.entries
-        .iter()
-        .filter(|e| e.deck_card.board.is_active())
-        .fold(0, |total, e| {
-            total.saturating_add(i64::from(*e.deck_card.quantity))
-        })
+/// One copy of `card` on `board` of the deck `deck_id`, in its default finish, as an add puts it.
+#[must_use]
+pub fn entry(deck_id: Uuid, card: Card, board: Board) -> DeckEntry {
+    DeckEntry {
+        deck_card: DeckCard {
+            deck_id,
+            scryfall_data_id: card.scryfall_data.id,
+            oracle_id: card.scryfall_data.oracle_id.unwrap_or_default(),
+            quantity: Quantity::one(),
+            board,
+            mvp_at: None,
+            flagged: false,
+            finish: CardFinish::default_for(&card.scryfall_data),
+        },
+        card,
+    }
 }
 
 /// The combined, sorted color identity of the commander, partner and background.
@@ -232,16 +279,22 @@ mod tests {
         d.entries[2].deck_card.board = Board::Maybeboard;
         d.entries[3].deck_card.board = Board::Sideboard;
         let mut add = AddDeck::from_deck(&d);
-        assert_eq!(add.card_count, 99, "97 + 1 on the main deck, 1 commander");
+        assert_eq!(add.card_count(), 99, "97 + 1 on the main deck, 1 commander");
         assert_eq!(add.fill().map(|f| f.label()).as_deref(), Some("99/100"));
+        let (elf, bear) = (card("Elf 2"), card("Bear 2"));
         assert_eq!(
-            add.count_in().map(|(_, text)| text).as_deref(),
+            add.count_in(elf.clone()).map(|(_, text)| text).as_deref(),
             Some("Deck is full: 100/100")
         );
-        assert_eq!(add.count_in(), None, "over the size, no second toast");
-        add.count_out();
-        add.count_out();
-        assert_eq!(add.card_count, 99);
+        assert_eq!(
+            add.count_in(bear.clone()),
+            None,
+            "over the size, no second toast"
+        );
+        add.count_out(&elf);
+        add.count_out(&bear);
+        add.count_out(&card("Never added"));
+        assert_eq!(add.card_count(), 99);
 
         let mut open = d.clone();
         open.deck_profile.format = Some(Format::Modern);
@@ -318,7 +371,7 @@ mod tests {
         assert!(add.has_commander);
         assert_eq!(add.in_deck.len(), 4, "boards and command zone");
         assert_eq!(add.maybeboard.len(), 1);
-        assert_eq!(add.land_count, 0, "maybeboard lands do not count");
+        assert_eq!(add.land_count(), 0, "maybeboard lands do not count");
         assert_eq!(
             add.colors.as_deref(),
             Some(&[Color::Blue, Color::Green][..])
@@ -354,14 +407,42 @@ mod tests {
     #[test]
     fn lands_stop_at_the_deck_target_or_the_format_default() {
         let mut add = AddDeck::from_deck(&commander_deck());
-        add.land_count = Format::Commander.default_land_target().unwrap();
+        let land = |n: usize| {
+            let mut c = card(&format!("Forest {n}"));
+            c.scryfall_data.type_line = Some("Basic Land".to_owned());
+            c
+        };
+        let default = Format::Commander.default_land_target().unwrap();
+        for n in 0..default {
+            let _ = add.count_in(land(usize::try_from(n).unwrap()));
+        }
         assert!(add.lands_at_target(), "the format's default stands in");
         add.land_target = Some(40);
         assert!(!add.lands_at_target());
-        add.land_count = 40;
+        for n in default..40 {
+            let _ = add.count_in(land(usize::try_from(n).unwrap()));
+        }
         let mut filter = CardQueryBuilder::default();
         add.seed(&mut filter, true);
         assert_eq!(filter.card_type_excludes_any(), Some(&[CardType::Land][..]));
+    }
+
+    #[test]
+    fn the_charts_and_price_follow_adds_and_their_undos() {
+        let mut add = AddDeck::from_deck(&commander_deck());
+        assert_eq!(add.drawer().name, "Simic");
+        assert_eq!(add.drawer().verb, Verb::AddTo);
+        assert_eq!(add.drawer().zone[0].role, "Commander");
+        let mut forest = card("Forest");
+        forest.scryfall_data.type_line = Some("Basic Land".to_owned());
+        forest.scryfall_data.prices.usd = Some("0.25".to_owned());
+        let (lands, price) = (add.drawer().metrics.land_count, add.total_price());
+        let _ = add.count_in(forest.clone());
+        assert_eq!(add.drawer().metrics.land_count, lands + 1);
+        assert!((add.total_price() - price - 0.25).abs() < 1e-9);
+        add.count_out(&forest);
+        assert_eq!(add.drawer().metrics.land_count, lands);
+        assert!((add.total_price() - price).abs() < 1e-9);
     }
 
     #[test]
