@@ -13,14 +13,17 @@ use zwipe_core::domain::deck::Format;
 use crate::filter::fields::{self, Exclude, MatchGroup, RangeGroup, SideGroup};
 use crate::filter::sections::{self, ChipSet, Modes};
 
-/// The mana symbols the Produces rows offer, with their long names: the five colors, then colorless.
+/// The colorless chip's value.
+const COLORLESS: &str = "C";
+
+/// The mana symbols the Color identity and Produces rows offer, with their long names: the five colors, then colorless.
 pub const PRODUCED: [(&str, &str); 6] = [
     ("W", "White"),
     ("U", "Blue"),
     ("B", "Black"),
     ("R", "Red"),
     ("G", "Green"),
-    ("C", "Colorless"),
+    (COLORLESS, "Colorless"),
 ];
 
 /// One chip: what it shows and the value a tap writes.
@@ -64,11 +67,7 @@ pub fn options(set: ChipSet, roles: &[CardRoleView], b: &CardQueryBuilder) -> Ve
             .into_iter()
             .map(|t| ChipOption::text(t.to_string(), t.to_string()))
             .collect(),
-        ChipSet::Colors => Color::all()
-            .into_iter()
-            .map(|c| ChipOption::symbol(&c.to_short_name(), &c.to_long_name()))
-            .collect(),
-        ChipSet::ProducedIncludes | ChipSet::ProducedExcludes => PRODUCED
+        ChipSet::Colors | ChipSet::ProducedIncludes | ChipSet::ProducedExcludes => PRODUCED
             .into_iter()
             .map(|(code, title)| ChipOption::symbol(code, title))
             .collect(),
@@ -123,6 +122,7 @@ pub fn is_selected(set: ChipSet, b: &CardQueryBuilder, value: &str) -> bool {
     match set {
         ChipSet::BasicIncludes => has(MatchGroup::BasicTypes.values(b)),
         ChipSet::BasicExcludes => has(Exclude::BasicTypes.values(b)),
+        ChipSet::Colors if value == COLORLESS => fields::identity_is_colorless(b),
         ChipSet::Colors => fields::identity_colors(b)
             .iter()
             .any(|c| c.to_short_name() == value),
@@ -142,13 +142,14 @@ pub fn is_selected(set: ChipSet, b: &CardQueryBuilder, value: &str) -> bool {
     }
 }
 
-/// A tap on the chip for `value`. A multi-choice row toggles the value in or out, writing includes in the mode `modes` shows. A single-choice row picks it, and a second tap on the picked one unsets it, except Currency, which always holds one. The sort order chip flips the direction. A value the row does not offer changes nothing.
+/// A tap on the chip for `value`. A multi-choice row toggles the value in or out, writing includes in the mode `modes` shows. Colorless and the colors of the Colors row replace each other. A single-choice row picks it, and a second tap on the picked one unsets it, except Currency, which always holds one. The sort order chip flips the direction. A value the row does not offer changes nothing.
 ///
 /// Only the include rows, Colors and Rarity read `modes`; the other rows ignore it.
 pub fn tap(set: ChipSet, b: &mut CardQueryBuilder, modes: &Modes, value: &str) {
     match set {
         ChipSet::BasicIncludes => toggle_includes(b, modes, MatchGroup::BasicTypes, value),
         ChipSet::BasicExcludes => toggle_excludes(b, MatchGroup::BasicTypes, value),
+        ChipSet::Colors if value == COLORLESS => fields::toggle_colorless(b),
         ChipSet::Colors => {
             let mode = modes.range_of(b, RangeGroup::ColorIdentity);
             if let Some(color) = Color::all()
@@ -219,7 +220,7 @@ mod tests {
     use zwipe_core::domain::card::search_card::card_type::CardType;
 
     use super::*;
-    use crate::filter::fields::{Match, Toggle};
+    use crate::filter::fields::{Exactness, Match, Toggle};
     use crate::filter::sections::ModeChip;
 
     fn values(set: ChipSet, roles: &[CardRoleView], b: &CardQueryBuilder) -> Vec<String> {
@@ -404,7 +405,7 @@ mod tests {
     fn colors_and_produced_mana_are_symbols() {
         let b = CardQueryBuilder::default();
         let colors = options(ChipSet::Colors, &[], &b);
-        assert_eq!(colors.len(), 5);
+        assert_eq!(colors, options(ChipSet::ProducedIncludes, &[], &b));
         assert_eq!(colors[0].symbol.as_deref(), Some("w"));
         assert_eq!(colors[0].title.as_deref(), Some("White"));
         assert!(colors.iter().all(|c| c.label.is_empty()));
@@ -417,6 +418,37 @@ mod tests {
         assert!(is_selected(ChipSet::Colors, &b, "G"));
         tap(ChipSet::Colors, &mut b, &Modes::default(), "G");
         assert_eq!(fields::identity_colors(&b), Vec::<Color>::new());
+    }
+
+    #[test]
+    fn colorless_and_colors_replace_each_other() {
+        let mut modes = Modes::default();
+        let mut b = CardQueryBuilder::default();
+        tap(ChipSet::Colors, &mut b, &modes, "G");
+        tap(ChipSet::Colors, &mut b, &modes, "C");
+        assert_eq!(b.color_identity_equals().map(|c| c.len()), Some(0));
+        assert!(is_selected(ChipSet::Colors, &b, "C"));
+        assert!(!is_selected(ChipSet::Colors, &b, "G"));
+        assert!(sections::Section::ManaStats.is_active(&b, /* show_format */ false));
+
+        modes.flip(&mut b, ModeChip::Range(RangeGroup::ColorIdentity));
+        assert!(is_selected(ChipSet::Colors, &b, "C"), "a flip keeps it");
+        assert_eq!(
+            modes.label(&b, ModeChip::Range(RangeGroup::ColorIdentity)),
+            Exactness::Range.label()
+        );
+        tap(ChipSet::Colors, &mut b, &modes, "R");
+        assert!(!is_selected(ChipSet::Colors, &b, "C"));
+        assert_eq!(b.color_identity_equals(), None);
+        assert_eq!(
+            b.color_identity_within().map(|c| c.to_vec()),
+            Some(vec![Color::Red])
+        );
+
+        tap(ChipSet::Colors, &mut b, &modes, "C");
+        assert_eq!(b.color_identity_within(), None);
+        tap(ChipSet::Colors, &mut b, &modes, "C");
+        assert!(b.is_empty(), "a second tap unsets the filter");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Reading and writing the filter builder's fields the sheet's controls edit, and the mode chips that move values between paired fields.
 //!
-//! Every write maps empty to unset, as the app's setters do, so a cleared control never leaves an empty list behind.
+//! Every write maps empty to unset, as the app's setters do, so a cleared control never leaves an empty list behind. The one empty list a control writes is the colorless color identity, which asks for cards of no colors.
 
 use zwipe_core::domain::card::scryfall_data::colors::{Color, Colors};
 use zwipe_core::domain::card::scryfall_data::rarity::{Rarities, Rarity};
@@ -601,13 +601,13 @@ pub enum RangeGroup {
 }
 
 impl RangeGroup {
-    /// Range when the builder holds the range field, Exact when it holds the exact one.
+    /// Range when the builder holds the range field, Exact when it holds the exact one. A colorless identity holds neither: it reads the same in both modes.
     #[must_use]
     pub fn held(self, b: &CardQueryBuilder) -> Option<Exactness> {
         let (exact, range) = match self {
             Self::ManaValue => (b.cmc_equals().is_some(), b.cmc_range().is_some()),
             Self::ColorIdentity => (
-                b.color_identity_equals().is_some(),
+                b.color_identity_equals().is_some_and(|c| !c.is_empty()),
                 b.color_identity_within().is_some(),
             ),
             Self::Power => (b.power_equals().is_some(), b.power_range().is_some()),
@@ -625,7 +625,7 @@ impl RangeGroup {
         }
     }
 
-    /// Switches to `to`. Colors move to the other field; numbers unset the field they leave.
+    /// Switches to `to`. Colors move to the other field, and a colorless identity stays as it is; numbers unset the field they leave.
     pub fn switch(self, b: &mut CardQueryBuilder, to: Exactness) {
         match self {
             Self::ManaValue => match to {
@@ -642,6 +642,9 @@ impl RangeGroup {
             },
             Self::ColorIdentity => {
                 let colors = identity_colors(b);
+                if colors.is_empty() {
+                    return;
+                }
                 b.unset_color_identity_equals();
                 b.unset_color_identity_within();
                 write_identity(b, to, colors)
@@ -668,6 +671,21 @@ pub fn identity_colors(b: &CardQueryBuilder) -> Vec<Color> {
     b.color_identity_equals()
         .or_else(|| b.color_identity_within())
         .map_or_default(|c| c.to_vec())
+}
+
+/// Whether the color identity filter asks for colorless cards: an exact identity of no colors.
+#[must_use]
+pub fn identity_is_colorless(b: &CardQueryBuilder) -> bool {
+    b.color_identity_equals().is_some_and(|c| c.is_empty())
+}
+
+/// Toggles the colorless pick: on drops any picked colors and asks for exactly no colors, off unsets the filter.
+pub fn toggle_colorless(b: &mut CardQueryBuilder) {
+    let on = identity_is_colorless(b);
+    RangeGroup::ColorIdentity.unset(b);
+    if !on {
+        b.set_color_identity_equals(Colors::from(Vec::new()));
+    }
 }
 
 fn write_identity(
@@ -968,6 +986,25 @@ mod tests {
         toggle_identity(&mut b, Exactness::Exact, Color::Green);
         toggle_identity(&mut b, Exactness::Exact, Color::White);
         assert!(b.is_empty(), "the last color off unsets the field");
+    }
+
+    #[test]
+    fn colorless_is_an_exact_identity_of_no_colors() {
+        let mut b = CardQueryBuilder::default();
+        toggle_identity(&mut b, Exactness::Range, Color::Green);
+        toggle_colorless(&mut b);
+        assert!(identity_is_colorless(&b));
+        assert!(b.color_identity_within().is_none());
+        assert!(!b.is_empty(), "colorless is a filter");
+        assert_eq!(RangeGroup::ColorIdentity.held(&b), None);
+        RangeGroup::ColorIdentity.switch(&mut b, Exactness::Range);
+        assert!(identity_is_colorless(&b), "a mode switch keeps it");
+        toggle_identity(&mut b, Exactness::Range, Color::Blue);
+        assert!(!identity_is_colorless(&b));
+        assert_eq!(identity_colors(&b), [Color::Blue]);
+        toggle_colorless(&mut b);
+        RangeGroup::ColorIdentity.unset(&mut b);
+        assert!(b.is_empty(), "the row's clear unsets colorless");
     }
 
     #[test]
