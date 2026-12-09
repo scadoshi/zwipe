@@ -430,8 +430,8 @@ fn ThemeShell(splash: bool, children: Element) -> Element {
     );
     rsx! {
         div { class: "app-shell {class} {pips} {foil}",
-            // The opening: the field rains in under the mark, then fades to
-            // the first screen while it mounts underneath.
+            // The opening: the mark, then a fade to the first screen while it
+            // mounts underneath.
             if splash {
                 components::Splash {
                     div { class: "logo", components::Decode { text: logo::ZWIPE } }

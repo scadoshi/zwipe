@@ -1033,12 +1033,6 @@
     font-size: 0.9rem;
 }
 
-/* Solid fill for the picker's "Dictionary" button so the grid background does not
-   show through the otherwise-transparent .btn-xs. Compound selector to override. */
-.btn-xs.dict-btn-fill {
-    background-color: var(--bg-primary);
-}
-
 /* Skeletons reuse .skeleton-bar's pulse. */
 .dict-skeleton-search {
     height: 2.5rem;

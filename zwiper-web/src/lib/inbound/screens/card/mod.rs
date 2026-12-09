@@ -14,10 +14,10 @@
 use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, SEND, ShareIcon};
 use components::{
-    CardDetailsPanel, CardImageGhost, CardPageDockGhost, CardResultsGrid, CardStatsFolds,
-    CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS, LoadFailed, SEND_TO_ACTION,
-    STATS_COLUMN_PX, SendTo, SheenMotion, SheetFrame, SheetWide, StatsPlace, USER_PLUS,
-    focus_card_search, use_details_eye, use_hover_tilt, use_min_width, use_wide,
+    CardColumn, CardDetailsPanel, CardImageGhost, CardPageDockGhost, CardResultsGrid,
+    CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS, LoadFailed,
+    SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion, SheetFrame, SheetWide, StatsPlace,
+    USER_PLUS, focus_card_search, use_details_eye, use_hover_tilt, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -241,14 +241,12 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                         on_printings: move |()| printings_open.set(true),
                         on_send_to: move |()| dispatch(Action::SendTo { signed_in: signed_in() }),
                     }
-                    div { class: "web-cards-swipe-main",
-                        div { class: "web-card-image",
-                            FlippableCardImage {
-                                sd,
-                                size: ImageSize::Large,
-                                sheen: SheenMotion::Drift,
-                                class: HOVER_TILT_CLASS.to_owned(),
-                            }
+                    CardColumn { class: "web-cards-swipe-main",
+                        FlippableCardImage {
+                            sd,
+                            size: ImageSize::Large,
+                            sheen: SheenMotion::Drift,
+                            class: HOVER_TILT_CLASS.to_owned(),
                         }
                     }
                     if column() {
@@ -339,9 +337,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
         },
         (Status::One | Status::Loading, _) => rsx! {
             div { class: "screen-content web-cards-swipe web-card-page",
-                div { class: "web-cards-swipe-main",
-                    div { class: "web-card-image", CardImageGhost {} }
-                }
+                CardColumn { class: "web-cards-swipe-main", CardImageGhost {} }
                 if column() {
                     div { class: "web-card-stats web-swipe-stats", CardStatsGhost { leads: false } }
                 }

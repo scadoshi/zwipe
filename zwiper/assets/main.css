@@ -379,18 +379,8 @@ body {
     margin-bottom: calc(-1 * var(--card-page-gap));
 }
 
-/* The title keeps its row at the column's top; the card centers in the room
-   under it, and a card taller than that room runs on below, never over the
-   title. */
 .card-page-image {
-    margin-block: auto;
-    width: 100%;
     max-width: min(100%, calc(var(--card-page-room) * 488 / 680));
-}
-
-.card-page-image img {
-    width: 100%;
-    height: auto;
 }
 
 .card-page-list {

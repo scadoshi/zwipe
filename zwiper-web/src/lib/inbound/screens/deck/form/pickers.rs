@@ -605,7 +605,6 @@ pub fn OracleTagPicker(form: DeckForm) -> Element {
                 div { class: "tag-controls-head",
                     Button {
                         variant: ButtonVariant::Small,
-                        class: "dict-btn-fill",
                         onclick: move |_| dictionary_open.set(true),
                         "Dictionary"
                     }

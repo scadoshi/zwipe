@@ -1,13 +1,14 @@
 //! The guide pages zwipe.net and the web app both draw: [`GuideIndex`] (the
-//! search, the tag chips and a card per guide), [`GuideArticle`] (the
+//! search, the tag chips and a row per guide), [`GuideArticle`] (the
 //! article, its "In the app" gallery and its related guides) and
 //! [`GuideMissing`]. The guides are [`zwipe_core::content::guides`] and what
 //! they show is [`zwipe_ui::guides`]. Each host passes `href`, a guide's
 //! path on its own site, so a guide link stays on the site it was clicked
-//! on; the screenshots load from zwipe.net on both.
+//! on; the screenshots load from zwipe.net on both. The pages are flat, on the page color: no
+//! panels, and a list's rows set off by rules.
 
 use dioxus::prelude::*;
-use orangui::{ClearWrap, GalleryFooter, GalleryFrame, HintKey, Panel};
+use orangui::{ClearWrap, GalleryFooter, GalleryFrame, HintKey};
 use zwipe_core::content::Surface;
 use zwipe_core::content::guides::{Block, Guide, image_size, image_url};
 use zwipe_ui::guides::{self, GALLERY_KEYS, IndexFilter, Inline, Shot};
@@ -18,10 +19,10 @@ use crate::hint::KeyGlyph;
 use crate::keys::use_scoped_keys;
 use crate::media_frame::MediaFrame;
 
-/// The cards' deal-in stagger per card, in milliseconds.
+/// The rows' deal-in stagger per row, in milliseconds.
 const DEAL_STAGGER_MS: usize = 35;
 
-/// The last card whose deal-in waits longer than the one before it, so a
+/// The last row whose deal-in waits longer than the one before it, so a
 /// long list doesn't trail on for a second.
 const DEAL_STAGGER_CAP: usize = 8;
 
@@ -208,7 +209,7 @@ fn replace_search_js(search: &str) -> String {
     )
 }
 
-/// The guides index: the page's heading, the filter row, and a card per
+/// The guides index: the page's heading, the filter row, and a row per
 /// guide that passes it, each linking to `href` of its slug. With none, a
 /// line saying so and a chip that clears the filter.
 ///
@@ -252,9 +253,8 @@ pub fn GuideIndex(
     let typed = query().trim().to_owned();
     rsx! {
         div { class: "guide-index-head",
-            Panel { title: "Guides", title_h1: true,
-                p { class: "tagline", "How Zwipe works, one feature at a time." }
-            }
+            h1 { "Guides" }
+            p { class: "tagline", "How Zwipe works, one feature at a time." }
         }
         GuideFilter { query, selected }
         if hits.is_empty() {
@@ -276,7 +276,7 @@ pub fn GuideIndex(
                 }
             }
         }
-        div { class: "card-grid", "data-settle-scope": "",
+        div { class: "guide-list", "data-settle-scope": "",
             for (i , g) in hits.into_iter().enumerate() {
                 Link {
                     key: "{g.slug}",
@@ -284,17 +284,16 @@ pub fn GuideIndex(
                     to: href(g.slug),
                     class: "guide-card guide-card-in",
                     style: "animation-delay: {i.min(DEAL_STAGGER_CAP).saturating_mul(DEAL_STAGGER_MS)}ms;",
-                    Panel { title: "{g.title}",
-                        p { class: "card-summary", "{g.summary}" }
-                        {tag_chips(g, "guide-tags")}
-                    }
+                    h2 { "{g.title}" }
+                    p { class: "card-summary", "{g.summary}" }
+                    {tag_chips(g, "guide-tags")}
                 }
             }
         }
     }
 }
 
-/// One guide: its article panel (the title as the page's `h1`, its tags and
+/// One guide: its article (the title as the page's `h1`, its tags and
 /// its text), with its screenshots in an "In the app" gallery beside it
 /// when it has any (above it on a phone), then its related guides, each
 /// linking to `href` of its slug. Each tag links to `index`, the host's
@@ -310,10 +309,9 @@ pub fn GuideArticle(
     let shots = guides::shots(guide, surface);
     let related: Vec<&'static Guide> = guides::related(guide).collect();
     let article = rsx! {
-        div { class: "guide-content section panel",
-            // The panel's title on an h1, so the page keeps its heading.
+        div { class: "guide-content section",
             div { class: "with-hint",
-                h1 { class: "panel-title guide-title", "{guide.title}" }
+                h1 { class: "guide-title", "{guide.title}" }
                 ScreenHintButton {}
             }
             {tag_links(guide, "guide-title-tags", &index)}
@@ -327,21 +325,19 @@ pub fn GuideArticle(
             {article}
         } else {
             div { class: "guide-with-gallery",
-                div { class: "guide-gallery-col",
-                    Panel { title: "In the app",
-                        GuideGallery { shots }
-                    }
+                section { class: "guide-gallery-col",
+                    h2 { "In the app" }
+                    GuideGallery { shots }
                 }
                 {article}
             }
         }
         if !related.is_empty() {
-            div { class: "guide-related section",
-                Panel { title: "Related guides",
-                    div { class: "guide-related-list",
-                        for rg in related {
-                            Link { to: href(rg.slug), class: "guide-related-link", "{rg.title}" }
-                        }
+            section { class: "guide-related section",
+                h2 { "Related guides" }
+                div { class: "guide-related-list",
+                    for rg in related {
+                        Link { to: href(rg.slug), class: "guide-related-link", "{rg.title}" }
                     }
                 }
             }
@@ -355,12 +351,11 @@ pub fn GuideArticle(
 pub fn GuideMissing(index: String) -> Element {
     rsx! {
         div { class: "section",
-            Panel { title: "Guide not found", title_h1: true,
-                p { class: "guide-p",
-                    "That guide doesn't exist. "
-                    Link { to: index, "Back to all guides" }
-                    "."
-                }
+            h1 { class: "guide-title", "Guide not found" }
+            p { class: "guide-p",
+                "That guide doesn't exist. "
+                Link { to: index, "Back to all guides" }
+                "."
             }
         }
     }
@@ -461,6 +456,7 @@ mod tests {
     #[test]
     fn the_index_links_every_guide_through_the_host() {
         let page = html(Page::List);
+        assert!(!page.contains("panel-card"), "the index is flat: {page}");
         for g in zwipe_core::content::guides::GUIDES {
             assert!(
                 page.contains(&format!(r#"href="/base/{}""#, g.slug)),
@@ -478,6 +474,7 @@ mod tests {
             .unwrap();
         let page = html(Page::Article(guide));
         assert!(page.contains("guide-with-gallery"), "{page}");
+        assert!(!page.contains("panel-card"), "the article is flat: {page}");
         assert!(page.contains(&image_url("")), "{page}");
         assert!(page.contains(r#"href="/base/"#), "{page}");
         assert!(page.contains("<h1"), "{page}");

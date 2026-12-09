@@ -117,7 +117,6 @@ pub(crate) fn OracleTagSelect(
                         div { class: "tag-controls-head",
                             Button {
                                 variant: ButtonVariant::Small,
-                                class: "dict-btn-fill",
                                 onclick: move |_| dict_open.set(true),
                                 "Dictionary"
                             }

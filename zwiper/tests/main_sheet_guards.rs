@@ -43,12 +43,6 @@ const MAIN_ROWS: &[Row] = &[
         Want::Lacks("justify-content"),
         "the card page starts at its title: a centered column taller than the screen hides it",
     ),
-    (
-        "",
-        ".card-page-image",
-        Want::Has("margin-block: auto;"),
-        "the card centers in the room under the title",
-    ),
 ];
 
 #[test]

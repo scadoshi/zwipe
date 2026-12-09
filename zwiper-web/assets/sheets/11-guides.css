@@ -80,40 +80,10 @@
 }
 
 /* The guide pages zwipe.net and the web app share (components' GuideIndex,
-   GuideArticle and MediaFrame), with the card grid, media frame and gallery
-   chrome zwipe.net's other pages use too. Loaded as GUIDES_CSS after the
-   host's own sheet and before the kit's SITE_CSS. */
-
-/* ==================
-        card grid
- ==================== */
-
-.card-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: var(--panel-gap);
-    margin-top: var(--panel-gap);
-}
-
-/* A grid of two cards fills its row in two columns. */
-.card-grid.card-grid-2 {
-    grid-template-columns: 1fr 1fr;
-}
-
-@media (max-width: 60rem) {
-    .card-grid {
-        grid-template-columns: 1fr 1fr;
-    }
-}
-
-/* Under about 560px two cards side by side wrap every few words, so a
-   card grid takes one column. */
-@media (max-width: 35rem) {
-    .card-grid,
-    .card-grid.card-grid-2 {
-        grid-template-columns: 1fr;
-    }
-}
+   GuideArticle and MediaFrame), with the media frame and gallery chrome
+   zwipe.net's other pages use too. The pages are flat on the page color, as
+   the kit's feed is: no panels, and a list's rows set off by rules. Loaded
+   as GUIDES_CSS after the host's own sheet and before the kit's SITE_CSS. */
 
 /* ==================
         gallery
@@ -125,12 +95,11 @@
    the prev/next colors and hover, the caption's ease and the full-width rule
    between them. */
 
-/* Breaks out of the panel-card's padding. */
 .gallery-rule {
     border: none;
     border-top: 1px solid var(--border-secondary);
     align-self: stretch;
-    margin: var(--space-3) calc(-1 * var(--panel-pad));
+    margin: var(--space-3) 0;
 }
 
 /* A media's box at its own shape (--media-w / --media-h, set by MediaFrame),
@@ -218,28 +187,24 @@
         guides
  ==================== */
 
-/* The index's heading, the article's panel and the blocks' spacing, at the
-   values zwipe.net's own sheet gives .page-header, .panel and .section, for a
-   host without that sheet. */
+/* The index's heading and the blocks' spacing, at the values zwipe.net's
+   own sheet gives .page-header and .section, for a host without that sheet.
+   The page's h1 takes the screen title's look where the host's sheet sets
+   none. */
 .guide-index-head {
     margin-bottom: var(--panel-gap);
 }
 
-.guide-index-head h1 {
-    margin-bottom: var(--space-1);
+:where(.guide-index-head h1, h1.guide-title) {
+    margin: 0 0 var(--space-1);
+    font-size: 1.3125rem;
+    font-weight: 700;
+    line-height: 1.25;
 }
 
 .guide-index-head .tagline {
     color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.9rem;
-}
-
-.guide-content.panel {
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
-    padding: var(--panel-pad);
 }
 
 :is(.guide-content, .guide-related).section {
@@ -294,9 +259,9 @@
     font-family: inherit;
 }
 
-/* Tag labels shown on each guide card, under the summary. Each tag takes a
+/* Tag labels shown on each guide row, under the summary. Each tag takes a
    tag-pN class keyed by its place in zwipe_ui::guides::TAGS, so the same tag reads the
-   same color on every card. */
+   same color on every row. */
 .guide-tags {
     display: flex;
     flex-wrap: wrap;
@@ -304,17 +269,49 @@
     margin-top: var(--space-3);
 }
 
-/* The Link is the click target; the Panel inside is the visual card. Flex so the
-   panel-card fills the grid-stretched wrapper and cards stay equal height. */
+/* One guide's row on the index, the whole row its link: its title, summary
+   and tags. */
 .guide-card {
-    display: flex;
-    flex-direction: column;
+    display: block;
+    position: relative;
+    padding-block: var(--space-5);
+    color: inherit;
     text-decoration: none;
 }
 
-/* Filter/search results fade up instead of popping in, staggered per card
+.guide-card h2,
+:is(.guide-gallery-col, .guide-related) h2 {
+    margin: 0 0 var(--space-2);
+    color: var(--text-primary);
+    font-size: 1.125rem;
+    transition: color 0.15s;
+}
+
+@media (hover: hover) {
+    .guide-card:hover h2 {
+        color: var(--ink-accent-primary, var(--accent-primary));
+    }
+}
+
+/* The rule over each row after the first and over the related guides: a
+   line the width of the window, as the kit's feed draws one. A shadow adds
+   no scrollable overflow, where a 100vw box would. */
+.guide-card + .guide-card::before,
+.guide-related::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: var(--border-secondary);
+    box-shadow: 0 0 0 100vmax var(--border-secondary);
+    clip-path: inset(0 -100vmax);
+}
+
+/* Filter/search results fade up instead of popping in, staggered per row
    (delay set inline). `backwards` holds the start frame through the delay so a
-   late card doesn't flash at full opacity first. */
+   late row doesn't flash at full opacity first. */
 @keyframes guide-card-in {
     from {
         opacity: 0;
@@ -336,43 +333,29 @@
     }
 }
 
-.guide-card > .panel-card {
-    flex: 1;
-}
-
 .guide-card .card-summary {
     color: var(--text-subtle);
     font-size: 0.85rem;
     line-height: 1.55;
 }
 
-/* "Related guides" block at the foot of a guide: pill links to sibling guides. */
+/* "Related guides" at the foot of a guide, under its rule: a link per
+   sibling guide. */
+.guide-related {
+    position: relative;
+    padding-top: var(--space-5);
+}
+
 .guide-related-list {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: var(--space-2) var(--space-5);
 }
 
 .guide-related-link {
-    display: inline-flex;
-    align-items: center;
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--chip-radius);
-    background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
     color: var(--ink-palette-1, var(--palette-1));
     text-decoration: none;
     font-size: 0.85rem;
-    transition:
-        border-color 0.15s,
-        color 0.15s;
-}
-
-@media (hover: hover) {
-    .guide-related-link:hover {
-        border-color: var(--accent-primary);
-    }
 }
 
 .guide-title {
@@ -455,7 +438,7 @@
         guide screenshots
  ==================== */
 
-/* The article panel and the sidecar gallery Panel sit as grid siblings:
+/* The article and the sidecar gallery sit as grid siblings:
    prose in the wide track, one phone-shaped viewer (home gallery chrome,
    prev/next) in the narrow one, sticky so it rides along as the text
    scrolls. Stacks on phones with the gallery first. */
@@ -468,24 +451,24 @@
     margin-bottom: var(--panel-gap);
 }
 
-/* The grid gap owns the spacing; the article panel's .section margin would
-   double it below the row. */
+/* The grid gap owns the spacing; the article's .section margin would double
+   it below the row. */
 .guide-with-gallery > .section {
     margin-bottom: 0;
 }
 
 .guide-gallery-col {
     position: sticky;
-    /* Clears the sticky nav plus a breathing gap, so the panel docks below
+    /* Clears the sticky nav plus a breathing gap, so the gallery docks below
        the header instead of sliding under it. --nav-height is measured live
        by the host, so a wrapped, taller nav still clears. */
     top: calc(var(--nav-height, 5rem) + 1rem);
 }
 
 /* Guide captures are shorter than the home demo reel; size the body to the
-   image instead of reserving the home gallery's 70vh. The panel-body prefix
+   image instead of reserving the home gallery's 70vh. The column prefix
    outranks site.css's 70vh, which loads after this sheet. */
-.panel-body .guide-gallery-body {
+.guide-gallery-col .guide-gallery-body {
     min-height: 24rem;
 }
 
@@ -493,7 +476,6 @@
     --media-max-h: 60vh;
     border: 1px solid var(--border-secondary);
     border-radius: var(--chip-radius);
-    box-shadow: var(--shadow-sm);
 }
 
 @media (max-width: 800px) {
@@ -505,7 +487,7 @@
     }
 }
 
-/* Tag chips under the article title (same chips as the index cards). */
+/* Tag chips under the article title (same chips as the index rows). */
 .guide-title-tags {
     display: flex;
     flex-wrap: wrap;

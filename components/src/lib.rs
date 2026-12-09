@@ -46,6 +46,7 @@ mod back_online;
 mod badge_ease;
 mod buy;
 mod card_actions;
+mod card_column;
 mod card_details;
 mod card_details_sheet;
 mod card_face_buttons;
@@ -162,6 +163,7 @@ pub use back_online::use_back_online;
 pub use badge_ease::BADGE_EASE_JS;
 pub use buy::{CART, CartButton, StoreDialog, store_actions};
 pub use card_actions::{CardEdit, CardEditButtons};
+pub use card_column::CardColumn;
 pub use card_details::{
     CardDetails, CardDetailsCost, CardDetailsPanel, CardDetailsPanelSkeleton, card_face_count,
     next_card_face, share_face, turn_face, use_shared_face,

@@ -34,6 +34,12 @@ const DOCK_GAP: &str = "calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-
 
 const WEB_ROWS: &[Row] = &[
     (
+        "@media (max-width: 899px) {",
+        ".web-card-page",
+        Want::Lacks("justify-content"),
+        "the phone card page never centers its column over the title",
+    ),
+    (
         WIDE,
         ".web-swipe-select > .page-header {",
         Want::Has("display: none;"),

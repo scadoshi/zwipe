@@ -72,10 +72,24 @@ mod tests {
 
     #[test]
     fn a_store_link_leaves_its_arrow_to_the_dialog() {
-        for action in store_actions(buy::cards_links([(1, "Sol Ring", None)])) {
-            if let DialogAction::Link { label, .. } = action {
-                assert!(!label.contains('\u{2197}'), "{label}");
-            }
-        }
+        let labels: Vec<String> = store_actions(buy::cards_links([(1, "Sol Ring", None)]))
+            .into_iter()
+            .filter_map(|action| {
+                if let DialogAction::Link { label, .. } = action {
+                    Some(label)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(
+            labels,
+            [buy::TCGPLAYER, buy::CARD_KINGDOM],
+            "one link per store"
+        );
+        assert!(
+            labels.iter().all(|label| !label.contains('\u{2197}')),
+            "{labels:?}"
+        );
     }
 }

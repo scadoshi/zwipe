@@ -545,6 +545,24 @@ const FILTER_ROWS: &[Row] = &[
 const BASE_ROWS: &[Row] = &[
     (
         "",
+        ".screen",
+        Want::Has("background-color: var(--bg-primary);"),
+        "a screen stacked over another hides it with the page color",
+    ),
+    (
+        "",
+        ".card-page-image",
+        Want::Has("margin-block: auto;"),
+        "the card centers in the room under the title, never over it",
+    ),
+    (
+        "",
+        ":is(.card-page, .web-scroll-screen:has(> .web-card-page)) > .screen-title",
+        Want::Has("min-height: var(--card-title-h);"),
+        "a card's two-line name lands without moving the card",
+    ),
+    (
+        "",
         ".about-panel:first-child",
         Want::Has("margin-top: 0;"),
         "74b72e036: About's first panel starts under the nav as every screen's does",

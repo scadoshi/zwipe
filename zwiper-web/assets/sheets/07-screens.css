@@ -422,11 +422,45 @@ button {
 
 .screen-title-text {
     margin: 0;
+    overflow-wrap: anywhere;
     color: var(--text-primary);
     font-size: 1.3125rem;
     font-weight: 700;
     line-height: 1.25;
     letter-spacing: 0;
+}
+
+/* The card page (CardColumn): its title is the card's name, so two lines are
+   held for it in every state and a longer name stops at two; a name that
+   lands after the loading title moves nothing. The card is as wide as its
+   column allows and centers in the room under the title; a card taller than
+   that room runs on below, never over the title. */
+:is(.card-page, .web-scroll-screen:has(> .web-card-page)) {
+    --card-title-h: calc(2 * 1.25 * 1.3125rem);
+    --screen-title-h: calc(var(--card-title-h) + 2 * var(--space-5));
+}
+
+:is(.card-page, .web-scroll-screen:has(> .web-card-page)) > .screen-title {
+    align-items: flex-start;
+    min-height: var(--card-title-h);
+}
+
+:is(.card-page, .web-scroll-screen:has(> .web-card-page)) > .screen-title > .screen-title-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+.card-page-image {
+    width: 100%;
+    margin-block: auto;
+}
+
+.card-page-image img {
+    width: 100%;
+    height: auto;
 }
 
 /* The menu's footer is the kit's .nav-trailing-row: the ! and, signed in,
@@ -3303,12 +3337,6 @@ img.card-ghost {
     text-align: center;
     padding: var(--space-5) var(--space-4);
     font-size: 0.9rem;
-}
-
-/* Solid fill for the picker's "Dictionary" button so the grid background does not
-   show through the otherwise-transparent .btn-xs. Compound selector to override. */
-.btn-xs.dict-btn-fill {
-    background-color: var(--bg-primary);
 }
 
 /* Skeletons reuse .skeleton-bar's pulse. */

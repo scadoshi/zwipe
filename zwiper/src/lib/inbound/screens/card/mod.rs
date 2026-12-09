@@ -11,7 +11,7 @@ pub mod search;
 use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, EyeIcon, SEND, ShareIcon};
 use components::{
-    CardImageGhost, CardPageDockGhost, CardResultsGrid, FlippableCardImage, LoadFailed,
+    CardColumn, CardImageGhost, CardPageDockGhost, CardResultsGrid, FlippableCardImage, LoadFailed,
     SEND_TO_ACTION, ScreenTitle, SendTo, SheenMotion, Toasts, use_screen_hint, use_toast,
 };
 use dioxus::prelude::*;
@@ -198,18 +198,19 @@ fn CardScreen(open: Open) -> Element {
     let title = state.screen_title();
     drop(state);
 
+    let on_hint = (status == Status::One).then_some(Callback::new(move |()| hint_open.set(true)));
     // Several cards draw their own heading; every other state opens with the title.
     let heading = rsx! {
-        ScreenTitle {
-            title: title.clone(),
-            on_hint: (status == Status::One).then_some(Callback::new(move |()| hint_open.set(true))),
-        }
+        ScreenTitle { title: title.clone(), on_hint }
     };
     let body = match (status, card) {
         (Status::One, Some(card)) => {
             let sd = card.scryfall_data.clone();
             rsx! {
-                CardColumn { entering: true, heading,
+                CardColumn {
+                    class: "screen-content content-enter card-page",
+                    title,
+                    on_hint,
                     FlippableCardImage { sd, size: ImageSize::Large, sheen: SheenMotion::Drift }
                 }
                 div { class: "action-dock action-dock-right",
@@ -275,7 +276,7 @@ fn CardScreen(open: Open) -> Element {
             }
         },
         (Status::One | Status::Loading, _) => rsx! {
-            CardColumn { entering: false, heading, CardImageGhost {} }
+            CardColumn { class: "screen-content card-page", title, on_hint, CardImageGhost {} }
             CardPageDockGhost {}
         },
     };
@@ -288,58 +289,6 @@ fn CardScreen(open: Open) -> Element {
         ContentHintDialog { open: hint_open, content: hint_copy::content(true) }
         if otag_examples_open() {
             OracleTagExamples { open: otag_examples_open, slug: otag_examples_slug() }
-        }
-    }
-}
-
-/// The card page's column: `heading` on its own row at the top, then the card (`children`) in
-/// the room under it. `entering` plays the content's entrance, for a card that just loaded.
-#[component]
-fn CardColumn(entering: bool, heading: Element, children: Element) -> Element {
-    rsx! {
-        div { class: if entering { "screen-content content-enter card-page" } else { "screen-content card-page" },
-            {heading}
-            div { class: "card-page-image", {children} }
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use components::ScreenTitle;
-    use dioxus::dioxus_core::NoOpMutations;
-
-    use super::*;
-
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dom.render_immediate(&mut NoOpMutations);
-        dioxus_ssr::render(&dom)
-    }
-
-    #[test]
-    fn the_title_comes_before_the_card_loaded_or_not() {
-        for html in [
-            render(|| {
-                rsx! {
-                    CardColumn { entering: true, heading: rsx! { ScreenTitle { title: "Sol Ring" } },
-                        img { alt: "card" }
-                    }
-                }
-            }),
-            render(|| {
-                rsx! {
-                    CardColumn { entering: false, heading: rsx! { ScreenTitle { title: "Card" } },
-                        div { class: "ghost-box" }
-                    }
-                }
-            }),
-        ] {
-            let title = html.find("screen-title").expect("a title");
-            let card = html.find("card-page-image").expect("a card");
-            assert!(title < card, "{html}");
-            assert!(html.contains("<h1"), "{html}");
         }
     }
 }
