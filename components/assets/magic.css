@@ -541,15 +541,20 @@
 /* ---- Mana pips: every `i.ms.ms-cost` ---- */
 
 /* Pips draw in the five `--mana-*` colors each theme block sets from its own
-   palette. `pips-classic`, on the element that carries the theme class,
-   puts back mana-font's classic fills instead. It comes after the themes in
-   the cascade, so on the same element it wins. */
+   palette, white and black through the stand-in a theme sets where its own
+   would vanish on the page (`--mana-white-ink`, `--mana-black-ink`).
+   `pips-classic`, on the element that carries the theme class, puts back
+   mana-font's classic fills instead. It comes after the themes in the
+   cascade, so on the same element it wins. */
 .pips-classic {
     --mana-white: #f0f2c0;
     --mana-blue: #b5cde3;
     --mana-black: #aca29a;
     --mana-red: #db8664;
     --mana-green: #93b483;
+    /* Classic keeps its own white and black, not the theme's stand-ins. */
+    --mana-white-ink: initial;
+    --mana-black-ink: initial;
 }
 
 /* Squircle every mana pip so it shares the app's rounded-rect grammar (buttons,
@@ -575,9 +580,9 @@ i.ms.ms-cost {
     box-shadow: none;
     /* mana-font paints hybrid halves from these, so a hybrid takes the same
        five colors as a single pip. Colorless (`--ms-mana-c`) keeps its own. */
-    --ms-mana-w: var(--mana-white);
+    --ms-mana-w: var(--mana-white-ink, var(--mana-white));
     --ms-mana-u: var(--mana-blue);
-    --ms-mana-b: var(--mana-black);
+    --ms-mana-b: var(--mana-black-ink, var(--mana-black));
     --ms-mana-r: var(--mana-red);
     --ms-mana-g: var(--mana-green);
 }
@@ -586,13 +591,13 @@ i.ms.ms-cost {
    `.pips-classic`) sets. A hybrid's fill is its first half and
    `--pip-fill-2` its second; a twobrid ({2/W}) names only the second. */
 i.ms.ms-cost:is(.ms-w, .ms-wp, .ms-wu, .ms-wb, .ms-wup, .ms-wbp) {
-    --pip-fill: var(--mana-white);
+    --pip-fill: var(--mana-white-ink, var(--mana-white));
 }
 i.ms.ms-cost:is(.ms-u, .ms-up, .ms-ub, .ms-ur, .ms-ubp, .ms-urp) {
     --pip-fill: var(--mana-blue);
 }
 i.ms.ms-cost:is(.ms-b, .ms-bp, .ms-br, .ms-bg, .ms-brp, .ms-bgp) {
-    --pip-fill: var(--mana-black);
+    --pip-fill: var(--mana-black-ink, var(--mana-black));
 }
 i.ms.ms-cost:is(.ms-r, .ms-rp, .ms-rw, .ms-rg, .ms-rwp, .ms-rgp) {
     --pip-fill: var(--mana-red);
@@ -601,13 +606,13 @@ i.ms.ms-cost:is(.ms-g, .ms-gp, .ms-gw, .ms-gu, .ms-gwp, .ms-gup) {
     --pip-fill: var(--mana-green);
 }
 i.ms.ms-cost:is(.ms-rw, .ms-gw, .ms-2w, .ms-cw, .ms-rwp, .ms-gwp) {
-    --pip-fill-2: var(--mana-white);
+    --pip-fill-2: var(--mana-white-ink, var(--mana-white));
 }
 i.ms.ms-cost:is(.ms-wu, .ms-gu, .ms-2u, .ms-cu, .ms-wup, .ms-gup) {
     --pip-fill-2: var(--mana-blue);
 }
 i.ms.ms-cost:is(.ms-wb, .ms-ub, .ms-2b, .ms-cb, .ms-wbp, .ms-ubp) {
-    --pip-fill-2: var(--mana-black);
+    --pip-fill-2: var(--mana-black-ink, var(--mana-black));
 }
 i.ms.ms-cost:is(.ms-ur, .ms-br, .ms-2r, .ms-cr, .ms-urp, .ms-brp) {
     --pip-fill-2: var(--mana-red);
@@ -690,11 +695,7 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
     box-shadow: inset 0 0 0 1.5px var(--pip-fill);
 }
 
-/* Where a theme's white is its page color, the theme sets the white ink to
-   its text color, so the ring, the symbol and the picked fill read. The pip
-   inside sets it too, over the pip rule's white, as the symbol reads it there. */
-.chip:has(i.ms.ms-cost.ms-w),
-.chip i.ms.ms-cost.ms-w {
+.chip:has(i.ms.ms-cost.ms-w) {
     --pip-fill: var(--mana-white-ink, var(--mana-white));
 }
 
@@ -703,7 +704,7 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
 }
 
 .chip:has(i.ms.ms-cost.ms-b) {
-    --pip-fill: var(--mana-black);
+    --pip-fill: var(--mana-black-ink, var(--mana-black));
 }
 
 .chip:has(i.ms.ms-cost.ms-r) {

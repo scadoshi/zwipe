@@ -36,9 +36,27 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".chip i.ms.ms-cost.ms-w",
+        "i.ms.ms-cost:is(.ms-w, .ms-wp, .ms-wu, .ms-wb, .ms-wup, .ms-wbp)",
         Want::Has("--pip-fill: var(--mana-white-ink, var(--mana-white));"),
-        "where white is the page color the White chip's ring, symbol and picked fill take the text ink, the pip's own white fill overridden",
+        "a White pip takes the theme's stand-in where its white would vanish on the page",
+    ),
+    (
+        "",
+        "i.ms.ms-cost:is(.ms-b, .ms-bp, .ms-br, .ms-bg, .ms-brp, .ms-bgp)",
+        Want::Has("--pip-fill: var(--mana-black-ink, var(--mana-black));"),
+        "a Black pip takes the theme's stand-in where its black would vanish on the page",
+    ),
+    (
+        "",
+        ".chip:has(i.ms.ms-cost.ms-w)",
+        Want::Has("--pip-fill: var(--mana-white-ink, var(--mana-white));"),
+        "the White chip's ring, symbol and picked fill take the stand-in too",
+    ),
+    (
+        "",
+        ".chip:has(i.ms.ms-cost.ms-b)",
+        Want::Has("--pip-fill: var(--mana-black-ink, var(--mana-black));"),
+        "the Black chip's ring, symbol and picked fill take the stand-in too",
     ),
     (
         "",
