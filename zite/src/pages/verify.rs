@@ -4,7 +4,7 @@ use zwipe_client::ClientError;
 use zwipe_ui::write_repeat;
 
 use crate::components::{OpenApp, Outcome, OutcomeGhost, PageMeta};
-use crate::{Nav, api};
+use crate::{Footer, Nav, api};
 
 /// Why a verification didn't go through, and what the page says about it.
 #[derive(Clone, PartialEq)]
@@ -80,5 +80,6 @@ pub fn Verify(token: String) -> Element {
                 },
             }
         }
+        Footer {}
     }
 }

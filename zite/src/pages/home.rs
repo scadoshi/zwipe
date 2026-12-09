@@ -1,11 +1,15 @@
 use components::{
-    Banner, CardLift, Decode, LinkButton, Replay, use_card_lift, use_overlay_back_action,
+    Banner, CardLift, Decode, LinkButton, Opening, Replay, SplashGate, use_card_lift, use_opening,
+    use_overlay_back_action,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
 use crate::components::{FeaturedFlavor, PageMeta, StatsStrip, dismiss_flavor_overlay};
 use crate::{APP_BASE, Footer, Nav, Route, STORES};
+
+/// The sphere's still picture, for reduced motion and for images that fail.
+const SPHERE_STILL: Asset = asset!("/assets/sphere-still.webp");
 
 const LOGO_ASCII: &str = zwipe_core::domain::logo::ZWIPE;
 
@@ -109,6 +113,20 @@ fn Testimonials() -> Element {
     }
 }
 
+/// Holds the page's entrances (the logo's decode, the figures' count) until the opening has
+/// brought the header in, so they play where they can be seen. Under the opening so its own logo
+/// is not held; a page seen before, or an opening that cannot run, opens it at once.
+#[component]
+fn OpeningGate(children: Element) -> Element {
+    let mut gate = use_context_provider(|| SplashGate(Signal::new(false))).0;
+    use_effect(move || {
+        if use_opening().is_none_or(components::OpeningState::header_shown) {
+            gate.set(true);
+        }
+    });
+    rsx! { {children} }
+}
+
 #[component]
 pub fn Home() -> Element {
     let latest = latest_release();
@@ -137,95 +155,99 @@ pub fn Home() -> Element {
             path: "/",
         }
         HomeJsonLd {}
-        Nav {}
-        main { id: "content", class: "site-main",
-            div { class: "banner-stack",
-                Banner {
-                    "{latest} is out. "
-                    Link { to: Route::Changelog {}, "See what's new" }
-                }
-            }
-            div { class: "hero",
-                // Semantic page heading for crawlers and screen readers; the ASCII
-                // logo is the visual title, so this is visually hidden and the
-                // logo is hidden from screen readers.
-                h1 { class: "sr-only", "Zwipe, the Magic: The Gathering deck builder for phone and web" }
-                // Keyed on the replay count so the spacing animation runs again
-                // with the decode.
-                div { class: "hero-body",
-                    // The mark, then the numbers it stands for, then the sentence
-                    // under both.
-                    div { class: "hero-head",
-                        for run in [use_context::<Replay>().0()] {
-                            div { key: "logo{run}", class: "logo", "aria-hidden": "true", Decode { text: LOGO_ASCII } }
+        Opening { still: SPHERE_STILL.to_string(),
+            OpeningGate {
+                Nav {}
+                main { id: "content", class: "site-main",
+                    div { class: "banner-stack",
+                        Banner {
+                            "{latest} is out. "
+                            Link { to: Route::Changelog {}, "See what's new" }
                         }
-                        StatsStrip {}
                     }
-                    p { class: "tagline",
-                        "The "
-                        a { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
-                        " deck builder for phone and web. Swipe through cards for any format, and pick a commander to get the best synergy first."
-                    }
-                    div { class: "hero-chips",
-                        span { class: "hero-chip chip-value", "Free" }
-                        span { class: "hero-chip chip-value", "No ads" }
-                        LinkButton { href: "{APP_BASE}", "Web app" }
-                        for store in STORES {
-                            a {
-                                class: "link-btn store-square",
-                                href: store.href,
-                                "aria-label": store.label,
-                                svg { view_box: "0 0 24 24", "aria-hidden": "true",
-                                    path { d: store.path, fill: "currentColor" }
+                    div { class: "hero",
+                        // Semantic page heading for crawlers and screen readers; the ASCII
+                        // logo is the visual title, so this is visually hidden and the
+                        // logo is hidden from screen readers.
+                        h1 { class: "sr-only", "Zwipe, the Magic: The Gathering deck builder for phone and web" }
+                        // Keyed on the replay count so the spacing animation runs again
+                        // with the decode.
+                        div { class: "hero-body",
+                            // The mark, then the numbers it stands for, then the sentence
+                            // under both.
+                            div { class: "hero-head",
+                                for run in [use_context::<Replay>().0()] {
+                                    div { key: "logo{run}", class: "logo", "aria-hidden": "true", Decode { text: LOGO_ASCII } }
+                                }
+                                StatsStrip {}
+                            }
+                            p { class: "tagline",
+                                "The "
+                                a { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
+                                " deck builder for phone and web. Swipe through cards for any format, and pick a commander to get the best synergy first."
+                            }
+                            div { class: "hero-chips",
+                                span { class: "hero-chip chip-value", "Free" }
+                                span { class: "hero-chip chip-value", "No ads" }
+                                LinkButton { href: "{APP_BASE}", "Web app" }
+                                for store in STORES {
+                                    a {
+                                        class: "link-btn store-square",
+                                        href: store.href,
+                                        "aria-label": store.label,
+                                        svg { view_box: "0 0 24 24", "aria-hidden": "true",
+                                            path { d: store.path, fill: "currentColor" }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            }
-            // The featured flavor card, lifted: drag to turn it, flick to toss it, tap beside it
-            // to set it down. Lives at the top level, outside `content-enter`.
-            if let Some(sd) = flavor_overlay() {
-                CardLift {
-                    key: "{sd.id}",
-                    sd,
-                    closing: flavor_overlay_dismissing(),
-                    on_close: move |()| dismiss_flavor_overlay(flavor_overlay, flavor_overlay_dismissing),
-                }
-            }
-            div { class: "page content-enter",
-                // The three core sells: swiping, synergy-ordered serving, and tags.
-                // Hosting basics (accounts, sync, import) are assumed service table
-                // stakes, not pitched.
-                section { class: "home-step", h2 { "Swipe to build" }
-                    ul { class: "about-bullets",
-                        li { "Right to add a card" }
-                        li { "Left to skip it" }
-                        li { "Up to save it to your maybeboard" }
-                        li { "Down to undo" }
-                        li { "Removing cards works the same way, swipe by swipe" }
-                        li { "Swipe-pick your commander, partner, background, or signature spell" }
+                    // The featured flavor card, lifted: drag to turn it, flick to toss it, tap beside it
+                    // to set it down. Lives at the top level, outside `content-enter`.
+                    if let Some(sd) = flavor_overlay() {
+                        CardLift {
+                            key: "{sd.id}",
+                            sd,
+                            closing: flavor_overlay_dismissing(),
+                            on_close: move |()| dismiss_flavor_overlay(flavor_overlay, flavor_overlay_dismissing),
+                        }
+                    }
+                    div { class: "page content-enter",
+                        // The three core sells: swiping, synergy-ordered serving, and tags.
+                        // Hosting basics (accounts, sync, import) are assumed service table
+                        // stakes, not pitched.
+                        section { class: "home-step", h2 { "Swipe to build" }
+                            ul { class: "about-bullets",
+                                li { "Right to add a card" }
+                                li { "Left to skip it" }
+                                li { "Up to save it to your maybeboard" }
+                                li { "Down to undo" }
+                                li { "Removing cards works the same way, swipe by swipe" }
+                                li { "Swipe-pick your commander, partner, background, or signature spell" }
+                            }
+                        }
+                        section { class: "home-step", h2 { "Served in synergy order" }
+                            ul { class: "about-bullets",
+                                li { "Most synergistic cards show first based on your selected commander" }
+                                li { "The order learns from swipes: crowd favorites rise as players build" }
+                                li { "Only cards legal in your format and colors" }
+                            }
+                        }
+                        section { class: "home-step", h2 { "Know what every card does" }
+                            ul { class: "about-bullets",
+                                li { "Every card labeled by role: ramp, removal, counterspell, tokens, and more" }
+                                li { "Filter your feed by what a card does" }
+                                li { "Open any tag for a plain-language definition" }
+                                li { "Built on Scryfall's community-maintained tags" }
+                            }
+                        }
+                        FeaturedFlavor { overlay: flavor_overlay }
+                        Testimonials {}
                     }
                 }
-                section { class: "home-step", h2 { "Served in synergy order" }
-                    ul { class: "about-bullets",
-                        li { "Most synergistic cards show first based on your selected commander" }
-                        li { "The order learns from swipes: crowd favorites rise as players build" }
-                        li { "Only cards legal in your format and colors" }
-                    }
-                }
-                section { class: "home-step", h2 { "Know what every card does" }
-                    ul { class: "about-bullets",
-                        li { "Every card labeled by role: ramp, removal, counterspell, tokens, and more" }
-                        li { "Filter your feed by what a card does" }
-                        li { "Open any tag for a plain-language definition" }
-                        li { "Built on Scryfall's community-maintained tags" }
-                    }
-                }
-                FeaturedFlavor { overlay: flavor_overlay }
-                Testimonials {}
+                Footer {}
             }
         }
-        Footer {}
     }
 }

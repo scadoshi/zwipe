@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 use zwipe_client::ClientError;
 
-use crate::components::{Outcome, PageMeta};
-use crate::{Nav, api};
+use crate::components::{OpenApp, Outcome, PageMeta};
+use crate::{Footer, Nav, api};
 
 /// Where an unsubscribe stands.
 #[derive(Clone, PartialEq)]
@@ -62,11 +62,13 @@ pub fn Unsubscribe(user: String, tag: String) -> Element {
             match current {
                 Stage::Done => rsx! {
                     Outcome { title: "Unsubscribed",
+                        actions: rsx! { OpenApp { label: "Open the app" } },
                         p { "You won't get these emails again." }
                     }
                 },
                 Stage::DeadLink => rsx! {
                     Outcome { title: "Link not valid",
+                        actions: rsx! { OpenApp { label: "Open the app" } },
                         p { "Open the link from the email again." }
                     }
                 },
@@ -90,5 +92,6 @@ pub fn Unsubscribe(user: String, tag: String) -> Element {
                 },
             }
         }
+        Footer {}
     }
 }

@@ -32,6 +32,11 @@
                 // or broken, this does it instead, so the hero is never held
                 // for longer than three seconds.
                 setTimeout(function () { root.classList.add("hydrated"); }, 3000);
+                // The opening's session flag: a visit that has seen the sequence
+                // shows the page at once. If the app is not up after four
+                // seconds, the page shows without waiting for it.
+                try { if (sessionStorage.getItem("zwipe.opening") === "1") root.classList.add("seen"); } catch (e) {}
+                setTimeout(function () { root.classList.add("unheld"); }, 4000);
 
                 // Before the app is up, the figures roll and the mark shimmers,
                 // written into the text nodes the prerender gave them. The app

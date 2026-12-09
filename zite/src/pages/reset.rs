@@ -8,7 +8,7 @@ use zwipe_ui::text::sentence_case;
 use zwipe_ui::write_repeat::{self, FormAnswer, FormNote, FormRepeat};
 
 use crate::components::{OpenApp, Outcome, PageMeta};
-use crate::{Nav, api};
+use crate::{Footer, Nav, api};
 
 #[derive(Clone, PartialEq)]
 enum ResetState {
@@ -241,6 +241,7 @@ pub fn Reset(token: String) -> Element {
                 },
             }
         }
+        Footer {}
     }
 }
 

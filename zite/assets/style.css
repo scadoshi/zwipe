@@ -345,6 +345,48 @@ code {
 }
 
 /* ==================
+        opening
+ ==================== */
+
+/* The card sphere sits behind the page's content, which is not positioned, so
+   it goes under the page instead of over it. */
+.opening-sphere {
+    z-index: -1;
+}
+
+.opening :is(.nav-wrapper, .site-main, .site-footer) {
+    transition: opacity 0.7s ease;
+}
+
+/* While the opening runs, only the logo shows: the nav, the page and the
+   footer are held by visibility and opacity, so their boxes keep their size
+   and nothing shifts when they come in. The shell's script marks the document
+   `js` and, for a visit that saw the sequence, `seen`; without script, or
+   once `unheld` says the app is late, the prerendered page shows as it is. */
+html.js:not(.seen, .unheld) .opening[data-header="hold"] :is(.nav-wrapper, .site-main, .site-footer) {
+    visibility: hidden;
+    opacity: 0;
+}
+
+html.seen .opening :is(.nav-wrapper, .site-main, .site-footer) {
+    transition: none;
+}
+
+/* A first visit shows the logo from the prerender on, before the app can say
+   so; a seen visit or a late app never shows it. */
+html.js:not(.seen, .unheld) .opening[data-logo="pending"] .opening-logo {
+    opacity: 1;
+    visibility: visible;
+    filter: none;
+    transition: none;
+}
+
+html.seen .opening-logo,
+html.unheld .opening-logo {
+    display: none;
+}
+
+/* ==================
         hero
  ==================== */
 
@@ -421,7 +463,8 @@ code {
 }
 
 /* Three unboxed figures: the number in the accent over its label, straight on
-   the page color. The kit draws each as a sunk tile; the box goes here. The
+   the page color. The kit draws each as a sunk tile; the box goes here, under
+   the hero so it outranks the kit's rule whatever order the sheets land in. The
    sizes are the shared StatsStrip's in components.css; this sets its font
    and entrance. */
 .stats-strip {
@@ -429,7 +472,7 @@ code {
     animation: hero-stats-in 0.4s ease-out both;
 }
 
-.stats-strip .stat {
+.hero-head .stats-strip .stat {
     border: 0;
     border-radius: 0;
     background: none;
