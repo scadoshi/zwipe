@@ -184,17 +184,6 @@ body {
     mask-image: linear-gradient(to bottom, transparent 0, #000 1rem);
 }
 
-/* The form panels' ghosts: the panel's outline with a centered title bar,
-   the fields at the panel's padding. */
-.form-panel > .skeleton-card-header {
-    display: flex;
-    justify-content: center;
-}
-
-.form-panel > .skeleton-card-header > .skeleton-section-label {
-    margin-bottom: 0;
-}
-
 /* ===========================
   specific - swipe stack
  ============================= */

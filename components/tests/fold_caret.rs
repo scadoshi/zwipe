@@ -99,10 +99,8 @@ fn the_caret_is_the_thick_round_chevron() {
 fn chip_folds_draw_the_fold_caret() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     for file in [
-        "zwiper-web/src/lib/inbound/screens/deck/list.rs",
-        "zwiper-web/src/lib/inbound/screens/playstyle/rows.rs",
-        "zwiper/src/lib/inbound/screens/deck/list.rs",
-        "zwiper/src/lib/inbound/screens/deck/suggested_commanders.rs",
+        "components/src/deck_list_controls.rs",
+        "components/src/suggestion_reasons.rs",
     ] {
         let source = std::fs::read_to_string(root.join(file)).unwrap_or_default();
         assert!(source.contains("FoldCaret"), "{file} draws FoldCaret");

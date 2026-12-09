@@ -45,8 +45,8 @@
 
 /* ---- The deck page's Stacks view ----
    The stacks flow into as many columns as the page fits, each at least a
-   card's readable width. A stack's header is the decks list's own group
-   chip (DeckGroupSection), so nothing sits bare on the page's grid: the
+   card's readable width. A stack's header is a GroupFold head, as the
+   decks list's groups (DeckGroups) are, so nothing sits bare on the page's grid: the
    group's pips, name and count, its total price in the money chip nested
    at the chip's end, the tag as it is everywhere else. The chip's lighter
    letter-spacing and tighter gap fit name, count and price on one line in

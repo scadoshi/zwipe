@@ -17,16 +17,18 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
-use zwipe_core::domain::deck::{Format, PowerLevel, deck_tag_label};
+use zwipe_core::domain::deck::{Board, Format, PowerLevel, deck_tag_label};
 use zwipe_ui::deck::cards_label;
 use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck_cards::Display;
+use zwipe_ui::deck_cards::stacks::{CardsView, VIEW_LABEL};
+use zwipe_ui::screens::deck_cards;
 
 use crate::card_face_buttons::use_label_flip;
 use crate::icons::{DockIcon, FOLD, UNFOLD};
 use crate::{
-    Button, ButtonVariant, Chip, FlipControls, FlippableCardImage, GroupTitle, HeadingLevel,
-    ScreenHintButton,
+    Button, ButtonVariant, Chip, ChipGhostItem, ChipRowGhost, FlipControls, FlippableCardImage,
+    GroupTitle, HeadingLevel, ScreenHintButton,
 };
 
 /// The line under an empty card list.
@@ -521,6 +523,54 @@ pub fn DeckControls(
                     span { class: "sr-only", if all_folded { "Open every group" } else { "Shut every group" } }
                 }
             }
+        }
+    }
+}
+
+/// [`DeckControls`] while the deck loads: Quick add, View with `view` picked, Group by with
+/// `group_by`, Boards with `main`, `maybe` and `side`, then Show with each chip the screen offers
+/// as it stands, and the fold-all button. Nothing in it works.
+#[component]
+pub fn DeckControlsGhost(
+    view: CardsView,
+    group_by: GroupByOption,
+    main: bool,
+    maybe: bool,
+    side: bool,
+    #[props(default)] tokens: Option<bool>,
+    #[props(default)] command_zone: Option<bool>,
+    art: bool,
+    #[props(default)] flagged: Option<bool>,
+) -> Element {
+    let show = [
+        tokens.map(|on| (deck_cards::TOKENS, on)),
+        command_zone.map(|on| (deck_cards::COMMAND_ZONE, on)),
+        Some((deck_cards::ART, art)),
+        flagged.map(|on| (zwipe_ui::deck_cards::FLAGGED, on)),
+    ];
+    rsx! {
+        crate::QuickAddGhost {}
+        ChipRowGhost {
+            label: VIEW_LABEL,
+            chips: [CardsView::List, CardsView::Stacks].map(|choice| ChipGhostItem::words(choice.label(), view == choice)).to_vec(),
+            class: "deck-view-switch",
+        }
+        ChipRowGhost {
+            label: deck_cards::GROUP_BY,
+            chips: GroupByOption::all().into_iter().map(|option| ChipGhostItem::words(option.to_string(), group_by == option)).collect::<Vec<_>>(),
+        }
+        ChipRowGhost {
+            label: deck_cards::BOARDS,
+            chips: [(Board::Deck, main), (Board::Maybeboard, maybe), (Board::Sideboard, side)]
+                .map(|(board, on)| ChipGhostItem::words(deck_cards::board_label(board), on))
+                .to_vec(),
+        }
+        ChipRowGhost {
+            label: deck_cards::SHOW,
+            chips: show.into_iter().flatten().map(|(words, on)| ChipGhostItem::words(words, on)).collect::<Vec<_>>(),
+            trailing: rsx! {
+                crate::IconButtonGhost { class: "deck-fold-all" }
+            },
         }
     }
 }

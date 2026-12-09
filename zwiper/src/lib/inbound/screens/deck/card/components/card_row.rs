@@ -9,16 +9,7 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_core::domain::deck::Board;
 use zwipe_ui::deck_cards::spot::Spot;
 
-/// Context: resolve an oracle tag's description for the expandable otag reveal.
-/// Provided by the deck-cards view (which holds the catalog cache); absent
-/// elsewhere, so those rows keep plain, non-expandable otag chips.
-#[derive(Clone, Copy)]
-pub(crate) struct OtagDescribe(pub(crate) Callback<String, Option<String>>);
-
-/// Context: open the example-cards browse for a tag slug, from the otag reveal's
-/// "Examples" button. Provided by the deck-cards view, which owns the overlay.
-#[derive(Clone, Copy)]
-pub(crate) struct OtagExamplesOpen(pub(crate) Callback<String>);
+pub(crate) use components::{OtagDescribe, OtagExamplesOpen};
 
 /// Context: whether compact rows show their art-crop thumbnail. Provided by
 /// the deck-cards view (its "Art" toggle chip); absent elsewhere, so other

@@ -49,9 +49,7 @@ pub fn SuggestedGhost(art: bool) -> Element {
         CardListFoldGhost { chars: LIST_TITLE.len(), action: SWIPE, hint: true, rows: LIST_PAGE_ROWS,
             ChipRowGhost { label: SHOW, chips: vec![ChipGhostItem::words(ART, art)] }
         }
-        div { class: "card-list-more",
-            div { ChipGhost { label: SHOW_MORE } }
-        }
+        div { class: "card-list-more", ChipGhost { label: SHOW_MORE } }
         DangerZoneGhost { label: CLEAR_SKIPS, button: CLEAR }
     }
 }

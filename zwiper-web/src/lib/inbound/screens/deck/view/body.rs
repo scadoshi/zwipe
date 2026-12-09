@@ -38,7 +38,6 @@ use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::screens::deck_view::CARDS;
 
 use super::cards_layer::DeckCardsLayer;
-use super::ghost::DeckControlsGhost;
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamples, OtagExamplesHost, OtagExamplesOpen};
@@ -338,7 +337,17 @@ pub(crate) fn DeckPageBody(
     // The page's controls, on the wide page or in the phone's Cards layer.
     let controls: Element = rsx! {
         if !loaded {
-            DeckControlsGhost { view: view() }
+            components::DeckControlsGhost {
+                view: view(),
+                group_by: group_by(),
+                main: shown_boards.main,
+                maybe: shown_boards.maybe,
+                side: shown_boards.side,
+                tokens: show_tokens.map(|on| on()),
+                command_zone: show_zone.map(|on| on()),
+                art: show_art(),
+                flagged: show_flagged.map(|(on, _)| on()),
+            }
         } else {
             DeckControls {
                 group_by,

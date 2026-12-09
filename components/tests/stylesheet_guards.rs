@@ -504,16 +504,14 @@ const FILTER_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".input-clear-btn.clear-x",
+        ":not(.tag-chip) > .input-clear-btn.clear-x",
         Want::Has("width: var(--clear-size)"),
         "47228cd68: a label row's clear has a fixed width",
     ),
     (
         "",
         ".label-row > .clear-x",
-        Want::Has(
-            "margin-right: calc(-1 * (var(--clear-size) + var(--space-1) + var(--space-1)))",
-        ),
+        Want::Has("margin-right: calc(-1 * (var(--clear-size) + var(--space-1) + var(--space-1)))"),
         "47228cd68: and gives the row that width back, so the label never moves",
     ),
     (

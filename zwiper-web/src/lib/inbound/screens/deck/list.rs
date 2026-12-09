@@ -10,15 +10,14 @@ use std::collections::HashSet;
 
 use components::deck_cursor::use_row_list_cursor;
 use components::icons::{DockIcon, PLUS};
-use components::{Chip, DeckGroups, LoadFailed, TOAST_LONG};
+use components::{DeckGroups, DeckListControls, LoadFailed, TOAST_LONG};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::deck::DeckProfile;
 use zwipe_ui::deck::list::{self, GroupBy, Show, SortBy};
-use zwipe_ui::screens::deck_list;
+use zwipe_ui::screens::deck_list::{self, Action};
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 
 use crate::inbound::chrome::authed::use_authed;
@@ -149,99 +148,39 @@ pub fn DeckList() -> Element {
                     if loading {
                         components::DeckListControlsGhost { group_by: group_by(), sort: sort() }
                     } else if show_rows {
-                        div { class: "chip-row", "data-settle": "",
-                            span { class: "chip-row-label", "Group by" }
-                            for option in GroupBy::ALL {
-                                Chip {
-                                    key: "{option.label()}",
-                                    selected: group_by() == option,
-                                    onclick: move |_| group_by.set(option),
-                                    "{option.label()}"
+                        DeckListControls {
+                            group_by: group_by(),
+                            sort: shown_sort,
+                            sort_keys,
+                            show: filter,
+                            tags: tags_present,
+                            tags_open: tags_open(),
+                            settle: true,
+                            tags_fold: "web-deck-tags-fold",
+                            on_action: move |action| match action {
+                                Action::PickGroupBy(option) => group_by.set(option),
+                                Action::PickSort(by) => {
+                                    let mut next = sort();
+                                    next.by = by;
+                                    set_sort(next);
                                 }
-                            }
-                        }
-                        // The key chips pick, the last chip turns the order around.
-                        div { class: "chip-row", "data-settle": "",
-                            span { class: "chip-row-label", {deck_list::SORT} }
-                            for by in sort_keys {
-                                Chip {
-                                    key: "{by.label()}",
-                                    selected: shown_sort.by == by,
-                                    onclick: move |_| {
-                                        let mut next = sort();
-                                        next.by = by;
-                                        set_sort(next);
-                                    },
-                                    "{by.label()}"
-                                }
-                            }
-                            Chip {
-                                selected: false,
-                                onclick: move |_| {
+                                Action::FlipSortDirection => {
                                     let mut next = sort();
                                     next.direction = next.direction.flipped();
                                     set_sort(next);
-                                },
-                                "{sort().direction}"
-                            }
-                        }
-                        // The colors carry their own meaning, so the row needs no label.
-                        div { class: "chip-row", "data-settle": "",
-                            Chip {
-                                selected: filter.is_all(),
-                                onclick: move |_| show.write().clear(),
-                                "All"
-                            }
-                            for color in Color::all() {
-                                Chip {
-                                    key: "{color.to_short_name()}",
-                                    selected: filter.colors.contains(&color),
-                                    onclick: move |_| show.write().toggle_color(color),
-                                    i {
-                                        class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost",
-                                        "aria-hidden": "true",
-                                    }
-                                    span { class: "sr-only", "{color.to_long_name()}" }
                                 }
-                            }
-                            if !tags_present.is_empty() {
-                                span { class: "web-deck-tags-fold",
-                                    Chip {
-                                        selected: tags_open(),
-                                        onclick: move |_| tags_open.toggle(),
-                                        components::FoldCaret {
-                                            class: if tags_open() { "chip-fold-arrow expanded" } else { "chip-fold-arrow" },
-                                        }
-                                        {deck_list::TAGS}
-                                    }
-                                    if !tags_open() {
-                                        for (key, label) in tags_present.iter().filter(|(key, _)| filter.tags.contains(key)).cloned() {
-                                            Chip {
-                                                key: "{key}",
-                                                selected: true,
-                                                onclick: move |_| show.write().toggle_tag(&key),
-                                                "{label}"
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if !tags_present.is_empty() {
-                            div { class: if tags_open() { "collapsible open" } else { "collapsible" },
-                                div { class: "collapsible-inner",
-                                    div { class: "chip-row", "data-settle": "",
-                                        for (key, label) in tags_present {
-                                            Chip {
-                                                key: "{key}",
-                                                selected: filter.tags.contains(&key),
-                                                onclick: move |_| show.write().toggle_tag(&key),
-                                                "{label}"
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                                Action::ShowAll => show.write().clear(),
+                                Action::ToggleColor(color) => show.write().toggle_color(color),
+                                Action::ToggleTag(key) => show.write().toggle_tag(&key),
+                                Action::ToggleTagFold => tags_open.toggle(),
+                                Action::Load
+                                | Action::Loaded { .. }
+                                | Action::Failed { .. }
+                                | Action::ToggleGroup(_)
+                                | Action::OpenDeck(_)
+                                | Action::Create { .. }
+                                | Action::Back => {}
+                            },
                         }
                     }
                     if errored {

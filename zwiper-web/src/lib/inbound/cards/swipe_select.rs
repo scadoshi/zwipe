@@ -79,7 +79,6 @@ use crate::inbound::chrome::one_time_hint::{OneTimeHint, SwipeSelectHint, open_a
 use crate::inbound::chrome::shortcuts::{self, SELECT_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::{use_global_keys, use_offer_shortcuts};
 use crate::inbound::screens::deck::cards::{SwipeDetailsGhost, SwipeDetailsPanel};
-use crate::inbound::screens::playstyle::SuggestionReasons;
 use crate::inbound::shell::{WebFooter, use_overlay_nav};
 use crate::inbound::telemetry;
 
@@ -1147,9 +1146,10 @@ fn SwipeSelectBody(
                             on_image: move |()| control.lift(),
                             faces: Some(faces),
                             body_end: reasons.clone().map(|reasons| rsx! {
-                                SuggestionReasons {
+                                components::SuggestionReasons {
                                     reasons,
                                     deck_count: deck_count(),
+                                    popular: true,
                                     describe_tag,
                                     on_examples,
                                 }
@@ -1180,9 +1180,10 @@ fn SwipeSelectBody(
                     }
                 },
                 body_end: reasons.map(|reasons| rsx! {
-                    SuggestionReasons {
+                    components::SuggestionReasons {
                         reasons,
                         deck_count: deck_count(),
+                        popular: true,
                         describe_tag,
                         on_examples,
                     }

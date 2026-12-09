@@ -14,9 +14,9 @@
 
 use components::hint::HintButton;
 use components::{
-    Bar, BarChart, BarOrientation, CardListFold, CardListFoldGhost, CardRoleChips, Chip, ColorBars,
-    LoadFailed, RoleTags, ScreenTitle, StapleColorChips, StapleDecksChip, StapleTypeChips,
-    SummaryRows, TagTable, Toasts, use_toast,
+    Bar, BarChart, BarOrientation, CardListFold, CardListFoldGhost, ColorBars, LoadFailed,
+    RoleTags, ScreenTitle, StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows,
+    TagTable, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -27,9 +27,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_type::CardType;
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_core::http::contracts::suggestions::{
-    HttpCommanderSuggestion, HttpStaple, HttpSuggestionReasons,
-};
+use zwipe_core::http::contracts::suggestions::{HttpCommanderSuggestion, HttpStaple};
 use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
@@ -251,76 +249,6 @@ pub(crate) fn BuilderProfileSections(
     }
 }
 
-/// The "Why this commander?" block under a suggestion's details, folded under
-/// its chip in a list row and in the swipe's card details alike, closed on
-/// mount, over the shared oracle tags grouped by card role (the card's own
-/// role-chip grammar) and one bullet per shared color, each omitted when empty. Renders nothing
-/// at all when both are. A tapped tag shows its description and its examples
-/// button through `describe_tag` and `on_examples`; a host that leaves them
-/// unset gets the `OtagDescribe` and `OtagExamplesOpen` contexts the card rows
-/// read, which resolve only inside the screen's own subtree.
-#[component]
-pub(crate) fn SuggestionReasons(
-    reasons: HttpSuggestionReasons,
-    deck_count: u32,
-    /// Resolves a shared tag's description; falls back to the `OtagDescribe` context.
-    #[props(default)]
-    describe_tag: Option<Callback<String, Option<String>>>,
-    /// Opens a shared tag's examples; falls back to the `OtagExamplesOpen` context.
-    #[props(default)]
-    on_examples: Option<Callback<String>>,
-) -> Element {
-    let mut reasons_open = use_signal(|| false);
-    let context_describe = try_use_context::<OtagDescribe>().map(|d| d.0);
-    let context_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
-    let Some(model::Reasons { tags, colors }) = model::reasons(&reasons, deck_count) else {
-        return rsx! {};
-    };
-    let describe_tag = describe_tag.or(context_describe);
-    let on_examples = on_examples.or(context_examples);
-    let bullets = rsx! {
-        ul { class: "card-detail-bullets",
-            if let Some(tags) = tags {
-                li {
-                    {model::SHARES_TAGS}
-                    CardRoleChips {
-                        roles: tags.roles,
-                        tags_by_role: tags.by_role,
-                        other_tags: tags.other,
-                        describe_tag,
-                        on_examples,
-                        show_label: false,
-                    }
-                }
-            }
-            for line in colors {
-                li { key: "{line}", "{line}" }
-            }
-        }
-    };
-    rsx! {
-        div { class: "card-detail-footer",
-            Chip {
-                selected: reasons_open(),
-                onclick: move |evt: MouseEvent| {
-                    evt.stop_propagation();
-                    reasons_open.set(!reasons_open());
-                },
-                // The card rows' disclosure arrow at the left, as on every
-                // fold: sideways folded, down open.
-                components::FoldCaret {
-                    class: if reasons_open() { "chip-fold-arrow expanded" } else { "chip-fold-arrow" },
-                }
-                {model::WHY}
-            }
-            // The bullets stay mounted and ease open and closed under the chip.
-            div { class: if reasons_open() { "collapsible open" } else { "collapsible" },
-                div { class: "collapsible-inner", {bullets} }
-            }
-        }
-    }
-}
-
 /// One suggestion: the shared expandable card row with the reasons block in
 /// its footer and this screen's three actions on its action bar.
 #[component]
@@ -345,7 +273,7 @@ pub(crate) fn SuggestionRow(
             preview_card,
             on_printing: move |c: Card| on_printing.call(c),
             footer: rsx! {
-                SuggestionReasons { reasons: suggestion.reasons, deck_count }
+                components::SuggestionReasons { reasons: suggestion.reasons, deck_count }
             },
             extra_actions: rsx! {
                 button {

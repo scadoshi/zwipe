@@ -320,6 +320,7 @@ pub fn CardFilterPanel(
                             if active {
                                 crate::ClearX {
                                     class: "section-clear",
+                                    label: format!("Clear {}", section.title().to_lowercase()),
                                     onclick: move |()| {
                                         section.clear(&mut draft.write().draft);
                                         bump(epoch);

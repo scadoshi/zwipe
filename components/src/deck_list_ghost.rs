@@ -62,31 +62,27 @@ pub fn DeckListControlsGhost(group_by: GroupBy, sort: Sort) -> Element {
 #[component]
 pub fn DeckListGhost() -> Element {
     rsx! {
-        div { class: "deck-group deck-ungrouped", "aria-hidden": "true",
-            div { class: "deck-fold-body",
-                div { class: "deck-fold-inner",
-                    for (i, words) in NAMES.into_iter().enumerate() {
-                        div { key: "{i}", class: "card-row deck-row card-row-ghost",
-                            div { class: "deck-list-row",
-                                div { class: "skeleton-bar skeleton-deck-list-art" }
-                                div { class: "deck-row-text",
-                                    div { class: "deck-row-title",
-                                        div { class: "deck-list-name",
-                                            for (j, chars) in words.iter().enumerate() {
-                                                span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-                                                " "
-                                            }
-                                        }
-                                        span { class: "identity-pips ghost-box",
-                                            i { class: "ms ms-w ms-cost" }
-                                            i { class: "ms ms-u ms-cost" }
-                                        }
+        crate::DeckUngrouped { ghost: true,
+            for (i, words) in NAMES.into_iter().enumerate() {
+                div { key: "{i}", class: "card-row deck-row card-row-ghost",
+                    div { class: "deck-list-row",
+                        div { class: "skeleton-bar skeleton-deck-list-art" }
+                        div { class: "deck-row-text",
+                            div { class: "deck-row-title",
+                                div { class: "deck-list-name",
+                                    for (j, chars) in words.iter().enumerate() {
+                                        span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                                        " "
                                     }
-                                    div { class: "deck-row-chips",
-                                        for (tone, words) in ROW_CHIPS {
-                                            span { key: "{words}", class: "stat-chip ghost-box {tone}", span { {words} } }
-                                        }
-                                    }
+                                }
+                                span { class: "identity-pips ghost-box",
+                                    i { class: "ms ms-w ms-cost" }
+                                    i { class: "ms ms-u ms-cost" }
+                                }
+                            }
+                            div { class: "deck-row-chips",
+                                for (tone, words) in ROW_CHIPS {
+                                    span { key: "{words}", class: "stat-chip ghost-box {tone}", span { {words} } }
                                 }
                             }
                         }

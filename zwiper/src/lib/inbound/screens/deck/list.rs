@@ -15,13 +15,12 @@
 use std::collections::HashSet;
 
 use components::icons::{self};
-use components::{Chip, DeckGroups, DockAction, LoadFailed, ScreenTitle};
+use components::{DeckGroups, DeckListControls, DockAction, LoadFailed, ScreenTitle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::deck::list::{self, GroupBy, Sort};
 use zwipe_ui::screens::deck_list::{self, Action, Destination, Effect, State, Status};
@@ -178,12 +177,9 @@ pub fn DeckList() -> Element {
     let group_by = state.group_by();
     let sort = state.sort();
     let sort_keys = state.sort_keys();
-    let all_on = state.show().is_all();
-    let picked_colors = state.show().colors.clone();
-    let picked_tags = state.show().tags.clone();
+    let show = state.show().clone();
     let tags_open = state.tags_open();
     let tags_present = state.tags();
-    let folded_picks = state.folded_picks();
     let message = state.message();
     let groups = state.groups();
     let folded: HashSet<String> = groups
@@ -217,94 +213,14 @@ pub fn DeckList() -> Element {
                     if loading {
                         components::DeckListControlsGhost { group_by, sort }
                     } else if show_rows {
-                        div { class: "chip-row",
-                            span { class: "chip-row-label", {deck_list::GROUP_BY} }
-                            for option in GroupBy::ALL {
-                                Chip {
-                                    key: "{option.label()}",
-                                    selected: group_by == option,
-                                    onclick: move |_| driver.dispatch(Action::PickGroupBy(option)),
-                                    "{option.label()}"
-                                }
-                            }
-                        }
-                        // The key chips pick, the last chip turns the order around.
-                        div { class: "chip-row",
-                            span { class: "chip-row-label", {deck_list::SORT} }
-                            for by in sort_keys {
-                                Chip {
-                                    key: "{by.label()}",
-                                    selected: sort.by == by,
-                                    onclick: move |_| driver.dispatch(Action::PickSort(by)),
-                                    "{by.label()}"
-                                }
-                            }
-                            Chip {
-                                selected: false,
-                                onclick: move |_| driver.dispatch(Action::FlipSortDirection),
-                                "{sort.direction}"
-                            }
-                        }
-                        // The colors carry their own meaning, so the row needs no label.
-                        div { class: "chip-row",
-                            Chip {
-                                selected: all_on,
-                                onclick: move |_| driver.dispatch(Action::ShowAll),
-                                {deck_list::SHOW_ALL}
-                            }
-                            for color in Color::all() {
-                                Chip {
-                                    key: "{color.to_short_name()}",
-                                    selected: picked_colors.contains(&color),
-                                    onclick: move |_| driver.dispatch(Action::ToggleColor(color)),
-                                    i {
-                                        class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost",
-                                        "aria-hidden": "true",
-                                    }
-                                    span { class: "sr-only", "{color.to_long_name()}" }
-                                }
-                            }
-                            // The Tags fold chip shows only when some deck has a tag.
-                            if !tags_present.is_empty() {
-                                Chip {
-                                    selected: tags_open,
-                                    onclick: move |_| driver.dispatch(Action::ToggleTagFold),
-                                    // The card rows' disclosure arrow at the left, as on every
-                                    // fold: sideways folded, down open.
-                                    components::FoldCaret {
-                                        class: if tags_open { "chip-fold-arrow expanded" } else { "chip-fold-arrow" },
-                                    }
-                                    {deck_list::TAGS}
-                                }
-                                // The tags that are on stay in the row while folded.
-                                if !tags_open {
-                                    for (key, label) in folded_picks {
-                                        Chip {
-                                            key: "{key}",
-                                            selected: true,
-                                            onclick: move |_| driver.dispatch(Action::ToggleTag(key.clone())),
-                                            "{label}"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        // The full tag row folds open and closed under the Show row.
-                        if !tags_present.is_empty() {
-                            div { class: if tags_open { "collapsible open" } else { "collapsible" },
-                                div { class: "collapsible-inner",
-                                    div { class: "chip-row",
-                                        for (key, label) in tags_present {
-                                            Chip {
-                                                key: "{key}",
-                                                selected: picked_tags.contains(&key),
-                                                onclick: move |_| driver.dispatch(Action::ToggleTag(key.clone())),
-                                                "{label}"
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                        DeckListControls {
+                            group_by,
+                            sort,
+                            sort_keys,
+                            show,
+                            tags: tags_present,
+                            tags_open,
+                            on_action: move |action| driver.dispatch(action),
                         }
                     }
                     if loading {

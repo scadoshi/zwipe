@@ -1,5 +1,5 @@
-//! A folding group of cards or decks under a header, shared by the decks list and the deck
-//! page's stacks: a [`GroupFold`] whose folds live in a set of shut keys.
+//! A folding group of cards under a header, for the deck page's stacks: a [`GroupFold`] whose
+//! folds live in a set of shut keys. The decks list lays out its groups with `DeckGroups`.
 
 use std::collections::HashSet;
 

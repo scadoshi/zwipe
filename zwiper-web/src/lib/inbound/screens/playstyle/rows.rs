@@ -2,92 +2,20 @@
 //! Staples panel with its Type and Color filters.
 
 use components::hint::HintButton;
-use components::{
-    CardListFold, CardRoleChips, Chip, StapleColorChips, StapleDecksChip, StapleTypeChips,
-};
+use components::{CardListFold, StapleColorChips, StapleDecksChip, StapleTypeChips};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_type::CardType;
-use zwipe_core::http::contracts::suggestions::{
-    HttpCommanderSuggestion, HttpStaple, HttpSuggestionReasons,
-};
-use zwipe_ui::commander::deal;
+use zwipe_core::http::contracts::suggestions::{HttpCommanderSuggestion, HttpStaple};
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::playstyle::{
-    StapleColor, StapleDeck, color_lines, group_shared_tags, matching_staples, named_staple_decks,
-    staple_colors_present, staple_decks, staple_identity, staple_percent, staple_type_line,
-    staple_types_present,
+    StapleColor, StapleDeck, matching_staples, named_staple_decks, staple_colors_present,
+    staple_decks, staple_identity, staple_percent, staple_type_line, staple_types_present,
 };
-use zwipe_ui::screens::playstyle::WHY;
 
 use crate::inbound::cards::card_row::CardRow;
-use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 use crate::inbound::router::Route;
-
-/// The "Why this commander?" block under a suggestion, folded under its chip
-/// in a list row and in the swipe's card details alike, closed on mount. It
-/// holds the shared oracle tags grouped by card role, or
-/// [`deal::POPULAR_REASON`] when the commander shares none, then one bullet
-/// per shared color. Tag reveals use `describe_tag` and `on_examples`, else
-/// the screen's contexts.
-#[component]
-pub fn SuggestionReasons(
-    reasons: HttpSuggestionReasons,
-    deck_count: u32,
-    #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
-    #[props(default)] on_examples: Option<Callback<String>>,
-) -> Element {
-    let mut reasons_open = use_signal(|| false);
-    let context_describe = try_use_context::<OtagDescribe>().map(|d| d.0);
-    let context_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
-    let colors = color_lines(&reasons.colors, deck_count);
-    let shared = group_shared_tags(&reasons.tags);
-    let describe_tag = describe_tag.or(context_describe);
-    let on_examples = on_examples.or(context_examples);
-    let bullets = rsx! {
-        ul { class: "card-detail-bullets",
-            if reasons.tags.is_empty() {
-                li { {deal::POPULAR_REASON} }
-            } else {
-                li {
-                    "Shares Oracle tags with your decks"
-                    CardRoleChips {
-                        roles: shared.roles,
-                        tags_by_role: shared.by_role,
-                        other_tags: shared.other,
-                        describe_tag,
-                        on_examples,
-                        show_label: false,
-                    }
-                }
-            }
-            for line in colors {
-                li { key: "{line}", "{line}" }
-            }
-        }
-    };
-    rsx! {
-        div { class: "card-detail-footer",
-            Chip {
-                selected: reasons_open(),
-                onclick: move |evt: MouseEvent| {
-                    evt.stop_propagation();
-                    reasons_open.toggle();
-                },
-                components::FoldCaret {
-                    class: if reasons_open() { "chip-fold-arrow expanded" } else { "chip-fold-arrow" },
-                }
-                {WHY}
-            }
-            div {
-                class: if reasons_open() { "collapsible open" } else { "collapsible" },
-                inert: (!reasons_open()).then_some(true),
-                div { class: "collapsible-inner", {bullets} }
-            }
-        }
-    }
-}
 
 /// One suggestion: the card row with its reasons in the footer and
 /// `Create deck`, then `Maybeboard` and `Remove` when the card has an oracle
@@ -109,7 +37,7 @@ pub fn SuggestionRow(
             qty: 1,
             expanded_card,
             footer: rsx! {
-                SuggestionReasons { reasons: suggestion.reasons, deck_count }
+                components::SuggestionReasons { reasons: suggestion.reasons, deck_count, popular: true }
             },
             extra_actions: actions,
         }

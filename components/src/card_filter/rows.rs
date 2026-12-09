@@ -234,6 +234,7 @@ fn LabelRow(
             }
             if let Some(clear) = clear {
                 ClearX {
+                    label: format!("Clear {}", text.to_lowercase()),
                     onclick: move |()| {
                         clear.apply(&mut draft.write().draft);
                         bump(epoch);

@@ -11,21 +11,7 @@ use zwipe_client::ZwipeClient;
 use crate::inbound::catalog::CatalogCache;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 
-/// The description lookup the tag reveals call, by slug.
-#[derive(Clone, Copy)]
-#[expect(
-    missing_debug_implementations,
-    reason = "a context holding a callback, which has no Debug"
-)]
-pub struct OtagDescribe(pub Callback<String, Option<String>>);
-
-/// Opens the example cards for a slug.
-#[derive(Clone, Copy)]
-#[expect(
-    missing_debug_implementations,
-    reason = "a context holding a callback, which has no Debug"
-)]
-pub struct OtagExamplesOpen(pub Callback<String>);
+pub use components::{OtagDescribe, OtagExamplesOpen};
 
 /// Which tag's examples are open over the screen.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -25,7 +25,6 @@ use zwipe_ui::telemetry::vocabulary::Screen;
 
 use self::profile::{BuilderProfileSections, ProfileSummary};
 use self::rows::StaplesPanel;
-pub use self::rows::SuggestionReasons;
 use self::skeleton::PlaystyleSkeleton;
 pub(crate) use self::suggestions::{
     Held, SuggestedFold, SuggestedOverlays, Suggestions, use_deck_profiles, use_held,

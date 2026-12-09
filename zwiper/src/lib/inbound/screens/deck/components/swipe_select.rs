@@ -57,7 +57,6 @@ use crate::inbound::screens::deck::card::components::card_info::{
 };
 use crate::inbound::screens::deck::card::components::card_row::OtagExamplesOpen;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
-use crate::inbound::screens::deck::suggested_commanders::SuggestionReasons;
 
 /// Pixels a drag travels to commit a swipe.
 const SWIPE_DISTANCE_PX: f64 = 90.0;
@@ -607,7 +606,7 @@ pub(crate) fn SwipeSelect(
                         // Folded under the row's chip at the body's end, so the foot keeps
                         // only its actions.
                         body_end: current_reasons.map(|reasons| rsx! {
-                            SuggestionReasons {
+                            components::SuggestionReasons {
                                 reasons,
                                 deck_count,
                                 describe_tag,

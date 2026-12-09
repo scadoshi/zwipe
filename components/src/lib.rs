@@ -94,6 +94,7 @@ mod deck_form;
 mod deck_group;
 mod deck_head_ghost;
 mod deck_hover_keys;
+mod deck_list_controls;
 mod deck_list_ghost;
 mod deck_page;
 mod deck_stats;
@@ -171,6 +172,7 @@ mod stack_push;
 mod stacks_ghost;
 mod staple_decks_chip;
 mod stats_strip_ghost;
+mod suggestion_reasons;
 mod swipe_labels;
 mod swipe_lean;
 pub mod swipe_stack;
@@ -247,16 +249,17 @@ pub use deck_cards_view::{
     use_stack_details_sync,
 };
 pub use deck_drawer::{DeckDrawerBody, DeckDrawerGhost, DeckDrawerSheet, DeckOpener};
-pub use deck_entry::{DeckEntry, DeckGroups};
+pub use deck_entry::{DeckEntry, DeckGroups, DeckUngrouped};
 pub use deck_fold_ghost::{DeckBandsGhost, DeckFoldGhost, DeckProfileGhost};
 pub use deck_form::{DeckFields, DeckFormPickers, DeckFormSkeleton};
 pub use deck_group::DeckGroupSection;
 pub use deck_head_ghost::{DeckHeadGhost, GhostWords};
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
+pub use deck_list_controls::DeckListControls;
 pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost};
 pub use deck_page::{
-    DeckBand, DeckControls, DeckFacts, DeckFold, DeckHead, DeckPage, DeckSection, FeaturedCard,
-    GroupFold, NO_CARDS, sections,
+    DeckBand, DeckControls, DeckControlsGhost, DeckFacts, DeckFold, DeckHead, DeckPage,
+    DeckSection, FeaturedCard, GroupFold, NO_CARDS, sections,
 };
 pub use deck_stats::{
     BudgetBody, CurrencyChips, DeckStats, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody,
@@ -368,6 +371,7 @@ pub use site_footer::SiteFooter;
 pub use stacks_ghost::DeckStacksGhost;
 pub use staple_decks_chip::StapleDecksChip;
 pub use stats_strip_ghost::StatsStripGhost;
+pub use suggestion_reasons::{OtagDescribe, OtagExamplesOpen, SuggestionReasons};
 pub use swipe_labels::{ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels, Tone};
 pub use swipe_lean::{Lean, SwipeArrows};
 pub use tag_selector::{TagChoice, TagSearch, TagSelector};

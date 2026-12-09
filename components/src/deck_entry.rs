@@ -18,7 +18,7 @@ use crate::{GroupFold, Pressable};
 #[component]
 pub fn DeckEntry(
     profile: DeckProfile,
-    onopen: EventHandler,
+    on_open: EventHandler,
     #[props(default, into)] settle_key: Option<String>,
     #[props(default, into)] row: Option<String>,
 ) -> Element {
@@ -46,7 +46,7 @@ pub fn DeckEntry(
             class: "card-row deck-row row-enter",
             settle_key,
             row,
-            onpress: move |()| onopen.call(()),
+            onpress: move |()| on_open.call(()),
             div { class: "deck-list-row",
                 // Two crops (a pair of partners, or oathbreaker and signature spell) sit one
                 // after another.
@@ -112,39 +112,51 @@ pub fn DeckGroups(
                 profile,
                 settle_key: deck_id.to_string(),
                 row: deck_id.to_string(),
-                onopen: move |()| on_open.call(deck_id),
+                on_open: move |()| on_open.call(deck_id),
             }
         }
     };
     if !grouped {
         return rsx! {
-            div { class: "deck-group deck-ungrouped",
-                div { class: "deck-fold-body",
-                    div { class: "deck-fold-inner",
-                        for profile in groups.into_iter().flat_map(|group| group.decks) {
-                            {entry(profile)}
-                        }
-                    }
+            DeckUngrouped {
+                for profile in groups.into_iter().flat_map(|group| group.decks) {
+                    {entry(profile)}
                 }
             }
         };
     }
     rsx! {
         for group in groups {
-            GroupFold {
-                key: "{group.key()}",
-                title: if group.pips.as_ref().is_some_and(|p| !p.is_empty()) { String::new() } else { group.header.clone() },
-                pips: group.pips.clone(),
-                count: group.decks.len(),
-                class: "deck-group row-enter",
-                open: !folded.contains(&group.key()),
-                on_toggle: {
-                    let key = group.key();
-                    move |()| on_fold.call(key.clone())
-                },
-                for profile in group.decks {
-                    {entry(profile)}
+            {
+                let key = group.key();
+                let open = !folded.contains(&key);
+                rsx! {
+                    GroupFold {
+                        key: "{key}",
+                        title: group.header,
+                        pips: group.pips,
+                        count: group.decks.len(),
+                        class: "deck-group row-enter",
+                        open,
+                        on_toggle: move |()| on_fold.call(key.clone()),
+                        for profile in group.decks {
+                            {entry(profile)}
+                        }
+                    }
                 }
+            }
+        }
+    }
+}
+
+/// The Decks list's rows with no group heading, in a group's grid, as Group by None draws them;
+/// a `ghost` list is hidden from assistive tech.
+#[component]
+pub fn DeckUngrouped(#[props(default)] ghost: bool, children: Element) -> Element {
+    rsx! {
+        div { class: "deck-group deck-ungrouped", "aria-hidden": ghost.then_some("true"),
+            div { class: "deck-fold-body",
+                div { class: "deck-fold-inner", {children} }
             }
         }
     }
@@ -152,11 +164,13 @@ pub fn DeckGroups(
 
 #[cfg(test)]
 mod tests {
+    use zwipe_core::domain::card::scryfall_data::colors::Color;
+
     use super::*;
 
     #[component]
     fn Entry(profile: DeckProfile) -> Element {
-        rsx! { DeckEntry { profile, onopen: |()| {} } }
+        rsx! { DeckEntry { profile, on_open: |()| {} } }
     }
 
     fn render(profile: DeckProfile) -> String {
@@ -210,6 +224,68 @@ mod tests {
             "{html}"
         );
         assert!(html.contains("stat-chip stat-chip-warning"), "{html}");
+    }
+
+    fn render_groups(grouped: bool, folded: &[&str]) -> String {
+        #[component]
+        fn Groups(grouped: bool, folded: HashSet<String>) -> Element {
+            let groups = vec![
+                DeckGroup {
+                    header: "Commander".to_string(),
+                    pips: None,
+                    decks: vec![profile("commander", 100)],
+                },
+                DeckGroup {
+                    header: String::new(),
+                    pips: Some(vec![Color::White]),
+                    decks: vec![profile("commander", 100)],
+                },
+            ];
+            rsx! { DeckGroups { groups, grouped, folded, on_fold: |_| {}, on_open: |_| {} } }
+        }
+        let folded = folded.iter().map(ToString::to_string).collect();
+        let mut dom = VirtualDom::new_with_props(Groups, GroupsProps { grouped, folded });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    /// Ungrouped, the rows sit in one wrapper with no heading.
+    #[test]
+    fn ungrouped_is_one_wrapper_with_no_heading() {
+        let html = render_groups(false, &[]);
+        assert_eq!(html.matches("deck-ungrouped").count(), 1, "{html}");
+        assert!(!html.contains("group-heading"), "{html}");
+    }
+
+    /// A folded key draws its fold shut, and only that one.
+    #[test]
+    fn a_folded_key_shuts_its_fold() {
+        let html = render_groups(true, &["Commander"]);
+        assert_eq!(html.matches("aria-expanded=\"false\"").count(), 1, "{html}");
+        assert_eq!(html.matches("aria-expanded=\"true\"").count(), 1, "{html}");
+        let shut = html
+            .find("\"deck-fold folded deck-group")
+            .expect("a shut fold");
+        let open = html.find("\"deck-fold deck-group").expect("an open fold");
+        assert!(
+            shut < open,
+            "the first group, Commander, is the shut one: {html}"
+        );
+    }
+
+    /// A color group reads as its pips and count alone: its title is empty.
+    #[test]
+    fn a_color_group_has_no_title() {
+        let html = render_groups(true, &[]);
+        assert_eq!(
+            html.matches("class=\"card-group-label\"").count(),
+            1,
+            "{html}"
+        );
+        assert!(
+            html.contains("<span class=\"card-group-label\">Commander</span>"),
+            "{html}"
+        );
     }
 
     #[test]
