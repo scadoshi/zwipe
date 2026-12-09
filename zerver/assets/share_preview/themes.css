@@ -229,6 +229,7 @@
     --palette-6: #427b58;
     /* mana: blue is gruvbox's faded blue; white is the background */
     --mana-white: #fbf1c7;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #076678;
     --mana-black: #32302f;
     --mana-red: #9d0006;
@@ -360,6 +361,7 @@
     --palette-6: #a3144d;
     /* mana: this block's colors; white is the background */
     --mana-white: #f8f8f2;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #036a96;
     --mana-black: #353748;
     --mana-red: #cc3333;
@@ -491,6 +493,7 @@
     --palette-6: #18946a;
     /* mana: this block's colors; white is the background */
     --mana-white: #f3ead3;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #338ebe;
     --mana-black: #2a322d;
     --mana-red: #f85552;
@@ -622,6 +625,7 @@
     --palette-6: #179299;
     /* mana: this block's colors; white is the background */
     --mana-white: #eff1f5;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #1e66f5;
     --mana-black: #313344;
     --mana-red: #d20f39;
@@ -883,6 +887,7 @@
     --palette-6: #007197;
     /* mana: this block's colors; white is the background */
     --mana-white: #d5d6db;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #2777e2;
     --mana-black: #1d2131;
     --mana-red: #f52a65;
@@ -1014,6 +1019,7 @@
     --palette-6: #578e9d;
     /* mana: blue is nord10; white is the background */
     --mana-white: #eceff4;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #5e81ac;
     --mana-black: #2e3440;
     --mana-red: #bf616a;
@@ -1145,6 +1151,7 @@
     --palette-6: #b4637a;
     /* mana: blue is foam, green is pine; white is the background */
     --mana-white: #faf4ed;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #56949f;
     --mana-black: #544e76;
     --mana-red: #b4637a;
@@ -1796,6 +1803,7 @@
     --palette-6: #c33f5a;
     /* mana: this block's colors; white is the background */
     --mana-white: #f5ece9;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #3d9488;
     --mana-black: #43383a;
     --mana-red: #c33f5a;
@@ -2056,6 +2064,7 @@
     --palette-6: #007373;
     /* mana: this block's colors; white is the background */
     --mana-white: #e0e2ea;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #004c73;
     --mana-black: #14161b;
     --mana-red: #590008;
@@ -2187,6 +2196,7 @@
     --palette-6: #0184bc;
     /* mana: this block's colors; white is the background */
     --mana-white: #fafafa;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #4078f2;
     --mana-black: #383a42;
     --mana-red: #e45649;
@@ -2448,6 +2458,7 @@
     --palette-6: #209b92;
     /* mana: white is the background (base3), black is solarized base03 */
     --mana-white: #fdf6e3;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #268bd2;
     --mana-black: #002b36;
     --mana-red: #dc322f;
@@ -2583,6 +2594,7 @@
     --palette-6: #229f7b;
     /* mana: this block's colors; white is the background */
     --mana-white: #fcfcfc;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #0097d9;
     --mana-black: #5c6166;
     --mana-red: #e65050;
@@ -2844,6 +2856,7 @@
     --palette-6: #006a80;
     /* mana: this block's colors; white is the background */
     --mana-white: #ffffff;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #0969da;
     --mana-black: #24292f;
     --mana-red: #cf222e;
@@ -2974,6 +2987,7 @@
     --palette-6: #971368;
     /* mana: this block's colors; white is the background */
     --mana-white: #ffffff;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #0349b4;
     --mana-black: #0e1116;
     --mana-red: #d1242f;
@@ -3105,6 +3119,7 @@
     --palette-6: #597b75;
     /* mana: this block's colors; white is the background */
     --mana-white: #f2ecbc;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #4d699b;
     --mana-black: #545464;
     --mana-red: #c84053;
@@ -3235,6 +3250,7 @@
     --palette-6: #597b75;
     /* mana: this block's colors; white is the background */
     --mana-white: #f2ecbc;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #4d699b;
     --mana-black: #545464;
     --mana-red: #c84053;
@@ -3757,6 +3773,7 @@
     --palette-6: #919191;
     /* mana: no hues: blue is its gray blue slot; black is vantablack's own #000000 */
     --mana-white: #ffffff;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #8d8d8d;
     --mana-black: #000000;
     --mana-red: #a83232;
@@ -4018,6 +4035,7 @@
     --palette-6: #267f99;
     /* mana: green is its comment green; white is the background */
     --mana-white: #ffffff;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #0070c1;
     --mana-black: #1e1e1e;
     --mana-red: #cd3131;
@@ -4676,6 +4694,7 @@
     --palette-6: #b91c1c;
     /* mana: no blue: blue is its gray cyan slot, green its olive; white is the background */
     --mana-white: #efefef;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #868686;
     --mana-black: #161616;
     --mana-red: #b91c1c;
@@ -4937,6 +4956,7 @@
     --palette-6: #685742;
     /* mana: no blue: blue is miasma's olive blue slot, so blue and green sit close; white is the background */
     --mana-white: #e6e2d4;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #78824b;
     --mana-black: #33332a;
     --mana-red: #9a5a3a;
@@ -5198,6 +5218,7 @@
     --palette-6: #00957a;
     /* mana: blue is its jade aqua; white is the background */
     --mana-white: #e8efe8;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #00957a;
     --mana-black: #24332c;
     --mana-red: #a84545;
@@ -6121,6 +6142,7 @@
     --palette-6: #497bc0;
     /* mana: no red or green: red is its orange warning, green its olive brown; white is the background */
     --mana-white: #f2f0ed;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #497bc0;
     --mana-black: #383232;
     --mana-red: #b06a10;
@@ -6252,6 +6274,7 @@
     --palette-6: #907900;
     /* mana: no green: green is its olive gold; white is the background */
     --mana-white: #f0f0f4;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #195392;
     --mana-black: #313339;
     --mana-red: #b04820;
@@ -6383,6 +6406,7 @@
     --palette-6: #b65a5c;
     /* mana: no green: blue and green are its light and deep teals; white is the background */
     --mana-white: #f2efe8;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #009178;
     --mana-black: #38312f;
     --mana-red: #a02030;
@@ -6514,6 +6538,7 @@
     --palette-6: #777777;
     /* mana: five gray steps, darkest black, lightest white (the background) */
     --mana-white: #f2f2f2;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #b8b8b8;
     --mana-black: #141414;
     --mana-red: #404040;
