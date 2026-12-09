@@ -4963,14 +4963,13 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     padding-right: var(--space-4);
 }
 
+/* The header row stands apart by its muted, smaller text and the space
+   under it, with no rule. */
 .data-table thead th {
+    padding-bottom: var(--space-2);
     font-size: 0.7rem;
     letter-spacing: 0.05em;
     color: var(--ink-text-muted, var(--text-muted));
-}
-
-.data-table thead tr {
-    border-bottom: 1px solid var(--border-secondary);
 }
 
 /* A row's label may be a chip to tap, such as an Oracle tag that opens its
