@@ -1339,10 +1339,14 @@ nav .card-search-label.nav-icon svg {
     content: "";
     position: absolute;
     top: 0;
-    left: calc(50% - 50vw);
-    width: 100vw;
+    left: 0;
+    width: 100%;
     height: 1px;
     background: var(--border-secondary);
+    /* A shadow adds no scrollable overflow, where a 100vw box would give the
+       page a sideways scrollbar by the width of a classic one. */
+    box-shadow: 0 0 0 100vmax var(--border-secondary);
+    clip-path: inset(0 -100vmax);
 }
 
 /* The About lede under a section title, and a crate's name. */
@@ -1359,4 +1363,10 @@ nav .card-search-label.nav-icon svg {
 /* The release card clips its body while it folds, which would cut off the rule at its top edge. */
 .page .release-card {
     overflow: visible;
+}
+
+/* A feed page's title, in the About page's scale. */
+.feed h1 {
+    margin: 0 0 var(--space-3);
+    font-size: 1.3125rem;
 }

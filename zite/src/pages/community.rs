@@ -1,4 +1,4 @@
-use components::LinkButton;
+use components::{Feed, FeedChannel, FeedSection, LinkButton};
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -13,26 +13,27 @@ pub fn Community() -> Element {
             path: "/community/",
         }
         Nav {}
-        main { id: "content", class: "page about-page content-enter",
-            section { class: "about-header",
-                h1 { "Community" }
-                p { "Get help, report bugs, suggest features, and follow updates." }
-            }
-            section { class: "about-section",
-                p { class: "about-kind", "Chat" }
-                h2 { "Discord" }
-                p { "Talk decks with other players and follow what's shipping." }
-                LinkButton { href: "{DISCORD_URL}", "Join the Discord" }
-            }
-            section { class: "about-section",
-                p { class: "about-kind", "Support" }
-                h2 { "Email" }
-                p {
-                    "For account problems or anything private, email "
-                    a { href: "mailto:{SUPPORT_EMAIL}", "{SUPPORT_EMAIL}" }
-                    "."
+        main { id: "content", class: "page content-enter",
+            Feed {
+                FeedSection {
+                    h1 { "Community" }
+                    p { "Get help, report bugs, suggest features, and follow updates." }
                 }
-                LinkButton { href: "mailto:{SUPPORT_EMAIL}", "Email support" }
+                FeedChannel {
+                    eyebrow: "Chat",
+                    title: "Discord",
+                    summary: "Talk decks with other players and follow what's shipping.",
+                    href: DISCORD_URL,
+                    action: "Join the Discord",
+                }
+                FeedSection { eyebrow: "Support", title: "Email",
+                    p {
+                        "For account problems or anything private, email "
+                        a { href: "mailto:{SUPPORT_EMAIL}", "{SUPPORT_EMAIL}" }
+                        "."
+                    }
+                    LinkButton { href: "mailto:{SUPPORT_EMAIL}", "Email support" }
+                }
             }
         }
         Footer {}
