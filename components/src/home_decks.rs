@@ -92,7 +92,7 @@ fn PanelHeader(
         div {
             class: if offers_create { "settings-list-header home-panel-header-centered home-decks-header-create" } else { "settings-list-header home-panel-header-centered" },
             div { class: "home-panel-header-title",
-                span { class: "settings-list-title", {home::DECKS} }
+                h2 { class: "settings-list-title", {home::DECKS} }
                 if let Some(count) = count {
                     span { class: "stat-chip", "{count}" }
                 }

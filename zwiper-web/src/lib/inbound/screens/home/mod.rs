@@ -527,7 +527,7 @@ pub(crate) fn FlavorPanel(
             let links = buy::card_links(&sd.name, sd.tcgplayer_id);
             rsx! {
                 div { class: "settings-list-header", style: "justify-content: center;",
-                    span { class: "settings-list-title", {home::FEATURED_FLAVOR} }
+                    h2 { class: "settings-list-title", {home::FEATURED_FLAVOR} }
                 }
                 div { class: "flavor-quote", style: "padding: var(--space-4);", "{quote.text} " }
                 div { class: "flavor-buy-row",
@@ -551,7 +551,7 @@ pub(crate) fn FlavorPanel(
         (Flavor::Blank | Flavor::Quote(_), _) => rsx! {},
         (Flavor::Failed, _) => rsx! {
             div { class: "settings-list-header", style: "justify-content: center;",
-                span { class: "settings-list-title", {home::FEATURED_FLAVOR} }
+                h2 { class: "settings-list-title", {home::FEATURED_FLAVOR} }
             }
             if let Some(on_retry) = on_retry {
                 LoadFailed { message: home::FLAVOR_FAILED, on_retry, class: "home-flavor-line" }

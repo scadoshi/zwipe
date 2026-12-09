@@ -565,25 +565,25 @@
 
 /* Squircle every mana pip so it shares the app's rounded-rect grammar (buttons,
    mana filter boxes) instead of mana-font's default circle. The element+two-class
-   selector outranks mana-font's own border-radius; box-shadow follows the radius. */
+   selector outranks mana-font's own border-radius. A read-only pip is its fill
+   alone: no outline and no shadow. */
 i.ms.ms-cost {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     line-height: 1;
     border-radius: 0.3em;
-    /* The ink is the outline and glyph, derived from the fill below as every
-       pip's is. `--pip-fill` starts as mana-font's own fill for {C} and the
+    /* The ink is the glyph (and a choice chip's outline), derived from the
+       fill below as every pip's is. `--pip-fill` starts as mana-font's own fill for {C} and the
        generic numerals; a colored pip names its own. */
     --pip-fill: #beb9b2;
     --pip-ink: color-mix(in oklab, var(--pip-fill) 42%, black);
     --pip-ink-2: var(--pip-ink);
-    border: 1px solid var(--pip-ink);
+    border: 1px solid transparent;
     color: var(--pip-ink);
     padding: 0 1px;
-    /* Override mana-font's hard double `.ms-cost.ms-shadow` offset with the
-       small level, which follows the squircle. */
-    box-shadow: var(--shadow-sm);
+    /* Drops mana-font's hard double `.ms-cost.ms-shadow` offset. */
+    box-shadow: none;
     /* mana-font paints hybrid halves from these, so a hybrid takes the same
        five colors as a single pip. Colorless (`--ms-mana-c`) keeps its own. */
     --ms-mana-w: var(--mana-white);
@@ -591,6 +591,11 @@ i.ms.ms-cost {
     --ms-mana-b: var(--mana-black);
     --ms-mana-r: var(--mana-red);
     --ms-mana-g: var(--mana-green);
+}
+
+/* A pip inside a choice chip keeps its ink outline. */
+.chip i.ms.ms-cost {
+    border-color: var(--pip-ink);
 }
 
 /* Each colored pip names its fill, the `--mana-*` color the theme (or
@@ -638,9 +643,9 @@ i.ms.ms-cost:is(.ms-w, .ms-u, .ms-b, .ms-r, .ms-g, .ms-wp, .ms-up, .ms-bp, .ms-r
    OKLab lightness 0.55 (black on a dark theme, the deeper colors on a light
    one) takes a light ink instead, the fill mixed 30% into white, so the
    glyph keeps at least 3:1 against its fill on every theme. The clamp is
-   that switch: 1 for a dark fill, 0 otherwise. A fill that matches the
-   background (white on a light theme, black on some dark ones) is still
-   edged by its ink, which contrasts with both. */
+   that switch: 1 for a dark fill, 0 otherwise. In a choice chip, a fill
+   that matches the background (white on a light theme, black on some dark
+   ones) is still edged by its ink, which contrasts with both. */
 i.ms.ms-cost:is(.ms-w, .ms-u, .ms-b, .ms-r, .ms-g, .ms-wp, .ms-up, .ms-bp, .ms-rp, .ms-gp),
 i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, .ms-gw, .ms-gu),
 i.ms.ms-cost:is(.ms-wup, .ms-wbp, .ms-ubp, .ms-urp, .ms-brp, .ms-bgp, .ms-rwp, .ms-rgp, .ms-gwp, .ms-gup) {
@@ -675,11 +680,11 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
     }
 }
 
-/* A hybrid's two glyphs each take their own half's ink, and the outline
-   around the pair stays colorless. */
-i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, .ms-gw, .ms-gu),
-i.ms.ms-cost:is(.ms-wup, .ms-wbp, .ms-ubp, .ms-urp, .ms-brp, .ms-bgp, .ms-rwp, .ms-rgp, .ms-gwp, .ms-gup),
-i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, .ms-cr, .ms-cg) {
+/* A hybrid's two glyphs each take their own half's ink, and in a choice chip
+   the outline around the pair stays colorless. */
+.chip i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, .ms-gw, .ms-gu),
+.chip i.ms.ms-cost:is(.ms-wup, .ms-wbp, .ms-ubp, .ms-urp, .ms-brp, .ms-bgp, .ms-rwp, .ms-rgp, .ms-gwp, .ms-gup),
+.chip i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, .ms-cr, .ms-cg) {
     border-color: #393835;
 }
 i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, .ms-gw, .ms-gu)::before,
@@ -727,7 +732,7 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
    top/left are tuned for its native ~1.3em inline-block box. Our squircle override
    (1.5em, inline-flex) shifts those halves toward the top-left, off-center. So for
    hybrids only, restore mana-font's box geometry (inline-block, its dimensions +
-   line-height) so the halves land centered again; the border / radius / shadow / color
+   line-height) so the halves land centered again; the border / radius / color
    from `i.ms.ms-cost` above still apply, keeping the squircle look. TUNE HERE: if the
    pip reads too small next to single-color pips, scale width/height/line-height up
    together (keep the ratio so the halves stay centered). */
@@ -1037,7 +1042,6 @@ button.set-chip:focus-visible {
     font-family: inherit;
     font-size: 0.8rem;
     padding: var(--space-1) var(--space-3);
-    box-shadow: var(--shadow-sm);
     transition: border-color 0.15s;
 }
 
@@ -2301,7 +2305,6 @@ button.set-chip:focus-visible {
     border-radius: var(--panel-radius);
     overflow: hidden;
     width: 100%;
-    box-shadow: var(--shadow-sm);
 }
 
 .changelog-panel > .settings-list-header {
@@ -3006,7 +3009,14 @@ html.keyboard-up .swipe-dock-pair {
     background-color: var(--bg-primary);
     border: 1px solid var(--border-secondary);
     border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
+}
+
+/* Home's section titles (Decks, Colors, Featured flavor) are h2s on the
+   type scale; their loading ghosts take the same size. */
+.home-flavor .settings-list-title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
 }
 
 /* Home's Decks panel: the Colors panel's style, Decks and the count chip
@@ -3159,12 +3169,11 @@ html.keyboard-up .swipe-dock-pair {
 .chip-note {
     display: inline-block;
     padding: var(--space-1) var(--space-2);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-muted);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+    border: 1px solid transparent;
     border-radius: var(--chip-radius);
     font-size: 0.75rem;
     color: var(--ink-text-muted, var(--text-muted));
-    box-shadow: var(--shadow-sm);
 }
 
 /* ---- DeckPage (components::DeckPage) ---- */
@@ -3445,13 +3454,11 @@ html.keyboard-up .swipe-dock-pair {
 .stat-chip.deck-head-card-role-zone {
     color: var(--ink-palette-3, var(--palette-3));
     background-color: color-mix(in srgb, var(--palette-3) 12%, var(--bg-primary));
-    border-color: color-mix(in srgb, var(--palette-3) 35%, var(--bg-primary));
 }
 
 .stat-chip.deck-head-card-role-mvp {
     color: var(--ink-color-star, var(--color-star));
     background-color: color-mix(in srgb, var(--color-star) 12%, var(--bg-primary));
-    border-color: color-mix(in srgb, var(--color-star) 35%, var(--bg-primary));
 }
 
 .deck-head-text {
@@ -3728,7 +3735,6 @@ footer.site-footer {
     padding: var(--space-4) var(--space-5);
     background-color: var(--bg-primary);
     border-top: 1px solid var(--accent-primary);
-    box-shadow: var(--shadow-sm);
     text-align: center;
     color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.78rem;
@@ -3981,7 +3987,6 @@ footer.site-footer .site-footer-note {
 .card-stack-flag,
 .card-stack-star {
     padding: 0.05rem var(--space-2);
-    border: 1px solid var(--border-secondary);
     border-radius: var(--chip-radius);
     font-size: 0.75rem;
     font-weight: 700;

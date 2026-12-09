@@ -33,7 +33,7 @@ pub fn FlavorPanel(
                 Flavor::Quote(quote) => {
                     rsx! {
                         div { class: "settings-list-header", style: "justify-content: center;",
-                            span { class: "settings-list-title", {home::FEATURED_FLAVOR} }
+                            h2 { class: "settings-list-title", {home::FEATURED_FLAVOR} }
                         }
                         div { class: "flavor-quote", style: "padding: var(--space-4);",
                             "{quote.text} "
@@ -59,7 +59,7 @@ pub fn FlavorPanel(
                 Flavor::Blank => rsx! {},
                 Flavor::Failed => rsx! {
                     div { class: "settings-list-header", style: "justify-content: center;",
-                        span { class: "settings-list-title", {home::FEATURED_FLAVOR} }
+                        h2 { class: "settings-list-title", {home::FEATURED_FLAVOR} }
                     }
                     if let Some(on_retry) = on_retry {
                         LoadFailed { message: home::FLAVOR_FAILED, on_retry, class: "home-flavor-line" }

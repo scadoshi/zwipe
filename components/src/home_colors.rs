@@ -86,7 +86,7 @@ fn PanelHeader(onplaystyle: EventHandler, oninfo: EventHandler) -> Element {
     rsx! {
         div { class: "settings-list-header home-panel-header-centered",
             div { class: "home-panel-header-title",
-                span { class: "settings-list-title", {home::COLORS} }
+                h2 { class: "settings-list-title", {home::COLORS} }
                 InfoButton { onclick: move |_| oninfo.call(()) }
             }
             div { class: "home-panel-header-action",

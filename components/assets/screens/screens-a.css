@@ -572,7 +572,6 @@ img.card-ghost {
 }
 
 .message-empty .chip-note {
-    border-color: var(--border-primary);
     color: var(--text-subtle);
 }
 
