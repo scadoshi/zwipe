@@ -75,9 +75,8 @@ pub fn SuggestionReasons(
                     evt.stop_propagation();
                     reasons_open.toggle();
                 },
-                span {
+                components::FoldCaret {
                     class: if reasons_open() { "chip-fold-arrow expanded" } else { "chip-fold-arrow" },
-                    "\u{25b8}"
                 }
                 {WHY}
             }

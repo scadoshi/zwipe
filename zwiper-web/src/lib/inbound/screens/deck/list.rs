@@ -208,9 +208,8 @@ pub fn DeckList() -> Element {
                                     Chip {
                                         selected: tags_open(),
                                         onclick: move |_| tags_open.toggle(),
-                                        span {
+                                        components::FoldCaret {
                                             class: if tags_open() { "chip-fold-arrow expanded" } else { "chip-fold-arrow" },
-                                            "\u{25B8}"
                                         }
                                         {deck_list::TAGS}
                                     }

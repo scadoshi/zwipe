@@ -268,9 +268,8 @@ pub fn DeckList() -> Element {
                                     onclick: move |_| driver.dispatch(Action::ToggleTagFold),
                                     // The card rows' disclosure arrow at the left, as on every
                                     // fold: sideways folded, down open.
-                                    span {
+                                    components::FoldCaret {
                                         class: if tags_open { "chip-fold-arrow expanded" } else { "chip-fold-arrow" },
-                                        "\u{25B8}"
                                     }
                                     {deck_list::TAGS}
                                 }

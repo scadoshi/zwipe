@@ -237,26 +237,23 @@
     margin-top: var(--space-2);
 }
 
-/* The fold chip's arrow: the card rows' disclosure grammar, pointing
-   sideways while folded and easing down when open, a size up so it reads
-   in a chip. */
+/* The fold chip's caret: the folds' chevron (FoldCaret), pointing sideways
+   while folded and turning down when open, at a chip's text size. */
 .chip-fold-arrow {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    /* A fixed square box with the glyph centered in it, so the turn is
-       about the arrow's own middle rather than the glyph cell's. */
-    width: 1em;
-    height: 1em;
+    width: 1.125rem;
+    height: 1.125rem;
     margin-right: var(--space-1);
-    font-size: 1rem;
-    line-height: 1;
-    transform-origin: 50% 50%;
-    transition: transform 0.2s ease;
+    color: inherit;
 }
 
 .chip-fold-arrow.expanded {
-    transform: rotate(90deg);
+    transform: rotate(270deg);
+}
+
+/* A chip holding the caret lays it and its label on one center line. */
+.chip:has(> .chip-fold-arrow) {
+    display: inline-flex;
+    align-items: center;
 }
 
 /* =========================

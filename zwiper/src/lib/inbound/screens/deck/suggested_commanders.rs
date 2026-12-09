@@ -308,9 +308,8 @@ pub(crate) fn SuggestionReasons(
                 },
                 // The card rows' disclosure arrow at the left, as on every
                 // fold: sideways folded, down open.
-                span {
+                components::FoldCaret {
                     class: if reasons_open() { "chip-fold-arrow expanded" } else { "chip-fold-arrow" },
-                    "\u{25B8}"
                 }
                 {model::WHY}
             }

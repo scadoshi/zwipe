@@ -77,3 +77,49 @@ fn the_caret_points_down_while_open_and_right_while_shut_and_eases_between() {
     assert!(base.contains("transition: transform 0.2s ease;"), "{base}");
     assert!(base.contains("stroke-linecap: round;"), "{base}");
 }
+
+/// One chunky caret for every fold: a heavy round stroke at a size that reads beside a heading.
+#[test]
+fn the_caret_is_the_thick_round_chevron() {
+    let base = rule(".card-row-arrow");
+    for want in [
+        "stroke-width: 3;",
+        "stroke-linecap: round;",
+        "stroke-linejoin: round;",
+        "width: 1.375rem;",
+        "height: 1.375rem;",
+    ] {
+        assert!(base.contains(want), "{want} in {base}");
+    }
+}
+
+/// The chip folds (the deck list's Tags, the reasons on suggested commanders) draw the same
+/// caret, not a text triangle.
+#[test]
+fn chip_folds_draw_the_fold_caret() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    for file in [
+        "zwiper-web/src/lib/inbound/screens/deck/list.rs",
+        "zwiper-web/src/lib/inbound/screens/playstyle/rows.rs",
+        "zwiper/src/lib/inbound/screens/deck/list.rs",
+        "zwiper/src/lib/inbound/screens/deck/suggested_commanders.rs",
+    ] {
+        let source = std::fs::read_to_string(root.join(file)).unwrap_or_default();
+        assert!(source.contains("FoldCaret"), "{file} draws FoldCaret");
+        assert!(
+            !source.contains("\\u{25B8}") && !source.contains("\\u{25b8}"),
+            "{file} has no triangle"
+        );
+    }
+}
+
+/// A fold chip centers its caret on the label's line instead of sitting it on the baseline.
+#[test]
+fn a_fold_chip_centers_its_caret_on_the_label() {
+    let css = components::SCREENS_CSS;
+    let at = css
+        .find(".chip:has(> .chip-fold-arrow) {")
+        .unwrap_or_else(|| panic!("no fold chip rule"));
+    let body = css[at..].split_once('}').map_or("", |(b, _)| b);
+    assert!(body.contains("align-items: center;"), "{body}");
+}
