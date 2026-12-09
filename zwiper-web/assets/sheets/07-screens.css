@@ -2198,7 +2198,6 @@ img.card-ghost {
 }
 
 .message-empty .chip-note {
-    border-color: var(--border-primary);
     color: var(--text-subtle);
 }
 
@@ -2455,7 +2454,6 @@ img.card-ghost {
     text-align: center;
     color: var(--ink-palette-1, var(--palette-1));
     background-color: color-mix(in srgb, var(--palette-1) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--palette-1) 35%, transparent);
 }
 
 /* USD price in the theme's money color. */
@@ -2463,7 +2461,6 @@ img.card-ghost {
     flex-shrink: 0;
     color: var(--ink-color-money, var(--color-money));
     background-color: color-mix(in srgb, var(--color-money) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-money) 35%, transparent);
     font-variant-numeric: tabular-nums;
 }
 
@@ -2639,7 +2636,6 @@ img.card-ghost {
 .badge-verified {
     display: inline-block;
     padding: 0.15rem var(--space-2);
-    border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
     background-color: color-mix(in srgb, var(--color-success) 12%, transparent);
     border-radius: var(--chip-radius);
     font-size: 0.7rem;
@@ -2652,7 +2648,6 @@ img.card-ghost {
 .badge-expiry {
     display: inline-block;
     padding: 0.15rem var(--space-2);
-    border: 1px solid color-mix(in srgb, var(--text-muted) 35%, transparent);
     background-color: color-mix(in srgb, var(--text-muted) 12%, transparent);
     border-radius: var(--chip-radius);
     font-size: 0.7rem;
@@ -2664,7 +2659,6 @@ img.card-ghost {
 .badge-unverified {
     display: inline-block;
     padding: 0.15rem var(--space-2);
-    border: 1px solid color-mix(in srgb, var(--color-error) 35%, transparent);
     background-color: color-mix(in srgb, var(--color-error) 12%, transparent);
     border-radius: var(--chip-radius);
     font-size: 0.7rem;
@@ -3572,13 +3566,11 @@ img.card-ghost {
 .stat-chip.deck-featured-role-zone {
     color: var(--ink-palette-3, var(--palette-3));
     background-color: color-mix(in srgb, var(--palette-3) 12%, var(--bg-primary));
-    border-color: color-mix(in srgb, var(--palette-3) 35%, var(--bg-primary));
 }
 
 .stat-chip.deck-featured-role-mvp {
     color: var(--ink-color-star, var(--color-star));
     background-color: color-mix(in srgb, var(--color-star) 12%, var(--bg-primary));
-    border-color: color-mix(in srgb, var(--color-star) 35%, var(--bg-primary));
 }
 
 /* ── Commander maybeboard ─────────────────────────────────────────────── */
