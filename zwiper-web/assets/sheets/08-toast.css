@@ -45,34 +45,10 @@
     max-width: 100%;
 }
 
-/* A toast's wrapper and its clock: the wrapper generates no box; the clock is
-   an empty point whose animation runs the toast's life, paused while the
-   pointer rests on the toast or focus sits in it, and closes it as it ends. */
+/* A toast's wrapper generates no box; it carries the pointer and key events
+   that hold the toast's clock. */
 .toast-item {
     display: contents;
-}
-
-.toast-clock {
-    position: absolute;
-    width: 0;
-    height: 0;
-    animation: toast-clock var(--toast-life) linear forwards;
-}
-
-.toast-container li:focus-within .toast-clock {
-    animation-play-state: paused;
-}
-
-@media (hover: hover) {
-    .toast-container li:hover .toast-clock {
-        animation-play-state: paused;
-    }
-}
-
-@keyframes toast-clock {
-    to {
-        opacity: 0;
-    }
 }
 
 /* A solid block sized to its message, the kind in its fill: the status color
@@ -118,7 +94,7 @@
    keyframes with a curve per stretch, so it reads as one hit. `translate` and `scale` keep their own properties, which a
    minifier leaves apart where it would fold `transform` and `scale` into one.
    Leaving, it drifts up a little and fades out, like a puff of smoke
-   (toast-leave.js, or the timed keyframes below). */
+   (toast-leave.js). */
 @keyframes toast-rise-in {
     from {
         translate: 0 calc(100% + var(--corner-gap) + var(--keyboard-inset, 0px) + var(--space-4));

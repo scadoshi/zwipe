@@ -47,12 +47,21 @@
 }
 
 /* WebKit without corner-shape (iOS) masks the controls to a squircle
-   instead. Only controls: a mask also clips a shadow, so the floating
-   containers keep plain rounded corners there. The mask's corners are its
-   14px slices, scaled down with the radius on a short control. */
+   instead: buttons and chips. A mask clips everything outside the box and
+   cuts a border at the corners, so it leaves out what draws there: bordered
+   fields (their border, focus and error rings), dock buttons (their float
+   shadow), a focused button (its focus ring) and the floating containers.
+   Those keep plain rounded corners. A round button stays round: the kit's
+   gallery arrows, and any host button marked .round. A chip class ends in
+   -chip; a row of chips (-chips) is a container. The mask is a 30px
+   squircle with a 2px straight middle, sized so WebKit cuts its 14px corner
+   slices true on any box, and filled so the middle shows; its corners scale
+   down with the radius on a short control. The mask draws the corner, so the
+   box itself stays square under it. */
 @supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
-    :where(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"]), .chip, [class*="-chip"]) {
-        -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 29'%3E%3Cpath d='M0 14C0 1.27 1.27 0 14 0h1c12.73 0 14 1.27 14 14v1c0 12.73-1.27 14-14 14h-1C1.27 29 0 27.73 0 15z'/%3E%3C/svg%3E") 14 / var(--chip-radius) stretch;
+    :is(button, .chip, .chip-unselected, .chip-xs, [class$="-chip"], [class*="-chip "]):not(.action-dock-btn, .gallery-nav, .round, :focus-visible) {
+        border-radius: 0;
+        -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M30.00 16.00 L29.94 21.06 L29.76 23.12 L29.46 24.66 L29.03 25.90 L28.47 26.92 L27.77 27.77 L26.92 28.47 L25.90 29.03 L24.66 29.46 L23.12 29.76 L21.06 29.94 L16.00 30.00 L14.00 30.00 L8.94 29.94 L6.88 29.76 L5.34 29.46 L4.10 29.03 L3.08 28.47 L2.23 27.77 L1.53 26.92 L0.97 25.90 L0.54 24.66 L0.24 23.12 L0.06 21.06 L0.00 16.00 L0.00 14.00 L0.06 8.94 L0.24 6.88 L0.54 5.34 L0.97 4.10 L1.53 3.08 L2.23 2.23 L3.08 1.53 L4.10 0.97 L5.34 0.54 L6.88 0.24 L8.94 0.06 L14.00 0.00 L16.00 0.00 L21.06 0.06 L23.12 0.24 L24.66 0.54 L25.90 0.97 L26.92 1.53 L27.77 2.23 L28.47 3.08 L29.03 4.10 L29.46 5.34 L29.76 6.88 L29.94 8.94 L30.00 14.00Z'/%3E%3C/svg%3E") 14 fill / var(--chip-radius) stretch;
     }
 }
 
@@ -3349,8 +3358,8 @@ html[data-wipe="left"]::view-transition-new(root) {
    Plain shapes in the faint text tint, pulsing softly. A bar takes its size
    and corner from the host's class for the element it stands for; a ghost
    line sits in the text's own element and keeps its line height; a ghost box
-   is the real control, filled with the same tint and everything inside it
-   hidden, so a skeleton chip is the chip's shape alone. */
+   is the real control in its own fill and border, everything inside it
+   hidden, so a skeleton chip is the chip's shape alone in its own color. */
 
 .skeleton-bar {
     display: block;
@@ -3365,10 +3374,13 @@ html[data-wipe="left"]::view-transition-new(root) {
     vertical-align: middle;
 }
 
+/* The tint is soft: a colored chip ghosts in its own fill. */
+:where(.ghost-box) {
+    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+
 .ghost-box {
     pointer-events: none;
-    border-color: transparent;
-    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
     color: transparent;
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }

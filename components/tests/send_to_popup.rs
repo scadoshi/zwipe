@@ -47,10 +47,7 @@ fn send_to_opens_as_a_small_panel_not_a_drawer() {
         html.contains(r#"class="panel-card send-to-body""#),
         "a kit panel: {html}"
     );
-    assert!(
-        html.contains(r#"class="panel-rule""#),
-        "the panel's rule: {html}"
-    );
+    assert!(!html.contains("<hr"), "no rule inside the panel: {html}");
     assert!(!html.contains("bottom-sheet"), "no drawer: {html}");
     assert!(
         !html.contains("picker-screen"),
@@ -59,7 +56,7 @@ fn send_to_opens_as_a_small_panel_not_a_drawer() {
     let head = html
         .split(r#"class="send-to-head""#)
         .nth(1)
-        .and_then(|rest| rest.split(r#"class="panel-rule""#).next())
+        .and_then(|rest| rest.split(r#"class="panel-body""#).next())
         .unwrap_or_default();
     let close = head.find(r#"aria-label="Close""#);
     let title = head.find(r#"<h2 class="panel-title">Send to</h2>"#);

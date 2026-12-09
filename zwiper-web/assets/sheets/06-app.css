@@ -658,12 +658,14 @@
 .hint-popover {
     position: fixed;
     z-index: 1000;
-    top: var(--hint-y, calc(var(--nav-height, 0px) + var(--space-4)));
+    /* Never over the status bar or the app's header. */
+    --hint-floor: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+    top: var(--hint-y, calc(var(--hint-floor) + var(--space-2)));
     left: 50%;
     translate: -50% 0;
     box-sizing: border-box;
     width: min(22.5rem, calc(100vw - 2rem));
-    max-height: calc(100dvh - var(--hint-y, 4rem) - var(--space-4));
+    max-height: calc(100dvh - var(--hint-y, calc(var(--hint-floor) + var(--space-2))) - var(--space-2));
     overflow-y: auto;
     padding: var(--space-4) var(--space-5) var(--space-5);
     border-radius: var(--panel-radius);
