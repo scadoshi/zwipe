@@ -833,41 +833,9 @@ button {
     gap: var(--space-4);
 }
 
-.m-2 {
-    margin: var(--space-4);
-}
-
-.mb-05 {
-    margin-bottom: var(--space-1);
-}
-
-.mb-2 {
-    margin-bottom: var(--space-4);
-}
-
-.mb-3 {
-    margin-bottom: var(--space-5);
-}
-
-.mb-4 {
-    margin-bottom: var(--space-6);
-}
-
 /* ==================
   utilities - sizing
  ==================== */
-
-.min-h-50 {
-    min-height: 50vh;
-}
-
-.max-h-20 {
-    max-height: 20rem;
-}
-
-.max-h-30 {
-    max-height: 30vh;
-}
 
 /* =============================
   utilities - borders & corners
@@ -877,25 +845,13 @@ button {
     border: 1px solid var(--border-primary);
 }
 
-.rounded-sm {
-    border-radius: var(--chip-radius);
-}
-
 .rounded {
     border-radius: var(--panel-radius);
-}
-
-.rounded-full {
-    border-radius: 50%;
 }
 
 /* ======================
   utilities - typography
  ======================== */
-
-.text-xs {
-    font-size: 0.75rem;
-}
 
 .text-sm {
     font-size: 0.875rem;
@@ -905,24 +861,8 @@ button {
     font-size: 1rem;
 }
 
-.text-lg {
-    font-size: 1.125rem;
-}
-
-.text-xl {
-    font-size: 1.2rem;
-}
-
-.text-2xl {
-    font-size: 2rem;
-}
-
 .text-center {
     text-align: center;
-}
-
-.text-left {
-    text-align: left;
 }
 
 .font-light {
@@ -933,32 +873,12 @@ button {
     letter-spacing: 0.1em;
 }
 
-.tracking-wider {
-    letter-spacing: 0.2em;
-}
-
 /* ============================
   utilities - colors & opacity
  ============================== */
 
 .text-light {
     color: var(--text-primary);
-}
-
-.text-dark {
-    color: var(--bg-primary);
-}
-
-.text-gray {
-    color: var(--ink-text-muted, var(--text-muted));
-}
-
-.text-error {
-    color: var(--ink-color-error, var(--color-error));
-}
-
-.text-success {
-    color: var(--ink-color-success, var(--color-success));
 }
 
 .opacity-50 {
@@ -971,14 +891,6 @@ button {
 
 .relative {
     position: relative;
-}
-
-.top-0 {
-    top: 0;
-}
-
-.right-0 {
-    right: 0;
 }
 
 /* ======================
@@ -1082,10 +994,6 @@ button {
 
 .transition {
     transition: all 0.2s ease;
-}
-
-.transition-slow {
-    transition: all 0.3s ease;
 }
 
 /* ---- Reduced motion ----
@@ -3959,13 +3867,6 @@ img.card-ghost {
     flex-direction: column;
     gap: var(--space-1);
     padding: 0 var(--space-3);
-}
-
-/* The title chip, a plain ghost chip like the tags'. */
-.activity-ghost-title {
-    align-self: center;
-    width: 4.5rem;
-    height: 1.45rem;
 }
 
 .activity-ghost-bars {
