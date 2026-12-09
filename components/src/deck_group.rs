@@ -1,5 +1,5 @@
 //! A folding group of cards or decks under a header, shared by the decks list and the deck
-//! page's stacks: a [`CardGroup`] whose folds live in a set of shut keys.
+//! page's stacks: a [`GroupFold`] whose folds live in a set of shut keys.
 
 use std::collections::HashSet;
 
@@ -37,7 +37,7 @@ pub fn DeckGroupSection(
             pips,
             count,
             open: expanded,
-            class: "deck-group",
+            class: "deck-group row-enter",
             accessory: trailing,
             on_toggle: move |()| {
                 if let Some(on_fold) = on_fold {

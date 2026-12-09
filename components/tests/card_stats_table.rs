@@ -61,7 +61,7 @@ fn while_the_stats_load_the_table_is_all_ghost_with_the_same_rows_and_columns() 
         }
     });
     assert!(
-        html.contains(r#"<span class="skeleton-bar deck-fold-ghost" style="width: 6ch;"></span>"#),
+        html.contains(r#"<span class="skeleton-bar ghost-text" style="width: 6ch;"></span>"#),
         "the panel's title ghosts at its length: {html}"
     );
     for text in [">Stat<", ">Count<", ">Rate<", ">Add<", ">Swipes<", "…"] {

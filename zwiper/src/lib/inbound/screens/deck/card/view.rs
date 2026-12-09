@@ -1313,6 +1313,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         if let Some(tokens) = tokens {
                             if !tokens.is_empty() {
                                 GroupFold {
+                                    class: "row-enter",
                                     title: deck_cards::tokens_title(tokens.len()),
                                     open: tokens_expanded,
                                     on_toggle: toggle_section(deck_cards::TOKENS_KEY),
@@ -1334,6 +1335,7 @@ pub fn View(deck_id: Uuid) -> Element {
                     // Maybeboard section
                     if show_maybe && !display.maybe.is_empty() {
                         GroupFold {
+                            class: "row-enter",
                             title: deck_cards::maybeboard_title(display.maybe.len()),
                             open: maybe_expanded,
                             on_toggle: toggle_section(deck_cards::MAYBEBOARD_KEY),
@@ -1363,6 +1365,7 @@ pub fn View(deck_id: Uuid) -> Element {
                     // Sideboard section
                     if show_side && !display.side.is_empty() {
                         GroupFold {
+                            class: "row-enter",
                             title: deck_cards::sideboard_title(display.side.len()),
                             open: side_expanded,
                             on_toggle: toggle_section(deck_cards::SIDEBOARD_KEY),
@@ -1393,6 +1396,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         // Pinned commander/oathbreaker group (includes partner if present)
                         if displayed_commander.is_some() || has_partner {
                             GroupFold {
+                                class: "row-enter",
                                 title: Slot::Commander.group_header(deck_format, has_partner),
                                 open: commander_expanded,
                                 on_toggle: toggle_section(Slot::Commander.group_key()),
@@ -1423,6 +1427,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         // Pinned background group
                         if let Some(bg) = displayed_background {
                             GroupFold {
+                                class: "row-enter",
                                 title: Slot::Background.group_header(deck_format, has_partner),
                                 open: background_expanded,
                                 on_toggle: toggle_section(Slot::Background.group_key()),
@@ -1441,6 +1446,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         // Pinned signature spell (Oathbreaker only)
                         if let Some(spell) = displayed_signature_spell {
                             GroupFold {
+                                class: "row-enter",
                                 title: Slot::SignatureSpell.group_header(deck_format, has_partner),
                                 open: spell_expanded,
                                 on_toggle: toggle_section(Slot::SignatureSpell.group_key()),
@@ -1461,6 +1467,7 @@ pub fn View(deck_id: Uuid) -> Element {
                     if show_deck {
                         for (title, key, pips, group_expanded, rows) in groups {
                             GroupFold {
+                                class: "row-enter",
                                 // Color groups show pips in place of a label, so the
                                 // title is just the count; the key comes from the pips.
                                 title,
@@ -1499,6 +1506,7 @@ pub fn View(deck_id: Uuid) -> Element {
                     // mode. Hide lands via the card filter's Land type exclusion.
                     if show_deck && !lands.is_empty() {
                         GroupFold {
+                            class: "row-enter",
                             title: lands_title,
                             open: lands_expanded,
                             on_toggle: toggle_section(deck_cards::LANDS_KEY),

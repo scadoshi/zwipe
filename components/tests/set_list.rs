@@ -1,6 +1,7 @@
-//! The Sets page's controls: the search on its line, then the Year button that opens the Year
-//! drawer and a chip with an × per picked year (or All years with none picked), the drawer's
-//! year chips, and the set rows. Its ghost draws the same shapes with no words.
+//! The Sets page's controls: the search, then on its row the Year button that opens the Year
+//! popout and a chip with an × per picked year (or All years with none picked), the popout's
+//! year chips, and the set rows with their fact chips. Its ghost draws the same shapes with no
+//! words.
 
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -83,7 +84,7 @@ fn nothing_picked_reads_all_years() {
 }
 
 #[test]
-fn the_year_button_opens_the_drawer_of_every_year() {
+fn the_year_button_opens_the_popout_of_every_year_out_of_itself() {
     let html = render(|| listing(&["2026"], false));
     assert!(
         html.contains(r#"<button type="button" class="tag-chip set-year-open""#),
@@ -93,20 +94,25 @@ fn the_year_button_opens_the_drawer_of_every_year() {
         ahead(&html, "set-year-open", "M4 5h16l-6 7.5V19l-4 1v-7.5z"),
         "the Filter button's funnel sits in it: {html}"
     );
+    assert!(html.contains(r#"data-action="set-year""#), "{html}");
     assert!(html.contains(r#"aria-expanded="false""#), "{html}");
     assert!(
-        !html.contains("set-year-choices"),
-        "a closed drawer mounts nothing: {html}"
+        html.contains(r#"id="set-year-popout" class="popout set-year-popout""#),
+        "the popout stays mounted, hidden, to run back in: {html}"
     );
-    assert!(!html.contains("popout"), "no popout: {html}");
+    assert!(html.contains(r#"aria-hidden="true""#), "{html}");
+    assert!(!html.contains("bottom-sheet"), "no drawer: {html}");
 }
 
 #[test]
-fn the_search_has_its_line_and_the_year_controls_the_next() {
+fn the_year_controls_share_the_search_s_row() {
     let html = render(|| listing(&["2026"], false));
+    let row = html
+        .split_once(r#"<div class="guide-filter set-filter">"#)
+        .map_or("", |(_, rest)| rest);
     assert!(
-        ahead(&html, r#"id="set-search""#, r#"class="set-controls""#),
-        "{html}"
+        ahead(row, r#"id="set-search""#, r#"class="set-controls""#),
+        "{row}"
     );
     let controls = html
         .split_once(r#"class="set-controls""#)
@@ -118,9 +124,17 @@ fn the_search_has_its_line_and_the_year_controls_the_next() {
 }
 
 #[test]
-fn the_open_drawer_holds_all_years_then_every_year_picked_or_not() {
+fn the_open_popout_holds_all_years_then_every_year_picked_or_not() {
     let html = render(|| listing(&["2026"], true));
     assert!(html.contains(r#"aria-expanded="true""#), "{html}");
+    assert!(
+        ahead(
+            &html,
+            r#"<h2 class="hint-title">Year</h2>"#,
+            "set-year-close"
+        ),
+        "the head: the title, then the plain x: {html}"
+    );
     let choices = html
         .split_once("set-year-choices")
         .map_or("", |(_, rest)| rest);
@@ -155,6 +169,12 @@ fn the_ghost_draws_the_controls_and_one_year_as_shapes_with_no_words() {
     );
     assert_eq!(html.matches("tag-chip-ghost").count(), 4, "{html}");
     assert_eq!(html.matches(r#"class="set-row""#).count(), 6, "{html}");
+    assert_eq!(
+        html.matches(r#"class="stat-chip stat-chip-muted ghost-box""#)
+            .count(),
+        18,
+        "each ghost row's facts are empty chips: {html}"
+    );
     assert!(ahead(&html, "set-filter", "tag-chip-ghost"), "{html}");
     let text = html
         .split('>')
@@ -201,7 +221,11 @@ fn a_year_is_a_section_of_filled_rows_with_no_deck_row_classes() {
     );
     assert!(ahead(&html, ">DFT<", ">Feb 14, 2026<"), "{html}");
     assert!(ahead(&html, ">Feb 14, 2026<", ">276 cards<"), "{html}");
-    for gone in ["deck-row", "deck-list-stack", "deck-group", "stat-chip"] {
+    assert!(
+        html.contains(r#"<span class="stat-chip stat-chip-muted">DFT</span>"#),
+        "the facts are filled read-only chips: {html}"
+    );
+    for gone in ["deck-row", "deck-list-stack", "deck-group"] {
         assert!(!html.contains(gone), "{gone} is gone: {html}");
     }
 }
@@ -242,6 +266,10 @@ fn with_an_href_a_row_is_a_link_to_its_set_and_without_one_a_button() {
     assert!(
         !linked.contains(r#"<div class="card-row set-row""#),
         "{linked}"
+    );
+    assert!(
+        linked.contains(r#"<span class="stat-chip stat-chip-warning">Previews</span>"#),
+        "Previews keeps its yellow as a tinted chip: {linked}"
     );
     assert!(ahead(&linked, ">Previews<", ">DFT<"), "{linked}");
     let plain = render(|| rows(false));

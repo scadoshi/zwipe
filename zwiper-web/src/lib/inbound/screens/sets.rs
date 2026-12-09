@@ -42,7 +42,7 @@ pub fn Sets() -> Element {
     let model = use_kept("set-list model", set_list::State::new);
     let years_open = use_signal(|| false);
     let search = use_kept("set-list search", String::new);
-    // `f` opens the Year drawer, as it opens the filter on the card screens; Shift+H lists it.
+    // `f` opens the Year popout, as it opens the filter on the card screens; Shift+H lists it.
     use_offer_shortcuts(ShortcutsScreen::Sets);
     use_row_list_cursor("sets");
     use_page_keys(Callback::new(move |key: String| {

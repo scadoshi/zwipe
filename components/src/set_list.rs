@@ -1,25 +1,26 @@
-//! The Sets page's list: a section per release year on the page color, a window-wide rule between years, each year folding its set rows. A row is a filled squircle with the set's symbol, its name and a line of muted facts (the Previews mark, the code, the release date and the card count). Over the years sits the Year button, which opens the year picker. The ghost is the same shapes with nothing in them.
+//! The Sets page's list: a section per release year on the page color, a window-wide rule between years, each year folding its set rows. A row is a filled squircle with the set's symbol, its name and a line of filled fact chips (the Previews mark, the code, the release date and the card count). Over the years sits the search with the Year button beside it, which opens the year popout out of itself. The ghost is the same shapes with nothing in them.
 
 use dioxus::prelude::*;
 use zwipe_ui::screens::set_list::{self, Action, Body, Listing, Row, Year, YearChoice};
 
 use crate::icons::{DockIcon, FUNNEL};
+use crate::popout::{Align, Popout, use_popout};
 use crate::{
-    Chip, DrawerSheet, GroupFold, LoadFailed, PickerSearch, Pressable, SetSymbol,
+    Chip, GhostText, GroupFold, LoadFailed, PickerSearch, Pressable, SetSymbol,
     use_overlay_back_action,
 };
 
 /// The page's search field.
 const SEARCH_ID: &str = "set-search";
 
-/// The controls' row: Guides' filter row, the search at its width with the year chips after it on
-/// the same line, wrapping as Guides' tags do.
+/// The controls' row: Guides' filter row, the search at its width with the year controls after it
+/// on the same line, the controls dropping under the search together when the line cannot hold both.
 const FILTER_ROW: &str = "guide-filter set-filter";
 
 /// The search field's class, Guides' own.
 const FILTER_FIELD: &str = "guide-search-input";
 
-/// The Sets page below its header, for `body`: the ghost, the failure with Retry, the empty line, or the search and the Year row over the years, the Year drawer open while `years_open`, the search's text in `search`. Every tap goes to `on_action`. `class` is the client's column class.
+/// The Sets page below its header, for `body`: the ghost, the failure with Retry, the empty line, or the search and the year controls over the years, the Year popout out while `years_open`, the search's text in `search`. Every tap goes to `on_action`. `class` is the client's column class.
 #[component]
 pub fn SetList(
     body: Body,
@@ -49,9 +50,9 @@ pub fn SetList(
                         query: search,
                         row: FILTER_ROW,
                         field: FILTER_FIELD,
-                    }
-                    div { class: "set-controls",
-                        YearControls { open: years_open, picked, choices, on_action }
+                        div { class: "set-controls",
+                            YearControls { open: years_open, picked, choices, on_action }
+                        }
                     }
                     if searching && years.is_empty() {
                         div { class: "message-empty", span { class: "set-note", {set_list::NO_MATCH} } }
@@ -71,7 +72,20 @@ pub fn SetList(
     }
 }
 
-/// The year controls under the search: the Year button, which opens the drawer of every year, then a chip per picked year whose × takes it off, or [`set_list::ALL_YEARS`] when none is.
+/// The Year popout, as the popout shell runs it: it opens out of the Year button, lined up on its
+/// left edge. Its x and the click-away layer close it at a tap, so years toggle with it open.
+const YEARS_POPOUT: Popout = Popout {
+    id: "set-year-popout",
+    action: "set-year",
+    dock: "",
+    body: ".set-year-body",
+    closers: ".set-year-close, .set-year-backdrop",
+    align: Align::Start,
+};
+
+/// The year controls beside the search: the Year button, which opens the popout of every year out
+/// of itself, then a chip per picked year whose × takes it off, or [`set_list::ALL_YEARS`] when
+/// none is. The popout stays mounted while closed, so it can run back into the button.
 #[component]
 fn YearControls(
     open: Signal<bool>,
@@ -81,11 +95,14 @@ fn YearControls(
 ) -> Element {
     let close = use_callback(move |()| open.set(false));
     let layer = use_overlay_back_action(open.into(), close);
+    use_popout(YEARS_POPOUT, open.into(), "");
+    let z = layer().map(|z| format!("--overlay-z: {z};"));
     let all_picked = picked.is_empty();
     rsx! {
         button {
             r#type: "button",
             class: "tag-chip set-year-open",
+            "data-action": YEARS_POPOUT.action,
             "aria-expanded": if open() { "true" } else { "false" },
             onclick: move |_| open.toggle(),
             DockIcon { path: FUNNEL }
@@ -97,20 +114,37 @@ fn YearControls(
         for heading in picked {
             PickedYear { key: "{heading}", heading, on_action }
         }
-        DrawerSheet {
-            open,
-            layer: layer(),
-            title: set_list::YEARS_TITLE,
-            on_close: move |()| close.call(()),
-            every_width: true,
-            div { class: "set-year-choices",
-                Chip {
-                    selected: all_picked,
-                    onclick: move |_| on_action.call(Action::AllYears),
-                    {set_list::ALL_YEARS}
-                }
-                for choice in choices {
-                    YearChip { key: "{choice.heading}", choice, on_action }
+        div { class: if open() { "set-year-layer nav-dropdown-open" } else { "set-year-layer" }, style: z,
+            if open() {
+                div { class: "nav-dropdown-backdrop set-year-backdrop", onclick: move |_| close.call(()) }
+            }
+            div {
+                id: YEARS_POPOUT.id,
+                class: "popout set-year-popout",
+                role: "dialog",
+                "aria-label": set_list::YEARS_TITLE,
+                "aria-hidden": if open() { "false" } else { "true" },
+                div { class: "set-year-body",
+                    div { class: "hint-head",
+                        h2 { class: "hint-title", {set_list::YEARS_TITLE} }
+                        button {
+                            r#type: "button",
+                            class: "hint-close set-year-close",
+                            "aria-label": "Close",
+                            onclick: move |_| close.call(()),
+                            "\u{00d7}"
+                        }
+                    }
+                    div { class: "set-year-choices",
+                        Chip {
+                            selected: all_picked,
+                            onclick: move |_| on_action.call(Action::AllYears),
+                            {set_list::ALL_YEARS}
+                        }
+                        for choice in choices {
+                            YearChip { key: "{choice.heading}", choice, on_action }
+                        }
+                    }
                 }
             }
         }
@@ -218,25 +252,29 @@ fn SetRow(
     }
 }
 
-/// A set's facts as one muted line: the Previews mark, the code, the release date and the card count.
+/// The class of a set's read-only fact chip.
+const FACT: &str = "stat-chip stat-chip-muted";
+
+/// A set's facts as filled read-only chips: the Previews mark in the warning tint, then the code,
+/// the release date and the card count in the muted one.
 #[component]
 pub fn SetFacts(row: Row) -> Element {
     rsx! {
         div { class: "set-row-chips",
             if row.previewing {
-                span { class: "set-row-previews", {set_list::PREVIEWS} }
+                span { class: "stat-chip stat-chip-warning", {set_list::PREVIEWS} }
             }
-            span { "{row.code_label}" }
+            span { class: FACT, "{row.code_label}" }
             if let Some(date) = row.date {
-                span { "{date}" }
+                span { class: FACT, "{date}" }
             }
-            span { "{row.count}" }
+            span { class: FACT, "{row.count}" }
         }
     }
 }
 
-/// The controls while the catalog loads: the search on its line, then the Year button and the two
-/// picked year chips the page opens on, as shapes.
+/// The controls while the catalog loads: the search, then the Year button and the two picked year
+/// chips the page opens on beside it, as shapes.
 #[component]
 fn ControlsGhost() -> Element {
     rsx! {
@@ -244,20 +282,23 @@ fn ControlsGhost() -> Element {
             div { class: "input-clear-wrap",
                 div { class: "{FILTER_FIELD} skeleton-bar dict-skeleton-search" }
             }
-        }
-        div { class: "set-controls", "aria-hidden": "true",
-            span { class: "skeleton-bar tag-chip-ghost" }
-            span { class: "skeleton-bar tag-chip-ghost" }
-            span { class: "skeleton-bar tag-chip-ghost" }
+            div { class: "set-controls",
+                span { class: "skeleton-bar tag-chip-ghost" }
+                span { class: "skeleton-bar tag-chip-ghost" }
+                span { class: "skeleton-bar tag-chip-ghost" }
+            }
         }
     }
 }
+
+/// The fact chips' widths in characters while the catalog loads: a code, a date and a card count.
+const GHOST_FACTS: [u16; 3] = [3, 10, 9];
 
 /// How many ghost rows the list draws while the catalog loads.
 const GHOST_ROWS: usize = 6;
 
 /// The list while the catalog loads: one open year with ghost rows, each a symbol square, a name
-/// bar and the row's chips as bars.
+/// bar and the row's fact chips as empty chips.
 #[component]
 fn SetListGhost() -> Element {
     rsx! {
@@ -270,9 +311,9 @@ fn SetListGhost() -> Element {
                         div { class: "set-row-text",
                             span { class: "skeleton-bar set-ghost-name" }
                             div { class: "set-row-chips",
-                                span { class: "skeleton-bar set-ghost-chip" }
-                                span { class: "skeleton-bar set-ghost-chip" }
-                                span { class: "skeleton-bar set-ghost-chip" }
+                                for chars in GHOST_FACTS {
+                                    span { key: "{chars}", class: "{FACT} ghost-box", GhostText { chars } }
+                                }
                             }
                         }
                     }

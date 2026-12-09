@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use crate::GhostText;
+use crate::{GhostText, HeadingLevel};
 
 /// Budget's rows while it loads, each its label's and value's widths in ch.
 const BUDGET_ROWS: [(u16, u16); 2] = [(11, 9), (18, 6)];
@@ -14,7 +14,8 @@ const PROFILE_ROWS: [(u16, u16); 4] = [(4, 12), (5, 2), (6, 9), (9, 16)];
 
 /// A [`crate::DeckFold`] while it loads: the arrow, a title `chars` wide and at the head's end
 /// `accessory`, else a `?` when `hint`, over the body, shut when `folded`. `class` joins the
-/// panel's own classes. It does nothing.
+/// panel's own classes and `level` picks the head's, as a fold's. It does nothing. A ghost's title
+/// has no words yet, so it is no heading.
 #[component]
 pub fn DeckFoldGhost(
     chars: usize,
@@ -22,6 +23,7 @@ pub fn DeckFoldGhost(
     #[props(default = true)] hint: bool,
     #[props(default)] folded: bool,
     #[props(default)] accessory: Option<Element>,
+    #[props(default)] level: HeadingLevel,
     children: Element,
 ) -> Element {
     let shape = if folded {
@@ -36,7 +38,7 @@ pub fn DeckFoldGhost(
     };
     rsx! {
         div { class: classes, "aria-hidden": "true",
-            div { class: "deck-fold-head group-head",
+            div { class: if level == HeadingLevel::Sub { "deck-fold-head" } else { "deck-fold-head group-head" },
                 div { class: "group-heading",
                     span { class: "deck-fold-toggle",
                         crate::FoldCaret { class: "ghost-box" }

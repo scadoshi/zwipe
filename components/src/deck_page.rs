@@ -528,8 +528,8 @@ pub fn DeckControls(
 /// A folding panel: a heading (`level`) holding the fold's toggle, with the disclosure arrow,
 /// the `pips` and the `title` with its count (`count`, else the one `title` ends with) muted, then the host's `accessory` as separate
 /// blocks, over a body that eases shut and is inert while shut. `open` is the host's state and
-/// `on_toggle` asks to flip it. `class` joins the panel's own classes. A `ghost` panel's title is
-/// a skeleton bar at the title's length, on the title's line.
+/// `on_toggle` asks to flip it. `class` joins the panel's own classes. A `ghost` panel is the
+/// [`crate::DeckFoldGhost`] in its place, its title a bar at the title's length.
 #[component]
 pub fn GroupFold(
     title: String,
@@ -544,6 +544,19 @@ pub fn GroupFold(
     #[props(default)] fold_key: Option<String>,
     children: Element,
 ) -> Element {
+    if ghost {
+        return rsx! {
+            crate::DeckFoldGhost {
+                chars: title.chars().count(),
+                class,
+                hint: false,
+                folded: !open,
+                accessory,
+                level,
+                {children}
+            }
+        };
+    }
     let shape = if open {
         "deck-fold"
     } else {
@@ -566,14 +579,7 @@ pub fn GroupFold(
                     on_toggle(());
                 }
             },
-            if ghost {
-                crate::FoldCaret {}
-                span { class: "skeleton-bar deck-fold-ghost", style: "width: {title.chars().count()}ch;" }
-                // Holds the title's line height.
-                "\u{a0}"
-            } else {
-                GroupTitle { title, pips, count }
-            }
+            GroupTitle { title, pips, count }
         }
     };
     rsx! {
@@ -583,10 +589,7 @@ pub fn GroupFold(
             div {
                 class: if level == HeadingLevel::Sub { "deck-fold-head" } else { "deck-fold-head group-head" },
                 onclick: move |_| on_toggle(()),
-                // A ghost's title has no words yet, so it is no heading.
-                if ghost {
-                    div { class: "group-heading", {toggle} }
-                } else if level == HeadingLevel::Sub {
+                if level == HeadingLevel::Sub {
                     h3 { class: "group-heading", {toggle} }
                 } else {
                     h2 { class: "group-heading", {toggle} }

@@ -541,19 +541,19 @@
 
 /* Mid-morph the body holds its full size, pinned to the corner the popout
    grows from, and the popout's box uncovers it. */
-.popout-morphing > .send-to-body {
+.popout-morphing > :is(.send-to-body, .set-year-body) {
     position: absolute;
     right: 0;
     top: 0;
     box-sizing: border-box;
 }
 
-.popout-morphing.popout-start > .send-to-body {
+.popout-morphing.popout-start > :is(.send-to-body, .set-year-body) {
     right: auto;
     left: 0;
 }
 
-.popout-morphing.popout-up > .send-to-body {
+.popout-morphing.popout-up > :is(.send-to-body, .set-year-body) {
     top: auto;
     bottom: 0;
 }

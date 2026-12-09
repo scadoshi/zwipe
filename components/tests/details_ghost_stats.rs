@@ -54,7 +54,7 @@ fn the_details_stats_ghost_is_shut_folds_the_column_s_is_open() {
         "{details}"
     );
     assert!(
-        details.contains("deck-fold-ghost"),
+        details.contains("ghost-text"),
         "the titles ghost: {details}"
     );
 
