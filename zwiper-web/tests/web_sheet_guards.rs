@@ -40,18 +40,6 @@ const WEB_ROWS: &[Row] = &[
         "no rule between sections: the bar has none under it",
     ),
     (
-        "@media (min-width: 1240px) {",
-        ".web-app-nav .nav-links > li.nav-here,",
-        Want::Has("display: none;"),
-        "the full bar hides the link to the page on view; the drawer keeps it, filled",
-    ),
-    (
-        "@media (min-width: 1240px) {",
-        ".web-app-nav .nav-trailing-row .nav-icon[aria-current=\"page\"] {",
-        Want::Has("display: none;"),
-        "the full bar hides the icon square of the page on view, as it does a text link",
-    ),
-    (
         NARROW,
         ".web-activity .activity-passes {",
         Want::Has("order: 1;"),
@@ -281,6 +269,27 @@ const SCREENS_ROWS: &[Row] = &[
         "0e10ef45d: a drag on the card itself is the swipe's",
     ),
 ];
+
+/// The nav is the same on every screen: no rule in the web sheet hides the
+/// link or icon square of the page on view, at any width.
+#[test]
+fn the_nav_never_hides_the_page_on_view() {
+    let css = include_str!("../assets/web.css");
+    let hiding: Vec<&str> = css
+        .split('}')
+        .filter_map(|rule| rule.rsplit_once('{'))
+        .filter(|(selector, body)| {
+            (selector.contains("aria-current") || selector.contains(".active"))
+                && selector.contains("nav")
+                && (body.contains("display: none") || body.contains("visibility: hidden"))
+        })
+        .map(|(selector, _)| selector.trim())
+        .collect();
+    assert!(
+        hiding.is_empty(),
+        "rules hide the current nav entry: {hiding:?}"
+    );
+}
 
 #[test]
 fn the_web_sheets_keep_their_guarded_rules() {

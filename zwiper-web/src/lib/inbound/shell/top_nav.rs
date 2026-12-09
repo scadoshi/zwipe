@@ -143,13 +143,11 @@ pub fn Shell() -> Element {
                     },
                     links: rsx! {
                         for section in Section::LISTED {
-                            li {
-                                key: "{label_of(section)}",
-                                class: if route == route_of(section) { "nav-here" },
+                            li { key: "{label_of(section)}",
                                 NavLink { to: route_of(section), label: label_of(section), current: current == Some(section), open }
                             }
                         }
-                        li { class: if route == (Route::Guides {}) { "nav-here" },
+                        li {
                             NavLink { to: Route::Guides {}, label: GUIDES, current: is_guides(&route), open }
                         }
                     },
@@ -174,14 +172,14 @@ const fn is_guides(route: &Route) -> bool {
     matches!(route, Route::Guides {} | Route::GuidePage { .. })
 }
 
-/// The signed-out menu: `Sets`, `Guides`, `Log in` and `Create account`.
-/// Forgot password is a link on the Log in screen, not a place in the nav.
-fn public_links() -> [(Route, &'static str); 4] {
+/// The signed-out menu: `Sets`, `Guides` and `Log in`, the one account
+/// link. Create account and Forgot password are links on the Log in screen,
+/// not places in the nav.
+fn public_links() -> [(Route, &'static str); 3] {
     [
         (route_of(Section::Sets), label_of(Section::Sets)),
         (Route::Guides {}, GUIDES),
         (Route::Login {}, "Log in"),
-        (Route::Register {}, "Create account"),
     ]
 }
 
@@ -197,10 +195,13 @@ pub fn PublicNav() -> Element {
     let own: Signal<Option<PageTitle>> = use_context();
     let page = use_shown_title(own);
     use_screen_hint(page);
-    // Each link with whether it is the page on view, whose link hides in the full bar.
+    // Each link with whether it is lit: its own page, a guide under Guides,
+    // a set under Sets.
     let links = public_links().map(|(to, label)| {
-        let here = to == route;
-        (to, label, here)
+        let lit = to == route
+            || (label == GUIDES && is_guides(&route))
+            || (to == route_of(Section::Sets) && section_of(&route) == Some(Section::Sets));
+        (to, label, lit)
     });
     rsx! {
         div { class: "web-app-nav",
@@ -212,9 +213,9 @@ pub fn PublicNav() -> Element {
                     NavSearch {}
                 },
                 links: rsx! {
-                    for (to, label, here) in links {
-                        li { key: "{label}", class: if here { "nav-here" },
-                            NavLink { current: to == route || (label == GUIDES && is_guides(&route)) || (to == route_of(Section::Sets) && section_of(&route) == Some(Section::Sets)), to, label, open }
+                    for (to, label, lit) in links {
+                        li { key: "{label}",
+                            NavLink { current: lit, to, label, open }
                         }
                     }
                 },
@@ -437,14 +438,14 @@ mod tests {
     }
 
     #[test]
-    fn the_signed_out_menu_is_sets_guides_log_in_and_create_account() {
+    fn the_signed_out_menu_is_sets_guides_and_log_in() {
         let labels: Vec<&str> = public_links().iter().map(|(_, label)| *label).collect();
-        assert_eq!(labels, ["Sets", "Guides", "Log in", "Create account"]);
+        assert_eq!(labels, ["Sets", "Guides", "Log in"]);
         assert!(
             !public_links()
                 .iter()
-                .any(|(to, _)| *to == Route::ForgotPassword {}),
-            "Forgot password lives on the Log in screen"
+                .any(|(to, _)| matches!(to, Route::ForgotPassword {} | Route::Register {})),
+            "Create account and Forgot password live on the Log in screen"
         );
     }
 

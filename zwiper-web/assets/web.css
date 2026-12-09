@@ -523,13 +523,6 @@ body {
 /* Where the full bar fits, it shows the app's list as pills, in the app's
    order, with the menu footer's icons after them. */
 @media (min-width: 1240px) {
-    /* The bar leaves out the link to the page you're on, a text link or an
-       icon square; the drawer keeps it, filled. */
-    .web-app-nav .nav-links > li.nav-here,
-    .web-app-nav .nav-trailing-row .nav-icon[aria-current="page"] {
-        display: none;
-    }
-
     /* With no back arrow the bar keeps no slot for one: the card search sits
        right after the Z as on zwipe.net, and moves over when an arrow shows. */
     .web-app-nav .app-nav-back.nav-back-held {
