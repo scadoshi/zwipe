@@ -3834,7 +3834,7 @@ html.keyboard-up .swipe-dock-pair {
 
 /* ---- Site footer (SiteFooter) ----
    zwipe.net's footer, which the web app draws too: the copyright and the
-   host's links as plain text in one centered row, with no rule above it, then the notes as one
+   host's links as plain text in one centered row under a full-bleed line, then the notes as one
    paragraph across the footer's width. The web loads the kit's app sheet,
    not its site sheet, so the bar is set here. zite loads the site sheet
    after this one, so these rules name the footer element to outrank its
@@ -3844,6 +3844,7 @@ footer.site-footer {
     margin-top: 0;
     padding: var(--space-4) var(--space-5);
     background-color: var(--bg-primary);
+    border-top: 1px solid var(--accent-primary);
     text-align: center;
     color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.78rem;
@@ -4591,6 +4592,13 @@ h3.group-heading {
     gap: var(--space-1);
 }
 
+/* A failed or empty answer is a plain muted line, never a chip: Retry is
+   the one button. */
+.card-search-line {
+    align-self: center;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
 .card-search-chip {
     font-family: inherit;
     line-height: inherit;
@@ -4700,7 +4708,8 @@ nav:has(> .card-search-nav) > .nav-panel {
 }
 
 /* The chips drop from the box while it has focus, and go a little faster
-   than they came. */
+   than they came. A popout: its fill and float shadow set it off, with no
+   outline. */
 .card-search-drop {
     position: absolute;
     top: calc(100% + var(--space-2));
@@ -4711,7 +4720,6 @@ nav:has(> .card-search-nav) > .nav-panel {
     justify-content: flex-start;
     padding: var(--panel-pad);
     background-color: var(--bg-primary);
-    border: 1px solid var(--border-primary);
     border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);
     opacity: 0;

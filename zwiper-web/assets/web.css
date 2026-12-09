@@ -629,6 +629,7 @@ body {
 
     .web-app-nav .nav-wrapper {
         box-shadow: none;
+        border-bottom: 1px solid var(--border-primary);
     }
 
     /* The left column is the back square's, the right one the hamburger's;

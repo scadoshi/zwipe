@@ -116,7 +116,8 @@ body {
 .app-nav .nav-wrapper {
     margin-bottom: 0;
     box-shadow: none;
-    /* The header fades by its nav, not the whole wrapper. */
+    border-bottom: 1px solid var(--border-primary);
+    /* The rule stays as the header slides; its bar fades instead. */
     opacity: 1;
 }
 

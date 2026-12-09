@@ -50,6 +50,11 @@ const NAV_ROOM_MIN_PX: u32 = 240;
 /// Focuses the first card search box on the page that shows.
 const FOCUS_SHOWN_JS: &str = "[...document.querySelectorAll('.card-search-input')].find((el) => el.offsetParent !== null)?.focus();";
 
+/// Keeps focus in the box while a pointer presses the bar's clear button: the box is wide only
+/// while focus is inside the bar, and `WebKit` gives a pressed button no focus. Installed once
+/// per page.
+const CLEAR_KEEPS_FOCUS_JS: &str = "if (!window.zwipeClearKeepsFocus) { window.zwipeClearKeepsFocus = true; document.addEventListener('mousedown', (event) => { if (event.target instanceof Element && event.target.closest('.card-search-slot .input-clear-btn')) { event.preventDefault(); } }, true); }";
+
 /// Answers whether any card search box shows on the page for `/` to focus, the test
 /// [`FOCUS_SHOWN_JS`] focuses by.
 pub(crate) const ANY_SHOWN_JS: &str = "return [...document.querySelectorAll('.card-search-input')].some((el) => el.offsetParent !== null);";
@@ -173,6 +178,9 @@ pub fn CardSearchBar(
         }
     }));
     let header = use_header_media(&header_media);
+    use_effect(|| {
+        document::eval(CLEAR_KEEPS_FOCUS_JS);
+    });
 
     let state = model.read();
     let query = state.query().to_owned();
@@ -266,7 +274,7 @@ pub fn CardSearchBar(
         if searching {
             ResultChipsGhost { class: "chip-unselected card-search-chip", status: model::SEARCHING }
         } else if let Some(line) = line {
-            span { class: "chip-unselected card-search-line", {line} }
+            span { class: "card-search-line", {line} }
             if status == Status::Failed {
                 button {
                     r#type: "button",

@@ -36,8 +36,8 @@ const WEB_ROWS: &[Row] = &[
     (
         "",
         ".web-app-nav .nav-wrapper {",
-        Want::Lacks("border-bottom"),
-        "no rule between sections: the bar has none under it",
+        Want::Has("border-bottom: 1px solid var(--border-primary);"),
+        "a full-bleed line sets the bar apart from the page",
     ),
     (
         NARROW,

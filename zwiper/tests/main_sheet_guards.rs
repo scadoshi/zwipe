@@ -10,8 +10,8 @@ const MAIN_ROWS: &[Row] = &[
     (
         "",
         ".app-nav .nav-wrapper {",
-        Want::Lacks("border-bottom"),
-        "no rule between sections: the header has none under it",
+        Want::Has("border-bottom: 1px solid var(--border-primary);"),
+        "a full-bleed line sets the header apart from the page",
     ),
     (
         "",

@@ -37,8 +37,20 @@ const MAGIC_ROWS: &[Row] = &[
     (
         "",
         "footer.site-footer {",
-        Want::Lacks("border-top"),
-        "no rule between sections: the footer has none above it",
+        Want::Has("border-top: 1px solid var(--accent-primary);"),
+        "a full-bleed line sets the footer apart from the page",
+    ),
+    (
+        "",
+        ".card-search-drop {",
+        Want::Lacks("border:"),
+        "the results popout is set off by its fill and float shadow, with no outline",
+    ),
+    (
+        "",
+        ".card-search-line {",
+        Want::Has("color: var(--ink-text-muted, var(--text-muted));"),
+        "'Couldn't search' and 'No match' are muted text, not a chip",
     ),
     (
         "",
