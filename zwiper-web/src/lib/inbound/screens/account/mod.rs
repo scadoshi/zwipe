@@ -76,9 +76,6 @@ pub fn Account() -> Element {
                 if let Some(s) = session().as_ref() {
                     div { class: "settings-sections web-settings-pair",
                         div { class: "settings-list",
-                            div { class: "settings-list-header",
-                                span { class: "settings-list-title", "Account" }
-                            }
                             div { class: "settings-row",
                                 span { class: "settings-row-label", "Username" }
                                 div { class: "settings-row-value",

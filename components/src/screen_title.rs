@@ -17,6 +17,13 @@ impl std::fmt::Debug for ScreenHint {
     }
 }
 
+/// Provides [`ScreenHint`] for a screen with no frame to give it, the app's:
+/// its `?` sets `open`, the screen's hint dialog.
+pub fn use_screen_hint(mut open: Signal<bool>) {
+    let hint = use_signal(|| Some(Callback::new(move |()| open.set(true))));
+    use_context_provider(|| ScreenHint(hint.into()));
+}
+
 /// The screen's `?` from its frame's [`ScreenHint`], or nothing where the
 /// screen has no hint or no frame provides one.
 #[component]

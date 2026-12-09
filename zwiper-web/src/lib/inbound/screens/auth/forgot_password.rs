@@ -123,9 +123,6 @@ pub fn ForgotPassword() -> Element {
                     PublicHero {}
                     div { class: "web-auth-row",
                     div { class: "container-sm text-center web-form-panel",
-                        div { class: "settings-list-header web-form-head",
-                            span { class: "settings-list-title", {forgot_password::TITLE} }
-                        }
                         form {
                             class: "flex-col",
                             novalidate: true,

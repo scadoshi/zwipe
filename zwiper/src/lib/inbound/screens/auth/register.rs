@@ -156,9 +156,6 @@ pub fn Register() -> Element {
                 ScreenTitle { title: register::TITLE }
             HomeHero {}
             div { class: "container-sm text-center form-panel",
-                div { class: "settings-list-header",
-                    span { class: "settings-list-title", {register::TITLE} }
-                }
                 form { class: "flex-col", onsubmit: move |evt| evt.prevent_default(),
                     TextInput {
                         value: driver.username,

@@ -8,8 +8,6 @@
     /* The page column on a wide window, zwipe.net's 1400px (the page
        grammar below). The deck page and the card screens run wider. */
     --web-page-max: 87.5rem;
-    /* A dialog's widest. */
-    --web-dialog-max: 74rem;
     /* Where a sticky column stops: the page's 1rem gap under the nav. */
     --web-sticky-top: var(--space-4);
     /* How tall a sticky column may be: the window less the nav, the gap
@@ -33,14 +31,12 @@
     }
 
     /* A dialog's field, as Clone deck's name or Delete account's password
-       in its show-and-hide wrapper, sits centered under the dialog's
-       message at a field's width. */
+       in its show-and-hide wrapper, sits under the dialog's message at a
+       field's width, on its left edge as the text is. */
     .alert-dialog-description > .input,
     .alert-dialog-description > .password-input-wrapper {
         display: block;
         max-width: var(--web-field-max);
-        margin-left: auto;
-        margin-right: auto;
     }
 }
 
@@ -392,6 +388,11 @@ body {
         box-sizing: border-box;
     }
 
+}
+
+/* The results grid pads its own column; its title starts on its edge. */
+.web-card-list > .screen-title {
+    padding-inline: 0;
 }
 
 @media (min-width: 900px) {
@@ -755,13 +756,12 @@ body {
         border-color: var(--accent-primary);
     }
 
-    /* Every hint and help button, and a dialog's buttons, the same way and
-       at full strength where it rests faded: the `?` beside a title (the
-       kit's InfoButton, the folded nav's included), a swipe screen's
-       corner `?`, a sheet's or drawer's title-bar `?`, and a dialog's
-       buttons. Color, border and opacity only: the corner buttons hold
-       their place with a transform. */
-    :is(.info-button, .drawer-sheet-hint, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action):not(:disabled, [aria-disabled="true"]):hover {
+    /* Every hint and help button the same way and at full strength where
+       it rests faded: the `?` beside a title (the kit's InfoButton), a swipe
+       screen's corner `?` and a sheet's or drawer's title-bar `?`. Color,
+       border and opacity only: the corner buttons hold their place with a
+       transform. A dialog's buttons keep the kit's own hover. */
+    :is(.info-button, .drawer-sheet-hint, .page-header-corner):not(:disabled, [aria-disabled="true"]):hover {
         opacity: 1;
         color: var(--ink-accent-primary, var(--accent-primary));
         border-color: var(--accent-primary);
@@ -1908,6 +1908,11 @@ body {
     .swipe-select-screen.web-swipe-select > .web-site-footer {
         display: none;
     }
+
+    /* The page header names the overlay on a phone. */
+    .web-swipe-select-title {
+        display: none;
+    }
 }
 
 /* ---- The card's details on a wide window ----
@@ -2098,6 +2103,11 @@ body {
 
     .web-swipe-select > .page-header {
         display: none;
+    }
+
+    /* On the swipe screens' 24px edge, where Add's drawer title sits. */
+    .web-swipe-select-title {
+        padding-inline: var(--space-2);
     }
 
     /* The chip measures from the window's left, not the content column's. */
@@ -2729,23 +2739,9 @@ body {
 
 /* ---- Dialogs ----
 
-   On a wide window a dialog sizes to its content up to the page width, so
-   a short confirmation stays compact, and a hint takes one reading width
-   instead of a phone-width column. */
+   A confirm takes the kit's look. On a wide window a hint takes one reading
+   width instead of a phone-width column. */
 @media (min-width: 900px) {
-    .alert-dialog {
-        width: max-content;
-        min-width: 20rem;
-        max-width: min(var(--web-dialog-max), calc(100% - 3rem));
-        max-height: calc(100dvh - 8rem);
-        padding-top: var(--space-5);
-        padding-bottom: var(--space-5);
-    }
-
-    .alert-dialog-description {
-        padding: var(--space-5) var(--dialog-pad-x);
-    }
-
     /* Every hint takes one width, whatever its longest line: a page's hint
        in its .hint-body, and a field's or section's lines and bullets drawn
        straight into the dialog. */
@@ -3021,11 +3017,11 @@ body {
        the dock, the page a screen tall so the footer starts below the fold;
        the eye opens its details. */
     .web-card-page {
-        --web-card-room: calc(100dvh - var(--app-nav-h, 2.75rem) - 7rem);
+        --web-card-room: calc(100dvh - var(--app-nav-h) - var(--screen-title-h) - 7rem);
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
+        justify-content: safe center;
         padding: var(--space-3) var(--space-4) 5rem;
         box-sizing: border-box;
     }

@@ -299,7 +299,7 @@ pub use root_model::RootModel;
 pub use screen_task::{
     Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted, writes_settled,
 };
-pub use screen_title::{ScreenHint, ScreenHintButton, ScreenTitle};
+pub use screen_title::{ScreenHint, ScreenHintButton, ScreenTitle, use_screen_hint};
 pub use send_to::{
     CREATE_DECK, CreateDeckButton, CreateDeckFrom, SEND_TO_ACTION, SendTo, SendToButton,
     SendToPopup,

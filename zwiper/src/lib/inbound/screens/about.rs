@@ -1,7 +1,7 @@
 //! About screen: the app's links and credits, then the full release history
 //! with the app's version beside its title.
 //!
-//! The top panel holds the Website and Privacy policy rows; the header's `?`
+//! The top panel holds the Website and Privacy policy rows; the title's `?`
 //! explains the version. Under it
 //! a Credits panel holds the Scryfall credit and the Fan Content notice from
 //! `zwipe_core::legal`, then the shared [`components::Changelog`] that
@@ -81,7 +81,7 @@ pub fn About() -> Element {
     use_effect(move || driver.dispatch(Action::Load(cache())));
 
     let data = model.read().changelog().clone();
-    // The header's `?` opens the Version hint the dialog host draws.
+    // The title's `?` opens the Version hint the dialog host draws.
     let mut hint_open = use_signal(|| false);
     let mut hint: Signal<Option<HintTopic>> = use_context();
     use_effect(move || {

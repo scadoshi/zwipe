@@ -104,7 +104,7 @@ pub(crate) fn DeckCardsLayer(
     controls: Element,
     // The floating icon bar's buttons.
     dock: Element,
-    // Opens the Cards' hint from the nav's `?`.
+    // Opens the Cards' hint from the title's `?`.
     on_hint: Callback<()>,
     on_close: Callback<()>,
     // Whether the layer is sliding out, and the end of each of its animations.

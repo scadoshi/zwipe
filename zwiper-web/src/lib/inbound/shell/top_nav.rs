@@ -46,10 +46,10 @@ if (nav) {
 }
 ";
 
-/// The titles of the overlay screens that hold the nav, oldest first: each covers the page under
-/// the nav, and the newest shows in place of the page's own ([`shown_title`]). Kept apart from the
-/// page's title, so a page that sets its title late (a deck's name arriving) never takes the nav
-/// from an overlay open over it.
+/// The titles of the overlay screens open under the nav, oldest first: each covers the page, and
+/// the newest's back and `?` stand in for the page's own ([`shown_title`]). Kept apart from the
+/// page's title, so a page that sets its title late (a deck's name arriving) never takes the back
+/// arrow or `?` from an overlay open over it.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct OverlayTitles(pub(super) Signal<Vec<PageTitle>>);
 
@@ -87,7 +87,7 @@ pub fn use_overlay_nav(
     });
 }
 
-/// What the nav shows: the newest overlay's title, else the page's own.
+/// Whose back and `?` are on view: the newest overlay's, else the page's own.
 fn shown_title<'a, T>(overlays: &'a [T], page: Option<&'a T>) -> Option<&'a T> {
     overlays.last().or(page)
 }

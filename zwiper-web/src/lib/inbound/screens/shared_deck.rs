@@ -249,7 +249,7 @@ fn SharedDeckView(
     on_cards: Callback<bool>,
     // The deck's Export screen.
     export: Route,
-    // What the nav's `?` opens, over the page or its Cards.
+    // What the title's `?` opens, over the page or its Cards.
     on_hint: Callback<()>,
 ) -> Element {
     // The image preview and the printing sheet, to look at only.

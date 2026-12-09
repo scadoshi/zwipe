@@ -12,7 +12,7 @@ use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, EyeIcon, SEND, ShareIcon};
 use components::{
     CardImageGhost, CardPageDockGhost, CardResultsGrid, FlippableCardImage, LoadFailed,
-    SEND_TO_ACTION, ScreenTitle, SendTo, SheenMotion, Toasts, use_toast,
+    SEND_TO_ACTION, ScreenTitle, SendTo, SheenMotion, Toasts, use_screen_hint, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -170,6 +170,8 @@ fn CardScreen(open: Open) -> Element {
     // The card's details drawer, which the eye in the dock opens, as on the swipe screens.
     let mut show_details = use_signal(|| false);
     let mut hint_open = use_signal(|| false);
+    // Several cards' `?`, after the heading they draw.
+    use_screen_hint(hint_open);
     // The role tags' example cards, which a tag in the drawer opens.
     let mut otag_examples_open = components::use_kept("otag-examples open", || false);
     let mut otag_examples_slug = components::use_kept("otag-examples slug", String::new);

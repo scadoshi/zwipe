@@ -40,7 +40,7 @@ use components::swipe_stack::{
 };
 use components::{
     BackArrow, CardGhost, DockEye, DockFilter, FromRow, LoadFailed, MeldSource, PageHeader,
-    PrintingsFace, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face,
+    PrintingsFace, ScreenTitle, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face,
     use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back,
 };
 use dioxus::prelude::*;
@@ -713,8 +713,8 @@ pub fn SwipeSelect(
 
     let hint_mode = overlay_mode(mode, starts_deck);
     let title = hint_mode.title();
-    // On a wide window the overlay sits under the nav, which names it, opens
-    // its hint and closes it from the back arrow.
+    // On a wide window the overlay sits under the nav, whose back arrow
+    // closes it; its title and ? open the body.
     let mut hint_from_nav = hint_open;
     use_overlay_nav(
         open,
@@ -1093,6 +1093,10 @@ fn SwipeSelectBody(
                 BackArrow { class: "page-header-support", onclick: move |()| on_close.call(()) }
             },
             on_hint: move |()| hint_again.set(true),
+        }
+        // On a wide window the page header gives way to the nav, so the title opens the body.
+        div { class: "web-swipe-select-title",
+            ScreenTitle { title, on_hint: move |()| hint_again.set(true) }
         }
         div { class: "screen-content card-swipe content-enter web-swipe-select-body",
             div { class: "form-container web-swipe-select-card",

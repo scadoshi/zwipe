@@ -110,9 +110,6 @@ pub fn ForgotPassword() -> Element {
                 ScreenTitle { title: forgot_password::TITLE }
                 HomeHero {}
                 div { class: "container-sm text-center form-panel",
-                    div { class: "settings-list-header",
-                        span { class: "settings-list-title", {forgot_password::TITLE} }
-                    }
                     form { class: "flex-col", onsubmit: move |evt| evt.prevent_default(),
                         TextInput {
                             value: driver.email,

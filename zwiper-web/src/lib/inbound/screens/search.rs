@@ -324,7 +324,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     rsx! {
         ScreenFrame {
             title: card_results::SCREEN_TITLE.to_owned(),
-            titled: !swiping,
+            titled: draws_own_title(swiping, status),
             on_back: swiping.then(|| Callback::new(move |()| driver.back_to_grid())),
             on_hint: move |()| hint_open.set(true),
             {body}
@@ -334,5 +334,36 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         if signed_in() {
             SendToHost { send_to }
         }
+    }
+}
+
+/// Whether the screen draws its own h1: only the grid of several cards titles itself, and only
+/// while it is not swiping. Every other state takes the frame's title.
+fn draws_own_title(swiping: bool, status: Status) -> bool {
+    !swiping && status == Status::Several
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_results_grid_titles_itself_and_every_other_state_takes_the_frame_s_title() {
+        assert!(draws_own_title(/* swiping */ false, Status::Several));
+        for status in [
+            Status::Loading,
+            Status::NoMatch,
+            Status::RateLimited,
+            Status::Failed,
+        ] {
+            assert!(
+                !draws_own_title(false, status),
+                "{status:?} has no h1 of its own"
+            );
+        }
+        assert!(
+            !draws_own_title(/* swiping */ true, Status::Several),
+            "a swipe takes the frame's title"
+        );
     }
 }

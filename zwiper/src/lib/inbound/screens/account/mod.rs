@@ -73,10 +73,6 @@ pub fn Account() -> Element {
 
                             div { class: "settings-list",
 
-                                div { class: "settings-list-header",
-                                    span { class: "settings-list-title", {model::ACCOUNT} }
-                                }
-
                                 div {
                                     class: "settings-row",
                                     span { class: "settings-row-label", {Row::Username.label()} }

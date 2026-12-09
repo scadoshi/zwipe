@@ -320,7 +320,7 @@ pub fn DeckList() -> Element {
                 ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
                 // Auto-opens once per account (HINT_DECK_LIST) when the model
-                // offers it; the header's ? reopens it on demand.
+                // offers it; the title's ? reopens it on demand.
                 OneTimeHintDialog { open: decks_hint_open, hint: OneTimeHint::DeckList }
 
                 div { class: "screen-content",

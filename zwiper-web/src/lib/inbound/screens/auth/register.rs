@@ -173,9 +173,6 @@ pub fn Register() -> Element {
                     PublicHero {}
                     div { class: "web-auth-row",
                     div { class: "container-sm text-center web-form-panel",
-                        div { class: "settings-list-header web-form-head",
-                            span { class: "settings-list-title", {register::TITLE} }
-                        }
                         form {
                             class: "flex-col",
                             novalidate: true,

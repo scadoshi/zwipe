@@ -84,6 +84,9 @@ button {
     /* The header: its 0.5rem padding around the 2.25rem back square, and its
        1px rule. */
     --app-nav-h: calc(3.25rem + 1px);
+    /* A one-line ScreenTitle with its margins, for a screen that sizes its
+       content to the room under it. */
+    --screen-title-h: calc(2.25rem + 2 * var(--space-5));
     position: fixed;
     inset: 0;
     display: flex;
@@ -390,6 +393,12 @@ button {
     padding: 0 var(--space-4);
     box-sizing: border-box;
     text-align: left;
+}
+
+/* A results list pads its own column, so its title starts on that edge
+   with no pad of its own. */
+.card-page-list > .screen-title {
+    padding-inline: 0;
 }
 
 /* The leave prompt (LeavePrompt) stands a step above the kit's alert

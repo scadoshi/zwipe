@@ -838,7 +838,6 @@ fn passwords_stay_out_of_debug_output() {
 #[test]
 fn the_copy_matches_the_app() {
     assert_eq!(TITLE, "Account");
-    assert_eq!(ACCOUNT, "Account");
     assert_eq!(
         [CHANGE_USERNAME, CHANGE_EMAIL, CHANGE_PASSWORD],
         ["Change username", "Change email", "Change password"]

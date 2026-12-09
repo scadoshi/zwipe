@@ -360,16 +360,18 @@ body {
 
 /* ---- Card page ----
    The card page and the card search's results (screens/card), the web's
-   card page at phone width: the card alone, filling the screen, as wide as
-   the gutters leave it and no taller than the room between the header and
-   the action dock; the dock's eye opens its details. */
+   card page at phone width: the title, then the card alone, as wide as the
+   gutters leave it and no taller than the room between the title and the
+   action dock; the dock's eye opens its details. */
 .card-page {
     --card-page-gap: var(--space-4);
-    --card-page-room: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--app-nav-h, 2.75rem) - 7rem);
+    --card-page-room: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--app-nav-h) - var(--screen-title-h) - 7rem);
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    /* Safe: a column taller than the screen starts at its title, never cut
+       off above the scroll's top. */
+    justify-content: safe center;
     gap: var(--card-page-gap);
     padding: var(--space-3) var(--space-4) calc(var(--space-4) + var(--space-7));
     box-sizing: border-box;

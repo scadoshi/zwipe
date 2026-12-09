@@ -4744,12 +4744,6 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
    Whole cards under a heading (CardResultsGrid): the several cards a name
    leads to, and the card search's results. */
 
-.card-list-title {
-    display: flex;
-    justify-content: center;
-    margin: 0;
-}
-
 /* Each card floats under a mouse as the deck page's featured cards do: their
    float, at the defaults, rather than a stack card's toned-down one. */
 .card-list-results .card-stack-card {
@@ -4806,16 +4800,8 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     }
 }
 
-/* The grid while its cards load: the heading's chip as a bar of its size,
-   centered, and each card ghost filling its cell as the card will. */
-.card-list-title-ghost {
-    width: 11rem;
-    font-size: 0.75rem;
-    height: calc(1lh + 2 * var(--space-1) + 2px);
-    margin: 0 auto;
-    border-radius: var(--chip-radius);
-}
-
+/* The grid while its cards load: each card ghost fills its cell as the card
+   will. */
 .card-list-results .skeleton-stack {
     padding: 0;
 }

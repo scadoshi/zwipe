@@ -1,6 +1,6 @@
 //! About: the full release history with the build's version beside its title, at every width.
 //! The page footer under every web screen carries the Privacy policy link and the credits, so
-//! About draws neither; the apps, which have no footer, keep both in theirs. The nav's `?`
+//! About draws neither; the apps, which have no footer, keep both in theirs. The title's `?`
 //! explains the version.
 //!
 //! The release history is the shared [`components::Changelog`] that zwipe.net and the app draw

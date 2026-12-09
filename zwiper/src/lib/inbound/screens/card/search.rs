@@ -5,16 +5,19 @@
 //! through the results one card at a time, as a set's page does ([`BrowseSwipe`]); Back returns
 //! to the grid.
 
+use components::hint::ContentHintDialog;
 use components::list_end::{ListEnd, NextPageOnEnd};
 use components::results_place::{self, KeptPlace, use_results_scroll, use_submits};
 use components::{
-    CardResultsGrid, CardResultsGridGhost, LoadFailed, ScreenTitle, SendTo, Toasts, use_toast,
+    CardResultsGrid, CardResultsGridGhost, LoadFailed, ScreenTitle, SendTo, Toasts,
+    use_screen_hint, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_ui::hint::search_results as hint_copy;
 use zwipe_ui::screens::card_results::{self, Action, Effect, State, Status};
 
 use crate::inbound::components::browse_swipe::{BrowseSwipe, BrowseView};
@@ -160,6 +163,10 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         }
     });
 
+    // The results' `?`, after their title.
+    let mut hint_open = use_signal(|| false);
+    use_screen_hint(hint_open);
+
     let state = driver.model.read();
     let status = state.status();
     let cards = state.cards().to_vec();
@@ -177,6 +184,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
 
     let body = if swiping {
         rsx! {
+            h1 { class: "sr-only", {card_results::SCREEN_TITLE} }
             BrowseSwipe {
                 view,
                 entering: driver.entering,
@@ -204,11 +212,14 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                 }
             },
             Status::Loading => rsx! {
-                div { class: "screen-content card-page-list", CardResultsGridGhost {} }
+                div { class: "screen-content card-page-list",
+                    ScreenTitle { title: card_results::SCREEN_TITLE, on_hint: move |()| hint_open.set(true) }
+                    CardResultsGridGhost {}
+                }
             },
             Status::NoMatch => rsx! {
                 div { class: "screen-content card-page-list",
-                    ScreenTitle { title: card_results::SCREEN_TITLE }
+                    ScreenTitle { title: card_results::SCREEN_TITLE, on_hint: move |()| hint_open.set(true) }
                     p { class: "card-page-message",
                         span { class: "chip-note", {card_results::NO_MATCH} }
                     }
@@ -222,7 +233,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                 };
                 rsx! {
                     div { class: "screen-content",
-                        ScreenTitle { title: card_results::SCREEN_TITLE }
+                        ScreenTitle { title: card_results::SCREEN_TITLE, on_hint: move |()| hint_open.set(true) }
                         LoadFailed { message, on_retry: move |()| dispatch(Action::Retry) }
                     }
                 }
@@ -235,5 +246,6 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
             ScreenHeader { back: move |()| navigator.go_back() }
             {body}
         }
+        ContentHintDialog { open: hint_open, content: hint_copy::content() }
     }
 }

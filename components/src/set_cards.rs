@@ -42,7 +42,7 @@ pub fn SetCardsGrid(
                 ListEnd {}
             }
         },
-        Status::Loading => rsx! { CardResultsGridGhost { titled: false } },
+        Status::Loading => rsx! { CardResultsGridGhost {} },
         Status::Failed => rsx! {
             LoadFailed {
                 message: set_cards::LOAD_FAILED,

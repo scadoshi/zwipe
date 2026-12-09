@@ -145,7 +145,7 @@ pub(crate) fn DeckPageBody(
     // The card dock's buttons after the filter: in the phone's Cards layer, and in the wide
     // page's card dock.
     #[props(default)] cards_dock_tail: Option<Element>,
-    // On a phone, what the nav's `?` opens over the Cards layer.
+    // On a phone, what the title's `?` opens over the Cards layer.
     #[props(default)] cards_hint: Option<Callback<()>>,
     // Quick add, at the head of the controls.
     #[props(default)] quick_add: Option<Element>,

@@ -51,7 +51,7 @@ use crate::inbound::router::Route;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
-/// The screen's title, in the tab and the folded nav.
+/// The screen's title, in the tab and over the content.
 const TITLE: &str = "Deck";
 
 /// The deck view for `deck_id`, mounted afresh for each deck, so a deck that
@@ -309,7 +309,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
             .map(|p| &*p.name),
     );
 
-    // The deck's name names the page in the tab and the folded nav, once
+    // The deck's name names the page in the tab and over the content, once
     // the profile has loaded.
     let deck_title = loaded_profile
         .as_ref()

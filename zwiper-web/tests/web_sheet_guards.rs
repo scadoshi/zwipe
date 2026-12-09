@@ -52,6 +52,24 @@ const DOCK_GAP: &str = "calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-
 const WEB_ROWS: &[Row] = &[
     (
         WIDE,
+        ".web-swipe-select > .page-header {",
+        Want::Has("display: none;"),
+        "the nav's back closes the swipe select overlay on a wide window",
+    ),
+    (
+        WIDE,
+        ".web-swipe-select-title {",
+        Want::Lacks("display: none;"),
+        "the swipe select overlay keeps its title and ? on a wide window",
+    ),
+    (
+        NARROW,
+        ".web-swipe-select-title {",
+        Want::Has("display: none;"),
+        "a phone names the swipe select overlay once, in its page header",
+    ),
+    (
+        WIDE,
         ".web-examples-body",
         Want::Has("padding-right: calc(var(--web-dock-panel-width) + 2rem);"),
         "ui-port: the card centers in the room the always-open details drawer leaves",

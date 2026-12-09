@@ -205,6 +205,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
 
     let body = if swiping {
         rsx! {
+            h1 { class: "sr-only", "{title}" }
             BrowseSwipe {
                 view,
                 entering: driver.entering,

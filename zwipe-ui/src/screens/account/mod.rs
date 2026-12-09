@@ -24,9 +24,6 @@ use crate::{account, timing};
 /// The screen's title.
 pub const TITLE: &str = "Account";
 
-/// The list's title.
-pub const ACCOUNT: &str = "Account";
-
 /// The Username row's pencil, which opens its sheet: its `aria-label` and tooltip.
 pub const CHANGE_USERNAME: &str = "Change username";
 

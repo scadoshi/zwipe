@@ -308,7 +308,7 @@ pub fn DeckWidePage(
             examples,
             cards_open,
             on_cards,
-            // The nav's `?` over the Cards opens their hint.
+            // The title's `?` over the Cards opens their hint.
             cards_hint: Callback::new(move |()| {
                 let mut hint_open = hint_open;
                 hint_open.set(true);
