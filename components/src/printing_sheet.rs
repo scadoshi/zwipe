@@ -3,11 +3,10 @@
 //! The printings are the cover flow: the selected one large in the middle and up to ten on each
 //! side stacked behind it, moved by the arrows, a sideways scroll, a drag or swipe, or a tap on a
 //! side card. From the kit's modal width it fills a large modal, with Enter, a click on the middle
-//! card or `Select` picking it. Below that width it sits in a centered modal down to the
-//! breakpoint and a bottom sheet under it, with the printing's chips at its bottom and its dock
-//! under them at the right, Enter saving. Both forms show which printing it is as one row of
+//! card or `Select` picking it. Below that width it is the shared side drawer, with the printing's
+//! chips at its bottom and its dock under them at the right, Enter saving. Both forms show which printing it is as one row of
 //! chips ([`PrintingChips`]). Either form takes focus as it opens, so the arrow keys, `h`, `l` and Enter work
-//! at once, and hands focus back as it closes. It closes from its title bar's ×, a backdrop tap, a drag down or Esc.
+//! at once, and hands focus back as it closes. It closes from its title bar's ×, a backdrop tap, a drag toward its edge or Esc.
 //!
 //! The row's chips are read-only; what a press does sits in the sheet's dock ([`PrintingDock`]):
 //! the printing's set, which opens the set's page, and, on a sheet that picks a deck entry's copy
@@ -41,7 +40,7 @@ use crate::printing_face::{
     FaceTurn, PrintingFace, PrintingFaceButton, use_opening_face, use_printing_face,
 };
 use crate::{
-    BottomSheet, CoverFlow, IMAGE_ICON, IMAGE_LABEL, LoadFailed, SetChip, SheetFrame, SheetWide,
+    CoverFlow, DrawerSheet, IMAGE_ICON, IMAGE_LABEL, LoadFailed, SetChip, SheetFrame, SheetWide,
     use_overlay_back_action,
 };
 
@@ -76,8 +75,8 @@ pub struct PrintingsSource {
     pub request: Callback<Uuid>,
 }
 
-/// The open bottom sheet's body, which takes the keys below the kit's modal width.
-const NARROW_BODY: &str = ".web-printing-sheet .bottom-sheet.show .web-printing-body";
+/// The open drawer's body, which takes the keys below the kit's modal width.
+const NARROW_BODY: &str = ".bottom-sheet.web-printing-sheet.show .web-printing-body";
 
 /// The open modal's body, which takes the keys from the kit's modal width on.
 const WIDE_BODY: &str = ".web-flow-sheet.show .web-flow-body";
@@ -91,7 +90,8 @@ fn refocus_body_js() -> String {
 
 /// Either open form's body, whichever shows: a host whose lift opened from the sheet focuses it
 /// again as the lift sets down, so the sheet's keys work at once.
-pub const PRINTING_SHEET_BODY: &str = ".web-printing-sheet .bottom-sheet.show .web-printing-body, .web-flow-sheet.show .web-flow-body";
+pub const PRINTING_SHEET_BODY: &str =
+    ".bottom-sheet.web-printing-sheet.show .web-printing-body, .web-flow-sheet.show .web-flow-body";
 
 /// Where the sheet was opened from, which decides where focus goes back after a save.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -312,6 +312,7 @@ pub fn PrintingSheet(
     // Each form's body takes the keys as soon as it opens.
     let narrow_open = use_memo(move || open() && !flow());
     let narrow_focus = use_sheet_focus_handing_back(narrow_open.into(), NARROW_BODY);
+    let narrow_layer = use_overlay_back_action(narrow_open.into(), leave);
     let wide_open = use_memo(move || open() && flow());
     let wide_focus = use_sheet_focus_handing_back(wide_open.into(), WIDE_BODY);
     // A finish toggle focused on one printing goes when the next can't switch finish, dropping
@@ -378,72 +379,72 @@ pub fn PrintingSheet(
     }
 
     rsx! {
-        // `sheet-over` lifts the sheet above a details sheet already open
-        // under it. The body takes the arrow keys and Enter.
-        div { class: "web-sheet web-sheet-modal web-printing-sheet sheet-over",
-            BottomSheet {
-                open,
-                title: model::TITLE,
-                closable: true,
-                on_dismiss: move |()| leave.call(()),
-                div {
-                    class: "web-printing-body",
-                    tabindex: "-1",
-                    onkeydown: move |e: Event<KeyboardData>| match flow_press(&e) {
-                        Some(FlowKey::Back) => {
-                            e.prevent_default();
-                            step(Step::Back);
+        // The drawer draws at its own layer, above a details drawer already open under it. The
+        // body takes the arrow keys and Enter.
+        DrawerSheet {
+            layer: narrow_layer(),
+            open,
+            title: model::TITLE,
+            on_close: move |()| leave.call(()),
+            every_width: true,
+            class: "web-printing-sheet",
+            div {
+                class: "web-printing-body",
+                tabindex: "-1",
+                onkeydown: move |e: Event<KeyboardData>| match flow_press(&e) {
+                    Some(FlowKey::Back) => {
+                        e.prevent_default();
+                        step(Step::Back);
+                    }
+                    Some(FlowKey::Forward) => {
+                        e.prevent_default();
+                        step(Step::Forward);
+                    }
+                    // Enter's own press would land on the Printings button once focus
+                    // goes back to it, opening the sheet again.
+                    Some(FlowKey::Select) => {
+                        e.prevent_default();
+                        save.call(());
+                    }
+                    Some(FlowKey::Flip) => {
+                        e.prevent_default();
+                        printing_face.turn();
+                    }
+                    Some(FlowKey::Image) => {
+                        e.prevent_default();
+                        lift.call(());
+                    }
+                    None => {}
+                },
+                if failed {
+                    LoadFailed { message: model::LOAD_FAILED, on_retry: retry }
+                } else if loading || visible.is_some() {
+                    CoverFlow { printings: shown, index, loading, face: shown_face, finish: flow_chosen }
+                    // The printing's chips, then its dock at the right, at
+                    // the sheet's bottom. Save is grayed until a
+                    // different printing shows.
+                    div { class: "web-printing-foot",
+                        if let Some(card) = visible.as_ref().filter(|_| !loading) {
+                            PrintingChips { card: card.clone(), at, count, finish: shown_finish }
+                        } else {
+                            PrintingChipsGhost {}
                         }
-                        Some(FlowKey::Forward) => {
-                            e.prevent_default();
-                            step(Step::Forward);
-                        }
-                        // Enter's own press would land on the Printings button once focus
-                        // goes back to it, opening the sheet again.
-                        Some(FlowKey::Select) => {
-                            e.prevent_default();
-                            save.call(());
-                        }
-                        Some(FlowKey::Flip) => {
-                            e.prevent_default();
-                            printing_face.turn();
-                        }
-                        Some(FlowKey::Image) => {
-                            e.prevent_default();
-                            lift.call(());
-                        }
-                        None => {}
-                    },
-                    if failed {
-                        LoadFailed { message: model::LOAD_FAILED, on_retry: retry }
-                    } else if loading || visible.is_some() {
-                        CoverFlow { printings: shown, index, loading, face: shown_face, finish: flow_chosen }
-                        // The printing's chips, then its dock at the right, at
-                        // the sheet's bottom. Save is grayed until a
-                        // different printing shows.
-                        div { class: "web-printing-foot",
-                            if let Some(card) = visible.as_ref().filter(|_| !loading) {
-                                PrintingChips { card: card.clone(), at, count, finish: shown_finish }
-                            } else {
-                                PrintingChipsGhost {}
-                            }
-                            div { class: "web-printing-foot-row",
-                                if loading && !read_only {
-                                    div { class: "action-dock web-printing-save",
-                                        span { class: "skeleton-bar skeleton-chip web-printing-save-ghost" }
-                                    }
-                                } else if !loading {
-                                    PrintingDock {
-                                        class: "web-printing-actions",
-                                        printing: visible,
-                                        finish: FinishChoice::offered(picks_copy, shown_finish, choose),
-                                        printing_face,
-                                        turns,
-                                        lift: can_lift.then_some(lift),
-                                        pick: (!read_only).then_some(save),
-                                        pick_label: "Save",
-                                        changed,
-                                    }
+                        div { class: "web-printing-foot-row",
+                            if loading && !read_only {
+                                div { class: "action-dock web-printing-save",
+                                    span { class: "skeleton-bar skeleton-chip web-printing-save-ghost" }
+                                }
+                            } else if !loading {
+                                PrintingDock {
+                                    class: "web-printing-actions",
+                                    printing: visible,
+                                    finish: FinishChoice::offered(picks_copy, shown_finish, choose),
+                                    printing_face,
+                                    turns,
+                                    lift: can_lift.then_some(lift),
+                                    pick: (!read_only).then_some(save),
+                                    pick_label: "Save",
+                                    changed,
                                 }
                             }
                         }

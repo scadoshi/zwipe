@@ -422,21 +422,11 @@
    The numbers below are only for a host with no stack, as on zwipe.net.
      base screen                              (default)
      modal backdrop / bottom sheet / filter   200–202
-     a sheet over a sheet (printings)         204–205
      swipe-select / oracle-tag-select         210
      dictionary overlay                       220
      examples overlay                         230
      toasts                                   (top, unchanged)
    ─────────────────────────────────────────────────────────────────────────── */
-
-/* With no stack, the printing sheet sits over the card details sheet. */
-.sheet-over > .sheet-backdrop {
-    z-index: var(--overlay-z, 204);
-}
-
-.sheet-over > .bottom-sheet {
-    z-index: calc(var(--overlay-z, 204) + 1);
-}
 
 /* Dictionary + examples are opaque `.screen` overlays. Fixed layers, no
    cross-fade: they mount on open and unmount on close. */
