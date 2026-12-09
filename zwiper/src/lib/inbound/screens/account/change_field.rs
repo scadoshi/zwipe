@@ -1,14 +1,14 @@
-//! The Change username and Change email bottom sheets: one new value and the password.
+//! The Change username and Change email drawers: one new value and the password.
 
-use components::{ActionDock, BottomSheet, ChangeFields, DockAction, DockPlace, icons};
+use components::{ChangeFields, DockAction, DrawerSheet, icons, use_overlay_back};
 use dioxus::prelude::*;
 use zwipe_ui::screens::account::{Action, Field, Sheet};
 
 use super::driver::{Driver, use_field_sync};
 
-/// The sheet that changes `sheet`'s value, Username or Email.
+/// The drawer that changes `sheet`'s value, Username or Email.
 #[component]
-pub fn ChangeFieldSheet(sheet: Sheet, open: Signal<bool>) -> Element {
+pub fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element {
     let driver: Driver = use_context();
     let field = if sheet == Sheet::Email {
         Field::NewEmail
@@ -25,12 +25,24 @@ pub fn ChangeFieldSheet(sheet: Sheet, open: Signal<bool>) -> Element {
     let value_error = model.error(sheet, field);
     let password_error = model.error(sheet, Field::Password);
     drop(model);
+    let layer = use_overlay_back(open);
 
     rsx! {
-        BottomSheet {
+        DrawerSheet {
+            layer: layer(),
             open,
-            title: sheet.title().to_string(),
-            closable: true,
+            title: sheet.title(),
+            on_close: move |()| open.set(false),
+            every_width: true,
+            // Save, at the drawer's bottom right.
+            dock: rsx! {
+                DockAction {
+                    label: save_label,
+                    icon: icons::CHECK,
+                    disabled: is_loading || submit_held,
+                    onclick: move |()| driver.dispatch(Action::Save(sheet)),
+                }
+            },
             div { class: "form-plain",
                 ChangeFields {
                     sheet,
@@ -38,15 +50,6 @@ pub fn ChangeFieldSheet(sheet: Sheet, open: Signal<bool>) -> Element {
                     password: driver.inputs.get(sheet, Field::Password),
                     value_error,
                     password_error,
-                }
-            }
-            // Save floats at the sheet's bottom right.
-            ActionDock { place: DockPlace::Sheet,
-                DockAction {
-                    label: save_label,
-                    icon: icons::CHECK,
-                    disabled: is_loading || submit_held,
-                    onclick: move |()| driver.dispatch(Action::Save(sheet)),
                 }
             }
         }

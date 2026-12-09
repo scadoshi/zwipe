@@ -1,11 +1,11 @@
-//! The App icon sheet: Match theme first, then every theme as a row, each with
+//! The App icon drawer: Match theme first, then every theme as a row, each with
 //! the icon drawn in that theme's colors in the mode the icon is in now
 //! (Config's App icon row flips the mode), laid out like the theme sheet.
 
 use components::icons::CHECK;
 use components::{
-    ActionDock, BottomSheet, DockAction, DockPlace, THEME_GROUPS, TOAST_QUICK, ThemeConfig,
-    ToastOptions, use_toast,
+    DockAction, DrawerSheet, THEME_GROUPS, TOAST_QUICK, ThemeConfig, ToastOptions,
+    use_overlay_back_action, use_toast,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::logo::Z;
@@ -47,7 +47,7 @@ fn IconRow(
     }
 }
 
-/// Bottom sheet for picking the home-screen icon's theme, or Match theme. The
+/// The drawer for picking the home-screen icon's theme, or Match theme. The
 /// pick is held until Save, which switches the icon and writes it to `icon`
 /// and `follows`.
 #[component]
@@ -114,22 +114,24 @@ pub fn AppIconSheet(
     };
 
     let icon_mode = icon().is_dark;
+    let layer = use_overlay_back_action(open.into(), discard);
 
     rsx! {
-        BottomSheet {
+        DrawerSheet {
+            layer: layer(),
             open,
             title: zwipe_ui::screens::config::APP_ICON,
-            on_dismiss: move |()| discard.call(()),
-            closable: true,
-            // Save as the dock's checkmark, pinned at the sheet's bottom right.
-            ActionDock { place: DockPlace::Sheet,
+            on_close: move |()| discard.call(()),
+            every_width: true,
+            // Save as the dock's checkmark, at the drawer's bottom right.
+            dock: rsx! {
                 DockAction {
                     label: "Save",
                     icon: CHECK,
                     disabled: draft() == saved(),
                     onclick: move |()| save(()),
                 }
-            }
+            },
             IconRow { label: "Match theme", pick: None, tile: app_theme(), draft }
             for group in THEME_GROUPS {
                 div { class: "pref-section-label", "{group.label}" }

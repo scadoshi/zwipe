@@ -1,18 +1,17 @@
-//! Change password bottom sheet.
+//! The Change password drawer.
 
 use components::{
-    ActionDock, AlertDialog, BottomSheet, DialogAction, DockAction, DockPlace, PasswordFields,
-    icons,
+    AlertDialog, DialogAction, DockAction, DrawerSheet, PasswordFields, icons, use_overlay_back,
 };
 use dioxus::prelude::*;
 use zwipe_ui::screens::account::{Action, CANCEL, Dialog, Field, Sheet};
 
 use super::driver::{Driver, use_field_sync};
 
-/// Bottom sheet for updating the user's password. The current password is
+/// The drawer that updates the user's password. The current password is
 /// never judged here, so one that predates the policy can still be changed.
 #[component]
-pub fn ChangePasswordSheet(open: Signal<bool>) -> Element {
+pub fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
     let driver: Driver = use_context();
     let sheet = Sheet::Password;
     for field in sheet.fields() {
@@ -28,11 +27,23 @@ pub fn ChangePasswordSheet(open: Signal<bool>) -> Element {
     drop(model);
 
     let dialog = Dialog::ConfirmPassword;
+    let layer = use_overlay_back(open);
     rsx! {
-        BottomSheet {
+        DrawerSheet {
+            layer: layer(),
             open,
-            title: sheet.title().to_string(),
-            closable: true,
+            title: sheet.title(),
+            on_close: move |()| open.set(false),
+            every_width: true,
+            // Save, at the drawer's bottom right.
+            dock: rsx! {
+                DockAction {
+                    label: save_label,
+                    icon: icons::CHECK,
+                    disabled: is_loading || submit_held,
+                    onclick: move |()| driver.dispatch(Action::Save(sheet)),
+                }
+            },
             div { class: "form-plain",
                 PasswordFields {
                     current: driver.inputs.get(sheet, Field::CurrentPassword),
@@ -41,15 +52,6 @@ pub fn ChangePasswordSheet(open: Signal<bool>) -> Element {
                     error: password_error,
                     forgot_off: is_loading,
                     on_forgot: move |()| driver.dispatch(Action::ForgotPassword),
-                }
-            }
-            // Save floats at the sheet's bottom right.
-            ActionDock { place: DockPlace::Sheet,
-                DockAction {
-                    label: save_label,
-                    icon: icons::CHECK,
-                    disabled: is_loading || submit_held,
-                    onclick: move |()| driver.dispatch(Action::Save(sheet)),
                 }
             }
         }
