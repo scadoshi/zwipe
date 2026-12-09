@@ -60,7 +60,7 @@ struct Store {
 }
 
 /// The nav's store links, left to right.
-const STORES: [Store; 2] = [
+pub(crate) const STORES: [Store; 2] = [
     Store {
         label: "App Store",
         href: "https://apps.apple.com/us/app/zwipe-tcg/id6761341603",

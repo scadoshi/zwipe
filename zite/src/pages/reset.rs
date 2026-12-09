@@ -7,7 +7,7 @@ use zwipe_ui::account::Password;
 use zwipe_ui::text::sentence_case;
 use zwipe_ui::write_repeat::{self, FormAnswer, FormNote, FormRepeat};
 
-use crate::components::PageMeta;
+use crate::components::{OpenApp, PageMeta};
 use crate::{Nav, api};
 
 #[derive(Clone, PartialEq)]
@@ -190,6 +190,7 @@ pub fn Reset(token: String) -> Element {
                 ResetState::Success => rsx! {
                     div { class: "outcome-success",
                     Panel { title: "Password reset", title_h1: true, centered: true,
+                        actions: rsx! { OpenApp { path: "/login", label: "Log in" } },
                         p { class: "card-summary", "Your password is updated and every session is signed out." }
                     }
                     }
@@ -197,6 +198,7 @@ pub fn Reset(token: String) -> Element {
                 ResetState::DeadLink => rsx! {
                     div { class: "outcome-error",
                     Panel { title: "Link already used or expired", title_h1: true, centered: true,
+                        actions: rsx! { OpenApp { path: "/login", label: "Log in" } },
                         p { class: "card-summary", "If you already reset your password, log in with the new one. If not, use " HintKey { "Forgot password" } " on " HintKey { "Log in" } " in the app for a new link." }
                     }
                     }

@@ -333,6 +333,13 @@ code {
     margin-inline: auto;
 }
 
+.outcome-ghost-button {
+    display: block;
+    width: 9rem;
+    height: 2.25rem;
+    margin-inline: auto;
+}
+
 .outcome-ghost-line {
     display: block;
     width: min(100%, 22rem);
@@ -446,32 +453,6 @@ code {
     .form-page {
         margin-top: var(--space-6);
     }
-}
-
-.card-bullets {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.card-bullets li {
-    font-size: 0.8rem;
-    color: var(--text-subtle);
-    line-height: 1.7;
-    padding-left: var(--space-4);
-    position: relative;
-    margin-bottom: var(--space-1);
-}
-
-.card-bullets li:last-child {
-    margin-bottom: 0;
-}
-
-.card-bullets li::before {
-    content: "\203A";
-    position: absolute;
-    left: 0;
-    color: var(--ink-accent-primary, var(--accent-primary));
 }
 
 /* Full width under the features, one panel gap above Reviews. */
@@ -1245,4 +1226,14 @@ nav .card-search-label.nav-icon svg {
     .page .release-card:hover {
         transform: none;
     }
+}
+
+/* A store's logo on its own, in the link button's square. */
+.store-square {
+    padding: var(--space-2);
+}
+
+.store-square svg {
+    width: 1.25rem;
+    height: 1.25rem;
 }

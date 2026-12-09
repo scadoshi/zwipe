@@ -1,9 +1,11 @@
 mod card_search;
 mod featured_flavor;
+mod open_app;
 mod page_meta;
 mod stats_strip;
 pub(crate) use card_search::NavCardSearch;
 pub(crate) use featured_flavor::{FeaturedFlavor, dismiss_flavor_overlay};
+pub(crate) use open_app::{OpenApp, OpenAppGhost};
 pub(crate) use page_meta::PageMeta;
 pub(crate) use stats_strip::StatsStrip;
 

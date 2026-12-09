@@ -6,7 +6,7 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
 use crate::components::{FeaturedFlavor, PageMeta, StatsStrip, dismiss_flavor_overlay, sleep_ms};
-use crate::{APP_BASE, Footer, Nav, Route, SiteSplash};
+use crate::{APP_BASE, Footer, Nav, Route, STORES, SiteSplash};
 
 const LOGO_ASCII: &str = zwipe_core::domain::logo::ZWIPE;
 
@@ -195,10 +195,15 @@ pub fn Home() -> Element {
                         span { class: "hero-chip chip-value", "Free" }
                         span { class: "hero-chip chip-value", "No ads" }
                         LinkButton { href: "{APP_BASE}", "Web app" }
-                        LinkButton { href: "https://apps.apple.com/us/app/zwipe-tcg/id6761341603", "iOS" }
-                        LinkButton {
-                            href: "https://play.google.com/store/apps/details?id=com.scadoshi.zwipe",
-                            "Android"
+                        for store in STORES {
+                            a {
+                                class: "link-btn store-square",
+                                href: store.href,
+                                "aria-label": store.label,
+                                svg { view_box: "0 0 24 24", "aria-hidden": "true",
+                                    path { d: store.path, fill: "currentColor" }
+                                }
+                            }
                         }
                     }
                 }
@@ -238,7 +243,7 @@ pub fn Home() -> Element {
                     ul { class: "about-bullets",
                         li { "Every card labeled by role: ramp, removal, counterspell, tokens, and more" }
                         li { "Filter your feed by what a card does" }
-                        li { "Tap any tag for a plain-language definition" }
+                        li { "Open any tag for a plain-language definition" }
                         li { "Built on Scryfall's community-maintained tags" }
                     }
                 }
