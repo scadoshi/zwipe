@@ -1,8 +1,7 @@
 //! The chips each chip row of the card filter offers, which of them show selected, and what a tap writes. [`ChipSet`] names the rows; this module fills them.
 //!
-//! A chip stands for a string value, the one its tap writes: a card type's name, a mana symbol, a rarity's long name, a role's slug, a format's legality key, a currency's label, a sort key's name, or `yes`, `no` and `any` for a config tri-toggle.
+//! A chip stands for a string value, the one its tap writes: a card type's name, a mana symbol, a rarity's long name, a format's legality key, a currency's label, a sort key's name, or `yes`, `no` and `any` for a config tri-toggle.
 
-use zwipe_core::domain::card::card_role::CardRoleView;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::card::scryfall_data::rarity::Rarity;
 use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
@@ -59,9 +58,9 @@ impl ChipOption {
     }
 }
 
-/// The chips `set` offers, in the app's order. Card roles come from the catalog, so the role rows are empty until it loads. The sort order row has one chip that names the current direction.
+/// The chips `set` offers, in the app's order. The sort order row has one chip that names the current direction.
 #[must_use]
-pub fn options(set: ChipSet, roles: &[CardRoleView], b: &CardQueryBuilder) -> Vec<ChipOption> {
+pub fn options(set: ChipSet, b: &CardQueryBuilder) -> Vec<ChipOption> {
     match set {
         ChipSet::BasicIncludes | ChipSet::BasicExcludes => fields::card_types()
             .into_iter()
@@ -74,10 +73,6 @@ pub fn options(set: ChipSet, roles: &[CardRoleView], b: &CardQueryBuilder) -> Ve
         ChipSet::Rarity => Rarity::all()
             .into_iter()
             .map(|r| ChipOption::text(r.to_long_name(), r.to_long_name()))
-            .collect(),
-        ChipSet::RolesInclude | ChipSet::RolesExclude => roles
-            .iter()
-            .map(|r| ChipOption::text(r.display_name.clone(), r.slug.clone()))
             .collect(),
         ChipSet::CommanderIn => Format::commander_formats()
             .iter()
@@ -129,8 +124,6 @@ pub fn is_selected(set: ChipSet, b: &CardQueryBuilder, value: &str) -> bool {
         ChipSet::ProducedIncludes => has(MatchGroup::Produced.values(b)),
         ChipSet::ProducedExcludes => has(MatchGroup::Produced.excluded(b)),
         ChipSet::Rarity => has(SideGroup::Rarity.values(b)),
-        ChipSet::RolesInclude => has(MatchGroup::Roles.values(b)),
-        ChipSet::RolesExclude => has(MatchGroup::Roles.excluded(b)),
         ChipSet::CommanderIn => b
             .is_commander_in_format()
             .is_some_and(|f| f.to_legality_key() == value),
@@ -166,8 +159,6 @@ pub fn tap(set: ChipSet, b: &mut CardQueryBuilder, modes: &Modes, value: &str) {
             let values = fields::toggled(SideGroup::Rarity.values(b), value);
             SideGroup::Rarity.write(b, side, values);
         }
-        ChipSet::RolesInclude => toggle_includes(b, modes, MatchGroup::Roles, value),
-        ChipSet::RolesExclude => toggle_excludes(b, MatchGroup::Roles, value),
         ChipSet::CommanderIn => {
             if is_selected(set, b, value) {
                 b.unset_is_commander_in_format();
@@ -223,19 +214,8 @@ mod tests {
     use crate::filter::fields::{Exactness, Match, Toggle};
     use crate::filter::sections::ModeChip;
 
-    fn values(set: ChipSet, roles: &[CardRoleView], b: &CardQueryBuilder) -> Vec<String> {
-        options(set, roles, b)
-            .into_iter()
-            .map(|o| o.value)
-            .collect()
-    }
-
-    fn role(slug: &str, name: &str) -> CardRoleView {
-        CardRoleView {
-            slug: slug.to_owned(),
-            display_name: name.to_owned(),
-            short_name: name.to_owned(),
-        }
+    fn values(set: ChipSet, b: &CardQueryBuilder) -> Vec<String> {
+        options(set, b).into_iter().map(|o| o.value).collect()
     }
 
     #[test]
@@ -273,12 +253,6 @@ mod tests {
         tap(ChipSet::ProducedExcludes, &mut b, &modes, "C");
         assert_eq!(b.produced_mana_excludes(), Some(&["C".to_owned()][..]));
         assert!(!is_selected(ChipSet::ProducedIncludes, &b, "C"));
-
-        tap(ChipSet::RolesExclude, &mut b, &modes, "ramp");
-        assert_eq!(b.card_roles_excludes(), Some(&["ramp".to_owned()][..]));
-        assert!(is_selected(ChipSet::RolesExclude, &b, "ramp"));
-        tap(ChipSet::RolesExclude, &mut b, &modes, "ramp");
-        assert_eq!(b.card_roles_excludes(), None, "the last one out unsets");
     }
 
     #[test]
@@ -350,7 +324,7 @@ mod tests {
     fn the_sort_order_chip_names_the_direction_and_flips_it() {
         let mut b = CardQueryBuilder::default();
         let start = b.direction();
-        let chip = values(ChipSet::SortOrder, &[], &b);
+        let chip = values(ChipSet::SortOrder, &b);
         assert_eq!(chip, vec![start.to_string()]);
         tap(
             ChipSet::SortOrder,
@@ -404,14 +378,14 @@ mod tests {
     #[test]
     fn colors_and_produced_mana_are_symbols() {
         let b = CardQueryBuilder::default();
-        let colors = options(ChipSet::Colors, &[], &b);
-        assert_eq!(colors, options(ChipSet::ProducedIncludes, &[], &b));
+        let colors = options(ChipSet::Colors, &b);
+        assert_eq!(colors, options(ChipSet::ProducedIncludes, &b));
         assert_eq!(colors[0].symbol.as_deref(), Some("w"));
         assert_eq!(colors[0].title.as_deref(), Some("White"));
         assert!(colors.iter().all(|c| c.label.is_empty()));
-        let produced = options(ChipSet::ProducedIncludes, &[], &b);
+        let produced = options(ChipSet::ProducedIncludes, &b);
         assert_eq!(produced.last().map(|c| c.value.as_str()), Some("C"));
-        assert_eq!(produced, options(ChipSet::ProducedExcludes, &[], &b));
+        assert_eq!(produced, options(ChipSet::ProducedExcludes, &b));
         let mut b = b;
         tap(ChipSet::Colors, &mut b, &Modes::default(), "G");
         assert!(b.color_identity_equals().is_some(), "Exact by default");
@@ -458,10 +432,10 @@ mod tests {
             .iter()
             .map(ToString::to_string)
             .collect();
-        assert_eq!(values(ChipSet::BasicIncludes, &[], &b), types);
-        assert_eq!(values(ChipSet::BasicExcludes, &[], &b), types);
+        assert_eq!(values(ChipSet::BasicIncludes, &b), types);
+        assert_eq!(values(ChipSet::BasicExcludes, &b), types);
         assert_eq!(
-            values(ChipSet::Rarity, &[], &b),
+            values(ChipSet::Rarity, &b),
             Rarity::all()
                 .iter()
                 .map(Rarity::to_long_name)
@@ -471,44 +445,29 @@ mod tests {
             .iter()
             .map(Format::to_legality_key)
             .collect();
-        assert_eq!(values(ChipSet::CommanderIn, &[], &b), commander);
-        assert_eq!(values(ChipSet::LegalIn, &[], &b).len(), Format::all().len());
+        assert_eq!(values(ChipSet::CommanderIn, &b), commander);
+        assert_eq!(values(ChipSet::LegalIn, &b).len(), Format::all().len());
         assert_eq!(
-            options(ChipSet::LegalIn, &[], &b)
+            options(ChipSet::LegalIn, &b)
                 .first()
                 .map(|o| o.label.as_str()),
             Format::all().first().map(Format::display_name)
         );
-        assert_eq!(values(ChipSet::Currency, &[], &b), ["USD", "EUR", "TIX"]);
+        assert_eq!(values(ChipSet::Currency, &b), ["USD", "EUR", "TIX"]);
         assert_eq!(
-            values(ChipSet::SortBy, &[], &b),
+            values(ChipSet::SortBy, &b),
             CardSortKey::all()
                 .iter()
                 .map(ToString::to_string)
                 .collect::<Vec<_>>()
         );
-        let config = options(ChipSet::Config(Toggle::Promo), &[], &b);
+        let config = options(ChipSet::Config(Toggle::Promo), &b);
         let labels: Vec<&str> = config.iter().map(|o| o.label.as_str()).collect();
         assert_eq!(labels, ["Yes", "No", "Any"]);
     }
 
     #[test]
-    fn roles_come_from_the_catalog() {
-        let b = CardQueryBuilder::default();
-        assert_eq!(options(ChipSet::RolesInclude, &[], &b), Vec::new());
-        let roles = [role("ramp", "Ramp"), role("draw", "Card draw")];
-        let chips = options(ChipSet::RolesExclude, &roles, &b);
-        assert_eq!(chips.len(), 2);
-        assert_eq!(chips[1].label, "Card draw");
-        assert_eq!(chips[1].value, "draw");
-        let mut b = b;
-        tap(ChipSet::RolesInclude, &mut b, &Modes::default(), "draw");
-        assert_eq!(b.card_roles_contains_any(), Some(&["draw".to_owned()][..]));
-    }
-
-    #[test]
     fn a_tap_on_any_offered_chip_selects_it() {
-        let roles = [role("ramp", "Ramp")];
         let mut sets = vec![
             ChipSet::BasicIncludes,
             ChipSet::BasicExcludes,
@@ -516,8 +475,6 @@ mod tests {
             ChipSet::ProducedIncludes,
             ChipSet::ProducedExcludes,
             ChipSet::Rarity,
-            ChipSet::RolesInclude,
-            ChipSet::RolesExclude,
             ChipSet::CommanderIn,
             ChipSet::LegalIn,
             ChipSet::Currency,
@@ -525,7 +482,7 @@ mod tests {
         ];
         sets.extend(Toggle::ALL.map(ChipSet::Config));
         for set in sets {
-            for chip in options(set, &roles, &CardQueryBuilder::default()) {
+            for chip in options(set, &CardQueryBuilder::default()) {
                 let mut b = CardQueryBuilder::default();
                 b.unset_is_playable()
                     .unset_digital()

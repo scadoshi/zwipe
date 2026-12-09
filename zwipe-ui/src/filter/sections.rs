@@ -374,10 +374,6 @@ pub enum ChipSet {
     ProducedExcludes,
     /// Rarities.
     Rarity,
-    /// Card roles to include.
-    RolesInclude,
-    /// Card roles to exclude.
-    RolesExclude,
     /// The format a commander must lead.
     CommanderIn,
     /// The formats a card must be legal in.
@@ -641,7 +637,7 @@ fn combat_rows(b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
         .collect()
 }
 
-/// The Card roles rows: include and exclude chips.
+/// The Card roles rows: include and exclude pickers.
 fn card_roles_rows(b: &CardQueryBuilder) -> Vec<Row> {
     vec![
         label_when_set(
@@ -650,14 +646,14 @@ fn card_roles_rows(b: &CardQueryBuilder) -> Vec<Row> {
             ModeChip::Match(MatchGroup::Roles),
             Clear::Includes(MatchGroup::Roles),
         ),
-        Row::Chips(ChipSet::RolesInclude),
+        Row::Picker(PickerField::Include(MatchGroup::Roles)),
         label(
             b,
             "Card roles exclude",
             None,
             Clear::Excludes(MatchGroup::Roles),
         ),
-        Row::Chips(ChipSet::RolesExclude),
+        Row::Picker(PickerField::Exclude(MatchGroup::Roles)),
     ]
 }
 

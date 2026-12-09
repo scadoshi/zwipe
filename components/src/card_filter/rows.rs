@@ -170,7 +170,7 @@ fn RowView(
             NumberBox { draft, field, on_toast }
         },
         Row::Chips(set) => rsx! {
-            ChipRow { draft, set, catalog }
+            ChipRow { draft, set }
         },
         Row::Stepper(step) => rsx! {
             StepperRow { draft, step }
@@ -259,16 +259,10 @@ fn LabelRow(
 
 /// A row of chips.
 #[component]
-fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet, catalog: ReadSignal<Catalog>) -> Element {
-    let roles = catalog
-        .read()
-        .card_roles
-        .ready()
-        .cloned()
-        .unwrap_or_default();
+fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet) -> Element {
     let (options, selected): (Vec<filter_chips::ChipOption>, Vec<bool>) = {
         let d = draft.read();
-        let options = filter_chips::options(set, &roles, &d.draft);
+        let options = filter_chips::options(set, &d.draft);
         let selected = options
             .iter()
             .map(|o| filter_chips::is_selected(set, &d.draft, &o.value))
@@ -615,6 +609,8 @@ fn NumberPair(
 /// with its results in flow under it, so they push the rows below down
 /// rather than covering them. ↑ and ↓ move through the results, Enter picks
 /// the highlighted one, and a pick clears the search, which closes them.
+/// The card roles list every role left while their box has focus, so a pick
+/// leaves the rest open for the next one; Escape or leaving the box closes it.
 #[component]
 #[expect(
     clippy::wildcard_enum_match_arm,
@@ -628,14 +624,23 @@ fn Picker(
 ) -> Element {
     let mut query = use_signal(String::new);
     let mut highlight = use_signal(|| 0usize);
+    let mut open = use_signal(|| false);
     let (picked, results) = {
         let d = draft.read();
-        let picked = field.picked(&d.draft);
-        let results = field.results(&d.draft, &query(), &sources, &catalog.read());
-        (picked, results)
+        let catalog = catalog.read();
+        let results = if field.lists_on_focus() && !open() {
+            Vec::new()
+        } else {
+            field.results(&d.draft, &query(), &sources, &catalog)
+        };
+        let labeled = |values: Vec<String>| -> Vec<(String, String)> {
+            let pair = |value: String| (field.label(&catalog, &value), value);
+            values.into_iter().map(pair).collect()
+        };
+        (labeled(field.picked(&d.draft)), labeled(results))
     };
     let lit = highlight().min(results.len().saturating_sub(1));
-    let results_for_keys = results.clone();
+    let results_for_keys: Vec<String> = results.iter().map(|(_, v)| v.clone()).collect();
     let mut pick = move |value: String| {
         {
             let d = &mut *draft.write();
@@ -647,9 +652,9 @@ fn Picker(
     rsx! {
         if !picked.is_empty() {
             div { class: "flex flex-wrap gap-1 mb-1",
-                for value in picked {
+                for (label, value) in picked {
                     div { key: "{value}", class: "chip selected flex items-center gap-05",
-                        "{value}"
+                        "{label}"
                         button {
                             class: "chip-remove",
                             onclick: {
@@ -676,11 +681,16 @@ fn Picker(
                 autocapitalize: "none",
                 autocorrect: "off",
                 spellcheck: "false",
+                onfocus: move |_| open.set(true),
+                onclick: move |_| open.set(true),
+                onblur: move |_| open.set(false),
                 oninput: move |e| {
                     query.set(e.value());
                     highlight.set(0);
+                    open.set(true);
                 },
                 onkeydown: move |e: Event<KeyboardData>| match e.key() {
+                    Key::Escape => open.set(false),
                     Key::ArrowDown => {
                         e.prevent_default();
                         let last = results_for_keys.len().saturating_sub(1);
@@ -702,14 +712,14 @@ fn Picker(
         }
         if !results.is_empty() {
             div { class: "card-filter-results",
-                for (i, value) in results.into_iter().enumerate() {
+                for (i, (label, value)) in results.into_iter().enumerate() {
                     div {
                         key: "{value}",
                         class: if i == lit { "chip-unselected card-filter-result card-filter-highlight" } else { "chip-unselected card-filter-result" },
                         style: result_delay(i),
                         onmousedown: move |e| e.prevent_default(),
                         onclick: move |_| pick(value.clone()),
-                        "{value}"
+                        "{label}"
                     }
                 }
             }

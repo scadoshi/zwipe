@@ -3,6 +3,7 @@
 //! On the deck cards view and Remove, keywords, oracle words, type-line words, artists and sets come from the deck's own cards, so a picker only offers what the deck has. On Add they come from the public catalogs. Oracle tags always come from the catalog.
 
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_role::CardRoleView;
 use zwipe_core::domain::card::oracle_tag::{OracleTag, search_oracle_tags};
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::stop_words::{ORACLE_STOP_WORDS, TYPE_STOP_WORDS};
@@ -36,11 +37,35 @@ impl PickerField {
             Self::Include(MatchGroup::Tags) | Self::Exclude(MatchGroup::Tags) => {
                 "Search all Oracle tags"
             }
+            Self::Include(MatchGroup::Roles) | Self::Exclude(MatchGroup::Roles) => {
+                "Search card roles"
+            }
             Self::Include(_) | Self::Exclude(_) | Self::Side(_) => "Type to search",
         }
     }
 
+    /// Whether the focused box lists every option before anything is typed. The card roles do: a short list nobody should have to know by name.
+    #[must_use]
+    pub fn lists_on_focus(self) -> bool {
+        matches!(
+            self,
+            Self::Include(MatchGroup::Roles) | Self::Exclude(MatchGroup::Roles)
+        )
+    }
+
+    /// The words shown for `value`: a card role's name for its slug, else the value itself.
+    #[must_use]
+    pub fn label(self, catalog: &Catalog, value: &str) -> String {
+        roles(catalog)
+            .iter()
+            .find(|r| self.lists_on_focus() && r.slug == value)
+            .map_or_else(|| value.to_owned(), |r| r.display_name.clone())
+    }
+
     fn cap(self) -> usize {
+        if self.lists_on_focus() {
+            return usize::MAX;
+        }
         match self {
             Self::Side(_) => NARROW_CAP,
             Self::Include(_) | Self::Exclude(_) => WIDE_CAP,
@@ -76,10 +101,12 @@ impl PickerField {
         }
     }
 
-    /// Values the results leave out: for include and exclude pairs, both sides; else the picked ones.
+    /// Values the results leave out: for include and exclude pairs, both sides; else the picked ones. A card role may sit on both sides.
     fn taken(self, b: &CardQueryBuilder) -> Vec<String> {
         match self {
-            Self::Include(MatchGroup::Tags) | Self::Side(_) => self.picked(b),
+            Self::Include(MatchGroup::Tags | MatchGroup::Roles)
+            | Self::Exclude(MatchGroup::Roles)
+            | Self::Side(_) => self.picked(b),
             Self::Include(group) | Self::Exclude(group) => {
                 let mut taken = group.values(b);
                 taken.extend(group.excluded(b));
@@ -118,7 +145,7 @@ impl PickerField {
         self.write(b, modes, values);
     }
 
-    /// The results for `query`: nothing for an empty query, else matches from the source minus taken values, capped.
+    /// The results for `query`: nothing for an empty query, else matches from the source minus taken values, capped. The card roles answer an empty query with every role, and match on a role's name while giving its slug.
     pub fn results(
         self,
         b: &CardQueryBuilder,
@@ -126,10 +153,19 @@ impl PickerField {
         sources: &Sources,
         catalog: &Catalog,
     ) -> Vec<String> {
+        let taken = self.taken(b);
+        if self.lists_on_focus() {
+            let query = query.to_lowercase();
+            return roles(catalog)
+                .iter()
+                .filter(|r| r.display_name.to_lowercase().contains(&query))
+                .map(|r| r.slug.clone())
+                .filter(|slug| !taken.contains(slug))
+                .collect();
+        }
         if query.is_empty() {
             return Vec::new();
         }
-        let taken = self.taken(b);
         let Some(kind) = self.kind() else {
             let tags: &[OracleTag] = catalog.oracle_tags.ready().map_or(&[], Vec::as_slice);
             return search_oracle_tags(tags, query)
@@ -149,6 +185,11 @@ impl PickerField {
             .cloned()
             .collect()
     }
+}
+
+/// The card roles, none until the catalog loads.
+fn roles(catalog: &Catalog) -> &[CardRoleView] {
+    catalog.card_roles.ready().map_or(&[], Vec::as_slice)
 }
 
 /// Where the word pickers draw from: the deck's own cards, or the catalogs.
@@ -398,5 +439,59 @@ mod tests {
         assert_eq!(b.oracle_tags_contains_all(), Some(&strings(&["ramp"])[..]));
         assert_eq!(modes.match_of(&b, MatchGroup::Tags), Match::All);
         assert_eq!(include.placeholder(), "Search all Oracle tags");
+    }
+
+    #[test]
+    fn roles_list_on_an_empty_query_and_narrow_by_name() {
+        let mut catalog = Catalog::default();
+        let include = PickerField::Include(MatchGroup::Roles);
+        let exclude = PickerField::Exclude(MatchGroup::Roles);
+        let mut b = CardQueryBuilder::default();
+        assert!(include.lists_on_focus() && exclude.lists_on_focus());
+        assert!(!PickerField::Include(MatchGroup::Tags).lists_on_focus());
+        assert!(
+            include.results(&b, "", &Sources::Catalog, &catalog).is_empty(),
+            "nothing until the roles load"
+        );
+        let role = |slug: &str, name: &str| CardRoleView {
+            slug: slug.to_owned(),
+            display_name: name.to_owned(),
+            short_name: name.to_owned(),
+        };
+        catalog.card_roles.settle(
+            Some(vec![role("ramp", "Ramp"), role("draw", "Card draw")]),
+            chrono::Utc::now(),
+        );
+        assert_eq!(
+            include.results(&b, "", &Sources::deck(&[]), &catalog),
+            strings(&["ramp", "draw"])
+        );
+        assert_eq!(
+            include.results(&b, "CARD", &Sources::Catalog, &catalog),
+            strings(&["draw"])
+        );
+        assert_eq!(include.label(&catalog, "draw"), "Card draw");
+        assert_eq!(include.label(&catalog, "gone"), "gone");
+        assert_eq!(
+            PickerField::Include(MatchGroup::Tags).label(&catalog, "draw"),
+            "draw"
+        );
+
+        let modes = Modes::default();
+        include.pick(&mut b, &modes, "draw");
+        assert_eq!(b.card_roles_contains_any(), Some(&strings(&["draw"])[..]));
+        assert_eq!(
+            include.results(&b, "", &Sources::Catalog, &catalog),
+            strings(&["ramp"])
+        );
+        assert_eq!(
+            exclude.results(&b, "", &Sources::Catalog, &catalog),
+            strings(&["ramp", "draw"]),
+            "an included role can be excluded too"
+        );
+        exclude.pick(&mut b, &modes, "ramp");
+        assert_eq!(b.card_roles_excludes(), Some(&strings(&["ramp"])[..]));
+        exclude.unpick(&mut b, &modes, "ramp");
+        assert_eq!(b.card_roles_excludes(), None, "the last one out unsets");
     }
 }
