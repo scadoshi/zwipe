@@ -340,7 +340,7 @@ a.stat-chip {
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     color: var(--on-fill);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 1rem;
     font-weight: 400;
     cursor: pointer;
@@ -358,7 +358,7 @@ a.stat-chip {
     background-color: var(--fill);
     border: 1px solid transparent;
     color: var(--on-fill);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-weight: 400;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -374,7 +374,7 @@ a.stat-chip {
     background-color: var(--fill);
     border: 1px solid transparent;
     color: var(--on-fill);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-weight: 400;
     cursor: pointer;
     transition: all 0.1s ease;
@@ -495,7 +495,7 @@ a.stat-chip {
 }
 
 /* The open menu is a raised sheet over the page: the large shadow under
-   the wrapper's bottom rule, the way a bottom sheet sits over a screen. */
+   the wrapper's bottom rule, the way a sheet sits over a screen. */
 .nav-wrapper:has(.nav-panel-open) {
     box-shadow: var(--shadow-md);
 }
@@ -610,7 +610,7 @@ a.stat-chip {
 }
 
 .nav-logo {
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     line-height: 0.9;
     white-space: pre;
     display: block;
@@ -1026,7 +1026,7 @@ a.nav-dropdown-item.active:visited {
 :where(.pref-row) {
     padding: var(--space-2) var(--space-4);
     border-radius: var(--chip-radius);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-weight: 400;
     font-size: 0.85rem;
 }
@@ -1136,7 +1136,7 @@ a.nav-dropdown-item.active:visited {
     border: 1px solid var(--ink-text-muted, var(--text-muted));
     border-radius: var(--chip-radius);
     color: var(--text-primary);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 0.85rem;
     font-weight: 400;
 }
@@ -1184,15 +1184,6 @@ a.nav-dropdown-item.active:visited {
 .theme-search-bar + .theme-group-label,
 .theme-search-bar + .theme-search-empty + .theme-group-label {
     margin-top: 0;
-}
-
-/* On a phone the theme sheet holds its full height while its search has
-   focus or text, so a short list of matches keeps the field and the first
-   results at the top, above the keyboard. */
-@media (max-width: 59.99rem) {
-    .bottom-sheet:has(.theme-search:focus, .input-clear-wrap.has-text > .theme-search) {
-        height: 85vh;
-    }
 }
 
 .theme-search-empty {
@@ -1283,9 +1274,8 @@ a.nav-dropdown-item.active:visited {
    behind them, each action its own solid squircle (the text color mixed
    into the page, since it floats over cards) with the float shadow, the
    buttons a gap apart and groups twice that. The content scrolls under it. --keyboard-inset, set by
-   KEYBOARD_INSET_JS, lifts it over the keyboard. Inside a BottomSheet the
-   sheet's transform is its containing block, so it floats at the sheet's
-   bottom; .sheet-dock marks that one. */
+   KEYBOARD_INSET_JS, lifts it over the keyboard. Inside a BottomSheet it
+   floats over the sheet's bottom right corner; .sheet-dock marks that one. */
 
 /* Soft: the gap between buttons. */
 :where(.action-dock) {
@@ -1495,9 +1485,12 @@ a.nav-dropdown-item.active:visited {
     cursor: pointer;
 }
 
-/* ---- Bottom sheet (orangui::BottomSheet) ----
-   Shared by the apps and the sites: the sites' ThemePicker opens one at
-   hamburger widths. A sheet on an overlay stack draws at its place there
+/* ---- Sheet (orangui::BottomSheet) ----
+   Shared by the apps and the sites: the sites' ThemePicker opens one. Every
+   sheet is a drawer at every width (house rules, No bottom sheets): an inset
+   panel floating along the right edge, never touching the window's edges,
+   a sliver of page beside it on a phone, sliding in from the right and
+   pulled right to close. A sheet on an overlay stack draws at its place there
    (`--overlay-z`, the backdrop's; the sheet one above), so the one opened
    last is on top; with no stack, as on a site, every sheet is 200/201. */
 
@@ -1506,10 +1499,12 @@ a.nav-dropdown-item.active:visited {
     inset: 0;
     background: transparent;
     pointer-events: none;
+    /* The dim rides along with its sheet: out in 180ms, in over 240ms on the
+       chip curve (house rules, Motion). */
     transition:
-        background 0.3s ease,
-        backdrop-filter 0.3s ease,
-        -webkit-backdrop-filter 0.3s ease;
+        background 180ms ease-in,
+        backdrop-filter 180ms ease-in,
+        -webkit-backdrop-filter 180ms ease-in;
     z-index: var(--overlay-z, 200);
 }
 
@@ -1520,6 +1515,10 @@ a.nav-dropdown-item.active:visited {
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     pointer-events: auto;
+    transition:
+        background 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        backdrop-filter 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        -webkit-backdrop-filter 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
 /* A sheet that previews its change live (SheetDim::Phone) leaves the page
@@ -1535,21 +1534,28 @@ a.nav-dropdown-item.active:visited {
 
 .bottom-sheet {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    max-height: 85vh;
+    top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
+    right: calc(env(safe-area-inset-right, 0px) + var(--space-4));
     background: var(--bg-primary);
-    border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+    border: 1px solid var(--border-primary);
+    border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);
-    transform: translateY(100%);
+    transform: translateX(calc(100% + var(--space-4)));
     visibility: hidden;
-    transition: transform 0.3s ease, visibility 0s linear 0.3s;
+    /* Away in 180ms; in over 240ms on the chip curve (.show). SLIDE_MS in
+       bottom_sheet.rs keeps the close's length. */
+    transition: transform 180ms ease-in, visibility 0s linear 180ms;
     display: flex;
     flex-direction: column;
     z-index: calc(var(--overlay-z, 200) + 1);
     /* Clips the fill to the rounded corners. */
     overflow: hidden;
+}
+
+/* Soft: the width, about 90% of a phone's, a sliver of page beside it. */
+:where(.bottom-sheet) {
+    width: min(25rem, calc(100vw - 2 * var(--space-4) - var(--space-3)));
 }
 
 /* A sheet with no × takes focus itself as it opens, with no ring: the ring
@@ -1558,15 +1564,9 @@ a.nav-dropdown-item.active:visited {
     outline: none;
 }
 
-/* A sheet pulled by its header follows the pointer with no easing, over
+/* A sheet pulled to the right follows the pointer with no easing, over
    whatever form it takes; letting go drops the class, and its transition
    slides it home or away. */
-.bottom-sheet.sheet-dragging {
-    transform: translateY(var(--sheet-drag, 0px)) !important;
-    transition: none !important;
-}
-
-/* A drawer along the right edge pulled to the right, the same way. */
 .bottom-sheet.sheet-dragging-right {
     transform: translateX(var(--sheet-drag, 0px)) !important;
     transition: none !important;
@@ -1578,13 +1578,8 @@ a.nav-dropdown-item.active:visited {
     transition: none !important;
 }
 
-/* Over a framed sheet's resting place (a drawer's or a wide sheet's own
-   transform, which a host may pin), the pull still moves it. */
-.sheet-form > .bottom-sheet.show.sheet-dragging {
-    transform: translateY(var(--sheet-drag, 0px)) !important;
-    transition: none !important;
-}
-
+/* Over a framed sheet's resting place (its own transform, which a host may
+   pin), the pull still moves it. */
 .sheet-form > .bottom-sheet.show.sheet-dragging-right {
     transform: translateX(var(--sheet-drag, 0px)) !important;
     transition: none !important;
@@ -1595,7 +1590,7 @@ a.nav-dropdown-item.active:visited {
     transition: none !important;
 }
 
-/* While a sheet is open, a pull down on it never reaches the browser's
+/* While a sheet is open, a pull down in it never reaches the browser's
    pull-to-refresh, which would reload the page and lose what the sheet
    holds: its content keeps its overscroll, and so does the page under it. */
 html:has(.bottom-sheet.show),
@@ -1605,8 +1600,7 @@ html:has(.bottom-sheet.show) body,
 }
 
 /* ---- Sheet handle (orangui::SheetHandle) ----
-   Where a sheet that pulls is dragged from: a short bar at the top of a
-   bottom sheet, a short upright bar on a drawer's inner edge, with a little
+   Where a sheet is dragged from: a short upright bar on its inner edge, with a little
    room around it to grab. A pointer that hovers sees grab over it and the
    title bar, and grabbing while it pulls. */
 .sheet-handle {
@@ -1621,14 +1615,6 @@ html:has(.bottom-sheet.show) body,
     content: "";
     position: absolute;
     inset: -0.5rem;
-}
-
-.sheet-handle-down {
-    top: 0.4rem;
-    left: 50%;
-    width: 2.25rem;
-    height: 4px;
-    translate: -50% 0;
 }
 
 .sheet-handle-right {
@@ -1658,7 +1644,7 @@ html:has(.bottom-sheet.show) body,
         cursor: grab;
     }
 
-    .bottom-sheet.sheet-pulls:is(.sheet-dragging, .sheet-dragging-right, .sheet-dragging-left) > :is(.sheet-header, .sheet-handle) {
+    .bottom-sheet.sheet-pulls:is(.sheet-dragging-right, .sheet-dragging-left) > :is(.sheet-header, .sheet-handle) {
         cursor: grabbing;
     }
 }
@@ -1668,10 +1654,31 @@ html:has(.bottom-sheet.show) body,
     background-color: var(--bg-primary);
 }
 
+/* Shown, it has no transform at all, so a sheet or dialog that opens from
+   inside it is fixed to the window, not to the sheet, and the sheet's
+   clipping leaves it whole. */
 .bottom-sheet.show {
-    transform: translateY(0);
+    transform: none;
     visibility: visible;
-    transition: transform 0.3s ease;
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* A sheet along the left edge (`drawer-left`): the same inset from the
+   left, sliding in from the left and pulled left. */
+.bottom-sheet.drawer-left {
+    left: calc(env(safe-area-inset-left, 0px) + var(--space-4));
+    right: auto;
+    transform: translateX(calc(-100% - var(--space-4)));
+}
+
+.bottom-sheet.drawer-left.show {
+    transform: none;
+}
+
+/* A sheet pulled sideways from anywhere on its body leaves vertical moves
+   to the browser's scroll and gives the sideways ones to the pull. */
+.bottom-sheet.sheet-pulls-side > .sheet-content {
+    touch-action: pan-y;
 }
 
 /* The first render, before the slide is allowed to animate. */
@@ -1687,7 +1694,7 @@ html:has(.bottom-sheet.show) body,
 }
 
 .bottom-sheet .action-bar {
-    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--space-4);
 }
 
 /* One header for every sheet: the title on the left in bold, what the host
@@ -1814,10 +1821,10 @@ html:has(.bottom-sheet.show) body,
     align-items: stretch;
 }
 
-/* A sheet with no action bar ends on its content, which keeps clear of
-   the home indicator itself. */
+/* A sheet with no action bar ends on its content's own padding; the sheet
+   floats clear of the home indicator already. */
 .bottom-sheet > .sheet-content:last-child {
-    padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--space-5);
 }
 
 /* ---- Keyboard shortcuts (orangui::ShortcutsSheet, ShortcutRow) ----
@@ -1897,75 +1904,33 @@ html:has(.bottom-sheet.show) body,
     z-index: calc(var(--overlay-z, 240) + 1);
 }
 
-/* ---- Sheet forms on a wide window (orangui::SheetFrame) ----
-   The frame has no box; above the bar breakpoint it moves the sheet it
-   wraps. A modal centers and settles in. A drawer is an inset panel along
-   the right edge under the bar, --sheet-drawer-top from the top (a host
-   sets it to its bar's height plus the page gutter), the page gutter from
-   the right and from its floor, the panel's corners and border, sliding in
-   from the right; the page dims only a little so the sheet's changes show
-   on it. The floor is the window's foot raised by --sheet-drawer-floor, 0
-   unless the host sets it (to a footer's height in view, say). Its dock
-   floats inside its bottom right corner, so it rises with the floor. */
+/* ---- Sheet forms (orangui::SheetFrame) ----
+   The frame has no box; it moves the sheet it wraps. A sheet or a modal is
+   the drawer above at every width. A drawer's floor is the window's foot
+   raised by --sheet-drawer-floor, 0 unless the host sets it (to a footer's
+   height in view, say). On a wide window it sits under the bar,
+   --sheet-drawer-top from the top (a host sets it to its bar's height plus
+   the page gutter), the page gutter from the right and from its floor; its
+   dock floats inside its bottom right corner, so it rises with the floor. */
 .sheet-form {
     display: contents;
 }
 
+.sheet-form-drawer > .bottom-sheet {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4) + var(--sheet-drawer-floor, 0px));
+}
+
 @media (min-width: 60rem) {
-    .sheet-form-modal > .bottom-sheet {
-        top: 50%;
-        left: 50%;
-        right: auto;
-        bottom: auto;
-        width: min(32rem, calc(100vw - 4rem));
-        max-height: 85vh;
-        border-radius: var(--panel-radius);
-        border: 1px solid var(--border-primary);
-        opacity: 0;
-        transform: translate(-50%, calc(-50% + 0.5rem)) scale(0.98);
-        transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
-    }
-
-    /* An animation rather than a transition, so a modal mounted already
-       open rises in too. */
-    .sheet-form-modal > .bottom-sheet.show {
-        opacity: 1;
-        transform: translate(-50%, -50%);
-        transition: none;
-        animation: modal-enter var(--enter-duration) var(--ease-enter) backwards;
-    }
-
-    .sheet-form-modal > .sheet-backdrop.show {
-        animation: backdrop-enter var(--enter-duration) var(--ease-enter) backwards;
-    }
-
     .sheet-form-drawer > .bottom-sheet {
         top: var(--sheet-drawer-top, 5.5rem);
         bottom: calc(1rem + var(--sheet-drawer-floor, 0px));
-        left: auto;
         right: 1rem;
         width: min(24rem, calc(100vw - 2rem));
-        max-height: none;
-        border-radius: var(--panel-radius);
-        border: 1px solid var(--border-primary);
-        box-shadow: var(--shadow-md);
-        transform: translateX(calc(100% + 1rem));
     }
 
-    .sheet-form-drawer > .bottom-sheet.show {
-        transform: translateX(0);
-    }
-
-    /* A drawer along the left edge (`drawer-left`): the same inset from
-       the left, sliding in from the left. */
     .sheet-form-drawer > .bottom-sheet.drawer-left {
         left: 1rem;
         right: auto;
-        transform: translateX(calc(-100% - 1rem));
-    }
-
-    .sheet-form-drawer > .bottom-sheet.drawer-left.show {
-        transform: translateX(0);
     }
 
     .sheet-form-drawer > .bottom-sheet .sheet-dock {
@@ -1975,33 +1940,10 @@ html:has(.bottom-sheet.show) body,
     }
 }
 
-/* A modal's entrance, for any host's own modal too: a fade with a small
-   rise and grow. It moves translate and scale, so it composes with
-   whatever transform places the modal. */
-@keyframes modal-enter {
-    from {
-        opacity: 0;
-        translate: 0 0.5rem;
-        scale: 0.98;
-    }
-}
-
-@keyframes backdrop-enter {
-    from {
-        background: transparent;
-        -webkit-backdrop-filter: blur(0);
-        backdrop-filter: blur(0);
-    }
-}
-
-@media (min-width: 60rem) and (prefers-reduced-motion: reduce) {
-    .sheet-form-modal > .bottom-sheet,
-    .sheet-form-modal > .bottom-sheet.show,
-    .sheet-form-modal > .sheet-backdrop.show,
-    .sheet-form-drawer > .bottom-sheet,
-    .sheet-form-drawer > .bottom-sheet.show {
+@media (prefers-reduced-motion: reduce) {
+    .bottom-sheet,
+    .bottom-sheet.show {
         transition: none;
-        animation: none;
     }
 }
 
@@ -2032,7 +1974,7 @@ html:has(.bottom-sheet.show) body,
 }
 
 /* Soft: the insets and width. The fill, float and radius are plain, since
-   they outrank the bottom sheet's own; a host sets them on the same
+   they outrank the sheet's own; a host sets them on the same
    selector. */
 :where(.sheet-form-side) {
     --sheet-side-inset: var(--space-4);
@@ -2041,13 +1983,6 @@ html:has(.bottom-sheet.show) body,
 
 :where(.sheet-form-side > .bottom-sheet) {
     width: min(25rem, calc(100vw - 2 * var(--sheet-side-inset) - var(--space-3)));
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .sheet-form-side > .bottom-sheet,
-    .sheet-form-side > .bottom-sheet.show {
-        transition: none;
-    }
 }
 
 /* The side drawer stands clear of the home indicator already, so its
@@ -2646,7 +2581,7 @@ html:has(.bottom-sheet.show) body,
     border-radius: var(--chip-radius);
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 0.8rem;
     text-decoration: none;
     cursor: pointer;
@@ -2672,7 +2607,7 @@ html:has(.bottom-sheet.show) body,
     color: var(--on-fill);
     cursor: pointer;
     font-size: 0.85rem;
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     transition: all 0.2s ease;
 }
 
@@ -2698,7 +2633,7 @@ html:has(.bottom-sheet.show) body,
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     border: none;
     color: var(--text-primary);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 0.85rem;
     padding: var(--space-1) var(--space-2);
     cursor: pointer;
@@ -2807,7 +2742,7 @@ html:has(.bottom-sheet.show) body,
     pointer-events: none;
     cursor: pointer;
     text-align: center;
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 1.1rem;
     line-height: 1;
     color: var(--ink-color-error, var(--color-error));
@@ -4160,7 +4095,7 @@ html[data-wipe="left"]::view-transition-new(root) {
 }
 
 /* The sheet is the folded menu's descendant, so the menu stays painted
-   while the sheet is up and folds in plain sight as the sheet rises. It
+   while the sheet is up and folds in plain sight as the sheet slides in. It
    stays painted through the slide away too: its own fade would ghost
    the sliding sheet and its visibility would cut the slide short. It
    holds still as well, since a transform on the panel would place the

@@ -25,50 +25,10 @@
     padding-right: max(0px, calc(var(--panel-pad) - var(--drawer-handle-clear)));
 }
 
-/* A drawer at every width (DrawerSheet's `every_width`). Above the kit's
-   breakpoint it is the kit's drawer. Below it the drawer floats along the
-   right edge, one gap in from the top (under the status bar and the
-   header, the kit's --app-nav-h) and the right, as tall as its content up
-   to one gap above the bottom (above the host's --sheet-drawer-floor, as
-   the kit's drawer is), where a long card scrolls inside it. It has the
-   panel's corners, border and shadow, and slides in from the right as the
-   wide one does. It lies over the screen's docks, as over the rest of the
-   screen, until its × or a swipe shuts it. Its offsets round to whole
-   pixels so its border draws crisp. */
+/* Below the kit's breakpoint the drawer (DrawerSheet) is the kit's sheet:
+   full height, inset from the top, the bottom and its edge, sliding in
+   from that edge. */
 @media (max-width: 59.99rem) {
-    .sheet-form-drawer > .bottom-sheet.drawer-every-width {
-        --drawer-float-gap: var(--space-2);
-        --drawer-top: round(calc(env(safe-area-inset-top, 0px) + var(--app-nav-h, calc(3.25rem + 1px)) + var(--drawer-float-gap)), 1px);
-        --drawer-bottom: round(calc(env(safe-area-inset-bottom, 0px) / 2 + var(--drawer-float-gap) + var(--sheet-drawer-floor, 0px)), 1px);
-        top: var(--drawer-top);
-        bottom: auto;
-        left: auto;
-        right: round(var(--drawer-float-gap), 1px);
-        width: min(calc(100vw - 3rem), 26rem);
-        height: auto;
-        max-height: calc(100dvh - var(--drawer-top) - var(--drawer-bottom));
-        border-radius: var(--panel-radius);
-        border: 1px solid var(--border-primary);
-        box-shadow: var(--shadow-lg);
-        transform: translateX(calc(100% + var(--drawer-float-gap) + 1px));
-    }
-
-    .sheet-form-drawer > .bottom-sheet.drawer-every-width.show {
-        transform: translateX(0);
-    }
-
-    /* Along the left edge (DrawerSheet's `edge`), the same gap in from the
-       left, sliding in from the left. */
-    .sheet-form-drawer > .bottom-sheet.drawer-every-width.drawer-left {
-        left: round(var(--drawer-float-gap), 1px);
-        right: auto;
-        transform: translateX(calc(-100% - var(--drawer-float-gap) - 1px));
-    }
-
-    .sheet-form-drawer > .bottom-sheet.drawer-every-width.drawer-left.show {
-        transform: translateX(0);
-    }
-
     /* It pulls toward its edge from anywhere on it (DrawerSheet), so its
        content scrolls only vertically: a sideways move pulls. Each scroll
        container inside it (the content, the card panel's body) is where a
@@ -85,17 +45,11 @@
         touch-action: none;
     }
 
+    /* Its dock floats inside its bottom right corner, as on a wide window. */
     .sheet-form-drawer > .bottom-sheet.drawer-every-width .sheet-dock {
         position: absolute;
         right: 1rem;
         bottom: 1rem;
-    }
-}
-
-@media (max-width: 59.99rem) and (prefers-reduced-motion: reduce) {
-    .sheet-form-drawer > .bottom-sheet.drawer-every-width,
-    .sheet-form-drawer > .bottom-sheet.drawer-every-width.show {
-        transition: none;
     }
 }
 
@@ -480,7 +434,7 @@ button.clear-btn:not(:focus-visible) {
   cursor: pointer;
   transition: background-color 0.2s ease;
   margin: 0;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-ui, "JetBrains Mono", monospace);
 }
 
 .accordion-item[data-open="true"] .accordion-trigger {
@@ -666,15 +620,13 @@ button.clear-btn:not(:focus-visible) {
     border-color: var(--border-primary);
 }
 
-/* The sheet's `?`, in the header's right corner at the title's height,
-   faded like a hint button. */
-.drawer-sheet-hint {
-    position: absolute;
-    right: 1rem;
-    top: 50%;
-    transform: translateY(-50%);
-    opacity: 0.55;
-    padding: var(--space-1) var(--space-2);
+/* A drawer's content ends with room to scroll its last row clear of the
+   dock floating at its bottom: 5rem, off the scale, as the filter's
+   sections end (`.card-filter-accordion::after`). */
+.sheet-form-drawer > .bottom-sheet:not(.card-filter-sheet):has(> .sheet-dock) > .sheet-content::after {
+    content: "";
+    display: block;
+    height: calc(5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
 }
 
 /* The chip's hover title rides on a wrapper that adds no box. */

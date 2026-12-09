@@ -246,7 +246,7 @@
     border: 1px solid var(--ink-text-muted, var(--text-muted));
     border-radius: var(--chip-radius);
     color: var(--text-primary);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 1rem;
     font-weight: 400;
     transition: all 0.2s ease;
@@ -463,6 +463,35 @@
 .splash-mark {
     display: flex;
     justify-content: center;
+}
+
+/* ---- Font (orangui::FontFaces, use_persisted_font, FontChoice) ----
+   The kit draws its words in var(--font-ui), JetBrains Mono unless a host
+   sets it. .font-aile, on the page's root on the web or an app's themed
+   element, sets it to Iosevka Aile and sets the words under it in that
+   face. Block art (pre, the nav's logo), code, the heatmap's labels and
+   whatever a host marks .font-fixed (a chart's ticks, figures in columns)
+   set it back to JetBrains Mono, which also stands in for the few
+   characters the Iosevka subset lacks. A host rule that names its own
+   font-family still wins. */
+/* The body too, when the class is on the page's root, since a host names
+   the body's face and the class has to outrank that. */
+.font-aile,
+.font-aile body {
+    --font-ui: "Iosevka Aile", "JetBrains Mono", sans-serif;
+    font-family: var(--font-ui);
+}
+
+.font-aile :is(.font-fixed, pre, code, kbd, samp, .nav-logo, .heat-label) {
+    --font-ui: "JetBrains Mono", monospace;
+    font-family: var(--font-ui);
+}
+
+/* The Settings row: the two faces as separate buttons, 8px apart. */
+.font-choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
 }
 
 /* The alert dialog (AlertDialog, drawn by DialogHostView): its dim, its box,

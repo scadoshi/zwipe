@@ -254,11 +254,11 @@
    turned to point right while shut and down while open. */
 .card-row-arrow {
     flex: none;
-    width: 1.125rem;
-    height: 1.125rem;
+    width: 1.375rem;
+    height: 1.375rem;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2.25;
+    stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
     color: var(--ink-text-muted, var(--text-muted));
@@ -674,6 +674,8 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
    kit's clear 1px border, the padding taking the border's room back, so the
    chip keeps its size. The pip inside is its symbol alone, with no fill of
    its own; a ghost chip hides it, so the ghost is the outline alone. */
+/* The colorless ring; each color below names its pip as fully as this
+   does, so it outranks it. */
 .chip:has(i.ms.ms-cost) {
     --pip-fill: #beb9b2;
     --fill: transparent;
@@ -682,23 +684,23 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
     box-shadow: inset 0 0 0 1.5px var(--pip-fill);
 }
 
-.chip:has(.ms-w) {
+.chip:has(i.ms.ms-cost.ms-w) {
     --pip-fill: var(--mana-white);
 }
 
-.chip:has(.ms-u) {
+.chip:has(i.ms.ms-cost.ms-u) {
     --pip-fill: var(--mana-blue);
 }
 
-.chip:has(.ms-b) {
+.chip:has(i.ms.ms-cost.ms-b) {
     --pip-fill: var(--mana-black);
 }
 
-.chip:has(.ms-r) {
+.chip:has(i.ms.ms-cost.ms-r) {
     --pip-fill: var(--mana-red);
 }
 
-.chip:has(.ms-g) {
+.chip:has(i.ms.ms-cost.ms-g) {
     --pip-fill: var(--mana-green);
 }
 
@@ -908,19 +910,6 @@ button.set-chip:focus-visible {
 .set-year {
     position: relative;
     padding-block: var(--space-4);
-}
-
-/* A year's head is its h2 alone on the page color: no fill under the toggle. */
-.set-year > .group-head > .group-heading > .deck-fold-toggle {
-    min-height: 0;
-    padding: 0;
-    background: none;
-}
-
-@media (hover: hover) {
-    .set-year > .group-head > .group-heading > .deck-fold-toggle:hover {
-        background: none;
-    }
 }
 
 .set-year-x {
@@ -2271,7 +2260,7 @@ button.set-chip:focus-visible {
     /* The kit's gray, made opaque over the card's image. */
     background: color-mix(in srgb, var(--text-primary) var(--gray-rest), var(--bg-primary));
     color: var(--text-primary);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 0.75rem;
     font-weight: 400;
     letter-spacing: 0.05em;
@@ -4243,9 +4232,10 @@ footer.site-footer .site-footer-note {
    decks list group): its header, its arrow and its body. */
 
 /* A group's head: separate blocks 8px apart, the heading's fold toggle, then
-   its price and cart, each a filled squircle at the rows' fill so size
-   carries the heading. The blocks wrap under the heading in a narrow stack.
-   8px from the head to the group's first row. */
+   its price and cart as filled squircles. The heading is sized to what it
+   holds (caret, name or pips, muted count) on the page color with no fill;
+   only a mouse over it draws a neutral fill under it. The blocks wrap under
+   the heading in a narrow stack. 8px from the head to the group's first row. */
 .group-head {
     flex-wrap: wrap;
     align-items: stretch;
@@ -4260,7 +4250,7 @@ footer.site-footer .site-footer-note {
 
 .group-heading {
     display: flex;
-    flex: 1 1 8rem;
+    flex: 0 1 auto;
     min-width: 0;
     margin: 0;
     font-size: 1.125rem;
@@ -4271,7 +4261,6 @@ footer.site-footer .site-footer-note {
 }
 
 h3.group-heading {
-    flex: 1 1 auto;
     font-size: 1rem;
 }
 
@@ -4283,9 +4272,10 @@ h3.group-heading {
     box-sizing: border-box;
     min-height: 2.5rem;
     min-width: 0;
-    padding: 0.375rem 0.75rem;
+    margin-left: -0.5rem;
+    padding: 0.375rem 0.5rem;
     border-radius: var(--chip-radius);
-    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    background: none;
     cursor: pointer;
     transition: background-color 0.15s ease;
 }
@@ -4330,7 +4320,10 @@ h3.group-heading {
 }
 
 @media (hover: hover) {
-    .group-head > .group-heading > .deck-fold-toggle:hover,
+    .group-head > .group-heading > .deck-fold-toggle:hover {
+        background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    }
+
     .group-head :is(.btn-icon, .btn-action, .info-button):hover {
         background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
@@ -4521,7 +4514,7 @@ h3.group-heading {
     border: 1px solid var(--ink-text-muted, var(--text-muted));
     border-radius: var(--chip-radius);
     color: var(--text-primary);
-    font-family: "JetBrains Mono", monospace;
+    font-family: var(--font-ui, "JetBrains Mono", monospace);
     font-size: 0.875rem;
 }
 

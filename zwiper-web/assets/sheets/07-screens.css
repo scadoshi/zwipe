@@ -945,23 +945,12 @@ button {
     margin-top: var(--space-2);
 }
 
-/* Min-version gate blocking screen: on the page color, the headline pulsing red. */
+/* Min-version gate blocking screen: on the page color, its h1 on the type
+   scale (21px bold) in the text color. */
 .update-required-title {
     margin: 0 0 var(--space-2);
     font-size: 1.3125rem;
-    color: #ff3030;
-    font-weight: bold;
-    animation: update-required-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes update-required-pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.35;
-    }
+    font-weight: 700;
 }
 
 /* =======================
@@ -985,10 +974,6 @@ button {
 @media (prefers-reduced-motion: reduce) {
     .swipe-bottom-row {
         transition: none;
-    }
-
-    .update-required-title {
-        animation: none;
     }
 }
 /* main.css lines 964 to 1768: buttons, inputs, labels, cards and containers, skeleton. */
@@ -2492,26 +2477,23 @@ img.card-ghost {
     margin-top: var(--space-2);
 }
 
-/* The fold chip's arrow: the card rows' disclosure grammar, pointing
-   sideways while folded and easing down when open, a size up so it reads
-   in a chip. */
+/* The fold chip's caret: the folds' chevron (FoldCaret), pointing sideways
+   while folded and turning down when open, at a chip's text size. */
 .chip-fold-arrow {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    /* A fixed square box with the glyph centered in it, so the turn is
-       about the arrow's own middle rather than the glyph cell's. */
-    width: 1em;
-    height: 1em;
+    width: 1.125rem;
+    height: 1.125rem;
     margin-right: var(--space-1);
-    font-size: 1rem;
-    line-height: 1;
-    transform-origin: 50% 50%;
-    transition: transform 0.2s ease;
+    color: inherit;
 }
 
 .chip-fold-arrow.expanded {
-    transform: rotate(90deg);
+    transform: rotate(270deg);
+}
+
+/* A chip holding the caret lays it and its label on one center line. */
+.chip:has(> .chip-fold-arrow) {
+    display: inline-flex;
+    align-items: center;
 }
 
 /* =========================
@@ -2608,7 +2590,9 @@ img.card-ghost {
     letter-spacing: 0;
 }
 
-.settings-choices {
+/* The Font row's kit buttons (orangui's FontChoice) sit like every row's choices. */
+.settings-choices,
+.settings-feed .font-choice {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -2671,17 +2655,12 @@ img.card-ghost {
      base screen                              (default)
      modal backdrop / bottom sheet / filter   200–202
      swipe-select / oracle-tag-select         210
-     dictionary overlay                       220
      examples overlay                         230
      toasts                                   (top, unchanged)
    ─────────────────────────────────────────────────────────────────────────── */
 
-/* Dictionary + examples are opaque `.screen` overlays. Fixed layers, no
-   cross-fade: they mount on open and unmount on close. */
-.dict-overlay {
-    z-index: var(--overlay-z, 220);
-}
-
+/* The examples are an opaque `.screen` overlay. A fixed layer, no
+   cross-fade: it mounts on open and unmounts on close. */
 .examples-overlay {
     z-index: var(--overlay-z, 230);
 }
@@ -3034,10 +3013,38 @@ img.card-ghost {
     mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
 }
 
-/* The dictionary's own list runs to the window's edge; the Examples overlay
-   it opens keeps a swipe screen's room for its dock. */
-.dict-overlay > .screen-content {
-    padding-bottom: 0;
+/* The dictionary's drawer (components::OracleTagDictionary): the Search
+   label and box, the letters in one row under them that scrolls sideways,
+   then the list, which scrolls under the controls and runs the drawer's
+   width. */
+.dict-drawer > .sheet-content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.dict-browse {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+}
+
+.dict-browse .dict-controls,
+.dict-browse .dict-list {
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.dict-browse .dict-controls {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.dict-controls > .input-clear-wrap {
+    margin-bottom: 0;
 }
 
 /* A tag on the page color, set off from the next by space alone: no box, no rule. */
@@ -3109,24 +3116,6 @@ img.card-ghost {
     height: 2.5rem;
     width: 100%;
     border-radius: var(--chip-radius);
-}
-
-.dict-skeleton-letter {
-    flex: 0 0 auto;
-    height: 1.75rem;
-    width: 2rem;
-    border-radius: var(--chip-radius);
-}
-
-.dict-skeleton-slug {
-    height: 1rem;
-    width: 40%;
-}
-
-.dict-skeleton-desc {
-    height: 0.85rem;
-    width: 85%;
-    margin-top: var(--space-2);
 }
 
 /* ==================
