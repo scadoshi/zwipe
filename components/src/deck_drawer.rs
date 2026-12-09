@@ -12,7 +12,7 @@ use crate::deck_stats::{StatTopic, charted, hint};
 use crate::icons::DockIcon;
 use crate::{
     ColorBarsGhost, ColorChart, DeckCharts, DockCountGhost, DrawerEdge, DrawerSheet, GhostText,
-    ManaCurve, SheetDim, Skeleton, SkeletonBar,
+    ManaCurve, ScreenHintButton, SheetDim, Skeleton, SkeletonBar,
 };
 
 /// A bar chart: the opener's icon where the deck has no count to show.
@@ -33,9 +33,12 @@ pub fn DeckDrawerBody(drawer: DeckDrawer, #[props(default = true)] titled: bool)
     rsx! {
         div { class: "deck-drawer-body",
             if titled {
-                h1 { class: "deck-drawer-title",
-                    span { class: "deck-drawer-verb", "{verb.words()} " }
-                    "{name}"
+                div { class: "with-hint",
+                    h1 { class: "deck-drawer-title",
+                        span { class: "deck-drawer-verb", "{verb.words()} " }
+                        "{name}"
+                    }
+                    ScreenHintButton {}
                 }
             }
             div { class: "chip-row deck-drawer-targets",

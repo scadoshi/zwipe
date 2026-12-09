@@ -3,7 +3,8 @@
 //! What the form knows and does is `zwipe_ui::screens::deck_form`; this file draws its state, opens the swipe pickers and performs its effects.
 
 use components::{
-    AlertDialog, DialogAction, DockAction, TOAST_NORMAL, ToastOptions, Toasts, icons, use_toast,
+    AlertDialog, DialogAction, DockAction, ScreenTitle, TOAST_NORMAL, ToastOptions, Toasts, icons,
+    use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -307,7 +308,7 @@ pub(crate) fn DeckForm(open: Open) -> Element {
     // A change that reaches the model some other way arms the guard too.
     let leave = driver.leave;
     use_effect(move || leave.set(model.read().has_unsaved_changes()));
-    let hint_open = driver.hint_open;
+    let mut hint_open = driver.hint_open;
     use_hook(move || {
         for effect in opening {
             driver.perform(effect);
@@ -392,9 +393,10 @@ pub(crate) fn DeckForm(open: Open) -> Element {
 
     rsx! {
             div { class: "screen",
-                ScreenHeader { title: mode.title(), hint: hint_open, back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
                 div { class: "screen-content content-enter",
+                    ScreenTitle { title: mode.title(), on_hint: move |()| hint_open.set(true) }
                 div { class: "deck-form",
                     match status {
                         Status::Ready => rsx! {

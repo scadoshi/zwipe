@@ -2,7 +2,7 @@
 //! a panel headed with the screen's name, `Back to log in` as a chip along
 //! its foot, then the featured flavor card.
 
-use components::{Button, ButtonVariant, TextInput, Toasts, use_toast};
+use components::{Button, ButtonVariant, ScreenTitle, TextInput, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::{ClientError, ZwipeClient};
@@ -150,8 +150,9 @@ pub fn Register() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: register::TITLE }
+            ScreenHeader {}
             div { class: "screen-content content-enter",
+                ScreenTitle { title: register::TITLE }
             HomeHero {}
             div { class: "container-sm text-center form-panel",
                 div { class: "settings-list-header",

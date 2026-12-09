@@ -81,6 +81,9 @@ button {
  ==================== */
 
 .screen {
+    /* The header: its 0.5rem padding around the 2.25rem back square, and its
+       1px rule. */
+    --app-nav-h: calc(3.25rem + 1px);
     position: fixed;
     inset: 0;
     display: flex;
@@ -340,41 +343,34 @@ button {
     transition: border-color 0.15s ease;
 }
 
-/* The back arrow in the left corner, on a screen below a section, as
-   gentle as the hamburger it mirrors. */
+/* Back is the nav's first icon square at every width: 36px, a 6% fill that
+   deepens to 14% under a mouse, no border. */
 .app-nav-back {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    width: 2.1rem;
-    height: 1.7rem;
+    width: 2.25rem;
+    height: 2.25rem;
     padding: 0;
     margin: 0;
-    background: var(--bg-primary);
-    border: 1px solid var(--border-primary);
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    border: none;
     border-radius: var(--chip-radius);
     color: var(--text-primary);
     cursor: pointer;
-    opacity: var(--fade-corner);
 }
 
-/* Under a mouse the back arrow lights as a button does. */
 @media (hover: hover) {
     .app-nav-back:hover {
-        color: var(--ink-accent-primary, var(--accent-primary));
-        border-color: var(--accent-primary);
+        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
-}
-
-.app-nav-back:active {
-    opacity: 1;
 }
 
 .app-nav-back-icon {
     display: block;
-    width: 1rem;
-    height: 1rem;
+    width: 1.25rem;
+    height: 1.25rem;
     fill: none;
     stroke: currentColor;
     stroke-width: 2;
@@ -382,47 +378,34 @@ button {
     stroke-linejoin: round;
 }
 
-/* The title row fills the header's middle column, centered on the screen while it fits: the
-   spacer after it stands for how much wider the left corner is than the right
-   (--nav-title-offset), and is the only part that gives way, so the title truncates only once
-   the spacer is gone, at the column's width less the hint button beside it. */
-.app-nav-title {
+/* The screen's title (ScreenTitle): 21px bold in the text color, on the
+   content's own left edge even where the column centers its children, a
+   section's gap under the nav and over the content. The ? follows it. */
+.screen-title {
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 100%;
-    min-width: 0;
+    align-self: stretch;
+    min-height: 2.25rem;
+    margin: var(--space-5) 0;
+    padding: 0 var(--space-4);
+    box-sizing: border-box;
+    text-align: left;
 }
 
-.app-nav-title > .app-nav-title-text {
-    flex: none;
-    max-width: 100%;
+/* A screen's own h1 (a deck's head, the card search's results) with the
+   screen's ? right after it. */
+.with-hint {
+    display: flex;
+    align-items: center;
 }
 
-.app-nav-title > .app-nav-title-text + * {
-    flex: none;
-    margin-left: var(--space-2);
-}
-
-.app-nav-title:has(> .app-nav-title-text + *) > .app-nav-title-text {
-    max-width: calc(100% - 1.5rem - var(--space-2));
-}
-
-.app-nav-title::after {
-    content: "";
-    flex: 0 1 var(--nav-title-offset, 0px);
-    min-width: 0;
-}
-
-.app-nav-title-text {
-    font-size: 1rem;
-    font-weight: 400;
-    letter-spacing: 0.1em;
+.screen-title-text {
     margin: 0;
-    color: var(--ink-accent-primary, var(--accent-primary));
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    color: var(--text-primary);
+    font-size: 1.3125rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0;
 }
 
 /* The menu's footer is the kit's .nav-trailing-row: the ! and, signed in,

@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use components::icons::{self, BoltIcon, EyeIcon};
 use components::{
-    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, LoadFailed, Mounted,
+    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, LoadFailed, Mounted, ScreenTitle,
     ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
@@ -634,7 +634,7 @@ fn AddFor(deck_id: Uuid) -> Element {
     let mut end_swipe_start: Signal<Option<(f64, f64)>> = use_signal(|| None);
 
     let usage_buffer: Signal<UsageBuffer> = use_context();
-    let driver = Driver {
+    let mut driver = Driver {
         mounted: use_mounted(),
         model: use_signal(State::new),
         deck_id,
@@ -791,9 +791,10 @@ fn AddFor(deck_id: Uuid) -> Element {
     let no_card = current.is_none();
     rsx! {
             div { class: "screen",
-                ScreenHeader { title: add_cards::TITLE, hint: driver.hint_open, back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
                 div { class: "screen-content card-swipe content-enter",
+                    ScreenTitle { title: add_cards::TITLE, on_hint: move |()| driver.hint_open.set(true) }
                 // From and a chip per source on their own line above the card,
                 // the current one picked. The last swipe's chips take the
                 // line's right end.

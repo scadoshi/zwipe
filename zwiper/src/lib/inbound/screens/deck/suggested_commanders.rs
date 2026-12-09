@@ -16,8 +16,8 @@ use std::iter;
 
 use components::{
     Bar, BarChart, BarOrientation, CardListFold, CardListFoldHeaderGhost, CardRoleChips,
-    CardRowGhost, Chip, ColorBars, DataBar, LoadFailed, OtagDef, RoleTags, StapleDecksChip, Toasts,
-    use_toast,
+    CardRowGhost, Chip, ColorBars, DataBar, LoadFailed, OtagDef, RoleTags, ScreenTitle,
+    StapleDecksChip, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -782,7 +782,7 @@ pub fn SuggestedCommanders() -> Element {
     };
     let auth_client = driver.client;
     // Auto-opens once per account, reopenable from the header "?".
-    let hint_open = driver.hint_open;
+    let mut hint_open = driver.hint_open;
     // Offers the hint and fetches the ranking and the decks once per mount,
     // while the screen first draws, so the hint opens with the screen.
     use_hook(move || driver.dispatch(Action::Load));
@@ -843,11 +843,12 @@ pub fn SuggestedCommanders() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: model::TITLE, hint: hint_open, back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
             OneTimeHintDialog { open: hint_open, hint: OneTimeHint::SuggestedCommanders }
 
             div { class: "screen-content",
+                ScreenTitle { title: model::TITLE, on_hint: move |()| hint_open.set(true) }
                 // Bounded like the commander maybeboard: screen-content centers
                 // its children, so an unbounded column would grow to content
                 // width and overflow the viewport on long rows.

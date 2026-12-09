@@ -134,6 +134,7 @@ pub mod results_place;
 mod role_tags;
 pub mod screen_return;
 mod screen_task;
+mod screen_title;
 mod send_to;
 mod set_cards;
 mod set_chip;
@@ -291,6 +292,7 @@ pub use printing_sheet::{
 pub use remount::Remount;
 pub use role_tags::{OtagDef, RoleTags};
 pub use screen_task::{Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted};
+pub use screen_title::{ScreenHint, ScreenHintButton, ScreenTitle};
 pub use send_to::{
     CREATE_DECK, CreateDeckButton, CreateDeckFrom, SEND_TO_ACTION, SendTo, SendToButton,
     SendToPopup,

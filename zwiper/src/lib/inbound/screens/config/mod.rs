@@ -8,8 +8,8 @@ pub mod universes_beyond;
 
 use app_icon_sheet::AppIconSheet;
 use components::{
-    Button, ButtonVariant, DarkModeButton, IconButton, TOAST_NORMAL, ThemeConfig, ToastOptions,
-    Toasts, icons, use_toast,
+    Button, ButtonVariant, DarkModeButton, IconButton, ScreenTitle, TOAST_NORMAL, ThemeConfig,
+    ToastOptions, Toasts, icons, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -211,7 +211,7 @@ pub fn Config() -> Element {
         settings_open: use_signal(|| false),
         ub_exceptions_open: use_signal(|| false),
     };
-    let config_hint_open = driver.config_hint_open;
+    let mut config_hint_open = driver.config_hint_open;
     let mut ub_hint_open = driver.ub_hint_open;
     use_hook(move || driver.dispatch(Action::Load));
 
@@ -261,11 +261,12 @@ pub fn Config() -> Element {
 
     rsx! {
             div { class: "screen",
-                ScreenHeader { title: model::TITLE, hint: config_hint_open, back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
                 OneTimeHintDialog { open: config_hint_open, hint: OneTimeHint::Config }
 
                 div { class: "screen-content content-enter",
+                    ScreenTitle { title: model::TITLE, on_hint: move |()| config_hint_open.set(true) }
                     if loading {
                         components::SettingsGhost { app_icon: app_icon::SUPPORTED }
                     } else {

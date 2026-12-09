@@ -13,6 +13,7 @@ use zwipe_core::content::guides::{Block, Guide, image_size, image_url};
 use zwipe_ui::guides::{self, GALLERY_KEYS, IndexFilter, Inline, Shot};
 use zwipe_ui::hint::KeyIcon;
 
+use crate::ScreenHintButton;
 use crate::hint::KeyGlyph;
 use crate::keys::use_scoped_keys;
 use crate::media_frame::MediaFrame;
@@ -311,7 +312,10 @@ pub fn GuideArticle(
     let article = rsx! {
         div { class: "guide-content section panel",
             // The panel's title on an h1, so the page keeps its heading.
-            h1 { class: "panel-title guide-title", "{guide.title}" }
+            div { class: "with-hint",
+                h1 { class: "panel-title guide-title", "{guide.title}" }
+                ScreenHintButton {}
+            }
             {tag_links(guide, "guide-title-tags", &index)}
             for block in guide.blocks_on(surface) {
                 {text_block(block)}

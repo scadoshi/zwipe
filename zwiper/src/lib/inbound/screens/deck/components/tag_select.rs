@@ -9,7 +9,8 @@
 
 use components::hint::ContentHintDialog;
 use components::{
-    Chip, DockAction, PickerChoice, PickerSearch, icons, use_overlay_back_action, use_picker_search,
+    Chip, DockAction, PickerChoice, PickerSearch, ScreenTitle, icons, use_overlay_back_action,
+    use_picker_search,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::deck::{DeckTagView, MAX_DECK_TAGS};
@@ -40,7 +41,7 @@ pub(crate) fn TagSelect(
             focused.set(None);
         }
     });
-    let hint_open = use_signal(|| false);
+    let mut hint_open = use_signal(|| false);
 
     // OS back gesture closes this picker before the router sees it, and maps to
     // Back rather than Save, the same as the header's back arrow.
@@ -87,9 +88,10 @@ pub(crate) fn TagSelect(
                 ::components::GridCells { still: true }
             }
             if open() {
-                ScreenHeader { title: Picker::DeckTags.title(), hint: hint_open, back: move |()| back.call(()), search: false }
+                ScreenHeader { back: move |()| back.call(()), search: false }
 
                 div { class: "screen-content content-enter tag-screen",
+                    ScreenTitle { title: Picker::DeckTags.title(), on_hint: move |()| hint_open.set(true) }
                     div { class: "tag-controls",
                         div { class: "tag-controls-head",
                             span { class: "stat-chip stat-chip-p5 tag-count", "{selected.len()}/{MAX_DECK_TAGS}" }

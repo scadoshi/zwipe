@@ -7,7 +7,7 @@
 //! effects.
 
 use components::icons::{self, DockIcon};
-use components::{AlertDialog, Chip, DialogAction, Toasts, use_toast};
+use components::{AlertDialog, Chip, DialogAction, ScreenTitle, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -164,7 +164,7 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
         confirm_open: use_signal(|| false),
     };
     // Import hint: auto-opens on first visit; the header "?" reopens it.
-    let import_hint = driver.hint_open;
+    let mut import_hint = driver.hint_open;
     // Offers the hint once per mount, while the screen first draws, so it
     // opens with the screen.
     use_hook(move || driver.dispatch(Action::Open(deck_id)));
@@ -189,7 +189,7 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
 
     rsx! {
             div { class: "screen",
-                ScreenHeader { title: deck_import::TITLE, hint: import_hint, back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
                 OneTimeHintDialog { open: import_hint, hint: OneTimeHint::Import }
 
@@ -210,6 +210,7 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
                 }
 
                 div { class: "screen-content content-enter",
+                    ScreenTitle { title: deck_import::TITLE, on_hint: move |()| import_hint.set(true) }
                     // Console stays a fixed flex child on the grid; the
                     // .import-scroll wrapper below owns the scrolling, so
                     // entries slide under the console (dictionary pattern).

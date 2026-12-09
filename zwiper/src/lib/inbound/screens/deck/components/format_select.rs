@@ -8,7 +8,8 @@
 
 use components::hint::ContentHintDialog;
 use components::{
-    Chip, DockAction, PickerChoice, PickerSearch, icons, use_overlay_back_action, use_picker_search,
+    Chip, DockAction, PickerChoice, PickerSearch, ScreenTitle, icons, use_overlay_back_action,
+    use_picker_search,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::deck::format::Format;
@@ -45,7 +46,7 @@ pub(crate) fn FormatSelect(
             focused.set(None);
         }
     });
-    let hint_open = use_signal(|| false);
+    let mut hint_open = use_signal(|| false);
 
     let backdrop = held_open::use_held_open(open);
     let screen_class = if open() {
@@ -79,9 +80,10 @@ pub(crate) fn FormatSelect(
                 ::components::GridCells { still: true }
             }
             if open() {
-                ScreenHeader { title: Picker::Format.title(), hint: hint_open, back: move |()| back.call(()), search: false }
+                ScreenHeader { back: move |()| back.call(()), search: false }
 
                 div { class: "screen-content content-enter tag-screen",
+                    ScreenTitle { title: Picker::Format.title(), on_hint: move |()| hint_open.set(true) }
                     div { class: "tag-controls",
                         PickerSearch {
                             id: "format-search",

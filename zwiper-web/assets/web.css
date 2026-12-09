@@ -177,15 +177,6 @@ body {
     }
 }
 
-/* The screen's `?` in the bar's icon row where the full bar shows. Where
-   the header folds (below 1240px, media.rs's NAV_FOLD_MAX_PX) the folded
-   nav's title carries it, so the menu's footer row leaves it out. */
-@media (max-width: 1239px) {
-    .web-nav-hint {
-        display: none;
-    }
-}
-
 /* ---- Footer ----
 
    zwipe.net's footer closes every scrolling screen at every width: a bar
@@ -404,6 +395,14 @@ body {
 }
 
 @media (min-width: 900px) {
+    /* The screen's title starts on the page column's edge. */
+    .web-scroll-screen > .screen-title {
+        width: 100%;
+        max-width: var(--web-page-max);
+        margin-inline: auto;
+        padding-inline: var(--space-5);
+    }
+
     /* Pinned to the top even in a column that centers its content, so
        the page starts the screen's 1rem top padding under the nav, as
        zite's starts 1rem under its nav. */
@@ -633,11 +632,11 @@ body {
        flashes in the header. */
     .web-app-nav .card-search-nav {
         top: var(--space-2);
-        --card-search-glass: 2.1rem;
-        left: calc(var(--space-3) + 2.1rem + var(--space-2));
+        --card-search-glass: 2.25rem;
+        left: calc(var(--space-3) + 2.25rem + var(--space-2));
         right: var(--space-3);
-        height: 1.7rem;
-        --card-search-open-shift: calc(-1 * (2.1rem + var(--space-2)));
+        height: 2.25rem;
+        --card-search-open-shift: calc(-1 * (2.25rem + var(--space-2)));
         --card-search-drop-top: var(--web-nav-h, var(--app-nav-h));
     }
 
@@ -648,12 +647,6 @@ body {
     .web-app-nav nav:has(> .nav-back-held) > .card-search-nav {
         left: var(--space-3);
         --card-search-open-shift: 0px;
-    }
-
-    /* Beside a back arrow the chip takes room from the title's side, so the left column grows
-       by the chip and its gap. */
-    .web-app-nav .nav-wrapper nav:has(> .app-nav-back:not(.nav-back-held)):has(> .card-search-nav) {
-        --nav-left: calc(2.6rem + 2.1rem + var(--space-2));
     }
 
     /* The header holds still while its search is open. */
@@ -667,6 +660,12 @@ body {
 @media (min-width: 1240px) {
     .web-nav-narrow {
         display: none !important;
+    }
+
+    /* The bar leaves out the link to the page you're on; the folded menu
+       keeps it, filled. */
+    .web-app-nav .nav-links > li.nav-here {
+        display: none;
     }
 
     /* With no back arrow the bar keeps no slot for one: the card search sits
@@ -688,27 +687,17 @@ body {
         gap: var(--space-2);
     }
 
-    /* The screen's `?` in the icons' box, its glyph bold to match the
-       weight of their strokes. */
-    .web-shell .nav-trailing-row .web-nav-hint {
-        width: 2.2rem;
-        height: 2rem;
-        padding: 0;
-        font-size: 1rem;
-        font-weight: 700;
-    }
-
     /* One height across the bar: the icon buttons and the card search's
-       glass stand as tall as the text pills and the search box (2rem). */
+       glass stand as tall as the text pills and the search box (2rem). The
+       back square keeps its 36px. */
     .web-shell .nav-trailing-row .nav-icon,
     .web-shell .nav-trailing-row .app-nav-logout,
-    .web-app-nav .card-search-nav .card-search-label.nav-icon,
-    .web-app-nav .app-nav-back {
+    .web-app-nav .card-search-nav .card-search-label.nav-icon {
         height: 2rem;
     }
 
     /* The `!` takes the icons' box, so it reads as one of them. */
-    .web-shell .nav-trailing-row .app-nav-support:not(.web-nav-hint) {
+    .web-shell .nav-trailing-row .app-nav-support {
         width: 2.2rem;
         height: 2rem;
         padding: 0;
@@ -800,27 +789,28 @@ body {
     background-color: color-mix(in srgb, var(--color-warning) 12%, transparent);
 }
 
-/* A screen with no back or no hint holds that button's slot empty, so the
-   bar keeps its place from screen to screen. */
-.app-nav-back.nav-back-held,
-.web-nav-hint.nav-hint-held {
+/* A screen with no back holds its slot empty, so the bar keeps its place
+   from screen to screen. */
+.app-nav-back.nav-back-held {
     visibility: hidden;
 }
 
 /* ---- Header while folded (below 1240px, media.rs's NAV_FOLD_MAX_PX) ----
 
    The app's header from the kit's NavBar: the back arrow or an empty left
-   corner, the screen's title and its `?` in the middle, the hamburger on
-   the right, and the menu dropping from it over the screen. It sits over
+   corner, the card search beside it, the hamburger on the right, and the menu dropping from it over the screen. It sits over
    the top of the shell, and header_hide.js slides it up as the screen
    scrolls down. Its height is the kit's --app-nav-h, and the screen opens
    with that much padding, so nothing moves at rest. The pieces' own rules
-   (.app-nav-back, .app-nav-title, the menu footer's buttons) come from
+   (.app-nav-back, the menu footer's buttons) come from
    components' SCREENS_CSS; these are the ones the app scopes to its
    .app-nav. */
 @media (max-width: 1239px) {
     .web-shell {
         position: relative;
+        /* The header: its 0.5rem padding around the 2.25rem back square, and
+           its 1px rule. */
+        --app-nav-h: calc(3.25rem + 1px);
     }
 
     .web-shell > .web-app-nav {
@@ -849,23 +839,13 @@ body {
         border-bottom: 1px solid var(--border-primary);
     }
 
-    /* The left column is as wide as what sits in that corner (--nav-left), the right one the
-       hamburger's, and the title stays centered on the screen while it fits (.app-nav-title);
-       one fixed row, the corner buttons' height, so every screen's bar is the same height. */
+    /* The left column is the back square's, the right one the hamburger's;
+       one fixed row, the back square's height, so every screen's bar is the
+       same height. */
     .web-app-nav .nav-wrapper nav {
-        --nav-left: 2.6rem;
-        --nav-title-offset: calc(var(--nav-left) - 2.6rem);
-        grid-template-columns: var(--nav-left) minmax(0, 1fr) 2.6rem;
-        grid-template-rows: 1.7rem;
+        grid-template-columns: 2.25rem minmax(0, 1fr) 2.6rem;
+        grid-template-rows: 2.25rem;
         padding: var(--space-2) var(--space-3);
-    }
-
-    .web-app-nav .nav-persistent {
-        grid-column: 2;
-        grid-row: 1;
-        justify-self: stretch;
-        min-width: 0;
-        max-width: 100%;
     }
 
     /* The open menu drops over the screen instead of pushing it down. It

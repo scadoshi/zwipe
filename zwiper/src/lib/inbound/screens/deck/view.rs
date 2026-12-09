@@ -6,8 +6,8 @@
 use ::components::screen_return::{ScreenReturns, replay_entrances, use_screen_returns};
 use components::icons::{CloneIcon, DockIcon, EditIcon, ShareIcon};
 use components::{
-    AlertDialog, Button, ButtonVariant, CART, Chip, DialogAction, LoadFailed, StoreDialog,
-    TOAST_NORMAL, ToastOptions, Toasts, use_back_online, use_layer_presence,
+    AlertDialog, Button, ButtonVariant, CART, Chip, DialogAction, LoadFailed, ScreenTitle,
+    StoreDialog, TOAST_NORMAL, ToastOptions, Toasts, use_back_online, use_layer_presence,
     use_overlay_back_action, use_toast,
 };
 use dioxus::prelude::*;
@@ -536,7 +536,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     };
     // First-deck tour: opens once per account when the model offers it on
     // the first Load; the header "?" reopens it on demand.
-    let first_deck_hint_open = driver.hint_open;
+    let mut first_deck_hint_open = driver.hint_open;
     // The Cards layer stays up until its closing animation ends.
     let cards_layer = use_layer_presence(view.is_some());
     // While the Cards cover the Profile it is gone, and it comes back as if entered fresh
@@ -675,15 +675,12 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 // The Cards layer is a child of this screen, so a covered Profile hides its own
                 // children (`profile-covered`) and makes its content inert, never the screen.
                 class: if profile_covered { "screen deck-profile-screen profile-covered" } else { "screen deck-profile-screen" },
-                ScreenHeader {
-                    title: deck_view::TITLE,
-                    hint: first_deck_hint_open,
-                    back: move |()| driver.dispatch(Action::Back),
-                }
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
                 div {
                     class: "screen-content",
                     "inert": profile_covered.then_some(""),
+                    ScreenTitle { title: deck_view::TITLE, on_hint: move |()| first_deck_hint_open.set(true) }
                     match profile {
                         Some(deck_profile) => {
                             rsx! {

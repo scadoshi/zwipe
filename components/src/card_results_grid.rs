@@ -10,7 +10,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::deck_cards::spot::Spot;
 
-use crate::{CardSkeleton, CardStack, StackCard};
+use crate::{CardSkeleton, CardStack, ScreenHintButton, StackCard};
 
 /// `cards` under the heading `title` (none when the page's header already names them), each calling `on_select` with its printing id and showing
 /// the face `faces` holds for it, else its front. The cards from `dealt_from` on, a next page
@@ -25,8 +25,11 @@ pub fn CardResultsGrid(
 ) -> Element {
     rsx! {
         if let Some(title) = title {
-            h1 { class: "card-list-title",
-                span { class: "chip-note", "{title}" }
+            div { class: "with-hint",
+                h1 { class: "card-list-title",
+                    span { class: "chip-note", "{title}" }
+                }
+                ScreenHintButton {}
             }
         }
         div { class: "deck-stacks card-list-results", "data-cursor-grid": "",

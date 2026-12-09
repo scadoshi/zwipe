@@ -3,7 +3,9 @@
 //! The Sets page lists every set newest first by year, from the app's catalog cache, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter; a card tapped opens swipe mode (`?swipe=1`) on it to go through the set one card at a time, Back returning to the grid, where the dock carries Send to, Create deck for a card that can lead and the details eye. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
 
 use components::results_place::{self, use_results_scroll};
-use components::{DockFilter, SendTo, SetCardsGrid, SetList, Toasts, use_kept, use_toast};
+use components::{
+    DockFilter, ScreenTitle, SendTo, SetCardsGrid, SetList, Toasts, use_kept, use_toast,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::ZwipeClient;
@@ -51,8 +53,9 @@ pub fn Sets() -> Element {
         .body(Catalog::from(&*cache.0.read()), &search.read());
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: set_list::TITLE, back: move |()| navigator.go_back() }
+            ScreenHeader { back: move |()| navigator.go_back() }
             div { class: "screen-content content-enter",
+                ScreenTitle { title: set_list::TITLE }
                 SetList { body, class: "app-set-list", years_open, search, on_action: dispatch }
             }
         }
@@ -225,7 +228,10 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             }
         };
         rsx! {
-            div { class: "screen-content content-enter card-page-list", {grid} }
+            div { class: "screen-content content-enter card-page-list",
+                ScreenTitle { title }
+                {grid}
+            }
             div { class: "action-dock action-dock-right",
                 DockFilter {
                     label: "Filter",
@@ -248,7 +254,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { title, back: move |()| navigator.go_back() }
+            ScreenHeader { back: move |()| navigator.go_back() }
             {body}
         }
     }

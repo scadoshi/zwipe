@@ -9,7 +9,7 @@
 /// The screen's accordion sections and hard passes group.
 pub(crate) mod sections;
 
-use components::{CardListFoldHeaderGhost, CardRowGhost, HeatCellsGhost};
+use components::{CardListFoldHeaderGhost, CardRowGhost, HeatCellsGhost, ScreenTitle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -165,7 +165,7 @@ pub fn Activity() -> Element {
         hint_open: use_signal(|| false),
     };
     let auth_client = driver.client;
-    let hint_open = driver.hint_open;
+    let mut hint_open = driver.hint_open;
     // Offers the hint and fetches the activity once per mount, while the
     // screen first draws, so the hint opens with the screen.
     use_hook(move || driver.dispatch(Action::Load));
@@ -212,11 +212,12 @@ pub fn Activity() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: model::TITLE, hint: hint_open, back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
             OneTimeHintDialog { open: hint_open, hint: OneTimeHint::Activity }
 
             div { class: "screen-content",
+                ScreenTitle { title: model::TITLE, on_hint: move |()| hint_open.set(true) }
                 // Bounded like Playstyle: screen-content centers its children,
                 // so an unbounded column would grow to content width.
                 div {

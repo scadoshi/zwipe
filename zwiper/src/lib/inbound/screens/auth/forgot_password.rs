@@ -2,7 +2,9 @@
 //! in a panel headed with the screen's name, `Back to log in` and `Create
 //! profile` as chips along its foot, then the featured flavor card.
 
-use components::{Button, ButtonVariant, TOAST_NORMAL, TextInput, ToastOptions, Toasts, use_toast};
+use components::{
+    Button, ButtonVariant, ScreenTitle, TOAST_NORMAL, TextInput, ToastOptions, Toasts, use_toast,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::ZwipeClient;
@@ -103,8 +105,9 @@ pub fn ForgotPassword() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: forgot_password::TITLE }
+            ScreenHeader {}
             div { class: "screen-content centered content-enter",
+                ScreenTitle { title: forgot_password::TITLE }
                 HomeHero {}
                 div { class: "container-sm text-center form-panel",
                     div { class: "settings-list-header",

@@ -4,7 +4,7 @@
 //! file draws its state and performs its effects.
 
 use components::icons::{self};
-use components::{Chip, DockAction, Toasts, use_toast};
+use components::{Chip, DockAction, ScreenTitle, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -122,7 +122,7 @@ pub fn ExportDeck(deck_id: Uuid) -> Element {
         hint_open: use_signal(|| false),
     };
     // Export hint: auto-opens on first visit; the header "?" reopens it.
-    let export_hint = driver.hint_open;
+    let mut export_hint = driver.hint_open;
     // Offers the hint and fetches the deck once per mount, while the screen
     // first draws, so the hint opens with the screen.
     use_hook(move || driver.dispatch(Action::Load(deck_id)));
@@ -135,11 +135,12 @@ pub fn ExportDeck(deck_id: Uuid) -> Element {
 
     rsx! {
             div { class: "screen",
-                ScreenHeader { title: deck_export::TITLE, hint: export_hint, back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
                 OneTimeHintDialog { open: export_hint, hint: OneTimeHint::Export }
 
                 div { class: "screen-content content-enter",
+                    ScreenTitle { title: deck_export::TITLE, on_hint: move |()| export_hint.set(true) }
                     // Console stays a fixed flex child on the grid; the
                     // .import-scroll wrapper below owns the scrolling, so the
                     // decklist slides under the console (dictionary pattern).

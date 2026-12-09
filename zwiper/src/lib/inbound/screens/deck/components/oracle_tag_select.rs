@@ -9,8 +9,8 @@
 
 use components::hint::ContentHintDialog;
 use components::{
-    Button, ButtonVariant, Chip, DialogAction, DockAction, PickerChoice, PickerSearch, icons,
-    use_overlay_back_action, use_picker_search,
+    Button, ButtonVariant, Chip, DialogAction, DockAction, PickerChoice, PickerSearch, ScreenTitle,
+    icons, use_overlay_back_action, use_picker_search,
 };
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
@@ -47,7 +47,7 @@ pub(crate) fn OracleTagSelect(
             focused.set(None);
         }
     });
-    let hint_open = use_signal(|| false);
+    let mut hint_open = use_signal(|| false);
     // Dictionary overlay, stacked above this picker; its Use button adopts a tag
     // and stays in place, toasting the outcome.
     let mut dict_open = use_signal(|| false);
@@ -116,9 +116,10 @@ pub(crate) fn OracleTagSelect(
                 ::components::GridCells { still: true }
             }
             if open() {
-                ScreenHeader { title: Picker::OracleTags.title(), hint: hint_open, back: move |()| back.call(()), search: false }
+                ScreenHeader { back: move |()| back.call(()), search: false }
 
                 div { class: "screen-content content-enter tag-screen",
+                    ScreenTitle { title: Picker::OracleTags.title(), on_hint: move |()| hint_open.set(true) }
                     div { class: "tag-controls",
                         div { class: "tag-controls-head",
                             Button {

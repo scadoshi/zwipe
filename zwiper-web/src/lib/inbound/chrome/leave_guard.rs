@@ -574,9 +574,7 @@ pub fn LeaveDialog() -> Element {
                 "aria-describedby": "web-leave-body",
                 "data-state": "open",
                 h2 { id: "web-leave-title", class: "alert-dialog-title", "{copy.title}" }
-                hr { class: "alert-dialog-rule" }
                 div { id: "web-leave-body", class: "alert-dialog-description", "{copy.body}" }
-                hr { class: "alert-dialog-rule" }
                 div { class: "alert-dialog-actions",
                     button {
                         class: "alert-dialog-cancel web-leave-stay",

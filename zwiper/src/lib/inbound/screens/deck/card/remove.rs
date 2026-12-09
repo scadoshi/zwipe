@@ -8,7 +8,8 @@ use std::collections::HashMap;
 
 use components::icons::{self, EyeIcon};
 use components::{
-    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, ToastOptions, Toasts, use_toast,
+    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, ScreenTitle, ToastOptions,
+    Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -479,7 +480,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
         filter_reset_counter,
         said: components::use_kept("remove said", || None),
     };
-    let swipe_hint_open = driver.hint_open;
+    let mut swipe_hint_open = driver.hint_open;
     let usage_buffer = driver.usage_buffer;
     let mut entering = driver.entering;
 
@@ -556,9 +557,10 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     let no_card = current.is_none();
     rsx! {
             div { class: "screen",
-                ScreenHeader { title: remove_cards::TITLE, hint: swipe_hint_open, back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
                 div { class: "screen-content card-swipe content-enter",
+                    ScreenTitle { title: remove_cards::TITLE, on_hint: move |()| swipe_hint_open.set(true) }
                 // From and a chip per board on their own line above the card,
                 // the current one picked. The last swipe's chips take the
                 // line's right end.

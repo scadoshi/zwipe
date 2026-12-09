@@ -17,7 +17,7 @@ mod components;
 /// The model with the handles that perform its effects.
 mod driver;
 
-use ::components::{Button, ButtonVariant, IconButton, icons};
+use ::components::{Button, ButtonVariant, IconButton, ScreenTitle, icons};
 use change_email::ChangeEmailSheet;
 use change_password::ChangePasswordSheet;
 use change_username::ChangeUsernameSheet;
@@ -51,7 +51,7 @@ pub fn Account() -> Element {
         let user = session.peek().as_ref().map(|s| Box::new(s.user.clone()));
         driver.dispatch(Action::Load(user));
     });
-    let account_hint_open = driver.overlays.hint;
+    let mut account_hint_open = driver.overlays.hint;
 
     let state = driver.model.read();
     let user = state.user().cloned();
@@ -62,11 +62,12 @@ pub fn Account() -> Element {
 
     rsx! {
             div { class: "screen",
-                ScreenHeader { title: model::TITLE, hint: account_hint_open, back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
                 OneTimeHintDialog { open: account_hint_open, hint: OneTimeHint::Profile }
 
                 div { class: "screen-content content-enter",
+                    ScreenTitle { title: model::TITLE, on_hint: move |()| account_hint_open.set(true) }
                     if let Some(user) = user.as_ref() {
                         div { class: "settings-sections",
 

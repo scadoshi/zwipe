@@ -22,7 +22,7 @@ use std::collections::{HashMap, HashSet};
 use components::hint::ContentHintDialog;
 use components::icons::{self, EyeIcon};
 use components::{
-    DockAction, DockFilter, FromRow, LoadFailed, ToastOptions, Toasts, spawn_in_order,
+    DockAction, DockFilter, FromRow, LoadFailed, ScreenTitle, ToastOptions, Toasts, spawn_in_order,
     use_overlay_back, use_toast,
 };
 use dioxus::prelude::*;
@@ -350,7 +350,7 @@ pub(crate) fn SwipeSelect(
         on_close,
         said: components::use_kept(&slot("said"), || None),
     };
-    let hint_open = driver.hint_open;
+    let mut hint_open = driver.hint_open;
     let entering = driver.entering;
 
     // This overlay's own filter, apart from the add screen's. Starts
@@ -523,9 +523,10 @@ pub(crate) fn SwipeSelect(
                 ::components::GridCells { still: true }
             }
             if open() {
-                ScreenHeader { title, hint: hint_open, back: move |()| driver.dispatch(Action::Back), search: false }
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back), search: false }
 
                 div { class: "screen-content card-swipe content-enter",
+                    ScreenTitle { title, on_hint: move |()| hint_open.set(true) }
                     // Where the pile has sources, From and a chip per source on their own line
                     // above the card, the last swipe's chips at the line's right end.
                     if let Some(source) = source {

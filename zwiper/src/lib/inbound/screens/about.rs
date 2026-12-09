@@ -17,7 +17,7 @@
 //! What the screen knows and does is `zwipe_ui::screens::about`; this file
 //! draws its state and performs its effects.
 
-use components::{Button, ButtonVariant, Changelog as ChangelogView};
+use components::{Button, ButtonVariant, Changelog as ChangelogView, ScreenTitle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_core::legal::{FAN_CONTENT_HTML, SCRYFALL_CREDIT_HTML};
@@ -93,9 +93,10 @@ pub fn About() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: about::TITLE, hint: hint_open, back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
             div { class: "screen-content content-enter",
+                ScreenTitle { title: about::TITLE, on_hint: move |()| hint_open.set(true) }
                 div { class: "changelog-screen",
                     div { class: "settings-list",
                         div { class: "settings-row",

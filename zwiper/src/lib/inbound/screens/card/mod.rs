@@ -12,7 +12,7 @@ use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, EyeIcon, SEND, ShareIcon};
 use components::{
     CardImageGhost, CardPageDockGhost, CardResultsGrid, FlippableCardImage, LoadFailed,
-    SEND_TO_ACTION, SendTo, SheenMotion, Toasts, use_toast,
+    SEND_TO_ACTION, ScreenTitle, SendTo, SheenMotion, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -169,7 +169,7 @@ fn CardScreen(open: Open) -> Element {
     let mut printings_open = use_signal(|| false);
     // The card's details drawer, which the eye in the dock opens, as on the swipe screens.
     let mut show_details = use_signal(|| false);
-    let hint_open = use_signal(|| false);
+    let mut hint_open = use_signal(|| false);
     // The role tags' example cards, which a tag in the drawer opens.
     let mut otag_examples_open = components::use_kept("otag-examples open", || false);
     let mut otag_examples_slug = components::use_kept("otag-examples slug", String::new);
@@ -196,11 +196,19 @@ fn CardScreen(open: Open) -> Element {
     let title = state.screen_title();
     drop(state);
 
+    // Several cards draw their own heading; every other state opens with the title.
+    let heading = rsx! {
+        ScreenTitle {
+            title: title.clone(),
+            on_hint: (status == Status::One).then_some(Callback::new(move |()| hint_open.set(true))),
+        }
+    };
     let body = match (status, card) {
         (Status::One, Some(card)) => {
             let sd = card.scryfall_data.clone();
             rsx! {
                 div { class: "screen-content content-enter card-page",
+                    {heading}
                     div { class: "card-page-image",
                         FlippableCardImage { sd, size: ImageSize::Large, sheen: SheenMotion::Drift }
                     }
@@ -244,7 +252,7 @@ fn CardScreen(open: Open) -> Element {
         (Status::Several, _) => rsx! {
             div { class: "screen-content content-enter card-page-list",
                 CardResultsGrid {
-                    title: title.clone(),
+                    title,
                     cards,
                     on_select: move |id: Uuid| dispatch(Action::Pick(id)),
                 }
@@ -252,6 +260,7 @@ fn CardScreen(open: Open) -> Element {
         },
         (Status::NotFound, _) => rsx! {
             div { class: "screen-content card-page-list",
+                {heading}
                 p { class: "card-page-message",
                     span { class: "chip-note", {message.unwrap_or(card_lookup::NOT_FOUND)} }
                 }
@@ -259,6 +268,7 @@ fn CardScreen(open: Open) -> Element {
         },
         (Status::Failed, _) => rsx! {
             div { class: "screen-content",
+                {heading}
                 LoadFailed {
                     message: "Couldn't load this card",
                     on_retry: move |()| dispatch(Action::Retry),
@@ -267,26 +277,16 @@ fn CardScreen(open: Open) -> Element {
         },
         (Status::One | Status::Loading, _) => rsx! {
             div { class: "screen-content card-page",
+                {heading}
                 div { class: "card-page-image", CardImageGhost {} }
             }
             CardPageDockGhost {}
         },
     };
 
-    // Several cards draw their own heading, so the header leaves its title out, as the web's
-    // nav does.
-    let header = if status == Status::Several {
-        String::new()
-    } else {
-        title
-    };
     rsx! {
         div { class: "screen",
-            ScreenHeader {
-                title: header,
-                back: move |()| navigator.go_back(),
-                hint: (status == Status::One).then_some(hint_open),
-            }
+            ScreenHeader { back: move |()| navigator.go_back() }
             {body}
         }
         ContentHintDialog { open: hint_open, content: hint_copy::content(true) }

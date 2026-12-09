@@ -3,7 +3,8 @@
 //! along its foot, then the featured flavor card.
 
 use components::{
-    Button, ButtonVariant, TOAST_NORMAL, TextInput, ThemeConfig, ToastOptions, Toasts, use_toast,
+    Button, ButtonVariant, ScreenTitle, TOAST_NORMAL, TextInput, ThemeConfig, ToastOptions, Toasts,
+    use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -167,8 +168,9 @@ pub fn Login() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: login::TITLE }
+            ScreenHeader {}
             div { class: "screen-content content-enter",
+                ScreenTitle { title: login::TITLE }
             HomeHero {}
             div { class: "container-sm text-center form-panel",
                 div { class: "settings-list-header",

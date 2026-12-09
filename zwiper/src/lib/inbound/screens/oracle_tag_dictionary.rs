@@ -10,7 +10,7 @@
 //! startup, 1-day TTL, stale-while-revalidate), the same copy the oracle-tag
 //! picker and card filter read: one fetch of the ~4,600-row list per session.
 
-use components::{Toasts, use_overlay_back, use_toast};
+use components::{ScreenTitle, Toasts, use_overlay_back, use_toast};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -103,7 +103,7 @@ pub fn OracleTagDictionary(open: Signal<bool>, on_use: EventHandler<String>) -> 
         examples_open: use_signal(|| false),
         examples_slug: use_signal(String::new),
     };
-    let (hint, examples_open, examples_slug) =
+    let (mut hint, examples_open, examples_slug) =
         (driver.hint_open, driver.examples_open, driver.examples_slug);
 
     // Offers the hint and warms or revalidates the shared oracle-tag catalog as
@@ -139,9 +139,10 @@ pub fn OracleTagDictionary(open: Signal<bool>, on_use: EventHandler<String>) -> 
             // An overlay screen paints its own backdrop, since .screen is clear
             // and the screen beneath would show through.
             ::components::GridCells { still: true }
-            ScreenHeader { title: model::TITLE, hint, back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
             div { class: "screen-content content-enter",
+                ScreenTitle { title: model::TITLE, on_hint: move |()| hint.set(true) }
                 match body {
                     Body::Loading => rsx! { DictionarySkeleton {} },
                     Body::Failed(line) => rsx! {

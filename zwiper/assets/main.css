@@ -129,7 +129,7 @@ body {
 
 /* The kit's NavBar as the app's header. A phone is always under the kit's
    60rem fold, so the bar shows the back arrow (or nothing, on Home and the
-   auth screens), the title and the hamburger, and the links wait in the
+   auth screens), the card search and the hamburger, and the links wait in the
    menu. */
 .app-nav .nav-wrapper {
     margin-bottom: 0;
@@ -137,30 +137,17 @@ body {
     border-bottom: 1px solid var(--border-primary);
 }
 
-/* The left column is as wide as what sits in that corner (--nav-left), the right one the
-   hamburger's; the title stays centered on the screen while it fits (.app-nav-title). */
+/* The left column is the back square's, the right one the hamburger's. */
 .app-nav .nav-wrapper nav {
-    --nav-left: 2.6rem;
-    --nav-title-offset: calc(var(--nav-left) - 2.6rem);
-    grid-template-columns: var(--nav-left) minmax(0, 1fr) 2.6rem;
-    /* One fixed row, the corner buttons' height, so every screen's bar is
+    grid-template-columns: 2.25rem minmax(0, 1fr) 2.6rem;
+    /* One fixed row, the back square's height, so every screen's bar is
        the same height, an empty corner included. */
-    grid-template-rows: 1.7rem;
+    grid-template-rows: 2.25rem;
     padding: var(--space-2) var(--space-3);
     position: relative;
     /* header_hide.js fades the bar's contents into its solid background as
        the bar slides away. */
     opacity: var(--nav-fade, 1);
-}
-
-/* The title holds the whole middle column whatever sits in the left corner, and may shrink
-   below its text's width, so a long one truncates there. */
-.app-nav .nav-persistent {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: stretch;
-    min-width: 0;
-    max-width: 100%;
 }
 
 /* The open menu drops over the screen instead of pushing it down. It leaves
@@ -431,23 +418,17 @@ body {
    dropping from the header's foot under the status bar's inset. */
 .app-nav .card-search-nav {
     top: var(--space-2);
-    --card-search-glass: 2.1rem;
-    left: calc(var(--space-3) + 2.1rem + var(--space-2));
+    --card-search-glass: 2.25rem;
+    left: calc(var(--space-3) + 2.25rem + var(--space-2));
     right: var(--space-3);
-    height: 1.7rem;
-    --card-search-open-shift: calc(-1 * (2.1rem + var(--space-2)));
+    height: 2.25rem;
+    --card-search-open-shift: calc(-1 * (2.25rem + var(--space-2)));
     --card-search-drop-top: calc(env(safe-area-inset-top, 0px) + var(--app-nav-h));
 }
 
 .app-nav nav:not(:has(> .app-nav-back)) > .card-search-nav {
     left: var(--space-3);
     --card-search-open-shift: 0px;
-}
-
-/* Beside a back arrow the chip takes room from the title's side, so the left column grows by
-   the chip and its gap. */
-.app-nav .nav-wrapper nav:has(> .app-nav-back):has(> .card-search-nav) {
-    --nav-left: calc(2.6rem + 2.1rem + var(--space-2));
 }
 
 /* The header holds still and unfaded while its search is open. */

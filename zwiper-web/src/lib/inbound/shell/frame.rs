@@ -1,7 +1,7 @@
 //! The frames screens draw in.
 
-use components::SiteFooter;
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
+use components::{ScreenTitle, SiteFooter};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::use_toast;
 use zwipe_client::ZwipeClient;
@@ -26,8 +26,8 @@ const CONTRIBUTE_URL: &str = "https://zwipe.net/contribute";
 /// The layout over the public routes: the public nav over the screen.
 #[component]
 pub fn PublicFrame() -> Element {
-    // Provided here, over both the nav and the screen, so a screen can put
-    // its title in the folded nav.
+    // Provided here, over both the nav and the screen, so the nav's back and
+    // a titled screen's `?` follow the screen and the overlays over it.
     use_context_provider(|| Signal::new(None::<PageTitle>));
     use_context_provider(|| OverlayTitles(Signal::new(Vec::new())));
     rsx! {
@@ -148,15 +148,15 @@ fn is_open(route: &Route) -> bool {
     }
 }
 
-/// A screen under the top nav. `title` names the screen for assistive tech,
-/// the browser tab and the folded nav. Below the breakpoint the title and
-/// the `?` (`on_hint`) sit centered in the folded nav; on a wide window the
-/// `?` sits in the nav's icon row. The screen scrolls as one column, and a
-/// wide window ends it with zwipe.net's footer; a swipe screen fills the
-/// window, so its footer starts below the fold. `titled` says the screen
-/// draws its own heading with the title, so the frame's screen-reader one
-/// stays out. `on_back` gives the screen a back arrow of its own, in place
-/// of the one its route has (or the empty slot where the route has none).
+/// A screen under the top nav. `title` is the screen's one h1, at the top of
+/// its content at every width with the `?` (`on_hint`) right after it
+/// ([`ScreenTitle`]), and names the browser tab. The screen scrolls as one
+/// column, and a wide window ends it with zwipe.net's footer; a swipe screen
+/// fills the window, so its footer starts below the fold. `titled` says the
+/// screen draws its own h1, and puts the `?` after it from the shell's
+/// [`ScreenHint`](components::ScreenHint). `on_back` gives the screen a back arrow of its own, in
+/// place of the one its route has (or the empty slot where the route has
+/// none).
 /// While `covered`, a screen of its own is over it (a form's picker on a
 /// phone): it is not painted, focused or tapped, and when the cover comes
 /// off its entrances run again, as a route coming back would.
@@ -178,11 +178,11 @@ pub fn ScreenFrame(
     let page = try_use_context::<Signal<Option<PageTitle>>>();
     // `?` opens the same hint the `?` button does.
     use_global_keys(on_hint);
-    let nav_title = title.clone();
-    use_effect(use_reactive!(|nav_title, on_hint, on_back| {
+    let page_title = title.clone();
+    use_effect(use_reactive!(|page_title, on_hint, on_back| {
         if let Some(mut page) = page {
             page.set(Some(PageTitle {
-                title: nav_title,
+                title: page_title,
                 on_hint,
                 on_back,
             }));
@@ -198,10 +198,10 @@ pub fn ScreenFrame(
         div {
             class: if covered { "screen web-screen web-scroll-screen {UNDER_LAYER}" } else { "screen web-screen web-scroll-screen" },
             "inert": covered.then_some(""),
-            // Under the nav a screen has no header bar; the title stays for
-            // assistive tech.
+            // A titled screen draws its own h1, with the `?` after it from the
+            // shell's ScreenHint.
             if !titled {
-                h1 { class: "sr-only", "{title}" }
+                ScreenTitle { title, on_hint }
             }
             {children}
             WebFooter {}

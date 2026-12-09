@@ -13,18 +13,6 @@ use sheet_rows::{Row, Want};
 const MAIN_ROWS: &[Row] = &[
     (
         "",
-        ".app-nav .nav-persistent",
-        Want::Has("min-width: 0;"),
-        "ae2e5757c: a long header title truncates instead of running under the corner buttons",
-    ),
-    (
-        "",
-        ".app-nav .nav-persistent",
-        Want::Has("max-width: 100%;"),
-        "ae2e5757c: the title column never grows past its grid cell",
-    ),
-    (
-        "",
         ".swipe-stack",
         Want::Has("touch-action: none;"),
         "893771805: Android never takes a vertical swipe as a pan and cancels it",

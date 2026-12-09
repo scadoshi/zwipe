@@ -349,7 +349,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     rsx! {
         ScreenFrame {
             title,
-            titled: !swiping,
             on_back: swiping.then(|| Callback::new(move |()| driver.back_to_grid())),
             {body}
         }

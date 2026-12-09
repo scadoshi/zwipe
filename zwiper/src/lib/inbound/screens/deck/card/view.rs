@@ -5,7 +5,7 @@ use components::icons::{self};
 use components::{
     Button, ButtonVariant, CardGroup, CardsViewSwitch, Chip, DeckEditActions, DeckRowHost,
     DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog, PickedCopy,
-    TailPlace, Toasts, group_tail, use_group_buy, use_settle, use_stack_details,
+    ScreenTitle, TailPlace, Toasts, group_tail, use_group_buy, use_settle, use_stack_details,
     use_stack_details_sync, use_toast,
 };
 use dioxus::core::spawn_forever;
@@ -689,7 +689,7 @@ pub fn View(deck_id: Uuid) -> Element {
     // Controls the dismiss animation before clearing the URL
     let preview_dismissing: Signal<bool> = use_signal(|| false);
 
-    let deck_cards_hint_open = use_signal(|| false);
+    let mut deck_cards_hint_open = use_signal(|| false);
     // The stacks' reveal and open card, before the driver, which rekeys it when a printing changes.
     let reveal = components::use_kept("deck reveal", Reveal::default);
 
@@ -1099,9 +1099,10 @@ pub fn View(deck_id: Uuid) -> Element {
                 onclick: move |_| stack_details.dismiss(),
                 // The grid tiles, the screen's own, since Cards covers the deck's Profile.
                 ::components::GridCells { still: true }
-                ScreenHeader { title: deck_cards::TITLE, hint: deck_cards_hint_open, back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
                 div { class: "screen-content",
+                    ScreenTitle { title: deck_cards::TITLE, on_hint: move |()| deck_cards_hint_open.set(true) }
 
                 div { class: "deck-cards-column", style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
                     // Deck identity: name + format/power/tag chips in one

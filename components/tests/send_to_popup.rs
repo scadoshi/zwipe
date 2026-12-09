@@ -1,6 +1,6 @@
 //! Send to is a small choice, so it opens as a small kit panel out of its button at every width,
 //! not as a drawer or a screen over the page: a panel head with a close button, the title and
-//! the boards, the panel's rule, then the decks as chips. While the decks load it draws ghost
+//! the boards, then the decks as chips. While the decks load it draws ghost
 //! chips in the deck chips' place. It has no filter field, however many decks there are.
 
 use components::SendToPopup;

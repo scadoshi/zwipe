@@ -7,7 +7,9 @@
 
 use components::list_end::{ListEnd, NextPageOnEnd};
 use components::results_place::{self, KeptPlace, use_results_scroll, use_submits};
-use components::{CardResultsGrid, CardResultsGridGhost, LoadFailed, SendTo, Toasts, use_toast};
+use components::{
+    CardResultsGrid, CardResultsGridGhost, LoadFailed, ScreenTitle, SendTo, Toasts, use_toast,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -206,6 +208,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
             },
             Status::NoMatch => rsx! {
                 div { class: "screen-content card-page-list",
+                    ScreenTitle { title: card_results::SCREEN_TITLE }
                     p { class: "card-page-message",
                         span { class: "chip-note", {card_results::NO_MATCH} }
                     }
@@ -219,6 +222,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                 };
                 rsx! {
                     div { class: "screen-content",
+                        ScreenTitle { title: card_results::SCREEN_TITLE }
                         LoadFailed { message, on_retry: move |()| dispatch(Action::Retry) }
                     }
                 }
@@ -228,7 +232,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: card_results::SCREEN_TITLE.to_owned(), back: move |()| navigator.go_back() }
+            ScreenHeader { back: move |()| navigator.go_back() }
             {body}
         }
     }

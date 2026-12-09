@@ -21,7 +21,9 @@ use zwipe_ui::deck_cards::Display;
 
 use crate::card_face_buttons::use_label_flip;
 use crate::icons::{DockIcon, FOLD, UNFOLD};
-use crate::{Button, ButtonVariant, Chip, FlipControls, FlippableCardImage, IdentityPips};
+use crate::{
+    Button, ButtonVariant, Chip, FlipControls, FlippableCardImage, IdentityPips, ScreenHintButton,
+};
 
 /// The line under an empty card list.
 pub const NO_CARDS: &str = "No cards found";
@@ -213,9 +215,10 @@ pub fn DeckHead(
             div { class: "deck-head-text",
                 if name.is_some() || byline.is_some() || actions.is_some() {
                     div { class: "deck-head-title-row",
-                        div { class: "deck-head-name",
+                        div { class: "deck-head-name with-hint",
                             if let Some(name) = name {
                                 h1 { class: "deck-head-title", "{name}" }
+                                ScreenHintButton {}
                             }
                             if let Some(owner) = byline {
                                 span { class: "stat-chip stat-chip-muted deck-head-byline", "by {owner}" }

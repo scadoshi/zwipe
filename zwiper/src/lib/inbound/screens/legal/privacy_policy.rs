@@ -7,6 +7,7 @@
 //! the contact line calls [`open_url::open`](crate::outbound::open_url::open)
 //! directly.
 
+use components::ScreenTitle;
 use dioxus::prelude::*;
 use zwipe_core::domain::site::{DISCORD_URL, SUPPORT_EMAIL};
 use zwipe_core::legal::{PRIVACY_INTRO_HTML, PRIVACY_LAST_UPDATED, PRIVACY_POLICY_HTML};
@@ -34,9 +35,10 @@ pub fn PrivacyPolicy() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: "Privacy policy", back: move |()| navigator.go_back() }
+            ScreenHeader { back: move |()| navigator.go_back() }
 
             div { class: "screen-content content-enter",
+                ScreenTitle { title: "Privacy policy" }
                 div { class: "privacy-content",
                     // Headed like the website's first panel: the title with
                     // the revision date as a chip, then the intro.

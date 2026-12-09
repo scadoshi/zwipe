@@ -17,8 +17,8 @@ use std::iter;
 
 use components::{
     AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldHeaderGhost, CardRowGhost, Chip,
-    ClearWrap, DangerZoneGhost, DialogAction, DockFilter, ListMore, MoreGhostRows, Toasts,
-    use_toast,
+    ClearWrap, DangerZoneGhost, DialogAction, DockFilter, ListMore, MoreGhostRows, ScreenTitle,
+    Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -286,7 +286,7 @@ pub fn CommanderMaybeboard() -> Element {
         usage_buffer: use_context(),
     };
     let auth_client = driver.client;
-    let hint_open = driver.hint_open;
+    let mut hint_open = driver.hint_open;
     // Offers the hint and fetches the list and the decks once per mount,
     // while the screen first draws, so the hint opens with the screen.
     use_hook(move || driver.dispatch(Action::Load));
@@ -401,11 +401,12 @@ pub fn CommanderMaybeboard() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { title: model::SCREEN_TITLE, hint: hint_open, back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
             OneTimeHintDialog { open: hint_open, hint: OneTimeHint::Commanders }
 
             div { class: "screen-content",
+                ScreenTitle { title: model::SCREEN_TITLE, on_hint: move |()| hint_open.set(true) }
                 // Bounded like the deck cards screen: screen-content centers
                 // its children, so an unbounded column would grow to content
                 // width and overflow the viewport on long rows.

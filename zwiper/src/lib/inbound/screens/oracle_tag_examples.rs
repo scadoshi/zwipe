@@ -14,7 +14,7 @@
 //! file draws it through the same `SwipeStack` as the add screen.
 
 use components::icons::EyeIcon;
-use components::{Toasts, use_overlay_back, use_toast};
+use components::{ScreenTitle, Toasts, use_overlay_back, use_toast};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -132,7 +132,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
         hint_open: use_signal(|| false),
         entering: use_signal(|| None),
     };
-    let examples_hint_open = driver.hint_open;
+    let mut examples_hint_open = driver.hint_open;
 
     let usage_buffer: Signal<UsageBuffer> = use_context();
 
@@ -184,11 +184,12 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
             // An overlay screen paints its own backdrop, since .screen is clear
             // and the screen beneath would show through.
             ::components::GridCells { still: true }
-            ScreenHeader { title: model::TITLE, hint: examples_hint_open, back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
             OneTimeHintDialog { open: examples_hint_open, hint: OneTimeHint::OtagExamples }
 
             div { class: "screen-content card-swipe content-enter",
+                ScreenTitle { title: model::TITLE, on_hint: move |()| examples_hint_open.set(true) }
                 div { class: "form-container",
                     match status {
                         Status::Showing => rsx! {

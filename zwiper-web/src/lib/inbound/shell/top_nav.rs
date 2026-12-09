@@ -1,12 +1,12 @@
-//! The top nav over every screen, the kit's `NavBar`. On a wide window it is
-//! zite's bar: the Z mark home on the left and the screens and `Community`
-//! on the right. Below the breakpoint it is the app's header: a back arrow
-//! on the left on every screen but Home and the auth screens, the screen's
-//! title and its `?` in the middle, and the hamburger on the right, with the
-//! menu dropping from it. The header follows the scroll there
-//! (`assets/header_hide.js`).
+//! The top nav over every screen, the kit's `NavBar`, navigation only: the
+//! screen's title and `?` sit at the top of its content. On a wide window it
+//! is zite's bar: the Z mark home and the back square on the left and the
+//! screens on the right. Below the breakpoint it is the app's header: the
+//! back square on every screen but Home and the auth screens, the card
+//! search, and the hamburger on the right, with the menu dropping from it.
+//! The header follows the scroll there (`assets/header_hide.js`).
 
-use components::{BackArrow, Decode, InfoButton, NavBar, use_overlay_back};
+use components::{BackArrow, Decode, NavBar, ScreenHint, use_overlay_back};
 use dioxus::prelude::*;
 use zwipe_core::domain::logo;
 
@@ -18,9 +18,9 @@ use crate::inbound::shell::deck_opener::DeckOpener;
 use crate::inbound::shell::menu_footer::MenuFooter;
 use crate::inbound::shell::nav::{self, Back, MenuOpen, Section, label_of, route_of, section_of};
 
-/// The screen on view's title and its `?`, which the folded nav shows
-/// between the corners and a wide window's nav shows in its icon row. The
-/// screen's frame sets it.
+/// The screen on view's title, `?` and back override, which its frame sets.
+/// The nav's back square and a titled screen's `?` ([`ScreenHint`]) follow
+/// it, or the newest overlay's ([`OverlayTitles`]).
 #[derive(Clone, PartialEq)]
 pub(super) struct PageTitle {
     /// The screen's title.
@@ -53,9 +53,10 @@ if (nav) {
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct OverlayTitles(pub(super) Signal<Vec<PageTitle>>);
 
-/// While `open`, an overlay screen that covers the page under the nav
-/// takes the nav's title and `?` (`title`, `on_hint`), and its back arrow
-/// calls `on_back`. Closing it gives the page's own back.
+/// While `open`, an overlay screen that covers the page under the nav,
+/// known by `title`, takes the screen's `?` (`on_hint`, through
+/// [`ScreenHint`]), and the nav's back square calls `on_back`. Closing it
+/// gives the page's own back.
 pub fn use_overlay_nav(
     open: Signal<bool>,
     title: String,
@@ -91,7 +92,7 @@ fn shown_title<'a, T>(overlays: &'a [T], page: Option<&'a T>) -> Option<&'a T> {
     overlays.last().or(page)
 }
 
-/// The nav's title, `?` and back override: [`shown_title`] of the overlays over the page.
+/// The screen's `?` and the back override: [`shown_title`] of the overlays over the page.
 fn use_shown_title(page: Signal<Option<PageTitle>>) -> Memo<Option<PageTitle>> {
     let overlays = try_use_context::<OverlayTitles>();
     use_memo(move || {
@@ -101,16 +102,17 @@ fn use_shown_title(page: Signal<Option<PageTitle>>) -> Memo<Option<PageTitle>> {
     })
 }
 
-/// The `?` a wide window's nav carries for the screen on view, if any.
-fn nav_hint(page: Memo<Option<PageTitle>>) -> Option<Callback<()>> {
-    page.read().as_ref().and_then(|p| p.on_hint)
+/// Provides the `?` of what is on view, the newest overlay's or the page's,
+/// as [`ScreenHint`], for a screen that draws its own `h1`.
+fn use_screen_hint(page: Memo<Option<PageTitle>>) {
+    let hint = use_memo(move || page.read().as_ref().and_then(|p| p.on_hint));
+    use_context_provider(|| ScreenHint(hint.into()));
 }
 
 /// The nav for a signed-in user over the matched screen: the app's menu at
 /// every width. A wide window shows Decks, Playstyle, Activity, Commanders,
 /// Sets and Guides as pills, the current one lit, then the footer's
-/// icons, the screen's `?` and Log out in the bar, with the mark the way
-/// Home. Below the
+/// icons and Log out in the bar, with the mark the way Home. Below the
 /// breakpoint the same list folds behind the hamburger over the footer row.
 #[component]
 pub fn Shell() -> Element {
@@ -120,6 +122,7 @@ pub fn Shell() -> Element {
     let own = use_context_provider(|| Signal::new(None::<PageTitle>));
     use_context_provider(|| OverlayTitles(Signal::new(Vec::new())));
     let page = use_shown_title(own);
+    use_screen_hint(page);
     use_effect(|| {
         document::eval(NAV_HEIGHT_JS);
     });
@@ -135,21 +138,20 @@ pub fn Shell() -> Element {
                         BackButton { back: Back::of(&route), page, open }
                         NavSearch {}
                     },
-                    persistent: rsx! {
-                        NavTitle { page }
-                    },
                     links: rsx! {
                         for section in Section::LISTED {
-                            li { key: "{label_of(section)}",
+                            li {
+                                key: "{label_of(section)}",
+                                class: if route == route_of(section) { "nav-here" },
                                 NavLink { to: route_of(section), label: label_of(section), current: current == Some(section), open }
                             }
                         }
-                        li {
+                        li { class: if route == (Route::Guides {}) { "nav-here" },
                             NavLink { to: Route::Guides {}, label: GUIDES, current: is_guides(&route), open }
                         }
                     },
                     trailing: rsx! {
-                        MenuFooter { open, signed_in: true, hint: nav_hint(page) }
+                        MenuFooter { open, signed_in: true }
                     },
                 }
             }
@@ -189,7 +191,12 @@ pub fn PublicNav() -> Element {
     let open = use_menu_open(&route);
     let own: Signal<Option<PageTitle>> = use_context();
     let page = use_shown_title(own);
-    let links = public_links();
+    use_screen_hint(page);
+    // Each link with whether it is the page on view, whose link hides in the full bar.
+    let links = public_links().map(|(to, label)| {
+        let here = to == route;
+        (to, label, here)
+    });
     rsx! {
         div { class: "web-app-nav",
             NavBar {
@@ -199,18 +206,15 @@ pub fn PublicNav() -> Element {
                     BackButton { back: Back::of(&route), page, open }
                     NavSearch {}
                 },
-                persistent: rsx! {
-                    NavTitle { page }
-                },
                 links: rsx! {
-                    for (to, label) in links {
-                        li { key: "{label}",
+                    for (to, label, here) in links {
+                        li { key: "{label}", class: if here { "nav-here" },
                             NavLink { current: to == route || (label == GUIDES && is_guides(&route)) || (to == route_of(Section::Sets) && section_of(&route) == Some(Section::Sets)), to, label, open }
                         }
                     }
                 },
                 trailing: rsx! {
-                    MenuFooter { open, signed_in: false, hint: nav_hint(page) }
+                    MenuFooter { open, signed_in: false }
                 },
             }
         }
@@ -247,22 +251,6 @@ fn NavLink(to: Route, label: &'static str, current: bool, mut open: Signal<bool>
                 }
             },
             "{label}"
-        }
-    }
-}
-
-/// The screen's title and `?`, in the middle of the folded nav.
-#[component]
-fn NavTitle(page: Memo<Option<PageTitle>>) -> Element {
-    let Some(PageTitle { title, on_hint, .. }) = page() else {
-        return rsx! {};
-    };
-    rsx! {
-        div { class: "app-nav-title",
-            h2 { class: "app-nav-title-text", "{title}" }
-            if let Some(open) = on_hint {
-                InfoButton { onclick: move |_| open.call(()) }
-            }
         }
     }
 }

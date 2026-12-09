@@ -7,7 +7,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::Utc;
-use components::{ThemeConfig, Toasts, use_toast};
+use components::{ScreenTitle, ThemeConfig, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use web_time::Instant;
@@ -434,7 +434,7 @@ pub fn Home() -> Element {
         pip_style: use_context(),
         caches,
     };
-    let first_login_hint_open = driver.hint_open;
+    let mut first_login_hint_open = driver.hint_open;
 
     // Refreshes the user (then greets with `home::greeting`), the
     // settings, the counters, the summary and the flavor card as the
@@ -465,8 +465,9 @@ pub fn Home() -> Element {
 
     rsx! {
             div { class: "screen",
-                ScreenHeader { title: home::TITLE, hint: first_login_hint_open }
+                ScreenHeader {}
                 div { class: "screen-content home-content",
+                    ScreenTitle { title: home::TITLE, on_hint: move |()| first_login_hint_open.set(true) }
                 HomeHeroScoped {
                     figures,
                     tag,
