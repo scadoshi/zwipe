@@ -1,6 +1,6 @@
 //! The card search bar over zwipe-ui's [`model`], the same in every host: the box, the ✕ once
-//! it holds text, and the matches as chips under it, a line in their place while a lookup is
-//! out, matches nothing, or fails.
+//! it holds text, and the matches as chips under it: ghost chips while a lookup is out, a line
+//! in their place when it matches nothing or fails.
 //!
 //! The glass is the box's label, one of the nav's icon buttons, just left of it. On a wide screen
 //! the bar is the nav's box: the glass and 120px of box at rest, the glass alone where the nav
@@ -25,9 +25,9 @@ use zwipe_ui::screens::card_search::{
 };
 use zwipe_ui::shortcuts;
 
-use crate::ClearWrap;
 use crate::deck_cursor::HAND_BACK_JS;
 use crate::keys::use_fallback_page_keys;
+use crate::{ClearWrap, ResultChipsGhost};
 
 /// The search icon: a lens and its handle as one path, Lucide's `search` (ISC,
 /// `components/LICENSE-LUCIDE`) with a smaller lens and a shorter handle, so it reads at the
@@ -184,9 +184,9 @@ pub fn CardSearchBar(
         .map(|c| (c.scryfall_data.id, c.scryfall_data.name.clone()))
         .collect();
     drop(state);
+    let searching = status == Status::Loading;
     let line = match status {
-        Status::Idle | Status::Results => None,
-        Status::Loading => Some(model::SEARCHING),
+        Status::Idle | Status::Results | Status::Loading => None,
         Status::NoMatch => Some(model::NO_MATCH),
         Status::RateLimited => Some(model::RATE_LIMITED),
         Status::Failed => Some(model::FAILED),
@@ -261,9 +261,11 @@ pub fn CardSearchBar(
             }
         }
     };
-    let shows_under = line.is_some() || !results.is_empty();
+    let shows_under = searching || line.is_some() || !results.is_empty();
     let under = rsx! {
-        if let Some(line) = line {
+        if searching {
+            ResultChipsGhost { class: "chip-unselected card-search-chip", status: model::SEARCHING }
+        } else if let Some(line) = line {
             span { class: "chip-unselected card-search-line", {line} }
             if status == Status::Failed {
                 button {

@@ -7,8 +7,8 @@ use zwipe_ui::deck::form::Slot;
 use zwipe_ui::screens::deck_form::{self as model, Action, Results, State};
 
 use super::OptionButton;
-use crate::ClearWrap;
 use crate::hint::HintButton;
+use crate::{ClearWrap, ResultChipsGhost};
 
 /// The input's id for `slot`.
 fn input_id(slot: Slot) -> &'static str {
@@ -129,7 +129,7 @@ pub(super) fn SlotField(
                         div { class: "search-float-results",
                             match results {
                                 Results::Searching => rsx! {
-                                    div { class: "chip-unselected search-float-chip", {model::SEARCHING} }
+                                    ResultChipsGhost { class: "chip-unselected search-float-chip", status: model::SEARCHING }
                                 },
                                 Results::Empty => rsx! {
                                     div { class: "chip-unselected search-float-chip", {model::NO_RESULTS} }

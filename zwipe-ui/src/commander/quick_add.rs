@@ -29,7 +29,7 @@ pub fn search_query(query: &str) -> CardQueryBuilder {
 /// What floats under the Quick add input once the query is long enough to search.
 #[derive(Debug, Clone, PartialEq)]
 pub enum QuickAddResults {
-    /// The search waits out its debounce or is out: one Searching chip.
+    /// The search waits out its debounce or is out: ghost result chips.
     Searching,
     /// The search found nothing that isn't saved yet: one No results chip.
     Empty,

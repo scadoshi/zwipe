@@ -149,6 +149,7 @@ mod printing_face;
 mod printing_sheet;
 mod remount;
 pub mod render_count;
+mod result_chips_ghost;
 pub mod results_place;
 mod role_tags;
 mod root_model;
@@ -341,6 +342,7 @@ pub use printing_sheet::{
     PrintingDock, PrintingSheet, PrintingsFetch, PrintingsSource,
 };
 pub use remount::Remount;
+pub use result_chips_ghost::ResultChipsGhost;
 pub use role_tags::{OtagDef, RoleTags};
 pub use root_model::RootModel;
 pub use screen_task::{

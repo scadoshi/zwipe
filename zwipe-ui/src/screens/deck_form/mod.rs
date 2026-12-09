@@ -199,7 +199,7 @@ pub enum Status {
 /// What floats over a command-zone field while its search shows.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Results {
-    /// The search waits out its debounce or is out: one [`SEARCHING`] chip.
+    /// The search waits out its debounce or is out: ghost result chips, [`SEARCHING`] read to screen readers.
     Searching,
     /// The search found nothing: one [`NO_RESULTS`] chip.
     Empty,
@@ -1291,7 +1291,7 @@ impl State {
         }
     }
 
-    /// Starts or drops `slot`'s search after its text changed. Text shorter than the slot's minimum closes the results; longer text shows Searching while the debounce runs.
+    /// Starts or drops `slot`'s search after its text changed. Text shorter than the slot's minimum closes the results; longer text shows ghost result chips while the debounce runs.
     fn query_changed(&mut self, slot: Slot) -> Vec<Effect> {
         let ticket = self.tickets.next_ticket();
         let search = self.searches.get_mut(slot);

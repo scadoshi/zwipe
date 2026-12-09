@@ -5,7 +5,7 @@
 //! deck-aware request, the add, which closes the results) is
 //! `zwipe_ui::screens::deck_cards`'.
 
-use components::ClearWrap;
+use components::{ClearWrap, ResultChipsGhost};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::screens::deck_cards::{self, QuickAddResults};
@@ -23,8 +23,8 @@ pub fn QuickAdd(
 ) -> Element {
     rsx! {
         div {
-            // Label sits inline-left like the Group by / Boards / Show rows,
-            // in the same accent-tertiary `chip-row-label`; the input fills the rest.
+            // The label sits inline-left like the Group by, Boards and Show rows, plain muted
+            // text in the shared `chip-row-label`; the input fills the rest.
             div { class: "chip-row",
                 label { class: "chip-row-label", r#for: "quick-add", "{deck_cards::QUICK_ADD}" }
                 ClearWrap {
@@ -52,14 +52,14 @@ pub fn QuickAdd(
                 }
             }
 
-            // The results under the bar. Tap a chip to add it to the
+            // The results under the bar. A chip adds its card to the
             // mainboard.
             if let Some(results) = results {
                 div {
                     match results {
                         QuickAddResults::Searching => rsx! {
                             div { class: "card-filter-results quick-add-results",
-                                div { class: "chip-unselected card-filter-result card-filter-note", "{deck_cards::SEARCHING}" }
+                                ResultChipsGhost { class: "chip-unselected card-filter-result", status: deck_cards::SEARCHING }
                             }
                         },
                         QuickAddResults::Empty => rsx! {

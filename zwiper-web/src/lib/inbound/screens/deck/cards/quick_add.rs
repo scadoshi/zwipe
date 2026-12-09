@@ -8,7 +8,7 @@
 //! clears the box, which closes them. Esc closes them and leaves the box, so the page's keys
 //! answer again. `q` focuses the box; `/` opens the filter at its name.
 
-use components::{ClearWrap, TOAST_QUICK, spawn_write, use_mounted};
+use components::{ClearWrap, ResultChipsGhost, TOAST_QUICK, spawn_write, use_mounted};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use uuid::Uuid;
@@ -221,7 +221,7 @@ pub(crate) fn QuickAdd(
             if show() {
                 div { class: "card-filter-results quick-add-results",
                     if searching() {
-                        div { class: "chip-unselected", "Searching…" }
+                        ResultChipsGhost { class: "chip-unselected card-filter-result", status: deck_cards::SEARCHING }
                     } else if shown.is_empty() {
                         // The server leaves the deck's own cards out, so an empty search may mean one of them.
                         match deck_cards::in_deck(&query(), &entries.read()) {

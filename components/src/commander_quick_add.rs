@@ -7,7 +7,7 @@ use zwipe_ui::screens::commander_maybeboard::{
     NO_RESULTS, QUICK_ADD, QUICK_ADD_PLACEHOLDER, QuickAddResults, SEARCHING,
 };
 
-use crate::ClearWrap;
+use crate::{ClearWrap, ResultChipsGhost};
 
 /// The Quick add row: its label, the field `id` holding `query` (each edit to `on_type`), then
 /// `results` while a search runs. A result chip hands its card to `on_add`; the one at `lit` is
@@ -54,7 +54,7 @@ pub fn CommanderQuickAdd(
                 div { class: "card-filter-results quick-add-results",
                     match results {
                         QuickAddResults::Searching => rsx! {
-                            div { class: "chip-unselected card-filter-result card-filter-note", {SEARCHING} }
+                            ResultChipsGhost { class: "chip-unselected card-filter-result", status: SEARCHING }
                         },
                         QuickAddResults::Empty => rsx! {
                             div { class: "chip-unselected card-filter-result card-filter-note", {NO_RESULTS} }
@@ -120,15 +120,18 @@ mod tests {
     #[test]
     fn a_short_query_draws_no_results_and_the_notes_are_no_buttons() {
         assert!(!render(None, None).contains("quick-add-results"));
-        for (results, note) in [
-            (QuickAddResults::Searching, SEARCHING),
-            (QuickAddResults::Empty, NO_RESULTS),
-        ] {
-            let html = render(Some(results), None);
-            assert!(
-                html.contains(&format!("card-filter-note\">{note}<")),
-                "{html}"
-            );
+        let empty = render(Some(QuickAddResults::Empty), None);
+        assert!(
+            empty.contains(&format!("card-filter-note\">{NO_RESULTS}<")),
+            "{empty}"
+        );
+        let searching = render(Some(QuickAddResults::Searching), None);
+        assert!(
+            searching.contains("card-filter-result ghost-box")
+                && !searching.contains("card-filter-note"),
+            "a search ghosts its chips, with no word showing: {searching}"
+        );
+        for html in [empty, searching] {
             assert_eq!(
                 html.matches("<button").count(),
                 1,
