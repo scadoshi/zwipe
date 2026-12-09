@@ -156,15 +156,6 @@ a:not([class]) {
         border-color: var(--accent-primary);
     }
 
-    /* The hero is its own card (not the shared Panel), so it opts into the
-       accent border the crate gives panels. */
-    .hero-card {
-        transition: border-color 0.4s ease;
-    }
-
-    .hero-card:hover {
-        border-color: var(--accent-primary);
-    }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: reduce) {
@@ -385,16 +376,14 @@ code {
 
 .hero {
     text-align: center;
-    /* Pulled up by the top padding, so the card sits 1rem under the nav like
-       every page's first panel. The paddings give the hero-card's drop shadow
-       room to render inside the hero's overflow:hidden box; the features'
-       small top margin keeps it tight. */
+    /* Pulled up by the top padding, so the mark sits 1rem under the nav like
+       every page's first section. No overflow clip: the rule inside draws
+       out to both window edges. */
     margin-top: calc(-1 * var(--space-2));
     padding: var(--space-2) var(--space-5) var(--space-3);
-    overflow: hidden;
 }
 
-/* Description + stats live in one bg-primary card, split by a full-width
+/* Mark, stats and sentence sit on the page color, split by a full-bleed
    rule. The rule and stats are emitted together
    by StatsStrip, so both vanish if the metrics fetch fails. */
 .hero-card {
@@ -404,12 +393,7 @@ code {
        padding) so the hero's edges align with the demo/features band below. */
     max-width: calc(var(--zite-page-max) - 3rem);
     margin: 0 auto;
-    padding: var(--panel-pad);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-md);
-    overflow: hidden;
+    padding: var(--space-4) 0;
 }
 
 /* The mark and the figures share the card's first row. They stack on a
@@ -463,12 +447,17 @@ code {
     }
 }
 
-/* Full-width rule that breaks out of the card's horizontal padding. */
+/* A full-bleed rule between the mark and the sentence: a sideways shadow of
+   the rule's color, clipped to the rule's own height, adds no scrollable
+   width, as the kit's feed rules do. */
 .hero-rule {
+    height: 1px;
     border: none;
-    border-top: 1px solid var(--border-secondary);
+    background: var(--border-secondary);
+    box-shadow: 0 0 0 100vmax var(--border-secondary);
+    clip-path: inset(0 -100vmax);
     align-self: stretch;
-    margin: var(--space-4) calc(-1 * var(--panel-pad));
+    margin: var(--space-4) 0;
     animation: hero-stats-in 0.4s ease-out both;
 }
 

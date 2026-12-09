@@ -1,4 +1,4 @@
-//! Zwipe's architecture as a two-slide carousel in a panel: how the eight
+//! Zwipe's architecture as a two-slide carousel as a plain figure: how the eight
 //! crates and orangui import each other, then how the running pieces talk.
 //! zite's About page shows it; the portfolio keeps a copy of this file for
 //! its Zwipe page.
@@ -9,9 +9,7 @@
 //! `.diagram-carousel` rule.
 
 use dioxus::prelude::*;
-use orangui::{
-    DiagramArrow, DiagramDefs, DiagramNode, DiagramTone, GalleryFooter, GalleryFrame, Panel,
-};
+use orangui::{DiagramArrow, DiagramDefs, DiagramNode, DiagramTone, GalleryFooter, GalleryFrame};
 
 /// The caption under each slide, in slide order.
 const CAPTIONS: [&str; 2] = [
@@ -25,7 +23,7 @@ const CRATES_LABEL: &str = "zwiper, zwiper-web and zite each import all four sha
 /// The second slide's description for screen readers.
 const RUNTIME_LABEL: &str = "zwiper, zwiper-web and zite call zerver over HTTPS; zerver reads and writes PostgreSQL and pulls the card catalog from Scryfall nightly";
 
-/// The carousel in a panel. `title` names the panel; the eyebrow is
+/// The carousel as a plain figure. `title` names it; the eyebrow is
 /// "Architecture".
 #[component]
 pub fn ZwipeArchitecture(
@@ -34,12 +32,11 @@ pub fn ZwipeArchitecture(
     let index = use_signal(|| 0usize);
     let total = CAPTIONS.len();
     rsx! {
-        Panel {
-            eyebrow: "Architecture",
-            title,
-            actions: rsx! {
-                GalleryFooter { index: index(), total, caption: CAPTIONS.get(index()).map(|c| (*c).to_string()) }
-            },
+        // A plain figure on the page color: the kit's eyebrow label, the title,
+        // the carousel and its caption row.
+        figure { class: "architecture",
+            p { class: "feed-eyebrow", "Architecture" }
+            h3 { "{title}" }
             GalleryFrame { index, total, noun: "diagram", class: "diagram-carousel".to_string(),
                 div { key: "{index()}", class: "diagram-slide diagram-scroll",
                     if index() == 0 {
@@ -49,6 +46,7 @@ pub fn ZwipeArchitecture(
                     }
                 }
             }
+            GalleryFooter { index: index(), total, caption: CAPTIONS.get(index()).map(|c| (*c).to_string()) }
         }
     }
 }
