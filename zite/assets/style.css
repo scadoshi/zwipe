@@ -529,7 +529,18 @@ code {
 
 /* Full width under the features, one panel gap above Reviews. */
 .featured-flavor {
-    margin-bottom: var(--panel-gap);
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: var(--space-5) 0;
+    font-size: 0.875rem;
+}
+
+.featured-flavor::before {
+    content: "";
+    display: block;
+    height: 1px;
+    margin: calc(-1 * var(--space-5)) calc(50% - 50vw) var(--space-5);
+    background: var(--border-secondary);
 }
 
 /* ── Featured flavor ──────────────────────────────────────────────────────
@@ -1339,3 +1350,104 @@ nav .card-search-label.nav-icon svg {
     align-items: center;
 }
 
+
+/* The App Store rating beside the testimonials heading. */
+.home-step h2 .rating-tag {
+    margin-left: var(--space-2);
+    vertical-align: middle;
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
+/* ==================
+     guides, changelog and the rest, as a feed
+ ==================== */
+
+/* The pages drawn by the shared guide and changelog components, and the
+   forms, lay out as one narrow column on the page color: the panels lose
+   their card (fill, edge, shadow, corners) and sections are set off by a rule
+   the width of the window instead. */
+.page:has(.guide-index-head, .guide-content, .changelog-panel, .form-page, .dead-end) {
+    max-width: 46rem;
+    font-size: 0.875rem;
+}
+
+.page .panel-card,
+.page .panel,
+.page .settings-list,
+.page .guide-card {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.page .card-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+}
+
+.page .guide-card,
+.page .changelog-panels > *,
+.page .guide-related {
+    position: relative;
+    padding-top: var(--space-5);
+    padding-bottom: var(--space-5);
+}
+
+.page .guide-card::before,
+.page .changelog-panels > *::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: 1px;
+    background: var(--border-secondary);
+}
+
+.page .gallery-rule {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.page .release-card,
+.page .guide-related-link {
+    background: none;
+    border-width: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.page .release-card {
+    position: relative;
+    padding-top: var(--space-5);
+    padding-bottom: var(--space-5);
+}
+
+.page .release-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: 1px;
+    background: var(--border-secondary);
+}
+
+.page .guide-related-link {
+    text-decoration: underline;
+}
+
+.page .guide-content.panel {
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-left: 0;
+    padding-right: 0;
+}
