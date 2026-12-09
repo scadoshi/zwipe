@@ -289,44 +289,19 @@ body {
 
 .web-hero,
 .web-columns,
-.web-column,
-.web-auth-row {
-    display: contents;
-}
-
-.web-auth-flavor {
+.web-column {
     display: contents;
 }
 
 /* ---- Input panels ----
 
-   Below the breakpoint a sign-in form sits on the page as the app's does:
-   the fields in the app's 20rem column, the full-width submit under them,
-   then the links to the other sign-in screens as chips in one centered row
-   spanning the screen (the app's .form-submit and .form-links). On a wide
-   window the form wears a panel, centered and held to 30rem, the wide form
-   of the screen as the drawer is of the sheet. */
-.web-auth {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--panel-gap);
-    width: 100%;
-    margin: 0 auto auto;
-    padding: 0 var(--space-4) var(--space-4);
-    box-sizing: border-box;
-}
-
+   On a wide window an import or export form wears a panel. */
 .web-form-panel {
     margin: 0 auto;
     box-sizing: border-box;
 }
 
 @media (min-width: 900px) {
-    .web-auth {
-        padding: 0 var(--space-5) var(--space-5);
-    }
-
     .web-form-panel {
         width: 100%;
         padding: var(--panel-pad);
@@ -343,48 +318,6 @@ body {
         justify-content: center;
         margin: calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad)) var(--space-5);
         border-radius: var(--panel-radius) var(--panel-radius) 0 0;
-    }
-
-    /* A sign-in panel is held to a form's width; the page head wears the
-       same panel at the page's. */
-    .web-auth > .web-form-panel {
-        max-width: 30rem;
-    }
-
-    /* The chip row is the panel's footer: its rule runs to the panel's
-       edges, as the header's does, instead of spanning the window as the
-       app's does. */
-    .web-form-panel > .form-links {
-        margin: var(--space-5) calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
-    }
-
-    /* A public screen: the hero at the page's width, then the form in the
-       left column and the featured flavor card beside it, both from the
-       top. */
-    .web-auth-row {
-        display: grid;
-        grid-template-columns: 30rem minmax(0, 1fr);
-        align-items: start;
-        gap: var(--panel-gap);
-        width: 100%;
-    }
-
-    .web-auth-row > .web-form-panel {
-        width: 100%;
-        max-width: none;
-        margin: 0;
-    }
-
-    .web-auth-flavor {
-        display: block;
-        min-width: 0;
-    }
-
-    .web-auth-flavor .home-flavor {
-        width: 100%;
-        max-width: none;
-        margin: 0;
-        box-sizing: border-box;
     }
 
 }
@@ -840,12 +773,21 @@ body {
     padding: var(--space-4) 0;
 }
 
-/* Settings' column starts on the page column's edge, under the title. */
+/* A settings or sign-in column starts on the page column's edge, under the
+   title. */
 @media (min-width: 900px) {
-    .settings-feed {
-        max-width: calc(44rem + 2 * var(--space-5));
+    .settings-feed,
+    .auth-form {
         margin-left: max(0px, calc((100% - var(--web-page-max)) / 2));
         padding-inline: var(--space-5);
+    }
+
+    .settings-feed {
+        max-width: calc(44rem + 2 * var(--space-5));
+    }
+
+    .auth-form {
+        max-width: calc(24rem + 2 * var(--space-5));
     }
 }
 
@@ -2623,13 +2565,6 @@ body {
         padding: var(--space-4);
     }
 
-    
-
-    .web-form-panel > .form-links {
-        margin: 0;
-        padding: var(--space-3) var(--space-4);
-        border-top: 1px solid var(--border-secondary);
-    }
 }
 
 /* ---- Between a phone and the breakpoint ----
@@ -2672,11 +2607,6 @@ body {
     }
 
     /* A form panel sits in the gutter like every other panel. */
-    .web-auth {
-        padding-left: 0;
-        padding-right: 0;
-    }
-
     .web-form-panel {
         width: calc(100% - 3rem);
         margin-left: var(--space-5);
@@ -2691,14 +2621,12 @@ body {
         box-sizing: border-box;
     }
 
-    .web-home .container-sm,
-    .web-auth-flavor .container-sm {
+    .web-home .container-sm {
         width: calc(100% - 3rem);
         max-width: none;
     }
 
-    .web-home-page .home-hero .logo,
-    .web-auth .home-hero .logo {
+    .web-home-page .home-hero .logo {
         font-size: clamp(0.45rem, min(2.1vw, 2.2vh), 1.1rem);
     }
 

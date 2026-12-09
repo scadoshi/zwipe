@@ -1,24 +1,16 @@
-//! Create account: the hero, then the four fields and `Create account` in
-//! a panel headed with the screen's name, `Back to log in` as a chip along
-//! its foot, then the featured flavor card.
+//! Create account: the shared form under the screen's title.
 
-use components::hint::open_topic;
-use components::{Button, ButtonVariant, ScreenTitle, TextInput, Toasts, use_toast};
+use components::{AuthPress, RegisterErrors, RegisterForm, ScreenTitle, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::{ClientError, ZwipeClient};
-use zwipe_core::domain::user::{email, username};
 use zwipe_core::http::contracts::auth::HttpRegisterUser;
 use zwipe_core::http::contracts::metrics::AnonymousEventKind;
 use zwipe_core::http::messages;
 use zwipe_ui::account::Password;
 use zwipe_ui::screens::register::{self, Action, Destination, Effect, Field, State};
-use zwipe_ui::text::sentence_case;
 use zwipe_ui::write_repeat::FormAnswer;
 
-use crate::inbound::components::hint_host::HintTopic;
-use crate::inbound::components::home_flavor::PublicFlavor;
-use crate::inbound::components::home_hero::HomeHero;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::anonymous;
 use crate::inbound::components::ui_toast;
@@ -154,69 +146,23 @@ pub fn Register() -> Element {
             ScreenHeader {}
             div { class: "screen-content content-enter",
                 ScreenTitle { title: register::TITLE }
-            HomeHero {}
-            div { class: "container-sm text-center form-panel",
-                form { class: "flex-col", onsubmit: move |evt| evt.prevent_default(),
-                    TextInput {
-                        value: driver.username,
-                        id: "username",
-                        maxlength: username::MAX_LENGTH,
-                        name: "username",
-                        autocomplete: "username",
-                        label: Field::Username.label(),
-                        error: username_error.as_deref().map(sentence_case),
-                    }
-                    TextInput {
-                        value: driver.email,
-                        id: "email",
-                        maxlength: email::MAX_LENGTH,
-                        name: "email",
-                        autocomplete: "email",
-                        label: Field::Email.label(),
-                        input_type: "email",
-                        error: email_error.as_deref().map(sentence_case),
-                    }
-                    TextInput {
-                        value: driver.password,
-                        id: "password",
-                        name: "new-password",
-                        autocomplete: "new-password",
-                        label: Field::Password.label(),
-                        input_type: "password",
-                        error: password_error.as_deref().map(sentence_case),
-                        on_info: open_topic(HintTopic::Password),
-                    }
-                    TextInput {
-                        value: driver.confirm_password,
-                        id: "confirm_password",
-                        name: "confirm-password",
-                        autocomplete: "new-password",
-                        label: Field::ConfirmPassword.label(),
-                        input_type: "password",
-                    }
-                    // The form's one button, so Return in a field clicks it;
-                    // the click handles the submit itself, never the page.
-                    div { class: "form-submit",
-                        Button {
-                            disabled: is_loading || submit_held,
-                            onclick: move |evt: MouseEvent| {
-                                evt.prevent_default();
-                                driver.dispatch(Action::Submit);
-                            },
-                            {submit_label}
-                        }
-                    }
-                }
-                div { class: "form-links",
-                    Button {
-                        variant: ButtonVariant::Action,
-                        onclick: move |_| driver.dispatch(Action::Back),
-                        {register::BACK}
-                    }
+                RegisterForm {
+                    username_value: driver.username,
+                    email_value: driver.email,
+                    password: driver.password,
+                    confirm: driver.confirm_password,
+                    errors: RegisterErrors {
+                        username: username_error,
+                        email: email_error,
+                        password: password_error,
+                    },
+                    off: is_loading || submit_held,
+                    submit_label,
+                    on: move |press| {
+                        driver.dispatch(if press == AuthPress::Submit { Action::Submit } else { Action::Back });
+                    },
                 }
             }
-            PublicFlavor {}
         }
-    }
     }
 }

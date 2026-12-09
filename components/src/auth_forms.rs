@@ -1,0 +1,297 @@
+//! The signed-out forms, the same on the web and in the app: Log in, Create account and Forgot
+//! password. Each is one column of plain fields with the labels on the left, a filled submit
+//! across the column, and its ways onward as plain links under it. Enter in a field submits.
+
+use dioxus::prelude::*;
+use zwipe_core::domain::user::{email, username};
+use zwipe_ui::hint::HintTopic;
+use zwipe_ui::screens::{forgot_password, login, register};
+use zwipe_ui::text::sentence_case;
+
+use crate::hint::open_topic;
+use crate::{Button, TextInput};
+
+/// What a press on a signed-out form asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AuthPress {
+    /// The form's submit, or Enter in a field.
+    Submit,
+    /// The Create account link.
+    CreateAccount,
+    /// The Forgot password link.
+    ForgotPassword,
+    /// The Back to log in link.
+    Back,
+}
+
+/// The column: `children` as the fields, the submit reading `submit_label` and off while `off`,
+/// then `links`. Every press calls `on`.
+#[component]
+fn AuthForm(
+    submit_label: &'static str,
+    off: bool,
+    on: EventHandler<AuthPress>,
+    links: Vec<(&'static str, AuthPress)>,
+    children: Element,
+) -> Element {
+    rsx! {
+        div { class: "auth-form",
+            form {
+                class: "form-plain",
+                novalidate: true,
+                onsubmit: move |event| {
+                    event.prevent_default();
+                    on.call(AuthPress::Submit);
+                },
+                // The form's default button, which Enter in a field presses: first, so the
+                // visible one held off never swallows Enter.
+                button { r#type: "submit", hidden: true }
+                {children}
+                div { class: "form-submit",
+                    Button {
+                        disabled: off,
+                        onclick: move |event: MouseEvent| {
+                            event.prevent_default();
+                            on.call(AuthPress::Submit);
+                        },
+                        {submit_label}
+                    }
+                }
+            }
+            div { class: "auth-links",
+                for (label , press) in links {
+                    button {
+                        key: "{label}",
+                        class: "form-link",
+                        r#type: "button",
+                        onclick: move |_| on.call(press),
+                        {label}
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Log in over `identifier` and `password`.
+#[component]
+pub fn LoginForm(
+    identifier: Signal<String>,
+    password: Signal<String>,
+    busy: bool,
+    submit_label: &'static str,
+    on: EventHandler<AuthPress>,
+) -> Element {
+    rsx! {
+        AuthForm {
+            submit_label,
+            off: busy,
+            on,
+            links: vec![
+                (login::CREATE_ACCOUNT, AuthPress::CreateAccount),
+                (login::FORGOT_PASSWORD, AuthPress::ForgotPassword),
+            ],
+            TextInput {
+                value: identifier,
+                id: "identity",
+                name: "username",
+                autocomplete: "username",
+                label: login::Field::Identifier.label(),
+            }
+            TextInput {
+                value: password,
+                id: "password",
+                name: "password",
+                autocomplete: "current-password",
+                label: login::Field::Password.label(),
+                input_type: "password",
+            }
+        }
+    }
+}
+
+/// The fields Create account checks as they are typed, each `None` while it passes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RegisterErrors {
+    /// Under the username.
+    pub username: Option<String>,
+    /// Under the email.
+    pub email: Option<String>,
+    /// Under the password.
+    pub password: Option<String>,
+}
+
+/// Create account over its four fields; the password's `?` explains the rules.
+#[component]
+pub fn RegisterForm(
+    username_value: Signal<String>,
+    email_value: Signal<String>,
+    password: Signal<String>,
+    confirm: Signal<String>,
+    errors: RegisterErrors,
+    off: bool,
+    submit_label: &'static str,
+    on: EventHandler<AuthPress>,
+) -> Element {
+    let line = |error: Option<String>| error.as_deref().map(sentence_case);
+    rsx! {
+        AuthForm {
+            submit_label,
+            off,
+            on,
+            links: vec![(register::BACK, AuthPress::Back)],
+            TextInput {
+                value: username_value,
+                id: "username",
+                maxlength: username::MAX_LENGTH,
+                name: "username",
+                autocomplete: "username",
+                label: register::Field::Username.label(),
+                error: line(errors.username),
+            }
+            TextInput {
+                value: email_value,
+                id: "email",
+                maxlength: email::MAX_LENGTH,
+                name: "email",
+                autocomplete: "email",
+                label: register::Field::Email.label(),
+                input_type: "email",
+                error: line(errors.email),
+            }
+            TextInput {
+                value: password,
+                id: "password",
+                name: "new-password",
+                autocomplete: "new-password",
+                label: register::Field::Password.label(),
+                input_type: "password",
+                error: line(errors.password),
+                on_info: open_topic(HintTopic::Password),
+            }
+            TextInput {
+                value: confirm,
+                id: "confirm_password",
+                name: "confirm-password",
+                autocomplete: "new-password",
+                label: register::Field::ConfirmPassword.label(),
+                input_type: "password",
+            }
+        }
+    }
+}
+
+/// Forgot password over `email_value`, with `error` under it.
+#[component]
+pub fn ForgotForm(
+    email_value: Signal<String>,
+    error: Option<String>,
+    off: bool,
+    on: EventHandler<AuthPress>,
+) -> Element {
+    rsx! {
+        AuthForm {
+            submit_label: forgot_password::SEND,
+            off,
+            on,
+            links: vec![
+                (forgot_password::BACK, AuthPress::Back),
+                (forgot_password::CREATE_ACCOUNT, AuthPress::CreateAccount),
+            ],
+            TextInput {
+                value: email_value,
+                id: "email",
+                label: forgot_password::EMAIL,
+                input_type: "email",
+                name: "email",
+                autocomplete: "email",
+                error: error.as_deref().map(sentence_case),
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use super::*;
+
+    thread_local! {
+        static PRESSED: RefCell<Vec<AuthPress>> = const { RefCell::new(Vec::new()) };
+    }
+
+    fn render(app: fn() -> Element) -> String {
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn log_in_is_two_plain_fields_a_submit_and_two_links() {
+        let html = render(|| {
+            rsx! {
+                LoginForm {
+                    identifier: Signal::new(String::new()),
+                    password: Signal::new(String::new()),
+                    busy: false,
+                    submit_label: login::LOG_IN,
+                    on: |press| PRESSED.with(|p| p.borrow_mut().push(press)),
+                }
+            }
+        });
+        assert!(
+            html.contains(r#"<form class="form-plain" novalidate"#),
+            "{html}"
+        );
+        assert!(html.contains(r#"<button type="submit" hidden"#), "{html}");
+        assert_eq!(html.matches(r#"class="form-link""#).count(), 2, "{html}");
+        let submit = html.find(">Log in<");
+        let link = html.find(">Create account<");
+        assert!(
+            submit.is_some() && submit < link,
+            "links under the submit: {html}"
+        );
+    }
+
+    #[test]
+    fn create_account_holds_its_submit_and_shows_each_error_under_its_field() {
+        let html = render(|| {
+            use_context_provider(|| Signal::new(None::<HintTopic>));
+            rsx! {
+                RegisterForm {
+                    username_value: Signal::new(String::new()),
+                    email_value: Signal::new(String::new()),
+                    password: Signal::new(String::new()),
+                    confirm: Signal::new(String::new()),
+                    errors: RegisterErrors {
+                        email: Some("not an email".to_owned()),
+                        ..RegisterErrors::default()
+                    },
+                    off: true,
+                    submit_label: register::CREATE_ACCOUNT,
+                    on: |_| {},
+                }
+            }
+        });
+        assert!(html.contains("Not an email"), "{html}");
+        assert!(html.contains("disabled"), "{html}");
+        assert!(html.contains(">Back to log in<"), "{html}");
+    }
+
+    #[test]
+    fn forgot_password_has_no_spinner() {
+        let html = render(|| {
+            rsx! {
+                ForgotForm {
+                    email_value: Signal::new(String::new()),
+                    error: None,
+                    off: true,
+                    on: |_| {},
+                }
+            }
+        });
+        assert!(!html.contains("spinner"), "{html}");
+        assert!(html.contains(">Send reset link<"), "{html}");
+    }
+}

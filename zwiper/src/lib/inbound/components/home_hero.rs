@@ -10,12 +10,10 @@ use components::{Decode, Panel, StatsStrip, StatsStripGhost};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use web_time::Instant;
-use zwipe_client::ZwipeClient;
-use zwipe_client::call::Dated;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::logo;
 use zwipe_core::http::contracts::metrics::{HttpLifetimeCounters, HttpPublicMetrics};
-use zwipe_ui::home::{CountsTag, Figures, Scope};
+use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home;
 
 use crate::inbound::components::auth::authed::use_authed;
@@ -98,44 +96,6 @@ fn backdated(fetched_at: Instant) -> Instant {
     fetched_at.checked_sub(COUNTS_FRESH).unwrap_or(fetched_at)
 }
 
-/// Everyone's counters from the cache above the router, refetched when
-/// stale, with their tag (`Live`, or "as of" an edge-cached copy's day)
-/// once the copy came from this launch. A stale copy keeps showing while the
-/// refetch is out and is only replaced on success.
-fn use_public_counts() -> (Option<HttpPublicMetrics>, Option<String>) {
-    let client: Signal<ZwipeClient> = use_context();
-    let mut cache: Signal<Option<CachedCounts>> = use_context();
-    use_effect(move || {
-        if cache.peek().as_ref().is_some_and(|c| !c.is_stale()) {
-            return;
-        }
-        spawn(async move {
-            match client().fetch_public_metrics_dated().await {
-                Ok(Dated {
-                    value: metrics,
-                    made_at,
-                }) => {
-                    metrics.infallible_save();
-                    cache.set(Some(CachedCounts {
-                        metrics,
-                        fetched_at: Some(Instant::now()),
-                        made_at,
-                    }));
-                }
-                Err(e) => tracing::warn!("public counters not refreshed: {e}"),
-            }
-        });
-    });
-    let value = cache.read();
-    let metrics = value.as_ref().map(|c| c.metrics.clone());
-    // A tag only for an answer from this launch, not a restored copy.
-    let tag = value
-        .as_ref()
-        .filter(|c| c.fetched_at.is_some())
-        .map(|c| CountsTag::at(c.made_at, Utc::now()).label());
-    (metrics, tag)
-}
-
 /// The signed-in user's counters from the cache above the router, fetched
 /// while `scope` is [`CountScope::JustMe`] and the copy is missing, another
 /// user's or older than `COUNTS_FRESH`, and whether the last fetch failed. A
@@ -201,15 +161,6 @@ fn figures(
     ]
 }
 
-/// Everyone's figures, `None` each while they load.
-fn public_figures(metrics: Option<&HttpPublicMetrics>) -> Vec<(Option<u64>, &'static str)> {
-    figures(
-        metrics.map(|m| m.decks_created),
-        metrics.map(|m| m.searches),
-        metrics.map(|m| m.cards_swiped),
-    )
-}
-
 /// The user's own figures, cards swiped being every direction together.
 fn my_figures(metrics: Option<&HttpLifetimeCounters>) -> Vec<(Option<u64>, &'static str)> {
     figures(
@@ -225,29 +176,7 @@ fn my_figures(metrics: Option<&HttpLifetimeCounters>) -> Vec<(Option<u64>, &'sta
     )
 }
 
-/// The mark above the cards swiped, searches run and decks created across
-/// everyone, with tags saying where they come from. Unauthenticated, for the
-/// auth screens; the figures roll until they arrive. A failed ask keeps the
-/// copy on screen, restored from the last launch if need be, and is only
-/// logged: these numbers are decoration, not something the user asked for.
-#[component]
-pub fn HomeHero() -> Element {
-    let (metrics, tag) = use_public_counts();
-    rsx! {
-        HeroPanel {
-            figures: public_figures(metrics.as_ref()),
-            roll_key: "all",
-            source: rsx! {
-                if let Some(tag) = tag {
-                    span { key: "{tag}", class: "stat-chip", "{tag}" }
-                }
-                span { class: "stat-chip", "{CountScope::AllUsers.label()}" }
-            },
-        }
-    }
-}
-
-/// Home's hero: [`HomeHero`] with an Activity button, and its "Everybody"
+/// Home's hero: the mark over the counts with an Activity button, and its "Everybody"
 /// tag as a button after the "Live" tag that switches the figures to the
 /// user's own counts ("Only me") and back. Home's model holds the scope,
 /// the figures and whether they are live; every switch rolls the figures
@@ -422,6 +351,5 @@ mod tests {
     #[test]
     fn figures_wait_while_counts_load() {
         assert!(my_figures(None).iter().all(|(n, _)| n.is_none()));
-        assert!(public_figures(None).iter().all(|(n, _)| n.is_none()));
     }
 }

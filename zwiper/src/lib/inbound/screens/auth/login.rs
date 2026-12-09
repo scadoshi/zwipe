@@ -1,10 +1,7 @@
-//! Login: the hero, then the two fields and `Log in` in a panel headed
-//! with the screen's name, `Create account` and `Forgot password` as chips
-//! along its foot, then the featured flavor card.
+//! Login: the shared Log in form under the screen's title.
 
 use components::{
-    Button, ButtonVariant, ScreenTitle, TOAST_NORMAL, TextInput, ThemeConfig, ToastOptions, Toasts,
-    use_toast,
+    AuthPress, LoginForm, ScreenTitle, TOAST_NORMAL, ThemeConfig, ToastOptions, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -13,10 +10,8 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::settings::PipStyle;
 use zwipe_core::http::contracts::auth::HttpAuthenticateUser;
 use zwipe_ui::account::Password;
-use zwipe_ui::screens::login::{self, Action, Destination, Effect, Field, State};
+use zwipe_ui::screens::login::{self, Action, Destination, Effect, State};
 
-use crate::inbound::components::home_flavor::PublicFlavor;
-use crate::inbound::components::home_hero::HomeHero;
 use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::ui_toast;
@@ -171,53 +166,21 @@ pub fn Login() -> Element {
             ScreenHeader {}
             div { class: "screen-content content-enter",
                 ScreenTitle { title: login::TITLE }
-            HomeHero {}
-            div { class: "container-sm text-center form-panel",
-                form { class: "flex-col", onsubmit: move |evt| evt.prevent_default(),
-                    TextInput {
-                        value: driver.identifier,
-                        id: "identity",
-                        name: "username",
-                        autocomplete: "username",
-                        label: Field::Identifier.label(),
-                    }
-                    TextInput {
-                        value: driver.password,
-                        id: "password",
-                        name: "password",
-                        autocomplete: "current-password",
-                        label: Field::Password.label(),
-                        input_type: "password",
-                    }
-                    // The form's one button, so Return in a field clicks it;
-                    // the click handles the submit itself, never the page.
-                    div { class: "form-submit",
-                        Button {
-                            disabled: is_loading,
-                            onclick: move |evt: MouseEvent| {
-                                evt.prevent_default();
-                                driver.dispatch(Action::Submit);
-                            },
-                            {submit_label}
-                        }
-                    }
-                }
-                div { class: "form-links",
-                    Button {
-                        variant: ButtonVariant::Action,
-                        onclick: move |_| driver.dispatch(Action::CreateProfile),
-                        {login::CREATE_ACCOUNT}
-                    }
-                    Button {
-                        variant: ButtonVariant::Action,
-                        onclick: move |_| driver.dispatch(Action::ForgotPassword),
-                        {login::FORGOT_PASSWORD}
-                    }
+                LoginForm {
+                    identifier: driver.identifier,
+                    password: driver.password,
+                    busy: is_loading,
+                    submit_label,
+                    on: move |press| {
+                        driver.dispatch(match press {
+                            AuthPress::Submit => Action::Submit,
+                            AuthPress::CreateAccount => Action::CreateProfile,
+                            AuthPress::ForgotPassword | AuthPress::Back => Action::ForgotPassword,
+                        });
+                    },
                 }
             }
-            PublicFlavor {}
         }
-    }
     }
 }
 

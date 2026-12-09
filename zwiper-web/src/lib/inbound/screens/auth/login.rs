@@ -1,12 +1,9 @@
-//! Login: the form as a panel headed with the screen's name, under the hero
-//! and beside the featured flavor card on a wide window, over it below the
-//! breakpoint: the two fields, `Log in` full width under them, then
-//! `Create account` and `Forgot password` as chips in one centered row.
+//! Login: the shared Log in form under the screen's title.
 //!
 //! What the screen knows and does is `zwipe_ui::screens::login`; this file
 //! draws its state and performs its effects.
 
-use components::{Button, ButtonVariant, TOAST_NORMAL, TextInput, ThemeConfig};
+use components::{AuthPress, LoginForm, TOAST_NORMAL, ThemeConfig};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
@@ -15,13 +12,11 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::models::settings::PipStyle;
 use zwipe_core::http::contracts::auth::HttpAuthenticateUser;
 use zwipe_ui::account::Password;
-use zwipe_ui::screens::login::{self, Action, Destination, Effect, Field, State};
+use zwipe_ui::screens::login::{self, Action, Destination, Effect, State};
 use zwipe_ui::telemetry::vocabulary::{AuthScreen, Screen};
 
-use crate::inbound::chrome::enter_submit::EnterSubmit;
 use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
-use crate::inbound::screens::auth::hero::{PublicFlavor, PublicHero};
 use crate::inbound::session::return_to;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -171,61 +166,19 @@ pub fn Login() -> Element {
 
     rsx! {
         ScreenFrame { title: login::TITLE,
-            div { class: "screen-content centered content-enter",
-                div { class: "web-auth web-page",
-                    PublicHero {}
-                    div { class: "web-auth-row",
-                    div { class: "container-sm text-center web-form-panel",
-                        form {
-                            class: "flex-col",
-                            novalidate: true,
-                            onsubmit: move |event| {
-                                event.prevent_default();
-                                driver.dispatch(Action::Submit);
-                            },
-                            EnterSubmit {}
-                            TextInput {
-                                value: driver.identifier,
-                                id: "identity",
-                                name: "username",
-                                autocomplete: "username",
-                                label: Field::Identifier.label(),
-                            }
-                            TextInput {
-                                value: driver.password,
-                                id: "password",
-                                name: "password",
-                                autocomplete: "current-password",
-                                label: Field::Password.label(),
-                                input_type: "password",
-                            }
-                            // The click submits itself, never the page.
-                            div { class: "form-submit",
-                                Button {
-                                    disabled: is_loading,
-                                    onclick: move |evt: MouseEvent| {
-                                        evt.prevent_default();
-                                        driver.dispatch(Action::Submit);
-                                    },
-                                    {submit_label}
-                                }
-                            }
-                        }
-                        div { class: "form-links",
-                            Button {
-                                variant: ButtonVariant::Action,
-                                onclick: move |_| driver.dispatch(Action::CreateProfile),
-                                {login::CREATE_ACCOUNT}
-                            }
-                            Button {
-                                variant: ButtonVariant::Action,
-                                onclick: move |_| driver.dispatch(Action::ForgotPassword),
-                                {login::FORGOT_PASSWORD}
-                            }
-                        }
-                    }
-                    PublicFlavor {}
-                    }
+            div { class: "screen-content content-enter",
+                LoginForm {
+                    identifier: driver.identifier,
+                    password: driver.password,
+                    busy: is_loading,
+                    submit_label,
+                    on: move |press| {
+                        driver.dispatch(match press {
+                            AuthPress::Submit => Action::Submit,
+                            AuthPress::CreateAccount => Action::CreateProfile,
+                            AuthPress::ForgotPassword | AuthPress::Back => Action::ForgotPassword,
+                        });
+                    },
                 }
             }
         }

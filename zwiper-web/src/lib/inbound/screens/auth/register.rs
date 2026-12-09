@@ -1,34 +1,25 @@
-//! Register: the four fields as a panel headed with the screen's name,
-//! under the hero and beside the featured flavor card on a wide window,
-//! over it below the breakpoint, `Create account` full width under them, then `Back to
-//! login` as a chip beneath. The password rules are the `?` beside
-//! `Password`, as in the app. A profile created returns to Login in this
-//! screen's place with the username filled in.
+//! Register: the shared Create account form under the screen's title. A
+//! profile created returns to Login in this screen's place with the username
+//! filled in.
 //!
 //! What the screen knows and does is `zwipe_ui::screens::register`; this
 //! file draws its state and performs its effects.
 
-use components::hint::open_topic;
-use components::{Button, ButtonVariant, TextInput};
+use components::{AuthPress, RegisterErrors, RegisterForm};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
 use zwipe_client::{ClientError, ZwipeClient};
-use zwipe_core::domain::user::{email, username};
 use zwipe_core::http::contracts::auth::HttpRegisterUser;
 use zwipe_core::http::contracts::metrics::AnonymousEventKind;
 use zwipe_core::http::messages;
 use zwipe_ui::account::Password;
 use zwipe_ui::screens::register::{self, Action, Destination, Effect, Field, State};
 use zwipe_ui::telemetry::vocabulary::{AuthScreen, Screen};
-use zwipe_ui::text::sentence_case;
 use zwipe_ui::write_repeat::FormAnswer;
 
-use crate::inbound::chrome::enter_submit::EnterSubmit;
-use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
-use crate::inbound::screens::auth::hero::{PublicFlavor, PublicHero};
 use crate::inbound::screens::auth::login::LoginPrefill;
 use crate::inbound::session::funnel;
 use crate::inbound::shell::ScreenFrame;
@@ -169,77 +160,21 @@ pub fn Register() -> Element {
     rsx! {
         ScreenFrame { title: register::TITLE,
             div { class: "screen-content content-enter",
-                div { class: "web-auth web-page",
-                    PublicHero {}
-                    div { class: "web-auth-row",
-                    div { class: "container-sm text-center web-form-panel",
-                        form {
-                            class: "flex-col",
-                            novalidate: true,
-                            onsubmit: move |event| {
-                                event.prevent_default();
-                                driver.dispatch(Action::Submit);
-                            },
-                            EnterSubmit {}
-                            TextInput {
-                                value: driver.username,
-                                id: "username",
-                                maxlength: username::MAX_LENGTH,
-                                name: "username",
-                                autocomplete: "username",
-                                label: Field::Username.label(),
-                                error: username_error.as_deref().map(sentence_case),
-                            }
-                            TextInput {
-                                value: driver.email,
-                                id: "email",
-                                maxlength: email::MAX_LENGTH,
-                                name: "email",
-                                autocomplete: "email",
-                                label: Field::Email.label(),
-                                input_type: "email",
-                                error: email_error.as_deref().map(sentence_case),
-                            }
-                            TextInput {
-                                value: driver.password,
-                                id: "password",
-                                name: "new-password",
-                                autocomplete: "new-password",
-                                label: Field::Password.label(),
-                                input_type: "password",
-                                error: password_error.as_deref().map(sentence_case),
-                                on_info: open_topic(HintTopic::Password),
-                            }
-                            TextInput {
-                                value: driver.confirm_password,
-                                id: "confirm_password",
-                                name: "confirm-password",
-                                autocomplete: "new-password",
-                                label: Field::ConfirmPassword.label(),
-                                input_type: "password",
-                            }
-                            // The click submits itself, never the page.
-                            div { class: "form-submit",
-                                Button {
-                                    disabled: is_loading || submit_held,
-                                    onclick: move |evt: MouseEvent| {
-                                        evt.prevent_default();
-                                        driver.dispatch(Action::Submit);
-                                    },
-                                    {submit_label}
-                                }
-                            }
-                        }
-                        div { class: "form-links",
-                            Button {
-                                variant: ButtonVariant::Action,
-                                onclick: move |_| driver.dispatch(Action::Back),
-                                {register::BACK}
-                            }
-                        }
-                    }
-                    PublicFlavor {}
-                    }
+                RegisterForm {
+                    username_value: driver.username,
+                    email_value: driver.email,
+                    password: driver.password,
+                    confirm: driver.confirm_password,
+                    errors: RegisterErrors {
+                        username: username_error,
+                        email: email_error,
+                        password: password_error,
+                    },
+                    off: is_loading || submit_held,
+                    submit_label,
+                    on: move |press| {
+                        driver.dispatch(if press == AuthPress::Submit { Action::Submit } else { Action::Back });
+                    },
                 }
             }
         }

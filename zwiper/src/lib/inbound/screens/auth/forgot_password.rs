@@ -1,21 +1,14 @@
-//! Forgot password: the hero, then the email field and `Send reset link`
-//! in a panel headed with the screen's name, `Back to log in` and `Create
-//! profile` as chips along its foot, then the featured flavor card.
+//! Forgot password: the shared form under the screen's title.
 
 use components::{
-    Button, ButtonVariant, ScreenTitle, TOAST_NORMAL, TextInput, ToastOptions, Toasts, use_toast,
+    AuthPress, ForgotForm, ScreenTitle, TOAST_NORMAL, ToastOptions, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::ZwipeClient;
 use zwipe_core::http::contracts::auth::HttpRequestPasswordReset;
-use zwipe_ui::screens::forgot_password::{
-    self, Action, BACK, CREATE_ACCOUNT, Destination, EMAIL, Effect, SEND, State,
-};
-use zwipe_ui::text::sentence_case;
+use zwipe_ui::screens::forgot_password::{self, Action, Destination, Effect, State};
 
-use crate::inbound::components::home_flavor::PublicFlavor;
-use crate::inbound::components::home_hero::HomeHero;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
@@ -106,51 +99,20 @@ pub fn ForgotPassword() -> Element {
     rsx! {
         div { class: "screen",
             ScreenHeader {}
-            div { class: "screen-content centered content-enter",
+            div { class: "screen-content content-enter",
                 ScreenTitle { title: forgot_password::TITLE }
-                HomeHero {}
-                div { class: "container-sm text-center form-panel",
-                    form { class: "flex-col", onsubmit: move |evt| evt.prevent_default(),
-                        TextInput {
-                            value: driver.email,
-                            id: "email",
-                            label: EMAIL,
-                            input_type: "email",
-                            name: "email",
-                            autocomplete: "email",
-                            error: email_error.as_deref().map(sentence_case),
-                        }
-                        if is_loading {
-                            div { class: "spinner" }
-                        }
-                        // The form's one button, so Return in the field
-                        // clicks it; the click handles the submit itself,
-                        // never the page.
-                        div { class: "form-submit",
-                            Button {
-                                disabled: is_loading || submit_held,
-                                onclick: move |evt: MouseEvent| {
-                                    evt.prevent_default();
-                                    driver.dispatch(Action::Submit);
-                                },
-                                {SEND}
-                            }
-                        }
-                    }
-                    div { class: "form-links",
-                        Button {
-                            variant: ButtonVariant::Action,
-                            onclick: move |_| driver.dispatch(Action::Back),
-                            {BACK}
-                        }
-                        Button {
-                            variant: ButtonVariant::Action,
-                            onclick: move |_| driver.dispatch(Action::CreateProfile),
-                            {CREATE_ACCOUNT}
-                        }
-                    }
+                ForgotForm {
+                    email_value: driver.email,
+                    error: email_error,
+                    off: is_loading || submit_held,
+                    on: move |press| {
+                        driver.dispatch(match press {
+                            AuthPress::Submit => Action::Submit,
+                            AuthPress::CreateAccount => Action::CreateProfile,
+                            AuthPress::ForgotPassword | AuthPress::Back => Action::Back,
+                        });
+                    },
                 }
-                PublicFlavor {}
             }
         }
     }

@@ -297,21 +297,40 @@ button {
 }
 
 /* A sign-in form's submit: the kit's full-width button under the last
-   field, with the field's corners and padding so it reads as the form's
-   last row. The field's own bottom margin is the only gap above it. */
+   field, with the field's corners and padding. */
 .form-submit > .btn {
     margin: 0;
     padding: var(--space-3) var(--space-4);
     border-radius: var(--chip-radius);
 }
 
-.form-links {
+/* A signed-out form: one column under the title (24rem on a wide window),
+   its submit 2.5rem under the last field, and its ways onward as plain
+   links in a row under that. */
+.auth-form {
+    align-self: flex-start;
+    width: 100%;
+    padding: 0 var(--space-4) var(--space-5);
+    box-sizing: border-box;
+}
+
+.auth-form .form-submit {
+    margin-top: 2.5rem;
+}
+
+/* The form's one primary action is filled in the accent. */
+.auth-form .form-submit > .btn {
+    border-color: transparent;
+    background: var(--accent-primary);
+    color: var(--on-accent-primary);
+    font-weight: 700;
+}
+
+.auth-links {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-top: 1px solid var(--border-secondary);
+    gap: var(--space-5);
+    margin-top: var(--space-4);
 }
 
 /* A form of plain fields (sign in, the account's changes): labels on the

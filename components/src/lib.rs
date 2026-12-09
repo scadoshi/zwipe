@@ -42,6 +42,7 @@
 
 mod account_lists;
 mod architecture;
+mod auth_forms;
 mod back_arrow;
 mod back_online;
 mod badge_ease;
@@ -164,6 +165,7 @@ mod two_sided;
 
 pub use account_lists::{AccountLists, AccountShown};
 pub use architecture::ZwipeArchitecture;
+pub use auth_forms::{AuthPress, ForgotForm, LoginForm, RegisterErrors, RegisterForm};
 pub use back_arrow::BackArrow;
 pub use back_online::use_back_online;
 pub use badge_ease::BADGE_EASE_JS;

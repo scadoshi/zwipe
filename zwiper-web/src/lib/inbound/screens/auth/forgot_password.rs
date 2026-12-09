@@ -1,30 +1,22 @@
-//! Forgot password: the email field as a panel headed with the screen's
-//! name, under the hero and beside the featured flavor card on a wide
-//! window, over it below the breakpoint, `Send reset link` full width under it, then `Back to
-//! login` and `Create account` as chips beneath. A sent link returns to
-//! Login in this screen's place with the email filled in and says a link is
-//! on its way.
+//! Forgot password: the shared form under the screen's title. A sent link
+//! returns to Login in this screen's place with the email filled in and says
+//! a link is on its way.
 //!
 //! The reset itself happens on the website, from the emailed link. What the
 //! screen knows and does is `zwipe_ui::screens::forgot_password`; this file
 //! draws its state and performs its effects.
 
-use components::{Button, ButtonVariant, TOAST_NORMAL, TextInput};
+use components::{AuthPress, ForgotForm, TOAST_NORMAL};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
 use zwipe_client::ZwipeClient;
 use zwipe_core::http::contracts::auth::HttpRequestPasswordReset;
-use zwipe_ui::screens::forgot_password::{
-    self, Action, BACK, CREATE_ACCOUNT, Destination, EMAIL, Effect, SEND, State,
-};
+use zwipe_ui::screens::forgot_password::{self, Action, Destination, Effect, State};
 use zwipe_ui::telemetry::vocabulary::{AuthScreen, Screen};
-use zwipe_ui::text::sentence_case;
 
-use crate::inbound::chrome::enter_submit::EnterSubmit;
 use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
-use crate::inbound::screens::auth::hero::{PublicFlavor, PublicHero};
 use crate::inbound::screens::auth::login::LoginPrefill;
 use crate::inbound::screens::auth::register::go_back_or_login;
 use crate::inbound::shell::ScreenFrame;
@@ -118,58 +110,18 @@ pub fn ForgotPassword() -> Element {
 
     rsx! {
         ScreenFrame { title: forgot_password::TITLE,
-            div { class: "screen-content centered content-enter",
-                div { class: "web-auth web-page",
-                    PublicHero {}
-                    div { class: "web-auth-row",
-                    div { class: "container-sm text-center web-form-panel",
-                        form {
-                            class: "flex-col",
-                            novalidate: true,
-                            onsubmit: move |event| {
-                                event.prevent_default();
-                                driver.dispatch(Action::Submit);
-                            },
-                            EnterSubmit {}
-                            TextInput {
-                                value: driver.email,
-                                id: "email",
-                                label: EMAIL,
-                                input_type: "email",
-                                name: "email",
-                                autocomplete: "email",
-                                error: email_error.as_deref().map(sentence_case),
-                            }
-                            if is_loading {
-                                div { class: "spinner" }
-                            }
-                            // The click submits itself, never the page.
-                            div { class: "form-submit",
-                                Button {
-                                    disabled: is_loading || submit_held,
-                                    onclick: move |evt: MouseEvent| {
-                                        evt.prevent_default();
-                                        driver.dispatch(Action::Submit);
-                                    },
-                                    {SEND}
-                                }
-                            }
-                        }
-                        div { class: "form-links",
-                            Button {
-                                variant: ButtonVariant::Action,
-                                onclick: move |_| driver.dispatch(Action::Back),
-                                {BACK}
-                            }
-                            Button {
-                                variant: ButtonVariant::Action,
-                                onclick: move |_| driver.dispatch(Action::CreateProfile),
-                                {CREATE_ACCOUNT}
-                            }
-                        }
-                    }
-                    PublicFlavor {}
-                    }
+            div { class: "screen-content content-enter",
+                ForgotForm {
+                    email_value: driver.email,
+                    error: email_error,
+                    off: is_loading || submit_held,
+                    on: move |press| {
+                        driver.dispatch(match press {
+                            AuthPress::Submit => Action::Submit,
+                            AuthPress::CreateAccount => Action::CreateProfile,
+                            AuthPress::ForgotPassword | AuthPress::Back => Action::Back,
+                        });
+                    },
                 }
             }
         }

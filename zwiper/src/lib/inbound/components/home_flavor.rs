@@ -4,12 +4,10 @@
 
 use components::{CartButton, ImageButton, LoadFailed, StoreDialog};
 use dioxus::prelude::*;
-use zwipe_client::ZwipeClient;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_ui::screens::home::{self, Flavor};
 
-use crate::inbound::components::auth::session_upkeep::FlavorCard;
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 
 /// The panel for `flavor`, `card` being the one quoted: a card without
@@ -98,31 +96,5 @@ pub fn FlavorPanel(
             body: home::BUY_BODY.to_owned(),
             links: buy_links,
         }
-    }
-}
-
-/// The public screens' featured flavor panel over the cache above the
-/// router, fetched on mount when none is held or the hour's pick expired.
-/// The endpoint needs no session. A failed fetch keeps the card held and is
-/// only logged; with none the panel keeps ghosting.
-#[component]
-pub fn PublicFlavor() -> Element {
-    let client: Signal<ZwipeClient> = use_context();
-    let mut cache: Signal<Option<FlavorCard>> = use_context();
-    use_effect(move || {
-        if cache.peek().as_ref().is_some_and(|f| !f.is_expired()) {
-            return;
-        }
-        spawn(async move {
-            match client().featured_flavor().await {
-                Ok(card) => cache.set(Some(FlavorCard::new(card))),
-                Err(e) => tracing::warn!("featured flavor fetch failed: {e}"),
-            }
-        });
-    });
-    let card = cache.read().as_ref().map(|f| f.card.clone());
-    let flavor = card.as_ref().map_or(Flavor::Loading, home::quote);
-    rsx! {
-        FlavorPanel { flavor, card }
     }
 }
