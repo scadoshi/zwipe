@@ -448,16 +448,6 @@
     border-radius: var(--chip-radius);
 }
 
-/* An empty .input-compact filling the rest of its chip row. */
-.skeleton-input-compact {
-    flex: 1;
-    height: 2.2rem;
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--chip-radius);
-    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
 /* Home screen flavor text skeleton */
 .skeleton-flavor {
     display: flex;
@@ -570,7 +560,6 @@
     .skeleton-image,
     .skeleton-tinted,
     .skeleton-heat .heat-cell,
-    .skeleton-input-compact,
     .skeleton-export-textarea {
         animation: none;
     }

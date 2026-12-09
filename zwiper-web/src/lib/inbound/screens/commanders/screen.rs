@@ -6,7 +6,6 @@
 //! both lists' cards.
 
 use components::deck_cursor::use_card_list_cursor;
-use components::keys::focus_by_id;
 use components::{HoverStackHost, use_hover_stack};
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -15,7 +14,7 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_ui::telemetry::vocabulary::Screen;
 
 use super::filter::{FilterButton, FilterSheet};
-use super::maybeboard::{MaybeboardOverlays, MaybeboardPanel, QUICK_ADD_ID, use_board};
+use super::maybeboard::{MaybeboardOverlays, MaybeboardPanel, use_board};
 use super::suggested::SuggestedPanel;
 use crate::inbound::cards::card_row::{CardOverlaysHost, use_card_overlays};
 use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
@@ -80,7 +79,7 @@ pub fn CommanderMaybeboard() -> Element {
             .collect::<Vec<Card>>()
     });
     let screen_keys = Callback::new(move |key: String| match screen_key(&key) {
-        Some(ScreenKey::QuickAdd) => focus_by_id(QUICK_ADD_ID),
+        Some(ScreenKey::QuickAdd) => board.focus_quick_add(),
         Some(ScreenKey::Filter) => filter_open.set(true),
         Some(ScreenKey::FilterByName) => components::open_at_name(filter_open),
         None => {}

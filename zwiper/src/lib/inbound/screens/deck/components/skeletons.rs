@@ -75,18 +75,6 @@ pub(crate) fn ChipRowGhost(
     }
 }
 
-/// The Quick add row while its screen loads: the plain label's shape, and
-/// the compact input as an empty bordered box.
-#[component]
-pub(crate) fn QuickAddSkeleton(label: &'static str) -> Element {
-    rsx! {
-        div { class: "chip-row",
-            span { class: "chip-row-label ghost-box", {label} }
-            div { class: "skeleton-input-compact" }
-        }
-    }
-}
-
 #[component]
 pub(crate) fn DeckCardListSkeleton() -> Element {
     // Grouped rows only: the identity header ghosts in place in the view, and

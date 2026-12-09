@@ -11,15 +11,15 @@ use std::time::Duration;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
-use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::card::search_card::cards::Cards;
-use zwipe_core::domain::deck::Format;
 use zwipe_core::domain::user::hints::OneTimeHint;
 
 use crate::commander::maybeboard::{self, Sort, Step};
 pub use crate::commander::maybeboard::{LIST_TITLE, LOAD_FAILED, NO_COMMANDERS, NO_MATCH, SortBy};
+use crate::commander::quick_add::QuickAdd;
+pub use crate::commander::quick_add::{QuickAddResults, search_query};
 use crate::generation::{Generation, Ticket};
 use crate::toast::{Toast, ToastKind};
 use crate::{deck, timing};
@@ -90,18 +90,6 @@ pub fn added(name: &str) -> String {
     format!("Added {name}")
 }
 
-/// The Quick add search for `query`: commanders in the Commander format whose name holds the trimmed query, no tokens, the closest names first and the most played first within each (`CardSortKey::BestMatch`), [`timing::MAYBEBOARD_QUICK_ADD_LIMIT`] at most.
-#[must_use]
-pub fn search_query(query: &str) -> CardQueryBuilder {
-    let mut builder = CardQueryBuilder::with_name_contains(query.trim());
-    builder
-        .set_is_commander_in_format(Format::Commander)
-        .set_is_token(false)
-        .set_sort(CardSortKey::BestMatch)
-        .set_limit(timing::MAYBEBOARD_QUICK_ADD_LIMIT);
-    builder
-}
-
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Destination {
@@ -122,17 +110,6 @@ pub enum Status {
     Empty,
     /// At least one commander is saved: the list, or [`NO_MATCH`] when nothing passes.
     Loaded,
-}
-
-/// What floats under the Quick add input once the query is long enough to search.
-#[derive(Debug, Clone, PartialEq)]
-pub enum QuickAddResults {
-    /// The search waits out its debounce or is out: one [`SEARCHING`] chip.
-    Searching,
-    /// The search found nothing that isn't saved yet: one [`NO_RESULTS`] chip.
-    Empty,
-    /// The commanders that can still be added, in the search's order, each a chip.
-    Found(Vec<Card>),
 }
 
 /// What a user does on the commander maybeboard, and each reply the client hands back.
@@ -294,19 +271,6 @@ enum HintOffer {
     Offered,
 }
 
-/// The Quick add input and its search.
-#[derive(Debug, Default, Clone, PartialEq)]
-struct QuickAdd {
-    query: String,
-    /// The query edit whose debounce or search may still land.
-    waiting: Option<Ticket>,
-    /// A search for the current query waits out its debounce or is out.
-    searching: bool,
-    /// The last search's commanders, saved ones included.
-    results: Vec<Card>,
-    highlight: Option<usize>,
-}
-
 /// The commander maybeboard for one visit. Starts loading with nothing saved and no pip picked; send [`Action::Load`] to start the fetches.
 ///
 /// Every request takes a fresh [`Ticket`] from one [`Generation`], so a ticket names exactly one request. A load's reply lands only while it is the newest load, and a load still out when an edit lands is sent again, since its reply left before the edit and could bring a removed row back. A refetch with commanders on screen is silent.
@@ -394,27 +358,18 @@ impl State {
             Action::Type(query) => self.type_query(query),
             Action::Debounced { ticket } => self.debounced(ticket),
             Action::Searched { ticket, cards } => {
-                if self.quick.waiting == Some(ticket) {
-                    self.quick.waiting = None;
-                    self.quick.searching = false;
-                    self.quick.results = cards;
-                }
+                self.quick.searched(ticket, cards);
                 Vec::new()
             }
             Action::StepHighlight(step) => {
-                self.quick.highlight =
-                    maybeboard::step_highlight(self.quick.highlight, self.addable().len(), step);
+                self.quick.step(step, &self.saved_oracles());
                 Vec::new()
             }
             Action::Add(oracle_id) => self.add(oracle_id),
-            Action::AddHighlighted => {
-                let picked = self.quick.highlight.and_then(|at| {
-                    self.addable()
-                        .get(at)
-                        .and_then(|c| c.scryfall_data.oracle_id)
-                });
-                picked.map_or_else(Vec::new, |oracle_id| self.add(oracle_id))
-            }
+            Action::AddHighlighted => self
+                .quick
+                .highlighted(&self.saved_oracles())
+                .map_or_else(Vec::new, |oracle_id| self.add(oracle_id)),
             Action::Added { ticket } => self.land(ticket, Landed::Added),
             Action::ShowAll => {
                 self.picked.clear();
@@ -496,62 +451,38 @@ impl State {
     fn failed_reply(&mut self, ticket: Ticket) {
         if self.settle_load(ticket) {
             self.failed = self.entries.is_empty();
-        } else if self.quick.waiting == Some(ticket) {
-            self.quick.waiting = None;
-            self.quick.searching = false;
-        } else {
+        } else if !self.quick.settle(ticket) {
             self.edits.retain(|(t, _)| *t != ticket);
         }
     }
 
     fn type_query(&mut self, query: String) -> Vec<Effect> {
-        self.quick.query = query;
-        self.quick.highlight = None;
         let ticket = self.tickets.next_ticket();
-        if self.searching_catalog() {
-            self.quick.waiting = Some(ticket);
-            self.quick.searching = true;
+        if self.quick.type_query(query, ticket) {
             vec![Effect::Debounce {
                 ticket,
                 wait: timing::QUICK_ADD_DEBOUNCE,
             }]
         } else {
-            self.quick.waiting = None;
-            self.quick.searching = false;
-            self.quick.results.clear();
             Vec::new()
         }
     }
 
     fn debounced(&mut self, ticket: Ticket) -> Vec<Effect> {
-        if self.quick.waiting != Some(ticket) {
-            return Vec::new();
-        }
-        let Ok(query) = search_query(&self.quick.query).build() else {
-            self.quick.waiting = None;
-            self.quick.searching = false;
-            return Vec::new();
-        };
-        vec![Effect::SearchCommanders {
-            ticket,
-            query: Box::new(query),
-        }]
+        self.quick
+            .debounced(ticket)
+            .map(|query| Effect::SearchCommanders {
+                ticket,
+                query: Box::new(query),
+            })
+            .into_iter()
+            .collect()
     }
 
     fn add(&mut self, oracle_id: Uuid) -> Vec<Effect> {
-        let Some(card) = self
-            .quick
-            .results
-            .iter()
-            .find(|c| c.scryfall_data.oracle_id == Some(oracle_id))
-            .cloned()
-        else {
+        let Some(card) = self.quick.take(oracle_id) else {
             return Vec::new();
         };
-        self.quick
-            .results
-            .retain(|c| c.scryfall_data.oracle_id != Some(oracle_id));
-        self.quick.highlight = None;
         self.edit(Edit::Add {
             oracle_id,
             card: Box::new(card),
@@ -615,17 +546,6 @@ impl State {
         let mut effects: Vec<Effect> = self.refetch_stale().into_iter().collect();
         effects.push(Effect::Toast(Toast::quick(ToastKind::Info, text)));
         effects
-    }
-
-    /// The Quick add results that can still be added: an oracle id, not saved yet.
-    fn addable(&self) -> Vec<Card> {
-        let saved = self.saved_oracles();
-        self.quick
-            .results
-            .iter()
-            .filter(|c| maybeboard::is_addable(c.scryfall_data.oracle_id, &saved))
-            .cloned()
-            .collect()
     }
 
     /// Where the saved list stands.
@@ -706,35 +626,24 @@ impl State {
     /// The Quick add input's text.
     #[must_use]
     pub fn query(&self) -> &str {
-        &self.quick.query
+        self.quick.query()
     }
 
     /// Whether the trimmed query is long enough to search, which is also when the results float under the input.
     #[must_use]
     pub fn searching_catalog(&self) -> bool {
-        self.quick.query.trim().len() >= timing::QUICK_ADD_MIN_CHARS
+        self.quick.searching_catalog()
     }
 
     /// What floats under the Quick add input, or `None` while the query is too short to search.
     #[must_use]
     pub fn quick_add(&self) -> Option<QuickAddResults> {
-        if !self.searching_catalog() {
-            return None;
-        }
-        if self.quick.searching {
-            return Some(QuickAddResults::Searching);
-        }
-        let found = self.addable();
-        Some(if found.is_empty() {
-            QuickAddResults::Empty
-        } else {
-            QuickAddResults::Found(found)
-        })
+        self.quick.results(&self.saved_oracles())
     }
 
     /// The highlighted Quick add result's place among [`QuickAddResults::Found`]'s, if any. Cleared by every query edit and add.
     #[must_use]
     pub fn highlight(&self) -> Option<usize> {
-        self.quick.highlight
+        self.quick.highlight()
     }
 }

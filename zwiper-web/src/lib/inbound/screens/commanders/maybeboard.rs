@@ -21,13 +21,13 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::cards::Cards;
 use zwipe_core::domain::deck::format::Format;
-use zwipe_ui::commander::maybeboard::{self, Sort, Step};
+use zwipe_ui::commander::maybeboard::{Sort, Step};
 use zwipe_ui::commander::more_page::{MoreItem, MorePage};
+use zwipe_ui::commander::quick_add::QuickAdd;
 use zwipe_ui::generation::{Generation, Ticket};
-use zwipe_ui::screens::commander_maybeboard::{self as maybeboard_model, QuickAddResults};
-use zwipe_ui::timing::{QUICK_ADD_DEBOUNCE, QUICK_ADD_MIN_CHARS};
+use zwipe_ui::screens::commander_maybeboard as maybeboard_model;
+use zwipe_ui::timing::QUICK_ADD_DEBOUNCE;
 
-use crate::domain::commander_maybeboard;
 use crate::inbound::caches::CreateDeckSeed;
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_row::{CardRow, ShowRowArt};
@@ -43,7 +43,7 @@ use crate::outbound::timer;
 const LIST_TITLE: &str = "Maybeboard";
 
 /// The Quick add input's id, for `q`.
-pub(super) const QUICK_ADD_ID: &str = "commander-maybeboard-search";
+const QUICK_ADD_ID: &str = "commander-maybeboard-search";
 
 /// The saved list and its load state. Entries live in a signal so Remove
 /// and Quick add edit the list in place. Each load takes a ticket, and an
@@ -126,6 +126,18 @@ pub(super) struct Board {
     show_clear_dialog: Signal<bool>,
     create_with: Callback<Card>,
     clear_maybeboard: Callback<()>,
+    /// Whether the list is open.
+    list_open: Signal<bool>,
+    /// Counts the asks to focus Quick add, which open the list first.
+    quick_focus: Signal<u32>,
+}
+
+impl Board {
+    /// Opens the list and focuses Quick add once it draws open.
+    pub(super) fn focus_quick_add(mut self) {
+        self.list_open.set(true);
+        self.quick_focus.with_mut(|n| *n = n.wrapping_add(1));
+    }
 }
 
 /// The [`Board`] over `entries`, the screen's copy of the saved commanders: loads them, and
@@ -231,6 +243,8 @@ pub(super) fn use_board(entries: Signal<Vec<Card>>) -> Board {
         show_clear_dialog,
         create_with,
         clear_maybeboard,
+        list_open: use_signal(|| true),
+        quick_focus: use_signal(|| 0),
     }
 }
 
@@ -244,6 +258,7 @@ pub(super) fn MaybeboardOverlays(board: Board) -> Element {
         show_clear_dialog,
         create_with,
         clear_maybeboard,
+        ..
     } = board;
     rsx! {
         AlertDialog {
@@ -303,14 +318,22 @@ pub(super) fn MaybeboardPanel(
         mut swipe_open,
         mut show_clear_dialog,
         create_with,
+        list_open,
+        quick_focus,
         ..
     } = board;
+    // Runs after the list draws open, when its field can take focus.
+    use_effect(move || {
+        if quick_focus() > 0 {
+            components::keys::focus_by_id(QUICK_ADD_ID);
+        }
+    });
 
     let mut show_row_art = use_signal(|| true);
     use_context_provider(|| ShowRowArt(show_row_art));
 
-    let mut query = use_signal(String::new);
-    let mut highlight: Signal<Option<usize>> = use_signal(|| None);
+    let mut quick = use_signal(QuickAdd::default);
+    let mut quick_tickets = use_signal(Generation::default);
     let mut sort: Signal<Sort> = use_signal(|| MaybeboardSortStore::browser().load());
 
     let SavedList {
@@ -320,30 +343,16 @@ pub(super) fn MaybeboardPanel(
         ..
     } = list;
 
-    // The debounced commander search feeding the result chips. Every edit
-    // takes a ticket, so a reply for an older query never lands over a newer
-    // one.
-    let mut search_results: Signal<Vec<Card>> = use_signal(Vec::new);
-    let mut is_searching = use_signal(|| false);
-    let mut searches = use_signal(Generation::default);
-    use_effect(move || {
-        let q = query();
-        let ticket = searches.write().next_ticket();
-        highlight.set(None);
-        if q.trim().len() < QUICK_ADD_MIN_CHARS {
-            is_searching.set(false);
-            search_results.set(Vec::new());
+    // Each edit takes a ticket; past the debounce the search goes out, and only the newest
+    // edit's reply lands.
+    let on_type = use_callback(move |text: String| {
+        let ticket = quick_tickets.write().next_ticket();
+        if !quick.write().type_query(text, ticket) {
             return;
         }
-        is_searching.set(true);
         spawn(async move {
             timer::sleep(QUICK_ADD_DEBOUNCE).await;
-            if !searches.peek().is_current(ticket) {
-                return;
-            }
-            let Ok(filter) = zwipe_ui::screens::commander_maybeboard::search_query(&q).build()
-            else {
-                is_searching.set(false);
+            let Some(filter) = quick.write().debounced(ticket) else {
                 return;
             };
             usage.peek().record_search();
@@ -352,35 +361,22 @@ pub(super) fn MaybeboardPanel(
                     c.search_commanders(&filter, &s).await
                 })
                 .await;
-            if !searches.peek().is_current(ticket) {
-                return;
+            match found {
+                Some(found) => quick.write().searched(ticket, found),
+                None => {
+                    quick.write().settle(ticket);
+                }
             }
-            if let Some(found) = found {
-                search_results.set(found);
-            }
-            is_searching.set(false);
         });
-    });
-
-    let shown_results = use_memo(move || -> Vec<Card> {
-        let saved = saved_oracles();
-        search_results()
-            .into_iter()
-            .filter(|c| commander_maybeboard::is_addable(c.scryfall_data.oracle_id, &saved))
-            .collect()
     });
 
     // A result chip: dropped from the chips at once, put at the top of the
     // list when the server confirms, then a silent refetch for the server's
     // order and preferred printing.
-    let add_from_search = use_callback(move |card: Card| {
-        let Some(oracle_id) = card.scryfall_data.oracle_id else {
+    let add_from_search = use_callback(move |oracle_id: Uuid| {
+        let Some(card) = quick.write().take(oracle_id) else {
             return;
         };
-        search_results
-            .write()
-            .retain(|c| c.scryfall_data.oracle_id != Some(oracle_id));
-        highlight.set(None);
         // A phone's keyboard drops with the focus, so the Added toast below it shows.
         document::eval(&format!(
             "document.getElementById('{QUICK_ADD_ID}')?.blur();"
@@ -452,7 +448,6 @@ pub(super) fn MaybeboardPanel(
         let _view = view();
         more_page.write().reset();
     });
-    let list_open = use_signal(|| true);
     let filtered_rows = filtered;
     let filtered = filtered();
     let page = more_page.read().clone();
@@ -463,18 +458,7 @@ pub(super) fn MaybeboardPanel(
     let ghosts = page.ghosts().clone();
     let offers_more = page.offers_more(filtered.len());
     let has_entries = !entries().is_empty();
-    let lit = highlight();
-    // The results while a search runs: Searching, nothing found, or the chips.
-    let quick_results = (query().trim().len() >= QUICK_ADD_MIN_CHARS).then(|| {
-        let results = shown_results();
-        if is_searching() {
-            QuickAddResults::Searching
-        } else if results.is_empty() {
-            QuickAddResults::Empty
-        } else {
-            QuickAddResults::Found(results)
-        }
-    });
+    let quick_results = quick.read().results(&saved_oracles());
 
     rsx! {
             div {
@@ -484,7 +468,7 @@ pub(super) fn MaybeboardPanel(
                 div { class: "flex-col web-maybeboard",
                     if is_loading() {
                         components::CardListFoldGhost { chars: maybeboard_model::BOARD_TITLE.len(), action: maybeboard_model::SWIPE, rows: 3,
-                            components::CommanderQuickAddGhost {}
+                            components::QuickAddGhost {}
                             GhostChipRow { label: 4, chips: vec![3], selected: 0 }
                             GhostChipRow { label: 4, chips: vec![12, 4, 10, 5, 9], selected: 0 }
                         }
@@ -505,30 +489,30 @@ pub(super) fn MaybeboardPanel(
                             },
                             components::CommanderQuickAdd {
                                 id: QUICK_ADD_ID,
-                                query: query(),
-                                on_type: move |text| query.set(text),
+                                query: quick.read().query().to_owned(),
+                                on_type,
                                 results: quick_results,
-                                on_add: add_from_search,
-                                lit,
-                                on_key: move |event: KeyboardEvent| {
-                                    let count = shown_results.peek().len();
-                                    match event.key() {
-                                        Key::ArrowDown => {
-                                            event.prevent_default();
-                                            highlight.set(maybeboard::step_highlight(highlight(), count, Step::Down));
-                                        }
-                                        Key::ArrowUp => {
-                                            event.prevent_default();
-                                            highlight.set(maybeboard::step_highlight(highlight(), count, Step::Up));
-                                        }
-                                        Key::Enter => {
-                                            let picked = highlight().and_then(|at| shown_results.peek().get(at).cloned());
-                                            if let Some(card) = picked {
-                                                add_from_search.call(card);
-                                            }
-                                        }
-                                        _ => {}
+                                on_add: move |card: Card| {
+                                    if let Some(oracle_id) = card.scryfall_data.oracle_id {
+                                        add_from_search.call(oracle_id);
                                     }
+                                },
+                                lit: quick.read().highlight(),
+                                on_key: move |event: KeyboardEvent| {
+                                    let step = match event.key() {
+                                        Key::ArrowDown => Step::Down,
+                                        Key::ArrowUp => Step::Up,
+                                        Key::Enter => {
+                                            let picked = quick.read().highlighted(&saved_oracles.peek());
+                                            if let Some(oracle_id) = picked {
+                                                add_from_search.call(oracle_id);
+                                            }
+                                            return;
+                                        }
+                                        _ => return,
+                                    };
+                                    event.prevent_default();
+                                    quick.write().step(step, &saved_oracles.peek());
                                 },
                             }
                             components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.toggle() }

@@ -4,4 +4,5 @@ pub mod deal;
 pub mod maybeboard;
 pub mod more_ghosts;
 pub mod more_page;
+pub mod quick_add;
 pub mod swipe_select;

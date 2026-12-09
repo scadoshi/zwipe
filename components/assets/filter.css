@@ -723,6 +723,11 @@
     border-radius: var(--chip-radius);
 }
 
+/* A line among the results (Searching, No results) is no button. */
+.card-filter-note {
+    cursor: default;
+}
+
 /* The picker result the arrow keys point at. */
 .card-filter-highlight {
     border-color: var(--accent-primary);

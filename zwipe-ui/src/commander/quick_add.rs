@@ -1,0 +1,169 @@
+//! The Commanders Quick add: its query, the debounced search behind it, the results and the
+//! highlighted one. Every client keeps one and performs what it asks for.
+
+use std::collections::HashSet;
+
+use uuid::Uuid;
+use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
+use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
+use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
+use zwipe_core::domain::deck::Format;
+
+use crate::commander::maybeboard::{self, Step};
+use crate::generation::Ticket;
+use crate::timing;
+
+/// The commander search behind the Quick add input, for `query`.
+#[must_use]
+pub fn search_query(query: &str) -> CardQueryBuilder {
+    let mut builder = CardQueryBuilder::with_name_contains(query.trim());
+    builder
+        .set_is_commander_in_format(Format::Commander)
+        .set_is_token(false)
+        .set_sort(CardSortKey::BestMatch)
+        .set_limit(timing::MAYBEBOARD_QUICK_ADD_LIMIT);
+    builder
+}
+
+/// What floats under the Quick add input once the query is long enough to search.
+#[derive(Debug, Clone, PartialEq)]
+pub enum QuickAddResults {
+    /// The search waits out its debounce or is out: one Searching chip.
+    Searching,
+    /// The search found nothing that isn't saved yet: one No results chip.
+    Empty,
+    /// The commanders that can still be added, in the search's order, each a chip.
+    Found(Vec<Card>),
+}
+
+/// The Quick add input and its search. A reply lands only for the newest query edit's ticket.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct QuickAdd {
+    query: String,
+    /// The query edit whose debounce or search may still land.
+    waiting: Option<Ticket>,
+    /// A search for the current query waits out its debounce or is out.
+    searching: bool,
+    /// The last search's commanders, saved ones included.
+    results: Vec<Card>,
+    highlight: Option<usize>,
+}
+
+impl QuickAdd {
+    /// The input reads `query`, the edit holding `ticket`. True when the query is long enough to
+    /// search, so the client waits out [`timing::QUICK_ADD_DEBOUNCE`] and calls
+    /// [`Self::debounced`]; a shorter one clears the results.
+    pub fn type_query(&mut self, query: String, ticket: Ticket) -> bool {
+        self.query = query;
+        self.highlight = None;
+        let searches = self.searching_catalog();
+        self.waiting = searches.then_some(ticket);
+        self.searching = searches;
+        if !searches {
+            self.results.clear();
+        }
+        searches
+    }
+
+    /// The debounce for `ticket` is over: the search to send, or `None` when a newer edit
+    /// replaced it or the query cannot build.
+    pub fn debounced(&mut self, ticket: Ticket) -> Option<CardQuery> {
+        if self.waiting != Some(ticket) {
+            return None;
+        }
+        let query = search_query(&self.query).build().ok();
+        if query.is_none() {
+            self.settle(ticket);
+        }
+        query
+    }
+
+    /// The search holding `ticket` found `cards`.
+    pub fn searched(&mut self, ticket: Ticket, cards: Vec<Card>) {
+        if self.settle(ticket) {
+            self.results = cards;
+        }
+    }
+
+    /// The search holding `ticket` ended, found or failed; true when it was the newest.
+    pub fn settle(&mut self, ticket: Ticket) -> bool {
+        let newest = self.waiting == Some(ticket);
+        if newest {
+            self.waiting = None;
+            self.searching = false;
+        }
+        newest
+    }
+
+    /// Moves the highlight one step among the results not in `saved`.
+    pub fn step(&mut self, step: Step, saved: &HashSet<Uuid>) {
+        self.highlight =
+            maybeboard::step_highlight(self.highlight, self.addable(saved).len(), step);
+    }
+
+    /// The highlighted result's oracle id among those not in `saved`.
+    #[must_use]
+    pub fn highlighted(&self, saved: &HashSet<Uuid>) -> Option<Uuid> {
+        let at = self.highlight?;
+        self.addable(saved)
+            .get(at)
+            .and_then(|c| c.scryfall_data.oracle_id)
+    }
+
+    /// Takes the result with `oracle_id` out of the results, to be saved, and clears the
+    /// highlight.
+    pub fn take(&mut self, oracle_id: Uuid) -> Option<Card> {
+        let at = self
+            .results
+            .iter()
+            .position(|c| c.scryfall_data.oracle_id == Some(oracle_id))?;
+        self.highlight = None;
+        Some(self.results.remove(at))
+    }
+
+    /// The input's text.
+    #[must_use]
+    pub fn query(&self) -> &str {
+        &self.query
+    }
+
+    /// Whether the trimmed query is long enough to search.
+    #[must_use]
+    pub fn searching_catalog(&self) -> bool {
+        self.query.trim().len() >= timing::QUICK_ADD_MIN_CHARS
+    }
+
+    /// What floats under the input, leaving out what is in `saved`, or `None` while the query is
+    /// too short to search.
+    #[must_use]
+    pub fn results(&self, saved: &HashSet<Uuid>) -> Option<QuickAddResults> {
+        if !self.searching_catalog() {
+            return None;
+        }
+        if self.searching {
+            return Some(QuickAddResults::Searching);
+        }
+        let found = self.addable(saved);
+        Some(if found.is_empty() {
+            QuickAddResults::Empty
+        } else {
+            QuickAddResults::Found(found)
+        })
+    }
+
+    /// The highlighted result's place among [`QuickAddResults::Found`]'s, if any.
+    #[must_use]
+    pub fn highlight(&self) -> Option<usize> {
+        self.highlight
+    }
+
+    /// The results that can still be added: an oracle id, not in `saved`.
+    fn addable(&self, saved: &HashSet<Uuid>) -> Vec<Card> {
+        self.results
+            .iter()
+            .filter(|c| maybeboard::is_addable(c.scryfall_data.oracle_id, saved))
+            .cloned()
+            .collect()
+    }
+}

@@ -57,7 +57,7 @@ use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, comp
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
 use crate::inbound::screens::deck::components::skeletons::{
-    ChipGhost, ChipRowGhost, DeckCardListSkeleton, QuickAddSkeleton,
+    ChipGhost, ChipRowGhost, DeckCardListSkeleton,
 };
 use crate::inbound::screens::deck::missing_deck;
 use crate::inbound::screens::deck::view::{HeldDeck, OpenOnCards};
@@ -1254,7 +1254,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             }
                         }
                     } else {
-                        QuickAddSkeleton { label: deck_cards::QUICK_ADD }
+                        components::QuickAddGhost {}
                         ChipRowGhost {
                             label: zwipe_ui::deck_cards::stacks::VIEW_LABEL,
                             chips: [CardsView::List, CardsView::Stacks]

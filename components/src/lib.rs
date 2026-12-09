@@ -229,7 +229,7 @@ pub use chip_bars_ghost::ChipBarsGhost;
 pub use chip_ghost::ChipGhost;
 pub use clone_name_input::CloneNameInput;
 pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
-pub use commander_quick_add::{CommanderQuickAdd, CommanderQuickAddGhost};
+pub use commander_quick_add::{CommanderQuickAdd, QuickAddGhost};
 pub use confirm_words::ConfirmWords;
 pub use copy_room::{CopyRoom, can_add_copy};
 pub use cover_flow::CoverFlow;

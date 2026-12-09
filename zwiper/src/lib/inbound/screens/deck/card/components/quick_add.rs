@@ -59,17 +59,17 @@ pub fn QuickAdd(
                     match results {
                         QuickAddResults::Searching => rsx! {
                             div { class: "card-filter-results quick-add-results",
-                                div { class: "chip-unselected card-filter-result", "{deck_cards::SEARCHING}" }
+                                div { class: "chip-unselected card-filter-result card-filter-note", "{deck_cards::SEARCHING}" }
                             }
                         },
                         QuickAddResults::Empty => rsx! {
                             div { class: "card-filter-results quick-add-results",
-                                div { class: "chip-unselected card-filter-result", "{deck_cards::NO_RESULTS}" }
+                                div { class: "chip-unselected card-filter-result card-filter-note", "{deck_cards::NO_RESULTS}" }
                             }
                         },
                         QuickAddResults::InDeck(name) => rsx! {
                             div { class: "card-filter-results quick-add-results",
-                                div { class: "chip-unselected card-filter-result", {deck_cards::already_in_deck(&name)} }
+                                div { class: "chip-unselected card-filter-result card-filter-note", {deck_cards::already_in_deck(&name)} }
                             }
                         },
                         QuickAddResults::Found(cards) => rsx! {

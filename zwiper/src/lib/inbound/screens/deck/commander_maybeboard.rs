@@ -416,7 +416,7 @@ pub fn CommanderMaybeboard() -> Element {
                     // its Quick add, Show and Sort rows as their shapes.
                     if is_loading {
                         CardListFoldGhost { chars: model::BOARD_TITLE.len(), action: model::SWIPE, rows: MAYBEBOARD_GHOST_ROWS,
-                            components::CommanderQuickAddGhost {}
+                            components::QuickAddGhost {}
                             ChipRowGhost {
                                 label: model::SHOW,
                                 chips: vec![ChipGhost::words(model::ART, show_row_art())],

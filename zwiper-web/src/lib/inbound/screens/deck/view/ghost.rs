@@ -6,7 +6,7 @@
 use dioxus::prelude::*;
 use zwipe_ui::deck_cards::stacks::CardsView;
 
-use crate::inbound::chrome::ghost::{GhostChipRow, GhostIconButton, GhostText};
+use crate::inbound::chrome::ghost::{GhostChipRow, GhostIconButton};
 
 /// Ghost rows in each band, the Commander band's one then a full group.
 const BAND_ROWS: [usize; 2] = [1, 5];
@@ -17,18 +17,7 @@ const BAND_ROWS: [usize; 2] = [1, 5];
 pub fn DeckControlsGhost(view: CardsView) -> Element {
     let view_selected = usize::from(view == CardsView::Stacks);
     rsx! {
-        div { class: "chip-row",
-            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", GhostText { chars: 9 } }
-            div {
-                class: "input-clear-wrap quick-add-ghost",
-                // An empty field ghosts empty; the space keeps a typed field's height.
-                div {
-                    class: "input input-compact input-placeholder",
-                    style: "line-height: normal;",
-                    "\u{a0}"
-                }
-            }
-        }
+        components::QuickAddGhost {}
         GhostChipRow { label: 4, chips: vec![4, 6], selected: view_selected, class: "deck-view-switch" }
         GhostChipRow { label: 8, chips: vec![4, 10, 5, 9], selected: 0 }
         GhostChipRow { label: 6, chips: vec![4, 5, 4], selected: 0 }
