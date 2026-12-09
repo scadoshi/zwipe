@@ -486,6 +486,64 @@
   justify-content: flex-start;
 }
 
+/* A pair of rows shares one bold heading; each row under it is a short
+   muted label, its field and then its mode chip, on one line. The labels
+   are one width so the fields line up. */
+.filter-pair-head {
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.filter-sub {
+  padding-left: var(--space-4);
+}
+
+.filter-sub > .label-row {
+  display: contents;
+}
+
+.card-filter-accordion .filter-sub .label-xs {
+  min-width: 8.5rem;
+  color: var(--ink-text-muted, var(--text-muted));
+  letter-spacing: 0.04em;
+}
+
+.filter-sub > .input-clear-wrap {
+  order: 1;
+}
+
+.filter-sub > .label-row > :not(.label-xs) {
+  order: 2;
+}
+
+/* A picker's picked chips, then its results, take lines of their own under
+   the row. */
+.filter-group.filter-sub > .flex-wrap:not(.flex-center) {
+  display: flex;
+  flex: 0 0 100%;
+  order: 3;
+}
+
+.filter-sub > .card-filter-results {
+  order: 4;
+}
+
+.filter-group.filter-sub > .input-clear-wrap {
+  flex: 1 1 5rem;
+}
+
+/* A picker's picked chips and its results sit left under its field. */
+.filter-group > .card-filter-results {
+  justify-content: flex-start;
+}
+
+.filter-group:has(> .filter-pair-head) {
+  min-height: 0;
+  margin-top: var(--space-2);
+}
+
 /* Word chips flow on from their label and wrap under it, as a page's Sort
    chips do. Mana pips stay together: on the label's line when the whole
    row of them fits, else on the next. */

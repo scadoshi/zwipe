@@ -49,13 +49,29 @@ pub(super) fn SectionRows(
     // Each label opens a group that holds it and the rows it names, so a
     // short control can share the label's line without the next label
     // joining it.
-    let mut groups: Vec<Vec<Element>> = Vec::new();
+    let mut groups: Vec<(&'static str, Vec<Element>)> = Vec::new();
+    // The heading the last label sat under, so a pair draws its shared
+    // words once.
+    let mut head_shown: Option<&'static str> = None;
     let mut i = 0usize;
     while let Some(mut row) = rows.get(i).copied() {
+        let pair = match row {
+            Row::Label { text, .. } => pair_label(text),
+            Row::Text(_) | Row::Number(_) | Row::Chips(_) | Row::Stepper(_) | Row::Picker(_) => None,
+        };
         if matches!(row, Row::Label { .. }) || groups.is_empty() {
-            groups.push(Vec::new());
+            let head = pair.map(|(head, _)| head);
+            if let Some(head) = head.filter(|head| head_shown != Some(*head)) {
+                groups.push((
+                    "filter-group",
+                    vec![rsx! { div { class: "filter-pair-head", "{head}" } }],
+                ));
+            }
+            head_shown = head;
+            let class = if pair.is_some() { "filter-group filter-sub" } else { "filter-group" };
+            groups.push((class, Vec::new()));
         }
-        let Some(out) = groups.last_mut() else { break };
+        let Some((_, out)) = groups.last_mut() else { break };
         let next = rows.get(i.saturating_add(1)).copied();
         // A text box clears from the × beside it, as the app's do; its label
         // keeps no × of its own.
@@ -89,6 +105,7 @@ pub(super) fn SectionRows(
             RowView {
                 key: "{key}",
                 row,
+                label_as: pair.map(|(_, shown)| shown),
                 draft,
                 epoch,
                 sources: sources.clone(),
@@ -101,8 +118,8 @@ pub(super) fn SectionRows(
     }
     rsx! {
         div { class: "flex-col gap-half",
-            for (g, group) in groups.into_iter().enumerate() {
-                div { key: "group-{g}", class: "filter-group",
+            for (g, (class, group)) in groups.into_iter().enumerate() {
+                div { key: "group-{g}", class,
                     for row in group {
                         {row}
                     }
@@ -112,10 +129,29 @@ pub(super) fn SectionRows(
     }
 }
 
-/// One row.
+/// The endings a pair of labels differs by, with the words each shows under
+/// the pair's shared heading.
+const PAIR_ENDS: [(&str, &str); 4] = [
+    (" contains", "Contains"),
+    (" doesn't contain", "Doesn't contain"),
+    (" include", "Include"),
+    (" exclude", "Exclude"),
+];
+
+/// A paired label's heading and the words it shows under it: `Name contains`
+/// is `Contains` under `Name`. `None` for a label that stands alone.
+fn pair_label(text: &'static str) -> Option<(&'static str, &'static str)> {
+    PAIR_ENDS
+        .iter()
+        .find_map(|(end, shown)| text.strip_suffix(end).map(|head| (head, *shown)))
+}
+
+/// One row. `label_as` is what a paired label shows in place of its full
+/// words.
 #[component]
 fn RowView(
     row: Row,
+    label_as: Option<&'static str>,
     draft: Signal<FilterDraft>,
     epoch: Signal<u32>,
     sources: Sources,
@@ -133,6 +169,7 @@ fn RowView(
         } => rsx! {
             LabelRow {
                 text,
+                shown: label_as.unwrap_or(text),
                 mode,
                 pick_chip,
                 clear,
@@ -199,6 +236,7 @@ fn mode_chip_class(mode: Option<ModeChip>, pick_chip: Option<ModeChip>) -> &'sta
 #[component]
 fn LabelRow(
     text: &'static str,
+    shown: &'static str,
     mode: Option<ModeChip>,
     pick_chip: Option<ModeChip>,
     clear: Option<Clear>,
@@ -216,7 +254,7 @@ fn LabelRow(
     });
     rsx! {
         div { class: "label-row mt-2",
-            label { class: "label-xs", "{text}" }
+            label { class: "label-xs", "{shown}" }
             if let Some(field) = dictionary {
                 button {
                     class: "chip-xs",
