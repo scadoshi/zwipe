@@ -93,30 +93,37 @@ const SIGNED_OUT: [(&str, Router); 4] = [
 #[derive(Debug, Clone, Copy)]
 pub struct MenuOpen(pub Signal<bool>);
 
+/// The menu's rows for `route`, signed in or not: every entry, always in the same place, each
+/// with its label, the screen it opens and whether it is the one on view. Nothing hides the
+/// current entry; it is lit instead.
+fn menu_rows(signed_in: bool, route: &Router) -> Vec<(&'static str, Router, bool)> {
+    let here = section_of(route);
+    if !signed_in {
+        return SIGNED_OUT
+            .into_iter()
+            .map(|(label, to)| {
+                let current =
+                    to == *route || (to == Router::Sets {} && here == Some(Section::Sets));
+                (label, to, current)
+            })
+            .collect();
+    }
+    Section::LISTED
+        .into_iter()
+        .map(|section| (section.label(), route_of(section), here == Some(section)))
+        .collect()
+}
+
 /// The menu's link rows, for the nav's `links` slot. Each navigates and
 /// leaves the menu to the next screen's header to close.
 #[component]
 pub fn MenuLinks(open: Signal<bool>, route: Router) -> Element {
     let session: Signal<Option<Session>> = use_context();
-    if session.read().is_none() {
-        return rsx! {
-            for (label, to) in SIGNED_OUT {
-                li { key: "{label}",
-                    MenuEntry { label, current: to == route || (to == Router::Sets {} && section_of(&route) == Some(Section::Sets)), to, open }
-                }
-            }
-        };
-    }
-    let current = section_of(&route);
+    let rows = menu_rows(session.read().is_some(), &route);
     rsx! {
-        for section in Section::LISTED {
-            li { key: "{section.label()}",
-                MenuEntry {
-                    label: section.label(),
-                    to: route_of(section),
-                    current: current == Some(section),
-                    open,
-                }
+        for (label, to, current) in rows {
+            li { key: "{label}",
+                MenuEntry { label, to, current, open }
             }
         }
     }
@@ -231,6 +238,50 @@ mod tests {
         ] {
             assert_eq!(section_of(&route), None, "{route:?}");
         }
+    }
+
+    /// A sample of every kind of screen: each section's own, one inside a deck, the auth
+    /// screens and a card page.
+    fn routes() -> Vec<Router> {
+        let mut routes: Vec<Router> = Section::ALL.into_iter().map(route_of).collect();
+        routes.extend([
+            Router::AddDeckCard {
+                deck_id: Uuid::nil(),
+            },
+            Router::Login {},
+            Router::Register {},
+            Router::ForgotPassword {},
+            Router::PrivacyPolicy {},
+        ]);
+        routes
+    }
+
+    #[test]
+    fn the_menu_lists_every_entry_on_every_screen_with_the_current_one_lit() {
+        for signed_in in [true, false] {
+            let all: Vec<&str> = menu_rows(signed_in, &Router::Home {})
+                .into_iter()
+                .map(|(label, _, _)| label)
+                .collect();
+            for route in routes() {
+                let rows = menu_rows(signed_in, &route);
+                let labels: Vec<&str> = rows.iter().map(|(label, _, _)| *label).collect();
+                assert_eq!(labels, all, "{route:?}, signed in {signed_in}");
+                let lit: Vec<&Router> = rows.iter().filter(|r| r.2).map(|r| &r.1).collect();
+                assert!(lit.len() <= 1, "{route:?}: {lit:?}");
+                if let Some(to) = lit.first() {
+                    assert!(
+                        **to == route || section_of(to) == section_of(&route),
+                        "{route:?} lit {to:?}"
+                    );
+                }
+            }
+        }
+        // A section's own screen lights its row.
+        let rows = menu_rows(true, &Router::Activity {});
+        assert!(rows.iter().any(|r| r.0 == Section::Activity.label() && r.2));
+        let rows = menu_rows(false, &Router::Login {});
+        assert!(rows.iter().any(|r| r.0 == "Log in" && r.2));
     }
 
     #[test]
