@@ -426,7 +426,7 @@ fn keep_while_closing(mut closing: Signal<Option<Section>>, section: Section) {
 
 /// Waits `ms` milliseconds: the browser's timer on the web, tokio's in the
 /// app.
-async fn sleep_ms(ms: u32) {
+pub(crate) async fn sleep_ms(ms: u32) {
     #[cfg(target_arch = "wasm32")]
     gloo_timers::future::TimeoutFuture::new(ms).await;
     #[cfg(not(target_arch = "wasm32"))]

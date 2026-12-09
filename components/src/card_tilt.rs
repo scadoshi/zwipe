@@ -1,4 +1,5 @@
-//! A deck page card leaning toward the mouse over it: a stack card, or a featured card in the head.
+//! A card leaning toward the mouse over it: a deck page's stack card or head card, or Home's lifted
+//! hand card.
 //! A prototype.
 //!
 //! A mouse over a card in a deck page's stacks, or over a featured card's image in the page's head,
@@ -9,8 +10,8 @@
 //! `prefers-reduced-motion` lean nothing, and a tap stack (a phone's) has no hover to lean on.
 //!
 //! The lean is measured against a box the card's own turn, float and rise never move: a stack
-//! card's slot, or for a featured card the head card around it, at the image's own layout size,
-//! since the image tops it above its chips.
+//! card's slot, a hand card's lift, or for a featured card the head card around it, at the image's
+//! own layout size, since the image tops it above its chips.
 
 use dioxus::prelude::*;
 
@@ -20,7 +21,7 @@ use dioxus::prelude::*;
 const TILT_JS: &str = r"if (!window.__zwipeCardTilt) {
   window.__zwipeCardTilt = true;
   const M = window.__zwipeMotion, MOST = 6;
-  const SEL = '.deck-stack .card-stack:not(.tap):not(.dealing) .card-stack-card, .deck-head-card > .deck-head-card-image';
+  const SEL = '.deck-stack .card-stack:not(.tap):not(.dealing) .card-stack-card, .deck-head-card > .deck-head-card-image, .home-hand-card.lifted .home-hand-tilt';
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const VARS = ['--tilt-rx', '--tilt-ry', '--tilt-px', '--tilt-py'];
   let on = null;

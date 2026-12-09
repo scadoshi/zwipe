@@ -15,8 +15,8 @@
 use components::hint::HintButton;
 use components::{
     Bar, BarChart, BarOrientation, CardListFold, CardListFoldGhost, CardRoleChips, Chip, ColorBars,
-    LoadFailed, RoleTags, ScreenTitle, StapleColorChips, StapleDecksChip, StapleTypeChips,
-    SummaryRows, TagTable, Toasts, use_toast,
+    ColorsEmpty, LoadFailed, RoleTags, ScreenTitle, StapleColorChips, StapleDecksChip,
+    StapleTypeChips, SummaryRows, TagTable, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -42,7 +42,6 @@ use super::components::skeletons::BuilderProfileSkeleton;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
-use crate::inbound::components::home_play_style::ColorsEmpty;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{Screen, screen};
 use crate::inbound::components::ui_toast;

@@ -20,14 +20,12 @@ pub mod catalog_cache;
 pub mod generation;
 /// One-time hint dialogs (per-account, tracked via `hints_shown`).
 pub mod hint_dialog;
-/// Home's Decks panel: the deck count and the All decks chip over the latest decks as tiles.
+/// Home's call and suggested commanders, cached above the router.
+pub mod home_call;
+/// The deck list Home last drew, cached above the router.
 pub mod home_decks;
-/// The Featured flavor panel, on home and the auth screens.
-pub mod home_flavor;
-/// The mark with the public counters, on home and the auth screens.
+/// The counters Home and Activity share, and Activity's header of the user's own.
 pub mod home_hero;
-/// Home's Colors panel: a bar per color with the card count across the user's decks, and the Playstyle chip.
-pub mod home_play_style;
 /// Persistent, on-demand "?" help button (not one-time, no session dependency).
 /// Interactive components (buttons, links, etc.).
 pub mod interactions;

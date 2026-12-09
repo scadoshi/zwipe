@@ -117,10 +117,10 @@ impl Figures {
 /// Whose counters the home screen shows.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Scope {
-    /// Everyone's counters, the default.
-    #[default]
+    /// Everyone's counters.
     Everybody,
-    /// The signed-in user's own counters.
+    /// The signed-in user's own counters, the default.
+    #[default]
     OnlyMe,
 }
 
@@ -131,6 +131,15 @@ impl Scope {
         match self {
             Self::Everybody => "Everybody",
             Self::OnlyMe => "Only me",
+        }
+    }
+
+    /// The choice's name on Home's activity line: `You` or `All`.
+    #[must_use]
+    pub fn choice(self) -> &'static str {
+        match self {
+            Self::Everybody => "All",
+            Self::OnlyMe => "You",
         }
     }
 

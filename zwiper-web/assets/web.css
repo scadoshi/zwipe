@@ -1150,10 +1150,12 @@ body {
 
 /* ---- Home ---- */
 
-/* Below the breakpoint the page is the app's stack, centered in the column:
-   the panels are the home column's own children. */
+/* Home's board is the page column's one child, on the page title's left edge; below the
+   breakpoint it is the app's single column. */
 .web-home-page {
-    display: contents;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 /* From 1240px the nav's links hold their one-row width and the card search
@@ -1164,58 +1166,7 @@ body {
     }
 }
 
-@media (max-width: 899px) {
-    .web-home-page .home-hero,
-    .web-home-page .home-flavor {
-        flex-shrink: 0;
-    }
-
-    /* The mark sizes off the hero's own width, not the window's, so a
-       tablet's wider window with the phone's panel keeps it inside. The
-       size is the app's 2.25vw on a phone, as a share of the panel. */
-    .web-home-page .home-hero {
-        container-type: inline-size;
-    }
-
-    .web-home-page .home-hero .logo {
-        font-size: clamp(0.45rem, 2.45cqw, 1.26rem);
-    }
-
-    .web-home-page .home-hero {
-        margin-top: auto;
-    }
-
-    .web-home-page > .home-flavor {
-        margin-bottom: auto;
-    }
-}
-
 @media (min-width: 900px) {
-    /* zite's page from the top: the hero, Decks beside Colors, then the
-       flavor card at the page's width. */
-    .web-home .web-home-page {
-        display: flex;
-        margin: 0 auto;
-    }
-
-    .web-home-page > .home-flavor {
-        width: 100%;
-        max-width: none;
-        margin: 0;
-        box-sizing: border-box;
-        min-height: 0;
-    }
-
-    /* Side by side, Colors runs as tall as Decks. Stacked on a phone, each
-       keeps its own height. */
-    .web-home-page > .web-columns {
-        align-items: stretch;
-    }
-
-    .web-home-page .web-column > .home-colors {
-        flex: 1 1 auto;
-    }
-
     /* The bars take the panel's height under its header, never less than
        the six compact rows (1.71rem each: a 0.85rem count at the 1.6 line
        height and the row's padding, over the bars' 0.35rem top padding),
@@ -1223,16 +1174,14 @@ body {
        once they reach it. The pip, the bar and the count scale with the
        row from the compact bars' sizes at the least row, and the count
        stops at 1.15rem. */
-    .web-playstyle-colors .web-playstyle-fold-body > .color-bars,
-    .web-home-page .web-column > .home-colors > .color-bars {
+    .web-playstyle-colors .web-playstyle-fold-body > .color-bars {
         flex: 1 1 auto;
         container-type: size;
         min-height: calc(6 * 1.71rem + 0.35rem);
         justify-content: center;
     }
 
-    .web-playstyle-colors .web-playstyle-fold-body > .color-bars > .color-bar-row,
-    .web-home-page .web-column > .home-colors .color-bar-row {
+    .web-playstyle-colors .web-playstyle-fold-body > .color-bars > .color-bar-row {
         --color-bar-row: clamp(1.71rem, 100cqh / 6, 2.75rem);
         --color-bar-pip: calc(var(--color-bar-row) * 0.85 / 1.71);
         --color-bar-thickness: calc(var(--color-bar-row) * 0.9 / 1.71);
@@ -1244,14 +1193,7 @@ body {
         height: var(--color-bar-row);
         padding: 0;
     }
-
-    /* The recent decks' tiles keep their own size, centered in the panel. */
-    .web-home-page .home-deck-tiles {
-        grid-template-columns: repeat(3, minmax(0, 12rem));
-        justify-content: center;
-    }
 }
-
 
 /* ---- The docked card details' scroll ----
 
