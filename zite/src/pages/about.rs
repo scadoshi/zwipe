@@ -1,4 +1,4 @@
-use ::components::{LinkButton, ZwipeArchitecture};
+use ::components::{Feed, FeedSection, LinkButton, ZwipeArchitecture};
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -33,9 +33,8 @@ pub fn About() -> Element {
             path: "/about/",
         }
         Nav {}
-        main { id: "content", class: "page about-page content-enter",
-            section { class: "about-header",
-                p { class: "about-kind", "About" }
+        main { id: "content", class: "page content-enter", Feed {
+            FeedSection { eyebrow: "About",
                 h1 { "Zwipe" }
                 p {
                     "Zwipe is built and maintained by Scotty Fermo, a Commander player who
@@ -50,14 +49,13 @@ pub fn About() -> Element {
                 }
             }
 
-            section { class: "about-section",
+            FeedSection {
                 h2 { "System architecture" }
                 p { class: "about-lede", "Eight Rust crates in one workspace, on top of orangui, the UI kit I built and share between this app, this site and two other apps of mine. What each one does, and where it pulls from." }
                 div { class: "arch-figure", ZwipeArchitecture {} }
             }
 
-                section { class: "about-section",
-                    p { class: "about-kind", "Mobile app" }
+                FeedSection { eyebrow: "Mobile app",
                     h3 { class: "crate-name", "zwiper" }
                     div { class: "arch-tags",
                             span { class: "tag tag-p1", "iOS" }
@@ -88,8 +86,7 @@ pub fn About() -> Element {
                         LinkButton { href: URL_ZWIPER, "Source" }
                     }
                 }
-                section { class: "about-section",
-                    p { class: "about-kind", "Web app" }
+                FeedSection { eyebrow: "Web app",
                     h3 { class: "crate-name", "zwiper-web" }
                     div { class: "arch-tags",
                             span { class: "tag tag-p1", "web" }
@@ -123,8 +120,7 @@ pub fn About() -> Element {
                         LinkButton { href: URL_ZWIPER_WEB, "Source" }
                     }
                 }
-                section { class: "about-section",
-                    p { class: "about-kind", "Website" }
+                FeedSection { eyebrow: "Website",
                     h3 { class: "crate-name", "zite" }
                     div { class: "arch-tags",
                             span { class: "tag tag-p1", "web" }
@@ -152,8 +148,7 @@ pub fn About() -> Element {
                         LinkButton { href: URL_ZITE, "Source" }
                     }
                 }
-                section { class: "about-section",
-                    p { class: "about-kind", "Backend" }
+                FeedSection { eyebrow: "Backend",
                     h3 { class: "crate-name", "zerver" }
                     div { class: "arch-tags",
                             span { class: "tag tag-p1", "REST API" }
@@ -182,8 +177,7 @@ pub fn About() -> Element {
                         LinkButton { href: URL_ZERVER, "Source" }
                     }
                 }
-                section { class: "about-section",
-                    p { class: "about-kind", "Shared screen logic" }
+                FeedSection { eyebrow: "Shared screen logic",
                     h3 { class: "crate-name", "zwipe-ui" }
                     div { class: "arch-tags",
                             span { class: "tag tag-p1", "Pure Rust" }
@@ -205,8 +199,7 @@ pub fn About() -> Element {
                         LinkButton { href: URL_ZWIPE_UI, "Source" }
                     }
                 }
-                section { class: "about-section",
-                    p { class: "about-kind", "Shared UI" }
+                FeedSection { eyebrow: "Shared UI",
                     h3 { class: "crate-name", "components" }
                     div { class: "arch-tags",
                             a { class: "tag tag-p1", href: URL_DIOXUS, "Dioxus" }
@@ -237,8 +230,7 @@ pub fn About() -> Element {
                         LinkButton { href: URL_COMPONENTS, "Source" }
                     }
                 }
-                section { class: "about-section",
-                    p { class: "about-kind", "Shared API client" }
+                FeedSection { eyebrow: "Shared API client",
                     h3 { class: "crate-name", "zwipe-client" }
                     div { class: "arch-tags",
                             span { class: "tag tag-p1", "HTTP" }
@@ -258,8 +250,7 @@ pub fn About() -> Element {
                         LinkButton { href: URL_ZWIPE_CLIENT, "Source" }
                     }
                 }
-                section { class: "about-section",
-                    p { class: "about-kind", "Shared domain" }
+                FeedSection { eyebrow: "Shared domain",
                     h3 { class: "crate-name", "zwipe-core" }
                     div { class: "arch-tags",
                             span { class: "tag tag-p1", "Pure Rust" }
@@ -275,12 +266,12 @@ pub fn About() -> Element {
                     }
                 }
 
-            section { class: "about-section",
+            FeedSection {
                 h2 { "Under the hood" }
                 p { class: "about-lede", "The engineering discipline behind it." }
             }
 
-                section { class: "about-section",
+                FeedSection {
                     h3 { "Hexagonal architecture" }
                         p {
                             "Ports and adapters, in practice."
@@ -296,7 +287,7 @@ pub fn About() -> Element {
                         }
 
                 }
-                section { class: "about-section",
+                FeedSection {
                     h3 { "Testing & lint discipline" }
                         p {
                             "4,300+ tests, 700+ in "
@@ -326,7 +317,7 @@ pub fn About() -> Element {
                         }
 
                 }
-                section { class: "about-section",
+                FeedSection {
                     h3 { "How AI is used" }
                         p {
                             "I design Zwipe's structure, and agents write the code inside it. There's more of it than I could review line by line, so strict checks decide what ships, the same way every time."
@@ -339,7 +330,7 @@ pub fn About() -> Element {
                         }
 
                 }
-                section { class: "about-section",
+                FeedSection {
                     h3 { "Authentication" }
                         p {
                             "Built in-house rather than from an auth service."
@@ -358,7 +349,7 @@ pub fn About() -> Element {
                         }
 
                 }
-                section { class: "about-section",
+                FeedSection {
                     h3 { "Type safety" }
                         p {
                             "User input becomes a validated type before anything trusts it."
@@ -381,7 +372,7 @@ pub fn About() -> Element {
                         }
 
                 }
-                section { class: "about-section",
+                FeedSection {
                     h3 { "Card data pipeline" }
                         p {
                             "120k+ printings synced nightly from "
@@ -404,7 +395,7 @@ pub fn About() -> Element {
                         }
 
                 }
-        }
+        } }
         Footer {}
     }
 }
@@ -494,8 +485,9 @@ mod tests {
         let html = page("/about/");
         let changelog = r#"href="/about/changelog/""#;
         assert_eq!(html.matches(changelog).count(), 1, "one link: {html}");
-        let (header, _) = html
-            .split_once(r#"<section class="about-section">"#)
+        let header = html
+            .split(r#"<section class="feed-section">"#)
+            .nth(1)
             .unwrap();
         let privacy = header.find(r#"href="/privacy/""#).unwrap();
         let link = header.find(changelog).unwrap();

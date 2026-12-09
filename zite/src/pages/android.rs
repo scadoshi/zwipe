@@ -1,4 +1,4 @@
-use components::LinkButton;
+use ::components::{Feed, FeedSection, LinkButton};
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -29,14 +29,14 @@ pub fn Android() -> Element {
         }
         document::Meta { http_equiv: "refresh", content: "0; url={PLAY_STORE_URL}" }
         Nav {}
-        main { id: "content", class: "page about-page content-enter",
-            section { class: "about-header",
+        main { id: "content", class: "page content-enter",
+            Feed { FeedSection {
                 h1 { "Opening Google Play…" }
                 p {
                     "If you're not redirected automatically, "
                     LinkButton { href: "{PLAY_STORE_URL}", "get Zwipe on Google Play" }
                 }
-            }
+            } }
         }
         Footer {}
     }

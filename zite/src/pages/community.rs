@@ -1,4 +1,4 @@
-use components::{Feed, FeedChannel, FeedSection, LinkButton};
+use components::{Feed, FeedChannel, FeedSection};
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -32,7 +32,7 @@ pub fn Community() -> Element {
                         a { href: "mailto:{SUPPORT_EMAIL}", "{SUPPORT_EMAIL}" }
                         "."
                     }
-                    LinkButton { href: "mailto:{SUPPORT_EMAIL}", "Email support" }
+                    a { class: "link-btn", href: "mailto:{SUPPORT_EMAIL}", "Email support" }
                 }
             }
         }

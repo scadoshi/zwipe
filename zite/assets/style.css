@@ -863,8 +863,8 @@ body[class$="-dark"] .chip-value {
     color: color-mix(in srgb, var(--palette-5) 75%, var(--text-primary));
 }
 
-/* App Store rating as a clickable share-screen-style chip (warning-tinted,
-   like the stars), with the flavor pill's hover grow. */
+/* App Store rating as a clickable share-screen-style chip, warning-tinted
+   like the stars. */
 .rating-tag {
     display: inline-flex;
     align-items: baseline;
@@ -881,17 +881,6 @@ body[class$="-dark"] .chip-value {
 
 .rating-tag .rating-score {
     color: var(--ink-palette-5, var(--palette-5));
-}
-
-@media (hover: hover) {
-    .rating-tag:hover {
-        transform: scale(1.06);
-        color: var(--ink-palette-5, var(--palette-5));
-    }
-}
-
-.rating-tag:active {
-    transform: scale(0.97);
 }
 
 .rating-stars {
@@ -1129,44 +1118,10 @@ nav .card-search-label.nav-icon svg {
         about, as a feed
  ==================== */
 
-/* The About page reads as one feed: a column of sections, each set off from
-   the last by a rule that runs the full width of the window. */
-.about-page {
-    max-width: 46rem;
-    font-size: 0.875rem;
-}
-
-.about-page h1 {
-    font-size: 1.3125rem;
-    margin: var(--space-6) 0 var(--space-3);
-}
-
-.about-page h2 {
-    font-size: 1.125rem;
+/* Headings the kit's feed leaves at the browser's size: a section's h3. */
+.feed h3 {
     margin: 0 0 var(--space-2);
-}
-
-.about-page h3 {
     font-size: 1rem;
-    margin: 0 0 var(--space-2);
-}
-
-.about-page p {
-    margin: 0 0 var(--space-3);
-}
-
-.about-header,
-.about-section {
-    padding-top: var(--space-5);
-    padding-bottom: var(--space-5);
-}
-
-
-/* A crate's or a row's small label above its name. */
-.about-kind {
-    font-size: 0.75rem;
-    color: var(--ink-text-muted, var(--text-muted));
-    margin: 0 0 var(--space-1);
 }
 
 .about-links {
@@ -1198,14 +1153,6 @@ nav .card-search-label.nav-icon svg {
     width: 5px;
     height: 5px;
     background: var(--text-muted);
-}
-
-/* One page of the feed shows the long page's column, not the phone's gutter. */
-@media (max-width: 30rem) {
-    .about-page {
-        padding-left: var(--space-4);
-        padding-right: var(--space-4);
-    }
 }
 
 /* ==================
@@ -1325,7 +1272,6 @@ nav .card-search-label.nav-icon svg {
    the first release sit under the page head and take none. */
 .home-step ~ .home-step,
 .featured-flavor,
-.about-section,
 .page .guide-card:not(:first-child),
 .page .changelog-panels > :not(:first-child) {
     position: relative;
@@ -1333,7 +1279,6 @@ nav .card-search-label.nav-icon svg {
 
 .home-step ~ .home-step::before,
 .featured-flavor::before,
-.about-section::before,
 .page .guide-card:not(:first-child)::before,
 .page .changelog-panels > :not(:first-child)::before {
     content: "";
@@ -1369,4 +1314,11 @@ nav .card-search-label.nav-icon svg {
 .feed h1 {
     margin: 0 0 var(--space-3);
     font-size: 1.3125rem;
+}
+
+/* The kit lifts a release card on hover; the feed's releases stay put. */
+@media (hover: hover) {
+    .page .release-card:hover {
+        transform: none;
+    }
 }

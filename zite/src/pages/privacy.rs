@@ -1,3 +1,4 @@
+use ::components::{Feed, FeedSection};
 use dioxus::prelude::*;
 use zwipe_core::legal::{PRIVACY_INTRO_HTML, PRIVACY_LAST_UPDATED, PRIVACY_POLICY_HTML};
 
@@ -24,16 +25,16 @@ pub fn Privacy() -> Element {
             path: "/privacy/",
         }
         Nav {}
-        main { id: "content", class: "page about-page content-enter",
-            section { class: "about-header",
+        main { id: "content", class: "page content-enter",
+            Feed { FeedSection {
                 h1 { "Privacy policy" }
-                p { class: "about-kind", "Last updated {PRIVACY_LAST_UPDATED}" }
+                p { class: "feed-eyebrow", "Last updated {PRIVACY_LAST_UPDATED}" }
                 div { dangerous_inner_html: PRIVACY_INTRO_HTML }
             }
             for section in privacy_sections() {
-                section { class: "about-section privacy-section", dangerous_inner_html: section }
+                FeedSection { div { class: "privacy-section", dangerous_inner_html: section } }
             }
-            section { class: "about-section privacy-section",
+            FeedSection {
                 h2 { "Contact" }
                 p {
                     "Questions or requests? Email "
@@ -43,7 +44,7 @@ pub fn Privacy() -> Element {
                     " for support."
                 }
             }
-        }
+        } }
         Footer {}
     }
 }
