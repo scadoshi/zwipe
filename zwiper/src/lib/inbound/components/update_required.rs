@@ -2,6 +2,7 @@
 //! minimum supported version. Rendered by the root component in place of the
 //! router: deliberately no dismiss affordance.
 
+use components::icons;
 use dioxus::prelude::*;
 use zwipe_core::domain::site::WEB_BASE;
 
@@ -26,16 +27,12 @@ pub fn UpdateRequired() -> Element {
     rsx! {
         div { class: "screen",
             // Empty header bar: frames the top symmetrically with the footer.
-            // The red card title below is the single "Update required" headline.
+            // The red title below is the single "Update required" headline.
             div { class: "page-header" }
             div { class: "screen-content centered content-enter",
                 div { class: "container-sm text-center",
-                    div { class: "card", style: "cursor: default;",
-                        span {
-                            class: "settings-list-title update-required-title",
-                            "Update required"
-                        }
-                        hr { class: "box-rule" }
+                    div { class: "update-required",
+                        h1 { class: "update-required-title", "Update required" }
                         p { class: "text-muted",
                             "This version of "
                             strong { style: "color: var(--palette-3);", "Zwipe" }
@@ -48,7 +45,8 @@ pub fn UpdateRequired() -> Element {
                         href: "{WEB_BASE}{STORE_PATH}",
                         target: "_blank",
                         style: "text-decoration: none; display: block; margin-top: var(--space-4);",
-                        "{STORE_LABEL} ↗"
+                        "{STORE_LABEL}"
+                        icons::ExternalArrow {}
                     }
                 }
             }

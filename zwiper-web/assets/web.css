@@ -839,9 +839,8 @@ body {
 }
 
 .web-dead-end .panel-title {
+    font-size: 1.3125rem;
     color: var(--ink-color-error, var(--color-error));
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     text-align: center;
     animation: web-alert-pulse 1.6s ease-in-out infinite;
 }

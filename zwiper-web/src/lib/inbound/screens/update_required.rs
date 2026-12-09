@@ -11,12 +11,8 @@ pub fn UpdateRequired() -> Element {
         div { class: "screen web-screen",
             div { class: "screen-content centered content-enter",
                 div { class: "container-sm text-center",
-                    div { class: "card", style: "cursor: default;",
-                        span {
-                            class: "settings-list-title update-required-title",
-                            "Update required"
-                        }
-                        hr { class: "box-rule" }
+                    div { class: "update-required",
+                        h1 { class: "update-required-title", "Update required" }
                         p { class: "text-muted",
                             "This version of "
                             strong { style: "color: var(--palette-3);", "Zwipe" }
