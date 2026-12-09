@@ -1,13 +1,11 @@
-//! The pane the sign-in screens sit in: centered over the card drift.
+//! The pane the sign-in screens sit in: centered over the opening's card sphere.
 
-use components::CardDrift;
 use dioxus::prelude::*;
 
-/// `children` in a floating pane under the screen's h1, over the drift.
+/// `children` in a floating pane under the screen's h1, over the sphere, which the frame above keeps mounted.
 #[component]
 pub fn AuthPane(title: String, children: Element) -> Element {
     rsx! {
-        CardDrift {}
         div { class: "screen-content content-enter auth-stage",
             div { class: "auth-pane",
                 h1 { class: "screen-title-text", "{title}" }

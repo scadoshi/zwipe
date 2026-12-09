@@ -161,7 +161,7 @@ pub const SWIPE_LETTERS: [&str; 9] = ["h", "j", "k", "l", "u", "J", "K", "L", "U
 
 /// Resolves after `duration` on the browser's clock; off the browser it never resolves, so
 /// nothing times there.
-async fn sleep(duration: std::time::Duration) {
+pub(crate) async fn sleep(duration: std::time::Duration) {
     #[cfg(target_arch = "wasm32")]
     gloo_timers::future::sleep(duration).await;
     #[cfg(not(target_arch = "wasm32"))]
