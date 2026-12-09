@@ -49,7 +49,6 @@ pub fn UniversesBeyondExceptionsSheet(
                 let mut hint_open = hint_open;
                 hint_open.set(true);
             },
-            every_width: true,
             // Save as the dock's checkmark, at the drawer's bottom right.
             dock: rsx! {
                 DockAction {

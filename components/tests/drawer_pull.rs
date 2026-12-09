@@ -21,7 +21,6 @@ fn a_left_drawer_sheet_carries_its_edge_class() {
             DrawerSheet {
                 open,
                 on_close: |()| {},
-                every_width: true,
                 edge: DrawerEdge::Left,
                 "body"
             }

@@ -1,12 +1,10 @@
-//! The sheet the card filter, the deck form's pickers and the card details
-//! draw: the kit's drawer along the right edge on a wide window and its
-//! bottom sheet below the breakpoint, or the drawer at every width, with a
-//! title bar (×, title and an optional `?`), the content and a dock at its
-//! bottom right. It pulls away at every width as the kit's
-//! [`BottomSheet`](crate::BottomSheet) does ([`use_sheet_drag_toward`]), its
-//! handle showing where: a bottom sheet down by its title bar or handle, a
-//! drawer toward its edge by them too, and with a touch from anywhere on it
-//! once a move runs sideways ([`SheetDrag::arm`](orangui::SheetDrag::arm)).
+//! The drawer the card filter, the pickers, the forms and the card details
+//! draw: the kit's drawer at every width, along the right edge or the left,
+//! with a title bar (title, an optional `?`, the ×), the content and a dock
+//! at its bottom right. It pulls toward its edge as the kit's
+//! [`BottomSheet`](crate::BottomSheet) does ([`use_sheet_drag_toward`]), by
+//! its title bar or handle, and with a touch from anywhere on it once a move
+//! runs sideways ([`SheetDrag::arm`](orangui::SheetDrag::arm)).
 //! A mouse pulls only from the title bar or the handle, so it selects and
 //! clicks in the content as usual.
 
@@ -53,42 +51,28 @@ impl DrawerEdge {
     }
 }
 
-/// How long the sheet takes to slide out, in milliseconds: the kit's 0.3s
-/// sheet transform.
-const CLOSE_MS: u32 = 300;
+/// How long the sheet takes to slide out, in milliseconds: the kit's 180ms
+/// sheet close.
+const CLOSE_MS: u32 = 180;
 
-/// The way the sheet pulls to close: a drawer, at every width (`every_width`) or on a `wide`
-/// window, toward its `edge`; below the wide window a bottom sheet, down.
-fn drawer_pull(every_width: bool, wide: bool, edge: DrawerEdge) -> Pull {
-    if every_width || wide {
-        edge.pull()
-    } else {
-        Pull::Down
-    }
-}
-
-/// The sheet, shown while `open`. Its title bar holds the ×, then `title`
-/// unless it is empty (a sheet whose content titles itself), followed by
-/// `title_trailing` when given, such as a card's mana cost. The × and a
-/// backdrop tap call
-/// `on_close`; `on_hint`, when given, puts a `?` in the title bar's right
-/// corner. `class` joins the sheet's own classes. `children` mount while
+/// The sheet, shown while `open`. Its title bar holds `title` unless it is
+/// empty (a sheet whose content titles itself), followed by `title_trailing`
+/// when given, such as a card's mana cost, then the `?` that `on_hint` puts
+/// right after the title when given, and the × alone at the bar's right end.
+/// The × and a backdrop tap call `on_close`. `class` joins the sheet's own classes. `children` mount while
 /// open and stay through the slide out after it closes, as the theme sheet
 /// keeps its rows, so the sheet never slides away empty. Opening mounts them
 /// into the closed sheet, which takes the `drawer-priming` class, and slides
 /// it in once the page has painted a frame with them, so the slide starts
-/// laid out and drawn. `dock`, when given, holds the dock's actions. With
-/// `every_width` it is a drawer at every width: below the kit's breakpoint
-/// it floats in from the right, inset under the header, above the docks and
-/// from the right edge, over most of the window's width.
+/// laid out and drawn. `dock`, when given, holds the dock's actions.
 ///
 /// `layer` is the z-index its host's overlay registration hands back
 /// (`use_overlay_back`), which the sheet draws at, holding it through the
 /// slide out, so the sheet opened last is on top. `dim` says whether its
 /// backdrop dims the page ([`SheetDim`]). The sheet is a `dialog` named by
 /// `title`, and `aria-modal` while it dims the page. `data_card` is the id of
-/// the card it shows, for the keys that act on that card. `edge` is the edge a drawer at every
-/// width runs along, the right unless given; it is pulled toward that edge. As it opens its ×
+/// the card it shows, for the keys that act on that card. `edge` is the edge the drawer
+/// runs along, the right unless given; it is pulled toward that edge. As it opens its ×
 /// takes focus, which goes back as it closes, unless `focus` is [`OpenFocus::Kept`]; while focus is
 /// in it, Tab stays inside and Esc closes it.
 #[component]
@@ -99,7 +83,6 @@ pub fn DrawerSheet(
     on_close: EventHandler<()>,
     #[props(default)] on_hint: Option<EventHandler<()>>,
     #[props(default)] class: &'static str,
-    #[props(default)] every_width: bool,
     #[props(default)] dock: Option<Element>,
     #[props(default)] layer: Option<u32>,
     #[props(default)] dim: SheetDim,
@@ -134,12 +117,8 @@ pub fn DrawerSheet(
     } else {
         ""
     };
-    let reach = if every_width {
-        "drawer-every-width"
-    } else {
-        ""
-    };
-    let side = if every_width { edge.class() } else { "" };
+    let reach = "drawer-every-width";
+    let side = edge.class();
     // The edge it last showed on: moved to another while closed, it jumps there unseen.
     let mut shown_on = use_signal(|| edge);
     use_effect(use_reactive!(|edge, shown| {
@@ -161,10 +140,8 @@ pub fn DrawerSheet(
     let layer_style = held()
         .filter(|_| shown || content_up())
         .map(|z| format!("--overlay-z: {z};"));
-    // It pulls away at every width: below the kit's modal width a bottom sheet
-    // down; a drawer, at every width or on a wide window, toward its edge.
     let wide = use_min_width(KIT_MODAL_PX);
-    let toward = drawer_pull(every_width, wide(), edge);
+    let toward = edge.pull();
     // A sheet that dims the page at this width is modal; an undimmed drawer leaves the page in use.
     let modal = (dim == SheetDim::Always || !wide()).then_some("true");
     let close = use_callback(move |()| on_close.call(()));
@@ -202,7 +179,7 @@ pub fn DrawerSheet(
                 // left untouched. A mouse pulls from the title bar or the handle only, so it
                 // selects and clicks in the content as usual.
                 onpointerdown: move |evt| {
-                    if toward != Pull::Down && evt.pointer_type() == "touch" {
+                    if evt.pointer_type() == "touch" {
                         drag.arm(&evt);
                     }
                 },
@@ -230,7 +207,7 @@ pub fn DrawerSheet(
                     if let Some(on_hint) = on_hint {
                         Button {
                             variant: ButtonVariant::Action,
-                            class: "drawer-sheet-hint",
+                            class: "page-header-corner",
                             onclick: move |_| on_hint.call(()),
                             "?"
                         }
@@ -308,22 +285,6 @@ mod tests {
         assert!(
             FILTER_CSS.contains(".sheet-form-drawer > .bottom-sheet.drawer-priming {\n    will-change: transform;\n}"),
             "a primed sheet is drawn on its own layer"
-        );
-    }
-
-    #[test]
-    fn a_drawer_pulls_toward_its_edge_at_every_width_and_a_bottom_sheet_down() {
-        assert_eq!(drawer_pull(true, false, DrawerEdge::Right), Pull::Right);
-        assert_eq!(drawer_pull(true, true, DrawerEdge::Left), Pull::Left);
-        assert_eq!(
-            drawer_pull(false, true, DrawerEdge::Right),
-            Pull::Right,
-            "a wide window's drawer"
-        );
-        assert_eq!(
-            drawer_pull(false, false, DrawerEdge::Right),
-            Pull::Down,
-            "a phone's bottom sheet"
         );
     }
 }

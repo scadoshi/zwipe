@@ -220,7 +220,6 @@ pub(crate) fn PrintingSheet(
             open,
             title: model::TITLE,
             on_close: move |()| dismiss.call(()),
-            every_width: true,
             class: "app-printing-sheet",
             div { class: "printing-sheet-body",
                 if status == Status::Failed {

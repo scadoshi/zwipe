@@ -64,7 +64,6 @@ pub fn CardDetailsSheet(
                 let mut open = open;
                 open.set(false);
             },
-            every_width: true,
             focus: OpenFocus::Kept,
             edge,
             class,

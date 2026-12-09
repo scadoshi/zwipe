@@ -800,26 +800,11 @@ body {
     }
 }
 
-/* A modal stays put. The kit's header drag starts from no part of its
-   header but the controls, and an open one keeps its place over the drag's
-   inline transform. A drawer pulls toward its edge (the kit's pull, which
-   wins over its resting place). */
+/* A drawer pulls toward its edge (the kit's pull, which wins over its
+   resting place). */
 @media (min-width: 60rem) {
-    .sheet-form-modal > .bottom-sheet > .sheet-header {
-        pointer-events: none;
-    }
-
-    .sheet-form-modal > .bottom-sheet > .sheet-header
-        :is(button, a, input, select, textarea) {
-        pointer-events: auto;
-    }
-
-    .sheet-form-modal > .bottom-sheet.show {
-        transform: translate(-50%, -50%) !important;
-    }
-
     .sheet-form-drawer > .bottom-sheet.show {
-        transform: translateX(0) !important;
+        transform: none !important;
     }
 }
 
@@ -939,11 +924,31 @@ body {
         z-index: var(--overlay-z, 204);
     }
 
+    /* Centered, it fades in growing from 96%: in over 240ms on the chip
+       curve, away in 180ms. */
     .web-flow .bottom-sheet.web-flow-sheet {
         z-index: calc(var(--overlay-z, 204) + 1);
+        top: 50%;
+        left: 50%;
+        right: auto;
+        bottom: auto;
         width: min(76rem, calc(100vw - 4rem));
         height: 92vh;
         max-height: 92vh;
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.96);
+        transition:
+            transform 180ms ease-in,
+            opacity 180ms ease-in,
+            visibility 0s linear 180ms;
+    }
+
+    .web-flow .bottom-sheet.web-flow-sheet.show {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+        transition:
+            transform 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+            opacity 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
     }
 
     .web-flow-body {
@@ -1870,41 +1875,6 @@ body {
 /* Quick add's results under its bar keep a row's gap from the row below. */
 .quick-add-results {
     margin-bottom: var(--space-2);
-}
-
-/* ---- Oracle tag dictionary ----
-
-   The dictionary's drawer: the Search label and box, the letters in one
-   row under them that scrolls sideways, then the list, which scrolls under
-   the controls and runs the drawer's width. */
-.web-dict-drawer > .sheet-content {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-.web-dict-browse {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    flex: 1 1 auto;
-    min-height: 0;
-    width: 100%;
-}
-
-.web-dict-browse .dict-controls,
-.web-dict-browse .dict-list {
-    max-width: none;
-    box-sizing: border-box;
-}
-
-.web-dict-browse .dict-controls {
-    padding-left: 0;
-    padding-right: 0;
-}
-
-.dict-controls > .input-clear-wrap {
-    margin-bottom: 0;
 }
 
 /* ---- Deck list ---- */

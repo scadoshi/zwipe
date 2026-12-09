@@ -93,7 +93,6 @@ pub(super) fn ExceptionsSheet(
                 let mut hint_open = hint_open;
                 hint_open.set(true);
             },
-            every_width: true,
             // Save, off while nothing differs from the saved list.
             dock: rsx! {
                 button {

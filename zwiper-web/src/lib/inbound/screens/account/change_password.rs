@@ -173,7 +173,6 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
             open,
             title: "Change password",
             on_close: move |()| open.set(false),
-            every_width: true,
             // Save, at the drawer's bottom right.
             dock: rsx! {
                 button {

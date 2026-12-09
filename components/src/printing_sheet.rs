@@ -386,7 +386,6 @@ pub fn PrintingSheet(
             open,
             title: model::TITLE,
             on_close: move |()| leave.call(()),
-            every_width: true,
             class: "web-printing-sheet",
             div {
                 class: "web-printing-body",

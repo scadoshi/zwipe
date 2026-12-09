@@ -78,7 +78,6 @@ pub fn DeckDrawerSheet(open: Signal<bool>, drawer: ReadSignal<Option<DeckDrawer>
             title: drawer.title(),
             on_close: move |()| close.set(false),
             class: "deck-drawer-sheet",
-            every_width: true,
             edge: DrawerEdge::Left,
             dim: SheetDim::Always,
             DeckDrawerBody { drawer, titled: false }

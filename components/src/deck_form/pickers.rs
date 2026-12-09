@@ -250,7 +250,6 @@ fn PickerDrawer(
             search_id: id,
             hint_open,
             unchanged,
-            every_width: true,
             inset: true,
             on_back: move |()| back.call(()),
             on_save: move |()| on_action.call(Action::SavePicker),

@@ -121,7 +121,6 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
             open,
             title: sheet.title(),
             on_close: move |()| open.set(false),
-            every_width: true,
             // Save, at the drawer's bottom right.
             dock: rsx! {
                 button {

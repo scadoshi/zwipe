@@ -122,7 +122,6 @@ pub fn AppIconSheet(
             open,
             title: zwipe_ui::screens::config::APP_ICON,
             on_close: move |()| discard.call(()),
-            every_width: true,
             // Save as the dock's checkmark, at the drawer's bottom right.
             dock: rsx! {
                 DockAction {
