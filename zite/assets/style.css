@@ -330,21 +330,18 @@ code {
     display: block;
     width: 11rem;
     height: 1.3125rem;
-    margin-inline: auto;
 }
 
 .outcome-ghost-button {
     display: block;
     width: 9rem;
     height: 2.25rem;
-    margin-inline: auto;
 }
 
 .outcome-ghost-line {
     display: block;
     width: min(100%, 22rem);
     height: 0.875rem;
-    margin-inline: auto;
 }
 
 /* ==================
@@ -441,9 +438,6 @@ code {
 @media (max-width: 30rem) {
     .form-group {
         margin-bottom: var(--space-3);
-    }
-    .form-page {
-        margin-top: var(--space-6);
     }
 }
 
@@ -567,21 +561,33 @@ h2.panel-title {
 }
 
 /* ==================
-        forms (verify / reset)
+        forms and outcome pages (reset, verify, confirm, unsubscribe, 404)
  ==================== */
 
-.form-page {
-    max-width: 25rem;
-    /* bottom margin auto absorbs the free space in the flex column, pinning a
-       following footer to the bottom without stretching the column. */
-    /* The page gutter on each side, so a phone never runs it edge to edge. */
-    width: calc(100% - 3rem);
-    margin: 0 auto auto;
+/* The way forward under an outcome's message. */
+.outcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
 }
 
-/* The form sits under the panel's summary line. */
-.form-page form {
+.outcome-actions .btn-action {
+    display: inline-flex;
+    align-items: center;
+    height: 2.25rem;
+    margin: 0;
+    text-decoration: none;
+}
+
+/* Heading to the first label 1.5rem, the last field to the button 2.5rem; the
+   labels' own rhythm is .form-group's. */
+.reset-form {
     margin-top: var(--space-5);
+}
+
+.reset-form .btn {
+    margin: var(--space-6) 0 0;
 }
 
 .form-group {
@@ -605,27 +611,6 @@ h2.panel-title {
 
 .form-group .label-row label {
     margin-bottom: 0;
-}
-
-/* A centered form, as in the apps: labels sit on the column's center and a
-   label's "?" hangs off its right edge so the text stays centered. */
-.form-centered .form-group > label {
-    text-align: center;
-}
-
-.form-centered .label-row {
-    justify-content: center;
-}
-
-.label-hint-anchor {
-    position: relative;
-}
-
-.label-hint-anchor .info-button {
-    position: absolute;
-    left: 100%;
-    top: 50%;
-    transform: translateY(-50%);
 }
 
 @media (hover: hover) {
@@ -809,60 +794,6 @@ body[class$="-dark"] .chip-value {
     background-color: color-mix(in srgb, var(--color-success) 12%, transparent);
     border-radius: var(--chip-radius);
     white-space: nowrap;
-}
-
-/* The dead-end page (404) is the shared Panel: the card, its
-   rule, and the body come from the component, so only the narrow width and
-   the alert voice live here — title red, centered and pulsing
-   rather than the usual left-aligned accent heading. */
-.dead-end {
-    max-width: 25rem;
-    /* bottom margin auto absorbs the free space in the flex column, pinning
-       the footer to the bottom without stretching this card. */
-    width: calc(100% - 3rem);
-    margin: 0 auto auto;
-}
-
-/* An outcome panel's title wears its outcome: verified and reset in the
-   success green, a failed link in the error red. */
-.outcome-success .panel-title {
-    color: var(--ink-color-success, var(--color-success));
-}
-
-.outcome-error .panel-title {
-    color: var(--ink-color-error, var(--color-error));
-}
-
-.dead-end .panel-title {
-    color: var(--ink-color-error, var(--color-error));
-    text-align: center;
-    animation: sd-alert-pulse 1.6s ease-in-out infinite;
-}
-
-.dead-end .panel-eyebrow-row,
-.dead-end .panel-actions {
-    justify-content: center;
-}
-
-.dead-end .subtitle {
-    text-align: center;
-    margin-bottom: 0;
-}
-
-/* The unsubscribe page's one line sits centered under its centered title, as the 404's does. */
-.unsubscribe .card-summary {
-    text-align: center;
-    margin-bottom: 0;
-}
-
-@keyframes sd-alert-pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.45;
-    }
 }
 
 /* ---- Touch targets ----
@@ -1053,7 +984,7 @@ nav .card-search-label.nav-icon svg {
    forms, lay out as one narrow column on the page color: the panels lose
    their card (fill, edge, shadow, corners) and sections are set off by a rule
    the width of the window instead. */
-.page:has(.guide-index-head, .guide-content, .changelog-panel, .form-page, .dead-end) {
+.page:has(.guide-index-head, .guide-content, .changelog-panel) {
     max-width: 46rem;
     font-size: 0.875rem;
 }

@@ -1,4 +1,4 @@
-use components::{HintBullet, HintBullets, HintDialog, HintKey, InfoButton, Panel, PasswordInput};
+use components::{HintBullet, HintBullets, HintDialog, HintKey, InfoButton, PasswordInput};
 use dioxus::prelude::*;
 use zwipe_client::ClientError;
 use zwipe_core::domain::auth::models::secret::Secret;
@@ -7,7 +7,7 @@ use zwipe_ui::account::Password;
 use zwipe_ui::text::sentence_case;
 use zwipe_ui::write_repeat::{self, FormAnswer, FormNote, FormRepeat};
 
-use crate::components::{OpenApp, PageMeta};
+use crate::components::{OpenApp, Outcome, PageMeta};
 use crate::{Nav, api};
 
 #[derive(Clone, PartialEq)]
@@ -185,69 +185,58 @@ pub fn Reset(token: String) -> Element {
                 }
             }
         }
-        main { id: "content", class: "form-page content-enter",
+        main { id: "content", class: "page content-enter",
             match current_state {
                 ResetState::Success => rsx! {
-                    div { class: "outcome-success",
-                    Panel { title: "Password reset", title_h1: true, centered: true,
+                    Outcome { title: "Password reset",
                         actions: rsx! { OpenApp { path: "/login", label: "Log in" } },
-                        p { class: "card-summary", "Your password is updated and every session is signed out." }
-                    }
+                        p { "Your password is updated and every session is signed out." }
                     }
                 },
                 ResetState::DeadLink => rsx! {
-                    div { class: "outcome-error",
-                    Panel { title: "Link already used or expired", title_h1: true, centered: true,
+                    Outcome { title: "Link already used or expired",
                         actions: rsx! { OpenApp { path: "/login", label: "Log in" } },
-                        p { class: "card-summary", "If you already reset your password, log in with the new one. If not, use " HintKey { "Forgot password" } " on " HintKey { "Log in" } " in the app for a new link." }
-                    }
+                        p { "If you already reset your password, log in with the new one. If not, use " HintKey { "Forgot password" } " on " HintKey { "Log in" } " in the app for a new link." }
                     }
                 },
                 ResetState::Form | ResetState::Loading | ResetState::Error(_) => rsx! {
-                    Panel { title: "Reset password", title_h1: true, centered: true,
-                        actions: rsx! {
-                            button {
-                                r#type: "submit",
-                                form: "reset-form",
-                                class: "panel-action",
-                                disabled: current_state == ResetState::Loading || live.is_some(),
-                                if current_state == ResetState::Loading { "Updating…" } else { "Set new password" }
-                            }
-                        },
-
-                    form { id: "reset-form", class: "form-centered", onsubmit: on_submit,
-                        div { class: "form-group",
-                            div { class: "label-row",
-                                span { class: "label-hint-anchor",
+                    Outcome { title: "Reset password",
+                        form { id: "reset-form", class: "reset-form", onsubmit: on_submit,
+                            div { class: "form-group",
+                                div { class: "label-row",
                                     label { r#for: "reset-password", "New password" }
                                     InfoButton { onclick: move |_| rules_open.set(true) }
                                 }
+                                PasswordInput {
+                                    value: password,
+                                    id: "reset-password",
+                                    name: "new-password",
+                                    autocomplete: "new-password",
+                                    disabled: current_state == ResetState::Loading,
+                                }
                             }
-                            PasswordInput {
-                                value: password,
-                                id: "reset-password",
-                                name: "new-password",
-                                autocomplete: "new-password",
-                                disabled: current_state == ResetState::Loading,
+                            div { class: "form-group",
+                                label { r#for: "reset-confirm", "Confirm password" }
+                                PasswordInput {
+                                    value: confirm,
+                                    id: "reset-confirm",
+                                    name: "confirm-password",
+                                    autocomplete: "new-password",
+                                    disabled: current_state == ResetState::Loading,
+                                }
+                            }
+                            if let ResetState::Error(msg) = &*state.read() {
+                                div { class: "status-message error", {sentence_case(msg)} }
+                            } else if let Some(line) = &live {
+                                div { class: "status-message error", {line.clone()} }
+                            }
+                            button {
+                                r#type: "submit",
+                                class: "btn btn-primary",
+                                disabled: current_state == ResetState::Loading || live.is_some(),
+                                if current_state == ResetState::Loading { "Updating…" } else { "Set new password" }
                             }
                         }
-                        div { class: "form-group",
-                            label { r#for: "reset-confirm", "Confirm password" }
-                            PasswordInput {
-                                value: confirm,
-                                id: "reset-confirm",
-                                name: "confirm-password",
-                                autocomplete: "new-password",
-                                disabled: current_state == ResetState::Loading,
-                            }
-                        }
-                    }
-
-                    if let ResetState::Error(msg) = &*state.read() {
-                        div { class: "status-message error", {sentence_case(msg)} }
-                    } else if let Some(line) = &live {
-                        div { class: "status-message error", {line.clone()} }
-                    }
                     }
                 },
             }
