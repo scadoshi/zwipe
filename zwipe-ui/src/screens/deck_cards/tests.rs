@@ -1629,7 +1629,7 @@ fn the_copy_matches_the_app() {
     assert_eq!(QUICK_ADD_PLACEHOLDER, "Search a card to add");
     assert_eq!(SEARCHING, "Searching…");
     assert_eq!(NO_RESULTS, "No results");
-    assert_eq!(GROUP_BY, "Group by");
+    assert_eq!(GROUP_BY, "Group");
     assert_eq!(BOARDS, "Boards");
     assert_eq!(SHOW, "Show");
     assert_eq!(

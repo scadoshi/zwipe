@@ -447,14 +447,14 @@ pub static GUIDES: &[Guide] = &[
     Guide {
         slug: "organize-and-browse",
         title: "Group, filter, and sort your decks",
-        summary: "The deck list sorts your decks into sections with Group by, narrows them with Show, and orders them with Sort.",
+        summary: "The deck list sorts your decks into sections with Group, narrows them with Show, and orders them with Sort.",
         tags: &["Deck building"],
         related: &["deck-card-list", "deck-tags", "filtering"],
         blocks: &[
-            Block::Lead("Group by, Show, and Sort keep a long deck list easy to read."),
-            Block::H2("Group by"),
+            Block::Lead("Group, Show, and Sort keep a long deck list easy to read."),
+            Block::H2("Group"),
             Block::P(
-                "Group by sections your decks by Format, Color, or Tag; a deck with several tags appears under each. None is one collapsible group headed All. Color makes a group per exact color combination, headed by its mana pips.",
+                "Group sections your decks by Format, Color, or Tag; a deck with several tags appears under each. None is one collapsible group headed All. Color makes a group per exact color combination, headed by its mana pips.",
             ),
             Block::Image {
                 file: "organize-and-browse/01-deck-list-by-tag.webp",
@@ -490,7 +490,7 @@ pub static GUIDES: &[Guide] = &[
             Block::H2("The rows above the list"),
             Block::Bullets(&[
                 "View shows the cards as a List or as Stacks.",
-                "Group by sections them by Type, Mana value, Color, or Card role.",
+                "Group sections them by Type, Mana value, Color, or Card role.",
                 "Boards is three independent toggles, Main, Maybe, and Side; turn the last one off and Main snaps back on.",
                 "Show toggles Tokens, the Command zone, and Art, and Flagged narrows the list to the cards you flagged.",
             ]),
@@ -1261,11 +1261,11 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::Image {
                 file: "share-your-deck/02-shared-page-app.webp",
-                alt: "A shared deck in a browser at app.zwipe.net: its commander featured, the View and Group by controls, the card list below",
+                alt: "A shared deck in a browser at app.zwipe.net: its commander featured, the View and Group controls, the card list below",
                 caption: None,
             },
             Block::P(
-                "Below is the full card list with Group by and Show, the [[funnel]] in the dock to filter it, expandable rows, collapsible headers, and a section for the tokens your cards make.",
+                "Below is the full card list with Group and Show, the [[funnel]] in the dock to filter it, expandable rows, collapsible headers, and a section for the tokens your cards make.",
             ),
             Block::Note("The page shows the deck as you last saved it, every time it opens."),
             Block::H2("Stop sharing"),

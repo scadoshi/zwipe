@@ -182,7 +182,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             vec![
                 bullet(vec![text("Pick a deck to open it")]),
                 bullet(vec![
-                    key("Group by"),
+                    key("Group"),
                     text(" groups the list by format, color or tag, "),
                     key("Show"),
                     text(" narrows it by color or tag"),
@@ -200,7 +200,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             vec![
                 line(vec![text("Pick a row for details, quantity and printings")]),
                 bullet(vec![
-                    key("Group by"),
+                    key("Group"),
                     text(" groups the rows and "),
                     key("Boards"),
                     text(" picks main, maybe or side"),

@@ -21,7 +21,7 @@ use crate::toast::Toast;
 pub const TITLE: &str = "Decks";
 
 /// The Group by row's label.
-pub const GROUP_BY: &str = "Group by";
+pub const GROUP_BY: &str = "Group";
 
 /// The Sort row's label.
 pub const SORT: &str = "Sort";

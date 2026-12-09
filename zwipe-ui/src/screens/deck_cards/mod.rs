@@ -56,7 +56,7 @@ pub const SEARCHING: &str = "Searching…";
 pub const NO_RESULTS: &str = "No results";
 
 /// The Group by row's label.
-pub const GROUP_BY: &str = "Group by";
+pub const GROUP_BY: &str = "Group";
 
 /// The Boards row's label.
 pub const BOARDS: &str = "Boards";

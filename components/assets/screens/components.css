@@ -161,13 +161,22 @@
     min-width: 0;
 }
 
-/* Line 1: the name, then the pips, wrapping under it when the name is long. */
+/* Line 1: the name with the pips right after its last word, so a long name
+   that wraps still carries them on its last line and never drops them to
+   a line of their own. */
 .deck-row-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
     min-width: 0;
+    line-height: 1.3;
+}
+
+.deck-row-title > .deck-list-name {
+    display: inline;
+    margin-right: var(--space-2);
+}
+
+.deck-row-title > .identity-pips {
+    display: inline-flex;
+    vertical-align: middle;
 }
 
 /* The name is an h3 on the type scale: 1rem, bold, normal spacing. */
@@ -190,6 +199,20 @@
 
 .deck-row-chips .stat-chip {
     border-color: transparent;
+}
+
+/* A narrow row cannot hold four chips on a line, so the commander chip,
+   the only long one, shares the format chip line: it breaks lines as a
+   short chip, takes the room left and cuts with an ellipsis. */
+@media (max-width: 40rem) {
+    .deck-row-chips .stat-chip-p3 + .stat-chip-p3 {
+        flex: 1 1 6rem;
+        max-width: max-content;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }
 
 /* Tag chips inside a deck-detail info row wrap instead of forcing one line. */

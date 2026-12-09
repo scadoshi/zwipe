@@ -365,7 +365,7 @@ fn the_copy_matches_the_app() {
         ],
         [
             "Decks",
-            "Group by",
+            "Group",
             "All",
             "Tags",
             "Couldn't load decks",

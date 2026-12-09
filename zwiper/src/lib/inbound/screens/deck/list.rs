@@ -1,7 +1,7 @@
 //! Deck list screen.
 //!
 //! The list carries the deck cards screen's chip-row grammar: a single-select
-//! "Group by" row that folds the list into `GroupFold` groups (format, color
+//! "Group" row that folds the list into `GroupFold` groups (format, color
 //! identity, or tag: a deck with several tags appears under each) or, on None,
 //! lists the rows alone; a "Sort" row whose key chips and direction chip match
 //! the filter sheet's Sort by and Sort order; and an unlabeled color row seeded

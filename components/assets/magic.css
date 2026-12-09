@@ -273,6 +273,12 @@
     transition: transform 0.2s ease;
 }
 
+/* Inside a chip the caret follows the label: its cap height, not the row size. */
+.chip .card-row-arrow {
+    width: 1.1em;
+    height: 1.1em;
+}
+
 .card-row.expanded .card-row-arrow {
     transform: rotate(270deg);
 }

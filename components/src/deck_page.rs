@@ -464,7 +464,7 @@ pub fn DeckControls(
         // `data-settle`: a regrouping eases the cards into their new groups
         // where the host installs it.
         div { class: "chip-row", "data-settle": "",
-            span { class: "chip-row-label", "Group by" }
+            span { class: "chip-row-label", "Group" }
             for option in GroupByOption::all() {
                 Chip {
                     key: "{option}",
