@@ -1,10 +1,14 @@
-use components::{Panel, ZwipeArchitecture};
+use ::components::NavCtaIcon;
+use ::components::icons::ExternalArrow;
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
 use crate::{Footer, Nav, Route};
 
-// Source-material links, used inside the architecture diagram (Wikipedia-style refs).
+/// The GitHub mark, a filled 24-unit icon path.
+const GITHUB: &str = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12";
+
+// Where each crate and tool is read, for the chips and the bullets that name them.
 const URL_ZWIPER: &str = "https://github.com/scadoshi/zwipe/tree/main/zwiper";
 const URL_ZWIPER_WEB: &str = "https://github.com/scadoshi/zwipe/tree/main/zwiper-web";
 const URL_ZITE: &str = "https://github.com/scadoshi/zwipe/tree/main/zite";
@@ -24,6 +28,253 @@ const URL_SCRYFALL: &str = "https://scryfall.com/docs/api";
 const URL_CARD_ROLE: &str =
     "https://github.com/scadoshi/zwipe/tree/main/zwipe-core/src/domain/card/models/card_role";
 
+const URL_REPO: &str = "https://github.com/scadoshi/zwipe";
+
+/// One crate of the workspace: what it is, what it is built with and what it
+/// does.
+struct Crate {
+    kind: &'static str,
+    name: &'static str,
+    source: &'static str,
+    /// Tech chips: a label and, for a tool, where to read about it.
+    tags: &'static [(&'static str, Option<&'static str>)],
+    line: &'static str,
+    bullets: &'static [Bullet],
+}
+
+/// One line under a crate's description.
+enum Bullet {
+    Text(&'static str),
+    /// A line with links in it.
+    Rich(fn() -> Element),
+    /// "Talks to zerver over HTTPS".
+    Talks,
+    /// "Imports" and then the crates by name, each a link.
+    Imports(&'static [&'static str]),
+}
+
+/// The crates a bullet names, with where each is read.
+const LINKED: [(&str, &str); 5] = [
+    ("zerver", URL_ZERVER),
+    ("zwipe-core", URL_ZWIPE_CORE),
+    ("zwipe-client", URL_ZWIPE_CLIENT),
+    ("zwipe-ui", URL_ZWIPE_UI),
+    ("components", URL_COMPONENTS),
+];
+
+const CRATES: [Crate; 8] = [
+    Crate {
+        kind: "Mobile app",
+        name: "zwiper",
+        source: URL_ZWIPER,
+        tags: &[
+            ("iOS", None),
+            ("Android", None),
+            ("Dioxus", Some(URL_DIOXUS)),
+            ("WASM", Some(URL_WASM)),
+        ],
+        line: "Swipe to build, search cards, keep decks in sync",
+        bullets: &[
+            Bullet::Talks,
+            Bullet::Imports(&["zwipe-core", "zwipe-client", "zwipe-ui", "components"]),
+        ],
+    },
+    Crate {
+        kind: "Web app",
+        name: "zwiper-web",
+        source: URL_ZWIPER_WEB,
+        tags: &[
+            ("web", None),
+            ("Dioxus", Some(URL_DIOXUS)),
+            ("WASM", Some(URL_WASM)),
+        ],
+        line: "The app on the web at app.zwipe.net: the same decks and swipes in a browser, and every shared deck's page",
+        bullets: &[
+            Bullet::Talks,
+            Bullet::Imports(&["zwipe-core", "zwipe-client", "zwipe-ui", "components"]),
+        ],
+    },
+    Crate {
+        kind: "Website",
+        name: "zite",
+        source: URL_ZITE,
+        tags: &[
+            ("web", None),
+            ("Dioxus", Some(URL_DIOXUS)),
+            ("WASM", Some(URL_WASM)),
+        ],
+        line: "Landing and guides, the changelog, password reset, email verification and email change confirmation",
+        bullets: &[
+            Bullet::Talks,
+            Bullet::Imports(&["zwipe-core", "zwipe-client", "components"]),
+        ],
+    },
+    Crate {
+        kind: "Backend",
+        name: "zerver",
+        source: URL_ZERVER,
+        tags: &[
+            ("REST API", None),
+            ("Axum", Some(URL_AXUM)),
+            ("Tokio", Some(URL_TOKIO)),
+            ("SQLx", Some(URL_SQLX)),
+        ],
+        line: "The REST API behind everything: auth, sessions, decks, cards, and users",
+        bullets: &[
+            Bullet::Rich(
+                || rsx! { "Reads and writes a " a { href: URL_POSTGRES, "PostgreSQL" } " database" },
+            ),
+            Bullet::Rich(
+                || rsx! { "A nightly job pulls the card catalog from " a { href: URL_SCRYFALL, "Scryfall" } },
+            ),
+            Bullet::Imports(&["zwipe-core"]),
+        ],
+    },
+    Crate {
+        kind: "Shared screen logic",
+        name: "zwipe-ui",
+        source: URL_ZWIPE_UI,
+        tags: &[("Pure Rust", None), ("Any client", None)],
+        line: "What every screen shows and does, decided once: color bars, the filter draft, the swipe stack, hint copy, timings",
+        bullets: &[
+            Bullet::Text(
+                "No UI crate, so a web, desktop or terminal client draws the same screens as the app",
+            ),
+            Bullet::Imports(&["zwipe-core"]),
+        ],
+    },
+    Crate {
+        kind: "Shared UI",
+        name: "components",
+        source: URL_COMPONENTS,
+        tags: &[("Dioxus", Some(URL_DIOXUS)), ("orangui", Some(URL_ORANGUI))],
+        line: "The Magic UI shared across the clients: card row, deck charts, changelog",
+        bullets: &[
+            Bullet::Text(
+                "Built on orangui, the UI kit I wrote for all my apps: themes, panels, nav, charts",
+            ),
+            Bullet::Text("Reused beyond Zwipe on scottyfermo.com"),
+            Bullet::Imports(&["zwipe-core", "zwipe-ui"]),
+        ],
+    },
+    Crate {
+        kind: "Shared API client",
+        name: "zwipe-client",
+        source: URL_ZWIPE_CLIENT,
+        tags: &[("HTTP", None), ("Typed", None)],
+        line: "Every API call the app, the web app and the site make, described once and sent by one function",
+        bullets: &[
+            Bullet::Text(
+                "Each endpoint declares its method, path and response type, so a client can't call it the wrong way",
+            ),
+            Bullet::Text(
+                "No UI framework and no platform code, so it compiles for phones and the browser alike",
+            ),
+        ],
+    },
+    Crate {
+        kind: "Shared domain",
+        name: "zwipe-core",
+        source: URL_ZWIPE_CORE,
+        tags: &[("Pure Rust", None)],
+        line: "Models, filter logic, and traits, with no server- or client-only dependencies",
+        bullets: &[
+            Bullet::Text("Imported by every other crate"),
+            Bullet::Text(
+                "The same domain code runs SQL filtering on the server and in-memory filtering on the device",
+            ),
+        ],
+    },
+];
+
+/// A chip in the architecture rows: the crate, a note on where it runs and
+/// where it is read.
+struct Part {
+    name: &'static str,
+    note: &'static str,
+    url: &'static str,
+}
+
+const fn part(name: &'static str, note: &'static str, url: &'static str) -> Part {
+    Part { name, note, url }
+}
+
+/// The architecture in three rows: who draws screens, what they share, what
+/// answers them.
+const ROWS: [(&str, &[Part]); 3] = [
+    (
+        "Clients",
+        &[
+            part("zwiper", "iOS and Android", URL_ZWIPER),
+            part("zwiper-web", "app.zwipe.net", URL_ZWIPER_WEB),
+            part("zite", "zwipe.net", URL_ZITE),
+        ],
+    ),
+    (
+        "Shared",
+        &[
+            part("components", "", URL_COMPONENTS),
+            part("zwipe-ui", "", URL_ZWIPE_UI),
+            part("zwipe-client", "", URL_ZWIPE_CLIENT),
+            part("zwipe-core", "", URL_ZWIPE_CORE),
+            part("orangui", "", URL_ORANGUI),
+        ],
+    ),
+    ("Server", &[part("zerver", "Axum REST API", URL_ZERVER)]),
+];
+
+/// A bullet as the line it reads.
+fn bullet(bullet: &Bullet) -> Element {
+    match bullet {
+        Bullet::Text(text) => rsx! { li { "{text}" } },
+        Bullet::Rich(line) => rsx! { li { {line()} } },
+        Bullet::Talks => rsx! {
+            li { "Talks to " a { href: URL_ZERVER, "zerver" } " over HTTPS" }
+        },
+        Bullet::Imports(names) => rsx! {
+            li {
+                "Imports "
+                for (at, name) in names.iter().enumerate() {
+                    if at > 0 {
+                        if at + 1 == names.len() { " and " } else { ", " }
+                    }
+                    if let Some((_, url)) = LINKED.iter().find(|(linked, _)| linked == name) {
+                        a { key: "{name}", href: *url, "{name}" }
+                    }
+                }
+            }
+        },
+    }
+}
+
+/// A crate as a section of the feed.
+fn crate_section(item: &Crate) -> Element {
+    rsx! {
+        section { key: "{item.name}", class: "about-section",
+            p { class: "about-kind", "{item.kind}" }
+            h3 { class: "crate-name", "{item.name}" }
+            div { class: "about-tags",
+                for (at, (label, url)) in item.tags.iter().enumerate() {
+                    if let Some(url) = url {
+                        a { key: "{label}", class: "tag tag-p{at % 4 + 1}", href: *url, "{label}" }
+                    } else {
+                        span { key: "{label}", class: "tag tag-p{at % 4 + 1}", "{label}" }
+                    }
+                }
+            }
+            p { "{item.line}" }
+            ul { class: "about-bullets",
+                for line in item.bullets {
+                    {bullet(line)}
+                }
+            }
+            div { class: "about-links",
+                NavCtaIcon { href: item.source, label: "GitHub", path: GITHUB }
+            }
+        }
+    }
+}
+
 #[component]
 pub fn About() -> Element {
     rsx! {
@@ -33,370 +284,163 @@ pub fn About() -> Element {
             path: "/about/",
         }
         Nav {}
-        main { id: "content", class: "page content-enter",
-            div { class: "about-header section",
-                Panel {
-                    eyebrow: "About",
-                    title: "Zwipe",
-                    title_h1: true,
-                    actions: rsx! {
-                        a { class: "panel-action", href: "https://github.com/scadoshi/zwipe", "Source" span { class: "ext", "\u{2197}" } }
-                        a { class: "panel-action", href: "https://scottyfermo.com", "Built by Scotty" span { class: "ext", "\u{2197}" } }
-                        Link { class: "panel-action", to: Route::Privacy {}, "Privacy policy" }
-                        Link { class: "panel-action", to: Route::Changelog {}, "Changelog" }
-                    },
-                    p {
-                        "Zwipe is built and maintained by Scotty Fermo, a Commander player who
-                        wanted deck building to work well on a phone. The rest of this page
-                        covers how it's built."
-                    }
+        main { id: "content", class: "page about-page content-enter",
+            section { class: "about-header",
+                h1 { "About" }
+                p {
+                    "Zwipe is built and maintained by Scotty Fermo, a Commander player who
+                    wanted deck building to work well on a phone. The rest of this page
+                    covers how it's built."
+                }
+                div { class: "about-links",
+                    a { class: "link-btn", href: "https://scottyfermo.com", "Built by Scotty" ExternalArrow {} }
+                    NavCtaIcon { href: URL_REPO, label: "GitHub", path: GITHUB }
+                }
+                p { class: "about-more",
+                    Link { to: Route::Privacy {}, "Privacy policy" }
+                    Link { to: Route::Changelog {}, "Changelog" }
                 }
             }
 
-            div { class: "section",
-                div { class: "section-head",
-                    Panel { title: "System architecture",
-                        p { class: "card-summary", "Eight Rust crates in one workspace, on top of orangui, the UI kit I built and share between this app, this site and two other apps of mine. What each one does, and where it pulls from." }
-                    }
-                }
-                div { class: "arch-figure", ZwipeArchitecture {} }
-                div { class: "card-grid",
-                    Panel {
-                        eyebrow: "Mobile app",
-                        title: "zwiper",
-                        actions: rsx! {
-                            a { class: "panel-action", href: URL_ZWIPER, "Source" span { class: "ext", "\u{2197}" } }
-                        },
-                        div { class: "arch-tags",
-                            span { class: "tag tag-p1", "iOS" }
-                            span { class: "tag tag-p2", "Android" }
-                            a { class: "tag tag-p3", href: URL_DIOXUS, "Dioxus" }
-                            a { class: "tag tag-p4", href: URL_WASM, "WASM" }
-                        }
-                        ul { class: "card-bullets",
-                            li { "Swipe to build, search cards, keep decks in sync" }
-                            li {
-                                "Talks to "
-                                a { href: URL_ZERVER, "zerver" }
-                                " over HTTPS"
+            section { class: "about-section",
+                h2 { "System architecture" }
+                p { class: "about-lede", "Eight Rust crates in one workspace, on top of orangui, the UI kit I built and share between this app, this site and two other apps of mine. What each one does, and where it pulls from." }
+                for (row, chips) in ROWS {
+                    p { key: "{row}", class: "about-kind", "{row}" }
+                    div { class: "about-chips",
+                        for part in chips {
+                            a { key: "{part.name}", class: "tag", href: part.url,
+                                "{part.name}"
+                                if !part.note.is_empty() { " \u{b7} {part.note}" }
                             }
-                            li {
-                                "Imports "
-                                a { href: URL_ZWIPE_CORE, "zwipe-core" }
-                                ", "
-                                a { href: URL_ZWIPE_CLIENT, "zwipe-client" }
-                                ", "
-                                a { href: URL_ZWIPE_UI, "zwipe-ui" }
-                                " and "
-                                a { href: URL_COMPONENTS, "components" }
-                            }
-                        }
-                    }
-                    Panel {
-                        eyebrow: "Web app",
-                        title: "zwiper-web",
-                        actions: rsx! {
-                            a { class: "panel-action", href: URL_ZWIPER_WEB, "Source" span { class: "ext", "\u{2197}" } }
-                        },
-                        div { class: "arch-tags",
-                            span { class: "tag tag-p1", "web" }
-                            a { class: "tag tag-p2", href: URL_DIOXUS, "Dioxus" }
-                            a { class: "tag tag-p3", href: URL_WASM, "WASM" }
-                        }
-                        ul { class: "card-bullets",
-                            li {
-                                "The app on the web, at "
-                                a { href: "https://app.zwipe.net", "app.zwipe.net" }
-                                ": the same decks and swipes in a browser, and every shared deck's page"
-                            }
-                            li {
-                                "Talks to "
-                                a { href: URL_ZERVER, "zerver" }
-                                " over HTTPS"
-                            }
-                            li {
-                                "Imports "
-                                a { href: URL_ZWIPE_CORE, "zwipe-core" }
-                                ", "
-                                a { href: URL_ZWIPE_CLIENT, "zwipe-client" }
-                                ", "
-                                a { href: URL_ZWIPE_UI, "zwipe-ui" }
-                                " and "
-                                a { href: URL_COMPONENTS, "components" }
-                            }
-                        }
-                    }
-                    Panel {
-                        eyebrow: "Website",
-                        title: "zite",
-                        actions: rsx! {
-                            a { class: "panel-action", href: URL_ZITE, "Source" span { class: "ext", "\u{2197}" } }
-                        },
-                        div { class: "arch-tags",
-                            span { class: "tag tag-p1", "web" }
-                            a { class: "tag tag-p2", href: URL_DIOXUS, "Dioxus" }
-                            a { class: "tag tag-p3", href: URL_WASM, "WASM" }
-                        }
-                        ul { class: "card-bullets",
-                            li { "Landing and guides, the changelog, password reset, email verification and email change confirmation" }
-                            li {
-                                "Talks to "
-                                a { href: URL_ZERVER, "zerver" }
-                                " over HTTPS"
-                            }
-                            li {
-                                "Imports "
-                                a { href: URL_ZWIPE_CORE, "zwipe-core" }
-                                ", "
-                                a { href: URL_ZWIPE_CLIENT, "zwipe-client" }
-                                " and "
-                                a { href: URL_COMPONENTS, "components" }
-                            }
-                        }
-                    }
-                    Panel {
-                        eyebrow: "Backend",
-                        title: "zerver",
-                        actions: rsx! {
-                            a { class: "panel-action", href: URL_ZERVER, "Source" span { class: "ext", "\u{2197}" } }
-                        },
-                        div { class: "arch-tags",
-                            span { class: "tag tag-p1", "REST API" }
-                            a { class: "tag tag-p2", href: URL_AXUM, "Axum" }
-                            a { class: "tag tag-p3", href: URL_TOKIO, "Tokio" }
-                            a { class: "tag tag-p4", href: URL_SQLX, "SQLx" }
-                        }
-                        ul { class: "card-bullets",
-                            li { "The REST API behind everything: auth, sessions, decks, cards, and users" }
-                            li {
-                                "Reads and writes a "
-                                a { href: URL_POSTGRES, "PostgreSQL" }
-                                " database"
-                            }
-                            li {
-                                "A nightly job pulls the card catalog from "
-                                a { href: URL_SCRYFALL, "Scryfall" }
-                            }
-                            li {
-                                "Imports "
-                                a { href: URL_ZWIPE_CORE, "zwipe-core" }
-                            }
-                        }
-                    }
-                    Panel {
-                        eyebrow: "Shared screen logic",
-                        title: "zwipe-ui",
-                        actions: rsx! {
-                            a { class: "panel-action", href: URL_ZWIPE_UI, "Source" span { class: "ext", "\u{2197}" } }
-                        },
-                        div { class: "arch-tags",
-                            span { class: "tag tag-p1", "Pure Rust" }
-                            span { class: "tag tag-p2", "Any client" }
-                        }
-                        ul { class: "card-bullets",
-                            li { "What every screen shows and does, decided once: color bars, the filter draft, the swipe stack, hint copy, timings" }
-                            li { "No UI crate, so a web, desktop or terminal client draws the same screens as the app" }
-                            li {
-                                "Imports "
-                                a { href: URL_ZWIPE_CORE, "zwipe-core" }
-                                " and "
-                                a { href: URL_ORANGUI, "orangui" }
-                                "'s Dioxus-free half"
-                            }
-                        }
-                    }
-                    Panel {
-                        eyebrow: "Shared UI",
-                        title: "components",
-                        actions: rsx! {
-                            a { class: "panel-action", href: URL_COMPONENTS, "Source" span { class: "ext", "\u{2197}" } }
-                        },
-                        div { class: "arch-tags",
-                            a { class: "tag tag-p1", href: URL_DIOXUS, "Dioxus" }
-                            a { class: "tag tag-p2", href: URL_ORANGUI, "orangui" }
-                        }
-                        ul { class: "card-bullets",
-                            li { "The Magic UI shared across the clients: card row, deck charts, changelog, this diagram" }
-                            li {
-                                "Built on "
-                                a { href: URL_ORANGUI, "orangui" }
-                                ", the UI kit I wrote for all my apps: themes, panels, nav, charts"
-                            }
-                            li {
-                                "Reused beyond Zwipe on "
-                                a { href: "https://scottyfermo.com", "scottyfermo.com" }
-                            }
-                            li {
-                                "Imports "
-                                a { href: URL_ZWIPE_CORE, "zwipe-core" }
-                                ", "
-                                a { href: URL_ZWIPE_UI, "zwipe-ui" }
-                                " and "
-                                a { href: URL_ORANGUI, "orangui" }
-                            }
-                        }
-                    }
-                    Panel {
-                        eyebrow: "Shared API client",
-                        title: "zwipe-client",
-                        actions: rsx! {
-                            a { class: "panel-action", href: URL_ZWIPE_CLIENT, "Source" span { class: "ext", "\u{2197}" } }
-                        },
-                        div { class: "arch-tags",
-                            span { class: "tag tag-p1", "HTTP" }
-                            span { class: "tag tag-p2", "Typed" }
-                        }
-                        ul { class: "card-bullets",
-                            li { "Every API call the app, the web app and the site make, described once and sent by one function" }
-                            li {
-                                "Each endpoint declares its method, path and response type in "
-                                a { href: URL_ZWIPE_CORE, "zwipe-core" }
-                                ", so a client can't call it the wrong way"
-                            }
-                            li { "No UI framework and no platform code, so it compiles for phones and the browser alike" }
-                        }
-                    }
-                    Panel {
-                        eyebrow: "Shared domain",
-                        title: "zwipe-core",
-                        actions: rsx! {
-                            a { class: "panel-action", href: URL_ZWIPE_CORE, "Source" span { class: "ext", "\u{2197}" } }
-                        },
-                        div { class: "arch-tags",
-                            span { class: "tag tag-p1", "Pure Rust" }
-                        }
-                        ul { class: "card-bullets",
-                            li { "Models, filter logic, and traits, with no server- or client-only dependencies" }
-                            li { "Imported by every other crate" }
-                            li { "Same domain code runs SQL filtering on the server and in-memory filtering on the device" }
                         }
                     }
                 }
             }
 
-            div { class: "section",
-                div { class: "section-head",
-                    Panel { title: "Under the hood",
-                        p { class: "card-summary", "The engineering discipline behind it." }
-                    }
+            for item in &CRATES {
+                {crate_section(item)}
+            }
+
+            section { class: "about-section",
+                h2 { "Under the hood" }
+                p { class: "about-lede", "The engineering discipline behind it." }
+            }
+
+            section { class: "about-section", h3 { "Hexagonal architecture" }
+                p {
+                    "Ports and adapters, in practice."
                 }
-                div { class: "card-grid",
-                    Panel { title: "Hexagonal architecture",
-                        p { class: "card-summary",
-                            "Ports and adapters, in practice."
-                        }
-                        ul { class: "card-bullets",
-                            li {
-                                a { href: URL_ZWIPE_CORE, "zwipe-core" }
-                                ": zero framework dependencies"
-                            }
-                            li { "Inbound and outbound adapters swap freely" }
-                            li { "Same domain code: server SQL and on-device filtering" }
-                            li { "One codebase, compiled to iOS, Android, and web" }
-                        }
+                ul { class: "about-bullets",
+                    li {
+                        a { href: URL_ZWIPE_CORE, "zwipe-core" }
+                        ": zero framework dependencies"
                     }
+                    li { "Inbound and outbound adapters swap freely" }
+                    li { "Same domain code: server SQL and on-device filtering" }
+                    li { "One codebase, compiled to iOS, Android, and web" }
+                }
+            }
 
-                    Panel { title: "Testing & lint discipline",
-                        p { class: "card-summary",
-                            "4,300+ tests, 700+ in "
-                            a { href: URL_ZWIPE_CORE, "zwipe-core" }
-                            "."
-                        }
-                        ul { class: "card-bullets",
-                            li {
-                                code { ".unwrap" }
-                                ", "
-                                code { "panic!" }
-                                ", "
-                                code { "todo!" }
-                                ", "
-                                code { "dbg!" }
-                                ", and friends denied at compile time"
-                            }
-                            li { "29 Clippy rules on top of pedantic, workspace-wide" }
-                            li {
-                                "Compile-time SQL: "
-                                a { href: URL_SQLX, "sqlx" }
-                                " "
-                                code { "query!" }
-                                " fails the build, not runtime"
-                            }
-                            li { "Nightly Cloudflare R2 backups" }
-                        }
+            section { class: "about-section", h3 { "Testing and lint discipline" }
+                p {
+                    "4,300+ tests, 700+ in "
+                    a { href: URL_ZWIPE_CORE, "zwipe-core" }
+                    "."
+                }
+                ul { class: "about-bullets",
+                    li {
+                        code { ".unwrap" }
+                        ", "
+                        code { "panic!" }
+                        ", "
+                        code { "todo!" }
+                        ", "
+                        code { "dbg!" }
+                        ", and friends denied at compile time"
                     }
-
-                    Panel { title: "How AI is used",
-                        p { class: "card-summary",
-                            "I design Zwipe's structure, and agents write the code inside it. There's more of it than I could review line by line, so strict checks decide what ships, the same way every time."
-                        }
-                        ul { class: "card-bullets",
-                            li { "Nothing deploys unless over a thousand tests and strict lints pass" }
-                            li { "Queries, types and dependencies are checked before anything runs" }
-                            li { "I pick the parts worth learning and go deep on those by hand" }
-                            li { "All of it is open source. Read it; criticism is welcome" }
-                        }
+                    li { "29 Clippy rules on top of pedantic, workspace-wide" }
+                    li {
+                        "Compile-time SQL: "
+                        a { href: URL_SQLX, "sqlx" }
+                        " "
+                        code { "query!" }
+                        " fails the build, not runtime"
                     }
+                    li { "Nightly Cloudflare R2 backups" }
+                }
+            }
 
-                    Panel { title: "Authentication",
-                        p { class: "card-summary",
-                            "Built in-house rather than from an auth service."
-                        }
-                        ul { class: "card-bullets",
-                            li { "Argon2id, with length, character-class and repetition rules" }
-                            li { "Rotating refresh tokens, replay-safe" }
-                            li { "Short-lived JWTs; refresh tokens stored hashed" }
-                            li {
-                                code { "Password" }
-                                " newtype "
-                                em { "consumed" }
-                                " on hash, so plaintext can't leak"
-                            }
-                            li { "Rate limiting, audit logs, transactional email" }
-                        }
+            section { class: "about-section", h3 { "How AI is used" }
+                p {
+                    "I design Zwipe's structure, and agents write the code inside it. There's more of it than I could review line by line, so strict checks decide what ships, the same way every time."
+                }
+                ul { class: "about-bullets",
+                    li { "Nothing deploys unless over a thousand tests and strict lints pass" }
+                    li { "Queries, types and dependencies are checked before anything runs" }
+                    li { "I pick the parts worth learning and go deep on those by hand" }
+                    li { "All of it is open source. Read it; criticism is welcome" }
+                }
+            }
+
+            section { class: "about-section", h3 { "Authentication" }
+                p {
+                    "Built in-house rather than from an auth service."
+                }
+                ul { class: "about-bullets",
+                    li { "Argon2id, with length, character-class and repetition rules" }
+                    li { "Rotating refresh tokens, replay-safe" }
+                    li { "Short-lived JWTs; refresh tokens stored hashed" }
+                    li {
+                        code { "Password" }
+                        " newtype "
+                        em { "consumed" }
+                        " on hash, so plaintext can't leak"
                     }
+                    li { "Rate limiting, audit logs, transactional email" }
+                }
+            }
 
-                    Panel { title: "Type safety",
-                        p { class: "card-summary",
-                            "User input becomes a validated type before anything trusts it."
-                        }
-                        ul { class: "card-bullets",
-                            li {
-                                code { "Username" }
-                                ", "
-                                code { "DeckName" }
-                                ", "
-                                code { "Email" }
-                                ", "
-                                code { "Password" }
-                                ": real types, not "
-                                code { "String" }
-                            }
-                            li { "Builders enforce required fields at construction" }
-                            li { "Formats as enums and traits, not bool flags" }
-                            li { "Validate once at the boundary, trust it downstream" }
-                        }
+            section { class: "about-section", h3 { "Type safety" }
+                p {
+                    "User input becomes a validated type before anything trusts it."
+                }
+                ul { class: "about-bullets",
+                    li {
+                        code { "Username" }
+                        ", "
+                        code { "DeckName" }
+                        ", "
+                        code { "Email" }
+                        ", "
+                        code { "Password" }
+                        ": real types, not "
+                        code { "String" }
                     }
+                    li { "Builders enforce required fields at construction" }
+                    li { "Formats as enums and traits, not bool flags" }
+                    li { "Validate once at the boundary, trust it downstream" }
+                }
+            }
 
-                    Panel { title: "Card data pipeline",
-                        p { class: "card-summary",
-                            "120k+ printings synced nightly from "
-                            a { href: URL_SCRYFALL, "Scryfall" }
-                            "."
-                        }
-                        ul { class: "card-bullets",
-                            li { "Five-strategy upsert: batch, then per-row on conflict" }
-                            li { "~327 cards per batch under Postgres's 65k-param cap" }
-                            li {
-                                code { "PartialEq" }
-                                " delta detection: only changed rows written"
-                            }
-                            li { "Materialized view for dedup search (~39k unique)" }
-                            li {
-                                "Roles derived at sync, stored on the row: filter one indexed column (see "
-                                a { href: URL_CARD_ROLE, "card_role" }
-                                ")"
-                            }
-                        }
+            section { class: "about-section", h3 { "Card data pipeline" }
+                p {
+                    "120k+ printings synced nightly from "
+                    a { href: URL_SCRYFALL, "Scryfall" }
+                    "."
+                }
+                ul { class: "about-bullets",
+                    li { "Five-strategy upsert: batch, then per-row on conflict" }
+                    li { "~327 cards per batch under Postgres's 65k-param cap" }
+                    li {
+                        code { "PartialEq" }
+                        " delta detection: only changed rows written"
+                    }
+                    li { "Materialized view for dedup search (~39k unique)" }
+                    li {
+                        "Roles derived at sync, stored on the row: filter one indexed column (see "
+                        a { href: URL_CARD_ROLE, "card_role" }
+                        ")"
                     }
                 }
             }
@@ -449,9 +493,8 @@ mod tests {
     #[test]
     fn the_crate_cards_are_the_workspace_members() {
         let section = section();
-        let (_, grid) = section.split_once(r#"class="card-grid""#).unwrap();
-        let mut cards: Vec<&str> = grid
-            .split(r#"<h2 class="panel-title">"#)
+        let mut cards: Vec<&str> = section
+            .split(r#"<h3 class="crate-name">"#)
             .skip(1)
             .filter_map(|rest| rest.split('<').next())
             .collect();
@@ -467,7 +510,7 @@ mod tests {
         let count = words.get(workspace().len()).unwrap();
         assert!(
             section().contains(&format!(
-                r#"<p class="card-summary">{count} Rust crates in one workspace"#
+                r#"<p class="about-lede">{count} Rust crates in one workspace"#
             )),
             "the summary says {count}"
         );
@@ -491,7 +534,9 @@ mod tests {
         let html = page("/about/");
         let changelog = r#"href="/about/changelog/""#;
         assert_eq!(html.matches(changelog).count(), 1, "one link: {html}");
-        let (header, _) = html.split_once(r#"<div class="section">"#).unwrap();
+        let (header, _) = html
+            .split_once(r#"<section class="about-section">"#)
+            .unwrap();
         let privacy = header.find(r#"href="/privacy/""#).unwrap();
         let link = header.find(changelog).unwrap();
         assert!(link > privacy, "Changelog follows Privacy policy: {header}");

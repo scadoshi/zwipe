@@ -269,32 +269,6 @@ html:has(> body[class*="theme-"][class*="-light"]) {
     margin-bottom: var(--space-3);
 }
 
-/* A section's heading panel, one panel gap above the section's content. */
-.section-head {
-    margin-bottom: var(--panel-gap);
-}
-
-/* The architecture carousel (components::ZwipeArchitecture) sits above
-   the crate cards, its diagrams at four fifths of the frame so they read as
-   figures rather than filling it. body-prefixed to outrank the shared sheet's
-   own .diagram width. */
-.arch-figure {
-    margin-bottom: var(--panel-gap);
-}
-
-body .arch-figure .diagram {
-    width: 80%;
-    margin-inline: auto;
-}
-
-/* Tech chips inside an architecture panel, above the prose. */
-.arch-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: 0 0 var(--space-3);
-}
-
 /* A link inside a chip keeps the chip's color. */
 .chip a {
     color: inherit;
@@ -567,26 +541,9 @@ code {
     color: var(--ink-accent-primary, var(--accent-primary));
 }
 
-/* The three core sells under the hero: side by side on a wide window, each
-   panel as tall as the row so their tops and bottoms line up, stacked on a
-   narrow one. One panel gap above, as between every band on the page. */
-.home-features {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--panel-gap);
-    align-items: stretch;
-    margin: var(--space-1) 0 var(--panel-gap);
-}
-
 /* Full width under the features, one panel gap above Reviews. */
 .featured-flavor {
     margin-bottom: var(--panel-gap);
-}
-
-@media (max-width: 56rem) {
-    .home-features {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }
 
 /* ── Featured flavor ──────────────────────────────────────────────────────
@@ -639,33 +596,17 @@ code {
         about
  ==================== */
 
-.about-header {
-    margin-bottom: var(--panel-gap);
-}
-
-/* (.about-headline and its h1/contents rules lived here. The about hero is a
-   real Panel now: the title comes from panel-title, the profile links ride the
-   panel's action row, and the tag row sits in the body.) */
-
 /* An in-page panel's h2 title takes the h3 headings' spacing, not the
    h2's, so it reads as the smaller heading its size says it is. */
 h2.panel-title {
     letter-spacing: 0.05em;
 }
 
-/* A chip riding after a panel title (the privacy policy's Last updated,
-   the testimonials' rating) sits a gap off the title text, as the
-   portfolio's title tags do. */
-.panel-title > .stat-chip,
-.panel-title > .rating-tag {
+/* A chip riding after a panel title (the privacy policy's Last updated)
+   sits a gap off the title text, as the portfolio's title tags do. */
+.panel-title > .stat-chip {
     margin-left: var(--space-2);
     vertical-align: middle;
-}
-
-/* The rating keeps its own type inside the heading. */
-.panel-title > .rating-tag {
-    font-weight: 400;
-    letter-spacing: normal;
 }
 
 /* Panelled page header (title + tagline in a floating bubble), shared by the
@@ -975,158 +916,6 @@ body[class$="-dark"] .chip-value {
     color: color-mix(in srgb, var(--palette-5) 75%, var(--text-primary));
 }
 
-/* ==================
-     testimonials
- ==================== */
-
-/* Full page-column width, matching the demo/features band above; the lead
-   Panel and review Panels carry the visuals, nothing floats on the grid. */
-.testimonials {
-    margin-top: 0;
-}
-
-/* Review track nested in the Reviews panel body, below the rating tag. */
-/* App Store rating as a clickable share-screen-style chip (warning-tinted,
-   like the stars), with the flavor pill's hover grow. */
-.rating-tag {
-    display: inline-flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    padding: var(--space-1) var(--space-3);
-    font-size: 0.8rem;
-    text-decoration: none;
-    color: var(--ink-palette-5, var(--palette-5));
-    background-color: color-mix(in srgb, var(--palette-5) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--palette-5) 35%, transparent);
-    border-radius: var(--chip-radius);
-    transition: all 0.2s ease;
-}
-
-.rating-tag .rating-score {
-    color: var(--ink-palette-5, var(--palette-5));
-}
-
-@media (hover: hover) {
-    .rating-tag:hover {
-        transform: scale(1.06);
-        color: var(--ink-palette-5, var(--palette-5));
-    }
-}
-
-.rating-tag:active {
-    transform: scale(0.97);
-}
-
-.rating-stars {
-    color: var(--ink-palette-5, var(--palette-5));
-    letter-spacing: 0.1em;
-}
-
-.rating-score {
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-/* Slow marquee: the viewport clips, the track slides. The review set renders
-   twice; each set carries its own gap plus a trailing pad, so translating the
-   track by exactly -50% (one set width) loops seamlessly. Soft fade masks at
-   the edges so cards enter and leave gently. */
-.testimonials-viewport {
-    overflow: hidden;
-    mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
-}
-
-.testimonials-track {
-    display: flex;
-    width: max-content;
-    animation: testimonials-scroll 70s linear infinite;
-}
-
-/* Reading speed wins: hovering anywhere over the reviews holds the track. */
-@media (hover: hover) {
-    .testimonials-viewport:hover .testimonials-track {
-        animation-play-state: paused;
-    }
-}
-
-.testimonials-set {
-    display: flex;
-    gap: var(--space-5);
-    padding-right: var(--space-5);
-}
-
-@keyframes testimonials-scroll {
-    from {
-        transform: translateX(0);
-    }
-    to {
-        transform: translateX(-50%);
-    }
-}
-
-/* Reduced motion: no marquee — the first set wraps as a static grid and the
-   aria-hidden duplicate disappears. */
-@media (prefers-reduced-motion: reduce) {
-    .testimonials-track {
-        animation: none;
-        width: auto;
-    }
-    .testimonials-set {
-        flex-wrap: wrap;
-        padding-right: 0;
-    }
-    .testimonials-set-dup {
-        display: none;
-    }
-    .testimonials-viewport {
-        mask-image: none;
-        -webkit-mask-image: none;
-    }
-}
-
-/* Plain text blocks inside the Reviews panel — the panel carries the card
-   chrome, so the quotes don't nest another box. Fixed width so the track
-   lays out horizontally; capped for small screens. */
-.testimonial {
-    margin: 0;
-    width: 22rem;
-    max-width: 75vw;
-    flex-shrink: 0;
-    text-align: left;
-}
-
-.testimonial-quote {
-    margin: 0;
-    font-size: 0.92rem;
-    line-height: 1.55;
-    color: var(--text-primary);
-}
-
-.testimonial-author {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
-    font-family: "JetBrains Mono", monospace;
-    font-size: 0.78rem;
-    color: var(--text-primary);
-    opacity: 0.7;
-}
-
-/* The feedback receipt: reviews that asked for a feature the app has since
-   built carry the version it landed in. Success-tinted chip, same 12%/35%
-   color-mix recipe as the rest of the chip family. */
-.shipped-tag {
-    padding: 0.1rem var(--space-2);
-    font-size: 0.7rem;
-    color: var(--ink-color-success, var(--color-success));
-    background-color: color-mix(in srgb, var(--color-success) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
-    border-radius: var(--chip-radius);
-    white-space: nowrap;
-}
-
 .sd-image-overlay-backdrop {
     display: block;
     position: fixed;
@@ -1334,3 +1123,197 @@ nav .card-search-label.nav-icon svg {
     }
 }
 
+
+/* ==================
+        about, as a feed
+ ==================== */
+
+/* The About page reads as one feed: a column of sections, each set off from
+   the last by a rule that runs the full width of the window. */
+.about-page {
+    max-width: 46rem;
+    font-size: 0.875rem;
+}
+
+.about-page h1 {
+    font-size: 1.3125rem;
+    margin: var(--space-6) 0 var(--space-3);
+}
+
+.about-page h2 {
+    font-size: 1.125rem;
+    margin: 0 0 var(--space-2);
+}
+
+.about-page h3 {
+    font-size: 1rem;
+    margin: 0 0 var(--space-2);
+}
+
+.about-page p {
+    margin: 0 0 var(--space-3);
+}
+
+.about-header,
+.about-section {
+    padding-bottom: var(--space-5);
+}
+
+.about-section {
+    padding-top: var(--space-5);
+}
+
+.about-section::before {
+    content: "";
+    display: block;
+    height: 1px;
+    margin: calc(-1 * var(--space-5)) calc(50% - 50vw) var(--space-5);
+    background: var(--border-secondary);
+}
+
+/* A crate's or a row's small label above its name. */
+.about-kind {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin: 0 0 var(--space-1);
+}
+
+.about-chips,
+.about-tags,
+.about-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+}
+
+/* Privacy policy and Changelog: plain links, a gap apart. */
+.about-more {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.about-bullets {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 var(--space-3);
+}
+
+.about-bullets li {
+    position: relative;
+    padding-left: var(--space-4);
+    margin-bottom: var(--space-1);
+    color: var(--text-subtle);
+}
+
+.about-bullets li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.65em;
+    width: 5px;
+    height: 5px;
+    background: var(--text-muted);
+}
+
+/* One page of the feed shows the long page's column, not the phone's gutter. */
+@media (max-width: 30rem) {
+    .about-page {
+        padding-left: var(--space-4);
+        padding-right: var(--space-4);
+    }
+}
+
+/* ==================
+     home, as a feed
+ ==================== */
+
+/* The home page's steps share the About feed's column: a section each, a
+   full-width rule between them. */
+.home-step {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: var(--space-5) 0;
+    font-size: 0.875rem;
+}
+
+.home-step ~ .home-step::before {
+    content: "";
+    display: block;
+    height: 1px;
+    margin: calc(-1 * var(--space-5)) calc(50% - 50vw) var(--space-5);
+    background: var(--border-secondary);
+}
+
+.home-step h2 {
+    font-size: 1.125rem;
+    margin: 0 0 var(--space-2);
+}
+
+.home-step p {
+    margin: 0 0 var(--space-3);
+}
+
+/* The three cards in a row, a chip under each. */
+.step-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+}
+
+.step-card {
+    margin: 0;
+    width: 11.25rem;
+}
+
+.step-card img,
+.step-role-card {
+    display: block;
+    width: 100%;
+    border-radius: var(--chip-radius);
+}
+
+.step-card figcaption {
+    margin-top: var(--space-2);
+}
+
+.step-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: flex-start;
+}
+
+.step-role-card {
+    width: 11.25rem;
+}
+
+.step-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+}
+
+.step-quote {
+    margin: 0 0 var(--space-4);
+}
+
+.step-quote blockquote {
+    margin: 0 0 var(--space-1);
+}
+
+.step-quote figcaption {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+}
+
+.about-note {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}

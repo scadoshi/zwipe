@@ -1,5 +1,5 @@
 use components::{
-    Banner, CardLift, Decode, Panel, Replay, Splash, SplashGate, use_card_lift,
+    Banner, CardLift, Chip, Decode, Replay, Splash, SplashGate, use_card_lift,
     use_overlay_back_action,
 };
 use dioxus::prelude::*;
@@ -51,79 +51,138 @@ fn HomeJsonLd() -> Element {
     }
 }
 
-/// Public App Store reviews surfaced as social proof, every rating included.
-/// Reviews that asked for a feature the app has since built carry a
-/// "Shipped in x.y.z" tag, the receipt that feedback lands. Quotes are
-/// lightly cleaned of transcription typos; the truncated land-amount review
-/// ends at its last full clause.
-///
-/// The track auto-scrolls (slow marquee) so every review gets seen without a
-/// click: the review set renders twice, the second copy aria-hidden, and CSS
-/// slides the track by exactly one set width so the loop has no visible seam. Hover
-/// pauses it; reduced-motion gets a static wrapped grid instead.
+/// A demo commander and the cards served after it, as images the page ships.
+struct SampleCard {
+    src: Asset,
+    alt: &'static str,
+    /// The chip under the card: the commander, then each card's rank.
+    chip: &'static str,
+}
+
+const SYNERGY: [SampleCard; 3] = [
+    SampleCard {
+        src: asset!("/assets/cards/satya.jpg"),
+        alt: "Satya, Aetherflux Genius",
+        chip: "Commander",
+    },
+    SampleCard {
+        src: asset!("/assets/cards/isshin328.jpg"),
+        alt: "Isshin, Two Heavens as One",
+        chip: "1",
+    },
+    SampleCard {
+        src: asset!("/assets/cards/themb-slx.jpg"),
+        alt: "Themberchaud",
+        chip: "2",
+    },
+];
+
+/// A role label a card can carry, and what it means in plain words.
+const ROLES: [(&str, &str); 3] = [
+    ("Sweeper", "removes many creatures at once."),
+    ("Finisher", "ends the game once it resolves."),
+    ("Evasion", "makes a creature hard or impossible to block."),
+];
+
+/// Step 3: pick a commander and the best cards for it come first.
 #[component]
-fn Testimonials() -> Element {
-    let reviews: Vec<(&str, &str, Option<&str>)> = vec![
-        (
-            "This one defo has some potential. I like that the developer for it (seems like just one guy?) is super welcoming to feedback and adding features. I messaged and asked for budgeting/land count tracking and he added it a day later. And it works perfectly. That's mega.",
-            "Spice mayonnaise",
-            None,
-        ),
-        (
-            "App seems super cool and a refreshing take on deck building. Main complaint so far is I wish there was a way to set a desired amount of lands before hand, say 40, and when you hit 60 no land cards in the deck it would have a pop up warning that says you only have space for x amount more lands.",
-            "Caed_",
-            Some("Shipped in 1.1.4"),
-        ),
-        (
-            "Really have struggled in the past with deck building apps on mobile but this one definitely takes the cake as best. Super easy to concept out new deck ideas without a ton of research and planning! For sure my favorite deck building tool.",
-            "Arctic creature",
-            None,
-        ),
-        (
-            "I love MTG and this is a great app to deck build or just pass the time. Hoping that new features include saving what cards you've been through between sessions.",
-            "Mr.K to you",
-            Some("Shipped in 1.3.0"),
-        ),
+fn Synergy() -> Element {
+    rsx! {
+        section { class: "home-step",
+            h2 { "Served in synergy order" }
+            p { "Pick a commander and the best cards for it come first." }
+            div { class: "step-cards",
+                for card in &SYNERGY {
+                    figure { key: "{card.alt}", class: "step-card",
+                        img { src: "{card.src}", alt: "{card.alt}", loading: "lazy" }
+                        figcaption {
+                            if card.chip == "Commander" {
+                                span { class: "tag tag-p1", "{card.chip}" }
+                            } else {
+                                span { class: "tag", "{card.chip}" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Step 4: every card is labeled by what it does, and a tap on a label shows
+/// what it means.
+#[component]
+fn Roles() -> Element {
+    let mut shown = use_signal(|| 0_usize);
+    let (name, meaning) = ROLES.get(shown()).copied().unwrap_or_default();
+    rsx! {
+        section { class: "home-step",
+            h2 { "Know what every card does" }
+            p { "Every card is labeled by what it does. Tap a label for a plain definition." }
+            div { class: "step-roles",
+                img {
+                    class: "step-role-card",
+                    src: "{SYNERGY[2].src}",
+                    alt: "{SYNERGY[2].alt}",
+                    loading: "lazy",
+                }
+                div {
+                    div { class: "step-chips",
+                        for (at , (label , _)) in ROLES.iter().enumerate() {
+                            Chip {
+                                key: "{label}",
+                                selected: at == shown(),
+                                onclick: move |_| shown.set(at),
+                                "{label}"
+                            }
+                        }
+                    }
+                    p { class: "step-meaning",
+                        strong { "{name}" }
+                        " {meaning}"
+                    }
+                }
+            }
+            p { class: "about-note", "Role labels come from Scryfall's community tags." }
+        }
+    }
+}
+
+/// Step 5: what players say, every quote from the App Store. A review that
+/// asked for a feature the app has since built carries the version that
+/// shipped it.
+#[component]
+fn Players() -> Element {
+    let reviews: [(&str, &str, Option<&str>); 3] = [
         (
             "Why!? Why has there not been a utility to filter cards for decks via relevant flavors/type/effects. This app does it.",
             "Trailmix98",
             None,
         ),
         ("Great app to quickly build a nice deck.", "Audco02", None),
+        (
+            "I love MTG and this is a great app to deck build or just pass the time. Hoping that new features include saving what cards you've been through between sessions.",
+            "Mr.K to you",
+            Some("Shipped in 1.3.0"),
+        ),
     ];
     rsx! {
-        section { class: "testimonials",
-            // One Reviews Panel: the App Store rating as a clickable tag beside
-            // the title, then the auto-scrolling review track in its body.
-            Panel {
-                title: "Deck builder testimonials",
-                title_trailing: rsx! {
-                    a {
-                        class: "rating-tag",
-                        href: APP_STORE_URL,
-                        "aria-label": "4.8 out of 5 stars on the App Store",
-                        span { class: "rating-stars", "★★★★★" }
-                        span { class: "rating-score", "4.8" }
-                    }
-                },
-                div { class: "testimonials-viewport",
-                    div { class: "testimonials-track",
-                        for dup in [false, true] {
-                            div {
-                                class: if dup { "testimonials-set testimonials-set-dup" } else { "testimonials-set" },
-                                "aria-hidden": "{dup}",
-                                for (quote , handle , shipped) in reviews.clone() {
-                                    figure { class: "testimonial",
-                                        blockquote { class: "testimonial-quote", "“{quote}”" }
-                                        figcaption { class: "testimonial-author",
-                                            "{handle}"
-                                            if let Some(tag) = shipped {
-                                                span { class: "shipped-tag", "{tag}" }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+        section { class: "home-step",
+            h2 { "Players" }
+            p {
+                a {
+                    href: APP_STORE_URL,
+                    "aria-label": "4.8 out of 5 stars on the App Store",
+                    "4.8 out of 5"
+                }
+            }
+            for (quote , handle , shipped) in reviews {
+                figure { key: "{handle}", class: "step-quote",
+                    blockquote { "“{quote}”" }
+                    figcaption {
+                        "{handle}"
+                        if let Some(tag) = shipped {
+                            span { class: "tag tag-p3", "{tag}" }
                         }
                     }
                 }
@@ -243,38 +302,23 @@ pub fn Home() -> Element {
                 }
             }
             div { class: "page content-enter",
-                // The three core sells, side by side on a wide window: swiping,
-                // synergy-ordered serving, and tags. Hosting basics (accounts,
-                // sync, import) are assumed service table stakes, not pitched.
-                div { class: "home-features",
-                    Panel { title: "Swipe to build",
-                        ul { class: "card-bullets",
-                            li { "Right to add a card" }
-                            li { "Left to skip it" }
-                            li { "Up to save it to your maybeboard" }
-                            li { "Down to undo" }
-                            li { "Removing cards works the same way, swipe by swipe" }
-                            li { "Swipe-pick your commander, partner, background, or signature spell" }
-                        }
-                    }
-                    Panel { title: "Served in synergy order",
-                        ul { class: "card-bullets",
-                            li { "Most synergistic cards show first based on your selected commander" }
-                            li { "The order learns from swipes: crowd favorites rise as players build" }
-                            li { "Only cards legal in your format and colors" }
-                        }
-                    }
-                    Panel { title: "Know what every card does",
-                        ul { class: "card-bullets",
-                            li { "Every card labeled by role: ramp, removal, counterspell, tokens, and more" }
-                            li { "Filter your feed by what a card does" }
-                            li { "Tap any tag for a plain-language definition" }
-                            li { "Built on Scryfall's community-maintained tags" }
-                        }
+                // The core sells as a feed: swiping, then the synergy order, then the
+                // role labels.
+                section { class: "home-step",
+                    h2 { "Swipe to build" }
+                    ul { class: "about-bullets",
+                        li { "Right to add a card" }
+                        li { "Left to skip it" }
+                        li { "Up to save it to your maybeboard" }
+                        li { "Down to undo" }
+                        li { "Removing cards works the same way, swipe by swipe" }
+                        li { "Swipe-pick your commander, partner, background, or signature spell" }
                     }
                 }
+                Synergy {}
+                Roles {}
                 FeaturedFlavor { overlay: flavor_overlay }
-                Testimonials {}
+                Players {}
             }
         }
         Footer {}
