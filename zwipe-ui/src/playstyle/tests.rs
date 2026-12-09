@@ -480,6 +480,7 @@ fn bar(key: &str, label: &str, count: u64, pct: u32) -> Bar {
         count,
         pct,
         revealable: true,
+        tone: None,
     }
 }
 

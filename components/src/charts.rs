@@ -19,6 +19,7 @@ use zwipe_core::domain::deck::draw_odds;
 /// bars zwipe-ui computes straight to the chart.
 pub use zwipe_ui::activity::Bar;
 use zwipe_ui::colors::Bar as ColorBar;
+use zwipe_ui::tone::Tone;
 
 use crate::color_bars::{ColorBars, mana_var};
 use crate::fold::{FOLD_AT, Fold, SeeMore, fold_split};
@@ -312,7 +313,7 @@ pub fn BarChart(
                                 }
                                 div {
                                     class: "chart-bar chart-bar-up",
-                                    style: format!("width:100%;height:{}%;background:var(--text-primary);opacity:0.65;border-radius:0.15rem 0.15rem 0 0;{}", bar.pct, bar_delay(index)),
+                                    style: format!("width:100%;height:{}%;{};border-radius:0.15rem 0.15rem 0 0;{}", bar.pct, column_fill(bar.tone), bar_delay(index)),
                                 }
                             }
                         }
@@ -359,6 +360,16 @@ pub fn BarChart(
                 },
             }
         }
+    }
+}
+
+/// A column's fill: its action color, or the text color dimmed, as a skip's gray.
+fn column_fill(tone: Option<Tone>) -> String {
+    match tone {
+        Some(tone @ (Tone::Add | Tone::Remove | Tone::SetAside)) => {
+            format!("background:var(--color-{})", tone.attr())
+        }
+        Some(Tone::Pass) | None => "background:var(--text-primary);opacity:0.65".to_owned(),
     }
 }
 
@@ -752,6 +763,21 @@ pub fn ManaFulfillment(rows: Vec<ManaBalanceRow>, hint: Option<Element>) -> Elem
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_column_fills_in_its_action_color_and_a_skip_stays_gray() {
+        for (tone, color) in [
+            (Tone::Add, "success"),
+            (Tone::SetAside, "warning"),
+            (Tone::Remove, "error"),
+        ] {
+            assert_eq!(
+                column_fill(Some(tone)),
+                format!("background:var(--color-{color})")
+            );
+        }
+        assert_eq!(column_fill(Some(Tone::Pass)), column_fill(None));
+    }
 
     #[test]
     fn a_stepped_odds_bar_eases_instead_of_growing_in() {

@@ -14,6 +14,8 @@ use zwipe_core::http::contracts::suggestions::{
     PASS_BASELINE_WEIGHT,
 };
 
+use crate::tone::Tone;
+
 /// A month label needs this many columns before the next one.
 pub const LABEL_SPAN: usize = 3;
 
@@ -106,6 +108,8 @@ pub struct Bar {
     pub pct: u32,
     /// Whether a chip chart draws its label as a tappable chip; false draws a grey chip that takes no tap.
     pub revealable: bool,
+    /// The action color its column fills in; `None` fills in the text color.
+    pub tone: Option<crate::tone::Tone>,
 }
 
 impl Bar {
@@ -119,6 +123,7 @@ impl Bar {
             count,
             pct,
             revealable: true,
+            tone: None,
         }
     }
 
@@ -274,15 +279,15 @@ pub fn year_line(days: &[HttpActivityDay]) -> String {
 #[must_use]
 pub fn outcome_bars(outcomes: &HttpSwipeOutcomes) -> Vec<Bar> {
     let values = [
-        ("Added", outcomes.added),
-        ("Skipped", outcomes.skipped),
-        ("Maybeboard", outcomes.maybed),
-        ("Removed", outcomes.removed),
+        ("Added", outcomes.added, Tone::Add),
+        ("Skipped", outcomes.skipped, Tone::Pass),
+        ("Maybeboard", outcomes.maybed, Tone::SetAside),
+        ("Removed", outcomes.removed, Tone::Remove),
     ];
-    let top = values.iter().map(|(_, n)| *n).max().unwrap_or(0).max(1);
+    let top = values.iter().map(|(_, n, _)| *n).max().unwrap_or(0).max(1);
     values
         .into_iter()
-        .map(|(label, n)| Bar {
+        .map(|(label, n, tone)| Bar {
             key: label.to_owned(),
             label: label.to_owned(),
             count: n,
@@ -292,6 +297,7 @@ pub fn outcome_bars(outcomes: &HttpSwipeOutcomes) -> Vec<Bar> {
                 .and_then(|pct| u32::try_from(pct).ok())
                 .unwrap_or(100),
             revealable: false,
+            tone: Some(tone),
         })
         .collect()
 }
@@ -386,6 +392,7 @@ pub fn role_rate_bars(kind: RateKind, roles: &[HttpRoleRates], tags: &[HttpTagRa
             count: u64::from(rate),
             pct: rate,
             revealable: tags.iter().any(|t| t.role == role.role),
+            tone: None,
         })
         .collect()
 }
@@ -447,6 +454,7 @@ pub fn tag_rate_bars(kind: RateKind, tags: &[HttpTagRates]) -> Vec<Bar> {
                 count: u64::from(rate),
                 pct: rate,
                 revealable: true,
+                tone: None,
             })
         })
         .collect();

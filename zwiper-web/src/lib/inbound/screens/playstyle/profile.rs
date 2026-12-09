@@ -9,9 +9,9 @@ use components::{
 };
 use dioxus::prelude::*;
 use zwipe_core::http::contracts::suggestions::HttpBuilderProfile;
+use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::playstyle::{profile_summary, role_bars, role_tags, tag_rows};
 
-use crate::inbound::cards::charts::{chart_bars, color_bars};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::section::CollapsibleSection;
@@ -58,9 +58,14 @@ pub fn BuilderProfileSections(
 ) -> Element {
     let summary = profile.clone();
     let mut selected_role: Signal<Option<String>> = use_signal(|| None);
-    let colors = profile.color_map.as_ref().and_then(color_bars);
+    let colors = profile
+        .color_map
+        .as_ref()
+        .map(ColorCounts::from)
+        .filter(ColorCounts::has_cards)
+        .map(|counts| counts.bars());
     let open_section: Signal<Option<String>> = use_signal(|| Some(COLORS_TITLE.to_string()));
-    let roles = chart_bars(role_bars(&profile.roles, &profile.tags));
+    let roles = role_bars(&profile.roles, &profile.tags);
     let tags = tag_rows(&profile.tags, profile.deck_count);
     let profile_tags = profile.tags;
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);

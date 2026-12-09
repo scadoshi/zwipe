@@ -255,6 +255,7 @@ fn bar_chart_chip_rows() {
                     count: 9,
                     pct: 100,
                     revealable: true,
+                    tone: None,
                 },
                 Bar::new("ramp", 4, 44),
                 Bar::new("lands", 2, 22).with_no_reveal(),

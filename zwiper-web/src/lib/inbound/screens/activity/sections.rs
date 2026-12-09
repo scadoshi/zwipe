@@ -13,7 +13,6 @@ use zwipe_core::http::contracts::suggestions::{HttpActivity, HttpHardPass};
 use zwipe_ui::activity::{self, NONE_REMOVED, PASSES_EMPTY, ROLES_EMPTY, RateKind, TAGS_EMPTY};
 
 use crate::inbound::cards::card_row::CardRow;
-use crate::inbound::cards::charts::chart_bars;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::section::CollapsibleSection;
@@ -69,7 +68,7 @@ pub fn ActivityYear(activity: HttpActivity, open_section: Signal<Option<String>>
                                 hr { class: "card-row-rule card-row-rule-muted activity-rule" }
                             }
                             div { class: "activity-outcomes",
-                                BarChart { label: zwipe_ui::screens::activity::TOTALS, bars: chart_bars(activity::outcome_bars(&outcomes)), label_case: LabelCase::AsIs }
+                                BarChart { label: zwipe_ui::screens::activity::TOTALS, bars: activity::outcome_bars(&outcomes), label_case: LabelCase::AsIs }
                             }
                         }
                     }
@@ -86,12 +85,8 @@ pub fn ActivityYear(activity: HttpActivity, open_section: Signal<Option<String>>
 pub fn ActivityRates(activity: HttpActivity, open_section: Signal<Option<String>>) -> Element {
     let mut kind = use_signal(RateKind::default);
     let swipe_tags = activity.tags.clone();
-    let role_bars = chart_bars(activity::role_rate_bars(
-        kind(),
-        &activity.roles,
-        &activity.tags,
-    ));
-    let tag_bars = chart_bars(activity::tag_rate_bars(kind(), &activity.tags));
+    let role_bars = activity::role_rate_bars(kind(), &activity.roles, &activity.tags);
+    let tag_bars = activity::tag_rate_bars(kind(), &activity.tags);
     let tag_empty = activity::tag_empty_line(kind(), &activity.tags);
     let mut selected_role: Signal<Option<String>> = use_signal(|| None);
     let mut selected_tag: Signal<Option<String>> = use_signal(|| None);

@@ -1,42 +1,17 @@
 //! What each swipe screen calls its swipes, the color each lights in, and what its shortcuts
 //! sheet lists.
 
+pub use zwipe_ui::tone::Tone;
+
 use crate::swipe_stack::Swipe;
 
-/// The color a swipe's button lights in, by its action.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum Tone {
-    /// Adding: green.
-    #[default]
-    Add,
-    /// Removing: red.
-    Remove,
-    /// Setting aside: yellow.
-    SetAside,
-    /// Passing over or undoing: gray.
-    Pass,
-}
-
-impl Tone {
-    /// The color `swipe`'s button lights in, where the right swipe does `right`.
-    #[must_use]
-    pub fn of(swipe: Swipe, right: Self) -> Self {
-        match swipe {
-            Swipe::Right => right,
-            Swipe::Up => Self::SetAside,
-            Swipe::Left | Swipe::Down => Self::Pass,
-        }
-    }
-
-    /// The `data-tone` the stylesheet colors it by.
-    #[must_use]
-    pub fn attr(self) -> &'static str {
-        match self {
-            Self::Add => "success",
-            Self::Remove => "error",
-            Self::SetAside => "warning",
-            Self::Pass => "muted",
-        }
+/// The color `swipe`'s button lights in, where the right swipe does `right`.
+#[must_use]
+pub(crate) fn tone_of(swipe: Swipe, right: Tone) -> Tone {
+    match swipe {
+        Swipe::Right => right,
+        Swipe::Up => Tone::SetAside,
+        Swipe::Left | Swipe::Down => Tone::Pass,
     }
 }
 
@@ -126,7 +101,7 @@ mod tests {
 
     #[test]
     fn a_button_lights_in_its_actions_color() {
-        let tone = |labels: SwipeLabels, swipe| Tone::of(swipe, labels.right_tone);
+        let tone = |labels: SwipeLabels, swipe| tone_of(swipe, labels.right_tone);
         assert_eq!(tone(ADD_LABELS, Swipe::Right), Tone::Add);
         assert_eq!(tone(REMOVE_LABELS, Swipe::Right).attr(), "error");
         assert_eq!(tone(REMOVE_LABELS, Swipe::Up), Tone::SetAside);

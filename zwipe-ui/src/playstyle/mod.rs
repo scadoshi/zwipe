@@ -279,6 +279,7 @@ pub fn role_bars(roles: &[HttpProfileRole], tags: &[HttpProfileTag]) -> Vec<Bar>
             revealable: tags
                 .iter()
                 .any(|t| t.role.as_deref() == Some(r.role.as_str())),
+            tone: None,
         })
         .collect()
 }

@@ -393,34 +393,16 @@ impl State {
         self.swipe_confirmations
     }
 
-    /// Whether the Swipe confirmations button works: once the settings loaded.
-    #[must_use]
-    pub fn swipe_confirmations_enabled(&self) -> bool {
-        self.load == Load::Loaded
-    }
-
     /// What the Foil effect button shows.
     #[must_use]
     pub fn foil_effect(&self) -> FoilEffect {
         self.foil_effect
     }
 
-    /// Whether the Foil effect button works: once the settings loaded.
-    #[must_use]
-    pub fn foil_effect_enabled(&self) -> bool {
-        self.load == Load::Loaded
-    }
-
     /// What the Swipe style button shows.
     #[must_use]
     pub fn swipe_style(&self) -> SwipeStyle {
         self.swipe_style
-    }
-
-    /// Whether the Swipe style button works: once the settings loaded.
-    #[must_use]
-    pub fn swipe_style_enabled(&self) -> bool {
-        self.load == Load::Loaded
     }
 
     /// Whether Universes Beyond cards are hidden, as the button shows it.

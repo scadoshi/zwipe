@@ -5,7 +5,7 @@
 use dioxus::prelude::*;
 
 use crate::icons::DockIcon;
-use crate::swipe_labels::Tone;
+use crate::swipe_labels::{Tone, tone_of};
 use crate::swipe_stack::{Swipe, SwipeControl, SwipeRoute};
 
 /// How many steps a lean's share moves in, so a drag lights its button in at most this many
@@ -67,7 +67,7 @@ pub fn SwipeArrows(
                     button {
                         key: "{label}",
                         class: "action-dock-btn swipe-dock-btn{lit}{flash}",
-                        "data-tone": Tone::of(swipe, right_tone).attr(),
+                        "data-tone": tone_of(swipe, right_tone).attr(),
                         style: share.map(|s| format!("--sw-d: {s};")),
                         "aria-label": label,
                         "aria-keyshortcuts": labeled.then(|| swipe.key()),

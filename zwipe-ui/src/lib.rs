@@ -42,6 +42,7 @@ pub mod text;
 pub mod theme_sync;
 pub mod timing;
 pub mod toast;
+pub mod tone;
 pub mod write_id;
 pub mod write_repeat;
 

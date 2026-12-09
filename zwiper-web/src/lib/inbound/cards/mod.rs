@@ -8,7 +8,6 @@ pub mod card_info;
 pub mod card_row;
 pub mod card_search;
 pub mod card_stats;
-pub mod charts;
 pub mod image_preview;
 pub mod meld;
 pub mod otag;
