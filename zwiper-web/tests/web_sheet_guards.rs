@@ -137,7 +137,7 @@ const WEB_ROWS: &[Row] = &[
     ),
     (
         WIDEST,
-        ".deck-group > .collapsible > .collapsible-inner",
+        ".deck-group > .deck-fold-body > .deck-fold-inner",
         Want::Has("align-items: start;"),
         "1d4c8e613: a one-line deck row beside a taller one keeps its height, no empty band",
     ),

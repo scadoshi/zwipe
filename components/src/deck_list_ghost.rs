@@ -29,30 +29,25 @@ const NAMES: [&[u8]; 5] = [
 #[component]
 pub fn DeckListGhost() -> Element {
     rsx! {
-        div { class: "card-group deck-group", "aria-hidden": "true",
-            crate::GroupHeadGhost { chars: 7 }
-            div { class: "collapsible open",
-                div { class: "collapsible-inner",
-                    for (i, words) in NAMES.into_iter().enumerate() {
-                        div { key: "{i}", class: "card-row deck-row",
-                            div { class: "deck-list-row",
-                                div { class: "skeleton-bar skeleton-deck-list-art" }
-                                div { class: "deck-row-text",
-                                    h2 { class: "font-light text-base tracking-wide deck-list-name",
-                                        for (j, chars) in words.iter().enumerate() {
-                                            span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-                                            " "
-                                        }
-                                    }
-                                    div { class: "deck-row-chips",
-                                        span { class: "identity-pips ghost-box",
-                                            i { class: "ms ms-w ms-cost" }
-                                            i { class: "ms ms-u ms-cost" }
-                                        }
-                                        for (tone, words) in ROW_CHIPS {
-                                            span { key: "{words}", class: "stat-chip ghost-box {tone}", span { {words} } }
-                                        }
-                                    }
+        crate::DeckFoldGhost { chars: 7, hint: false, class: "deck-group",
+            for (i, words) in NAMES.into_iter().enumerate() {
+                div { key: "{i}", class: "card-row deck-row",
+                    div { class: "deck-list-row",
+                        div { class: "skeleton-bar skeleton-deck-list-art" }
+                        div { class: "deck-row-text",
+                            h2 { class: "font-light text-base tracking-wide deck-list-name",
+                                for (j, chars) in words.iter().enumerate() {
+                                    span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                                    " "
+                                }
+                            }
+                            div { class: "deck-row-chips",
+                                span { class: "identity-pips ghost-box",
+                                    i { class: "ms ms-w ms-cost" }
+                                    i { class: "ms ms-u ms-cost" }
+                                }
+                                for (tone, words) in ROW_CHIPS {
+                                    span { key: "{words}", class: "stat-chip ghost-box {tone}", span { {words} } }
                                 }
                             }
                         }

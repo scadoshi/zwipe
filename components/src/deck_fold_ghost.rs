@@ -125,13 +125,24 @@ mod tests {
 
     /// The stats while nothing has loaded, with `folded` shut.
     fn loading(folded: HashSet<String>) -> String {
+        loading_with(folded, None)
+    }
+
+    /// The stats while nothing has loaded, with `folded` shut and a land target already known.
+    fn loading_with(folded: HashSet<String>, land_target: Option<i32>) -> String {
         #[component]
-        fn Host(folded: HashSet<String>) -> Element {
+        fn Host(folded: HashSet<String>, land_target: Option<i32>) -> Element {
             let folded = use_signal(|| folded);
             let currency = use_signal(PriceCurrency::default);
-            rsx! { DeckStats { stats: None, metrics: None, land_target: None, currency, folded, loading: true } }
+            rsx! { DeckStats { stats: None, metrics: None, land_target, currency, folded, loading: true } }
         }
-        let mut dom = VirtualDom::new_with_props(Host, HostProps { folded });
+        let mut dom = VirtualDom::new_with_props(
+            Host,
+            HostProps {
+                folded,
+                land_target,
+            },
+        );
         dom.rebuild_in_place();
         dioxus_ssr::render(&dom)
     }
@@ -185,5 +196,19 @@ mod tests {
         });
         dom.rebuild_in_place();
         assert!(!dioxus_ssr::render(&dom).contains("ghost"));
+    }
+
+    #[test]
+    fn a_known_land_target_draws_one_mana_fold_while_loading() {
+        let html = loading_with(first_folded(), Some(36));
+        assert!(
+            !html.contains(">Mana<"),
+            "no real Mana fold over its ghost: {html}"
+        );
+        assert_eq!(
+            html.matches(r#"class="deck-fold-head group-head""#).count(),
+            4,
+            "{html}"
+        );
     }
 }

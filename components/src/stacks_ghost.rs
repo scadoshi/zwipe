@@ -84,8 +84,7 @@ pub fn DeckStacksGhost(#[props(default)] touch: bool) -> Element {
 fn ghost_stack(key: usize, cards: usize, chars: u8) -> Element {
     rsx! {
         div { key: "{key}", class: "deck-stack",
-            div { class: "card-group deck-group",
-                crate::GroupHeadGhost { chars: usize::from(chars) }
+            crate::DeckFoldGhost { chars: usize::from(chars), hint: false, class: "deck-group",
                 div { class: "card-stack",
                     for (c , tucked) in stacks::tucked(cards).into_iter().enumerate() {
                         div {

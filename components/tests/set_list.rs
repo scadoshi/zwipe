@@ -192,16 +192,16 @@ fn a_year_is_a_section_of_filled_rows_with_no_deck_row_classes() {
     }
     let html = render(open);
     assert!(
-        html.contains(r#"<section class="set-year row-enter">"#),
+        html.contains(r#"<div class="deck-fold set-year row-enter""#),
         "{html}"
     );
     assert!(
-        ahead(&html, "<h2>2026</h2>", "<h3>Aetherdrift</h3>"),
+        ahead(&html, ">2026</span>", "<h3>Aetherdrift</h3>"),
         "{html}"
     );
     assert!(ahead(&html, ">DFT<", ">Feb 14, 2026<"), "{html}");
     assert!(ahead(&html, ">Feb 14, 2026<", ">276 cards<"), "{html}");
-    for gone in ["deck-row", "deck-list-stack", "card-group", "stat-chip"] {
+    for gone in ["deck-row", "deck-list-stack", "deck-group", "stat-chip"] {
         assert!(!html.contains(gone), "{gone} is gone: {html}");
     }
 }

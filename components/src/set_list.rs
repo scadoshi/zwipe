@@ -5,7 +5,8 @@ use zwipe_ui::screens::set_list::{self, Action, Body, Listing, Row, Year, YearCh
 
 use crate::icons::{DockIcon, FUNNEL};
 use crate::{
-    Chip, DrawerSheet, LoadFailed, PickerSearch, Pressable, SetSymbol, use_overlay_back_action,
+    Chip, DrawerSheet, GroupFold, LoadFailed, PickerSearch, Pressable, SetSymbol,
+    use_overlay_back_action,
 };
 
 /// The page's search field.
@@ -153,26 +154,18 @@ fn SetYear(
     onopen: EventHandler<String>,
     href: Option<Callback<String, String>>,
 ) -> Element {
-    let expanded = year.expanded;
     let count = year.rows.len();
     let heading = year.heading.clone();
     rsx! {
-        section { class: "set-year row-enter",
-            Pressable {
-                class: if expanded { "set-year-head expanded" } else { "set-year-head" },
-                expanded,
-                onpress: move |()| ontoggle.call(heading.clone()),
-                span { class: "card-row-arrow", "▸" }
-                h2 { "{year.heading}" }
-                span { class: "set-year-count", "{count}" }
-            }
-            div {
-                class: if expanded { "collapsible open" } else { "collapsible" },
-                inert: (!expanded).then_some(true),
-                div { class: "collapsible-inner set-rows",
-                    for row in year.rows {
-                        SetRow { key: "{row.code}", row, onopen, href }
-                    }
+        GroupFold {
+            title: year.heading,
+            count,
+            open: year.expanded,
+            on_toggle: move |()| ontoggle.call(heading.clone()),
+            class: "set-year row-enter",
+            div { class: "set-rows",
+                for row in year.rows {
+                    SetRow { key: "{row.code}", row, onopen, href }
                 }
             }
         }

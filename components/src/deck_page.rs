@@ -526,7 +526,7 @@ pub fn DeckControls(
 }
 
 /// A folding panel: a heading (`level`) holding the fold's toggle, with the disclosure arrow,
-/// the `pips` and the `title` with its count muted, then the host's `accessory` as separate
+/// the `pips` and the `title` with its count (`count`, else the one `title` ends with) muted, then the host's `accessory` as separate
 /// blocks, over a body that eases shut and is inert while shut. `open` is the host's state and
 /// `on_toggle` asks to flip it. `class` joins the panel's own classes. A `ghost` panel's title is
 /// a skeleton bar at the title's length, on the title's line.
@@ -537,6 +537,7 @@ pub fn GroupFold(
     on_toggle: EventHandler,
     #[props(default)] ghost: bool,
     #[props(default)] pips: Option<Vec<Color>>,
+    #[props(default)] count: Option<usize>,
     #[props(default)] accessory: Option<Element>,
     #[props(default)] level: HeadingLevel,
     #[props(default, into)] class: String,
@@ -571,7 +572,7 @@ pub fn GroupFold(
                 // Holds the title's line height.
                 "\u{a0}"
             } else {
-                GroupTitle { title, pips }
+                GroupTitle { title, pips, count }
             }
         }
     };

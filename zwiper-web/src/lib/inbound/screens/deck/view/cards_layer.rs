@@ -13,8 +13,8 @@
 use std::collections::{HashMap, HashSet};
 
 use components::{
-    CardGroup, DeckEditActions, DeckRow, DeckRowHost, DeckSection, DeckStacks, DeckStacksGhost,
-    GroupBuy, StackDetails, TailPlace, group_tail, use_overlay_back_action, use_pointer,
+    DeckEditActions, DeckRow, DeckRowHost, DeckSection, DeckStacks, DeckStacksGhost, GroupBuy,
+    GroupFold, StackDetails, TailPlace, group_tail, use_overlay_back_action, use_pointer,
 };
 use dioxus::history::history;
 use dioxus::prelude::*;
@@ -176,12 +176,12 @@ pub(crate) fn DeckCardsLayer(
                         }
                     } else {
                         for (section, rows) in sections {
-                            CardGroup {
+                            GroupFold {
                                 key: "{section.key}",
                                 title: section.title.clone(),
                                 pips: section.pips.clone(),
-                                expanded: !collapsed.read().contains(&section.key),
-                                ontoggle: {
+                                open: !collapsed.read().contains(&section.key),
+                                on_toggle: {
                                     let key = section.key.clone();
                                     move |()| {
                                         let mut set = folds.write();
@@ -190,7 +190,7 @@ pub(crate) fn DeckCardsLayer(
                                         }
                                     }
                                 },
-                                trailing: group_tail(TailPlace::List, section.title, rows.clone(), currency, group_buy),
+                                accessory: group_tail(TailPlace::List, section.title, rows.clone(), currency, group_buy),
                                 for row in rows {
                                     {
                                         let card_id = row.card.scryfall_data.id;

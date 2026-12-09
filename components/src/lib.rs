@@ -191,9 +191,7 @@ pub use card_details::{
 };
 pub use card_details_sheet::CardDetailsSheet;
 pub use card_filter::{CardFilterPanel, DictionarySlot, OPEN_SECTION_SCROLL_JS, open_at_name};
-pub use card_group::{
-    CardGroup, GroupHeadGhost, GroupTitle, HeadingLevel, TailPlace, group_tail, split_count,
-};
+pub use card_group::{GroupTitle, HeadingLevel, TailPlace, group_tail, split_count};
 pub use card_icon_button::{
     CardIconButton, FLAG, FLAG_LABEL, FlagButton, FlagMark, IMAGE_ICON, IMAGE_LABEL, ImageButton,
     MELD, STAR, StarButton, StarMark, UNFLAG_LABEL, USER_PLUS,
@@ -235,7 +233,7 @@ pub use copy_room::{CopyRoom, can_add_copy};
 pub use cover_flow::CoverFlow;
 pub use danger_zone::{DangerZoneAction, DangerZoneGhost};
 pub use data_bar::{DataBar, DataBarGhost};
-pub use deck_actions::{DeckActions, DeckActionsGhost};
+pub use deck_actions::{DangerGhost, DataGhost, DeckActions, DeckActionsGhost};
 pub use deck_cards_view::{
     CardsViewSwitch, DRAWER_CLASSES, DeckCardsView, DeckEditActions, DeckRow, DeckRowHost,
     DeckStackDrawer, DeckStacks, OnPrinting, StackDetails, deck_sections, use_stack_details,

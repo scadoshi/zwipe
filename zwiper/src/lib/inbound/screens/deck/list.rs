@@ -15,7 +15,7 @@
 use std::iter;
 
 use components::icons::{self};
-use components::{CardGroup, Chip, DockAction, LoadFailed, Pressable, ScreenTitle};
+use components::{Chip, DockAction, GroupFold, LoadFailed, Pressable, ScreenTitle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -426,15 +426,15 @@ pub fn DeckList() -> Element {
                     // collapsible headers, the same grammar as a deck's card
                     // list. Ungrouped is simply the single "All" group.
                     for (group, expanded) in groups {
-                        CardGroup {
+                        GroupFold {
                             key: "{group.key()}",
                             // A color group reads as its pips and count alone.
                             title: if group.pips.as_ref().is_some_and(|p| !p.is_empty()) { String::new() } else { group.header.clone() },
                             pips: group.pips.clone(),
                             count: group.decks.len(),
                             class: "deck-group",
-                            expanded,
-                            ontoggle: {
+                            open: expanded,
+                            on_toggle: {
                                 let group_key = group.key();
                                 move |()| driver.dispatch(Action::ToggleGroup(group_key.clone()))
                             },

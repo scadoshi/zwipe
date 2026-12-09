@@ -1,7 +1,5 @@
-//! The deck page while the deck loads, in the loaded page's own elements:
-//! on a wide window the head, the controls, the bands, the folded stats and
-//! the foot; on the phone the Profile list, Budget, the shut sections and
-//! the foot. Nothing in them works.
+//! The deck page's controls, bands and foot while the deck loads, in the loaded page's own
+//! elements. Nothing in them works.
 
 use dioxus::prelude::*;
 use zwipe_ui::deck_cards::stacks::CardsView;
@@ -44,27 +42,11 @@ pub fn DeckBandsGhost() -> Element {
     }
 }
 
-/// The Data list: Import and Export, a button each.
-#[component]
-fn DataGhost() -> Element {
-    rsx! {
-        components::DeckActionsGhost { title: 4, rows: vec![(12, 6), (12, 6)] }
-    }
-}
-
-/// The Danger zone list: Clear skips and Delete deck, a button each.
-#[component]
-fn DangerGhost() -> Element {
-    rsx! {
-        components::DeckActionsGhost { title: 11, rows: vec![(11, 5), (11, 6)] }
-    }
-}
-
 /// The wide page's foot: Data in the left column, the Danger zone beside it.
 #[component]
 pub fn DeckFootGhost() -> Element {
     rsx! {
-        div { class: "web-column", DataGhost {} }
-        DangerGhost {}
+        div { class: "web-column", components::DataGhost {} }
+        components::DangerGhost {}
     }
 }

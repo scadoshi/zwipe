@@ -1,5 +1,5 @@
-//! A folding group of cards in a deck's List on a phone and narrow web: a header that folds it
-//! over its rows, with the group's price and cart under the title where it has them.
+//! A group head's parts: its title words, the level of its heading, and the group's price and
+//! cart.
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
@@ -7,7 +7,7 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_ui::buy::{group_cards, group_price};
 use zwipe_ui::deck_cards::keys::RowInfo;
 
-use crate::{CartButton, CopyFinishes, GroupBuy, IdentityPips, Pressable};
+use crate::{CartButton, CopyFinishes, GroupBuy, IdentityPips};
 
 /// The level a group's heading takes in the page's outline.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -61,65 +61,10 @@ pub fn GroupTitle(
     }
 }
 
-/// A group's header over a body that opens and closes with the `.collapsible` grid-rows ease.
-/// The rows stay mounted while shut, and inert, so an open row survives the round trip.
-///
-/// The header is a row of separate blocks: the `h2` holding the fold's toggle (arrow, `pips`,
-/// name and muted count), then `trailing` (the group's [`group_tail`]: price and cart), which
-/// never folds the group. `class` joins the group's own classes.
-#[component]
-pub fn CardGroup(
-    title: String,
-    #[props(default)] pips: Option<Vec<Color>>,
-    #[props(default)] count: Option<usize>,
-    expanded: bool,
-    ontoggle: EventHandler,
-    #[props(default)] trailing: Option<Element>,
-    #[props(into, default)] class: String,
-    children: Element,
-) -> Element {
-    rsx! {
-        div {
-            class: if expanded { "card-group row-enter {class}" } else { "card-group row-enter collapsed {class}" },
-            div {
-                class: if expanded { "card-group-header group-head group-collapsible expanded" } else { "card-group-header group-head group-collapsible" },
-                h2 { class: "group-heading",
-                    Pressable { class: "card-group-toggle", expanded, onpress: move |()| ontoggle(()),
-                        GroupTitle { title, pips, count }
-                    }
-                }
-                {trailing}
-            }
-            div {
-                class: if expanded { "collapsible open" } else { "collapsible" },
-                inert: (!expanded).then_some(true),
-                div { class: "collapsible-inner", {children} }
-            }
-        }
-    }
-}
-
-/// A [`CardGroup`]'s head while its group loads, in the live head's blocks: the arrow and a title
-/// `chars` wide as ghosts. A ghost's title has no words yet, so it is no heading.
-#[component]
-pub fn GroupHeadGhost(chars: usize) -> Element {
-    rsx! {
-        div { class: "card-group-header group-head group-collapsible expanded", "aria-hidden": "true",
-            div { class: "group-heading",
-                span { class: "card-group-toggle",
-                    span { class: "card-row-arrow ghost-box", "\u{25b8}" }
-                    span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-                    span { "\u{200b}" }
-                }
-            }
-        }
-    }
-}
-
 /// Where a [`group_tail`] sits, which sets its class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TailPlace {
-    /// Under a List group's title ([`CardGroup`]), as `.card-group-tail`.
+    /// Under a List group's title ([`crate::GroupFold`]), as `.card-group-tail`.
     List,
     /// At the end of a stack's header chip, as `.deck-stack-tail`.
     Stack,
@@ -169,16 +114,17 @@ pub fn group_tail(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::GroupFold;
 
     /// A group header rendered once, with a cart in its tail or none.
     fn group_html(with_tail: bool) -> String {
         fn tailed() -> Element {
             rsx! {
-                CardGroup {
+                GroupFold {
                     title: "Creatures (2)".to_owned(),
-                    expanded: true,
-                    ontoggle: move |()| {},
-                    trailing: rsx! {
+                    open: true,
+                    on_toggle: move |()| {},
+                    accessory: rsx! {
                         span { class: "card-group-tail",
                             CartButton { onclick: move |_| {} }
                         }
@@ -189,7 +135,7 @@ mod tests {
         }
         fn plain() -> Element {
             rsx! {
-                CardGroup { title: "Creatures (2)".to_owned(), expanded: true, ontoggle: move |()| {}, "rows" }
+                GroupFold { title: "Creatures (2)".to_owned(), open: true, on_toggle: move |()| {}, "rows" }
             }
         }
         let mut dom = VirtualDom::new(if with_tail { tailed } else { plain });
@@ -200,13 +146,10 @@ mod tests {
     #[test]
     fn a_group_folds_only_from_its_heading() {
         let html = group_html(true);
-        let (header, _) = html.split_once("collapsible open").unwrap();
+        let (header, _) = html.split_once("deck-fold-body").unwrap();
         let (_, heading) = header.split_once(r#"<h2 class="group-heading">"#).unwrap();
         let (heading, rest) = heading.split_once("</h2>").unwrap();
-        assert!(
-            heading.contains(r#"class="card-group-toggle""#),
-            "{heading}"
-        );
+        assert!(heading.contains(r#"class="deck-fold-toggle""#), "{heading}");
         assert!(heading.contains(">Creatures<"), "the name: {heading}");
         assert!(
             heading.contains(r#"class="group-count">2<"#),
@@ -227,7 +170,7 @@ mod tests {
     fn a_group_without_a_cart_has_the_same_heading() {
         let html = group_html(false);
         assert!(html.contains(r#"<h2 class="group-heading">"#), "{html}");
-        assert!(html.contains(r#"class="card-group-toggle""#), "{html}");
+        assert!(html.contains(r#"class="deck-fold-toggle""#), "{html}");
     }
 
     #[test]

@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 
-use crate::CardGroup;
+use crate::GroupFold;
 
 /// One group of the list, shut while `collapsed` holds `group_key`. The heading reads `header`
 /// and `count`, or only the pips and `count` for a color group. `trailing` follows the heading
@@ -32,14 +32,14 @@ pub fn DeckGroupSection(
         header
     };
     rsx! {
-        CardGroup {
+        GroupFold {
             title,
             pips,
             count,
-            expanded,
+            open: expanded,
             class: "deck-group",
-            trailing,
-            ontoggle: move |()| {
+            accessory: trailing,
+            on_toggle: move |()| {
                 if let Some(on_fold) = on_fold {
                     on_fold.call(group_key.clone());
                     return;

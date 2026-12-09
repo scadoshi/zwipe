@@ -392,7 +392,7 @@ pub fn DeckStats(
                 DistributionsBody { metrics: m, describe_tag, on_examples }
             }
         }
-        if charts.is_some() || land_target.is_some() {
+        if !ghost && (charts.is_some() || land_target.is_some()) {
             crate::DeckFold { fold_key: "Mana", title: "Mana", folded,
                 ManaBody { charts: charts.clone(), land_count, land_target }
             }

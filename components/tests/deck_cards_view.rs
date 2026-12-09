@@ -275,10 +275,10 @@ fn a_second_tap_opens_the_drawer_and_a_tap_off_keeps_it() {
 #[test]
 fn a_stack_header_s_cart_sits_outside_its_fold_toggle() {
     let html = render(|| stacks(true));
-    let headers: Vec<&str> = html.split(r#"class="card-group-toggle""#).skip(1).collect();
+    let headers: Vec<&str> = html.split(r#"class="deck-fold-toggle""#).skip(1).collect();
     assert_eq!(headers.len(), 2, "each stack header has a toggle: {html}");
     for header in headers {
-        let (toggle, rest) = header.split_once("</div>").unwrap();
+        let (toggle, rest) = header.split_once("</h2>").unwrap();
         assert!(
             toggle.contains("card-group-label"),
             "the title folds: {toggle}"

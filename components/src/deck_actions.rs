@@ -59,3 +59,18 @@ pub fn DeckActionsGhost(title: usize, rows: Vec<(usize, usize)>) -> Element {
         }
     }
 }
+/// The Data list while the deck loads: Import and Export, a button each.
+#[component]
+pub fn DataGhost() -> Element {
+    rsx! {
+        DeckActionsGhost { title: 4, rows: vec![(12, 6), (12, 6)] }
+    }
+}
+
+/// The Danger zone while the deck loads: Clear skips and Delete deck, a button each.
+#[component]
+pub fn DangerGhost() -> Element {
+    rsx! {
+        DeckActionsGhost { title: 11, rows: vec![(11, 5), (11, 6)] }
+    }
+}

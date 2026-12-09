@@ -3,8 +3,8 @@ use std::collections::{HashMap, HashSet};
 use ::components::featured_strip::FeaturedStrip;
 use components::icons::{self};
 use components::{
-    Button, ButtonVariant, CardGroup, CardsViewSwitch, Chip, DeckEditActions, DeckRowHost,
-    DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog, PickedCopy,
+    Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckRowHost, DeckSection,
+    DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog, GroupFold, PickedCopy,
     ScreenTitle, TailPlace, Toasts, group_tail, use_group_buy, use_settle, use_stack_details,
     use_stack_details_sync, use_toast,
 };
@@ -1312,11 +1312,11 @@ pub fn View(deck_id: Uuid) -> Element {
                     if show_tokens {
                         if let Some(tokens) = tokens {
                             if !tokens.is_empty() {
-                                CardGroup {
+                                GroupFold {
                                     title: deck_cards::tokens_title(tokens.len()),
-                                    expanded: tokens_expanded,
-                                    ontoggle: toggle_section(deck_cards::TOKENS_KEY),
-                                    trailing: tail(deck_cards::TOKENS_KEY),
+                                    open: tokens_expanded,
+                                    on_toggle: toggle_section(deck_cards::TOKENS_KEY),
+                                    accessory: tail(deck_cards::TOKENS_KEY),
                                     for token in tokens.iter() {
                                         CardRow {
                                             group: Some(deck_cards::TOKENS_KEY.to_owned()),
@@ -1333,11 +1333,11 @@ pub fn View(deck_id: Uuid) -> Element {
 
                     // Maybeboard section
                     if show_maybe && !display.maybe.is_empty() {
-                        CardGroup {
+                        GroupFold {
                             title: deck_cards::maybeboard_title(display.maybe.len()),
-                            expanded: maybe_expanded,
-                            ontoggle: toggle_section(deck_cards::MAYBEBOARD_KEY),
-                            trailing: tail(deck_cards::MAYBEBOARD_KEY),
+                            open: maybe_expanded,
+                            on_toggle: toggle_section(deck_cards::MAYBEBOARD_KEY),
+                            accessory: tail(deck_cards::MAYBEBOARD_KEY),
                             for entry in display.maybe.iter() {
                                 {
                                     let card_id = entry.card.scryfall_data.id;
@@ -1362,11 +1362,11 @@ pub fn View(deck_id: Uuid) -> Element {
 
                     // Sideboard section
                     if show_side && !display.side.is_empty() {
-                        CardGroup {
+                        GroupFold {
                             title: deck_cards::sideboard_title(display.side.len()),
-                            expanded: side_expanded,
-                            ontoggle: toggle_section(deck_cards::SIDEBOARD_KEY),
-                            trailing: tail(deck_cards::SIDEBOARD_KEY),
+                            open: side_expanded,
+                            on_toggle: toggle_section(deck_cards::SIDEBOARD_KEY),
+                            accessory: tail(deck_cards::SIDEBOARD_KEY),
                             for entry in display.side.iter() {
                                 {
                                     let card_id = entry.card.scryfall_data.id;
@@ -1392,11 +1392,11 @@ pub fn View(deck_id: Uuid) -> Element {
                     if show_command_zone {
                         // Pinned commander/oathbreaker group (includes partner if present)
                         if displayed_commander.is_some() || has_partner {
-                            CardGroup {
+                            GroupFold {
                                 title: Slot::Commander.group_header(deck_format, has_partner),
-                                expanded: commander_expanded,
-                                ontoggle: toggle_section(Slot::Commander.group_key()),
-                                trailing: tail(Slot::Commander.group_key()),
+                                open: commander_expanded,
+                                on_toggle: toggle_section(Slot::Commander.group_key()),
+                                accessory: tail(Slot::Commander.group_key()),
                                 if let Some(cmd) = displayed_commander {
                                     CardRow {
                                         group: Some(Slot::Commander.group_key().to_owned()),
@@ -1422,11 +1422,11 @@ pub fn View(deck_id: Uuid) -> Element {
 
                         // Pinned background group
                         if let Some(bg) = displayed_background {
-                            CardGroup {
+                            GroupFold {
                                 title: Slot::Background.group_header(deck_format, has_partner),
-                                expanded: background_expanded,
-                                ontoggle: toggle_section(Slot::Background.group_key()),
-                                trailing: tail(Slot::Background.group_key()),
+                                open: background_expanded,
+                                on_toggle: toggle_section(Slot::Background.group_key()),
+                                accessory: tail(Slot::Background.group_key()),
                                 CardRow {
                                     group: Some(Slot::Background.group_key().to_owned()),
                                     card: bg,
@@ -1440,11 +1440,11 @@ pub fn View(deck_id: Uuid) -> Element {
 
                         // Pinned signature spell (Oathbreaker only)
                         if let Some(spell) = displayed_signature_spell {
-                            CardGroup {
+                            GroupFold {
                                 title: Slot::SignatureSpell.group_header(deck_format, has_partner),
-                                expanded: spell_expanded,
-                                ontoggle: toggle_section(Slot::SignatureSpell.group_key()),
-                                trailing: tail(Slot::SignatureSpell.group_key()),
+                                open: spell_expanded,
+                                on_toggle: toggle_section(Slot::SignatureSpell.group_key()),
+                                accessory: tail(Slot::SignatureSpell.group_key()),
                                 CardRow {
                                     group: Some(Slot::SignatureSpell.group_key().to_owned()),
                                     card: spell,
@@ -1460,14 +1460,14 @@ pub fn View(deck_id: Uuid) -> Element {
                     // Card groups (active deck cards only)
                     if show_deck {
                         for (title, key, pips, group_expanded, rows) in groups {
-                            CardGroup {
+                            GroupFold {
                                 // Color groups show pips in place of a label, so the
                                 // title is just the count; the key comes from the pips.
                                 title,
                                 pips,
-                                expanded: group_expanded,
-                                ontoggle: toggle_section(&key),
-                                trailing: tail(&key),
+                                open: group_expanded,
+                                on_toggle: toggle_section(&key),
+                                accessory: tail(&key),
                                 for (card, row) in rows {
                                     {
                                         let card_id = card.scryfall_data.id;
@@ -1498,11 +1498,11 @@ pub fn View(deck_id: Uuid) -> Element {
                     // the group-by pipeline so it reads the same in every grouping
                     // mode. Hide lands via the card filter's Land type exclusion.
                     if show_deck && !lands.is_empty() {
-                        CardGroup {
+                        GroupFold {
                             title: lands_title,
-                            expanded: lands_expanded,
-                            ontoggle: toggle_section(deck_cards::LANDS_KEY),
-                            trailing: tail(deck_cards::LANDS_KEY),
+                            open: lands_expanded,
+                            on_toggle: toggle_section(deck_cards::LANDS_KEY),
+                            accessory: tail(deck_cards::LANDS_KEY),
                             for (card, row) in lands {
                                 {
                                     let card_id = card.scryfall_data.id;

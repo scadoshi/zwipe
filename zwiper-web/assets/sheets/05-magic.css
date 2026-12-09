@@ -879,28 +879,23 @@ button.set-chip:focus-visible {
     padding-block: var(--space-4);
 }
 
-.set-year-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-2);
-    cursor: pointer;
+/* A year's head is its h2 alone on the page color: no fill under the toggle. */
+.set-year > .group-head > .group-heading > .deck-fold-toggle {
+    min-height: 0;
+    padding: 0;
+    background: none;
 }
 
-.set-year-head.expanded .card-row-arrow {
-    transform: rotate(90deg);
+@media (hover: hover) {
+    .set-year > .group-head > .group-heading > .deck-fold-toggle:hover {
+        background: none;
+    }
 }
 
 .set-year-x {
     margin-left: 0.375rem;
 }
 
-.set-year-head h2 {
-    margin: 0;
-    font-size: 1.125rem;
-}
-
-.set-year-count,
 .set-year-all,
 .set-note,
 .set-row-chips {
@@ -3618,6 +3613,13 @@ html.keyboard-up .swipe-dock-pair {
     min-width: 0;
 }
 
+/* An open fold shows what spills past its edge (a chart's tip at the top), once the opening
+   ease is done. */
+.deck-fold:not(.folded) > .deck-fold-body > .deck-fold-inner {
+    overflow: visible;
+    animation: collapsible-open-guard 0.25s ease;
+}
+
 /* A band's rows, one under another the band's width, so no card is lost
    among its neighbors. */
 .deck-band-rows {
@@ -3862,7 +3864,6 @@ footer.site-footer .site-footer-note {
 }
 
 /* The keyboard's ring on a fold's toggle, out in the head's padding. */
-.card-group-toggle:focus-visible,
 .deck-fold-toggle:focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: -2px;
@@ -4142,19 +4143,6 @@ footer.site-footer .site-footer-note {
 /* A card group that folds (DeckGroupSection, a deck page band or stack, a
    decks list group): its header, its arrow and its body. */
 
-/* Collapsible group headers (deck cards screen): the card-row disclosure
-   grammar — arrow points down while expanded, eases sideways when collapsed
-   (rotation transition rides .card-row-arrow's own 0.2s ease). The body
-   opens/closes via the shared .collapsible grid-rows ease; rows stay
-   mounted, so this only styles the header. */
-.card-group-header.group-collapsible {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    cursor: pointer;
-    user-select: none;
-}
-
 /* A group's head: separate blocks 8px apart, the heading's fold toggle, then
    its price and cart, each a filled squircle at the rows' fill so size
    carries the heading. The blocks wrap under the heading in a narrow stack.
@@ -4188,7 +4176,7 @@ h3.group-heading {
     font-size: 1rem;
 }
 
-.group-head > .group-heading > :is(.card-group-toggle, .deck-fold-toggle) {
+.group-head > .group-heading > .deck-fold-toggle {
     display: flex;
     flex: 1 1 auto;
     align-items: center;
@@ -4243,7 +4231,7 @@ h3.group-heading {
 }
 
 @media (hover: hover) {
-    .group-head > .group-heading > :is(.card-group-toggle, .deck-fold-toggle):hover,
+    .group-head > .group-heading > .deck-fold-toggle:hover,
     .group-head :is(.btn-icon, .btn-action, .info-button):hover {
         background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
@@ -4262,27 +4250,21 @@ h3.group-heading {
     font-weight: 400;
 }
 
-.group-head + .collapsible.open > .collapsible-inner {
-    padding-top: 8px;
-}
-
-.card-group-header.group-collapsible.expanded .card-row-arrow {
-    transform: rotate(90deg);
-}
-
 /* The decks sit a panel gap under their chip and over the next one. The
    padding opens and closes with the fold, so folded groups stack at the
    chip row's own spacing instead of holding two gaps of empty space. */
-.deck-group > .collapsible > .collapsible-inner {
+.deck-group > .deck-fold-body > .deck-fold-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--panel-gap);
-    padding: 0;
-    transition: padding 0.25s ease;
 }
 
-.deck-group > .collapsible.open > .collapsible-inner {
-    padding: var(--panel-gap) 0;
+.deck-group:not(.folded) > .deck-fold-body {
+    padding-bottom: var(--panel-gap);
+}
+
+.deck-group.folded > .deck-fold-head + .deck-fold-body {
+    margin-top: 0;
 }
 
 /* ---- Deck cards: the Stacks ghost ----
@@ -4340,7 +4322,7 @@ h3.group-heading {
     pointer-events: auto;
 }
 
-.deck-stacks.deck-stacks-touch .deck-stack > .card-group.deck-group {
+.deck-stacks.deck-stacks-touch .deck-stack > .deck-fold.deck-group {
     display: contents;
 }
 
@@ -4397,8 +4379,7 @@ h3.group-heading {
     .keyword-reveal,
     .chart-fold,
     .card-row-collapse,
-    .deck-fold-body,
-    .deck-group > .collapsible > .collapsible-inner {
+    .deck-fold-body {
         transition: none;
     }
 

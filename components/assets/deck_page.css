@@ -72,7 +72,7 @@
     margin-bottom: var(--space-2);
 }
 
-.deck-stack > .card-group.deck-group {
+.deck-stack > .deck-fold.deck-group {
     display: contents;
 }
 
@@ -104,7 +104,7 @@
 
 /* A stack is one column of cards, under the decks list's rule that pairs a
    group's rows from 1400px. */
-.deck-stack > .deck-group > .collapsible > .collapsible-inner {
+.deck-stack > .deck-group > .deck-fold-body > .deck-fold-inner {
     grid-template-columns: minmax(0, 1fr);
 }
 

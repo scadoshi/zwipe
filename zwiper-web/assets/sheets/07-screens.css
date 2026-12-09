@@ -1081,15 +1081,7 @@ button {
 
 /* The deck list: each group's head over its decks one under another. A deck
    is its own panel, edge to edge: the command zone's art at the left, the
-   name beside it, then the pips and the chips wrapping under them. The
-   compound selector outranks .card-group's own rules. */
-.card-group.deck-group {
-    margin: 0;
-    overflow: visible;
-    background: none;
-    border: 0;
-    box-shadow: none;
-}
+   name beside it, then the pips and the chips wrapping under them. */
 
 /* Every row on Decks sits one --deck-list-gap from the next: the chip rows
    and their wrapped lines, the group chips, the decks. The first group's
@@ -1105,20 +1097,17 @@ button {
     margin-bottom: var(--deck-list-gap);
 }
 
-.deck-list-stack .deck-group > .card-group-header.group-collapsible {
+.deck-list-stack .deck-group + .deck-group {
     margin-top: var(--deck-list-gap);
 }
 
-.deck-list-stack .deck-group:not(.deck-group + .deck-group) > .card-group-header.group-collapsible {
-    margin-top: 0;
-}
-
-.deck-list-stack .deck-group > .collapsible > .collapsible-inner {
+.deck-list-stack .deck-group > .deck-fold-body > .deck-fold-inner {
     gap: var(--deck-list-gap);
 }
 
-.deck-list-stack .deck-group > .collapsible.open > .collapsible-inner {
-    padding: var(--deck-list-gap) 0 0;
+.deck-list-stack .deck-group:not(.folded) > .deck-fold-head + .deck-fold-body {
+    margin-top: var(--deck-list-gap);
+    padding-bottom: 0;
 }
 
 /* The row's corner, the text's inset, and the art's own smaller inset: the
@@ -1493,8 +1482,8 @@ button {
 }
 
 /* Deck list skeleton (deck list screen) */
-/* The deck list skeleton borrows the live list's own classes (.card-group,
-   .deck-group, the group head, .collapsible, .card-row, .deck-row,
+/* The deck list skeleton borrows the live list's own classes (the fold,
+   .deck-group, the group head, .card-row, .deck-row,
    .deck-list-row), so the head, the tile grid and the tile panels all come
    from one place. Only the ghosted bars below are skeleton-specific. */
 

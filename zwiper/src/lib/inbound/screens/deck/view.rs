@@ -663,7 +663,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 div {
                     class: "screen-content",
                     "inert": profile_covered.then_some(""),
-                    if profile.is_none() {
+                    if profile.is_none() && failed {
                         ScreenTitle { title: deck_view::TITLE, on_hint: move |()| first_deck_hint_open.set(true) }
                     }
                     match profile {
@@ -736,8 +736,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                 components::DeckHeadGhost { phone: true, featured: false }
                                 components::DeckProfileGhost { folded: folded.read().contains("Profile") }
                                 DeckStats { stats: None, metrics: None, land_target: None, currency: shown_currency, folded, loading: true }
-                                components::DeckActionsGhost { title: 4, rows: vec![(12, 6), (12, 6)] }
-                                components::DeckActionsGhost { title: 11, rows: vec![(11, 5), (11, 6)] }
+                                components::DataGhost {}
+                                components::DangerGhost {}
                             }
                         }
                     }
