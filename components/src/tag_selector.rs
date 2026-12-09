@@ -1,15 +1,12 @@
 //! The one tag selector: deck tags, oracle tags, other tags and formats on the deck form, and
 //! the filter's tags. Picked chips lead in the accent fill and stay while a search filters the
 //! rest, the options follow in the neutral fill with the typed match in bold, every chip its own
-//! squircle. At the cap the options dim. A list of twelve or fewer has no search, and its picks
-//! fill in place in the list's order.
+//! squircle. At the cap the options dim. A list with no search keeps its picks in place in the
+//! list's order. A search that matches nothing says so.
 
 use dioxus::prelude::*;
 
 use crate::{PickerChoice, PickerSearch};
-
-/// A list this long or shorter has no search.
-pub const SHORT_LIST: usize = 12;
 
 /// One chip: the key its tap hands back, the words it shows, and whether it is picked.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,7 +52,7 @@ fn split_match<'a>(label: &'a str, query: &str) -> (&'a str, &'a str, &'a str) {
 /// The selector over `choices`. With `search`, the picked ones lead and the rest follow, the one
 /// keyed `target` marked as what Enter takes; without, they keep their order. `full` dims the
 /// unpicked. `definition` is the last tapped choice's name and meaning, one muted line under the
-/// search. `note` follows the chips, such as how many more a search would show.
+/// search.
 #[component]
 pub fn TagSelector(
     choices: Vec<TagChoice>,
@@ -64,9 +61,9 @@ pub fn TagSelector(
     #[props(default)] full: bool,
     #[props(default)] target: Option<String>,
     #[props(default)] definition: Option<(String, String)>,
-    #[props(default)] note: Option<String>,
     #[props(default)] loading: bool,
 ) -> Element {
+    let searched = search.is_some();
     let typed = search
         .as_ref()
         .map_or_else(String::new, |s| s.query.read().clone());
@@ -75,6 +72,7 @@ pub fn TagSelector(
     } else {
         (Vec::new(), choices)
     };
+    let typed_now = typed.clone();
     let chip = move |choice: TagChoice| {
         let (before, hit, after) = split_match(&choice.label, &typed);
         let (before, hit, after) = (before.to_owned(), hit.to_owned(), after.to_owned());
@@ -132,9 +130,8 @@ pub fn TagSelector(
                         {chip.clone()(choice)}
                     }
                 }
-            }
-            if let Some(note) = note {
-                p { class: "tag-note", "{note}" }
+            } else if searched && !typed_now.trim().is_empty() {
+                div { class: "chip-unselected", "No results" }
             }
         }
     }
@@ -185,6 +182,7 @@ mod tests {
         assert!(rally < burn, "the pick leads: {html}");
         assert!(html.contains("tag-chip picked"), "{html}");
         assert!(html.contains("picker-search-field"), "{html}");
+        assert!(!html.contains("No results"), "{html}");
     }
 
     #[test]

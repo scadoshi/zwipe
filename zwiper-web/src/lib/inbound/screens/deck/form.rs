@@ -20,6 +20,7 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_form::{
     self as model, Action, Destination, Effect, Mode, Open, State, Status,
 };
+use zwipe_ui::telemetry::SharedUsageBuffer;
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 
 use crate::inbound::caches::CreateDeckSeed;
@@ -79,6 +80,7 @@ struct Driver {
     client: Signal<ZwipeClient>,
     hint_open: Signal<bool>,
     guard: LeaveGuard,
+    usage: Signal<SharedUsageBuffer>,
 }
 
 impl Driver {
@@ -163,7 +165,7 @@ impl Driver {
                 if route(destination).is_none() =>
             {
                 self.release_if_saved();
-                self.navigator.go_back();
+                nav::back_or(self.navigator, Route::DeckList {});
             }
             Effect::Navigate(destination) => {
                 self.release_if_saved();
@@ -200,7 +202,7 @@ impl Driver {
                         ticket,
                         profile: Box::new(deck.deck_profile),
                     },
-                    Err(ClientError::NotFound(_)) => Action::Gone { ticket },
+                    // A missing deck says so in place of the form, as any failed load does.
                     Err(_) => Action::Failed { ticket },
                 },
             ),
@@ -226,6 +228,7 @@ impl Driver {
                 },
             ),
             Effect::SearchCards { ticket, query } => {
+                self.usage.peek().record_search();
                 self.answer(self.search(*query), move |reply| {
                     reply.map_or(Action::Failed { ticket }, |cards| Action::Searched {
                         ticket,
@@ -320,6 +323,7 @@ fn DeckForm(open: Open) -> Element {
         client: use_context(),
         hint_open: use_signal(|| false),
         guard: use_leave_guard(changed, LEAVE),
+        usage: telemetry::use_usage(),
     };
     use_hook(move || {
         for effect in opening {
@@ -361,7 +365,6 @@ fn DeckForm(open: Open) -> Element {
     rsx! {
         ScreenFrame {
             title: mode.title(),
-            covered: model.read().picker().is_some(),
             on_hint: move |()| hint_open.set(true),
             on_back: move |()| driver.dispatch(Action::Back),
             div { class: "screen-content content-enter",
@@ -410,11 +413,13 @@ type Swipes = [Signal<bool>; 4];
 
 /// The open state of `slot`'s Swipe select in `swipes`.
 fn swipe_open(swipes: Swipes, slot: Slot) -> Signal<bool> {
-    let at = Slot::ALL
-        .iter()
-        .position(|s| *s == slot)
-        .unwrap_or_default();
-    swipes.get(at).copied().unwrap_or(swipes[0])
+    let [commander, partner, background, spell] = swipes;
+    match slot {
+        Slot::Commander => commander,
+        Slot::Partner => partner,
+        Slot::Background => background,
+        Slot::SignatureSpell => spell,
+    }
 }
 
 /// Each command-zone slot's Swipe select. The commander's is keyed by the format, and each pile

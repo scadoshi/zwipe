@@ -259,7 +259,7 @@ pub enum Action {
     SetName(String),
     /// Clears the format from the form's format field, with its knock-on clears.
     ClearFormat,
-    /// A command-zone input reads `text`, from typing. The card stays until the input is tapped or cleared.
+    /// A command-zone input reads `text`, from typing. A card picked in it goes.
     Type {
         /// The slot.
         slot: Slot,
@@ -1150,6 +1150,11 @@ impl State {
     fn command_zone(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::Type { slot, text } => {
+                // Typing over a picked card lets it go, so Save never sends a card the box no
+                // longer shows.
+                if self.values.slot(slot).is_some() {
+                    self.empty_slot(slot);
+                }
                 let search = self.searches.get_mut(slot);
                 search.display.clone_from(&text);
                 search.query = text;

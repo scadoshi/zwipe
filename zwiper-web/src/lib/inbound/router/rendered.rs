@@ -273,21 +273,26 @@ async fn the_deck_form_and_its_ghost_hold_profile_tags_and_budget_in_one_form() 
         true,
         [Route::CreateDeck {}, Route::EditDeck { deck_id: deck_id() }],
     );
-    for (route, html) in &pages {
-        let (_, inside) = html
-            .split_once("class=\"deck-form\"")
-            .unwrap_or_else(|| panic!("{route:?} draws the form: {html}"));
-        let heads: Vec<&str> = inside
-            .split("<section class=\"form-section\"><h2>")
-            .skip(1)
-            .filter_map(|rest| rest.split_once("</h2>").map(|(head, _)| head))
-            .collect();
-        assert_eq!(heads, ["Profile", "Tags", "Budget"], "{route:?}");
-    }
-    let create = &pages[0].1;
+    let (_, create) = &pages[0];
+    let heads: Vec<&str> = create
+        .split("<section class=\"form-section\"><h2>")
+        .skip(1)
+        .filter_map(|rest| rest.split_once("</h2>").map(|(head, _)| head))
+        .collect();
+    assert_eq!(heads, ["Profile", "Tags", "Budget"]);
     assert!(
         create.contains("<form class=\"deck-form\""),
         "Enter finds the one form around every field"
+    );
+    let (_, ghost) = &pages[1];
+    assert_eq!(
+        ghost.matches("<section class=\"form-section\">").count(),
+        3,
+        "Edit's ghost holds the three sections: {ghost}"
+    );
+    assert!(
+        !ghost.contains("<h2>Profile"),
+        "the ghost has no words: {ghost}"
     );
 }
 

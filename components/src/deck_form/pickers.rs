@@ -1,0 +1,388 @@
+//! The deck form's Format, Deck tags and Oracle tags pickers: side drawers on the one tag
+//! selector, with the ask before a Back throws picks away.
+
+use dioxus::prelude::*;
+use zwipe_core::domain::card::oracle_tag::OracleTag;
+use zwipe_core::domain::deck::{DeckTagView, Format};
+use zwipe_ui::deck::form::format_details;
+use zwipe_ui::deck::pickers::{self, Picker, TagPicker};
+use zwipe_ui::screens::deck_form::{Action, State};
+
+use super::ClearX;
+use crate::hint::{ContentHintDialog, guide_for_screen};
+use crate::{
+    AlertDialog, DialogAction, PickerSheet, TagChoice, TagSearch, TagSelector,
+    use_overlay_back_action, use_picker_search,
+};
+
+/// The form's three pickers as side drawers, each open while the model's picker is it, with the
+/// ask before a Back throws picks away. `deck_tags` and `oracle_tags` are the catalogs, `None`
+/// while they load; `on_dictionary` opens the oracle tag dictionary.
+#[component]
+pub fn DeckFormPickers(
+    model: ReadSignal<State>,
+    deck_tags: Option<Vec<DeckTagView>>,
+    oracle_tags: Option<Vec<OracleTag>>,
+    on_action: EventHandler<Action>,
+    on_dictionary: EventHandler<()>,
+) -> Element {
+    rsx! {
+        PickerDrawer { model, picker: Picker::Format, catalog: Catalog::Formats, on_action }
+        PickerDrawer { model, picker: Picker::DeckTags, catalog: Catalog::DeckTags(deck_tags), on_action }
+        PickerDrawer {
+            model,
+            picker: Picker::OracleTags,
+            catalog: Catalog::OracleTags(oracle_tags),
+            on_action,
+            on_dictionary,
+        }
+        DiscardAsk { model, on_action }
+    }
+}
+
+/// What a picker chooses from.
+#[derive(Debug, Clone, PartialEq)]
+enum Catalog {
+    Formats,
+    DeckTags(Option<Vec<DeckTagView>>),
+    OracleTags(Option<Vec<OracleTag>>),
+}
+
+/// The selector's view of one picker: its choices for the search `typed` with `picked` held,
+/// the key Enter takes, the definition of the choice keyed `focused` (`None` before a choice is
+/// tapped), and whether it is loading.
+struct View {
+    choices: Vec<TagChoice>,
+    target: Option<String>,
+    definition: Option<(String, String)>,
+    loading: bool,
+}
+
+impl Catalog {
+    fn view(&self, picked: &[String], typed: &str, focused: Option<&str>) -> View {
+        let choice = |key: String, label: String| TagChoice {
+            picked: picked.contains(&key),
+            key,
+            label,
+        };
+        match self {
+            Self::Formats => {
+                let definition = focused
+                    .and_then(|key| Format::all().iter().find(|f| f.display_name() == key))
+                    .map(|f| (f.display_name().to_owned(), format_details(*f).join(". ")));
+                View {
+                    choices: pickers::formats_matching(typed)
+                        .into_iter()
+                        .map(|f| choice(f.display_name().to_owned(), f.display_name().to_owned()))
+                        .collect(),
+                    target: pickers::format_on_enter(typed).map(|f| f.display_name().to_owned()),
+                    definition,
+                    loading: false,
+                }
+            }
+            Self::DeckTags(catalog) => {
+                let all = catalog.as_deref().unwrap_or_default();
+                let mut shown = pickers::deck_tags_matching(all, typed);
+                let held: Vec<&DeckTagView> = all
+                    .iter()
+                    .filter(|t| picked.contains(&t.slug) && !shown.contains(t))
+                    .collect();
+                shown.extend(held);
+                View {
+                    choices: shown
+                        .into_iter()
+                        .map(|t| choice(t.slug.clone(), t.display_name.clone()))
+                        .collect(),
+                    target: pickers::deck_tag_on_enter(all, typed).map(|t| t.slug.clone()),
+                    definition: focused
+                        .and_then(|key| all.iter().find(|t| t.slug == key))
+                        .map(|t| (t.display_name.clone(), t.description.clone())),
+                    loading: catalog.is_none(),
+                }
+            }
+            Self::OracleTags(catalog) => {
+                let all = catalog.as_deref().unwrap_or_default();
+                let mut shown = pickers::oracle_tag_results(all, picked, typed);
+                let held: Vec<OracleTag> = all
+                    .iter()
+                    .filter(|t| picked.contains(&t.slug) && !shown.contains(t))
+                    .cloned()
+                    .collect();
+                shown.extend(held);
+                View {
+                    choices: shown
+                        .into_iter()
+                        .map(|t| choice(t.slug.clone(), t.slug))
+                        .collect(),
+                    target: pickers::oracle_tag_on_enter(all, picked, typed).map(|t| t.slug),
+                    definition: focused
+                        .and_then(|key| all.iter().find(|t| t.slug == key))
+                        .map(|t| {
+                            let meaning = t
+                                .description
+                                .clone()
+                                .unwrap_or_else(|| pickers::ORACLE_TAG_NO_DESCRIPTION.to_owned());
+                            (t.slug.clone(), meaning)
+                        }),
+                    loading: catalog.is_none(),
+                }
+            }
+        }
+    }
+}
+
+/// The search field's id and placeholder for `picker`.
+fn search_of(picker: Picker) -> (&'static str, &'static str) {
+    match picker {
+        Picker::Format => ("format-search", "Search formats"),
+        Picker::DeckTags => ("tag-search", "Search tags"),
+        Picker::OracleTags => ("oracle-tag-search", "Search all oracle tags"),
+    }
+}
+
+/// What `picker` holds now in `state`: its tags, or the format's name.
+fn picked_in(state: &State, picker: Picker) -> Vec<String> {
+    match picker {
+        Picker::Format => state
+            .values()
+            .format
+            .map(|f| f.display_name().to_owned())
+            .into_iter()
+            .collect(),
+        Picker::DeckTags => state.tags(TagPicker::DeckTags).to_vec(),
+        Picker::OracleTags => state.tags(TagPicker::OracleTags).to_vec(),
+    }
+}
+
+/// The action a tap on the choice keyed `key` in `picker` sends.
+fn tap(picker: Picker, key: String) -> Option<Action> {
+    match picker {
+        Picker::Format => Format::all()
+            .iter()
+            .find(|f| f.display_name() == key)
+            .map(|f| Action::TapFormat(*f)),
+        Picker::DeckTags => Some(Action::ToggleTag {
+            picker: TagPicker::DeckTags,
+            slug: key,
+        }),
+        Picker::OracleTags => Some(Action::ToggleTag {
+            picker: TagPicker::OracleTags,
+            slug: key,
+        }),
+    }
+}
+
+/// One picker: the side drawer at every width, its count, its selector, and Save in its dock.
+#[component]
+fn PickerDrawer(
+    model: ReadSignal<State>,
+    picker: Picker,
+    catalog: Catalog,
+    on_action: EventHandler<Action>,
+    #[props(default)] on_dictionary: Option<EventHandler<()>>,
+) -> Element {
+    let mut open = use_signal(|| false);
+    use_effect(move || {
+        // Set only on a change, so a pick in the open drawer never reruns what opening does.
+        let now = model.read().picker() == Some(picker);
+        if *open.peek() != now {
+            open.set(now);
+        }
+    });
+    let query = use_picker_search(open.into());
+    let mut focused: Signal<Option<String>> = use_signal(|| None);
+    use_effect(move || {
+        if open() {
+            focused.set(None);
+        }
+    });
+    let hint_open = use_signal(|| false);
+    let back = use_callback(move |(): ()| on_action.call(Action::BackPicker));
+    let listening = use_memo(move || open() && !model.read().is_asking_discard());
+    let layer = use_overlay_back_action(listening.into(), back);
+
+    let state = model.read();
+    let picked = picked_in(&state, picker);
+    let unchanged = state.picker_unchanged();
+    drop(state);
+    let typed = query();
+    let view = catalog.view(&picked, &typed, focused().as_deref());
+    let tags = match picker {
+        Picker::Format => None,
+        Picker::DeckTags => Some(TagPicker::DeckTags),
+        Picker::OracleTags => Some(TagPicker::OracleTags),
+    };
+    let cap = tags.map(TagPicker::cap);
+    let definition = view.definition.unwrap_or_else(|| {
+        (
+            pickers::PICKER_BAR_HINT.to_owned(),
+            picker.bar_empty().to_owned(),
+        )
+    });
+    let full = cap.is_some_and(|cap| picked.len() >= cap);
+    let (id, placeholder) = search_of(picker);
+    // Enter takes the top match: a format is picked and the drawer saves; a tag goes in once and
+    // the drawer stays for the next.
+    let on_enter = move |typed: String| {
+        let picked = picked_in(&model.peek(), picker);
+        let Some(key) = catalog.view(&picked, &typed, None).target else {
+            return;
+        };
+        focused.set(Some(key.clone()));
+        let mut query = query;
+        query.set(String::new());
+        if picked.contains(&key) {
+            return;
+        }
+        if let Some(action) = tap(picker, key) {
+            on_action.call(action);
+        }
+        if picker == Picker::Format {
+            on_action.call(Action::SavePicker);
+        }
+    };
+    let content = picker.hint();
+    rsx! {
+        PickerSheet {
+            open,
+            layer: layer(),
+            title: picker.title(),
+            search_id: id,
+            hint_open,
+            unchanged,
+            every_width: true,
+            on_back: move |()| back.call(()),
+            on_save: move |()| on_action.call(Action::SavePicker),
+            if cap.is_some() || on_dictionary.is_some() {
+                div { class: "tag-selector-head",
+                    if let Some(on_dictionary) = on_dictionary {
+                        button {
+                            r#type: "button",
+                            class: "tag-chip",
+                            onclick: move |_| on_dictionary.call(()),
+                            "Dictionary"
+                        }
+                    }
+                    if let Some(cap) = cap {
+                        span { class: "field-count", "{picked.len()}/{cap}" }
+                    }
+                    if let Some(tags) = tags.filter(|_| !picked.is_empty()) {
+                        ClearX {
+                            label: format!("Clear {}", picker.title().to_lowercase()),
+                            onclick: move |()| {
+                                focused.set(None);
+                                on_action.call(Action::ClearTags(tags));
+                            },
+                        }
+                    }
+                }
+            }
+            TagSelector {
+                choices: view.choices,
+                on_toggle: move |key: String| {
+                    focused.set(Some(key.clone()));
+                    let mut query = query;
+                    query.set(String::new());
+                    if let Some(action) = tap(picker, key) {
+                        on_action.call(action);
+                    }
+                },
+                search: TagSearch { id, placeholder, query, on_enter: Some(EventHandler::new(on_enter)) },
+                full,
+                target: view.target,
+                definition,
+                loading: view.loading,
+            }
+        }
+        ContentHintDialog { open: hint_open, content, actions: guide_for_screen(picker.topic()) }
+    }
+}
+
+/// Asks before a picker's Back throws its picks away, while the model asks: Keep stays in the
+/// picker, Discard puts back what it opened on.
+#[component]
+fn DiscardAsk(model: ReadSignal<State>, on_action: EventHandler<Action>) -> Element {
+    let mut open = use_signal(|| false);
+    use_effect(move || {
+        if model.read().is_asking_discard() {
+            open.set(true);
+        }
+    });
+    use_effect(move || {
+        if !open() && model.peek().is_asking_discard() {
+            on_action.call(Action::KeepPicker);
+        }
+    });
+    let title = model
+        .read()
+        .picker()
+        .unwrap_or(Picker::DeckTags)
+        .discard_title()
+        .to_owned();
+    rsx! {
+        AlertDialog {
+            open,
+            title,
+            actions: vec![
+                DialogAction::Dismiss(pickers::KEEP.into()),
+                DialogAction::Confirm {
+                    label: pickers::DISCARD.into(),
+                    danger: true,
+                    on_confirm: Callback::new(move |()| on_action.call(Action::DiscardPicker)),
+                },
+            ],
+            {pickers::DISCARD_BODY}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use zwipe_ui::text::sentence_case;
+
+    use super::*;
+
+    fn tag(slug: &str) -> DeckTagView {
+        DeckTagView {
+            slug: slug.to_owned(),
+            display_name: sentence_case(slug),
+            description: format!("{slug} decks"),
+            seed_otags: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_picked_deck_tag_stays_while_a_search_filters_the_rest() {
+        let catalog = Catalog::DeckTags(Some(vec![tag("aggro"), tag("ramp"), tag("burn")]));
+        let view = catalog.view(&["aggro".to_owned()], "ra", Some("ramp"));
+        let keys: Vec<(&str, bool)> = view
+            .choices
+            .iter()
+            .map(|c| (c.key.as_str(), c.picked))
+            .collect();
+        assert_eq!(keys, [("ramp", false), ("aggro", true)]);
+        assert_eq!(view.target.as_deref(), Some("ramp"));
+        assert_eq!(
+            view.definition,
+            Some(("Ramp".to_owned(), "ramp decks".to_owned()))
+        );
+        assert!(!view.loading);
+        assert!(Catalog::DeckTags(None).view(&[], "", None).loading);
+    }
+
+    #[test]
+    fn a_format_tap_and_a_tag_tap_send_their_actions() {
+        assert_eq!(
+            tap(Picker::Format, Format::Commander.display_name().to_owned()),
+            Some(Action::TapFormat(Format::Commander))
+        );
+        assert_eq!(
+            tap(Picker::OracleTags, "ramp".to_owned()),
+            Some(Action::ToggleTag {
+                picker: TagPicker::OracleTags,
+                slug: "ramp".to_owned()
+            })
+        );
+        assert_eq!(tap(Picker::Format, "Nope".to_owned()), None);
+    }
+}

@@ -395,6 +395,7 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                                 name,
                                 on_action: dispatch,
                                 on_swipe: open_swipe,
+                                tap_clears: true,
                             }
                         },
                         Status::Failed => rsx! {

@@ -605,19 +605,27 @@ fn the_filter_narrows_the_search_the_debounce_sends() {
 }
 
 #[test]
-fn typing_keeps_the_card_and_tapping_the_input_clears_it() {
+fn typing_over_a_card_lets_it_go_and_tapping_the_input_clears_it() {
     let mut state = create();
     let _ = state.update(Action::TapFormat(Format::Commander));
-    let _ = state.update(Action::PickSwiped {
-        slot: Slot::Commander,
-        card: Box::new(card("Krenko")),
-    });
+    let pick = |state: &mut State| {
+        let _ = state.update(Action::PickSwiped {
+            slot: Slot::Commander,
+            card: Box::new(card("Krenko")),
+        });
+    };
+    pick(&mut state);
     let _ = state.update(Action::Type {
         slot: Slot::Commander,
         text: "z".to_owned(),
     });
-    assert_eq!(names(&state, Slot::Commander).as_deref(), Some("Krenko"));
+    assert_eq!(
+        names(&state, Slot::Commander),
+        None,
+        "Save sends no hidden card"
+    );
     assert_eq!(state.display(Slot::Commander), "z");
+    pick(&mut state);
     let _ = state.update(Action::TapInput(Slot::Commander));
     assert_eq!(names(&state, Slot::Commander), None);
     assert_eq!(state.display(Slot::Commander), "");
@@ -627,12 +635,11 @@ fn typing_keeps_the_card_and_tapping_the_input_clears_it() {
 #[test]
 fn the_input_clear_keeps_the_card_and_the_label_clear_drops_it() {
     let mut state = create();
+    let _ = type_search(&mut state, Slot::Partner, "ty");
     let _ = state.update(Action::PickSwiped {
         slot: Slot::Partner,
         card: Box::new(card("Tymna")),
     });
-    let _ = type_search(&mut state, Slot::Partner, "ty");
-    assert!(state.has_query(Slot::Partner));
     let _ = state.update(Action::ClearSearch(Slot::Partner));
     assert_eq!(names(&state, Slot::Partner).as_deref(), Some("Tymna"));
     assert_eq!(state.display(Slot::Partner), "");

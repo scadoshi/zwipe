@@ -339,7 +339,7 @@ pub use staple_decks_chip::StapleDecksChip;
 pub use stats_strip_ghost::StatsStripGhost;
 pub use swipe_labels::{ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels, Tone};
 pub use swipe_lean::{Lean, SwipeArrows};
-pub use tag_selector::{SHORT_LIST, TagChoice, TagSearch, TagSelector};
+pub use tag_selector::{TagChoice, TagSearch, TagSelector};
 pub use theme::{foil_effect_class, pip_style_class, theme_from_settings};
 pub use toast_screen::moving_screen;
 

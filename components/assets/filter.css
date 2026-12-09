@@ -371,6 +371,12 @@
     border-radius: var(--chip-radius);
 }
 
+/* The result the arrow keys lit, which Enter picks: the accent fill. */
+.search-float-chip.lit {
+    background-color: var(--accent-primary);
+    color: var(--on-accent-primary, var(--bg-primary));
+}
+
 .stepper {
     display: flex;
     align-items: center;
