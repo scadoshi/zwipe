@@ -28,25 +28,24 @@
 //! also reads the display string an older server sends; a release whose day
 //! cannot be read goes under a last "Earlier" chip rather than vanishing.
 //!
-//! Every card carries an id from its version ([`anchor_id`], `v1-12-1` for
+//! Every release carries an id from its version ([`anchor_id`], `v1-12-1` for
 //! 1.12.1). zite links each version heading to it and passes the URL fragment
 //! in as `anchor`, which selects the chips down to that release's minor; zite
-//! then scrolls the card into view.
+//! then scrolls the release into view.
 //!
 //! The chips and the releases are two components, [`ChangelogFilters`] and
-//! [`ChangelogReleases`], sharing a `Signal<Filter>` the caller owns, so the
-//! chips can sit in the caller's titled panel while the releases stack under
-//! it on their own. Every release is orangui's `ReleaseCard`, the card the
-//! portfolio's changelog draws too. zite, the web app and the app draw the
-//! same panel and cards; only the page around them differs. A click anywhere on a
-//! version's header shuts its notes, and [`ChangelogCollapseAll`], which the
-//! caller puts at the right end of its Changelog title, shuts or opens them
+//! [`ChangelogReleases`], sharing a `Signal<Filter>` the caller owns. The
+//! whole changelog is a feed on the page color: no panel, no cards, each
+//! release a section under a window-wide rule. zite, the web app and the app
+//! draw the same feed; only the page around it differs. A click anywhere on a
+//! version's header shuts its notes, and [`ChangelogCollapseAll`], at the
+//! end of the Changelog title, shuts or opens them
 //! all; the caller owns the [`CollapseSet`] the two share.
 
 use std::ptr;
 
 use dioxus::prelude::*;
-use orangui::{BannerStatus, CollapseAll, CollapseSet, ReleaseCard, ReleaseTag, use_collapse_set};
+use orangui::{CollapseAll, CollapseBody, CollapseHeader, CollapseSet, use_collapse_set};
 use zwipe_core::http::contracts::changelog::HttpChangelog;
 pub use zwipe_ui::changelog::Filter;
 use zwipe_ui::changelog::{Listed, Tag, listed, minors, months, visible, years};
@@ -126,23 +125,10 @@ fn chip_rows(listed: &[Listed<'_>], selection: &Filter) -> Vec<Vec<Chip>> {
     rows
 }
 
-/// The element id of a release's card: `v` and the version with its dots as
+/// The element id of a release's section: `v` and the version with its dots as
 /// dashes, `v1-12-1` for 1.12.1, so it needs no escaping in a CSS selector.
 pub(crate) fn anchor_id(version: &str) -> String {
     format!("v{}", version.replace('.', "-"))
-}
-
-/// The card pill for `tag`: amber while upcoming, green once it shipped.
-fn release_tag(tag: Tag) -> ReleaseTag {
-    let status = if tag == Tag::Upcoming {
-        BannerStatus::Doing
-    } else {
-        BannerStatus::Done
-    };
-    ReleaseTag {
-        status,
-        label: tag.label().to_owned(),
-    }
 }
 
 /// The selection down to the minor of the release `fragment` names, in that
@@ -159,11 +145,11 @@ fn anchor_selection(fragment: &str, listed: &[Listed<'_>]) -> Option<Filter> {
 /// The changelog's title, over the chips.
 const TITLE: &str = "Changelog";
 
-/// The whole changelog every client draws: the titled panel holding the client's version,
-/// Collapse all and the chip rows, then the releases under it. Draws `data`, which a client
-/// starts at the compiled copy and swaps for the server's when its fetch brings a different
-/// one (`zwipe_ui::changelog::ChangelogCache`); the chips' pick and the open releases live
-/// here, so a swap redraws the list in place.
+/// The whole changelog every client draws, as a feed on the page color: the title with the
+/// client's version and Collapse all, the chip rows, then the releases under it. Draws `data`,
+/// which a client starts at the compiled copy and swaps for the server's when its fetch brings a
+/// different one (`zwipe_ui::changelog::ChangelogCache`); the chips' pick and the open releases
+/// live here, so a swap redraws the list in place.
 #[component]
 pub fn Changelog(
     data: HttpChangelog,
@@ -179,7 +165,8 @@ pub fn Changelog(
     /// The client's own version, a chip beside the title; none on zite.
     #[props(default)]
     version: Option<String>,
-    /// Whether the title is the page's `h1`, for a page with no other heading.
+    /// Whether the title is the page's `h1`, for a page with no other heading; else an `h2`
+    /// under the screen's own title.
     #[props(default)]
     title_h1: bool,
 ) -> Element {
@@ -187,32 +174,36 @@ pub fn Changelog(
     // Every release starts open; a header or Collapse all shuts them.
     let collapse = use_collapse_set();
     rsx! {
-        div { class: "settings-list about-panel changelog-panel",
-            div { class: "settings-list-header",
-                div { class: "home-panel-header-title",
-                    if title_h1 {
-                        h1 { class: "settings-list-title", {TITLE} }
-                    } else {
-                        span { class: "settings-list-title", {TITLE} }
-                    }
-                    if let Some(version) = version {
-                        span { class: "stat-chip", "{version}" }
-                    }
+        div { class: "changelog",
+            div { class: "changelog-head",
+                if title_h1 {
+                    h1 { class: "changelog-title", {TITLE} }
+                } else {
+                    h2 { class: "changelog-title", {TITLE} }
+                }
+                if let Some(version) = version {
+                    span { class: "stat-chip", "{version}" }
                 }
                 ChangelogCollapseAll { data: data.clone(), selection, set: collapse }
             }
             ChangelogFilters { data: data.clone(), selection, anchor }
+            ChangelogReleases {
+                data,
+                selection,
+                collapse,
+                link_versions,
+                page_size,
+                version_h2: title_h1,
+            }
         }
-        ChangelogReleases { data, selection, collapse, link_versions, page_size }
     }
 }
 
-/// The chip rows that narrow the release list, a `settings-row` of the Changelog panel,
-/// drawn for the [`Filter`] in `selection`, which [`ChangelogReleases`] reads. Starts wherever the caller
+/// The chip rows that narrow the release list, under the Changelog title, drawn for the [`Filter`] in `selection`, which [`ChangelogReleases`] reads. Starts wherever the caller
 /// started the signal, [`Filter::Latest`] as a rule.
 ///
 /// `data` defaults to the compiled-in changelog; pass a fetched
-/// [`HttpChangelog`] to render a server-updated copy. `anchor` is a card id
+/// [`HttpChangelog`] to render a server-updated copy. `anchor` is a release id
 /// (see [`anchor_id`]) to select down to; an unknown one leaves the
 /// selection alone.
 #[component]
@@ -234,7 +225,7 @@ pub fn ChangelogFilters(
     let chip_rows = chip_rows(&listed, &selection());
 
     rsx! {
-        div { class: "settings-row changelog-filters-row",
+        div { class: "changelog-filters",
             for (r , row) in chip_rows.into_iter().enumerate() {
                 div { key: "{r}", class: "changelog-filter",
                     for chip in row {
@@ -282,9 +273,10 @@ pub fn ChangelogCollapseAll(
     }
 }
 
-/// The newest-first list of the releases `selection` shows, each with its
-/// date and notes. `data` is the same copy [`ChangelogFilters`] draws.
-/// `link_versions` makes each version heading a link to its card. `collapse`
+/// The newest-first list of the releases `selection` shows, each a section
+/// of the feed with its version as a heading (`h2` with `version_h2`, else
+/// `h3`), its date, its tags and its notes. `data` is the same copy [`ChangelogFilters`] draws.
+/// `link_versions` makes each version heading a link to its release. `collapse`
 /// holds which releases are shut; a click anywhere on a release's header
 /// opens or shuts it, and [`ChangelogCollapseAll`] over the same set shuts
 /// or opens them all.
@@ -298,6 +290,7 @@ pub fn ChangelogReleases(
     collapse: CollapseSet,
     #[props(default)] link_versions: bool,
     #[props(default)] page_size: Option<usize>,
+    #[props(default)] version_h2: bool,
 ) -> Element {
     // The selection the reveal was made under, and how many it reveals.
     let mut revealed = use_signal(|| None::<(Filter, usize)>);
@@ -315,23 +308,23 @@ pub fn ChangelogReleases(
     // Every listed release keeps its slot, shown or not, so a filter change
     // toggles cards in place.
     let show = |item: &Listed<'_>| shown.iter().any(|s| ptr::eq(s.release, item.release));
-    // Included in each card's key so switching filters remounts the visible
-    // cards, replaying their ease-in animation.
+    // Included in each release's key so switching filters remounts the visible
+    // releases, replaying their ease-in animation.
     let filter_key = format!("{current:?}");
 
     rsx! {
-        div { class: "changelog-panels",
+        div { class: "changelog-releases",
             for (item , release) in listed.iter().map(|item| (item, item.release)) {
                 if show(item) {
-                    ReleaseCard {
+                    Release {
                         key: "{filter_key}-{release.version}",
                         set: collapse,
                         version: release.version.clone(),
                         date: (!release.date.is_empty()).then(|| release.date.clone()),
-                        tags: item.tags.iter().copied().map(release_tag).collect::<Vec<_>>(),
+                        tags: item.tags.to_vec(),
                         entries: release.entries.clone(),
-                        id: anchor_id(&release.version),
-                        href: link_versions.then(|| format!("#{}", anchor_id(&release.version))),
+                        link: link_versions,
+                        h2: version_h2,
                     }
                 }
             }
@@ -340,6 +333,65 @@ pub fn ChangelogReleases(
                     class: "chip changelog-more",
                     onclick: move |_| revealed.set(Some((current.clone(), cap.saturating_add(page)))),
                     "Show more"
+                }
+            }
+        }
+    }
+}
+
+/// One release of the feed: a header that opens and shuts the notes through
+/// `set` (the caret, the version, the date, the tags), then the notes as a
+/// list. With `link` the version links to the release's own anchor, and
+/// following it leaves the notes open or shut as they were.
+#[component]
+fn Release(
+    set: CollapseSet,
+    version: String,
+    date: Option<String>,
+    tags: Vec<Tag>,
+    entries: Vec<String>,
+    link: bool,
+    h2: bool,
+) -> Element {
+    let id = anchor_id(&version);
+    let label = if link {
+        rsx! {
+            a {
+                href: "#{id}",
+                onclick: |event: MouseEvent| event.stop_propagation(),
+                "{version}"
+            }
+        }
+    } else {
+        rsx! { "{version}" }
+    };
+    rsx! {
+        section { class: "changelog-release", id,
+            CollapseHeader {
+                set,
+                section: version.clone(),
+                label: version.clone(),
+                class: "changelog-release-head collapse-header-quiet",
+                if h2 {
+                    h2 { class: "changelog-version", {label} }
+                } else {
+                    h3 { class: "changelog-version", {label} }
+                }
+                if let Some(date) = date {
+                    span { class: "changelog-date", "{date}" }
+                }
+                for tag in tags {
+                    span {
+                        class: if tag == Tag::Upcoming { "changelog-tag upcoming" } else { "changelog-tag" },
+                        {tag.label()}
+                    }
+                }
+            }
+            CollapseBody { set, section: version,
+                ul { class: "changelog-notes",
+                    for entry in entries {
+                        li { "{entry}" }
+                    }
                 }
             }
         }

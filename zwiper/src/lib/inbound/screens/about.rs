@@ -1,12 +1,11 @@
 //! About screen: the app's links and credits, then the full release history
 //! with the app's version beside its title.
 //!
-//! The top panel holds the Website and Privacy policy rows; the title's `?`
-//! explains the version. Under it
-//! a Credits panel holds the Scryfall credit and the Fan Content notice from
+//! A feed on the page color: the Website and Privacy policy rows, then the
+//! Credits section with the Scryfall credit and the Fan Content notice from
 //! `zwipe_core::legal`, then the shared [`components::Changelog`] that
-//! zwipe.net and the web app draw too: its panel with the chips, then a
-//! release per panel, five at a time behind "Show more".
+//! zwipe.net and the web app draw too, five releases at a time behind "Show
+//! more". The title's `?` explains the version.
 //!
 //! It draws the session's cache (see
 //! [`crate::inbound::components::auth::session_upkeep`]): the compiled copy
@@ -18,7 +17,7 @@
 //! draws its state and performs its effects.
 
 use components::hint::HintButton;
-use components::{Button, ButtonVariant, Changelog as ChangelogView, ScreenTitle};
+use components::{Button, ButtonVariant, Changelog as ChangelogView, ScreenTitle, icons};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_core::legal::{FAN_CONTENT_HTML, SCRYFALL_CREDIT_HTML};
@@ -97,11 +96,11 @@ pub fn About() -> Element {
 
             div { class: "screen-content content-enter",
                 ScreenTitle { title: about::TITLE, on_hint: move |()| hint_open.set(true) }
-                div { class: "changelog-screen",
-                    div { class: "settings-list",
+                div { class: "settings-feed",
+                    section {
                         div { class: "settings-row",
-                            span { style: "display:flex;align-items:center;",
-                                span { class: "settings-row-label", {Row::Website.label()} }
+                            span { class: "settings-row-label",
+                                {Row::Website.label()}
                                 HintButton { topic: HintTopic::Website }
                             }
                             div { class: "settings-row-value",
@@ -109,6 +108,7 @@ pub fn About() -> Element {
                                     variant: ButtonVariant::Action,
                                     onclick: move |_| driver.dispatch(Action::Website),
                                     {about::WEBSITE_LINK}
+                                    icons::ExternalArrow {}
                                 }
                             }
                         }
@@ -123,17 +123,13 @@ pub fn About() -> Element {
                             }
                         }
                     }
-
-                    div { class: "settings-list about-panel",
-                        div { class: "settings-list-header",
-                            span { class: "settings-list-title", {about::CREDITS} }
-                        }
+                    section {
+                        h2 { {about::CREDITS} }
                         div { class: "about-credits",
                             p { dangerous_inner_html: SCRYFALL_CREDIT_HTML }
                             p { dangerous_inner_html: FAN_CONTENT_HTML }
                         }
                     }
-
                     ChangelogView {
                         data,
                         page_size: CHANGELOG_PAGE_SIZE,

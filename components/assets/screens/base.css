@@ -135,21 +135,10 @@ button {
     text-align: left;
 }
 
-/* About's panels, Credits and Changelog, each a panel gap below what precedes
-   it; one with nothing above it sits where every screen's first panel does. */
-.about-panel {
-    margin-top: var(--panel-gap);
-}
-
-.about-panel:first-child {
-    margin-top: 0;
-}
-
-/* The Credits panel's body: two short paragraphs as the row text, with the
-   row's padding. Their links share the privacy policy's link rule. */
+/* The Credits section's body: two short paragraphs under its h2. Their links share the
+   privacy policy's link rule. */
 .about-credits {
-    padding: var(--space-3) var(--space-4);
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     line-height: 1.5;
     color: var(--text-primary);
     text-align: left;

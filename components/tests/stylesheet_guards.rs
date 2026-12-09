@@ -101,30 +101,6 @@ const MAGIC_ROWS: &[Row] = &[
         "focus ring: a focused search box shows the input outline",
     ),
     (
-        "",
-        ".changelog-panel > .settings-list-header",
-        Want::Has("min-height: calc(2 * var(--space-3) + 1.75rem);"),
-        "74b72e036: the Changelog header holds one height with or without its chip",
-    ),
-    (
-        "",
-        ".changelog-panel .home-panel-header-title > .stat-chip",
-        Want::Has("margin: 0;"),
-        "74b72e036: the version chip fits the title line with no negative margins",
-    ),
-    (
-        "",
-        ".changelog-panel .home-panel-header-title > .stat-chip",
-        Want::Has("padding-block: 0.125rem;"),
-        "74b72e036: 25.2px of chip inside the title's 25.6px line",
-    ),
-    (
-        "",
-        ".changelog-panel .home-panel-header-title > .stat-chip",
-        Want::Has("line-height: 1.6;"),
-        "74b72e036: 25.2px of chip inside the title's 25.6px line",
-    ),
-    (
         NARROW_PANEL,
         ".home-flavor.home-decks > .settings-list-header.home-decks-header-create",
         Want::Has("flex-wrap: wrap;"),

@@ -110,14 +110,12 @@ fn a_server_copy_that_matches_the_compiled_one_draws_the_same_page() {
 }
 
 #[test]
-fn every_client_draws_one_titled_panel_with_no_hero_or_tagline() {
+fn every_client_draws_one_titled_feed_with_no_panel_hero_or_tagline() {
     let (page, _) = renders(None, None);
-    assert!(
-        page.contains("settings-list about-panel changelog-panel"),
-        "{page}"
-    );
-    assert!(page.contains("settings-list-header"), "{page}");
-    assert!(page.contains("changelog-panels"), "{page}");
+    assert!(page.contains(r#"<h2 class="changelog-title">Changelog</h2>"#), "{page}");
+    assert!(page.contains("changelog-releases"), "{page}");
+    assert!(!page.contains("settings-list"), "{page}");
+    assert!(!page.contains("release-card"), "{page}");
     assert!(!page.contains("page-header"), "{page}");
     assert!(!page.contains("<h1"), "{page}");
     assert!(!page.contains("tagline"), "{page}");

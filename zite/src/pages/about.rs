@@ -467,12 +467,12 @@ mod tests {
         );
     }
 
-    /// The changelog, under About, names itself with one h1, the panel's title.
+    /// The changelog, under About, names itself with one h1, the feed's title.
     #[test]
     fn the_changelog_page_s_title_is_its_h1() {
         let html = page("/about/changelog/");
         assert!(
-            html.contains(r#"<h1 class="settings-list-title">Changelog</h1>"#),
+            html.contains(r#"<h1 class="changelog-title">Changelog</h1>"#),
             "{html}"
         );
         assert_eq!(html.matches("<h1").count(), 1, "one h1: {html}");

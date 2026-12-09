@@ -775,8 +775,8 @@ body {
 
 /* ---- About ---- */
 
-/* About on a wide window: the Changelog panel and the release panels, each
-   at the page's width. */
+/* About on a wide window: the changelog feed on the title's left edge, in the feed's
+   46rem column. */
 @media (min-width: 900px) {
     .changelog-screen.web-about {
         width: 100%;
@@ -786,8 +786,8 @@ body {
         box-sizing: border-box;
     }
 
-    .web-about .settings-list {
-        max-width: none;
+    .web-about .changelog {
+        max-width: 46rem;
     }
 }
 

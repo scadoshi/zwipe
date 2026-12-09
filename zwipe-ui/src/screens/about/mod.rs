@@ -13,13 +13,13 @@ use crate::changelog::{self, ChangelogCache, Filter, Listed};
 /// The screen's title.
 pub const TITLE: &str = "About";
 
-/// The Website row's button.
-pub const WEBSITE_LINK: &str = "zwipe.net \u{2197}";
+/// The Website row's button, which the client follows with the external-link arrow.
+pub const WEBSITE_LINK: &str = "zwipe.net";
 
 /// The Privacy policy row's button.
 pub const VIEW: &str = "View";
 
-/// The panel title over the Scryfall credit and the Fan Content notice.
+/// The section title over the Scryfall credit and the Fan Content notice.
 pub const CREDITS: &str = "Credits";
 
 /// The panel title over the history.
