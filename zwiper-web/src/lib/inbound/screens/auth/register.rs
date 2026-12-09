@@ -22,6 +22,7 @@ use zwipe_ui::write_repeat::FormAnswer;
 use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
 use crate::inbound::screens::auth::login::LoginPrefill;
+use crate::inbound::screens::auth::pane::AuthPane;
 use crate::inbound::session::funnel;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -170,8 +171,8 @@ pub fn Register() -> Element {
     };
 
     rsx! {
-        ScreenFrame { title,
-            div { class: "screen-content content-enter",
+        ScreenFrame { title: title.to_string(), titled: true,
+            AuthPane { title: title.to_string(),
                 if let Some(line) = sent_line {
                     CheckEmail { line, on: move |_| driver.dispatch(Action::Back) }
                 } else {

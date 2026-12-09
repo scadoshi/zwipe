@@ -18,6 +18,7 @@ use zwipe_ui::telemetry::vocabulary::{AuthScreen, Screen};
 
 use crate::inbound::router::Route;
 use crate::inbound::screens::auth::login::LoginPrefill;
+use crate::inbound::screens::auth::pane::AuthPane;
 use crate::inbound::screens::auth::register::go_back_or_login;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -114,8 +115,8 @@ pub fn ForgotPassword() -> Element {
     };
 
     rsx! {
-        ScreenFrame { title,
-            div { class: "screen-content content-enter",
+        ScreenFrame { title: title.to_string(), titled: true,
+            AuthPane { title: title.to_string(),
                 if let Some(line) = sent_line {
                     CheckEmail { line, on: move |_| driver.dispatch(Action::Back) }
                 } else {

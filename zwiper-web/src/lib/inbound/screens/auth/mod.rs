@@ -4,4 +4,5 @@
 pub mod forgot_password;
 pub mod hero;
 pub mod login;
+pub mod pane;
 pub mod register;

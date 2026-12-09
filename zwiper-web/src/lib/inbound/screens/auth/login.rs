@@ -17,6 +17,7 @@ use zwipe_ui::telemetry::vocabulary::{AuthScreen, Screen};
 
 use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
+use crate::inbound::screens::auth::pane::AuthPane;
 use crate::inbound::session::return_to;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -165,8 +166,8 @@ pub fn Login() -> Element {
     drop(model);
 
     rsx! {
-        ScreenFrame { title: login::TITLE,
-            div { class: "screen-content content-enter",
+        ScreenFrame { title: login::TITLE, titled: true,
+            AuthPane { title: login::TITLE,
                 LoginForm {
                     identifier: driver.identifier,
                     password: driver.password,

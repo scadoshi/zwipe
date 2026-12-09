@@ -5274,3 +5274,67 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
         background: color-mix(in srgb, var(--text-primary) 6%, transparent);
     }
 }
+
+/* ---- Card drift ---- */
+
+/* A dimmed field of card art fixed behind a screen. It is invisible until
+   every image has loaded (data-ready), then eases in; the page color laid
+   over it keeps text legible. */
+.card-drift {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+}
+
+.card-drift[data-ready="true"] {
+    opacity: 1;
+}
+
+.card-drift::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
+}
+
+/* Twice the window tall, sliding up by half its height and looping, so the
+   seam never shows. */
+.card-drift-field {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: var(--space-4);
+    width: 112%;
+    margin-left: -6%;
+    padding: var(--space-4);
+    box-sizing: border-box;
+    animation: card-drift-up 160s linear infinite;
+}
+
+.card-drift-tile {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--panel-radius);
+}
+
+@media (max-width: 899px) {
+    .card-drift-field {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@keyframes card-drift-up {
+    to {
+        transform: translateY(-50%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-drift-field {
+        animation: none;
+    }
+}

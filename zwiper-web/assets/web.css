@@ -681,19 +681,55 @@ body {
 /* A settings or sign-in column starts on the page column's edge, under the
    title. */
 @media (min-width: 900px) {
-    .settings-feed,
-    .auth-form {
+    .settings-feed {
         margin-left: max(0px, calc((100% - var(--web-page-max)) / 2));
         padding-inline: var(--space-5);
-    }
-
-    .settings-feed {
         max-width: calc(44rem + 2 * var(--space-5));
     }
+}
 
-    .auth-form {
-        max-width: calc(24rem + 2 * var(--space-5));
-    }
+/* ---- Sign-in pane ---- */
+
+/* The sign-in screens: a pane centered over the card drift, inset 16px on a
+   phone with the cards around it. Its content sits above the drift, the footer on the page color. */
+.auth-stage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 3rem var(--space-4);
+}
+
+.auth-stage > .auth-pane {
+    width: 100%;
+    max-width: 24rem;
+    box-sizing: border-box;
+    padding: var(--space-5);
+    background-color: var(--bg-primary);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-md);
+}
+
+/* Over the footer rule that clears a screen's last block of its bottom
+   padding: the pane is a box and keeps its own. */
+.web-scroll-screen:has(> .web-site-footer) > .auth-stage > .auth-pane {
+    padding-bottom: var(--space-5);
+}
+
+.auth-pane > .screen-title-text {
+    margin: 0 0 var(--space-5);
+}
+
+.auth-pane .auth-form {
+    padding: 0;
+}
+
+.web-public .web-site-footer {
+    position: relative;
+    z-index: 1;
+    background-color: var(--bg-primary);
 }
 
 /* ---- Privacy policy ---- */
