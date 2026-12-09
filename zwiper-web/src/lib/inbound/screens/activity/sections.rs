@@ -41,9 +41,6 @@ pub fn ActivityYear(activity: HttpActivity) -> Element {
                             }
                         }
                         if has_outcomes {
-                            if has_days {
-                                hr { class: "card-row-rule card-row-rule-muted activity-rule" }
-                            }
                             div { class: "activity-outcomes",
                                 BarChart { label: zwipe_ui::screens::activity::TOTALS, bars: activity::outcome_bars(&outcomes), label_case: LabelCase::AsIs }
                             }

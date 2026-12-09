@@ -146,9 +146,6 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
                     }
                 }
                 if shows_totals {
-                    if heat.is_some() {
-                        hr { class: "card-row-rule card-row-rule-muted activity-rule" }
-                    }
                     div { class: "activity-outcomes",
                         BarChart { label: model::TOTALS, bars: totals, label_case: LabelCase::AsIs }
                     }

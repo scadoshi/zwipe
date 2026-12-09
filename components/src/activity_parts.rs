@@ -24,8 +24,8 @@ const TOTALS_GHOST_HEIGHTS: [u8; 4] = [70, 100, 20, 35];
 /// The Totals chart's ghost labels, as wide as the four outcomes' labels.
 const TOTALS_GHOST_LABELS: [u16; 4] = [5, 7, 10, 7];
 
-/// The Activity section while it loads, open: the heatmap's cells and its readout tags, the rule,
-/// then the Totals chart's columns and labels.
+/// The Activity section while it loads, open: the heatmap's cells and its readout tags, then the
+/// Totals chart's columns and labels.
 #[component]
 pub fn ActivityYearGhost() -> Element {
     rsx! {
@@ -41,7 +41,6 @@ pub fn ActivityYearGhost() -> Element {
                         }
                     }
                 }
-                hr { class: "card-row-rule card-row-rule-muted activity-rule" }
                 div { class: "activity-outcomes activity-ghost-chart",
                     div { class: "chart-label",
                         span { class: "chart-title ghost-box", {model::TOTALS} }

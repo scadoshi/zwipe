@@ -1370,14 +1370,9 @@
     font-size: 0.65rem;
 }
 
-/* The full-bleed rule between the heatmap's tags and Totals. */
-.activity-rule {
-    margin-top: var(--space-3);
-}
-
-/* The Totals columns under that rule. */
+/* The Totals columns under the heatmap, set off by space alone. */
 .activity-outcomes {
-    margin-top: var(--space-3);
+    margin-top: var(--space-5);
 }
 
 /* A section's one-line note, such as a rate with nothing to show. */
