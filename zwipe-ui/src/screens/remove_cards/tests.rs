@@ -1473,3 +1473,57 @@ fn the_next_card_is_under_the_top_and_wraps_round() {
         "it wraps"
     );
 }
+
+#[test]
+fn removing_a_card_again_while_its_restore_is_out_keeps_it_gone_with_its_own_row() {
+    let mut built = deck_of(&["Opt", "Shock"]);
+    built.entries[0].deck_card.quantity = Quantity::new(2).unwrap();
+    let opt = built.entries[0].clone();
+    let mut state = loaded(built);
+    let recorded = swipe_and_land(&mut state, Action::Remove);
+    let restore = ticket_of(&undo_with(&mut state, Some(recorded)));
+    assert_eq!(top(&state).as_deref(), Some("Opt"));
+
+    // Removed again before the restore answers.
+    let again = ticket_of(&state.update(Action::Remove));
+    assert_eq!(
+        state.update(Action::Restored {
+            ticket: restore,
+            deck_card: Box::new(opt.deck_card.clone()),
+        }),
+        NOTHING,
+        "the restore answers for a card already on its way out again"
+    );
+    assert!(
+        !state.entries().contains(&opt),
+        "the card stays out of the deck"
+    );
+    assert_eq!(names(&state), ["Shock"], "and out of the stack");
+
+    // The second delete lands with the restored row, both copies, for the deck page's undo.
+    let logged = match state.update(Action::Landed { ticket: again }).as_slice() {
+        [Effect::RecordUndo { action, .. }] => action.clone(),
+        other => panic!("the second remove records its row: {other:?}"),
+    };
+    assert_eq!(
+        logged,
+        UndoAction::Removed {
+            entry: Box::new(opt),
+            baseline: 2,
+        }
+    );
+
+    // Its undo puts both copies back, as the first one did.
+    let effects = undo_with(&mut state, Some(logged));
+    assert!(
+        effects.iter().any(|e| matches!(
+            e,
+            Effect::RestoreDeckCard {
+                quantity: 2,
+                board: Board::Deck,
+                ..
+            }
+        )),
+        "{effects:?}"
+    );
+}

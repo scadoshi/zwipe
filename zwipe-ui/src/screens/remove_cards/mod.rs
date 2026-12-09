@@ -449,11 +449,10 @@ enum Pending {
     },
     /// An undo waiting for the client to take its log entry.
     Claim(RemoveAction),
-    /// An undone remove. `taken` goes back on the log if it fails; `flagged` is the removed row's flag, put back once the card is.
+    /// An undone remove putting `held` back; its flag follows once the card is back. `taken` goes back on the log if it fails.
     UndoRemove {
-        card: Box<Card>,
+        held: HeldUndo,
         taken: Option<UndoAction>,
-        flagged: bool,
     },
     /// An undone remove's flag going back on.
     Reflag { card_id: Uuid },
@@ -469,7 +468,7 @@ enum Pending {
     Restar { card_id: Uuid, at: DateTime<Utc> },
 }
 
-/// An undone remove waiting on its own delete: what the restore puts back.
+/// What an undone remove puts back.
 #[derive(Debug, Clone, PartialEq)]
 struct HeldUndo {
     card: Box<Card>,
@@ -478,6 +477,21 @@ struct HeldUndo {
     mvp_at: Option<DateTime<Utc>>,
     flagged: bool,
     finish: CardFinish,
+}
+
+impl HeldUndo {
+    /// The request that puts the card back in `deck_id`, answered with `ticket`.
+    fn restore(&self, ticket: Ticket, deck_id: Uuid) -> Effect {
+        Effect::RestoreDeckCard {
+            ticket,
+            deck_id,
+            card: self.card.clone(),
+            board: self.board,
+            quantity: self.quantity,
+            mvp_at: self.mvp_at,
+            finish: self.finish,
+        }
+    }
 }
 
 /// Remove cards for one visit. Starts loading with no card; send [`Action::Load`] with the deck.
@@ -756,17 +770,18 @@ impl State {
             return vec![Effect::Confirm(Toast::quick(ToastKind::Success, REMOVED))];
         }
         let entry = self.entry(card_id).cloned();
-        let (board, quantity, mvp_at, flagged, finish) = entry.as_ref().map_or_else(
-            || {
-                let finish = CardFinish::default_for(&card.scryfall_data);
-                (Board::Deck, 1, None, false, finish)
-            },
-            |e| {
+        let (board, quantity, mvp_at, flagged, finish) = match (&entry, self.restoring(card_id)) {
+            (Some(e), _) => {
                 let d = &e.deck_card;
                 let finish = d.shown_finish(&e.card.scryfall_data);
                 (d.board, *d.quantity, d.mvp_at, d.flagged, finish)
-            },
-        );
+            }
+            (None, Some(h)) => (h.board, h.quantity, h.mvp_at, h.flagged, h.finish),
+            (None, None) => {
+                let finish = CardFinish::default_for(&card.scryfall_data);
+                (Board::Deck, 1, None, false, finish)
+            }
+        };
         self.stack.record(RemoveAction::Remove {
             card: Box::new(card),
             board,
@@ -945,28 +960,23 @@ impl State {
                 flagged,
                 finish,
             } => {
-                let card_id = card.scryfall_data.id;
-                if taken.is_none() && self.entry(card_id).is_some() {
+                if taken.is_none() && self.entry(card.scryfall_data.id).is_some() {
                     return already_changed();
                 }
                 self.stack.insert_current((*card).clone());
-                let ticket = self.wait(Pending::UndoRemove {
-                    card: card.clone(),
-                    taken,
+                let held = HeldUndo {
+                    card,
+                    board,
+                    quantity,
+                    mvp_at,
                     flagged,
+                    finish,
+                };
+                let ticket = self.wait(Pending::UndoRemove {
+                    held: held.clone(),
+                    taken,
                 });
-                vec![
-                    Effect::Enter(direction),
-                    Effect::RestoreDeckCard {
-                        ticket,
-                        deck_id,
-                        card,
-                        board,
-                        quantity,
-                        mvp_at,
-                        finish,
-                    },
-                ]
+                vec![Effect::Enter(direction), held.restore(ticket, deck_id)]
             }
             RemoveAction::MoveBoard {
                 card,
@@ -1023,28 +1033,11 @@ impl State {
             Some(Pending::Remove {
                 undo: Some(held), ..
             }) => {
-                let HeldUndo {
-                    card,
-                    board,
-                    quantity,
-                    mvp_at,
-                    flagged,
-                    finish,
-                } = held;
                 let ticket = self.wait(Pending::UndoRemove {
-                    card: card.clone(),
+                    held: held.clone(),
                     taken: None,
-                    flagged,
                 });
-                vec![Effect::RestoreDeckCard {
-                    ticket,
-                    deck_id,
-                    card,
-                    board,
-                    quantity,
-                    mvp_at,
-                    finish,
-                }]
+                vec![held.restore(ticket, deck_id)]
             }
             Some(Pending::Remove {
                 entry: Some(entry), ..
@@ -1112,19 +1105,24 @@ impl State {
         }
     }
 
-    /// Puts an undone remove's card back in the entries, flagged at once when it was, with the flag's own write to follow.
+    /// Puts an undone remove's card back in the entries, flagged at once when it was, with the flag's own write to follow. A card removed again while its restore was out stays out: its row goes to that remove, for its undo entry.
     fn restored(&mut self, ticket: Ticket, mut deck_card: DeckCard) -> Vec<Effect> {
-        let Some(Pending::UndoRemove { card, flagged, .. }) = self.take(ticket) else {
+        let Some(Pending::UndoRemove { held, .. }) = self.take(ticket) else {
             return Vec::new();
         };
-        let card_id = card.scryfall_data.id;
-        let reflag = crate::deck_cards::needs_reflag(flagged, &deck_card);
+        let card_id = held.card.scryfall_data.id;
+        let reflag = crate::deck_cards::needs_reflag(held.flagged, &deck_card);
         deck_card.flagged |= reflag;
         let deck_id = deck_card.deck_id;
-        self.entries.push(DeckEntry {
-            card: *card,
+        let entry = DeckEntry {
+            card: *held.card,
             deck_card,
-        });
+        };
+        if let Some(slot) = self.removing_without_row(card_id) {
+            *slot = Some(Box::new(entry));
+            return Vec::new();
+        }
+        self.entries.push(entry);
         let flag = reflag.then(|| {
             let ticket = self.wait(Pending::Reflag { card_id });
             Effect::RestoreFlag {
@@ -1209,6 +1207,37 @@ impl State {
                 | Pending::Restar { .. }
                 | Pending::Reflag { .. } => None,
             })
+    }
+
+    /// The row an undone remove of `card_id` is putting back, while its restore is out.
+    fn restoring(&self, card_id: Uuid) -> Option<&HeldUndo> {
+        self.waiting.iter().rev().find_map(|(_, pending)| {
+            if let Pending::UndoRemove { held, .. } = pending
+                && held.card.scryfall_data.id == card_id
+            {
+                Some(held)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// The row slot of a remove of `card_id` still out that went without one: the card was off
+    /// the deck, its restore not yet answered.
+    fn removing_without_row(&mut self, card_id: Uuid) -> Option<&mut Option<Box<DeckEntry>>> {
+        self.waiting.iter_mut().rev().find_map(|(_, pending)| {
+            if let Pending::Remove {
+                card_id: id,
+                entry: entry @ None,
+                ..
+            } = pending
+                && *id == card_id
+            {
+                Some(entry)
+            } else {
+                None
+            }
+        })
     }
 
     /// Takes back the undo held on a remove of `card_id` still out, leaving that remove to land as a plain one.
