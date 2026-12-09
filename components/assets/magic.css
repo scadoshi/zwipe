@@ -5135,13 +5135,14 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 
 /* Swipe feedback: while a card is dragged, the button for its way is tinted,
    never filled: its action's color mixed into the button's gray up to a cap at
-   which the text still reads at 4.5:1 on every theme, and a 2px ring in that
-   color that closes as the drag nears a swipe (--sw-d, 0 to 1). Skip, Keep and
-   Undo take the ring only. When the swipe plays the button flashes: Remove
-   fills with the error color and its on-color ink, the others hold the full
-   tint and ring; then it fades back. With reduced motion it lights by the drag
-   alone. Nothing is drawn on the card. */
+   which the text still reads at 4.5:1 on every theme, and a 2px ring in the
+   text color that closes as the drag nears a swipe (--sw-d, 0 to 1). Skip,
+   Keep and Undo take the ring only. When the swipe plays, a colored action's
+   button flashes full in its color with its on-color ink, a gray one holds its
+   ring; then it fades back. With reduced motion it lights by the drag alone.
+   Nothing is drawn on the card. */
 .swipe-dock-btn {
+    --swipe-tone: var(--text-primary);
     --swipe-cap: 0%;
     --swipe-gray: 12%;
     --swipe-tint: color-mix(in srgb, var(--swipe-tone) calc(var(--sw-d, 1) * var(--swipe-cap)), color-mix(in srgb, var(--text-primary) var(--swipe-gray), var(--bg-primary)));
@@ -5156,14 +5157,23 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     --swipe-gray: calc((1 - var(--sw-d, 1)) * 12%);
 }
 
-.swipe-dock-btn[data-tone="success"] { --swipe-tone: var(--color-success); }
-.swipe-dock-btn[data-tone="warning"] { --swipe-tone: var(--color-warning); }
-.swipe-dock-btn[data-tone="muted"] { --swipe-tone: var(--text-muted); }
+.swipe-dock-btn[data-tone="success"] {
+    --swipe-tone: var(--color-success);
+    --swipe-flash-ink: var(--on-color-success);
+}
+
+.swipe-dock-btn[data-tone="warning"] {
+    --swipe-tone: var(--color-warning);
+    --swipe-flash-ink: var(--on-color-warning);
+}
 
 .swipe-dock-btn[data-tone="error"] {
     --swipe-tone: var(--color-error);
-    --swipe-flash-bg: var(--color-error);
     --swipe-flash-ink: var(--on-color-error);
+}
+
+.swipe-dock-btn:is([data-tone="success"], [data-tone="warning"], [data-tone="error"]) {
+    --swipe-flash-bg: var(--swipe-tone);
 }
 
 .swipe-dock-btn.swipe-lit {
@@ -5179,10 +5189,11 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     width: auto;
     height: auto;
     transform: none;
-    border: 2px solid var(--swipe-tone);
+    border: 2px solid var(--text-primary);
     border-radius: inherit;
     corner-shape: inherit;
     pointer-events: none;
+    -webkit-mask: conic-gradient(#000 calc(var(--sw-d, 1) * 360deg), transparent 0);
     mask: conic-gradient(#000 calc(var(--sw-d, 1) * 360deg), transparent 0);
 }
 

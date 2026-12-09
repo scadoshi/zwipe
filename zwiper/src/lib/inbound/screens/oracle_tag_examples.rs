@@ -14,6 +14,7 @@
 //! file draws it through the same `SwipeStack` as the add screen.
 
 use components::icons::EyeIcon;
+use components::swipe_stack::{Swipe, SwipeDock, use_swipe_control};
 use components::{ScreenTitle, Toasts, use_overlay_back, use_toast};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
@@ -177,6 +178,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
     let go_back = move || driver.dispatch(Action::BackOne);
 
     let no_card = current.is_none();
+    let control = use_swipe_control();
     rsx! {
         div {
             class: "screen examples-overlay",
@@ -191,6 +193,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                     match status {
                         Status::Showing => rsx! {
                             SwipeStack {
+                                control: Some(control),
                                 lift: Some(lift_top),
                                 cards: window,
                                 config: swipe_config,
@@ -261,17 +264,26 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                 }
             }
 
-            // Card details as the action dock.
-            div { class: "action-dock action-dock-right",
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": "Card details",
-                    disabled: no_card,
-                    onclick: move |_| {
-                        let mut open = show_details;
-                        open.toggle();
-                    },
-                    EyeIcon {}
+            // Next and Back one, then card details, as the action dock.
+            div { class: "swipe-bottom-row",
+                SwipeDock {
+                    control,
+                    buttons: vec![(Swipe::Left, stack::browse::NEXT), (Swipe::Down, stack::browse::BACK_ONE)],
+                    card_on_top: !no_card,
+                    labeled: false,
+                    on_undo: move |()| go_back(),
+                    div { class: "action-dock",
+                        button {
+                            class: "action-dock-btn",
+                            "aria-label": "Card details",
+                            disabled: no_card,
+                            onclick: move |_| {
+                                let mut open = show_details;
+                                open.toggle();
+                            },
+                            EyeIcon {}
+                        }
+                    }
                 }
             }
 

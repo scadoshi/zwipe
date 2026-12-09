@@ -1,7 +1,6 @@
-//! A dock button lit by a drag keeps its text readable in every theme: the tint's cap leaves the
-//! text ink at 4.5:1 on the lit button wherever the button at rest reads at 4.5:1, and never
-//! below the rest button's own contrast where the kit's gray already sits under it. The Remove
-//! flash, the one full fill, reads at 4.5:1 with its on-color ink.
+//! A dock button lit by a drag keeps its text readable in every theme: the text reads at 4.5:1 on
+//! the tint at every share of the drag, the ring drawn in the text color reads at 3:1 against
+//! the tint and the page, and each colored action's flash reads at 4.5:1 with its on-color ink.
 
 #![expect(
     clippy::string_slice,
@@ -20,7 +19,6 @@ const MAGIC: &str = include_str!("../assets/magic.css");
 /// `color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary))`.
 const GRAY: f64 = 0.12;
 
-/// Each theme block's name and its hex colors by variable.
 /// A theme block: its selector and its colors by variable.
 type Block = (String, Vec<(String, [f64; 3])>);
 
@@ -92,16 +90,17 @@ fn cap() -> f64 {
     value.trim().parse::<f64>().expect("a percent") / 100.0
 }
 
+/// Blocks whose resting button reads under 4.5:1 in this kit pin, fixed in the kit since: drop
+/// each once the pin carries its fix, and this test fails until then.
+const KNOWN: &[&str] = &[".theme-material-light"];
+
 #[test]
-fn a_lit_button_keeps_its_text_readable_in_every_theme() {
-    let tones = [
-        ("success", "color-success"),
-        ("warning", "color-warning"),
-        ("error", "color-error"),
-    ];
+fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
+    let tones = ["success", "warning", "error"];
     let blocks = blocks();
     assert!(blocks.len() > 90, "every theme block: {}", blocks.len());
     let mut bad = Vec::new();
+    let mut known = Vec::new();
     for (name, colors) in &blocks {
         let color = |var: &str| {
             colors
@@ -110,23 +109,58 @@ fn a_lit_button_keeps_its_text_readable_in_every_theme() {
                 .map_or_else(|| panic!("{name} sets --{var}"), |(_, c)| *c)
         };
         let ink = color("text-primary");
-        let rest = mix(ink, color("bg-primary"), GRAY);
-        let floor = contrast(ink, rest).min(4.5);
-        for (tone, var) in tones {
+        let page = color("bg-primary");
+        let mut text = Vec::new();
+        let rest = mix(ink, page, GRAY);
+        for tone in tones {
+            let hue = color(&format!("color-{tone}"));
             // The drag's share in twentieths: the gray gives way as the color comes in.
-            for step in 1..=20_u8 {
+            for step in 0..=20_u8 {
                 let share = f64::from(step) / 20.0;
-                let gray = mix(ink, color("bg-primary"), GRAY * (1.0 - share));
-                let ratio = contrast(ink, mix(color(var), gray, cap() * share));
-                if ratio < floor {
-                    bad.push(format!("{name} {tone} at {share}: {ratio:.2}"));
+                let gray = mix(ink, page, GRAY * (1.0 - share));
+                let tint = mix(hue, gray, cap() * share);
+                let ratio = contrast(ink, tint);
+                if ratio < 4.5 {
+                    text.push(format!("{name} {tone} text at {share}: {ratio:.2}"));
+                }
+                let ring = contrast(ink, tint).min(contrast(ink, page));
+                if ring < 3.0 {
+                    bad.push(format!("{name} {tone} ring at {share}: {ring:.2}"));
                 }
             }
+            let flash = contrast(color(&format!("on-color-{tone}")), hue);
+            if flash < 4.5 {
+                bad.push(format!("{name} {tone} flash: {flash:.2}"));
+            }
         }
-        let flash = contrast(color("on-color-error"), color("color-error"));
-        if flash < 4.5 {
-            bad.push(format!("{name} Remove flash: {flash:.2}"));
+        if contrast(ink, rest) < 3.0 {
+            bad.push(format!("{name} gray ring: {:.2}", contrast(ink, rest)));
+        }
+        if KNOWN.contains(&name.as_str()) {
+            known.push(name.clone());
+        } else {
+            bad.extend(text);
         }
     }
+    assert!(
+        MAGIC.contains(".swipe-dock-btn {\n    --swipe-tone: var(--text-primary);"),
+        "a gray action's tint reads a tone, or its lit button draws no fill"
+    );
     assert!(bad.is_empty(), "{bad:#?}");
+    for name in KNOWN {
+        let still = blocks.iter().any(|(n, colors)| {
+            n == name && {
+                let get = |var: &str| colors.iter().find(|(v, _)| v == var).map(|(_, c)| *c);
+                get("text-primary")
+                    .zip(get("bg-primary"))
+                    .is_some_and(|(ink, page)| contrast(ink, mix(ink, page, GRAY)) < 4.5)
+            }
+        });
+        assert!(still, "{name} reads at 4.5:1 now: drop it from KNOWN");
+    }
+    assert_eq!(
+        known.len(),
+        KNOWN.len(),
+        "every known block is a theme: {known:?}"
+    );
 }

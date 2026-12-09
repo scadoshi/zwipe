@@ -1,6 +1,7 @@
 //! A browse pile's swipe mode in the app, which a set's page and the card search results both open from a card in their grid: the pile in the swipe stack, a left swipe to the next card and a down swipe back one, and the dock's Send to, Create deck for a card that can lead and the details eye. The screen's model holds the pile; this draws it and hands every move back.
 
 use components::icons::{DockIcon, EyeIcon, SEND};
+use components::swipe_stack::{Swipe, SwipeDock, use_swipe_control};
 use components::{CREATE_DECK, CreateDeckFrom, SEND_TO_ACTION, SwipePile, USER_PLUS};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
@@ -57,6 +58,7 @@ pub fn BrowseSwipe(
     let mut printing_open = use_signal(|| false);
     let lift_top = use_signal(|| false);
     let create_from: Option<CreateDeckFrom> = try_use_context();
+    let control = use_swipe_control();
     let current = view.current();
     let no_card = current.is_none();
     let swipe_config = SwipeConfig::new(
@@ -77,6 +79,7 @@ pub fn BrowseSwipe(
                     end: rsx! { CardSkeleton { note: browse::END.to_owned() } },
                     stack: rsx! {
                         SwipeStack {
+                            control: Some(control),
                             lift: Some(lift_top),
                             cards: view.window,
                             config: swipe_config,
@@ -90,32 +93,41 @@ pub fn BrowseSwipe(
                 }
             }
         }
-        div { class: "action-dock action-dock-right",
-            button {
-                class: "action-dock-btn",
-                "aria-label": zwipe_ui::send_to::TITLE,
-                "data-action": SEND_TO_ACTION,
-                disabled: no_card,
-                onclick: move |_| on_send_to.call(()),
-                DockIcon { path: SEND }
-            }
-            if let (Some(create), Some(card)) = (create_from.filter(|_| view.offers_create), current.clone()) {
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": CREATE_DECK,
-                    onclick: move |_| create.0.call(card.clone()),
-                    DockIcon { path: USER_PLUS }
+        div { class: "swipe-bottom-row",
+            SwipeDock {
+                control,
+                buttons: vec![(Swipe::Left, browse::NEXT), (Swipe::Down, browse::BACK_ONE)],
+                card_on_top: !no_card,
+                labeled: false,
+                on_undo: move |()| on_back_one.call(()),
+                div { class: "action-dock",
+                    button {
+                        class: "action-dock-btn",
+                        "aria-label": zwipe_ui::send_to::TITLE,
+                        "data-action": SEND_TO_ACTION,
+                        disabled: no_card,
+                        onclick: move |_| on_send_to.call(()),
+                        DockIcon { path: SEND }
+                    }
+                    if let (Some(create), Some(card)) = (create_from.filter(|_| view.offers_create), current.clone()) {
+                        button {
+                            class: "action-dock-btn",
+                            "aria-label": CREATE_DECK,
+                            onclick: move |_| create.0.call(card.clone()),
+                            DockIcon { path: USER_PLUS }
+                        }
+                    }
+                    button {
+                        class: "action-dock-btn",
+                        "aria-label": "Card details",
+                        disabled: no_card,
+                        onclick: move |_| {
+                            let mut open = show_details;
+                            open.toggle();
+                        },
+                        EyeIcon {}
+                    }
                 }
-            }
-            button {
-                class: "action-dock-btn",
-                "aria-label": "Card details",
-                disabled: no_card,
-                onclick: move |_| {
-                    let mut open = show_details;
-                    open.toggle();
-                },
-                EyeIcon {}
             }
         }
         if let Some(card) = current {

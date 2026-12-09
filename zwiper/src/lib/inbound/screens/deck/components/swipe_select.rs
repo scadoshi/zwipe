@@ -21,9 +21,10 @@ use std::collections::{HashMap, HashSet};
 
 use components::hint::ContentHintDialog;
 use components::icons::{self, EyeIcon};
+use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DockAction, DockFilter, FromRow, LoadFailed, ScreenTitle, ToastOptions, Toasts, spawn_in_order,
-    use_overlay_back, use_toast,
+    DockAction, DockFilter, FromRow, LoadFailed, SELECT_LABELS, ScreenTitle, ToastOptions, Toasts,
+    spawn_in_order, use_overlay_back, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -486,9 +487,10 @@ pub(crate) fn SwipeSelect(
         directions.push(Direction::Up);
     }
     let swipe_config = SwipeConfig::new(directions, SWIPE_DISTANCE_PX, SWIPE_SPEED_PX_PER_MS);
+    let control = use_swipe_control();
 
     let dock = rsx! {
-        div { class: if source.is_some() { "action-dock" } else { "action-dock action-dock-right" },
+        div { class: "action-dock",
             // Popularity order is this screen's default (no sort), so any user
             // filter or explicit sort lights the dot.
             DockFilter {
@@ -535,6 +537,7 @@ pub(crate) fn SwipeSelect(
                     }
                     if has_cards {
                         SwipeStack {
+                            control: Some(control),
                             lift: Some(lift_top),
                             faces: Some(faces),
                             ghost: true,
@@ -576,7 +579,17 @@ pub(crate) fn SwipeSelect(
                 // Filter, refresh and card details as the action dock. The
                 // suggested ranking filters by the host's Show chips alone; a
                 // chosen identity lights the dot.
-                {dock}
+                div { class: "swipe-bottom-row",
+                    SwipeDock {
+                        control,
+                        buttons: if maybe_enabled { SELECT_LABELS.buttons() } else { SELECT_LABELS.without_up().buttons() },
+                        right_tone: SELECT_LABELS.right_tone,
+                        card_on_top: has_cards,
+                        labeled: false,
+                        on_undo: move |()| driver.dispatch(Action::Undo),
+                        {dock}
+                    }
+                }
 
                 // Root-mounted (siblings of the ActionBar) so the bottom sheets
                 // cover the footer, the printing sheet after the details sheet
