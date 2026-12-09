@@ -93,14 +93,11 @@
 /* A gallery's body is the kit's GalleryFrame and GalleryFooter. Their base is
    site.css (SITE_CSS, loaded after this sheet, so an override of one of its
    properties needs a more specific selector); these add the media window,
-   the prev/next colors and hover, the caption's ease and the full-width rule
-   between them. */
+   the prev/next colors and hover, the caption's ease and the space between
+   the media and its caption. */
 
-.gallery-rule {
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-    align-self: stretch;
-    margin: var(--space-3) 0;
+.gallery-body + .gallery-footer {
+    margin-top: var(--space-3);
 }
 
 /* A media's box at its own shape (--media-w / --media-h, set by MediaFrame),
@@ -387,7 +384,6 @@
     padding: 0.03rem var(--space-1);
     border-radius: var(--chip-radius);
     background-color: color-mix(in srgb, var(--text-primary) 9%, transparent);
-    border: 1px solid color-mix(in srgb, var(--text-primary) 16%, transparent);
     color: var(--text-primary);
     font-size: 0.9em;
     white-space: nowrap;
@@ -397,15 +393,11 @@
     font-size: 0.82rem;
     line-height: 1.55;
     color: var(--text-subtle);
-    border-left: 2px solid var(--accent-tertiary);
-    padding: 0.15rem 0 0.15rem var(--space-3);
     margin: var(--space-4) 0;
 }
 
-/* The border sits on the wrapper so the scroller's edge fade leaves it whole. */
+/* A diagram on the page color, set off by space alone. */
 .guide-diagram {
-    border: 1px solid var(--accent-tertiary);
-    border-radius: var(--chip-radius);
     margin: var(--space-5) 0;
 }
 
@@ -413,7 +405,7 @@
     font-size: 0.78rem;
     line-height: 1.5;
     color: var(--text-subtle);
-    padding: var(--space-4);
+    padding: 0;
     margin: 0;
     overflow-x: auto;
     white-space: pre;

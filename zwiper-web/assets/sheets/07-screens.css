@@ -135,21 +135,10 @@ button {
     text-align: left;
 }
 
-/* About's panels, Credits and Changelog, each a panel gap below what precedes
-   it; one with nothing above it sits where every screen's first panel does. */
-.about-panel {
-    margin-top: var(--panel-gap);
-}
-
-.about-panel:first-child {
-    margin-top: 0;
-}
-
-/* The Credits panel's body: two short paragraphs as the row text, with the
-   row's padding. Their links share the privacy policy's link rule. */
+/* The Credits section's body: two short paragraphs under its h2. Their links share the
+   privacy policy's link rule. */
 .about-credits {
-    padding: var(--space-3) var(--space-4);
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     line-height: 1.5;
     color: var(--text-primary);
     text-align: left;
@@ -692,6 +681,13 @@ button {
     text-align: left;
 }
 
+/* Content right under a screen's title starts at the title's own bottom
+   margin: one --space-5 (24px) between them, as in the app, where the title
+   sits inside the content. */
+.screen-title + .screen-content {
+    padding-top: 0;
+}
+
 /* A results list pads its own column, so its title starts on that edge
    with no pad of its own. */
 .card-page-list > .screen-title {
@@ -949,13 +945,12 @@ button {
     margin-top: var(--space-2);
 }
 
-/* Min-version gate blocking screen — the headline pulses red. */
-/* Compound selector so it outranks orangui's .settings-list-title color. */
-.settings-list-title.update-required-title {
-    display: block;
+/* Min-version gate blocking screen: on the page color, the headline pulsing red. */
+.update-required-title {
+    margin: 0 0 var(--space-2);
+    font-size: 1.3125rem;
     color: #ff3030;
     font-weight: bold;
-    text-transform: uppercase;
     animation: update-required-pulse 1.6s ease-in-out infinite;
 }
 
@@ -992,7 +987,7 @@ button {
         transition: none;
     }
 
-    .settings-list-title.update-required-title {
+    .update-required-title {
         animation: none;
     }
 }
@@ -1056,15 +1051,15 @@ button {
     margin-bottom: var(--panel-gap);
 }
 
-/* The deck list: each group's head over its decks one under another. A deck
-   is its own panel, edge to edge: the command zone's art at the left, the
-   name beside it, then the pips and the chips wrapping under them. */
+/* The deck list: each group's head over its decks, or the decks alone under
+   Group by None. A deck entry is a filled squircle with no outline or
+   shadow: the command zone's art at the left, then the name and its pips on
+   one line and the chips on the next, each wrapping at natural widths. */
 
 /* Every row on Decks sits one --deck-list-gap from the next: the chip rows
-   and their wrapped lines, the group chips, the decks. The first group's
-   chip takes the last chip row's margin; a group that follows another takes
-   its own. An open group's decks sit the gap under its chip, with nothing
-   added after the last, so the next chip's margin is the only gap. */
+   and their wrapped lines, the group heads, the decks. An open group's decks
+   sit the gap under its head, with nothing added after the last, so the next
+   head's margin is the only gap. */
 .deck-list-stack {
     --deck-list-gap: var(--space-3);
 }
@@ -1087,69 +1082,62 @@ button {
     padding-bottom: 0;
 }
 
-/* The row's corner, the text's inset, and the art's own smaller inset: the
-   art sits nearer the corner than the text, so it is bigger, and takes the
-   corner less the border and its inset, so it nests in the row's curve and
-   is rounder. */
+/* The ungrouped rows have no head, so nothing follows them but the page. */
+.deck-list-stack .deck-ungrouped > .deck-fold-body {
+    padding-bottom: 0;
+}
+
+/* The row's text inset and the art's own smaller inset: the art sits nearer
+   the corner than the text, so it is bigger, and takes the row's corner less
+   its inset, so it nests in the row's curve. The fill, its hover and the
+   2px under a row come from .card-row. */
 .deck-row {
     --deck-row-inset: var(--space-3);
     --deck-row-art-inset: var(--space-1);
     --deck-row-art-size: 4.5rem;
     padding: var(--deck-row-inset) var(--space-4);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
     border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
     cursor: pointer;
 }
 
-/* A deck is a whole panel, so the last in its group keeps the bottom edge
-   the card list's last row gives up. */
-.card-row.deck-row:last-child {
-    border-bottom: 1px solid var(--border-secondary);
+/* The art, then one column with the name line over the chip line. */
+.deck-list-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-width: 0;
 }
 
-/* The command zone's art crops lead the row beside the text column. Two
-   crops (partners, or oathbreaker and signature spell) follow one another.
-   Each is a fixed square tucked into the row's top-left corner at the art's
-   own inset, cropped from its center, its corners nesting in the row's at
-   that inset (see .deck-row). The reach above and below takes the inset back
-   out of the room it asks for, so the square sits within the name and chips'
-   height rather than setting it; a taller row keeps it at the top. */
-.deck-row-art-img {
+/* The command zone's art crops lead the row, one after another for two
+   (partners, or oathbreaker and signature spell): squares cropped from the
+   center, tucked into the row's top-left corner at the art's inset. The
+   reach above and below takes the inset back out of the room it asks for,
+   so the square sits within the text's height rather than setting it. */
+.deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art) {
     flex: 0 0 auto;
-    align-self: flex-start;
     width: var(--deck-row-art-size);
     height: var(--deck-row-art-size);
     margin-top: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
     margin-bottom: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
     object-fit: cover;
     object-position: center;
-    border-radius: max(0.15rem, calc(var(--panel-radius) - 1px - var(--deck-row-art-inset)));
-    border: 1px solid var(--border-secondary);
-    box-shadow: var(--shadow-sm);
+    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--deck-row-art-inset)));
 }
 
-/* The first crop reaches left to the art's inset too, so it sits in the
-   row's corner; a second crop follows it in the row's flow. */
 .deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art):first-child {
     margin-left: calc(var(--deck-row-art-inset) - var(--space-4));
 }
 
-/* The art, then one column with the name and the chips, so the chips wrap
-   beside the art rather than under it. */
-.deck-list-row {
+.deck-row-text {
+    flex: 1 1 0;
     display: flex;
-    align-items: flex-start;
+    flex-direction: column;
     gap: var(--space-2);
     min-width: 0;
 }
 
-/* The column takes the rest of the row as one wrapping line: the name
-   first, then the pips, the count and the chips flowing right after it and
-   onto the lines below. */
-.deck-row-text {
-    flex: 1 1 0;
+/* Line 1: the name, then the pips, wrapping under it when the name is long. */
+.deck-row-title {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1157,67 +1145,26 @@ button {
     min-width: 0;
 }
 
-/* A name longer than the column wraps inside it, and the chips follow on
-   the next line. */
+/* The name is an h3 on the type scale: 1rem, bold, normal spacing. */
 .deck-list-name {
-    flex: 0 1 auto;
     min-width: 0;
-    max-width: 100%;
-    margin: 0 var(--space-1) 0 0;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0;
     overflow-wrap: anywhere;
-    word-break: break-word;
 }
 
-/* The chips' box steps aside, so each chip is an item of the name's line
-   and wraps with it. */
+/* Line 2: the chips at their natural widths, filled, with no outline. */
 .deck-row-chips {
-    display: contents;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
 }
 
-/* A row led by its art: the art floats in the row's corner and the name,
-   pips and chips run as one wrapping line beside it, then under it at the
-   row's full width, so a long chip list leaves no empty column under the
-   art. The items keep the row's gaps through their margins: 4px above and
-   below, so lines sit 8px apart with each item centered on its line, and
-   8px after each. The text box gives the outer 4px back. The name stays
-   inline, so a long one wraps beside the art. */
-.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) {
-    display: flow-root;
-}
-
-.deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art) {
-    float: left;
-    margin-right: var(--space-2);
-}
-
-.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) > .deck-row-text {
-    display: block;
-    margin: calc(-1 * var(--space-1)) 0;
-}
-
-/* The first line is always a chip line tall, a name alone on it too, so
-   the line that wraps under the art starts the same distance below it on
-   every row: a zero-width strut in the chip's box. */
-.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) > .deck-row-text::before {
-    content: "\200b";
-    display: inline-block;
-    width: 0;
-    padding: 0.2rem 0;
-    border-block: 1px solid transparent;
-    margin: var(--space-1) 0;
-    font-size: 0.75rem;
-    vertical-align: middle;
-}
-
-.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) .deck-list-name {
-    display: inline;
-    margin-right: calc(var(--space-1) + var(--space-2));
-    vertical-align: middle;
-}
-
-.deck-list-row:has(> :is(.deck-row-art-img, .skeleton-deck-list-art)) .deck-row-chips > * {
-    vertical-align: middle;
-    margin: var(--space-1) var(--space-2) var(--space-1) 0;
+.deck-row-chips .stat-chip {
+    border-color: transparent;
 }
 
 /* Tag chips inside a deck-detail info row wrap instead of forcing one line. */
@@ -1460,20 +1407,8 @@ button {
 
 /* Deck list skeleton (deck list screen) */
 /* The deck list skeleton borrows the live list's own classes (the fold,
-   .deck-group, the group head, .card-row, .deck-row,
-   .deck-list-row), so the head, the tile grid and the tile panels all come
-   from one place. Only the ghosted bars below are skeleton-specific. */
-
-/* Stands in for the command zone art (matches .deck-row-art-img). */
-.skeleton-deck-list-art {
-    flex: 0 0 auto;
-    align-self: flex-start;
-    width: var(--deck-row-art-size);
-    height: var(--deck-row-art-size);
-    margin-top: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
-    margin-bottom: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
-    border-radius: max(0.15rem, calc(var(--panel-radius) - 1px - var(--deck-row-art-inset)));
-}
+   .deck-group, .card-row, .deck-row, .deck-list-row, and the art's size
+   with .deck-row-art-img), so the grid and the rows come from one place. */
 
 .skeleton-deck-list-title {
     width: 6rem;
@@ -2606,15 +2541,6 @@ img.card-ghost {
     word-break: break-word;
 }
 
-/* Full-bleed divider under a card's title, out through the card's padding
-   to its border. */
-.box-rule {
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-    margin: var(--space-1) calc(-1 * var(--panel-pad)) var(--space-2);
-    align-self: stretch;
-}
-
 .badge-verified {
     display: inline-block;
     padding: 0.15rem var(--space-2);
@@ -3116,7 +3042,7 @@ img.card-ghost {
     padding: var(--space-3) var(--space-4) calc(var(--content-pad-bottom, 0px) + env(safe-area-inset-bottom, 0px) + var(--space-4));
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-5);
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
     mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
 }
@@ -3127,26 +3053,16 @@ img.card-ghost {
     padding-bottom: 0;
 }
 
+/* A tag on the page color, set off from the next by space alone: no box, no rule. */
 .dict-row {
-    padding: var(--panel-pad);
     text-align: left;
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
     animation: dict-row-in 0.18s ease-out both;
-}
-
-.dict-row-divider {
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-    margin: var(--space-2) calc(-1 * var(--panel-pad)) 0;
 }
 
 .dict-row-actions {
     display: flex;
     gap: var(--space-2);
-    margin-top: var(--space-2);
+    margin-top: var(--space-3);
 }
 
 @keyframes dict-row-in {
@@ -3185,12 +3101,13 @@ img.card-ghost {
     margin-top: var(--space-2);
 }
 
+/* A parent tag: a read-only chip, filled, no outline. */
 .dict-parent {
     color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     padding: 0.05rem var(--space-2);
-    border: 1px solid var(--border-muted);
     border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
 .dict-empty {
@@ -3229,10 +3146,10 @@ img.card-ghost {
   privacy policy
  ==================== */
 
+/* A feed on the page color: each section under a window-wide rule (magic.css), no box. */
 .privacy-content {
     display: flex;
     flex-direction: column;
-    gap: var(--panel-gap);
     width: calc(100% - 2rem);
     max-width: 40rem;
     padding-bottom: var(--space-4);
@@ -3242,11 +3159,13 @@ img.card-ghost {
 }
 
 .privacy-section {
-    padding: var(--panel-pad);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
+    position: relative;
+    max-width: 46rem;
+    padding-block: var(--space-5);
+}
+
+.privacy-section:first-child {
+    padding-top: 0;
 }
 
 .privacy-section > :first-child {
@@ -3257,39 +3176,32 @@ img.card-ghost {
     margin-bottom: 0;
 }
 
-/* The first panel's heading row: the title, then the revision chip. */
-.privacy-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-
-.privacy-head h2 {
-    margin: 0;
-}
-
 .privacy-content h2 {
-    font-size: 1rem;
-    letter-spacing: 0.1em;
-    color: var(--ink-accent-primary, var(--accent-primary));
+    margin-bottom: var(--space-2);
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--text-primary);
 }
 
-.privacy-section hr {
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-    margin: var(--space-3) calc(-1 * var(--panel-pad)) var(--space-4);
+/* The revision date over the intro: small and muted. */
+.privacy-content .privacy-updated {
+    font-size: 0.75rem;
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .privacy-content p,
 .privacy-content ul {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     margin-top: var(--space-2);
 }
 
 .privacy-content ul {
     padding-left: var(--space-5);
+    list-style: square;
+}
+
+.privacy-content li::marker {
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .privacy-content li {
@@ -3728,14 +3640,9 @@ img.card-ghost {
     font-size: 0.65rem;
 }
 
-/* The full-bleed rule between the heatmap's tags and Totals. */
-.activity-rule {
-    margin-top: var(--space-3);
-}
-
-/* The Totals columns under that rule. */
+/* The Totals columns under the heatmap, set off by space alone. */
 .activity-outcomes {
-    margin-top: var(--space-3);
+    margin-top: var(--space-5);
 }
 
 /* A section's one-line note, such as a rate with nothing to show. */

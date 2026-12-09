@@ -37,7 +37,6 @@
     gap: var(--space-2);
 }
 
-
 /* Inline reminder reveal below the chip row — eases open via the grid-rows
    0fr<->1fr technique. */
 .keyword-reveal {
@@ -115,19 +114,35 @@
 /* ---- CardRow (components::CardRow) ---- */
 
 /* A card row is a filled rectangle, square and unframed, 2px from the next.
-   A deck entry (.deck-row) keeps its own look. */
+   A deck entry (.deck-row) takes the same fill and hover. */
 .card-row {
     margin-bottom: 2px;
     padding: var(--space-2) var(--space-4);
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
-    transition: background-color 0.15s ease;
+    transition:
+        background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
     overflow: hidden;
     min-width: 0;
 }
 
+/* A row under a mouse, a card's or a deck's, on the web and in the app: the accent tint and,
+   where motion is welcome, a slight grow, as a transform so its neighbors stay put. No shadow. */
 @media (hover: hover) {
-    .card-row:not(.deck-row, .card-row-note, .expanded):hover {
-        background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    .card-row:not(.card-row-note, .expanded, .set-row):hover {
+        background-color: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-primary));
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .card-row:not(.card-row-note, .expanded, .set-row):hover {
+        transform: scale(1.01);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-row {
+        transition: none;
     }
 }
 
@@ -317,8 +332,8 @@
 
 /* Price reads as a money tag: a small green (success) pill, right-aligned in
    its column. */
-/* Compact-row metadata tags (price, P/T, loyalty) share the deck-list stat-chip
-   look: colored text on a faint tint with a soft same-hue outline. */
+/* Compact-row metadata tags (price, P/T, loyalty): read-only, so colored text on a faint
+   tint with no outline. */
 .card-row-price,
 .card-row-stat {
     flex: 0 0 auto;
@@ -334,7 +349,6 @@
     font-variant-numeric: tabular-nums;
     color: var(--ink-color-money, var(--color-money));
     background-color: color-mix(in srgb, var(--color-money) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--color-money) 35%, var(--tone-base, transparent));
 }
 
 /* P/T (creatures) and loyalty (planeswalkers): a number in the theme's stat
@@ -342,7 +356,6 @@
 .card-row-stat {
     color: var(--ink-palette-5, var(--color-stat, var(--palette-5)));
     background-color: color-mix(in srgb, var(--palette-5) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--palette-5) 35%, var(--tone-base, transparent));
 }
 
 .card-row-colors {
@@ -408,32 +421,12 @@
     min-width: 0;
 }
 
-/* Dividers framing the expanded detail. Span the full row width — the collapse
-   wrapper already reaches the row edges, so no negative margin needed here. */
-.card-row-rule {
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-    margin: var(--space-2) 0 0 0;
+/* The expanded detail sits a step under the row's name line, set off by space alone. */
+.card-row-collapse-inner > .card-row-detail {
+    margin-top: var(--space-2);
 }
 
-/* The footer rule sits inside the padded detail; pull it out by that padding
-   so it spans the row edge to edge like the rules around it. */
-.card-row-detail > .card-row-rule {
-    margin-left: calc(-1 * var(--card-row-detail-pad-x));
-    margin-right: calc(-1 * var(--card-row-detail-pad-x));
-}
-
-/* Emphasis marks the expanded row, so the bottom rule is redundant. */
-.card-row-rule-bottom {
-    display: none;
-}
-
-/* Plain separator between the detail and the action buttons. */
-.card-row-rule-muted {
-    border-top-color: var(--border-secondary);
-}
-
-/* Action buttons below the second divider in an expanded card row. */
+/* Action buttons under the expanded card's details. */
 .card-row-actions {
     padding: var(--space-2) var(--space-4) var(--space-1);
 }
@@ -447,18 +440,6 @@
     width: 1.5em;
     height: 1.5em;
     line-height: 1.5em;
-}
-
-/* A row under a mouse takes the expanded row's look; a set row keeps its
-   own fill and only deepens it. */
-@media (hover: hover) {
-    .card-row:not(.expanded, .set-row):hover {
-        position: relative;
-        z-index: 2;
-        border-radius: var(--panel-radius);
-        background-color: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-primary));
-        box-shadow: var(--shadow-sm);
-    }
 }
 
 /* ---- HoverStack (components::HoverStackHost) ----
@@ -574,7 +555,7 @@ i.ms.ms-cost {
     justify-content: center;
     line-height: 1;
     border-radius: 0.3em;
-    /* The ink is the glyph (and a choice chip's outline), derived from the
+    /* The ink is the glyph, derived from the
        fill below as every pip's is. `--pip-fill` starts as mana-font's own fill for {C} and the
        generic numerals; a colored pip names its own. */
     --pip-fill: #beb9b2;
@@ -592,11 +573,6 @@ i.ms.ms-cost {
     --ms-mana-b: var(--mana-black);
     --ms-mana-r: var(--mana-red);
     --ms-mana-g: var(--mana-green);
-}
-
-/* A pip inside a choice chip keeps its ink outline. */
-.chip i.ms.ms-cost {
-    border-color: var(--pip-ink);
 }
 
 /* Each colored pip names its fill, the `--mana-*` color the theme (or
@@ -644,9 +620,7 @@ i.ms.ms-cost:is(.ms-w, .ms-u, .ms-b, .ms-r, .ms-g, .ms-wp, .ms-up, .ms-bp, .ms-r
    OKLab lightness 0.55 (black on a dark theme, the deeper colors on a light
    one) takes a light ink instead, the fill mixed 30% into white, so the
    glyph keeps at least 3:1 against its fill on every theme. The clamp is
-   that switch: 1 for a dark fill, 0 otherwise. In a choice chip, a fill
-   that matches the background (white on a light theme, black on some dark
-   ones) is still edged by its ink, which contrasts with both. */
+   that switch: 1 for a dark fill, 0 otherwise. */
 i.ms.ms-cost:is(.ms-w, .ms-u, .ms-b, .ms-r, .ms-g, .ms-wp, .ms-up, .ms-bp, .ms-rp, .ms-gp),
 i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, .ms-gw, .ms-gu),
 i.ms.ms-cost:is(.ms-wup, .ms-wbp, .ms-ubp, .ms-urp, .ms-brp, .ms-bgp, .ms-rwp, .ms-rgp, .ms-gwp, .ms-gup) {
@@ -681,13 +655,7 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
     }
 }
 
-/* A hybrid's two glyphs each take their own half's ink, and in a choice chip
-   the outline around the pair stays colorless. */
-.chip i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, .ms-gw, .ms-gu),
-.chip i.ms.ms-cost:is(.ms-wup, .ms-wbp, .ms-ubp, .ms-urp, .ms-brp, .ms-bgp, .ms-rwp, .ms-rgp, .ms-gwp, .ms-gup),
-.chip i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, .ms-cr, .ms-cg) {
-    border-color: #393835;
-}
+/* A hybrid's two glyphs each take their own half's ink. */
 i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, .ms-gw, .ms-gu)::before,
 i.ms.ms-cost:is(.ms-wup, .ms-wbp, .ms-ubp, .ms-urp, .ms-brp, .ms-bgp, .ms-rwp, .ms-rgp, .ms-gwp, .ms-gup)::before {
     color: var(--pip-ink);
@@ -696,6 +664,51 @@ i.ms.ms-cost:is(.ms-wu, .ms-wb, .ms-ub, .ms-ur, .ms-br, .ms-bg, .ms-rw, .ms-rg, 
 i.ms.ms-cost:is(.ms-wup, .ms-wbp, .ms-ubp, .ms-urp, .ms-brp, .ms-bgp, .ms-rwp, .ms-rgp, .ms-gwp, .ms-gup)::after,
 i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, .ms-cr, .ms-cg)::after {
     color: var(--pip-ink-2);
+}
+
+/* A chip holding a mana pip is a choice in that pip's color. Unpicked, it is
+   the kit's gray chip with the symbol in the pip's color; picked, it fills
+   with the pip's color and the symbol takes the pip's ink, which the fill's
+   lightness picks. The pip inside is its symbol alone, with no fill of its
+   own; a ghost chip hides it, so the ghost is the chip's shape alone. */
+.chip:has(> i.ms.ms-cost) {
+    --pip-fill: #beb9b2;
+}
+
+.chip:has(> .ms-w) {
+    --pip-fill: var(--mana-white);
+}
+
+.chip:has(> .ms-u) {
+    --pip-fill: var(--mana-blue);
+}
+
+.chip:has(> .ms-b) {
+    --pip-fill: var(--mana-black);
+}
+
+.chip:has(> .ms-r) {
+    --pip-fill: var(--mana-red);
+}
+
+.chip:has(> .ms-g) {
+    --pip-fill: var(--mana-green);
+}
+
+.chip.selected:has(> i.ms.ms-cost) {
+    --fill: var(--pip-fill);
+}
+
+.chip > i.ms.ms-cost {
+    background: none;
+}
+
+.chip:not(.ghost-box) > i.ms.ms-cost {
+    color: var(--pip-fill);
+}
+
+.chip.selected:not(.ghost-box) > i.ms.ms-cost {
+    color: var(--pip-ink);
 }
 
 /* Colorless/generic pips render a numeral that crowds the squircle border.
@@ -784,15 +797,16 @@ i.ms.ms-cost.ms-gp {
     color: var(--ink-text-muted, var(--text-muted));
 }
 
-/* Non-interactive info chip (type line, rarity, set) in an expanded card row. */
+/* Non-interactive info chip (type line, rarity, set) in an expanded card row: filled, no
+   outline. */
 .detail-chip {
     display: inline-block;
     padding: 0.15rem var(--space-2);
-    border: 1px solid var(--border-primary);
+    border: 1px solid transparent;
     border-radius: var(--chip-radius);
     font-size: 0.75rem;
     color: var(--ink-text-muted, var(--text-muted));
-    background-color: var(--bg-primary);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
 /* Color-coded meta chips, consistent with the no-image card: type = accent-1,
@@ -800,19 +814,16 @@ i.ms.ms-cost.ms-gp {
 .detail-chip-type {
     color: var(--ink-palette-1, var(--palette-1));
     background-color: color-mix(in srgb, var(--palette-1) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--palette-1) 35%, var(--tone-base, transparent));
 }
 
 .detail-chip-rarity {
     color: var(--ink-palette-4, var(--palette-4));
     background-color: color-mix(in srgb, var(--palette-4) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--palette-4) 35%, var(--tone-base, transparent));
 }
 
 .detail-chip-set {
     color: var(--ink-palette-3, var(--palette-3));
     background-color: color-mix(in srgb, var(--palette-3) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--palette-3) 35%, var(--tone-base, transparent));
 }
 
 /* The set chip: the set's symbol in the chip's text color, then the code. As a button it keeps
@@ -855,12 +866,14 @@ button.set-chip:focus-visible {
     mask: var(--set-icon) center / contain no-repeat;
 }
 
-/* The rule over each guide row after the first, over the related guides and between the
-   Sets page's years: a line the width of the window, as the kit's feed draws one. A shadow adds
+/* The rule over each guide row after the first, over the related guides, between the
+   Sets page's years, between releases and between the privacy policy's sections: a line the width of the window, as the kit's feed draws one. A shadow adds
    no scrollable overflow, where a 100vw box would. */
 .guide-card + .guide-card::before,
 .guide-related::before,
-.set-year + .set-year::before {
+.set-year + .set-year::before,
+.changelog-release + .changelog-release::before,
+.privacy-section + .privacy-section::before {
     content: "";
     position: absolute;
     top: 0;
@@ -1097,7 +1110,6 @@ button.set-chip:focus-visible {
     border-color: var(--accent-primary);
 }
 
-
 /* On the Sets page the row sits the deck list's gap over the years, as its
    chip rows do. */
 .set-filter {
@@ -1211,7 +1223,6 @@ button.set-chip:focus-visible {
 .detail-chip-pt {
     color: var(--ink-palette-5, var(--color-stat, var(--palette-5)));
     background-color: color-mix(in srgb, var(--palette-5) 12%, var(--tone-base, transparent));
-    border-color: color-mix(in srgb, var(--palette-5) 35%, var(--tone-base, transparent));
     font-weight: 700;
 }
 
@@ -1372,7 +1383,6 @@ button.set-chip:focus-visible {
 }
 
 .card-detail-otags .detail-chip {
-    border-color: var(--palette-1);
     color: var(--ink-palette-1, var(--palette-1));
 }
 
@@ -2298,98 +2308,138 @@ button.set-chip:focus-visible {
 
 /* ---- Changelog (components::Changelog) ---- */
 
-/* Self-contained so it renders identically on the site and in the app: does
-   not lean on any host stylesheet's card/bullet rules. */
+/* A feed on the page color, the same on zite, the web app and the app: the title row, the chip
+   rows, then each release a section under a window-wide rule. Self-contained, since zite loads
+   no app sheet. */
+.changelog {
+    width: 100%;
+    font-size: 0.875rem;
+    text-align: left;
+}
 
-/* One chip row: years, then the picked year's months, then the picked
-   month's versions. */
+/* The title, the client's version chip, then Collapse all at the right end. */
+.changelog-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.changelog-head > .collapse-all {
+    margin-left: auto;
+}
+
+.changelog-title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+h1.changelog-title {
+    font-size: 1.3125rem;
+}
+
+/* One chip row each: years, then the picked year's months, then the picked month's
+   versions. */
+.changelog-filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+}
+
 .changelog-filter {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
 }
 
-.changelog-filter .chip {
+.changelog-filter .chip,
+.changelog-more {
     font-family: inherit;
 }
 
 /* The button under a capped list that reveals the next page. */
 .changelog-more {
-    align-self: center;
-    font-family: inherit;
-}
-
-/* The chip rows are a settings-row of the Changelog panel, and the release
-   cards stack under it. A compound selector, since the kit's .settings-row
-   loads after this sheet. */
-.settings-row.changelog-filters-row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    text-align: left;
-}
-
-/* The failure note keeps a chip's own width instead of the row's. */
-.changelog-filters-row > .chip-note {
     align-self: flex-start;
+    margin-top: var(--space-4);
 }
 
-/* The Changelog title panel: one look on zite, the web app and the app. It
-   carries the kit's settings-list box itself, since zite loads no app sheet;
-   the values match the kit's .settings-list rules. */
-.changelog-panel {
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    overflow: hidden;
-    width: 100%;
-}
-
-.changelog-panel > .settings-list-header {
+.changelog-releases {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
+    margin-top: var(--space-4);
+}
+
+.changelog-release {
+    position: relative;
+    padding-block: var(--space-4);
+    scroll-margin-top: calc(var(--nav-height, 0px) + 1rem);
+    animation: release-card-in 0.35s ease-out backwards;
+}
+
+/* Caret, version, date, then the tags. */
+.changelog-release-head {
+    display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    min-height: calc(2 * var(--space-3) + 1.75rem);
-    border-bottom: 1px solid var(--border-secondary);
 }
 
-.changelog-panel .settings-list-title {
+.changelog-version {
+    margin: 0;
     font-size: 1rem;
-    letter-spacing: 0.1em;
+    font-weight: 700;
+}
+
+h2.changelog-version {
+    font-size: 1.125rem;
+}
+
+.changelog-version > a {
     color: var(--ink-accent-primary, var(--accent-primary));
+    text-decoration: none;
 }
 
-/* As a page's h1 the title drops a heading's margin and weight, so it reads
-   as the span it is elsewhere. */
-.changelog-panel h1.settings-list-title {
-    margin: 0;
-    font-weight: inherit;
-    line-height: inherit;
+.changelog-date {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
 }
 
-/* The version chip fits inside the title's line (0.75rem at 1.6 with 2px of
-   padding is 25.2px against the title's 25.6px), so the header is one height
-   with or without it, in every browser. */
-.changelog-panel .home-panel-header-title > .stat-chip {
-    margin: 0;
-    padding-block: 0.125rem;
+/* Read-only tags: filled, no outline. Shipped is green, Upcoming amber. */
+.changelog-tag {
+    padding: 0.125rem var(--space-2);
+    border-radius: var(--chip-radius);
+    font-size: 0.75rem;
+    color: var(--ink-color-success, var(--color-success));
+    background-color: color-mix(in srgb, var(--color-success) 14%, transparent);
+}
+
+.changelog-tag.upcoming {
+    color: var(--ink-color-warning, var(--color-warning));
+    background-color: color-mix(in srgb, var(--color-warning) 14%, transparent);
+}
+
+/* The notes: a real list, small square bullets in the muted color. */
+.changelog-notes {
+    margin: var(--space-2) 0 0;
+    padding-left: 1.25rem;
+    list-style: square;
     line-height: 1.6;
 }
 
-.changelog-panel > .settings-row.changelog-filters-row {
-    display: flex;
-    border-bottom: none;
+.changelog-notes li + li {
+    margin-top: var(--space-1);
 }
 
-.changelog-panels {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-    margin-top: var(--panel-gap);
+.changelog-notes li::marker {
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .changelog-release {
+        animation: none;
+    }
 }
 
 /* ---- ColorBars (components::ColorBars) ---- */
@@ -2516,8 +2566,8 @@ button.set-chip:focus-visible {
     }
 }
 
-/* A chart's title: plain muted text, centered over its chart with its "?"
-   beside it at the button's own margin. */
+/* A chart's title: an h3 on the type scale (16px bold), centered over its
+   chart with its "?" beside it at the button's own margin. */
 .chart-label {
     display: inline-flex;
     align-items: center;
@@ -2525,9 +2575,11 @@ button.set-chip:focus-visible {
     align-self: center;
 }
 
-.chart-label-chip {
-    color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.75rem;
+.chart-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 /* ---- Shared pieces the components emit: the narrow container, an icon
@@ -3566,7 +3618,6 @@ html.keyboard-up .swipe-dock-pair {
     margin: 0;
 }
 
-
 .deck-bands {
     display: flex;
     flex-direction: column;
@@ -3665,10 +3716,6 @@ html.keyboard-up .swipe-dock-pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-}
-
-.deck-band-rows > .card-row {
-    border-bottom: 1px solid var(--border-secondary);
 }
 
 .deck-band-rows > .card-row.expanded {
@@ -4272,8 +4319,6 @@ h3.group-heading {
         background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
 }
-
-
 
 .group-count {
     color: var(--ink-text-muted, var(--text-muted));
