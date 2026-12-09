@@ -152,7 +152,7 @@ pub fn SettingsLists(
     let [appearance, cards] = rows(&shown);
     let heading = |title: &'static str| {
         rsx! {
-            h2 { span { class: if ghost { "ghost-box" } else { "" }, {title} } }
+            h2 { GhostText { {title} } }
         }
     };
     let list = |rows: Vec<Row>| {
@@ -211,8 +211,12 @@ pub fn SettingsLists(
 /// Text that hides behind a ghost box while the rows load.
 #[component]
 fn GhostText(children: Element) -> Element {
-    rsx! {
-        span { class: if ghosting() { "ghost-box" } else { "" }, {children} }
+    if ghosting() {
+        rsx! {
+            span { class: "ghost-box", {children} }
+        }
+    } else {
+        children
     }
 }
 
