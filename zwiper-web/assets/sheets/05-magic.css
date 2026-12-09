@@ -5,6 +5,12 @@
  * color literals is the mana pips' classic look (`.pips-classic` and the
  * colorless ink). */
 
+/* The reading column every text page shares (the privacy policy, the changelog and About, the
+   guides) in the web app, the app and on zwipe.net. */
+:root {
+    --reading-max: 60rem;
+}
+
 /* ---- Chip (orangui::Chip): the mana glyph inside a chip ---- */
 
 .chip .ms {
@@ -2921,6 +2927,17 @@ html.keyboard-up .swipe-dock-pair {
     border-bottom: 1px solid var(--border-secondary);
 }
 
+/* A form panel's ghost while its screen loads: the title bar centered, as
+   the header it stands in for. */
+:is(.form-panel, .web-form-panel) > .skeleton-card-header {
+    display: flex;
+    justify-content: center;
+}
+
+:is(.form-panel, .web-form-panel) > .skeleton-card-header > .skeleton-section-label {
+    margin-bottom: 0;
+}
+
 /* Section label that sits above a skeleton-info-list. Matches .label. */
 .skeleton-section-label {
     width: 22%;
@@ -4223,8 +4240,8 @@ footer.site-footer .site-footer-note {
     animation: none;
 }
 
-/* A card group that folds (DeckGroupSection, a deck page band or stack, a
-   decks list group): its header, its arrow and its body. */
+/* A group that folds (GroupFold: a deck page band or stack, a decks list
+   group in DeckGroups): its header, its arrow and its body. */
 
 /* A group's head: separate blocks 8px apart, the heading's fold toggle, then
    its price and cart as filled squircles. The heading is sized to what it

@@ -126,15 +126,6 @@ button {
     top: calc(50% + env(safe-area-inset-top, 0px) / 2);
 }
 
-/* Width wrapper for the shared changelog (screen-content centers full-width
-   children, so the content needs its own inset like the privacy screen). */
-.changelog-screen {
-    width: calc(100% - 2rem);
-    max-width: 40rem;
-    padding-bottom: var(--space-4);
-    text-align: left;
-}
-
 /* The Credits section's body: two short paragraphs under its h2. Their links share the
    privacy policy's link rule. */
 .about-credits {
@@ -487,10 +478,9 @@ button {
 }
 
 /* A pick's own ×, plain in the chip's ink. */
-.tag-chip > .clear-btn {
+.tag-chip > .input-clear-btn.clear-x {
+    width: auto;
     margin: 0 0 0 0.375rem;
-    padding: 0;
-    border: 0;
     background: none;
     color: inherit;
 }
@@ -1068,6 +1058,17 @@ button {
     padding-bottom: 0;
 }
 
+/* Each deck keeps the phone's row on a wide window, its art at the left
+   and the name, pips and chips flowing beside it, one row under another.
+   From 1400px a group's rows pair up in two columns; its header stays
+   across the page over them, and each row keeps its own height. */
+@media (min-width: 1400px) {
+    .deck-group > .deck-fold-body > .deck-fold-inner {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+
 /* The ungrouped rows have no head, so nothing follows them but the page.
    With no fold to open, they never clip a row's hover grow. */
 .deck-list-stack .deck-ungrouped > .deck-fold-body {
@@ -1300,20 +1301,20 @@ button {
     flex: 0 0 auto;
 }
 
-/* Deck card list skeleton (deck cards screen) */
-.skeleton-card-list {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    padding: var(--space-2) 0;
-}
-
+/* Show more's ghost rows (MoreGhostRows). */
 .skeleton-card-row {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--border-secondary);
+}
+
+/* A card row's ghost at a live row's height: the art crop's, and the pixel
+   its mana pips add. */
+.skeleton-card-row.skeleton-card-row-art {
+    box-sizing: border-box;
+    min-height: calc(3.9rem + 1px);
 }
 
 .skeleton-card-row .skeleton-card-bar-row {
@@ -3109,21 +3110,26 @@ img.card-ghost {
   privacy policy
  ==================== */
 
+/* The privacy policy and the shared changelog's wrapper read in the reading
+   column, inset from the edges (screen-content centers full-width children). */
+.changelog-screen,
+.privacy-content {
+    width: calc(100% - 2rem);
+    max-width: var(--reading-max);
+    padding-bottom: var(--space-4);
+    text-align: left;
+}
+
 /* A feed on the page color: each section under a window-wide rule (magic.css), no box. */
 .privacy-content {
     display: flex;
     flex-direction: column;
-    width: calc(100% - 2rem);
-    max-width: 40rem;
-    padding-bottom: var(--space-4);
-    text-align: left;
     color: var(--text-primary);
     line-height: 1.6;
 }
 
 .privacy-section {
     position: relative;
-    max-width: 46rem;
     padding-block: var(--space-5);
 }
 

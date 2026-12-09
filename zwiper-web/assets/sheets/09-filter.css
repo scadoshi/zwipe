@@ -175,7 +175,7 @@
     text-align: center;
     /* No width:100%: the label shrinks to its text so any toggle controls
        sit inline beside it, and the centered .label-row keeps the group
-       centered. Its × takes no room (see `.label-row > .clear-btn`). */
+       centered. Its × takes no room (see `.label-row > .clear-x`). */
 }
 
 .gap-half {
@@ -208,48 +208,32 @@
     margin-left: var(--space-2);
 }
 
-/* `position: relative` after `all: unset` keeps the touch target's tap box
-   on the button. */
-.clear-btn {
-    all: unset;
-    position: relative;
-    cursor: pointer;
-    font-size: 0.85rem;
-    line-height: 1;
-    color: var(--ink-color-error, var(--color-error));
-    padding: var(--space-1) var(--space-2);
-    margin-left: var(--space-1);
-    border: 1px solid var(--color-error);
-    /* Opaque fill so the page grid doesn't show through the button. */
-    background-color: var(--bg-primary);
-    transition: all 0.2s ease;
+/* A clear with no field beside it (`ClearX`) is the kit's field clear, shown:
+   a plain × in a filled squircle, at the kit's size, as tall as a field. A
+   tag chip's own × keeps to the chip's line. */
+.input-clear-btn.clear-x {
+    opacity: 1;
+    pointer-events: auto;
 }
 
-/* Squared as the kit's field clear, and out of the squircle mask, so the red
-   outline stays whole. */
-button.clear-btn:not(:focus-visible) {
-    border-radius: 0;
-    -webkit-mask-box-image: none;
+:not(.tag-chip) > .input-clear-btn.clear-x {
+    width: var(--clear-size);
+    height: var(--clear-size);
+    align-self: center;
 }
 
-/* The kit's keyboard ring, as on the chips' ×: `all: unset` dropped the
-   browser's. */
-.clear-btn:focus-visible {
+.clear-x:focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
 }
 
-/* In a label row the × takes no room: a fixed width, and a right margin
-   that gives back that width, its left margin and the row's gap. The
-   centered label holds still as a pick brings the × in or a clear takes it
-   away; the × hangs past the group's right end. */
-.label-row > .clear-btn {
-    --label-clear-w: 1.75rem;
-    box-sizing: border-box;
-    width: var(--label-clear-w);
-    padding-inline: 0;
-    text-align: center;
-    margin-right: calc(-1 * (var(--label-clear-w) + var(--space-1) + var(--space-1)));
+/* In a label row the × takes no room: its right margin gives back its
+   width, its left margin and the row's gap. The centered label holds still
+   as a pick brings the × in or a clear takes it away; the × hangs past the
+   group's right end. */
+.label-row > .clear-x {
+    margin-left: var(--space-1);
+    margin-right: calc(-1 * (var(--clear-size) + var(--space-1) + var(--space-1)));
 }
 
 /* A mode chip that comes with a pick, as Basic types include's Any, stays in
@@ -547,8 +531,7 @@ button.clear-btn:not(:focus-visible) {
 
 /* A section's clear sits beside its trigger, not in it, over the trigger's
    right end left of the chevron, so a tap on it never toggles the section.
-   Its box stays the small × chip; a transparent margin around it makes the
-   target 44px square. */
+   The kit's clear gives it a 44px target. */
 .accordion-item {
   position: relative;
 }
@@ -560,15 +543,6 @@ button.clear-btn:not(:focus-visible) {
   transform: translateY(-50%);
   margin: 0;
   z-index: 1;
-}
-
-.accordion-item > .section-clear::before {
-  content: "";
-  position: absolute;
-  inset: 50% auto auto 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
 }
 
 .accordion-expand-icon {
