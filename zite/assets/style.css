@@ -1012,11 +1012,6 @@ nav .card-search-label.nav-icon svg {
     padding-bottom: var(--space-5);
 }
 
-.page .gallery-rule {
-    margin-left: 0;
-    margin-right: 0;
-}
-
 .page .guide-related-link {
     background: none;
     border-width: 0;

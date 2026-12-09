@@ -121,7 +121,6 @@ fn GuideGallery(shots: Vec<Shot>) -> Element {
                 }
             }
         }
-        hr { class: "gallery-rule" }
         GalleryFooter { index: i, total, caption: caption.to_owned() }
     }
 }
