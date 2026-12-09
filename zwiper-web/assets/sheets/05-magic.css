@@ -2485,7 +2485,7 @@ button.set-chip:focus-visible {
    While the keyboard is up the floating docks step aside instead of riding
    up over the content above it; they come back as it closes. */
 html.keyboard-up .action-dock,
-html.keyboard-up .web-dock-pair {
+html.keyboard-up .swipe-dock-pair {
     visibility: hidden;
 }
 
@@ -5018,7 +5018,7 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 
 /* The swipes' dock and the surface's own, side by side at the bottom
    right: in the bottom row, or on their own over the screen. The swipes' buttons carry the action's name beside the arrow. */
-.web-dock-pair {
+.swipe-dock-pair {
     --pair-gap: calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-2));
     position: fixed;
     right: var(--pair-gap);
@@ -5029,17 +5029,17 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     gap: var(--space-2);
 }
 
-.swipe-bottom-row > .web-dock-pair {
+.swipe-bottom-row > .swipe-dock-pair {
     position: static;
     margin-left: auto;
 }
 
-.web-dock-pair > .action-dock {
+.swipe-dock-pair > .action-dock {
     position: static;
     margin: 0;
 }
 
-.action-dock-btn.web-swipe-dock-btn {
+.action-dock-btn.swipe-dock-btn {
     width: auto;
     gap: var(--space-1);
     padding: 0 var(--space-2);
@@ -5047,21 +5047,21 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     white-space: nowrap;
 }
 
-.web-swipe-arrow {
+.swipe-dock-arrow {
     display: inline-flex;
 }
 
-.web-swipe-arrow > .action-dock-icon {
+.swipe-dock-arrow > .action-dock-icon {
     width: 1.15rem;
     height: 1.15rem;
 }
 
 /* The screen keeps room for the docks under its content. */
-.screen:has(> .web-dock-pair) > .screen-content {
+.screen:has(> .swipe-dock-pair) > .screen-content {
     --content-pad-bottom: 5rem;
 }
 
-.web-scroll-screen:has(> .web-dock-pair) > .screen-content {
+.web-scroll-screen:has(> .swipe-dock-pair) > .screen-content {
     padding-bottom: 5rem;
 }
 
@@ -5072,27 +5072,27 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
    where the bottom row's padding puts it. Pile chips left in the row stay
    at its foot. */
 @media (max-width: 899px) {
-    .web-dock-pair {
+    .swipe-dock-pair {
         --web-dock-stack-w: 23.5rem;
         flex-direction: column;
         width: min(var(--web-dock-stack-w), calc(100vw - 2rem));
         box-sizing: border-box;
     }
 
-    .web-dock-pair > .action-dock {
+    .swipe-dock-pair > .action-dock {
         width: auto;
         justify-content: space-around;
     }
 
-    .swipe-bottom-row:has(> .web-dock-pair) {
+    .swipe-bottom-row:has(> .swipe-dock-pair) {
         align-items: flex-end;
     }
 
-    .screen:has(.web-dock-pair > .action-dock + .action-dock) > .screen-content {
+    .screen:has(.swipe-dock-pair > .action-dock + .action-dock) > .screen-content {
         --content-pad-bottom: 8.6rem;
     }
 
-    .web-scroll-screen:has(.web-dock-pair > .action-dock + .action-dock) > .screen-content {
+    .web-scroll-screen:has(.swipe-dock-pair > .action-dock + .action-dock) > .screen-content {
         padding-bottom: 8.6rem;
     }
 }
@@ -5100,68 +5100,125 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 /* A phone keeps the arrows only, and each row of the stacked pair is as
    wide as its buttons, at the right, as the app's dock is. */
 @media (max-width: 599px) {
-    .web-dock-pair {
+    .swipe-dock-pair {
         width: max-content;
         align-items: flex-end;
     }
 
-    .web-dock-pair > .action-dock {
+    .swipe-dock-pair > .action-dock {
         justify-content: flex-start;
     }
 
-    .web-swipe-dock-label {
+    .swipe-dock-label {
         display: none;
     }
 
-    .action-dock-btn.web-swipe-dock-btn {
-        width: 2.1rem;
+    .action-dock-btn.swipe-dock-btn {
+        width: 2.25rem;
         padding: 0;
     }
 
-    .web-swipe-arrow > .action-dock-icon {
+    /* Each arrow reaches half the dock's gap past its sides and 3px past its
+       top and bottom, a 44px target that meets its neighbor's at the gap's
+       middle. */
+    .swipe-dock-btn::before {
+        content: "";
+        position: absolute;
+        inset: -3px calc(-0.5 * var(--space-2));
+    }
+
+    .swipe-dock-arrow > .action-dock-icon {
         width: 1.3rem;
         height: 1.3rem;
     }
 }
 
-/* Swipe feedback: the button for the way a card is dragged fills in its
-   action's color by how far the drag has gone toward a swipe (--sw-d, 0 to
-   1), its ink turning to the page color once the fill is strong. When the
-   swipe plays the button flashes full and pressed, then fades back; with
-   reduced motion it lights by the drag alone. Nothing is drawn on the card. */
-.web-swipe-dock-btn[data-tone="success"] { --swipe-tone: var(--color-success); }
-.web-swipe-dock-btn[data-tone="error"] { --swipe-tone: var(--color-error); }
-.web-swipe-dock-btn[data-tone="warning"] { --swipe-tone: var(--color-warning); }
-.web-swipe-dock-btn[data-tone="muted"] { --swipe-tone: var(--text-muted); }
-
-.web-swipe-dock-btn.swipe-lit {
-    background: color-mix(in srgb, var(--swipe-tone) calc(var(--sw-d) * 100%), color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary)));
+/* Swipe feedback: while a card is dragged, the button for its way is tinted,
+   never filled: its action's color mixed into the button's gray up to a cap at
+   which the text still reads at 4.5:1 on every theme, and a 2px ring in that
+   color that closes as the drag nears a swipe (--sw-d, 0 to 1). Skip, Keep and
+   Undo take the ring only. When the swipe plays the button flashes: Remove
+   fills with the error color and its on-color ink, the others hold the full
+   tint and ring; then it fades back. With reduced motion it lights by the drag
+   alone. Nothing is drawn on the card. */
+.swipe-dock-btn {
+    --swipe-cap: 0%;
+    --swipe-gray: 12%;
+    --swipe-tint: color-mix(in srgb, var(--swipe-tone) calc(var(--sw-d, 1) * var(--swipe-cap)), color-mix(in srgb, var(--text-primary) var(--swipe-gray), var(--bg-primary)));
+    --swipe-flash-bg: var(--swipe-tint);
+    --swipe-flash-ink: var(--text-primary);
 }
 
-.web-swipe-dock-btn.swipe-lit-strong {
-    color: var(--bg-primary);
+/* A colored action's tint trades the button's gray for its color as the drag
+   goes, ending at the cap over the page color. */
+.swipe-dock-btn:is([data-tone="success"], [data-tone="warning"], [data-tone="error"]) {
+    --swipe-cap: 10%;
+    --swipe-gray: calc((1 - var(--sw-d, 1)) * 12%);
 }
 
-.web-swipe-dock-btn.swipe-fire-a {
-    animation: swipe-fire-a 0.3s ease-out;
+.swipe-dock-btn[data-tone="success"] { --swipe-tone: var(--color-success); }
+.swipe-dock-btn[data-tone="warning"] { --swipe-tone: var(--color-warning); }
+.swipe-dock-btn[data-tone="muted"] { --swipe-tone: var(--text-muted); }
+
+.swipe-dock-btn[data-tone="error"] {
+    --swipe-tone: var(--color-error);
+    --swipe-flash-bg: var(--color-error);
+    --swipe-flash-ink: var(--on-color-error);
 }
 
-.web-swipe-dock-btn.swipe-fire-b {
-    animation: swipe-fire-b 0.3s ease-out;
+.swipe-dock-btn.swipe-lit {
+    background: var(--swipe-tint);
+}
+
+.swipe-dock-btn.swipe-lit::after,
+.swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b)::after {
+    content: "";
+    position: absolute;
+    /* The ring keeps to its button, not the larger tap box a coarse pointer gives ::after. */
+    inset: 0;
+    width: auto;
+    height: auto;
+    transform: none;
+    border: 2px solid var(--swipe-tone);
+    border-radius: inherit;
+    corner-shape: inherit;
+    pointer-events: none;
+    mask: conic-gradient(#000 calc(var(--sw-d, 1) * 360deg), transparent 0);
+}
+
+.swipe-dock-btn.swipe-fire-a {
+    animation: swipe-fire-a 0.3s ease-out forwards;
+}
+
+.swipe-dock-btn.swipe-fire-b {
+    animation: swipe-fire-b 0.3s ease-out forwards;
+}
+
+.swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lit)::after {
+    animation: swipe-ring-out 0.3s ease-out forwards;
 }
 
 /* Two names for one flash, so a second fire of the same button plays it again. */
 @keyframes swipe-fire-a {
-    from, 35% { background: var(--swipe-tone); color: var(--bg-primary); scale: 0.94; }
+    from, 35% { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); scale: 0.94; }
 }
 
 @keyframes swipe-fire-b {
-    from, 35% { background: var(--swipe-tone); color: var(--bg-primary); scale: 0.94; }
+    from, 35% { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); scale: 0.94; }
+}
+
+@keyframes swipe-ring-out {
+    from, 35% { opacity: 1; }
+    to { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .web-swipe-dock-btn.swipe-fire-a,
-    .web-swipe-dock-btn.swipe-fire-b {
+    .swipe-dock-btn.swipe-fire-a,
+    .swipe-dock-btn.swipe-fire-b {
         animation: none;
+    }
+
+    .swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lit)::after {
+        display: none;
     }
 }

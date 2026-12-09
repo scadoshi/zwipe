@@ -180,6 +180,8 @@ pub struct SwipeControl {
     lean: Signal<Option<Lean>>,
     /// The swipe that fired last, with a flag that flips on every fire so its flash plays again.
     fired: Signal<Option<(Swipe, bool)>>,
+    /// When the last card started flying off.
+    exited_at: Signal<Option<DateTime<Utc>>>,
 }
 
 impl SwipeControl {
@@ -200,6 +202,16 @@ impl SwipeControl {
             self.swipe.set(None);
         }
         asked
+    }
+
+    /// Takes the swipe asked for as [`Self::take`] does, when it may play now: once the last card
+    /// to fly off is half way out, so two exits overlap without a press landing on a card still
+    /// leaving.
+    pub fn take_press(self) -> Option<Swipe> {
+        let swipe = self.take()?;
+        let exited_at = *self.exited_at.peek();
+        let since = exited_at.map(|at| Utc::now().signed_duration_since(at).num_milliseconds());
+        swipe.plays_after(since).then_some(swipe)
     }
 
     /// Plays `swipe` as a key or button asks: through the stack while `card_on_top`, else down
@@ -225,8 +237,20 @@ impl SwipeControl {
     /// Notes that `swipe` played: the lean ends and its button flashes.
     pub fn fire(mut self, swipe: Swipe) {
         let odd = self.fired.peek().is_none_or(|(_, odd)| !odd);
+        if swipe.exit().is_some() {
+            self.exited_at.set(Some(Utc::now()));
+        }
         self.lean(None);
         self.fired.set(Some((swipe, odd)));
+    }
+
+    /// Ends a lean as its stack goes, if the control is still there.
+    pub fn end_lean(mut self) {
+        if let Ok(mut lean) = self.lean.try_write()
+            && lean.is_some()
+        {
+            *lean = None;
+        }
     }
 
     /// The drag's lean, read reactively.
@@ -282,6 +306,7 @@ pub fn use_swipe_control() -> SwipeControl {
         lift: use_signal(|| false),
         lean: use_signal(|| None),
         fired: use_signal(|| None),
+        exited_at: use_signal(|| None),
     }
 }
 
@@ -362,8 +387,6 @@ pub fn SwipeStack(
     let mut painting: Signal<Option<Uuid>> = use_signal(|| None);
     let mut exiting: Signal<Vec<Exiting>> = use_signal(Vec::new);
     let mut throws: Signal<ThrowCounts> = use_signal(ThrowCounts::default);
-    // When the last card started flying off, on the browser's clock.
-    let mut last_exit_at: Signal<Option<DateTime<Utc>>> = use_signal(|| None);
     let top = cards.first().cloned();
     let allowed_for_control = allowed.clone();
 
@@ -377,7 +400,6 @@ pub fn SwipeStack(
             handler.call(());
         }
         if let Some(direction) = swipe.exit() {
-            last_exit_at.set(Some(Utc::now()));
             throws.write().thrown(card.scryfall_data.id);
             exiting.write().push(Exiting {
                 key: Uuid::new_v4(),
@@ -399,6 +421,11 @@ pub fn SwipeStack(
     let top_for_gesture = top.clone();
     let allowed_for_gesture = allowed.clone();
     let on_gesture = use_callback(move |gesture: crate::Gesture| {
+        // A lean clears even with no card left to throw.
+        if let crate::Gesture::Leaned(lean) = gesture {
+            control.lean(lean);
+            return;
+        }
         let Some(card) = top_for_gesture.clone() else {
             return;
         };
@@ -407,8 +434,7 @@ pub fn SwipeStack(
                 let thrown = swipe.exit().map(|_| throw);
                 commit.call((swipe, card, (throw.x, throw.y), thrown));
             }
-            crate::Gesture::Thrown(..) => {}
-            crate::Gesture::Leaned(lean) => control.lean(lean),
+            crate::Gesture::Thrown(..) | crate::Gesture::Leaned(_) => {}
             crate::Gesture::Tapped { from, to, touch } => {
                 let pointer = if touch {
                     Pointer::Touch
@@ -424,6 +450,9 @@ pub fn SwipeStack(
         }
     });
     let dynamic = crate::use_dynamic_swipe(on_gesture);
+    // Only the start and end of a lean redraw the stack; the dock's buttons read each step.
+    let leaning = use_memo(move || control.leaning().is_some());
+    use_drop(move || control.end_lean());
     let dynamic_on = dynamic.on;
     let dynamic_allowed = crate::DynamicSwipe::allowed(&allowed);
 
@@ -445,13 +474,10 @@ pub fn SwipeStack(
     // A key or a button: play the swipe on the top card from rest, or drop
     // it while the last card is less than half way out.
     use_effect(use_reactive!(|top| {
-        let Some(swipe) = control.take() else {
+        let Some(swipe) = control.take_press() else {
             return;
         };
-        let last_exit = *last_exit_at.peek();
-        let since_last_exit =
-            last_exit.map(|at| Utc::now().signed_duration_since(at).num_milliseconds());
-        if !allowed_for_control.contains(&swipe) || !swipe.plays_after(since_last_exit) {
+        if !allowed_for_control.contains(&swipe) {
             return;
         }
         if let Some(card) = top {
@@ -531,11 +557,11 @@ pub fn SwipeStack(
     rsx! {
         div {
             class: format!(
-                "swipe-stack web-swipe-stack{}{}{}",
+                "swipe-stack web-swipe-stack{}{}",
                 if held { " ghost-held" } else { "" },
                 if dynamic_on { " dynamic-swipe" } else { "" },
-                if control.leaning().is_some() { " swipe-leaning" } else { "" },
             ),
+            "data-leaning": leaning().then_some("true"),
             "data-dynamic-host": "{dynamic.host}",
             "data-allowed": "{dynamic_allowed}",
             // The cards under the top take no pointer, so a press that misses
@@ -823,6 +849,9 @@ fn ExitingCard(gone: Exiting, on_end: EventHandler<Uuid>) -> Element {
 pub fn SwipeDock(
     control: SwipeControl,
     buttons: Vec<(Swipe, &'static str)>,
+    /// What the right swipe does, which its button lights in.
+    #[props(default)]
+    right_tone: crate::Tone,
     card_on_top: bool,
     on_undo: EventHandler<()>,
     /// Whether there is a swipe to undo; without one the down button is off.
@@ -835,10 +864,10 @@ pub fn SwipeDock(
     children: Element,
 ) -> Element {
     rsx! {
-        div { class: "web-dock-pair",
+        div { class: "swipe-dock-pair",
             div {
-                class: "action-dock web-swipe-dock",
-                crate::SwipeArrows { control, buttons, card_on_top, on_undo, can_undo, labeled }
+                class: "action-dock swipe-dock",
+                crate::SwipeArrows { control, buttons, right_tone, card_on_top, on_undo, can_undo, labeled }
                 if let Some(tail) = tail {
                     {tail}
                 }
@@ -1282,5 +1311,53 @@ mod face_tests {
         };
         assert!(button("Undo").contains("disabled"), "Undo off: {html}");
         assert!(!button("Skip").contains("disabled"), "Skip on: {html}");
+    }
+
+    /// Runs `check` with a fresh control inside a running dom.
+    fn with_control(check: fn(SwipeControl)) {
+        fn app() -> Element {
+            let control = use_swipe_control();
+            use_hook(|| CHECK.with(|c| c.take().map(|check| check(control))));
+            rsx! {}
+        }
+        thread_local! {
+            static CHECK: std::cell::Cell<Option<fn(SwipeControl)>> = const { std::cell::Cell::new(None) };
+        }
+        CHECK.with(|c| c.set(Some(check)));
+        VirtualDom::new(app).rebuild_in_place();
+    }
+
+    #[test]
+    fn a_press_waits_while_the_last_card_is_less_than_half_way_out() {
+        with_control(|control| {
+            control.press(Swipe::Right);
+            assert_eq!(control.take_press(), Some(Swipe::Right), "nothing flying");
+            control.fire(Swipe::Right);
+            control.press(Swipe::Left);
+            assert_eq!(control.take_press(), None, "a card just left");
+            control.press(Swipe::Down);
+            assert_eq!(control.take_press(), Some(Swipe::Down), "undo always plays");
+        });
+    }
+
+    #[test]
+    fn a_press_with_no_card_undoes_on_down_only_and_a_fire_ends_the_lean() {
+        with_control(|control| {
+            let undone = std::rc::Rc::new(std::cell::Cell::new(false));
+            let seen = std::rc::Rc::clone(&undone);
+            let on_undo = Callback::new(move |()| seen.set(true));
+            control.route(Swipe::Right, false, on_undo);
+            assert_eq!(control.take(), None, "nothing on top takes it");
+            control.route(Swipe::Down, false, on_undo);
+            assert!(undone.get(), "down undoes at once");
+            assert_eq!(control.fired().map(|(s, _)| s), Some(Swipe::Down));
+            control.lean(crate::Lean::of_drag(60.0, 0.0, COMMIT_PX));
+            assert!(control.leaning().is_some());
+            control.fire(Swipe::Right);
+            assert_eq!(control.leaning(), None);
+            control.lean(crate::Lean::of_drag(60.0, 0.0, COMMIT_PX));
+            control.end_lean();
+            assert_eq!(control.leaning(), None, "the stack going ends it");
+        });
     }
 }

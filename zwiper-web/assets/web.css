@@ -199,7 +199,7 @@ body {
 
 /* A screen with a floating dock ends its content a dock's height above the
    footer, so at the page's end the dock rests between the two. */
-.web-scroll-screen:has(> .web-site-footer):has(.action-dock:not(:is(.swipe-bottom-row, .web-dock-pair, .web-list-console, .bottom-sheet, .screen .screen) *), .web-dock-pair:not(:is(.swipe-bottom-row, .screen .screen) *)) > .screen-content {
+.web-scroll-screen:has(> .web-site-footer):has(.action-dock:not(:is(.swipe-bottom-row, .swipe-dock-pair, .web-list-console, .bottom-sheet, .screen .screen) *), .swipe-dock-pair:not(:is(.swipe-bottom-row, .screen .screen) *)) > .screen-content {
     padding-bottom: 5rem;
 }
 
@@ -216,7 +216,7 @@ body {
    column shrink from their foot by as much, so they keep ending above
    the docks. */
 @supports (animation-timeline: view()) {
-    .web-scroll-screen :is(.action-dock, .web-dock-pair, .swipe-bottom-row):not(:is(.swipe-bottom-row, .web-dock-pair, .web-list-console, .bottom-sheet, .screen .screen) *) {
+    .web-scroll-screen :is(.action-dock, .swipe-dock-pair, .swipe-bottom-row):not(:is(.swipe-bottom-row, .swipe-dock-pair, .web-list-console, .bottom-sheet, .screen .screen) *) {
         animation: footer-rise linear both;
         animation-timeline: --site-footer;
         animation-range: entry 0px entry 100vh;
@@ -2712,10 +2712,10 @@ body {
     }
 
     /* A card dragged or flying off passes over the side panels (z 40) and
-       the docks (z 50). */
-    .web-cards-swipe-main:has(.swipe-leaning, .swipe-stack-exiting) {
+       under the docks (z 50), which stay pressable. */
+    .web-cards-swipe-main:has([data-leaning], .swipe-stack-exiting) {
         position: relative;
-        z-index: 51;
+        z-index: 45;
     }
 
     .web-swipe-details {

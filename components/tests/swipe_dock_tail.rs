@@ -45,7 +45,7 @@ fn with_tail() -> Element {
 fn a_tail_joins_the_swipes_dock_with_no_rule() {
     let html = render(with_tail);
     assert_eq!(
-        html.matches("class=\"action-dock web-swipe-dock\"").count(),
+        html.matches("class=\"action-dock swipe-dock\"").count(),
         1,
         "{html}"
     );

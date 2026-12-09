@@ -239,7 +239,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     text("Swipe "),
                     emph("right", Role::Success),
                     text(" adds, "),
-                    emph("left", Role::Error),
+                    emph("left", Role::Tertiary),
                     text(" skips for a week, "),
                     emph("up", Role::Warning),
                     text(" sends to the maybeboard, "),
@@ -263,12 +263,12 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             vec![
                 bullet(vec![
                     text("Swipe "),
-                    emph("right", Role::Success),
+                    emph("right", Role::Error),
                     text(" removes the card"),
                 ]),
                 bullet(vec![
                     text("Swipe "),
-                    emph("left", Role::Error),
+                    emph("left", Role::Tertiary),
                     text(" keeps it"),
                 ]),
                 bullet(vec![

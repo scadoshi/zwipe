@@ -920,7 +920,8 @@ fn AddFor(deck_id: Uuid) -> Element {
                 SwipeDock {
                     control,
                     buttons: labels.buttons(),
-                    card_on_top: !no_card,
+                    // Off while the pile is loading or revealing, when no card shows to take it.
+                    card_on_top: !no_card && !filter_pending && revealing.is_none(),
                     can_undo,
                     labeled: false,
                     on_undo: move |()| driver.dispatch(Action::Undo),

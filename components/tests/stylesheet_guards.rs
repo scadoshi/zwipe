@@ -30,19 +30,19 @@ const DRAWER_DOCKS: &str = "body:has(.sheet-form-drawer > .bottom-sheet.show) .a
 const MAGIC_ROWS: &[Row] = &[
     (
         "",
-        ".web-dock-pair",
+        ".swipe-dock-pair",
         Want::Has("right: var(--pair-gap);"),
         "a283d6592 (690): the lone dock pair sits the bottom row's gap off the right edge",
     ),
     (
         "",
-        ".web-dock-pair",
+        ".swipe-dock-pair",
         Want::Has("calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-2));"),
         "a283d6592 (690): the bottom row's gap",
     ),
     (
         "@media (",
-        ".web-dock-pair",
+        ".swipe-dock-pair",
         Want::Lacks("\n        right:"),
         "a283d6592 (690): no width moves the pair off that edge",
     ),

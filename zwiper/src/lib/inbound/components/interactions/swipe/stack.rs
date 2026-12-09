@@ -150,7 +150,7 @@ fn dispatch_latest(
     mut state: Signal<SwipeState>,
     mut exiting_overlay: Signal<Vec<ExitingCard>>,
     mut throws: Signal<ThrowCounts>,
-    handlers: SwipeHandlers,
+    handlers: &SwipeHandlers,
     card: &Card,
 ) {
     let Some(dir) = state.peek().latest_swipe else {
@@ -196,7 +196,7 @@ fn dispatch_latest(
 fn throw_card(
     mut exiting_overlay: Signal<Vec<ExitingCard>>,
     mut throws: Signal<ThrowCounts>,
-    handlers: SwipeHandlers,
+    handlers: &SwipeHandlers,
     card: &Card,
     dir: Direction,
     throw: Throw,
@@ -359,6 +359,13 @@ pub fn SwipeStack(
     let top_for_gesture = visible.first().cloned();
     let allowed = config.allowed_directions.clone();
     let on_gesture = use_callback(move |gesture: Gesture| {
+        // A lean clears even with no card left to throw.
+        if let Gesture::Leaned(lean) = gesture {
+            if let Some(control) = control {
+                control.lean(lean);
+            }
+            return;
+        }
         let Some(card) = top_for_gesture.clone() else {
             return;
         };
@@ -366,14 +373,10 @@ pub fn SwipeStack(
             Gesture::Thrown(swipe, throw) => {
                 let dir = Direction::from(swipe);
                 if allowed.contains(&dir) {
-                    throw_card(exiting_overlay, throws, handlers, &card, dir, throw);
+                    throw_card(exiting_overlay, throws, &handlers, &card, dir, throw);
                 }
             }
-            Gesture::Leaned(lean) => {
-                if let Some(control) = control {
-                    control.lean(lean);
-                }
-            }
+            Gesture::Leaned(_) => {}
             Gesture::Tapped { from, to, touch } => {
                 let pointer = if touch {
                     Pointer::Touch
@@ -390,6 +393,11 @@ pub fn SwipeStack(
         }
     });
     let dynamic = use_dynamic_swipe(on_gesture);
+    use_drop(move || {
+        if let Some(control) = control {
+            control.end_lean();
+        }
+    });
     let dynamic_allowed = DynamicSwipe::allowed(
         &config
             .allowed_directions
@@ -402,7 +410,7 @@ pub fn SwipeStack(
     let press_allowed = config.allowed_directions.clone();
     let dynamic_on = dynamic.on;
     use_effect(use_reactive!(|top_for_press| {
-        let Some(swipe) = control.and_then(SwipeControl::take) else {
+        let Some(swipe) = control.and_then(SwipeControl::take_press) else {
             return;
         };
         let dir = Direction::from(swipe);
@@ -413,7 +421,7 @@ pub fn SwipeStack(
             throw_card(
                 exiting_overlay,
                 throws,
-                handlers,
+                &handlers,
                 &card,
                 dir,
                 Throw::from_rest(swipe),
@@ -423,7 +431,7 @@ pub fn SwipeStack(
             s.latest_swipe = Some(dir);
             s.release_delta = None;
             drop(s);
-            dispatch_latest(state, exiting_overlay, throws, handlers, &card);
+            dispatch_latest(state, exiting_overlay, throws, &handlers, &card);
         }
     }));
     let top_touch = visible.first().map(|c| (c.clone(), config.clone()));
@@ -549,7 +557,7 @@ pub fn SwipeStack(
                 let Some((card, config)) = &top_touch else { return; };
                 if !state.peek().is_swiping { return; }
                 state.ontouchend(e, config);
-                dispatch_latest(state, exiting_overlay, throws, handlers, card);
+                dispatch_latest(state, exiting_overlay, throws, &handlers, card);
             },
             // A touch the browser cancels ends with no swipe and leaves
             // nothing behind for the next one.
@@ -566,7 +574,7 @@ pub fn SwipeStack(
                 let Some((card, config)) = &top_mouse else { return; };
                 if !state.peek().is_swiping { return; }
                 state.onmouseup(e, config);
-                dispatch_latest(state, exiting_overlay, throws, handlers, card);
+                dispatch_latest(state, exiting_overlay, throws, &handlers, card);
             },
             if held && ghost {
                 GhostCard {}
@@ -613,7 +621,7 @@ pub fn SwipeStack(
                         }
                         state.ontouchend(e, config);
                         keep_only_undo_off_top(state, layer.is_top);
-                        dispatch_latest(state, exiting_overlay, throws, handlers, card);
+                        dispatch_latest(state, exiting_overlay, throws, &handlers, card);
                     },
 
                     ontouchcancel: move |e: Event<TouchData>| {
@@ -641,7 +649,7 @@ pub fn SwipeStack(
                         }
                         state.onmouseup(e, config);
                         keep_only_undo_off_top(state, layer.is_top);
-                        dispatch_latest(state, exiting_overlay, throws, handlers, card);
+                        dispatch_latest(state, exiting_overlay, throws, &handlers, card);
                     },
 
                     onanimationend: move |_| {

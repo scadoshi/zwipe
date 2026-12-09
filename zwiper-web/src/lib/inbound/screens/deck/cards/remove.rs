@@ -567,6 +567,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                 SwipeDock {
                     control,
                     buttons: REMOVE_LABELS.buttons(),
+                    right_tone: REMOVE_LABELS.right_tone,
                     card_on_top: current.is_some(),
                     can_undo,
                     on_undo: move |()| undo(),

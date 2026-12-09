@@ -562,7 +562,7 @@ pub(crate) fn DeckPageBody(
             // screens pair theirs: the deck's own (the caller's tail, then the cart), then the
             // cards' nearest the edge (the caller's lead, the filter with its reset while a filter
             // is on, the cards' tail).
-            div { class: "web-dock-pair",
+            div { class: "swipe-dock-pair",
                 div { class: "action-dock",
                     {dock_tail}
                     if deck_buy.is_some() || buy_pending || !loaded {
