@@ -1,41 +1,19 @@
 //! The stores the card screens share for the visit, zwipe-ui's, held in
 //! root signals: each screen's filter per deck, Add's parked stacks, Remove's parked places, the
-//! per-deck undo log, Remove's deletes still out and a count of the commander maybeboard writes
+//! per-deck undo log and a count of the commander maybeboard writes
 //! that landed.
 //!
 //! They live in the root because work outlives the screen that started it:
 //! an add's answer lands after Add is gone and still records its undo entry.
 //! Nothing here is saved; a reload forgets it, as an app restart does.
 
-use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
-use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::card_finish::CardFinish;
-use zwipe_core::domain::deck::Board;
 use zwipe_ui::screens::remove_cards::parked::RemoveParking;
 use zwipe_ui::stores::filters::FilterStore;
-use zwipe_ui::stores::in_flight_removes::InFlightRemoves;
 use zwipe_ui::stores::parked::AddStackCache;
 use zwipe_ui::stores::undo::UndoStore;
 
 use crate::inbound::root_signal::use_root_signal;
-
-/// A removed card to put back as it was.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Restore {
-    /// The card.
-    pub card: Card,
-    /// The board it sat on.
-    pub board: Board,
-    /// The copies it had.
-    pub quantity: i32,
-    /// When it was starred, if it was.
-    pub mvp_at: Option<DateTime<Utc>>,
-    /// Whether it was flagged.
-    pub flagged: bool,
-    /// The copy's finish.
-    pub finish: CardFinish,
-}
 
 /// The shared card stores. `Copy`; read with `stores.undo.read()`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -48,9 +26,6 @@ pub struct CardStores {
     pub remove_parking: Signal<RemoveParking>,
     /// The per-deck undo log.
     pub undo: Signal<UndoStore>,
-    /// Remove's deletes that have not answered, and the restores undos parked on
-    /// them, which go out once the delete lands even after Remove is gone.
-    pub removes: Signal<InFlightRemoves<Restore>>,
     /// How many commander maybeboard saves and removes made off the maybeboard screen
     /// (Swipe select, Playstyle) have landed. The maybeboard screen reloads its list when it
     /// changes, so a save shows once the server has it, whichever screen made it.
@@ -66,7 +41,6 @@ pub fn use_card_stores() {
         stacks: use_root_signal(AddStackCache::default),
         remove_parking: use_root_signal(RemoveParking::default),
         undo: use_root_signal(UndoStore::default),
-        removes: use_root_signal(InFlightRemoves::default),
         maybeboard_writes: use_root_signal(|| 0),
     };
     use_context_provider(|| stores);

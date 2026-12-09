@@ -5,7 +5,6 @@
 pub mod catalog;
 pub mod filters;
 pub mod in_flight;
-pub mod in_flight_removes;
 pub mod parked;
 pub mod undo;
 

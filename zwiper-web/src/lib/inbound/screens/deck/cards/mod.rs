@@ -8,11 +8,12 @@ pub(crate) mod quick_add;
 pub mod remove;
 
 use std::collections::HashMap;
+use std::future::Future;
 
 use components::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, CardStatsGhost, DeckDrawerBody,
-    DeckDrawerGhost, STATS_COLUMN_PX, StatsPlace, TOAST_NORMAL, share_face, use_min_width,
-    use_shared_face, use_wide,
+    DeckDrawerGhost, STATS_COLUMN_PX, StatsPlace, TOAST_NORMAL, share_face, spawn_write,
+    spawn_write_in_order, use_min_width, use_shared_face, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts};
@@ -20,10 +21,11 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::deck::drawer::DeckDrawer;
 use zwipe_ui::deck_signals::Level;
-use zwipe_ui::stack::NO_CARDS_LEFT;
+use zwipe_ui::toast::{Toast, ToastKind};
 
 use crate::inbound::cards::otag::use_describe_tag;
-use crate::inbound::cards::swipe_confirm::{SwipeConfirm, Tone};
+use crate::inbound::cards::swipe_confirm::SwipeConfirm;
+use crate::inbound::root_signal::use_root_signal;
 
 /// Raises a land or budget signal from zwipe-ui as the app's toast: info or
 /// warning, up for the normal band.
@@ -38,53 +40,89 @@ fn signal_toast(toast: Toasts, signal: Option<(Level, String)>) {
     }
 }
 
-/// What one swipe raised, held so it reaches the user as one toast: a land,
-/// budget or pile signal over the swipe's own confirmation, the warning over
-/// the info, then the first. In chip mode the confirmation still updates the
-/// chip.
-#[derive(Debug, Default)]
-pub(crate) struct OneLine {
-    said: Option<(Tone, String)>,
-    signals: Vec<(Level, String)>,
+/// Confirms a swipe as the user's setting says, in the tone of its toast's kind.
+fn confirm_out_loud(confirm: SwipeConfirm, said: Toast) {
+    match (said.kind, said.chip) {
+        (ToastKind::Success, Some(chip)) => confirm.success_as(said.text, chip),
+        (ToastKind::Success, None) => confirm.success(said.text),
+        (ToastKind::Info | ToastKind::Warning | ToastKind::Error, _) => confirm.info(said.text),
+    }
 }
 
-impl OneLine {
-    /// The swipe's own confirmation, in its `tone`.
-    pub(crate) fn confirm(&mut self, tone: Tone, text: impl Into<String>) {
-        self.said = Some((tone, text.into()));
-    }
+/// The writes a screen's model has out, and whether the screen has gone.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct Writes {
+    out: u32,
+    gone: bool,
+}
 
-    /// A signal the swipe set off, if any.
-    pub(crate) fn signal(&mut self, signal: Option<(Level, String)>) {
-        self.signals.extend(signal);
-    }
+/// A swipe screen's model, kept in the root with the writes it has out, so a write that answers
+/// after the screen goes still lands in the model; the last one to land drops both.
+struct RootModel<S: 'static> {
+    model: Signal<S>,
+    writes: Signal<Writes>,
+}
 
-    /// The stack ran out under this swipe: says [`NO_CARDS_LEFT`] in place of
-    /// the swipe's own line, whatever the confirmation setting.
-    pub(crate) fn ran_out(&mut self) {
-        self.signals.push((Level::Info, NO_CARDS_LEFT.to_owned()));
+impl<S> Clone for RootModel<S> {
+    fn clone(&self) -> Self {
+        *self
     }
+}
 
-    /// Raises the one line that wins.
-    pub(crate) fn raise(self, confirm: SwipeConfirm, toast: Toasts) {
-        let warning = self
-            .signals
-            .iter()
-            .position(|(level, _)| matches!(level, Level::Warning));
-        let winner = warning
-            .or_else(|| (!self.signals.is_empty()).then_some(0))
-            .and_then(|at| self.signals.into_iter().nth(at));
-        match (winner, self.said) {
-            (Some(signal), said) => {
-                if let Some((_, text)) = said {
-                    confirm.quietly(text);
-                }
-                signal_toast(toast, Some(signal));
-            }
-            (None, Some((Tone::Success, text))) => confirm.success(text),
-            (None, Some((Tone::Info, text))) => confirm.info(text),
-            (None, None) => {}
+impl<S> Copy for RootModel<S> {}
+
+impl<S: 'static> RootModel<S> {
+    /// The model from `init`, made once, in the root.
+    fn use_new(init: impl FnOnce() -> S) -> Self {
+        Self {
+            model: use_root_signal(init),
+            writes: use_root_signal(Writes::default),
         }
+    }
+
+    /// Runs `task`, keyed by card when it must reach the server after the card's earlier writes,
+    /// counting it out until it ends.
+    fn write(self, key: Option<Uuid>, task: impl Future<Output = ()> + 'static) {
+        let mut writes = self.writes;
+        {
+            let mut held = writes.write();
+            held.out = held.out.saturating_add(1);
+        }
+        let counted = async move {
+            task.await;
+            let spent = {
+                let mut writes = self.writes;
+                let mut held = writes.write();
+                held.out = held.out.saturating_sub(1);
+                held.gone && held.out == 0
+            };
+            if spent {
+                self.release();
+            }
+        };
+        match key {
+            Some(key) => spawn_write_in_order(key, counted),
+            None => spawn_write(counted),
+        }
+    }
+
+    /// Marks the screen gone, dropping the model now if no write is out.
+    fn leave(self) {
+        let idle = {
+            let mut writes = self.writes;
+            let mut held = writes.write();
+            held.gone = true;
+            held.out == 0
+        };
+        if idle {
+            self.release();
+        }
+    }
+
+    /// Drops the model and its write count.
+    fn release(self) {
+        self.model.manually_drop();
+        self.writes.manually_drop();
     }
 }
 

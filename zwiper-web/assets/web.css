@@ -504,8 +504,8 @@ body {
 
 /* ---- Panel lift ----
 
-   zwipe.net's: under a mouse a panel, a card list's group among them,
-   takes the medium shadow and the accent border, and rises 3px. The
+   zwipe.net's: under a mouse a panel takes the medium shadow and the
+   accent border, and rises 3px; a fold and a card list's group hold still. The
    .web-main prefix outranks the kit's `transition: border-color`, and an
    entrance animation fills backwards only, so its end transform lets go
    of the lift. A panel in a sheet, a dialog, a screen over the page, a
@@ -514,13 +514,10 @@ body {
    backdrop takes the shadow and border but does not rise: a transform
    makes the panel the containing block of the fixed overlays inside it.
    A panel whose inner panel is under the mouse keeps its shadow and
-   border but holds still, so only the inner one rises. A card's details
-   docked beside it and its stats panels lift wherever they show, in a
-   sheet or a screen over the page too; their columns keep room for the
-   lift (--web-dock-panel-reach). Any width with a mouse. */
+   border but holds still, so only the inner one rises. Any width with a
+   mouse. */
 @media (hover: hover) {
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)),
-    .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold {
+    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list) {
         transition:
             border-color 0.4s ease,
             min-height 0.3s ease,
@@ -528,20 +525,18 @@ body {
             box-shadow 0.4s ease;
     }
 
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):is(.content-enter, .content-enter-delayed, .row-enter) {
+    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list):is(.content-enter, .content-enter-delayed, .row-enter) {
         animation-fill-mode: backwards;
     }
 
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *),
-    .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold:hover {
+    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *) {
         box-shadow: var(--shadow-md);
         border-color: var(--accent-primary);
     }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *):not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, .heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group):hover)),
-    .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold:hover {
+    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *):not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, .heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group):hover)) {
         transform: translateY(-3px);
     }
 }
@@ -3058,8 +3053,7 @@ body {
    once and nothing pulses, slides or drops in. An animation the code waits
    on to end runs for 1ms, so its animationend still comes. */
 @media (prefers-reduced-motion: reduce) {
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)),
-    .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold,
+    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list),
     .card-row.deck-row,
     .home-deck-tile-art > img,
     :is(.web-cards-swipe, .web-swipe-select-body, .web-examples-body) .web-swipe-stack {

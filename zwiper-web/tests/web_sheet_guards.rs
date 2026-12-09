@@ -34,15 +34,15 @@ const KEYBOARD_CARDS: &str = concat!(
 
 /// The panel lift's shadow selector, which leaves a popout's card alone.
 const LIFT_SHADOW: &str = concat!(
-    ".web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, ",
-    ".deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, ",
+    ".web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list)",
+    ":hover:not(:is(.screen .screen, .bottom-sheet, ",
     ".alert-dialog, .web-swipe-details, .web-examples-details, .popout) *)",
 );
 
 /// The panel lift's rise selector, which leaves a popout's card alone.
 const LIFT_RISE: &str = concat!(
-    ".web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, ",
-    ".deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, ",
+    ".web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list)",
+    ":hover:not(:is(.screen .screen, .bottom-sheet, ",
     ".alert-dialog, .web-swipe-details, .web-examples-details, .popout) *)",
     ":not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, ",
     ".heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, ",

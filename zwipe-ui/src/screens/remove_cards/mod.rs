@@ -1313,6 +1313,12 @@ impl State {
         self.stack.current_wrapping()
     }
 
+    /// The card under [`Self::current`], wrapping round the stack, whose stats load ahead.
+    #[must_use]
+    pub fn next(&self) -> Option<&Card> {
+        self.stack.next_wrapping()
+    }
+
     /// The cards a swipe stack draws: up to [`crate::stack::STACK_DEPTH`] from the cursor, without wrapping.
     #[must_use]
     pub fn window(&self) -> &[Card] {

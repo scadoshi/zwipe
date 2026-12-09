@@ -1458,3 +1458,18 @@ fn the_deck_drawer_shows_once_the_deck_is_in_and_follows_a_removal() {
     let after = state.drawer().expect("still in");
     assert_eq!(after.targets.first().map(String::as_str), Some("1 card"));
 }
+
+#[test]
+fn the_next_card_is_under_the_top_and_wraps_round() {
+    let mut state = loaded(deck_of(&["Bolt", "Opt"]));
+    let first = top(&state);
+    let under = state.next().map(|c| c.scryfall_data.name.clone());
+    assert_ne!(under, first, "the next card is the other one");
+    let _ = state.update(Action::Keep);
+    assert_eq!(top(&state), under);
+    assert_eq!(
+        state.next().map(|c| c.scryfall_data.name.clone()),
+        first,
+        "it wraps"
+    );
+}

@@ -46,10 +46,9 @@ use zwipe_ui::stores::undo;
 use zwipe_ui::telemetry::SharedUsageBuffer;
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 use zwipe_ui::timing::PILE_REVEAL_FALLBACK;
-use zwipe_ui::toast::{Toast, ToastKind};
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
 
-use super::{SwipeDeckDrawer, SwipeDetails, use_deck_drawer_place};
+use super::{RootModel, SwipeDeckDrawer, SwipeDetails, confirm_out_loud, use_deck_drawer_place};
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_info::{
@@ -62,7 +61,6 @@ use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open
 use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen, SwipeLabels};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
-use crate::inbound::root_signal::use_root_signal;
 use crate::inbound::router::Route;
 use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::shell::ScreenFrame;
@@ -75,21 +73,11 @@ const ALL_SWIPES: [Swipe; 4] = [Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Dow
 /// The swipe directions the maybeboard pile takes: no up, its cards are there already.
 const MAYBEBOARD_SWIPES: [Swipe; 3] = [Swipe::Left, Swipe::Right, Swipe::Down];
 
-/// The writes the model has out, and whether the screen has gone. Both it and the model live in
-/// the root, so a write that answers after the screen goes still lands in the model; the last one
-/// to land drops them.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-struct Writes {
-    out: u32,
-    gone: bool,
-}
-
 /// The screen's model with the handles that perform its effects. `Copy`, so every handler and
 /// task holds its own.
 #[derive(Clone, Copy)]
 struct Driver {
-    model: Signal<State>,
-    writes: Signal<Writes>,
+    root: RootModel<State>,
     /// Whether this screen is still up: once it goes, only the effects a landing write needs run.
     mounted: Mounted,
     deck_id: Uuid,
@@ -113,7 +101,7 @@ struct Driver {
 impl Driver {
     /// Applies `action` to the model and performs what it returns.
     fn dispatch(self, action: Action) {
-        let mut model = self.model;
+        let mut model = self.root.model;
         let effects = model.write().update(action);
         for effect in effects {
             if self.mounted.get() || outlives_screen(&effect) {
@@ -122,31 +110,11 @@ impl Driver {
         }
     }
 
-    /// Runs `write`, keyed by card when it must reach the server after the card's earlier writes,
-    /// and hands its answer to the model, even once the screen has gone.
+    /// Runs `write` and hands its answer to the model, even once the screen has gone; keyed by
+    /// card when it must reach the server after the card's earlier writes.
     fn write(self, key: Option<Uuid>, write: impl Future<Output = Action> + 'static) {
-        let mut writes = self.writes;
-        {
-            let mut held = writes.write();
-            held.out = held.out.saturating_add(1);
-        }
-        let task = async move {
-            let action = write.await;
-            self.dispatch(action);
-            let spent = {
-                let mut writes = self.writes;
-                let mut held = writes.write();
-                held.out = held.out.saturating_sub(1);
-                held.gone && held.out == 0
-            };
-            if spent {
-                self.release();
-            }
-        };
-        match key {
-            Some(key) => spawn_write_in_order(key, task),
-            None => spawn_write(task),
-        }
+        self.root
+            .write(key, async move { self.dispatch(write.await) });
     }
 
     /// Parks the filter under the live source and the served search stack, then lets the model go
@@ -159,29 +127,15 @@ impl Driver {
         } = self.stores;
         if let Ok(applied) = self.filter.try_peek() {
             filters.write().park(
-                scope(self.model.peek().source()),
+                scope(self.root.model.peek().source()),
                 self.deck_id,
                 applied.clone(),
             );
         }
-        if let Some(parked) = self.model.peek().parked() {
+        if let Some(parked) = self.root.model.peek().parked() {
             stacks.write().park(self.deck_id, parked);
         }
-        let idle = {
-            let mut writes = self.writes;
-            let mut held = writes.write();
-            held.gone = true;
-            held.out == 0
-        };
-        if idle {
-            self.release();
-        }
-    }
-
-    /// Drops the model and its write count.
-    fn release(self) {
-        self.model.manually_drop();
-        self.writes.manually_drop();
+        self.root.leave();
     }
 
     /// The entrance signal for `pile`.
@@ -199,6 +153,7 @@ impl Driver {
         usage.take_back_swipe(from.into());
         if pile == Source::Search {
             let card = self
+                .root
                 .model
                 .peek()
                 .current()
@@ -338,7 +293,7 @@ impl Driver {
             usage,
             ..
         } = self;
-        let quiet = !self.model.peek().is_deck_loaded();
+        let quiet = !self.root.model.peek().is_deck_loaded();
         spawn(async move {
             telemetry::flush_once(usage, session, client).await;
             let call = |c: ZwipeClient, s: Session| async move {
@@ -562,15 +517,6 @@ fn outlives_screen(effect: &Effect) -> bool {
     }
 }
 
-/// Confirms a swipe as the user's setting says, in the tone of its toast's kind.
-fn confirm_out_loud(confirm: SwipeConfirm, said: Toast) {
-    match (said.kind, said.chip) {
-        (ToastKind::Success, Some(chip)) => confirm.success_as(said.text, chip),
-        (ToastKind::Success, None) => confirm.success(said.text),
-        (ToastKind::Info | ToastKind::Warning | ToastKind::Error, _) => confirm.info(said.text),
-    }
-}
-
 /// The filter store scope each source remembers its filter under.
 fn scope(source: Source) -> FilterScope {
     match source {
@@ -605,8 +551,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let filter = use_signal(|| restored.clone().unwrap_or_default());
     let usage = telemetry::use_usage();
     let driver = Driver {
-        model: use_root_signal(State::new),
-        writes: use_root_signal(Writes::default),
+        root: RootModel::use_new(State::new),
         mounted: use_mounted(),
         deck_id,
         navigator: use_navigator(),
@@ -650,7 +595,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     // alike: the maybeboard pile has no up swipe, no Printings and no Synergy, and Synergy needs
     // a commander.
     let (takes_up, on_search, shows_synergy) = {
-        let state = driver.model.read();
+        let state = driver.root.model.read();
         (
             state.takes_up(),
             state.source() == Source::Search,
@@ -671,7 +616,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
 
     // A new pile stays behind the ghost until its top card's image shows, or
     // until the fallback, so a stalled image never hides it.
-    let revealing = driver.model.read().revealing();
+    let revealing = driver.root.model.read().revealing();
     use_effect(use_reactive!(|revealing| {
         if let Some(ticket) = revealing {
             spawn(async move {
@@ -681,7 +626,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         }
     }));
 
-    let model = driver.model;
+    let model = driver.root.model;
     let card_on_top = move || model.peek().current().is_some();
     use_swipe_keys_or_undo(
         control,
@@ -761,7 +706,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     };
 
     let (deck_column, deck_open) = use_deck_drawer_place();
-    let deck_drawer = use_memo(move || driver.model.read().drawer());
+    let deck_drawer = use_memo(move || driver.root.model.read().drawer());
     let state = model.read();
     let at = state.source();
     let pile = state.pile();
