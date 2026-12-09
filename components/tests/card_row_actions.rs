@@ -390,3 +390,15 @@ fn a_row_without_moves_lays_its_words_after_image_on_one_line() {
         assert!(words.contains(label), "{label} in {words}");
     }
 }
+
+/// A row's header names the card with its color identity and never its mana cost; the cost shows
+/// in the details that open under it, in the type row.
+#[test]
+fn the_cost_shows_in_the_opened_details_and_never_in_the_header() {
+    let html = render(open_row);
+    let (head, details) = html.split_once(r#"class="card-row-collapse"#).unwrap();
+    assert!(head.contains("card-row-colors"), "{head}");
+    assert!(!head.contains("card-details-cost"), "{head}");
+    let keys = section(details, r#"<div class="card-details-keys""#);
+    assert!(keys.contains("card-details-cost"), "{details}");
+}
