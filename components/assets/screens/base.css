@@ -877,10 +877,6 @@ button {
   utilities - colors & opacity
  ============================== */
 
-.text-light {
-    color: var(--text-primary);
-}
-
 .opacity-50 {
     opacity: 0.5;
 }
