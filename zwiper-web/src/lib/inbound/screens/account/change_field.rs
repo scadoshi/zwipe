@@ -98,7 +98,7 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
                     latest.user = user;
                     session.set(Some(latest));
                 }
-                // A new email waits on its link, which nothing on Account shows.
+                // The link goes to the new inbox, which nothing on Account can show.
                 if sheet == Sheet::Email {
                     toast.success(
                         components::carry_title(&format!(

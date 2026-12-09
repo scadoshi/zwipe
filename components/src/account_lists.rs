@@ -8,7 +8,7 @@ use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::account::{self as model, MoreItem, Pending, Row};
 
 use crate::settings_lists::SettingRow;
-use crate::{Button, ButtonVariant, IconButton, icons};
+use crate::{Button, ButtonVariant, IconButton, IconText, icons};
 
 /// The account as the lists show it.
 #[derive(Debug, Clone, PartialEq)]
@@ -62,7 +62,7 @@ pub fn AccountLists(
                         div { class: "account-pending",
                             span { {pending.email} }
                             if let Some(note) = pending.note {
-                                span { class: "badge-expiry", {note} }
+                                span { class: "badge-expiry", IconText { text: note } }
                             }
                             div { class: "settings-row-value", {pending_actions} }
                         }
@@ -173,5 +173,26 @@ mod tests {
             html.contains(r#"class="badge-unverified">Unverified<"#),
             "{html}"
         );
+        let order: Vec<usize> = ["Username", "Email", "Pending", "Verification", "Password"]
+            .iter()
+            .map(|label| {
+                html.find(&format!(r#"class="settings-row-label">{label}"#))
+                    .unwrap()
+            })
+            .collect();
+        assert!(order.is_sorted(), "rows in order: {html}");
+    }
+
+    #[test]
+    fn an_expired_link_s_note_draws_its_icon_not_the_marker() {
+        let html = render(AccountShown {
+            pending: Some(Pending {
+                email: "new@zwipe.test".to_owned(),
+                note: Some("That link expired. Tap [[pencil]] to send a new one".to_owned()),
+            }),
+            ..verified()
+        });
+        assert!(!html.contains("[[pencil]]"), "{html}");
+        assert!(html.contains("<svg"), "{html}");
     }
 }

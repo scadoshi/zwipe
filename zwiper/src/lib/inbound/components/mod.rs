@@ -35,8 +35,6 @@ pub mod home_play_style;
 pub mod interactions;
 /// The app's lifecycle, fed by the native shell's window events.
 pub mod lifecycle;
-/// Logout confirmation dialog.
-pub mod logout_dialog;
 /// The melded cards behind meld halves, for the shared meld toggle.
 pub mod meld_source;
 /// Navigation plumbing (OS back-intent bridge).

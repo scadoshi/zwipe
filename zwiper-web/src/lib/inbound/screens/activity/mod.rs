@@ -19,7 +19,7 @@ use zwipe_ui::activity::has_anything;
 use zwipe_ui::shortcuts::ListLayout;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
-use self::sections::{ACTIVITY_TITLE, ActivityRates, ActivityYear, GHOST_COLUMNS, HardPassesPanel};
+use self::sections::{ACTIVITY_TITLE, ActivityRates, ActivityYear, HardPassesPanel};
 use crate::inbound::cards::card_row::{CardOverlaysHost, ShowRowArt, use_card_overlays};
 use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
 use crate::inbound::cards::row_keys::use_card_row_keys;
@@ -51,7 +51,7 @@ fn ActivitySkeleton() -> Element {
             GhostSection { chars: 8, open: true,
                 div { class: "web-activity-year-body",
                     div { class: "web-activity-heat",
-                        HeatCellsGhost { columns: GHOST_COLUMNS }
+                        HeatCellsGhost { columns: components::ACTIVITY_GHOST_COLUMNS }
                         div { class: "heat-readout",
                             div { class: "heat-readout-row",
                                 for words in zwipe_ui::screens::activity::READOUT_GHOST_TAGS {

@@ -31,9 +31,6 @@ pub const APPEARANCE: &str = "Appearance";
 /// The header of the list with Universes Beyond and its exceptions.
 pub const CARDS: &str = "Cards";
 
-/// The Theme row's label.
-pub const THEME: &str = "Theme";
-
 /// The Pips row's label.
 pub const PIPS: &str = "Pips";
 
@@ -43,8 +40,8 @@ pub const UNIVERSES_BEYOND: &str = "Universes Beyond";
 /// The Exceptions row's label, and the Exceptions sheet's title.
 pub const EXCEPTIONS: &str = "Exceptions";
 
-/// The Theme row's pencil, which opens the Themes sheet: its `aria-label` and tooltip.
-pub const CHANGE_THEME: &str = "Change theme";
+/// The App icon row's label, and its sheet's title.
+pub const APP_ICON: &str = "App icon";
 
 /// The App icon row's pencil, which opens the App icon sheet: its `aria-label` and tooltip.
 pub const CHANGE_APP_ICON: &str = "Change app icon";

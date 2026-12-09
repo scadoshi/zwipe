@@ -118,7 +118,7 @@ pub fn AppIconSheet(
     rsx! {
         BottomSheet {
             open,
-            title: "App icon",
+            title: zwipe_ui::screens::config::APP_ICON,
             on_dismiss: move |()| discard.call(()),
             closable: true,
             // Save as the dock's checkmark, pinned at the sheet's bottom right.

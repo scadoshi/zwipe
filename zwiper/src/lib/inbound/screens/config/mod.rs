@@ -237,7 +237,7 @@ pub fn Config() -> Element {
 
     let app_icon_row = app_icon::SUPPORTED.then(|| {
         rsx! {
-            SettingRow { label: "App icon", topic: HintTopic::AppIcon,
+            SettingRow { label: model::APP_ICON, topic: HintTopic::AppIcon,
                 div { class: "settings-row-value",
                     if app_icon_follows() {
                         span { "Matches theme" }

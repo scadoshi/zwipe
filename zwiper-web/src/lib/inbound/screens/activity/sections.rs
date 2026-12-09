@@ -2,17 +2,15 @@
 //! role and per oracle tag, and the cards the user keeps passing on. Every
 //! number comes from zwipe-ui's `activity`; this module draws it.
 
-use chrono::NaiveDate;
 use components::hint::HintButton;
 use components::{
-    BarChart, BarOrientation, CardListFold, Chip, HeatCell, Heatmap, LabelCase, OtagDef, RoleTags,
+    ActivityHeatmap, BarChart, BarOrientation, CardListFold, LabelCase, OtagDef, RateChips,
+    RoleTags,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
-use zwipe_core::http::contracts::suggestions::{HttpActivity, HttpActivityDay, HttpHardPass};
-use zwipe_ui::activity::{
-    self, NONE_REMOVED, PASSES_EMPTY, ROLES_EMPTY, RateKind, TAGS_EMPTY, WEEKDAY_LABELS,
-};
+use zwipe_core::http::contracts::suggestions::{HttpActivity, HttpHardPass};
+use zwipe_ui::activity::{self, NONE_REMOVED, PASSES_EMPTY, ROLES_EMPTY, RateKind, TAGS_EMPTY};
 
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::charts::chart_bars;
@@ -28,50 +26,6 @@ const ROLES_TITLE: &str = "Card roles";
 const TAGS_TITLE: &str = "Oracle tags";
 /// The hard passes group's header.
 const PASSES_TITLE: &str = "Most skipped";
-
-/// A year's week columns, the heatmap's width while it loads.
-pub(crate) const GHOST_COLUMNS: usize = 54;
-
-/// The year as the kit's [`Heatmap`]: weekday labels down the left, month labels over the top, a
-/// cell per day, opening scrolled to the newest week. Under it the year's tags, which a clicked
-/// day's take over for a few seconds. Hovering a day names it in a floating chip.
-#[component]
-fn ActivityHeatmap(through: NaiveDate, days: Vec<HttpActivityDay>) -> Element {
-    let layout = activity::heat_layout(through, &days);
-    let weekdays: Vec<(usize, String)> = WEEKDAY_LABELS
-        .iter()
-        .map(|&(row, name)| (row, name.to_owned()))
-        .collect();
-    let tags: Vec<Vec<String>> = layout
-        .cells
-        .iter()
-        .map(|cell| activity::day_tags(cell).to_vec())
-        .collect();
-    let chips: Vec<String> = tags.iter().map(|day| day.join(", ")).collect();
-    let cells: Vec<HeatCell> = layout
-        .cells
-        .iter()
-        .map(|cell| HeatCell {
-            column: cell.column,
-            row: cell.row,
-            level: cell.level,
-            peak: cell.peak,
-            key: cell.date.to_string(),
-        })
-        .collect();
-    rsx! {
-        Heatmap {
-            cells,
-            columns: layout.columns,
-            months: layout.months,
-            weekdays,
-            chips,
-            tags,
-            rest: activity::year_tags(&days).to_vec(),
-            label: activity::year_line(&days),
-        }
-    }
-}
 
 /// The Activity section: the year's heatmap over the Totals columns, left
 /// out with nothing to show. The heatmap mounts afresh each time the
@@ -103,8 +57,9 @@ pub fn ActivityYear(activity: HttpActivity, open_section: Signal<Option<String>>
                                 for run in [opens()] {
                                     ActivityHeatmap {
                                         key: "{run}",
-                                        through: activity.through,
-                                        days: activity.days.clone(),
+                                        layout: activity::heat_layout(activity.through, &activity.days),
+                                        rest: activity::year_tags(&activity.days).to_vec(),
+                                        label: activity::year_line(&activity.days),
                                     }
                                 }
                             }
@@ -114,7 +69,7 @@ pub fn ActivityYear(activity: HttpActivity, open_section: Signal<Option<String>>
                                 hr { class: "card-row-rule card-row-rule-muted activity-rule" }
                             }
                             div { class: "activity-outcomes",
-                                BarChart { label: "Totals", bars: chart_bars(activity::outcome_bars(&outcomes)) }
+                                BarChart { label: zwipe_ui::screens::activity::TOTALS, bars: chart_bars(activity::outcome_bars(&outcomes)), label_case: LabelCase::AsIs }
                             }
                         }
                     }
@@ -129,7 +84,7 @@ pub fn ActivityYear(activity: HttpActivity, open_section: Signal<Option<String>>
 /// them. On a wide window both are open.
 #[component]
 pub fn ActivityRates(activity: HttpActivity, open_section: Signal<Option<String>>) -> Element {
-    let kind = use_signal(RateKind::default);
+    let mut kind = use_signal(RateKind::default);
     let swipe_tags = activity.tags.clone();
     let role_bars = chart_bars(activity::role_rate_bars(
         kind(),
@@ -174,7 +129,7 @@ pub fn ActivityRates(activity: HttpActivity, open_section: Signal<Option<String>
                     }
                 } else {
                     div { class: "activity-rates",
-                        RateChips { kind }
+                        RateChips { rate: kind(), on_pick: move |rate| kind.set(rate) }
                         for rate in [kind().label()] {
                             div { key: "{rate}",
                                 if role_bars.is_empty() {
@@ -207,7 +162,7 @@ pub fn ActivityRates(activity: HttpActivity, open_section: Signal<Option<String>
                     }
                 } else {
                     div { class: "activity-rates",
-                        RateChips { kind }
+                        RateChips { rate: kind(), on_pick: move |rate| kind.set(rate) }
                         for rate in [kind().label()] {
                             div { key: "{rate}",
                                 if tag_bars.is_empty() {
@@ -228,26 +183,6 @@ pub fn ActivityRates(activity: HttpActivity, open_section: Signal<Option<String>
                             }
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-/// The `Show` chips over the role and tag charts: Added, Skipped,
-/// Maybeboard or Removed, one always picked. Both sections draw it over the
-/// same signal, so a pick in either switches both.
-#[component]
-fn RateChips(mut kind: Signal<RateKind>) -> Element {
-    rsx! {
-        div { class: "chip-row activity-rate-chips",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", "Show" }
-            for choice in RateKind::ALL {
-                Chip {
-                    key: "{choice.label()}",
-                    selected: kind() == choice,
-                    onclick: move |_| kind.set(choice),
-                    "{choice.label()}"
                 }
             }
         }

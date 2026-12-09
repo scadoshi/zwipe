@@ -1,26 +1,26 @@
-//! The Log out confirmation, from Account's Danger zone and the main menu.
+//! The Log out confirmation, from the menu on the web and in the app.
 
-use components::{AlertDialog, DialogAction};
 use dioxus::prelude::*;
-use zwipe_ui::screens::account::{CANCEL, Dialog};
+use zwipe_ui::screens::account::{CANCEL, LOG_OUT, LOG_OUT_BODY};
+
+use crate::{AlertDialog, DialogAction};
 
 /// Asks before logging out; `on_confirm` logs out.
 #[component]
 pub fn LogoutDialog(open: Signal<bool>, on_confirm: Callback<()>) -> Element {
-    let dialog = Dialog::LogOut;
     rsx! {
         AlertDialog {
             open,
-            title: dialog.title(),
+            title: LOG_OUT,
             actions: vec![
                 DialogAction::Dismiss(CANCEL.into()),
                 DialogAction::Confirm {
-                    label: dialog.confirm().into(),
+                    label: LOG_OUT.into(),
                     danger: true,
                     on_confirm,
                 },
             ],
-            {dialog.body()}
+            {LOG_OUT_BODY}
         }
     }
 }

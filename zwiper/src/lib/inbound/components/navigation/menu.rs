@@ -11,6 +11,7 @@
 //! tap on an entry only navigates: the new screen's header mounts with the
 //! panel still open and folds it shut over its own content.
 
+use components::LogoutDialog;
 /// The menu's sections, the shape shared with zwiper-web; the routes they
 /// open are this app's, in [`route_of`] and [`section_of`].
 pub use components::MenuSection as Section;
@@ -21,7 +22,6 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_ui::screens::account::LOG_OUT;
 
 use crate::inbound::components::auth::signal_logout::SignalLogout;
-use crate::inbound::components::logout_dialog::LogoutDialog;
 use crate::inbound::components::navigation::menu_theme::MenuTheme;
 use crate::inbound::components::support::SupportButton;
 use crate::inbound::router::Router;

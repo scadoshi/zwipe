@@ -264,8 +264,6 @@ impl Driver {
             Effect::OpenDialog(dialog) => {
                 let mut open = match dialog {
                     Dialog::ConfirmPassword => overlays.confirm_password,
-                    // The menu asks to log out, never Account.
-                    Dialog::LogOut => return,
                     Dialog::DeleteAccount => overlays.delete,
                     Dialog::CancelChange => overlays.cancel_change,
                 };

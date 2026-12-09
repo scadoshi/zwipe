@@ -559,13 +559,12 @@ fn the_copy_matches_the_app() {
     assert_eq!(TITLE, "Settings");
     assert_eq!(APPEARANCE, "Appearance");
     assert_eq!(CARDS, "Cards");
-    assert_eq!(THEME, "Theme");
     assert_eq!(PIPS, "Pips");
     assert_eq!(UNIVERSES_BEYOND, "Universes Beyond");
     assert_eq!(EXCEPTIONS, "Exceptions");
     assert_eq!(
-        [CHANGE_THEME, CHANGE_APP_ICON, CHANGE_EXCEPTIONS],
-        ["Change theme", "Change app icon", "Change exceptions"]
+        [CHANGE_APP_ICON, CHANGE_EXCEPTIONS],
+        ["Change app icon", "Change exceptions"]
     );
     assert_eq!(HIDE, "Hide");
     assert_eq!(SHOW, "Show");

@@ -45,6 +45,9 @@ pub const PASSWORD_MASK: &str = "•••••••";
 /// The button that asks to log out, the Account list's last row.
 pub const LOG_OUT: &str = "Log out";
 
+/// The Log out dialog's line.
+pub const LOG_OUT_BODY: &str = "Are you sure you want to log out?";
+
 /// The title of the panel at the foot of the screen that holds Delete account.
 pub const DANGER_ZONE: &str = "Danger zone";
 
@@ -180,8 +183,6 @@ impl MoreItem {
 pub enum Dialog {
     /// Confirms a password change, from Change password's Save.
     ConfirmPassword,
-    /// Confirms logging out.
-    LogOut,
     /// The password and the countdown before the account is deleted.
     DeleteAccount,
     /// Confirms dropping the pending email change, from the Pending row's Cancel.
@@ -194,7 +195,6 @@ impl Dialog {
     pub fn title(self) -> &'static str {
         match self {
             Self::ConfirmPassword => "Change password",
-            Self::LogOut => "Log out",
             Self::DeleteAccount => "Delete account",
             Self::CancelChange => "Cancel email change",
         }
@@ -207,7 +207,6 @@ impl Dialog {
             Self::ConfirmPassword => {
                 "Changing your password will log you out on all other devices."
             }
-            Self::LogOut => "Are you sure you want to log out?",
             Self::DeleteAccount => {
                 "This will permanently delete your account, all decks, and all card data. This can't be undone."
             }
@@ -222,7 +221,6 @@ impl Dialog {
     pub fn confirm(self) -> &'static str {
         match self {
             Self::ConfirmPassword => "Confirm",
-            Self::LogOut => "Log out",
             Self::DeleteAccount => "Delete",
             Self::CancelChange => "Cancel change",
         }

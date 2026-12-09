@@ -22,7 +22,7 @@ use zwipe_ui::screens::activity::{
     self as model, Action, Destination, Effect, Section, State, Status,
 };
 
-use self::sections::{ActivitySections, GHOST_COLUMNS, HardPassesPanel};
+use self::sections::{ActivitySections, HardPassesPanel};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog;
@@ -103,7 +103,7 @@ fn ActivitySkeleton() -> Element {
     rsx! {
         div { style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
             SectionGhost { chars: ghost_chars(Section::Activity.title()), open: true, hint: true,
-                HeatCellsGhost { columns: GHOST_COLUMNS }
+                HeatCellsGhost { columns: components::ACTIVITY_GHOST_COLUMNS }
                 div { class: "heat-readout",
                     div { class: "heat-readout-row",
                         for words in model::READOUT_GHOST_TAGS {

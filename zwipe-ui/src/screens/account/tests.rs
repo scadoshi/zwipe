@@ -91,7 +91,6 @@ fn run_down(state: &mut State, wait: Ticket) -> usize {
 fn a_new_screen_has_no_user_and_nothing_out() {
     let state = State::new();
     assert_eq!(state.user(), None);
-    assert_eq!(state.user(), None);
     assert!(!state.is_sending() && !state.is_checking() && !state.is_deleting());
     assert!(state.can_resend());
     assert!(!state.can_delete(), "no dialog is open");
@@ -222,7 +221,6 @@ fn a_check_toasts_what_it_found() {
             EMAIL_VERIFIED
         ))]
     );
-    assert!(state.is_verified());
     assert!(state.is_verified());
 }
 
@@ -430,7 +428,7 @@ fn save_with_a_bad_field_shows_every_line_and_sends_nothing() {
 }
 
 #[test]
-fn a_username_change_stores_the_name_toasts_and_closes() {
+fn a_username_change_stores_the_name_and_closes() {
     let mut state = opened();
     let _ = state.update(Action::OpenSheet(Sheet::Username));
     edit(&mut state, Sheet::Username, Field::NewUsername, "newname");
@@ -866,12 +864,8 @@ fn the_copy_matches_the_app() {
         )
     );
     assert_eq!(
-        (
-            Dialog::LogOut.title(),
-            Dialog::LogOut.body(),
-            Dialog::LogOut.confirm()
-        ),
-        ("Log out", "Are you sure you want to log out?", "Log out")
+        (LOG_OUT, LOG_OUT_BODY),
+        ("Log out", "Are you sure you want to log out?")
     );
     assert_eq!(
         (
@@ -1072,7 +1066,6 @@ fn a_confirmed_cancel_drops_the_pending_row() {
         ))]
     );
     assert!(!state.is_cancelling_change());
-    assert!(state.pending(Utc::now()).is_none());
     assert_eq!(state.pending(Utc::now()), None);
     assert_eq!(
         state.user().map(|u| u.email.to_string()),

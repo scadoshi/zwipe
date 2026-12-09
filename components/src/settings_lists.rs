@@ -1,7 +1,7 @@
 //! Settings' two lists, the same on the web and in the app: Appearance and Cards, each a bold
 //! heading over its rows, a row's label and `?` on the left and its control on the right. A
 //! setting with a few values shows them all as separate chips, the saved one filled; a chip saves
-//! its value. While the settings load the chips are ghosts in their places.
+//! its value. While the settings load every row is a ghost in its place.
 
 use dioxus::prelude::*;
 use zwipe_core::domain::user::settings::{FoilEffect, PipStyle, SwipeConfirmations, SwipeStyle};
@@ -40,8 +40,99 @@ pub enum Loaded {
     Yes,
 }
 
+/// One setting's row: its label and `?`, and its values as choices.
+struct Row {
+    label: &'static str,
+    topic: HintTopic,
+    picked: SettingChange,
+    options: Vec<(&'static str, SettingChange)>,
+    /// Off until the account's settings arrive.
+    waits: bool,
+}
+
+/// The choices for one setting: each value with its label.
+fn options<T: Copy>(
+    values: &[T],
+    label: fn(T) -> &'static str,
+    change: fn(T) -> SettingChange,
+) -> Vec<(&'static str, SettingChange)> {
+    values.iter().map(|&v| (label(v), change(v))).collect()
+}
+
+/// Appearance's rows, then Cards', over `shown`.
+fn rows(shown: &Shown) -> [Vec<Row>; 2] {
+    let hide = |hide: bool| if hide { config::HIDE } else { config::SHOW };
+    [
+        vec![
+            Row {
+                label: config::PIPS,
+                topic: HintTopic::Pips,
+                picked: SettingChange::Pips(shown.pips),
+                options: options(
+                    &[PipStyle::Themed, PipStyle::Classic],
+                    config::pips_label,
+                    SettingChange::Pips,
+                ),
+                waits: false,
+            },
+            Row {
+                label: config::FOIL_EFFECT,
+                topic: HintTopic::FoilEffect,
+                picked: SettingChange::FoilEffect(shown.foil),
+                options: options(
+                    &FoilEffect::ALL,
+                    config::foil_effect_label,
+                    SettingChange::FoilEffect,
+                ),
+                waits: true,
+            },
+        ],
+        vec![
+            Row {
+                label: config::SWIPE_STYLE,
+                topic: HintTopic::SwipeStyle,
+                picked: SettingChange::SwipeStyle(shown.swipe_style),
+                options: options(
+                    &SwipeStyle::ALL,
+                    config::swipe_style_label,
+                    SettingChange::SwipeStyle,
+                ),
+                waits: true,
+            },
+            Row {
+                label: config::SWIPE_CONFIRMATIONS,
+                topic: HintTopic::SwipeConfirmations,
+                picked: SettingChange::SwipeConfirmations(shown.confirmations),
+                options: options(
+                    &SwipeConfirmations::ALL,
+                    config::swipe_confirmations_label,
+                    SettingChange::SwipeConfirmations,
+                ),
+                waits: true,
+            },
+            Row {
+                label: config::UNIVERSES_BEYOND,
+                topic: HintTopic::UniversesBeyond,
+                picked: SettingChange::HideUniversesBeyond(shown.hide_universes_beyond),
+                options: options(&[false, true], hide, SettingChange::HideUniversesBeyond),
+                waits: true,
+            },
+        ],
+    ]
+}
+
+/// Set while the settings load: every row draws as shapes only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Ghosting(bool);
+
+/// Whether the rows under this point draw as ghosts.
+fn ghosting() -> bool {
+    try_use_context::<Signal<Ghosting>>().is_some_and(|g| g().0)
+}
+
 /// Appearance and Cards over `shown`. A chip calls `on_pick` with its change. `app_icon` is the
-/// app's App icon row, which sits at the end of Appearance.
+/// app's App icon row, which sits at the end of Appearance. While the settings load every row is
+/// shapes only: no words, no `?`, no lit chip.
 #[component]
 pub fn SettingsLists(
     shown: Shown,
@@ -52,46 +143,59 @@ pub fn SettingsLists(
     #[props(default)] app_icon: Option<Element>,
 ) -> Element {
     let ghost = loaded == Loaded::Waiting;
+    let mut ghosting = use_context_provider(|| Signal::new(Ghosting(ghost)));
+    if *ghosting.peek() != Ghosting(ghost) {
+        ghosting.set(Ghosting(ghost));
+    }
     let off = loaded != Loaded::Yes;
     let hide = shown.hide_universes_beyond;
-    let choices = |picked: SettingChange, options: Vec<(&'static str, SettingChange)>, off| {
-        rsx! { Choices { picked, options, ghost, off, on_pick } }
+    let [appearance, cards] = rows(&shown);
+    let heading = |title: &'static str| {
+        rsx! {
+            h2 { span { class: if ghost { "ghost-box" } else { "" }, {title} } }
+        }
+    };
+    let list = |rows: Vec<Row>| {
+        rsx! {
+            for row in rows {
+                SettingRow { key: "{row.label}", label: row.label, topic: row.topic,
+                    Choices { picked: row.picked, options: row.options, off: off && row.waits, on_pick }
+                }
+            }
+        }
+    };
+    let pencil = |label: &'static str, disabled: bool, on: EventHandler<()>| {
+        rsx! {
+            if ghost {
+                span { class: "btn-action btn-icon ghost-box" }
+            } else {
+                IconButton { label, path: icons::PENCIL, disabled, onclick: move |_| on.call(()) }
+            }
+        }
     };
     rsx! {
-        div { class: "settings-feed",
+        div { class: "settings-feed", "aria-hidden": ghost.then_some("true"),
             section {
-                h2 { {config::APPEARANCE} }
-                SettingRow { label: config::PIPS, topic: HintTopic::Pips,
-                    {choices(SettingChange::Pips(shown.pips), [PipStyle::Themed, PipStyle::Classic].map(|p| (config::pips_label(p), SettingChange::Pips(p))).to_vec(), false)}
+                {heading(config::APPEARANCE)}
+                {list(appearance)}
+                if ghost && app_icon.is_some() {
+                    PlainRow { label: config::APP_ICON, {pencil(config::CHANGE_APP_ICON, true, on_exceptions)} }
+                } else {
+                    {app_icon}
                 }
-                SettingRow { label: config::FOIL_EFFECT, topic: HintTopic::FoilEffect,
-                    {choices(SettingChange::FoilEffect(shown.foil), FoilEffect::ALL.map(|f| (config::foil_effect_label(f), SettingChange::FoilEffect(f))).to_vec(), off)}
-                }
-                {app_icon}
             }
             section {
-                h2 { {config::CARDS} }
-                SettingRow { label: config::SWIPE_STYLE, topic: HintTopic::SwipeStyle,
-                    {choices(SettingChange::SwipeStyle(shown.swipe_style), SwipeStyle::ALL.map(|s| (config::swipe_style_label(s), SettingChange::SwipeStyle(s))).to_vec(), off)}
-                }
-                SettingRow { label: config::SWIPE_CONFIRMATIONS, topic: HintTopic::SwipeConfirmations,
-                    {choices(SettingChange::SwipeConfirmations(shown.confirmations), SwipeConfirmations::ALL.map(|c| (config::swipe_confirmations_label(c), SettingChange::SwipeConfirmations(c))).to_vec(), off)}
-                }
-                SettingRow { label: config::UNIVERSES_BEYOND, topic: HintTopic::UniversesBeyond,
-                    {choices(SettingChange::HideUniversesBeyond(hide), vec![(config::SHOW, SettingChange::HideUniversesBeyond(false)), (config::HIDE, SettingChange::HideUniversesBeyond(true))], off)}
-                }
-                div { class: if hide { "settings-row" } else { "settings-row settings-row-muted" },
+                {heading(config::CARDS)}
+                {list(cards)}
+                div { class: if hide || ghost { "settings-row" } else { "settings-row settings-row-muted" },
                     span { class: "settings-row-label",
-                        {config::EXCEPTIONS}
-                        InfoButton { onclick: move |_| on_exceptions_hint.call(()) }
+                        GhostText { {config::EXCEPTIONS} }
+                        if !ghost {
+                            InfoButton { onclick: move |_| on_exceptions_hint.call(()) }
+                        }
                     }
-                    IconButton {
-                        label: config::CHANGE_EXCEPTIONS,
-                        path: icons::PENCIL,
-                        disabled: off || !hide,
-                        onclick: move |_| on_exceptions.call(()),
-                    }
-                    if !shown.exceptions.is_empty() {
+                    {pencil(config::CHANGE_EXCEPTIONS, off || !hide, on_exceptions)}
+                    if !ghost && !shown.exceptions.is_empty() {
                         div { class: "settings-row-chips",
                             for name in shown.exceptions {
                                 span { key: "{name}", class: "stat-chip stat-chip-muted", {name} }
@@ -104,6 +208,25 @@ pub fn SettingsLists(
     }
 }
 
+/// Text that hides behind a ghost box while the rows load.
+#[component]
+fn GhostText(children: Element) -> Element {
+    rsx! {
+        span { class: if ghosting() { "ghost-box" } else { "" }, {children} }
+    }
+}
+
+/// A row with no `?`: `label` on the left, `children` at the right.
+#[component]
+fn PlainRow(label: &'static str, children: Element) -> Element {
+    rsx! {
+        div { class: "settings-row",
+            span { class: "settings-row-label", GhostText { {label} } }
+            {children}
+        }
+    }
+}
+
 /// One row: `label` and its `?` on the left, `children` on the right. Where they don't fit on
 /// one line the control drops under the label, at the right.
 #[component]
@@ -111,8 +234,12 @@ pub fn SettingRow(label: &'static str, topic: HintTopic, children: Element) -> E
     rsx! {
         div { class: "settings-row",
             span { class: "settings-row-label",
-                {label}
-                HintButton { topic }
+                GhostText { {label} }
+                if ghosting() {
+                    span { class: "info-button ghost-box", "?" }
+                } else {
+                    HintButton { topic }
+                }
             }
             {children}
         }
@@ -120,20 +247,20 @@ pub fn SettingRow(label: &'static str, topic: HintTopic, children: Element) -> E
 }
 
 /// Every value of one setting as a chip, `picked` filled. A chip that isn't picked calls
-/// `on_pick` with its change; `off` grays them all, and `ghost` draws them as ghosts.
+/// `on_pick` with its change; `off` grays them all. While the rows load they are ghosts, none lit.
 #[component]
 fn Choices(
     picked: SettingChange,
     options: Vec<(&'static str, SettingChange)>,
-    ghost: bool,
     off: bool,
     on_pick: EventHandler<SettingChange>,
 ) -> Element {
+    let ghost = ghosting();
     rsx! {
         div { class: "settings-choices",
             for (label , change) in options {
                 if ghost {
-                    ChipGhost { key: "{label}", label, selected: change == picked }
+                    ChipGhost { key: "{label}", label }
                 } else {
                     crate::Chip {
                         key: "{label}",
@@ -217,10 +344,22 @@ mod tests {
     }
 
     #[test]
-    fn while_loading_every_chip_is_a_ghost_and_after_a_failed_load_only_pips_work() {
+    fn while_loading_every_row_is_shapes_only_and_after_a_failed_load_only_pips_work() {
         let html = render(Loaded::Waiting);
-        assert!(!html.contains(r#"class="chip""#), "{html}");
-        assert_eq!(html.matches("ghost-box").count(), 11, "{html}");
+        assert_eq!(html.matches("chip ghost-box").count(), 11, "{html}");
+        assert!(!html.contains("selected"), "nothing lit: {html}");
+        assert!(!html.contains("<svg"), "no live pencil: {html}");
+        assert!(
+            !html.contains("<button class=\"info-button\""),
+            "no live ?: {html}"
+        );
+        assert!(!html.contains("Doctor Who"), "no loaded words: {html}");
+        for label in [">Pips<", ">Appearance<", ">Exceptions<"] {
+            assert!(
+                html.contains(&format!(r#"<span class="ghost-box"{label}"#)),
+                "{label} hidden: {html}"
+            );
+        }
 
         let html = render(Loaded::Failed);
         assert_eq!(html.matches("chip disabled").count(), 9, "{html}");

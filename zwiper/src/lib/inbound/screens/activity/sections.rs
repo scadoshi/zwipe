@@ -7,14 +7,15 @@
 
 use components::hint::HintButton;
 use components::{
-    BarChart, BarOrientation, CardListFold, Chip, HeatCell, Heatmap, LabelCase, OtagDef, RoleTags,
+    ActivityHeatmap, BarChart, BarOrientation, CardListFold, LabelCase, OtagDef, RateChips,
+    RoleTags,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::http::contracts::suggestions::HttpHardPass;
-use zwipe_ui::activity::{self, HeatLayout, RateKind, WEEKDAY_LABELS};
+use zwipe_ui::activity::RateKind;
 use zwipe_ui::screens::activity::{self as model, Action, Rates, Section, State};
 
 use crate::inbound::components::hint_host::HintTopic;
@@ -22,50 +23,6 @@ use crate::inbound::screens::deck::card::components::card_row::{
     CardRow, OtagDescribe, OtagExamplesOpen,
 };
 use crate::inbound::screens::deck::components::collapsible_section::CollapsibleSection;
-
-/// The year as orangui's [`Heatmap`]: weekday labels down the left, month labels over the top, a
-/// cell per day shaded by its swipes and searches, opening on the latest week. Under it the
-/// year's swipes, searches and span as tags, which a tapped day's take over for a few seconds on
-/// a touch or narrow screen; a hover device with room names the day under the pointer in a chip.
-#[component]
-fn ActivityHeatmap(layout: HeatLayout, rest: Vec<String>, label: String) -> Element {
-    let weekdays: Vec<(usize, String)> = WEEKDAY_LABELS
-        .iter()
-        .map(|&(row, name)| (row, name.to_owned()))
-        .collect();
-    let tags: Vec<Vec<String>> = layout
-        .cells
-        .iter()
-        .map(|cell| activity::day_tags(cell).to_vec())
-        .collect();
-    let chips: Vec<String> = tags.iter().map(|day| day.join(", ")).collect();
-    let cells: Vec<HeatCell> = layout
-        .cells
-        .iter()
-        .map(|cell| HeatCell {
-            column: cell.column,
-            row: cell.row,
-            level: cell.level,
-            peak: cell.peak,
-            key: cell.date.to_string(),
-        })
-        .collect();
-    rsx! {
-        Heatmap {
-            cells,
-            columns: layout.columns,
-            months: layout.months,
-            weekdays,
-            chips,
-            tags,
-            rest: rest,
-            label: label,
-        }
-    }
-}
-
-/// A year's week columns, the heatmap's width while it loads.
-pub(crate) const GHOST_COLUMNS: usize = 54;
 
 /// The screen's three sections in one accordion: Activity, the year's
 /// heatmap with its totals under it and what the user's swipes came to as
@@ -210,7 +167,7 @@ pub(crate) fn ActivitySections(
                         hr { class: "card-row-rule card-row-rule-muted activity-rule" }
                     }
                     div { class: "activity-outcomes",
-                        BarChart { label: model::TOTALS, bars: totals }
+                        BarChart { label: model::TOTALS, bars: totals, label_case: LabelCase::AsIs }
                     }
                 }
             }
@@ -230,26 +187,6 @@ pub(crate) fn ActivitySections(
                 HintButton { topic: HintTopic::TagRates }
             },
             {tags_body}
-        }
-    }
-}
-
-/// The Show chip row over the role and tag charts: Added, Skipped,
-/// Maybeboard or Removed, one always picked. Both sections render it over
-/// the model's one pick, so a pick in either switches both.
-#[component]
-fn RateChips(rate: RateKind, on_pick: EventHandler<RateKind>) -> Element {
-    rsx! {
-        div { class: "chip-row activity-rate-chips",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", {model::SHOW} }
-            for choice in RateKind::ALL {
-                Chip {
-                    key: "{choice.label()}",
-                    selected: rate == choice,
-                    onclick: move |_| on_pick.call(choice),
-                    "{choice.label()}"
-                }
-            }
         }
     }
 }

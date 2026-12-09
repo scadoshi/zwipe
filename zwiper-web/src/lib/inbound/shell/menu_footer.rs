@@ -5,7 +5,7 @@
 //! bar, the screen's `?` ends the icons.
 
 use components::icons::DockIcon;
-use components::{AlertDialog, DialogAction};
+use components::{AlertDialog, DialogAction, LogoutDialog};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -14,7 +14,6 @@ use zwipe_ui::screens::account::LOG_OUT;
 use zwipe_ui::support;
 
 use crate::config::APP_VERSION;
-use crate::inbound::chrome::logout_dialog::LogoutDialog;
 use crate::inbound::router::Route;
 use crate::inbound::session::logout;
 use crate::inbound::shell::menu_theme::MenuTheme;
