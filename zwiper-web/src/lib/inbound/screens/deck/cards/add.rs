@@ -23,7 +23,7 @@ use components::swipe_stack::{
 };
 use components::{
     CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow,
-    LoadFailed, Mounted, PileEnd, PrintingsFace, SheetFrame, SheetWide, next_card_face,
+    LoadFailed, Mounted, PileEnd, PrintingsFace, RootModel, SheetFrame, SheetWide, next_card_face,
     open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order, use_back_online,
     use_details_eye, use_mounted,
 };
@@ -48,7 +48,7 @@ use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 use zwipe_ui::timing::PILE_REVEAL_FALLBACK;
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
 
-use super::{RootModel, SwipeDeckDrawer, SwipeDetails, confirm_out_loud, use_deck_drawer_place};
+use super::{SwipeDeckDrawer, SwipeDetails, confirm_out_loud, use_deck_drawer_place};
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_info::{

@@ -15,8 +15,8 @@ use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, DeckDrawerSheet, DeckOpener, DockEye, DockFilter, FromRow, Mounted, SheetFrame,
-    SheetWide, use_details_eye, use_mounted,
+    CardGhost, DeckDrawerSheet, DeckOpener, DockEye, DockFilter, FromRow, Mounted, RootModel,
+    SheetFrame, SheetWide, use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -41,7 +41,7 @@ use zwipe_ui::telemetry::SharedUsageBuffer;
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 use zwipe_ui::write_repeat::WriteKey;
 
-use super::{RootModel, SwipeDeckDrawer, SwipeDetails, confirm_out_loud, use_deck_drawer_place};
+use super::{SwipeDeckDrawer, SwipeDetails, confirm_out_loud, use_deck_drawer_place};
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_info::CardDetailsSheet;
@@ -86,7 +86,7 @@ impl Driver {
         let mut model = self.root.model;
         let effects = model.write().update(action);
         for effect in effects {
-            if self.mounted.get() || outlives_screen(&effect) {
+            if self.mounted.get() || effect.outlives_screen() {
                 self.perform(effect);
             }
         }
@@ -144,10 +144,6 @@ impl Driver {
                 mvp_at,
                 finish,
             } => {
-                // An undone removal leaves the tally it made, if it hasn't flushed yet.
-                usage
-                    .peek()
-                    .take_back_removal(deck_id, card.scryfall_data.oracle_id);
                 let request = remove_cards::restore_request(&card, board, quantity, mvp_at, finish);
                 self.restore_card(ticket, deck_id, card.scryfall_data.id, request);
             }
@@ -161,7 +157,7 @@ impl Driver {
                 deck_id,
                 card_id,
                 remove_cards::board_request(board),
-                true,
+                Some(undo::UNDO_FAILED),
             ),
             Effect::RestoreStar {
                 ticket,
@@ -172,7 +168,7 @@ impl Driver {
                 deck_id,
                 card_id,
                 HttpPatchDeckCard::with_mvp(true),
-                false,
+                None,
             ),
             Effect::RestoreFlag {
                 ticket,
@@ -183,13 +179,16 @@ impl Driver {
                 deck_id,
                 card_id,
                 HttpPatchDeckCard::with_flagged(true),
-                false,
+                None,
             ),
             Effect::RecordUndo { deck_id, action } => undo.write().push(deck_id, action),
             Effect::Enter(side) => {
-                // An undo brought the card back: its swipe leaves the count it made, if it
-                // hasn't flushed yet.
+                // An undo brought the card back: its swipe, and a remove's tally, leave the
+                // counts they made, if they haven't flushed yet.
                 usage.peek().take_back_swipe(side.into());
+                if let Some((deck_id, oracle_id)) = self.root.model.peek().undone_removal(side) {
+                    usage.peek().take_back_removal(deck_id, oracle_id);
+                }
                 entering.set(Some(side));
             }
             Effect::Navigate(Destination::Previous) | Effect::Replace(Destination::Previous) => {
@@ -277,17 +276,16 @@ impl Driver {
         });
     }
 
-    /// Patches the card back as an undo left it: its board when `undoing` (a failure says the
-    /// undo failed), or its star or flag (a refusal shows the server's word).
+    /// Patches the card back as an undo left it: its board, or its star or flag. A failure toasts
+    /// `failed`, or the server's word without one.
     fn patch(
         self,
         ticket: Ticket,
         deck_id: Uuid,
         card_id: Uuid,
         request: HttpPatchDeckCard,
-        undoing: bool,
+        failed: Option<&'static str>,
     ) {
-        let failed = undoing.then_some(undo::UNDO_FAILED);
         self.undo_write(ticket, card_id, failed, async move |c, s| {
             c.update_deck_card(deck_id, card_id, &request, &s)
                 .await
@@ -345,28 +343,6 @@ fn landed_or_failed(ticket: Ticket, landed: bool) -> Action {
         Action::Landed { ticket }
     } else {
         Action::Failed { ticket }
-    }
-}
-
-/// Whether `effect` still runs once the screen has gone: what a landing write needs to settle
-/// with the undo log and the server. Everything the screen draws or fetches stops with it.
-fn outlives_screen(effect: &Effect) -> bool {
-    match effect {
-        Effect::TakeUndo { .. }
-        | Effect::RestoreDeckCard { .. }
-        | Effect::RestoreBoard { .. }
-        | Effect::RestoreStar { .. }
-        | Effect::RestoreFlag { .. }
-        | Effect::RecordUndo { .. } => true,
-        Effect::OfferHint(_)
-        | Effect::FetchDeck { .. }
-        | Effect::DeleteDeckCard { .. }
-        | Effect::MoveDeckCard { .. }
-        | Effect::Enter(_)
-        | Effect::Navigate(_)
-        | Effect::Replace(_)
-        | Effect::Toast(_)
-        | Effect::Confirm(_) => false,
     }
 }
 

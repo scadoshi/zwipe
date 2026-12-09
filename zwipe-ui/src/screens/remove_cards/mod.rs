@@ -386,6 +386,32 @@ fn toast_line(effect: &Effect) -> Option<Line<'_>> {
     }
 }
 
+impl Effect {
+    /// Whether the effect still runs once the screen has gone: what a landing write needs to
+    /// settle with the undo log and the server. Everything the screen draws or fetches stops
+    /// with it.
+    #[must_use]
+    pub fn outlives_screen(&self) -> bool {
+        match self {
+            Self::TakeUndo { .. }
+            | Self::RestoreDeckCard { .. }
+            | Self::RestoreBoard { .. }
+            | Self::RestoreStar { .. }
+            | Self::RestoreFlag { .. }
+            | Self::RecordUndo { .. } => true,
+            Self::OfferHint(_)
+            | Self::FetchDeck { .. }
+            | Self::DeleteDeckCard { .. }
+            | Self::MoveDeckCard { .. }
+            | Self::Enter(_)
+            | Self::Navigate(_)
+            | Self::Replace(_)
+            | Self::Toast(_)
+            | Self::Confirm(_) => false,
+        }
+    }
+}
+
 /// The create request that puts `quantity` copies of `card` back on `board` in `finish`, starred
 /// at `mvp_at` when it was an MVP.
 #[must_use]
@@ -1310,6 +1336,16 @@ impl State {
         self.resume
             .clone()
             .or_else(|| parked::ParkedRemove::of(&self.stack, self.board, &self.filter))
+    }
+
+    /// The deck and oracle id of the card an undo just brought back from `side`, when it came
+    /// back from a remove: the removal tally the client takes back, if it hasn't flushed yet.
+    #[must_use]
+    pub fn undone_removal(&self, side: Direction) -> Option<(Uuid, Option<Uuid>)> {
+        if side != Direction::Right {
+            return None;
+        }
+        Some((self.deck_id?, self.current()?.scryfall_data.oracle_id))
     }
 
     /// The card filter the stack was last built with.

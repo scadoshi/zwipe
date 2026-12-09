@@ -1527,3 +1527,39 @@ fn removing_a_card_again_while_its_restore_is_out_keeps_it_gone_with_its_own_row
         "{effects:?}"
     );
 }
+
+#[test]
+fn only_what_settles_a_landed_write_outlives_the_screen() {
+    let mut state = loaded(deck_of(&["Opt", "Shock"]));
+    let effects = state.update(Action::Remove);
+    assert!(effects.iter().all(|e| !e.outlives_screen()), "{effects:?}");
+    let landed = state.update(Action::Landed {
+        ticket: ticket_of(&effects),
+    });
+    assert!(
+        matches!(landed.as_slice(), [e @ Effect::RecordUndo { .. }] if e.outlives_screen()),
+        "{landed:?}"
+    );
+}
+
+#[test]
+fn an_undone_remove_names_the_tally_to_take_back() {
+    let built = deck_of(&["Opt", "Shock"]);
+    let deck_id = built.deck_profile.id;
+    let oracle = built.entries[0].card.scryfall_data.oracle_id;
+    let mut state = loaded(built);
+    let _ = state.update(Action::Remove);
+    assert_eq!(
+        state.update(Action::Undo),
+        [Effect::Enter(Direction::Right)]
+    );
+    assert_eq!(
+        state.undone_removal(Direction::Right),
+        Some((deck_id, oracle))
+    );
+    assert_eq!(
+        state.undone_removal(Direction::Up),
+        None,
+        "a move has no removal tally"
+    );
+}

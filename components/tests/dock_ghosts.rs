@@ -1,10 +1,8 @@
 //! What a swipe dock and a card row draw while they load: the dock holds a slot for each button
 //! and the count it will gain, so it lands at its width, and a row's pips are ghost boxes.
 
-use components::{CardRowGhost, DockButtonGhost, DockCount, DockCountGhost};
+use components::{CardRowGhost, DockButtonGhost, DockCountGhost};
 use dioxus::prelude::*;
-use zwipe_core::domain::deck::Format;
-use zwipe_ui::deck_signals::DeckFill;
 
 fn render(app: fn() -> Element) -> String {
     let mut dom = VirtualDom::new(app);
@@ -37,15 +35,4 @@ fn a_ghost_row_s_pips_are_ghost_boxes() {
         html.contains(r#"<span class="card-row-colors ghost-box">"#),
         "{html}"
     );
-}
-
-#[test]
-fn a_count_alone_is_plain_text_after_a_divider() {
-    let html = render(|| {
-        let fill = DeckFill::new(Some(Format::Commander), 47).unwrap();
-        rsx! { DockCount { fill } }
-    });
-    assert!(html.contains("action-dock-divider"), "{html}");
-    assert!(html.contains(r#"<span class="dock-count""#), "{html}");
-    assert!(!html.contains("<button"), "{html}");
 }

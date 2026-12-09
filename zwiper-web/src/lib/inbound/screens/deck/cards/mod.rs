@@ -8,12 +8,11 @@ pub(crate) mod quick_add;
 pub mod remove;
 
 use std::collections::HashMap;
-use std::future::Future;
 
 use components::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, CardStatsGhost, DeckDrawerBody,
-    DeckDrawerGhost, STATS_COLUMN_PX, StatsPlace, TOAST_NORMAL, share_face, spawn_write,
-    spawn_write_in_order, use_min_width, use_shared_face, use_wide,
+    DeckDrawerGhost, STATS_COLUMN_PX, StatsPlace, TOAST_NORMAL, share_face, use_min_width,
+    use_shared_face, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts};
@@ -25,7 +24,6 @@ use zwipe_ui::toast::{Toast, ToastKind};
 
 use crate::inbound::cards::otag::use_describe_tag;
 use crate::inbound::cards::swipe_confirm::SwipeConfirm;
-use crate::inbound::root_signal::use_root_signal;
 
 /// Raises a land or budget signal from zwipe-ui as the app's toast: info or
 /// warning, up for the normal band.
@@ -46,83 +44,6 @@ fn confirm_out_loud(confirm: SwipeConfirm, said: Toast) {
         (ToastKind::Success, Some(chip)) => confirm.success_as(said.text, chip),
         (ToastKind::Success, None) => confirm.success(said.text),
         (ToastKind::Info | ToastKind::Warning | ToastKind::Error, _) => confirm.info(said.text),
-    }
-}
-
-/// The writes a screen's model has out, and whether the screen has gone.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-struct Writes {
-    out: u32,
-    gone: bool,
-}
-
-/// A swipe screen's model, kept in the root with the writes it has out, so a write that answers
-/// after the screen goes still lands in the model; the last one to land drops both.
-struct RootModel<S: 'static> {
-    model: Signal<S>,
-    writes: Signal<Writes>,
-}
-
-impl<S> Clone for RootModel<S> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-impl<S> Copy for RootModel<S> {}
-
-impl<S: 'static> RootModel<S> {
-    /// The model from `init`, made once, in the root.
-    fn use_new(init: impl FnOnce() -> S) -> Self {
-        Self {
-            model: use_root_signal(init),
-            writes: use_root_signal(Writes::default),
-        }
-    }
-
-    /// Runs `task`, keyed by card when it must reach the server after the card's earlier writes,
-    /// counting it out until it ends.
-    fn write(self, key: Option<Uuid>, task: impl Future<Output = ()> + 'static) {
-        let mut writes = self.writes;
-        {
-            let mut held = writes.write();
-            held.out = held.out.saturating_add(1);
-        }
-        let counted = async move {
-            task.await;
-            let spent = {
-                let mut writes = self.writes;
-                let mut held = writes.write();
-                held.out = held.out.saturating_sub(1);
-                held.gone && held.out == 0
-            };
-            if spent {
-                self.release();
-            }
-        };
-        match key {
-            Some(key) => spawn_write_in_order(key, counted),
-            None => spawn_write(counted),
-        }
-    }
-
-    /// Marks the screen gone, dropping the model now if no write is out.
-    fn leave(self) {
-        let idle = {
-            let mut writes = self.writes;
-            let mut held = writes.write();
-            held.gone = true;
-            held.out == 0
-        };
-        if idle {
-            self.release();
-        }
-    }
-
-    /// Drops the model and its write count.
-    fn release(self) {
-        self.model.manually_drop();
-        self.writes.manually_drop();
     }
 }
 

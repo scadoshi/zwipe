@@ -132,6 +132,7 @@ mod remount;
 pub mod render_count;
 pub mod results_place;
 mod role_tags;
+mod root_model;
 pub mod screen_return;
 mod screen_task;
 mod screen_title;
@@ -221,7 +222,7 @@ pub use deck_stats::{
     StatTopic, TagsBody, charted, draw_odds_hint,
 };
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};
-pub use dock_count::{DockButtonGhost, DockCount, DockCountGhost};
+pub use dock_count::{DockButtonGhost, DockCountGhost};
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
 pub use dynamic_swipe::{
     DynamicSwipe, ExitLook, Gesture, SwipeStyleSetting, Throw, use_dynamic_swipe,
@@ -291,6 +292,7 @@ pub use printing_sheet::{
 };
 pub use remount::Remount;
 pub use role_tags::{OtagDef, RoleTags};
+pub use root_model::RootModel;
 pub use screen_task::{Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted};
 pub use screen_title::{ScreenHint, ScreenHintButton, ScreenTitle};
 pub use send_to::{

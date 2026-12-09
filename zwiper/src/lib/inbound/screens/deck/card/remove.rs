@@ -5,11 +5,12 @@
 //! card's entrance and the sheets.
 
 use std::collections::HashMap;
+use std::future::Future;
 
 use components::icons::{self, EyeIcon};
 use components::{
-    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, ScreenTitle, ToastOptions,
-    Toasts, use_toast,
+    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, Mounted, RootModel, ScreenTitle,
+    ToastOptions, Toasts, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -61,7 +62,12 @@ const SWIPE_SPEED_PX_PER_MS: f64 = 2.5;
 /// every handler and task holds its own.
 #[derive(Clone, Copy)]
 struct Driver {
+    /// The model and its writes out, in the root, so a write that answers after the screen
+    /// goes still lands.
+    root: RootModel<State>,
     model: Signal<State>,
+    /// Whether the screen is still up; once it goes only the effects that settle a write run.
+    mounted: Mounted,
     navigator: Navigator,
     toast: Toasts,
     authed: Authed,
@@ -87,8 +93,17 @@ impl Driver {
         let mut model = self.model;
         let effects = model.write().update(action);
         for effect in effects {
-            self.perform(effect);
+            if self.mounted.get() || effect.outlives_screen() {
+                self.perform(effect);
+            }
         }
+    }
+
+    /// Runs `write` and hands its answer to the model, even once the screen has gone; keyed by
+    /// card so a card's writes reach the server in order.
+    fn write(self, card_id: Uuid, write: impl Future<Output = Action> + 'static) {
+        self.root
+            .write(Some(card_id), async move { self.dispatch(write.await) });
     }
 
     /// Reruns the filter, as the filter sheet does when it applies.
@@ -128,16 +143,16 @@ impl Driver {
                 to,
             } => {
                 let request = remove_cards::board_request(to);
-                spawn(async move {
+                self.write(card_id, async move {
                     let reply = authed
                         .run("move_card", |c, s| async move {
                             c.update_deck_card(deck_id, card_id, &request, &s).await
                         })
                         .await;
-                    self.dispatch(match reply {
+                    match reply {
                         Some(_) => Action::Landed { ticket },
                         None => Action::Failed { ticket },
-                    });
+                    }
                 });
             }
             Effect::TakeUndo {
@@ -157,12 +172,8 @@ impl Driver {
                 mvp_at,
                 finish,
             } => {
-                // An undone removal leaves the tally it made, if it hasn't flushed yet.
-                self.usage_buffer
-                    .peek()
-                    .take_back_removal(deck_id, card.scryfall_data.oracle_id);
                 let request = remove_cards::restore_request(&card, board, quantity, mvp_at, finish);
-                self.restore_card(ticket, deck_id, request);
+                self.restore_card(ticket, deck_id, card.scryfall_data.id, request);
             }
             Effect::RestoreBoard {
                 ticket,
@@ -177,9 +188,14 @@ impl Driver {
                 undo_store.push(deck_id, action);
             }
             Effect::Enter(side) => {
-                // An undo brought the card back: its swipe leaves the count it made, if it
-                // hasn't flushed yet.
+                // An undo brought the card back: its swipe, and a remove's tally, leave the
+                // counts they made, if they haven't flushed yet.
                 self.usage_buffer.peek().take_back_swipe(side);
+                if let Some((deck_id, oracle_id)) = self.model.peek().undone_removal(side) {
+                    self.usage_buffer
+                        .peek()
+                        .take_back_removal(deck_id, oracle_id);
+                }
                 entering.set(Some(direction(side)));
             }
             Effect::Navigate(Destination::Previous) | Effect::Replace(Destination::Previous) => {
@@ -228,28 +244,32 @@ impl Driver {
     }
 
     /// Undoes a remove: creates the card again with its board, copies and star.
-    fn restore_card(self, ticket: Ticket, deck_id: Uuid, request: HttpCreateDeckCard) {
+    fn restore_card(
+        self,
+        ticket: Ticket,
+        deck_id: Uuid,
+        card_id: Uuid,
+        request: HttpCreateDeckCard,
+    ) {
         let Self { toast, client, .. } = self;
         // Facade holdout: staged compensation (refresh failure cancels the
         // entrance; a failed call leaves the removal standing).
-        spawn(async move {
+        self.write(card_id, async move {
             let Some(session) = self.fresh_session().await else {
-                self.dispatch(Action::Failed { ticket });
-                return;
+                return Action::Failed { ticket };
             };
             match client().create_deck_card(deck_id, &request, &session).await {
-                Ok(deck_card) => self.dispatch(Action::Restored {
+                Ok(deck_card) => Action::Restored {
                     ticket,
                     deck_card: Box::new(deck_card),
-                }),
+                },
                 Err(e) => {
                     tracing::warn!("undo remove (create deck card) failed: {e}");
-                    tracing::warn!("undo failed: {e}");
                     toast.error(
                         components::carry_title(shared_undo::UNDO_FAILED),
                         ToastOptions::default(),
                     );
-                    self.dispatch(Action::Failed { ticket });
+                    Action::Failed { ticket }
                 }
             }
         });
@@ -258,7 +278,7 @@ impl Driver {
     /// Deletes the card from the deck and answers with [`Action::Landed`] or [`Action::Failed`].
     fn delete_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
         let authed = self.authed;
-        spawn(async move {
+        self.write(card_id, async move {
             // A lost earlier try that removed it reads as removed.
             let reply = authed
                 .run_write(
@@ -268,10 +288,10 @@ impl Driver {
                 )
                 .await
                 .or_landed(|| ());
-            self.dispatch(match reply {
+            match reply {
                 Some(()) => Action::Landed { ticket },
                 None => Action::Failed { ticket },
-            });
+            }
         });
     }
 
@@ -281,24 +301,22 @@ impl Driver {
         let request = remove_cards::board_request(board);
         // Facade holdout: staged compensation (refresh failure cancels the
         // entrance; a failed call leaves the move standing).
-        spawn(async move {
+        self.write(card_id, async move {
             let Some(session) = self.fresh_session().await else {
-                self.dispatch(Action::Failed { ticket });
-                return;
+                return Action::Failed { ticket };
             };
             match client()
                 .update_deck_card(deck_id, card_id, &request, &session)
                 .await
             {
-                Ok(_) => self.dispatch(Action::Landed { ticket }),
+                Ok(_) => Action::Landed { ticket },
                 Err(e) => {
                     tracing::warn!("undo board move (update deck card) failed: {e}");
-                    tracing::warn!("undo failed: {e}");
                     toast.error(
                         components::carry_title(shared_undo::UNDO_FAILED),
                         ToastOptions::default(),
                     );
-                    self.dispatch(Action::Failed { ticket });
+                    Action::Failed { ticket }
                 }
             }
         });
@@ -331,23 +349,22 @@ impl Driver {
             return;
         };
         let Self { toast, client, .. } = self;
-        spawn(async move {
+        self.write(card_id, async move {
             let Some(session) = self.fresh_session().await else {
-                self.dispatch(Action::Failed { ticket });
-                return;
+                return Action::Failed { ticket };
             };
             match client()
                 .update_deck_card(deck_id, card_id, &request, &session)
                 .await
             {
-                Ok(_) => self.dispatch(Action::Landed { ticket }),
+                Ok(_) => Action::Landed { ticket },
                 Err(e) => {
                     tracing::warn!("undo mark (update deck card) failed: {e}");
                     toast.error(
                         components::carry_title(&e.to_user_message()),
                         ToastOptions::default(),
                     );
-                    self.dispatch(Action::Failed { ticket });
+                    Action::Failed { ticket }
                 }
             }
         });
@@ -377,7 +394,9 @@ impl Driver {
                     components::carry_title(&e.to_user_message()),
                     ToastOptions::default(),
                 );
-                entering.set(None);
+                if self.mounted.get() {
+                    entering.set(None);
+                }
                 None
             }
         }
@@ -459,8 +478,11 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     // The deck's cards, the filter's word pickers' lists.
     let deck_cards_for_filter: Signal<Vec<Card>> = use_signal(Vec::new);
 
+    let root = RootModel::use_new(State::new);
     let driver = Driver {
-        model: use_signal(State::new),
+        root,
+        model: root.model,
+        mounted: use_mounted(),
         navigator: use_navigator(),
         toast: use_toast(),
         authed: use_authed(Screen::Deck(DeckScreen::CardRemove)),
@@ -513,6 +535,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
             }
             remove_parking.write().park(deck_id, place);
         }
+        driver.root.leave();
     });
 
     // Reruns the filter whenever the counter moves.
