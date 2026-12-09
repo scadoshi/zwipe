@@ -456,6 +456,49 @@
   margin-inline: 0;
 }
 
+/* A lone toggle or a small field shares its label's row, at the row's right
+   end: Mana value's box, a power or toughness stepper, Sort order's chip,
+   Price's min and max (its currencies drop under them). Every other row takes the full width. */
+.card-filter-accordion .accordion-content .flex-col {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.card-filter-accordion .accordion-content .flex-col > * {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.card-filter-accordion .label-row:has(+ .input-number-single),
+.card-filter-accordion .label-row:has(+ .stepper),
+.card-filter-accordion .label-row:has(+ .flex-row.flex-center),
+.card-filter-accordion .label-row:has(+ .flex-center > .card-filter-chip:only-child),
+.card-filter-accordion .label-row:has(+ .card-filter-chips-center + .flex-row.flex-center) {
+  /* Over half the row, so the next label never joins this row. */
+  flex: 1 1 51%;
+  width: auto;
+  margin-block: 0;
+}
+
+.card-filter-accordion .label-row + .input-number-single,
+.card-filter-accordion .label-row + .stepper,
+.card-filter-accordion .label-row + .flex-row.flex-center,
+.card-filter-accordion .label-row + .flex-center:has(> .card-filter-chip:only-child),
+.card-filter-accordion .card-filter-chips-center + .flex-row.flex-center {
+  flex: 0 0 auto;
+  margin-block: 0;
+}
+
+.card-filter-accordion .label-row:has(+ .card-filter-chips-center + .flex-row.flex-center) {
+  order: -2;
+  flex-basis: 0;
+}
+
+.card-filter-accordion .card-filter-chips-center + .flex-row.flex-center {
+  order: -1;
+}
+
 .accordion-content {
   display: grid;
   grid-template-rows: 0fr;
