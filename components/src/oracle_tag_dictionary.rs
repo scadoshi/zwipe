@@ -137,7 +137,7 @@ pub fn OracleTagDictionary(
                                         class: "input input-compact",
                                         id: SEARCH_ID,
                                         r#type: "text",
-                                        placeholder: model::SEARCH_PLACEHOLDER,
+                                        "aria-label": model::SEARCH_PLACEHOLDER,
                                         value: "{query}",
                                         autocapitalize: "none",
                                         autocorrect: "off",
@@ -146,7 +146,7 @@ pub fn OracleTagDictionary(
                                     }
                                 }
                             }
-                            div { class: "dict-letter-rail scroll-fade-x",
+                            div { class: "dict-letter-rail",
                                 for chip in rail {
                                     button {
                                         key: "{chip.letter}",
@@ -238,7 +238,7 @@ fn DictionarySkeleton() -> Element {
                 span { class: "chip-row-label", "Search" }
                 div { class: "skeleton-bar dict-skeleton-search" }
             }
-            div { class: "dict-letter-rail scroll-fade-x",
+            div { class: "dict-letter-rail",
                 for i in 0..12 {
                     ChipGhost { key: "{i}", label: "M" }
                 }
