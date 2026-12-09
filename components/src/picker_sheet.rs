@@ -132,9 +132,8 @@ fn write_field_js(id: &str) -> String {
     )
 }
 
-/// The search every picker leads with: its `Search` label chip on the left and the filter's
-/// compact field on the same line, as Quick add's row, the field's `×` easing in as text is
-/// typed. The field's text is the DOM's: typing changes the query, and no draw writes the field
+/// The search every picker leads with: an outlined field with the glass inside at its left, the
+/// red `×` easing in beside it as text is typed. The field's text is the DOM's: typing changes the query, and no draw writes the field
 /// back, so a draw of an older query can't take letters out of it. The app writes the field only
 /// when the query changes another way (a clear, or an opening that starts it with text). Enter
 /// in the field calls `on_enter` with the field's text as it was when the key went down, which
@@ -149,7 +148,7 @@ pub fn PickerSearch(
     placeholder: &'static str,
     mut query: Signal<String>,
     #[props(default)] on_enter: Option<EventHandler<String>>,
-    #[props(default = "chip-row")] row: &'static str,
+    #[props(default = "picker-search")] row: &'static str,
     #[props(default = "input input-compact")] field: &'static str,
     #[props(default)] children: Element,
 ) -> Element {
@@ -169,42 +168,54 @@ pub fn PickerSearch(
     });
     rsx! {
         div { class: row,
-            label { class: "stat-chip stat-chip-p1 chip-row-label", r#for: id, "Search" }
             ClearWrap {
                 filled: !query.read().is_empty(),
                 on_clear: move |()| query.set(String::new()),
-                input {
-                    class: field,
-                    id,
-                    r#type: "text",
-                    placeholder,
-                    autocapitalize: "none",
-                    autocorrect: "off",
-                    spellcheck: "false",
-                    oninput: move |event| {
-                        let typed = event.value();
-                        shown.set(typed.clone());
-                        query.set(typed);
-                    },
-                    onkeydown: move |event| {
-                        if event.key() == Key::Enter && !event.is_composing()
-                            && let Some(on_enter) = on_enter
-                        {
-                            event.prevent_default();
-                            spawn(async move {
-                                let mut field = document::eval(&field_value_js(id));
-                                let typed = match field.recv::<Option<String>>().await {
-                                    Ok(Some(typed)) => typed,
-                                    _ => query.peek().clone(),
-                                };
-                                if *query.peek() != typed {
-                                    shown.set(typed.clone());
-                                    query.set(typed.clone());
-                                }
-                                on_enter.call(typed);
-                            });
-                        }
-                    },
+                label: "Clear the search".to_owned(),
+                label { class: "picker-search-field",
+                    svg {
+                        view_box: "0 0 24 24",
+                        fill: "none",
+                        stroke: "currentColor",
+                        stroke_width: crate::card_search::SEARCH_STROKE,
+                        stroke_linecap: "round",
+                        "aria-hidden": "true",
+                        path { d: crate::card_search::SEARCH_ICON }
+                    }
+                    input {
+                        class: field,
+                        id,
+                        r#type: "text",
+                        placeholder,
+                        "aria-label": placeholder,
+                        autocapitalize: "none",
+                        autocorrect: "off",
+                        spellcheck: "false",
+                        oninput: move |event| {
+                            let typed = event.value();
+                            shown.set(typed.clone());
+                            query.set(typed);
+                        },
+                        onkeydown: move |event| {
+                            if event.key() == Key::Enter && !event.is_composing()
+                                && let Some(on_enter) = on_enter
+                            {
+                                event.prevent_default();
+                                spawn(async move {
+                                    let mut field = document::eval(&field_value_js(id));
+                                    let typed = match field.recv::<Option<String>>().await {
+                                        Ok(Some(typed)) => typed,
+                                        _ => query.peek().clone(),
+                                    };
+                                    if *query.peek() != typed {
+                                        shown.set(typed.clone());
+                                        query.set(typed.clone());
+                                    }
+                                    on_enter.call(typed);
+                                });
+                            }
+                        },
+                    }
                 }
             }
             {children}

@@ -475,7 +475,6 @@ body {
         font-size: clamp(0.6rem, 2.4vw, 0.75rem);
     }
 
-
     .web-columns {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1310,7 +1309,6 @@ body {
 
 }
 
-
 /* The card takes the drag, not the gutters of its box. */
 .web-swipe-stack .swipe-stack-card.top > * {
     touch-action: none;
@@ -1501,7 +1499,6 @@ body {
         box-shadow: none;
     }
 }
-
 
 /* ---- Activity ---- */
 
@@ -2185,16 +2182,6 @@ body {
     margin-bottom: var(--space-2);
 }
 
-/* The floating result the arrow keys point at, in the maybeboard's and the
-   command zone's searches: the primary accent and a ring outside the chip,
-   since every floating chip already wears the secondary accent's outline. */
-.web-float-highlight {
-    border-color: var(--accent-primary);
-    color: var(--ink-accent-primary, var(--accent-primary));
-    outline: 2px solid var(--accent-primary);
-    outline-offset: 1px;
-}
-
 /* ---- Oracle tag dictionary ---- */
 
 /* Below the breakpoint the browse wrapper adds no box, so the controls and
@@ -2317,42 +2304,6 @@ body {
     .deck-group > .collapsible > .collapsible-inner {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;
-    }
-}
-
-/* ---- Deck form (Create, Edit) ---- */
-
-/* The panels sit a panel gap apart: inside a column, and between the two
-   columns when they stack below the breakpoint, the form a panel gap under
-   the header. */
-.web-deck-form,
-.web-deck-form-column {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-}
-
-.web-deck-form {
-    padding-top: var(--panel-gap);
-}
-
-/* A panel that ends on a box leaves the same foot under it as one that ends
-   on a chip row. */
-.web-deck-form .web-form-fields > :last-child > .input-clear-wrap:last-child {
-    margin-bottom: var(--space-2);
-}
-
-@media (min-width: 900px) {
-    /* Profile above Budget on the left, Tags on the right. */
-    .web-deck-form.container-sm {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
-        column-gap: var(--panel-gap);
-        width: 100%;
-        max-width: var(--web-page-max);
-        padding: 0 var(--space-5) var(--space-6);
-        box-sizing: border-box;
     }
 }
 
@@ -2643,7 +2594,6 @@ body {
     box-sizing: border-box;
 }
 
-
 /* ---- Dialogs ----
 
    A confirm takes the kit's look. On a wide window a hint takes one reading
@@ -2684,13 +2634,7 @@ body {
         padding: var(--space-4);
     }
 
-    /* The deck form's column gives way to its panels, which take the
-       screen's width with the page gutter, as the sign-in panels do. */
-    .web-deck-form.container-sm {
-        width: 100%;
-        max-width: none;
-        padding: var(--panel-gap) 0 0;
-    }
+    
 
     .web-form-panel > .form-links {
         margin: 0;
@@ -2932,15 +2876,3 @@ body {
     }
 }
 
-/* The command zone's typeahead (deck form) sits in the form's flow under its field, at every
-   width: the rows below move down while it shows, so it covers no label, its own or the next
-   field's. */
-.search-float-anchor.search-float-flow {
-    height: auto;
-}
-
-.search-float-flow > .search-float-results {
-    position: static;
-    margin-bottom: 0;
-    margin-top: var(--space-2);
-}

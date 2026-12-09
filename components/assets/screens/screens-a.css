@@ -601,11 +601,6 @@ img.card-ghost {
     color: var(--ink-accent-secondary, var(--accent-secondary));
 }
 
-.chip-xs.chip-primary {
-    border-color: var(--palette-2);
-    color: var(--ink-palette-2, var(--palette-2));
-}
-
 /* An empty swipe stack's note at full strength, with a chip's edge and the
    subtle text color: faded on a light theme it was a smudge on the page. */
 .message-empty:has(> .chip-note) {

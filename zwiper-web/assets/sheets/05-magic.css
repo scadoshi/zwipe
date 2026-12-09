@@ -2279,7 +2279,6 @@ button.set-chip:focus-visible {
     margin-top: var(--panel-gap);
 }
 
-
 /* ---- ColorBars (components::ColorBars) ---- */
 
 /* The pips and fills read `--mana-white` through `--mana-green`, so the bars
@@ -2675,7 +2674,6 @@ html.keyboard-up .swipe-dock-pair {
     animation: none;
 }
 
-
 @media (min-width: 60rem) {
     .cover-flow-step {
         width: 2.75rem;
@@ -2775,22 +2773,12 @@ html.keyboard-up .swipe-dock-pair {
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Width variants so tag rows read like real mixed-length tags (xl stands in
-   for a commander name). Base chip look comes from .skeleton-chip above. */
-.skeleton-chip-sm {
-    width: 2.6rem;
-}
-
 .skeleton-chip-md {
     width: 4rem;
 }
 
 .skeleton-chip-lg {
     width: 5.5rem;
-}
-
-.skeleton-chip-xl {
-    width: 9rem;
 }
 
 /* The "?" button's ghost, its size as a bare chip. */
@@ -3091,7 +3079,6 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* ---- DangerZone (components::DangerZone) ---- */
-
 
 /* The Danger zone panels, Account's and the deck view's, under a title in
    the danger color. Compound selector so it outranks orangui's title color. */
@@ -3927,7 +3914,6 @@ footer.site-footer .site-footer-note {
     background-color: var(--bg-raised);
     box-shadow: var(--shadow-md);
 }
-
 
 /* A stack card's flag and copies, side by side at its top right, one
    height between them. */

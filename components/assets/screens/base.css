@@ -314,11 +314,241 @@ button {
     border-top: 1px solid var(--border-secondary);
 }
 
-/* The deck form's column: its panels at the hero's width, a gutter at each
-   side. */
+/* The deck form: Profile, Tags and Budget as full-width sections, each a bold h2 over one
+   column at a readable width, divided by full-bleed rules with none after the last. */
 .deck-form {
-    width: calc(100% - 2rem);
-    max-width: 24rem;
+    width: 100%;
+    text-align: left;
+}
+
+.deck-form .form-section {
+    padding: 1.75rem 1.5rem 2rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+
+.deck-form .form-section:last-child {
+    border-bottom: 0;
+}
+
+.deck-form .form-section > * {
+    max-width: 44rem;
+    margin-inline: auto;
+}
+
+.deck-form h2 {
+    margin-block: 0 1.5rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.deck-form .form-field + .form-field,
+.deck-form .collapsible + .form-field,
+.deck-form .form-field + .collapsible.open {
+    margin-top: 1rem;
+}
+
+.deck-form .label-hint {
+    justify-content: flex-start;
+    margin-bottom: 0.5rem;
+}
+
+.deck-form .label-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-bottom: 0.5rem;
+}
+
+.deck-form .label {
+    color: var(--text-primary);
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.deck-form .field-count {
+    color: var(--ink-accent-secondary, var(--accent-secondary));
+    font-variant-numeric: tabular-nums;
+}
+
+.deck-form .option-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.deck-form .land-value {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The command zone's typeahead sits in the form's flow under its field: the rows below move
+   down while it shows, so it covers no label, its own or the next field's. */
+.search-float-anchor.search-float-flow {
+    height: auto;
+}
+
+.search-float-flow > .search-float-results {
+    position: static;
+    margin-bottom: 0;
+    margin-top: var(--space-2);
+}
+
+/* The one tag selector: every choice its own squircle, 8px apart, the neutral fill to pick and
+   the accent fill once picked. */
+.tag-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: left;
+}
+
+.tag-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tag-chip {
+    height: 30px;
+    padding: 0 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: var(--chip-radius);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    cursor: pointer;
+    transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1), scale 80ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.tag-chip:active {
+    scale: 0.94;
+}
+
+.tag-chip.picked {
+    background: var(--accent-secondary);
+    color: var(--bg-primary);
+}
+
+@media (hover: hover) {
+    .tag-chip:hover {
+        background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    }
+
+    .tag-chip.picked:hover {
+        background: color-mix(in srgb, var(--accent-secondary) 88%, var(--text-primary));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tag-chip {
+        transition: none;
+    }
+}
+
+/* A picker's search: the compact field with the glass inside it at its left. */
+.picker-search-field {
+    position: relative;
+    display: block;
+    flex: 1 1 auto;
+}
+
+.picker-search-field > svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    translate: 0 -50%;
+    width: 16px;
+    height: 16px;
+    color: var(--ink-text-muted, var(--text-muted));
+    pointer-events: none;
+}
+
+.picker-search-field > .input {
+    width: 100%;
+    padding-left: 2.1rem;
+}
+
+.tag-chip:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.tag-chip b {
+    font-weight: 800;
+}
+
+.tag-chip-ghost {
+    width: 5rem;
+    height: 30px;
+    border-radius: var(--chip-radius);
+}
+
+.tag-definition,
+.tag-note {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.tag-definition b {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+/* A selector's drawer insets it from the sheet's edges and scrolls it, its last row clear of the dock. */
+.picker-body:has(> .tag-selector) {
+    box-sizing: border-box;
+    width: 100%;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: var(--panel-pad) var(--panel-pad) calc(var(--panel-pad) + 4rem);
+    overflow-y: auto;
+}
+
+.tag-selector-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.tag-selector-head .field-count {
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+/* A tag field shows its picks as accent chips, or Not set, and opens the selector's drawer. */
+.tag-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 0.75rem;
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--text-primary) 35%, transparent);
+    border-radius: var(--chip-radius);
+    cursor: pointer;
+}
+
+.tag-field .tag-chip {
+    height: 26px;
+}
+
+.tag-field-empty {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.875rem;
 }
 
 /* ==================

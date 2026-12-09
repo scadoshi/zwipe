@@ -268,35 +268,27 @@ async fn about_is_the_changelog_and_the_footer_carries_privacy_and_the_credits()
 }
 
 #[tokio::test]
-async fn the_deck_form_holds_its_panels_and_each_opens_on_its_first_field() {
-    let [(_, form), (_, ghost)] = <[_; 2]>::try_from(pages(
+async fn the_deck_form_and_its_ghost_hold_profile_tags_and_budget_in_one_form() {
+    let pages = pages(
         true,
         [Route::CreateDeck {}, Route::EditDeck { deck_id: deck_id() }],
-    ))
-    .unwrap();
-    let (_, inside) = form
-        .split_once("<form class=\"container-sm web-deck-form\"")
-        .unwrap();
-    let inside = inside.split_once("</form>").unwrap().0;
-    assert_eq!(
-        inside.matches("<div class=\"web-form-panel\">").count(),
-        3,
-        "Profile, Budget and Tags sit inside the one form, which Enter finds around them"
     );
-    for (name, html) in [("the form", &form), ("its ghost", &ghost)] {
-        let firsts: Vec<&str> = html
-            .split("<div class=\"web-form-fields\">")
+    for (route, html) in &pages {
+        let (_, inside) = html
+            .split_once("class=\"deck-form\"")
+            .unwrap_or_else(|| panic!("{route:?} draws the form: {html}"));
+        let heads: Vec<&str> = inside
+            .split("<section class=\"form-section\"><h2>")
             .skip(1)
-            .filter_map(|rest| rest.split_once('>').map(|(tag, _)| tag))
+            .filter_map(|rest| rest.split_once("</h2>").map(|(head, _)| head))
             .collect();
-        assert_eq!(firsts.len(), 3, "{name}: three panels");
-        for first in firsts {
-            assert!(
-                !first.contains("margin-top"),
-                "{name}: a panel's first field sits the fields' own padding under its rule: {first}"
-            );
-        }
+        assert_eq!(heads, ["Profile", "Tags", "Budget"], "{route:?}");
     }
+    let create = &pages[0].1;
+    assert!(
+        create.contains("<form class=\"deck-form\""),
+        "Enter finds the one form around every field"
+    );
 }
 
 #[tokio::test]

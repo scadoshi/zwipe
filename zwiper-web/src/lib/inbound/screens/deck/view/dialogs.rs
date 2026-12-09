@@ -8,13 +8,13 @@ use dioxus_primitives::toast::{ToastOptions, use_toast};
 use uuid::Uuid;
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::share_link::shared_deck_url;
 use zwipe_core::http::contracts::deck::HttpCloneDeck;
 use zwipe_ui::screens::deck_view;
 use zwipe_ui::telemetry::vocabulary::component;
 use zwipe_ui::write_id::WriteId;
 use zwipe_ui::write_repeat::WriteKey;
 
-use crate::domain::deck::share_link;
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
@@ -78,7 +78,7 @@ pub fn DeckDialogsHost(
             .peek()
             .as_ref()
             .map_or_default(|s| s.user.username.to_string());
-        share_link(&owner, deck, token)
+        shared_deck_url(&owner, deck, token)
     };
     let copy_link = move |token: Uuid| {
         browser::copy_to_clipboard(&link(&name.peek(), token));

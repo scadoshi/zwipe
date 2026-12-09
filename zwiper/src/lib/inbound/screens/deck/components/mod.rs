@@ -10,8 +10,6 @@ pub(crate) mod danger_zone;
 pub(crate) mod deck_budget_section;
 /// Deck chart visualizations for the view screen.
 pub(crate) mod deck_charts;
-/// The form fields Create and Edit share: name, format, command zone, budget and tags.
-pub(crate) mod deck_fields;
 /// The Create and Edit screen: the form's model, its effects and its overlays.
 pub(crate) mod deck_form;
 /// Deck profile info and warnings section for the view screen.
@@ -20,15 +18,9 @@ pub(crate) mod deck_profile;
 pub(crate) mod deck_tags_section;
 /// Deck warnings section with remove buttons for card-specific warnings.
 pub(crate) mod deck_warnings;
-/// Full-screen format picker with definitions.
-pub(crate) mod format_select;
 /// The view screen's Share and Clear skips dialogs.
 pub(crate) mod more_buttons;
-/// Full-screen oracle-tag picker (fetched catalog + curated defaults + search).
-pub(crate) mod oracle_tag_select;
 /// Skeleton placeholders shown while deck data loads.
 pub(crate) mod skeletons;
 /// Full-screen "Zwipe select" command-zone swipe picker.
 pub(crate) mod swipe_select;
-/// Full-screen tag picker with definitions.
-pub(crate) mod tag_select;

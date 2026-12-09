@@ -178,18 +178,6 @@ const WEB_ROWS: &[Row] = &[
         "5c6f8b522 (697): the dock follows the layer's footer",
     ),
     (
-        "",
-        ".search-float-flow > .search-float-results",
-        Want::Has("position: static;"),
-        "e5e4275cc (589): the command zone's typeahead sits in the flow and covers no label",
-    ),
-    (
-        "",
-        ".search-float-anchor.search-float-flow",
-        Want::Has("height: auto;"),
-        "e5e4275cc (589): its anchor takes the results' height, pushing the rows below down",
-    ),
-    (
         NARROW,
         ".web-commanders-suggested",
         Want::Has("margin-top: var(--panel-gap);"),

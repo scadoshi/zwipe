@@ -3,8 +3,8 @@
 //! What the form knows and does is `zwipe_ui::screens::deck_form`; this file draws its state, opens the swipe pickers and performs its effects.
 
 use components::{
-    AlertDialog, DialogAction, DockAction, LeaveCopy, ScreenTitle, TOAST_NORMAL, ToastOptions,
-    Toasts, icons, use_toast,
+    DeckFields, DeckFormPickers, DeckFormSkeleton, DockAction, LeaveCopy, ScreenTitle,
+    TOAST_NORMAL, ToastOptions, Toasts, icons, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -15,28 +15,24 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_core::domain::deck::DeckTagView;
 use zwipe_ui::deck::form::{self, Slot};
-use zwipe_ui::deck::pickers::{self, Picker, TagPicker};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_form::{
     self as model, Action, Destination, Effect, Open, State, Status,
 };
 
-use super::deck_fields::{DeckFields, DeckFieldsHint};
-use super::format_select::FormatSelect;
-use super::oracle_tag_select::OracleTagSelect;
-use super::skeletons::EditDeckSkeleton;
 use super::swipe_select::{SwipeMode, SwipeSelect};
-use super::tag_select::TagSelect;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
+use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::navigation::back_handler;
 use crate::inbound::components::navigation::leave_guard::{LeaveGuard, use_leave_guard};
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, component, screen};
-use crate::inbound::components::{hint_dialog, ui_toast};
+use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
 use crate::inbound::screens::deck::missing_deck;
+use crate::inbound::screens::oracle_tag_dictionary::OracleTagDictionary;
 use crate::outbound::timer;
 
 /// The form's model with the handles that perform its effects. Copy, so every handler and task holds its own.
@@ -326,6 +322,9 @@ pub(crate) fn DeckForm(open: Open) -> Element {
     });
     let deck_tags_catalog =
         use_memo(move || -> Option<Vec<DeckTagView>> { cache.0.read().deck_tags.ready().cloned() });
+    use_effect(move || cache.ensure_oracle_tags(client));
+    let oracle_tags_catalog = use_memo(move || cache.0.read().oracle_tags.ready().cloned());
+    let mut dictionary_open = use_signal(|| false);
     use_effect(move || {
         driver.dispatch(Action::Catalog(deck_tags_catalog().unwrap_or_default()));
     });
@@ -373,21 +372,12 @@ pub(crate) fn DeckForm(open: Open) -> Element {
     // Every slot's pile leaves out the cards already in the command zone.
     let zone_ids = use_memo(move || model.read().values().command_zone_oracle_ids());
 
-    let format_open = use_memo(move || model.read().picker() == Some(Picker::Format));
-    let tags_open = use_memo(move || model.read().picker() == Some(Picker::DeckTags));
-    let oracle_tags_open = use_memo(move || model.read().picker() == Some(Picker::OracleTags));
-    let asking = use_memo(move || model.read().is_asking_discard());
-
     let state = model.read();
     let mode = state.mode();
     let status = state.status();
     let saving = state.is_saving();
     let submit_held = state.submit_held();
     let save_label = state.save_label();
-    let unchanged = state.picker_unchanged();
-    let selected_format = state.values().format;
-    let deck_tags = state.tags(TagPicker::DeckTags).to_vec();
-    let oracle_tags = state.tags(TagPicker::OracleTags).to_vec();
     drop(state);
     let dispatch = move |action: Action| driver.dispatch(action);
 
@@ -400,13 +390,11 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                 div { class: "deck-form",
                     match status {
                         Status::Ready => rsx! {
-                            form { class: "flex-col text-center",
-                                DeckFields {
-                                    model,
-                                    name,
-                                    on_action: dispatch,
-                                    on_swipe: open_swipe,
-                                }
+                            DeckFields {
+                                model,
+                                name,
+                                on_action: dispatch,
+                                on_swipe: open_swipe,
                             }
                         },
                         Status::Failed => rsx! {
@@ -414,7 +402,7 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                                 span { class: "chip-note", {model::LOAD_FAILED} }
                             }
                         },
-                        Status::Loading => rsx! { EditDeckSkeleton {} }
+                        Status::Loading => rsx! { DeckFormSkeleton {} }
                     }
                 }
             }
@@ -478,87 +466,19 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                 on_close: move |()| show_signature_spell_swipe.set(false),
             }
 
-            TagSelect {
-                open: tags_open,
-                asking,
-                selected: deck_tags,
-                catalog: deck_tags_catalog().unwrap_or_default(),
-                unchanged,
-                on_toggle: move |slug: String| driver.dispatch(Action::ToggleTag { picker: TagPicker::DeckTags, slug }),
-                on_clear: move |()| driver.dispatch(Action::ClearTags(TagPicker::DeckTags)),
-                on_save: move |()| driver.dispatch(Action::SavePicker),
-                on_back: move |()| driver.dispatch(Action::BackPicker),
-            }
-
-            OracleTagSelect {
-                open: oracle_tags_open,
-                asking,
-                selected: oracle_tags,
-                unchanged,
-                on_toggle: move |slug: String| driver.dispatch(Action::ToggleTag { picker: TagPicker::OracleTags, slug }),
-                on_clear: move |()| driver.dispatch(Action::ClearTags(TagPicker::OracleTags)),
-                on_adopt: move |slug: String| driver.dispatch(Action::AdoptOracleTag(slug)),
-                on_save: move |()| driver.dispatch(Action::SavePicker),
-                on_back: move |()| driver.dispatch(Action::BackPicker),
-            }
-
-            FormatSelect {
-                open: format_open,
-                asking,
-                selected_format,
-                unchanged,
-                on_tap: move |fmt| driver.dispatch(Action::TapFormat(fmt)),
-                on_save: move |()| driver.dispatch(Action::SavePicker),
-                on_back: move |()| driver.dispatch(Action::BackPicker),
-            }
-
-            PickerDiscardDialog {
+            DeckFormPickers {
                 model,
-                on_keep: move |()| driver.dispatch(Action::KeepPicker),
-                on_discard: move |()| driver.dispatch(Action::DiscardPicker),
+                deck_tags: deck_tags_catalog(),
+                oracle_tags: oracle_tags_catalog(),
+                on_action: dispatch,
+                on_dictionary: move |()| dictionary_open.set(true),
             }
-
-            DeckFieldsHint { open: hint_open, hint: mode.hint() }
-    }
-}
-
-/// Asks before a picker's Back throws its picks away, while the model asks. Keep, a tap on the dim and the OS back gesture keep the picker open; Discard puts back what it opened on.
-#[component]
-fn PickerDiscardDialog(
-    model: Signal<State>,
-    on_keep: EventHandler<()>,
-    on_discard: EventHandler<()>,
-) -> Element {
-    let mut open = use_signal(|| false);
-    use_effect(move || {
-        if model.read().is_asking_discard() {
-            open.set(true);
-        }
-    });
-    use_effect(move || {
-        if !open() && model.peek().is_asking_discard() {
-            on_keep.call(());
-        }
-    });
-    let title = model
-        .read()
-        .picker()
-        .unwrap_or(Picker::DeckTags)
-        .discard_title()
-        .to_owned();
-    rsx! {
-        AlertDialog {
-            open,
-            title,
-            actions: vec![
-                DialogAction::Dismiss(pickers::KEEP.into()),
-                DialogAction::Confirm {
-                    label: pickers::DISCARD.into(),
-                    danger: true,
-                    on_confirm: Callback::new(move |()| on_discard.call(())),
-                },
-            ],
-            {pickers::DISCARD_BODY}
-        }
+            if dictionary_open() {
+                OracleTagDictionary {
+                    open: dictionary_open,
+                    on_use: move |slug: String| driver.dispatch(Action::AdoptOracleTag(slug)),
+                }
+            }
+            OneTimeHintDialog { open: hint_open, hint: mode.hint() }
     }
 }

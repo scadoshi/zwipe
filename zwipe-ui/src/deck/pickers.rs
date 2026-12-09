@@ -79,6 +79,16 @@ impl Picker {
         }
     }
 
+    /// The hint topic whose guide the picker's `?` dialog links.
+    #[must_use]
+    pub fn topic(self) -> HintTopic {
+        match self {
+            Self::Format => HintTopic::Format,
+            Self::DeckTags => HintTopic::DeckTags,
+            Self::OracleTags => HintTopic::OracleTags,
+        }
+    }
+
     /// The picker's `?` dialog. The deck tag and oracle tag pickers open with the field's explainer ([`HintTopic::DeckTags`], [`HintTopic::OracleTags`]); the deck tag picker then says how its chips work. The oracle tag dialog's `Dictionary` action is the client's to add.
     #[must_use]
     pub fn hint(self) -> HintContent {

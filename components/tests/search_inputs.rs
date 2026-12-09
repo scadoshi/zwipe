@@ -1,5 +1,5 @@
 //! A picker's search is the filter's compact input, the same height, padding, text size, radius
-//! and border as Name contains.
+//! and border as Name contains, with the glass inside it at its left.
 
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -22,18 +22,21 @@ fn a_picker_s_search_is_the_filter_s_compact_input() {
 }
 
 #[test]
-fn a_picker_s_search_has_its_label_chip_on_its_left_on_one_line() {
+fn a_picker_s_search_holds_its_glass_inside_the_field_at_its_left() {
     fn picker() -> Element {
         let query = use_signal(String::new);
         rsx! { components::PickerSearch { id: "send-to-search", placeholder: "Search decks", query } }
     }
     let html = render(picker);
-    let row = html.find(r#"<div class="chip-row">"#);
-    let label =
-        html.find(r#"<label class="stat-chip stat-chip-p1 chip-row-label" for="send-to-search">Search</label>"#);
+    let field = html.find(r#"<label class="picker-search-field">"#);
+    let glass = html.find("<svg");
     let input = html.find(r#"class="input input-compact""#);
     assert!(
-        row.is_some_and(|r| label.is_some_and(|l| input.is_some_and(|i| r < l && l < i))),
+        field.is_some_and(|f| glass.is_some_and(|g| input.is_some_and(|i| f < g && g < i))),
         "{html}"
+    );
+    assert!(
+        !html.contains("chip-row-label"),
+        "no Search label chip: {html}"
     );
 }

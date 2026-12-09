@@ -1,0 +1,199 @@
+//! The one tag selector: deck tags, oracle tags, other tags and formats on the deck form, and
+//! the filter's tags. Picked chips lead in the accent fill and stay while a search filters the
+//! rest, the options follow in the neutral fill with the typed match in bold, every chip its own
+//! squircle. At the cap the options dim. A list of twelve or fewer has no search, and its picks
+//! fill in place in the list's order.
+
+use dioxus::prelude::*;
+
+use crate::{PickerChoice, PickerSearch};
+
+/// A list this long or shorter has no search.
+pub const SHORT_LIST: usize = 12;
+
+/// One chip: the key its tap hands back, the words it shows, and whether it is picked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TagChoice {
+    /// What a tap hands back.
+    pub key: String,
+    /// What the chip says.
+    pub label: String,
+    /// Whether it is picked.
+    pub picked: bool,
+}
+
+/// The search above a long list: its field's id, its placeholder, the query it types into, and
+/// what Enter does with the text typed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TagSearch {
+    /// The field's id.
+    pub id: &'static str,
+    /// The field's placeholder.
+    pub placeholder: &'static str,
+    /// The query typed.
+    pub query: Signal<String>,
+    /// Enter, with the text the field held.
+    pub on_enter: Option<EventHandler<String>>,
+}
+
+/// `label` split around the first match of `query`, ignoring case: before, the match, after.
+fn split_match<'a>(label: &'a str, query: &str) -> (&'a str, &'a str, &'a str) {
+    let query = query.trim();
+    if query.is_empty() {
+        return (label, "", "");
+    }
+    let at = label.to_lowercase().find(&query.to_lowercase());
+    match at.and_then(|at| {
+        let end = at.checked_add(query.len())?;
+        Some((label.get(..at)?, label.get(at..end)?, label.get(end..)?))
+    }) {
+        Some(parts) => parts,
+        None => (label, "", ""),
+    }
+}
+
+/// The selector over `choices`. With `search`, the picked ones lead and the rest follow, the one
+/// keyed `target` marked as what Enter takes; without, they keep their order. `full` dims the
+/// unpicked. `definition` is the last tapped choice's name and meaning, one muted line under the
+/// search. `note` follows the chips, such as how many more a search would show.
+#[component]
+pub fn TagSelector(
+    choices: Vec<TagChoice>,
+    on_toggle: EventHandler<String>,
+    #[props(default)] search: Option<TagSearch>,
+    #[props(default)] full: bool,
+    #[props(default)] target: Option<String>,
+    #[props(default)] definition: Option<(String, String)>,
+    #[props(default)] note: Option<String>,
+    #[props(default)] loading: bool,
+) -> Element {
+    let typed = search
+        .as_ref()
+        .map_or_else(String::new, |s| s.query.read().clone());
+    let (picked, options): (Vec<TagChoice>, Vec<TagChoice>) = if search.is_some() {
+        choices.into_iter().partition(|c| c.picked)
+    } else {
+        (Vec::new(), choices)
+    };
+    let chip = move |choice: TagChoice| {
+        let (before, hit, after) = split_match(&choice.label, &typed);
+        let (before, hit, after) = (before.to_owned(), hit.to_owned(), after.to_owned());
+        let key = choice.key.clone();
+        let on_enter = target.as_deref() == Some(choice.key.as_str());
+        rsx! {
+            PickerChoice { key: "{choice.key}", target: on_enter,
+                button {
+                    r#type: "button",
+                    class: if choice.picked { "tag-chip picked" } else { "tag-chip" },
+                    "aria-pressed": choice.picked,
+                    disabled: full && !choice.picked,
+                    onclick: move |_| on_toggle.call(key.clone()),
+                    "{before}"
+                    if !hit.is_empty() {
+                        b { "{hit}" }
+                    }
+                    "{after}"
+                }
+            }
+        }
+    };
+    rsx! {
+        div { class: "tag-selector",
+            if let Some(search) = search {
+                PickerSearch {
+                    id: search.id,
+                    placeholder: search.placeholder,
+                    query: search.query,
+                    on_enter: search.on_enter,
+                }
+            }
+            if let Some((name, meaning)) = definition {
+                p { class: "tag-definition",
+                    b { "{name}" }
+                    " {meaning}"
+                }
+            }
+            if !picked.is_empty() {
+                div { class: "tag-chips",
+                    for choice in picked {
+                        {chip.clone()(choice)}
+                    }
+                }
+            }
+            if loading {
+                div { class: "tag-chips",
+                    for i in 0..12_u8 {
+                        span { key: "{i}", class: "skeleton-bar tag-chip-ghost" }
+                    }
+                }
+            } else if !options.is_empty() {
+                div { class: "tag-chips",
+                    for choice in options {
+                        {chip.clone()(choice)}
+                    }
+                }
+            }
+            if let Some(note) = note {
+                p { class: "tag-note", "{note}" }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_match_is_split_out_ignoring_case() {
+        assert_eq!(split_match("land-ramp", "RAMP"), ("land-", "ramp", ""));
+        assert_eq!(split_match("Ramp", ""), ("Ramp", "", ""));
+        assert_eq!(split_match("Ramp", "zzz"), ("Ramp", "", ""));
+    }
+
+    fn render(searched: bool, full: bool) -> String {
+        #[component]
+        fn Host(searched: bool, full: bool) -> Element {
+            let query = use_signal(|| "ra".to_owned());
+            let choices = ["burn", "ramp", "rally"]
+                .into_iter()
+                .map(|key| TagChoice {
+                    key: key.to_owned(),
+                    label: key.to_owned(),
+                    picked: key == "rally",
+                })
+                .collect::<Vec<_>>();
+            rsx! {
+                TagSelector {
+                    choices,
+                    on_toggle: |_| {},
+                    search: searched.then_some(TagSearch { id: "t", placeholder: "Search", query, on_enter: None }),
+                    full,
+                }
+            }
+        }
+        let mut dom = VirtualDom::new_with_props(Host, HostProps { searched, full });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn a_searched_list_leads_with_its_picks_and_marks_the_match() {
+        let html = render(true, false);
+        let rally = html.find(">ra</b>lly").expect("rally shows");
+        let burn = html.find(">burn<").expect("burn shows");
+        assert!(rally < burn, "the pick leads: {html}");
+        assert!(html.contains("tag-chip picked"), "{html}");
+        assert!(html.contains("picker-search-field"), "{html}");
+    }
+
+    #[test]
+    fn a_short_list_keeps_its_order_and_a_full_one_dims_the_rest() {
+        let html = render(false, true);
+        let burn = html.find(">burn<").expect("burn shows");
+        let rally = html.find(">rally<").expect("rally shows");
+        assert!(burn < rally, "in the list's order: {html}");
+        assert!(!html.contains("picker-search"), "no search: {html}");
+        assert_eq!(html.matches("disabled").count(), 2, "{html}");
+    }
+}

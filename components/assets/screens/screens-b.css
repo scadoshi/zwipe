@@ -1,16 +1,4 @@
-/* The screen rules the app and the web share, from main.css's label row section through the Playstyle heatmap. */
 
-/* =========================
-  label row with clear button
-=========================== */
-
-/* Chips on the label's own line, a step after its "?", wrapping under it
-   as one group when the line is short. */
-.label-row-chips {
-    display: flex;
-    gap: var(--space-2);
-    margin-left: var(--space-2);
-}
 
 .label-row .label {
     margin-bottom: 0;
@@ -472,30 +460,6 @@
     font-size: 0.85rem;
 }
 
-.chip-box {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    align-items: center;
-    gap: var(--space-1);
-    width: 100%;
-    min-height: 2.75rem;
-    padding: var(--panel-pad);
-    margin-bottom: var(--space-4);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--panel-radius);
-    background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
-}
-
-/* The grid is the screen's scroller and runs to the window's bottom edge;
-   its own trailing padding scrolls the last row clear of the dock. */
-.screen-content.tag-screen {
-    overflow-y: hidden;
-    justify-content: flex-start;
-    padding-bottom: 0;
-}
-
 /* A picker's body in its sheet: the controls on top and the chip grid
    under them, the grid scrolling on its own right down to the sheet's
    foot and running under the dock, as the app's pickers do. The grid's
@@ -509,51 +473,12 @@
     display: contents;
 }
 
-/* The choice Enter in the search acts on, while the search has focus: a chip's hover. The
-   web's pickers sit in a picker body, the app's full-screen ones in a tag screen. */
-:is(.picker-body, .tag-screen):has(.chip-row > .input:focus, .chip-row .input-clear-wrap > .input:focus) .enter-target > .chip {
-    color: var(--ink-accent-primary, var(--accent-primary));
-    border-color: var(--accent-primary);
-}
-
 .picker-body {
     display: flex;
     flex-direction: column;
     align-items: center;
     flex: 1 1 auto;
     min-height: 0;
-}
-
-/* The controls and the chips fill the sheet's width, the grid's
-   scrollbar along its right edge. */
-.picker-body > .tag-controls,
-.picker-body > .tag-grid {
-    max-width: none;
-    box-sizing: border-box;
-}
-
-/* The chips are cut at the definition bar's bottom border, where the grid
-   starts, and at the sheet's foot. The room the dock takes goes through
-   --content-pad-bottom, which the grid's trailing padding adds to. */
-.picker-body > .tag-grid {
-    --content-pad-bottom: 5rem;
-}
-
-.tag-controls {
-    flex: 0 0 auto;
-    width: 100%;
-    max-width: 40rem;
-    padding: var(--space-3) var(--space-4) 0;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-}
-
-/* The search box sits as close above the definition bar as the bar sits
-   above the chips, the × wrap around it included. */
-.tag-controls > .chip-row,
-.tag-controls > .chip-row > .input {
-    margin-bottom: 0;
 }
 
 /* ---- Send to (components::SendToPopup) ----
@@ -781,98 +706,6 @@
 
 .send-to-list .send-to-ghost:nth-child(3n) {
     width: 8.5rem;
-}
-
-/* The count as a chip at the row's end. */
-.tag-controls-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    margin-bottom: var(--space-1);
-}
-
-.tag-count {
-    margin-left: auto;
-}
-
-/* The rows are cut at the definition bar's bottom border, which the
-   controls end on and the grid starts at, and run out under the dock to
-   the window's edge. */
-.tag-grid {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    width: 100%;
-    max-width: 40rem;
-    padding: var(--space-2) var(--space-4) calc(var(--content-pad-bottom, 0px) + env(safe-area-inset-bottom, 0px) + var(--space-3));
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    justify-content: center;
-    gap: var(--space-2);
-}
-
-/* The bar hugs its text: the hint's two lines when nothing is picked, a
-   picked tag's name and description once one is. */
-.tag-def-bar {
-    margin-top: var(--space-2);
-    padding: var(--panel-pad);
-    text-align: left;
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
-}
-
-/* The format picker's bar hugs its hint while nothing is picked. Once a
-   format's details fill it, it keeps one height, so the next tapped
-   format's details never push the chips down under the finger. Details
-   longer than the bar scroll inside it edge to edge: the bar's padding is
-   the scroller's own, so the lines run right up to its border and are cut
-   there. */
-.tag-def-bar.format-def-bar {
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-sizing: border-box;
-}
-
-.tag-def-bar.format-def-bar:has(.tag-def-list) {
-    height: 11rem;
-}
-
-.format-def-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    padding: var(--space-2) var(--space-3);
-}
-
-.tag-def-name {
-    color: var(--ink-palette-3, var(--palette-3));
-    font-weight: 700;
-    margin-bottom: 0.15rem;
-}
-
-.tag-def-text {
-    color: var(--text-primary);
-    opacity: 0.85;
-    font-size: 0.85rem;
-}
-
-.tag-def-list {
-    margin: var(--space-1) 0 0 0;
-    padding-left: var(--space-4);
-    color: var(--text-primary);
-    opacity: 0.85;
-    font-size: 0.85rem;
-    text-align: left;
-}
-
-.tag-def-list li {
-    margin-bottom: var(--space-1);
 }
 
 /* ==================
