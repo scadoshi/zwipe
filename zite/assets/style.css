@@ -483,29 +483,6 @@ code {
     animation: hero-stats-in 0.4s ease-out both;
 }
 
-.store-btn {
-    display: inline-block;
-    color: var(--ink-accent-primary, var(--accent-primary));
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-primary);
-    padding: var(--space-3) var(--space-5);
-    border-radius: var(--chip-radius);
-    box-shadow: var(--shadow-sm);
-    text-decoration: none;
-    font-size: 0.9rem;
-    letter-spacing: 0.06em;
-    transition:
-        border-color 0.2s,
-        color 0.2s;
-}
-
-@media (hover: hover) {
-    .store-btn:hover {
-        color: var(--ink-accent-primary, var(--accent-primary));
-        border-color: var(--accent-primary);
-    }
-}
-
 @media (max-width: 30rem) {
     .form-group {
         margin-bottom: var(--space-3);
@@ -785,43 +762,12 @@ h2.panel-title {
         privacy
  ==================== */
 
-.privacy-content {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-}
-
-.privacy-section > :first-child {
-    margin-top: 0;
-}
-
-.privacy-section > :last-child {
-    margin-bottom: 0;
-}
-
-.privacy-content h2 {
-    font-size: 1rem;
-    letter-spacing: 0.1em;
-    color: var(--ink-accent-primary, var(--accent-primary));
-}
-
-.privacy-section hr {
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-    margin: var(--space-3) calc(-1 * var(--panel-pad)) var(--space-4);
-}
-
-.privacy-content p,
-.privacy-content ul {
-    font-size: 0.85rem;
-    margin-top: var(--space-2);
-}
-
-.privacy-content ul {
+.privacy-section ul {
     padding-left: var(--space-5);
+    margin: 0 0 var(--space-3);
 }
 
-.privacy-content li {
+.privacy-section li {
     margin-bottom: var(--space-2);
 }
 
@@ -1174,7 +1120,7 @@ nav .card-search-label.nav-icon svg {
 /* A crate's or a row's small label above its name. */
 .about-kind {
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
     margin: 0 0 var(--space-1);
 }
 
@@ -1306,7 +1252,7 @@ nav .card-search-label.nav-icon svg {
 
 .step-quote figcaption {
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
@@ -1315,5 +1261,5 @@ nav .card-search-label.nav-icon svg {
 
 .about-note {
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
 }

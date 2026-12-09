@@ -1,4 +1,4 @@
-use components::Panel;
+use components::icons::ExternalArrow;
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -29,17 +29,12 @@ pub fn Android() -> Element {
         }
         document::Meta { http_equiv: "refresh", content: "0; url={PLAY_STORE_URL}" }
         Nav {}
-        main { id: "content", class: "page content-enter",
-            div { class: "section",
-                Panel { title: "Opening Google Play…", title_h1: true,
-                    p {
-                        "If you're not redirected automatically, "
-                        a {
-                            href: "{PLAY_STORE_URL}",
-                            class: "store-btn",
-                            "get Zwipe on Google Play" span { class: "ext", "\u{2197}" }
-                        }
-                    }
+        main { id: "content", class: "page about-page content-enter",
+            section { class: "about-header",
+                h1 { "Opening Google Play…" }
+                p {
+                    "If you're not redirected automatically, "
+                    a { href: "{PLAY_STORE_URL}", class: "link-btn", "get Zwipe on Google Play" ExternalArrow {} }
                 }
             }
         }

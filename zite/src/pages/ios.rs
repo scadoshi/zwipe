@@ -1,4 +1,4 @@
-use components::Panel;
+use components::icons::ExternalArrow;
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -29,17 +29,12 @@ pub fn Ios() -> Element {
         }
         document::Meta { http_equiv: "refresh", content: "0; url={APP_STORE_URL}" }
         Nav {}
-        main { id: "content", class: "page content-enter",
-            div { class: "section",
-                Panel { title: "Opening the App Store…", title_h1: true,
-                    p {
-                        "If you're not redirected automatically, "
-                        a {
-                            href: "{APP_STORE_URL}",
-                            class: "store-btn",
-                            "open Zwipe on the App Store" span { class: "ext", "\u{2197}" }
-                        }
-                    }
+        main { id: "content", class: "page about-page content-enter",
+            section { class: "about-header",
+                h1 { "Opening the App Store…" }
+                p {
+                    "If you're not redirected automatically, "
+                    a { href: "{APP_STORE_URL}", class: "link-btn", "open Zwipe on the App Store" ExternalArrow {} }
                 }
             }
         }
