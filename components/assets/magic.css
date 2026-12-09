@@ -119,10 +119,10 @@
 
 /* ---- CardRow (components::CardRow) ---- */
 
-/* A card row is a filled rectangle, square and unframed, 2px from the next.
+/* A card row is a filled rectangle, square and unframed, one --row-gap (6px) from the next.
    A deck entry (.deck-row) takes the same fill and hover. */
 .card-row {
-    margin-bottom: 2px;
+    margin-bottom: var(--row-gap, 0.375rem);
     padding: var(--space-2) var(--space-4);
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
     transition:

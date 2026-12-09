@@ -82,7 +82,7 @@
 }
 
 .deck-list-stack .deck-group > .deck-fold-body > .deck-fold-inner {
-    gap: 0 2px;
+    gap: 0 var(--row-gap, 0.375rem);
 }
 
 .deck-list-stack .deck-group:not(.folded) > .deck-fold-head + .deck-fold-body {
