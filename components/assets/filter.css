@@ -806,6 +806,20 @@
     z-index: 2;
 }
 
+/* In a filter row the panel spans the row, from under the label to the
+   drawer's edge, so a long list is not squeezed to the field's width. */
+.filter-group {
+    position: relative;
+}
+
+.filter-group > .input-clear-wrap {
+    position: static;
+}
+
+.filter-sub > .input-clear-wrap > .card-filter-results {
+    left: var(--space-4);
+}
+
 /* A line among the results (Searching, No results) is no button. */
 .card-filter-note {
     cursor: default;
