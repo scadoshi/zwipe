@@ -13,6 +13,5 @@ pub mod one_time_hint;
 pub(crate) mod overlay_steps;
 pub mod shortcuts;
 pub mod shortcuts_sheet;
-pub mod splash;
 pub mod toast;
 pub mod trail;

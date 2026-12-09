@@ -23,12 +23,15 @@ const COMMUNITY_URL: &str = "https://zwipe.net/community";
 /// zwipe.net's Contribute page, which the footer links out to.
 const CONTRIBUTE_URL: &str = "https://zwipe.net/contribute";
 
+/// The sphere's still picture, for reduced motion and for images that fail.
+const SPHERE_STILL: Asset = asset!("/assets/sphere-still.webp");
+
 /// The layout over the auth routes: [`PublicFrame`] inside the opening sequence, mounted once
 /// above them so moving between auth screens keeps the sphere and swaps only the pane.
 #[component]
 pub fn AuthFrame() -> Element {
     rsx! {
-        Opening {
+        Opening { still: SPHERE_STILL.to_string(),
             PublicFrame {}
         }
     }

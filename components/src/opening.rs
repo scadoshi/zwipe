@@ -3,14 +3,17 @@
 //! header appears, the logo dissipates and the pane eases in.
 //!
 //! [`OpeningState`] is the whole sequence as a pure machine; [`Opening`] is
-//! the provider and the layer that runs it. The layer is a ball of cards in
-//! CSS 3D (the rules are in `magic.css`), seen from inside, dimmed behind the
-//! page color. Nothing shows before it is loaded: the cards stay hidden until
-//! every image has loaded, and one that fails keeps the sphere hidden while
-//! the page works. The host holds its header and footer back through the
+//! the provider and the layer that runs it. The layer is the inside of a ball
+//! of small art tiles in CSS 3D (the rules are in `magic.css`): rows by
+//! latitude, each tile smaller than its row's spacing in both directions so no
+//! two can touch, the eye off the ball's center as in the approved mock, dimmed
+//! behind the page color. Nothing shows before it is loaded: the cards stay hidden until
+//! every image has settled; one that fails is dropped and the rest still form
+//! the sphere, and if none loads the page works without it. The host holds its header and footer back through the
 //! `data-header` attribute on the `.opening` element, which keeps their boxes
 //! so nothing shifts when they appear.
 
+use std::collections::HashSet;
 use std::time::Duration;
 
 use dioxus::prelude::*;
@@ -47,24 +50,91 @@ const ART: [&str; 24] = [
     "https://cards.scryfall.io/art_crop/front/e/d/ed8d665e-9df6-4ae9-a567-977c687fa8e2.jpg?1789753065",
 ];
 
+/// How long the first tile waits against the last, in milliseconds.
+const STAGGER_MS: u32 = 320;
+
 /// How long the page waits for the cards before the header and screen come in without them.
 const CAP: Duration = Duration::from_millis(1200);
 
-/// How long the swoop takes to land the last card, after which the header comes in.
-const SWOOP: Duration = Duration::from_millis(1600);
+/// How long the swoop takes to land the last card, after which the header comes in. It is the
+/// whole of the flight and the stagger (the `sphere-swoop` rules in `magic.css` run 580ms per card
+/// with 8ms between cards, 892ms for the full ball), so the cards have formed when the header
+/// starts.
+const SWOOP: Duration = Duration::from_millis(900);
 
 /// The fade that stands in for the swoop under reduced motion.
 const FADE: Duration = Duration::from_millis(900);
 
-/// The cards on a wide window, and on a narrow one.
-const WIDE_CARDS: usize = 40;
-const NARROW_CARDS: usize = 24;
-
 /// The session flag that marks the sequence as played.
 const SEEN_KEY: &str = "zwipe.opening";
 
-/// The narrowest window that gets the full ball of cards.
-const WIDE: &str = "(min-width: 900px)";
+/// The narrowest window that gets the larger ball.
+const WIDE_FROM: f32 = 600.0;
+
+/// The ball a window sees, in CSS pixels: the eye sits `eye` in front of the screen plane and
+/// `depth` in front of the ball's center, the ball has radius `radius`, and a tile is about
+/// `tile` wide before its gap. The proportions are the approved mock's; the wide tile is a little smaller so the wall runs past a hundred tiles.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Ball {
+    radius: f32,
+    eye: f32,
+    depth: f32,
+    tile: f32,
+    /// How many of the arts this ball shows, so a phone fetches fewer.
+    arts: usize,
+}
+
+const BALL_WIDE: Ball = Ball {
+    radius: 1400.0,
+    eye: 600.0,
+    depth: 900.0,
+    tile: 360.0,
+    arts: 24,
+};
+const BALL_NARROW: Ball = Ball {
+    radius: 820.0,
+    eye: 450.0,
+    depth: 540.0,
+    tile: 230.0,
+    arts: 12,
+};
+
+/// How much of its cell a tile fills along a row, and between rows; the rest is the thin gap.
+const FILL_ALONG: f32 = 0.94;
+const FILL_BETWEEN: f32 = 0.94 * 0.94;
+
+/// The row spacing in tile widths: the art's shape plus the gap.
+const ROW_SHAPE: f32 = 0.73 * 1.08;
+
+impl Ball {
+    fn of_width(width: f32) -> Self {
+        if width < WIDE_FROM {
+            BALL_NARROW
+        } else {
+            BALL_WIDE
+        }
+    }
+
+    /// The angle between rows, in radians.
+    fn row_step(self) -> f32 {
+        self.tile * ROW_SHAPE / self.radius
+    }
+
+    /// The distance between neighbors along the equator, in pixels.
+    fn cell_width(self) -> f32 {
+        self.tile * 1.06
+    }
+
+    /// A tile's width in pixels, the same on every row.
+    fn tile_width(self) -> f32 {
+        self.cell_width() * FILL_ALONG
+    }
+
+    /// A tile's height in pixels.
+    fn tile_height(self) -> f32 {
+        self.row_step() * self.radius * FILL_BETWEEN
+    }
+}
 
 /// Where the sequence stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,7 +198,9 @@ impl OpeningState {
         let phase = match (self.phase, input) {
             (Phase::Logo, Input::ImagesLoaded) => Phase::CardsIn,
             (Phase::Logo, Input::Cap) => Phase::Capped,
-            (Phase::CardsIn, Input::Landed | Input::Cap) | (Phase::Capped, Input::ImagesLoaded) => {
+            // The cap only judges cards that are not ready: ones already flying finish forming
+            // before the header comes in.
+            (Phase::CardsIn, Input::Landed) | (Phase::Capped, Input::ImagesLoaded) => {
                 Phase::Settled
             }
             (
@@ -167,6 +239,18 @@ impl OpeningState {
         matches!(self.phase, Phase::CardsIn | Phase::Settled)
     }
 
+    /// Whether this visit already saw the sequence, so the header needs no fade of its own.
+    #[must_use]
+    pub fn seen(self) -> bool {
+        self.quick
+    }
+
+    /// Whether the visitor asked for reduced motion.
+    #[must_use]
+    pub fn reduced(self) -> bool {
+        self.reduced
+    }
+
     /// How the cards come in: a visit that already saw the sequence, or one that asks for reduced
     /// motion, gets a fade.
     #[must_use]
@@ -198,81 +282,284 @@ pub fn use_opening() -> Option<OpeningState> {
     try_use_context::<OpeningContext>().map(|context| (context.0)())
 }
 
-/// One card of the sphere.
+/// One tile of the sphere.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Spot {
+    /// Which row it is on, counting up from the equator (negative below it).
+    row: i16,
     /// Turn about the vertical axis, in degrees.
     yaw: f32,
     /// Tilt up or down, in degrees.
     pitch: f32,
+    /// The angle to its neighbor along the row, in degrees.
+    yaw_step: f32,
+    /// The angle the tile spans along the row, in degrees.
+    yaw_span: f32,
+    /// The angle to the next row, in degrees.
+    pitch_step: f32,
+    /// The angle the tile spans from top to bottom, in degrees.
+    pitch_span: f32,
     /// Which art it shows.
     art: usize,
-    /// Where its swoop starts, across and up, in sphere radii.
+    /// How long its swoop waits, so they land from the middle outward.
+    delay: u32,
+    /// Where its swoop starts, across and up.
     from: (f32, f32),
     /// How far it twists on the way in, in degrees.
     twist: f32,
 }
 
-/// `n` cards spread evenly over a sphere (a Fibonacci spiral), each with its art and the start of
-/// its swoop.
-fn spots(n: usize) -> Vec<Spot> {
-    let golden = 137.507_77_f32;
-    let count = f32::from(u16::try_from(n).unwrap_or(u16::MAX)).max(1.0);
-    (0..n)
-        .map(|i| {
-            let step = f32::from(u16::try_from(i).unwrap_or(u16::MAX));
-            let height = 1.0 - 2.0 * (step + 0.5) / count;
-            let wrap = |spread: usize, scale: f32| {
-                let slot = i.wrapping_mul(spread).checked_rem(11).unwrap_or(0);
-                (f32::from(u16::try_from(slot).unwrap_or(0)) - 5.0) * scale
-            };
-            Spot {
-                yaw: (step * golden + 180.0).rem_euclid(360.0) - 180.0,
-                pitch: height.asin().to_degrees(),
-                art: i.wrapping_mul(7).checked_rem(ART.len()).unwrap_or(0),
-                from: (wrap(5, 0.16), wrap(3, 0.12)),
-                twist: wrap(7, 9.0),
+/// The tiles of the ball a window of `width` by `height` sees from inside: rows by latitude, as
+/// many tiles on each as its circumference holds, odd rows half a tile over, and only the ones
+/// the window can see (with a margin for the drift).
+fn layout(width: f32, height: f32) -> Vec<Spot> {
+    let ball = Ball::of_width(width);
+    let rad = f32::to_radians(1.0);
+    let step_b = ball.row_step();
+    let fov_x = (width / 2.0 / ball.eye).atan() + 10.0 * rad;
+    let fov_y = (height / 2.0 / ball.eye).atan() + 8.0 * rad;
+    let mut out = Vec::new();
+    for row in -8_i16..=8 {
+        let b0 = f32::from(row) * step_b;
+        if b0.abs() > 85.0 * rad {
+            continue;
+        }
+        let step_a = ball.cell_width() / (ball.radius * b0.cos());
+        for col in -12_i16..=12 {
+            let shift = if row.rem_euclid(2) == 1 { 0.5 } else { 0.0 };
+            let a0 = (f32::from(col) + shift) * step_a;
+            if a0.abs() > 0.75 * std::f32::consts::PI {
+                continue;
             }
-        })
-        .collect()
+            let x = ball.radius * b0.cos() * a0.sin();
+            let y = ball.radius * b0.sin();
+            let z = -ball.depth - ball.radius * b0.cos() * a0.cos();
+            if z >= -140.0 || x.abs().atan2(-z) >= fov_x || y.abs().atan2(-z) >= fov_y {
+                continue;
+            }
+            out.push(Spot {
+                row,
+                yaw: a0.to_degrees(),
+                pitch: b0.to_degrees(),
+                yaw_step: step_a.to_degrees(),
+                yaw_span: (step_a * FILL_ALONG).to_degrees(),
+                pitch_step: step_b.to_degrees(),
+                pitch_span: (ball.tile_height() / ball.radius).to_degrees(),
+                art: 0,
+                delay: 0,
+                from: (0.0, 0.0),
+                twist: 0.0,
+            });
+        }
+    }
+    // Land from the middle outward: rank by distance from the view's center.
+    let mut order: Vec<usize> = (0..out.len()).collect();
+    order.sort_by(|&p, &q| {
+        let far = |i: usize| out.get(i).map_or(0.0, |s| s.yaw.hypot(s.pitch));
+        far(p).total_cmp(&far(q))
+    });
+    let last = u32::try_from(out.len().saturating_sub(1))
+        .unwrap_or(1)
+        .max(1);
+    for (rank, &i) in order.iter().enumerate() {
+        let rank = u32::try_from(rank).unwrap_or(0);
+        if let Some(spot) = out.get_mut(i) {
+            spot.delay = rank
+                .saturating_mul(STAGGER_MS)
+                .checked_div(last)
+                .unwrap_or(0);
+        }
+    }
+    // Arts in reading order, each differing from its left neighbor and from the tiles above it,
+    // so no art sits next to itself.
+    let mut placed: Vec<Spot> = Vec::with_capacity(out.len());
+    for (i, mut spot) in out.drain(..).enumerate() {
+        let near = |other: &Spot| {
+            other.row.abs_diff(spot.row) <= 1
+                && (other.yaw - spot.yaw).abs() < spot.yaw_step.max(other.yaw_step) * 1.5
+        };
+        let mut art = i
+            .wrapping_mul(7)
+            .wrapping_add(i.checked_div(5).unwrap_or(0))
+            .checked_rem(ball.arts)
+            .unwrap_or(0);
+        for _ in 0..ball.arts {
+            if !placed.iter().any(|other| near(other) && other.art == art) {
+                break;
+            }
+            art = art.wrapping_add(1).checked_rem(ball.arts).unwrap_or(0);
+        }
+        spot.art = art;
+        let wrap = |spread: usize, scale: f32| {
+            let slot = i.wrapping_mul(spread).checked_rem(11).unwrap_or(0);
+            (f32::from(u16::try_from(slot).unwrap_or(0)) - 5.0) * scale
+        };
+        spot.from = (wrap(5, 0.16), wrap(3, 0.12));
+        spot.twist = wrap(7, 9.0);
+        placed.push(spot);
+    }
+    placed
 }
+
+/// What the page tells the sequence at the start: whether this tab saw it, whether motion is
+/// reduced, and the window.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Probe {
+    seen: bool,
+    reduced: bool,
+    width: f32,
+    height: f32,
+}
+
+impl Probe {
+    /// What the probe answers when the page cannot be asked: a visit that has seen the sequence,
+    /// with reduced motion, so the page shows at once and quietly.
+    const FALLBACK: Self = Self {
+        seen: true,
+        reduced: true,
+        width: 0.0,
+        height: 0.0,
+    };
+
+    /// From the page's `[seen, reduced, width, height]`, flags as 0 or 1.
+    fn of(sent: [f32; 4]) -> Self {
+        let [seen, reduced, width, height] = sent;
+        Self {
+            seen: seen > 0.5,
+            reduced: reduced > 0.5,
+            width,
+            height,
+        }
+    }
+}
+
+/// Whether the cards can form: every one of the `total` has loaded (`ready`) or failed (`dead`),
+/// and at least one is up to show.
+fn cards_settled(total: usize, ready: usize, dead: usize) -> bool {
+    total > 0 && ready > 0 && ready.saturating_add(dead) >= total
+}
+
+/// The `data-header` value: the header, footer and screen are held until the probe has answered
+/// and the sequence says they are in.
+fn header_mark(state: OpeningState, known: bool) -> &'static str {
+    if known && state.header_shown() {
+        "show"
+    } else {
+        "hold"
+    }
+}
+
+/// The `data-logo` value: "pending" until the probe has answered (a host that prerenders can show
+/// the logo for a first visit meanwhile), then "show" while the logo is on the page and "gone"
+/// once it dissipates.
+fn logo_mark(state: OpeningState, known: bool) -> &'static str {
+    if !known {
+        "pending"
+    } else if state.logo_shown() {
+        "show"
+    } else {
+        "gone"
+    }
+}
+
+/// Asks which of the tiles' images finished before the page could listen (a prerendered page
+/// hydrates after the cache has them, and sends no load event): `[tile, loaded]` for each.
+const COMPLETE_JS: &str = "const out = []; document.querySelectorAll('.opening .sphere-art').forEach((img) => { if (img.complete) out.push([Number(img.dataset.n), img.naturalWidth > 0]); }); dioxus.send(out);";
+
+/// Sends `[0, 0, 0]` when reduced motion is asked for after load and `[1, width, height]` when the
+/// window's width changes, and keeps the sphere still while the tab is hidden.
+const WATCH_JS: &str = "const mq = matchMedia('(prefers-reduced-motion: reduce)'); mq.addEventListener('change', (e) => { if (e.matches) dioxus.send([0, 0, 0]); }); let last = innerWidth, timer = 0; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (innerWidth !== last) { last = innerWidth; dioxus.send([1, innerWidth, innerHeight]); } }, 200); }); const pause = () => { const o = document.querySelector('.opening'); if (o) { if (document.hidden) o.setAttribute('data-paused', ''); else o.removeAttribute('data-paused'); } }; document.addEventListener('visibilitychange', pause); pause();";
 
 /// The provider and the layer: runs the sequence, draws the logo and the sphere, and wraps
 /// `children`, the page, in an element that says what shows through `data-header` ("hold" or
 /// "show") for the host's rules. Mount it above the screens that keep the sphere from one to the
-/// next.
+/// next. `still` is the url of the sphere's still picture, which stands in for the tiles under
+/// reduced motion and when none of their images loads.
 #[component]
-pub fn Opening(children: Element) -> Element {
+pub fn Opening(#[props(default)] still: String, children: Element) -> Element {
     let mut state = use_signal(|| OpeningState::start(false));
-    let mut count = use_signal(|| 0usize);
-    let mut loaded = use_signal(|| 0usize);
-    let mut failed = use_signal(|| false);
+    let mut view = use_signal(|| None::<(f32, f32)>);
+    let mut ready = use_signal(HashSet::<usize>::new);
+    let mut dead = use_signal(HashSet::<usize>::new);
     use_context_provider(|| OpeningContext(state));
     use_future(move || async move {
         let mut probe = document::eval(&format!(
             "let seen = false;\
              try {{ seen = sessionStorage.getItem('{SEEN_KEY}') === '1'; sessionStorage.setItem('{SEEN_KEY}', '1'); }} catch (_) {{}}\
-             dioxus.send([seen, matchMedia('(prefers-reduced-motion: reduce)').matches, matchMedia('{WIDE}').matches]);"
+             dioxus.send([seen ? 1 : 0, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, innerWidth, innerHeight]);"
         ));
-        let [seen, reduced, wide] = probe
-            .recv::<[bool; 3]>()
+        let probe = probe
+            .recv::<[f32; 4]>()
             .await
-            .unwrap_or([true, true, false]);
-        let mut next = OpeningState::start(seen);
-        if reduced {
+            .map_or(Probe::FALLBACK, Probe::of);
+        let mut next = OpeningState::start(probe.seen);
+        if probe.reduced {
             next = next.on(Input::ReducedMotion);
         }
         state.set(next);
-        count.set(if wide { WIDE_CARDS } else { NARROW_CARDS });
-        if !seen {
+        view.set(Some((probe.width, probe.height)));
+        if !probe.seen {
             sleep(CAP).await;
             let now = state();
             state.set(now.on(Input::Cap));
         }
     });
+    use_future(move || async move {
+        let mut watch = document::eval(WATCH_JS);
+        while let Ok([kind, width, height]) = watch.recv::<[f32; 3]>().await {
+            if kind < 0.5 {
+                let now = state();
+                state.set(now.on(Input::ReducedMotion));
+            } else {
+                // A new window size builds a new ball, whose tiles load afresh.
+                ready.write().clear();
+                dead.write().clear();
+                view.set(Some((width, height)));
+            }
+        }
+    });
+    let reduced = state().reduced();
+    let spots = view().map_or_else(Vec::new, |(width, height)| {
+        if reduced {
+            Vec::new()
+        } else {
+            layout(width, height)
+        }
+    });
+    let ball = view().map(|(width, _)| Ball::of_width(width));
+    let total = spots.len();
+    let tiles_dead = total > 0 && dead.read().len() >= total;
+    // Tiles that finished before the page could listen send no load event, so ask each one once
+    // they are on the page.
     use_effect(move || {
-        let total = count();
-        if total > 0 && loaded() >= total && !failed() {
+        if view().is_none() || state.peek().reduced() {
+            return;
+        }
+        spawn(async move {
+            let mut done = document::eval(COMPLETE_JS);
+            let Ok(finished) = done.recv::<Vec<(usize, bool)>>().await else {
+                return;
+            };
+            for (n, loaded) in finished {
+                if loaded {
+                    ready.write().insert(n);
+                } else {
+                    dead.write().insert(n);
+                }
+            }
+        });
+    });
+    // Every tile has settled and at least one image is up: the rest of the sphere forms without
+    // the ones that failed.
+    use_effect(move || {
+        let (width, height) = view().unwrap_or_default();
+        let tiles = if state.peek().reduced() {
+            0
+        } else {
+            layout(width, height).len()
+        };
+        let up = ready.read().len();
+        if cards_settled(tiles, up, dead.read().len()) {
             let now = *state.peek();
             state.set(now.on(Input::ImagesLoaded));
         }
@@ -288,34 +575,68 @@ pub fn Opening(children: Element) -> Element {
         }
     });
     let now = state();
-    let known = count() > 0;
-    let spots = spots(count());
+    let known = view().is_some();
+    let sphere_style = ball.map_or_else(String::new, |ball| {
+        format!(
+            "--eye:{:.0}px;--center:{:.0}px;--radius:{:.0}px;--tw:{:.0}px;--th:{:.0}px;",
+            ball.eye,
+            ball.eye - ball.depth,
+            ball.radius,
+            ball.tile_width(),
+            ball.tile_height()
+        )
+    });
+    let show_still = known && !still.is_empty() && (reduced || tiles_dead);
     rsx! {
         div {
             class: "opening",
-            "data-header": if known && now.header_shown() { "show" } else { "hold" },
+            "data-header": header_mark(now, known),
             "data-cards": if now.cards_shown() { "in" } else { "out" },
             "data-motion": if now.motion() == Motion::Fade { "fade" } else { "swoop" },
-            "data-logo": if known && now.logo_shown() { "show" } else { "gone" },
+            "data-logo": logo_mark(now, known),
+            "data-pace": if now.seen() { "quick" } else { "full" },
             div { class: "opening-logo", "aria-hidden": "true",
                 // The ghost holds the art's full size while it decodes, so the logo never drifts.
                 div { class: "logo opening-logo-ghost", {logo::ZWIPE} }
                 div { class: "logo", Decode { text: logo::ZWIPE } }
             }
-            div { class: "opening-sphere", "aria-hidden": "true",
+            div { class: "opening-sphere", style: "{sphere_style}", "aria-hidden": "true",
+                if show_still {
+                    img {
+                        class: "opening-still",
+                        src: "{still}",
+                        alt: "",
+                        draggable: false,
+                        onload: move |_| {
+                            let now = *state.peek();
+                            state.set(now.on(Input::ImagesLoaded));
+                        },
+                    }
+                }
                 div { class: "sphere-spin",
-                    for (n , spot) in spots.iter().enumerate() {
-                        div {
-                            key: "{n}",
-                            class: "sphere-card",
-                            style: "--n:{n};--yaw:{spot.yaw:.1}deg;--pitch:{spot.pitch:.1}deg;--fx:{spot.from.0:.2};--fy:{spot.from.1:.2};--tw:{spot.twist:.0}deg;",
-                            img {
-                                class: "sphere-art",
-                                src: ART.get(spot.art).copied().unwrap_or_default(),
-                                alt: "",
-                                draggable: false,
-                                onload: move |_| loaded += 1,
-                                onerror: move |_| failed.set(true),
+                    div { class: "sphere-tilt",
+                        div { class: "sphere-ball",
+                            for (n , spot) in spots.iter().enumerate().filter(|(n, _)| !dead.read().contains(n)) {
+                                div {
+                                    key: "{n}",
+                                    class: "sphere-card",
+                                    style: "--yaw:{spot.yaw:.2}deg;--pitch:{spot.pitch:.2}deg;--delay:{spot.delay}ms;--fx:{spot.from.0:.2};--fy:{spot.from.1:.2};--spin:{spot.twist:.0}deg;",
+                                    img {
+                                        class: "sphere-art",
+                                        src: ART.get(spot.art).copied().unwrap_or_default(),
+                                        alt: "",
+                                        draggable: false,
+                                        "data-n": "{n}",
+                                        decoding: "async",
+                                        "fetchpriority": "low",
+                                        onload: move |_| {
+                                            ready.write().insert(n);
+                                        },
+                                        onerror: move |_| {
+                                            dead.write().insert(n);
+                                        },
+                                    }
+                                }
                             }
                         }
                     }
@@ -377,13 +698,42 @@ mod tests {
     }
 
     #[test]
-    fn the_cap_during_the_swoop_brings_the_header_in_over_it() {
+    fn the_cap_during_the_swoop_waits_for_the_cards_to_land() {
         let state = run(
             OpeningState::start(false),
             &[Input::ImagesLoaded, Input::Cap],
         );
-        assert_eq!(state.phase(), Phase::Settled);
-        assert!(state.header_shown() && state.cards_shown());
+        assert_eq!(state.phase(), Phase::CardsIn);
+        assert!(!state.header_shown());
+        assert_eq!(state.on(Input::Landed).phase(), Phase::Settled);
+    }
+
+    #[test]
+    fn the_swoop_forms_the_cards_inside_the_cap() {
+        assert!(SWOOP < CAP);
+    }
+
+    #[test]
+    fn reduced_motion_from_settled_and_capped_changes_only_the_motion() {
+        let settled = run(
+            OpeningState::start(false),
+            &[Input::ImagesLoaded, Input::Landed],
+        )
+        .on(Input::ReducedMotion);
+        assert_eq!(settled.phase(), Phase::Settled);
+        assert_eq!(settled.motion(), Motion::Fade);
+        let capped = OpeningState::start(false)
+            .on(Input::Cap)
+            .on(Input::ReducedMotion);
+        assert_eq!(capped.phase(), Phase::Capped);
+        assert_eq!(capped.motion(), Motion::Fade);
+        assert_eq!(capped.on(Input::ImagesLoaded).phase(), Phase::Settled);
+    }
+
+    #[test]
+    fn only_a_seen_visit_is_marked_seen() {
+        assert!(OpeningState::start(true).seen());
+        assert!(!OpeningState::start(false).seen());
     }
 
     #[test]
@@ -453,23 +803,145 @@ mod tests {
     }
 
     #[test]
-    fn the_sphere_spreads_its_cards_evenly() {
-        let all = spots(WIDE_CARDS);
-        assert_eq!(all.len(), WIDE_CARDS);
-        assert!(all.iter().all(|s| s.yaw >= -180.0 && s.yaw <= 180.0));
-        assert!(all.iter().all(|s| s.pitch.abs() < 90.0));
-        let above = all.iter().filter(|s| s.pitch > 0.0).count();
-        assert_eq!(above, WIDE_CARDS / 2);
-        assert!(all.iter().all(|s| s.art < ART.len()));
-        let mut near = all.iter();
-        let first = near.next().unwrap();
-        assert!(
-            near.all(|s| (s.yaw - first.yaw).abs() > 1.0 || (s.pitch - first.pitch).abs() > 1.0)
-        );
+    fn the_cards_form_once_every_image_settled_and_one_is_up() {
+        assert!(cards_settled(12, 12, 0));
+        assert!(cards_settled(12, 10, 2));
+        assert!(!cards_settled(12, 10, 1));
+        assert!(!cards_settled(0, 0, 0));
+        assert!(!cards_settled(12, 0, 12));
     }
 
     #[test]
-    fn no_cards_make_an_empty_sphere() {
-        assert_eq!(spots(0).len(), 0);
+    fn nothing_shows_before_the_probe_answers() {
+        let state = OpeningState::start(false);
+        assert_eq!(header_mark(state, false), "hold");
+        assert_eq!(logo_mark(state, false), "pending");
+        assert_eq!(logo_mark(state, true), "show");
+        let capped = state.on(Input::Cap);
+        assert_eq!(header_mark(capped, false), "hold");
+        assert_eq!(header_mark(capped, true), "show");
+        assert_eq!(logo_mark(capped, true), "gone");
+    }
+
+    #[test]
+    fn a_page_that_cannot_be_probed_is_seen_and_quiet() {
+        let probe = Probe::FALLBACK;
+        let state = OpeningState::start(probe.seen);
+        assert!(state.header_shown());
+        assert!(probe.reduced);
+        assert_eq!(state.motion(), Motion::Fade);
+        assert_eq!(Probe::of([1.0, 0.0, 1440.0, 900.0]).width, 1440.0);
+        assert!(!Probe::of([0.0, 0.0, 1.0, 1.0]).seen);
+    }
+
+    /// The windows the sphere is built for: a desktop, a laptop and a phone.
+    const WINDOWS: [(f32, f32); 4] = [
+        (1440.0, 900.0),
+        (1920.0, 1080.0),
+        (900.0, 700.0),
+        (390.0, 844.0),
+    ];
+
+    #[test]
+    fn the_sphere_is_a_dense_wall_of_small_tiles() {
+        assert!(
+            layout(1440.0, 900.0).len() > 100,
+            "{}",
+            layout(1440.0, 900.0).len()
+        );
+        assert!(layout(390.0, 844.0).len() > 50);
+        for (width, height) in WINDOWS {
+            let all = layout(width, height);
+            assert!(all.iter().all(|s| s.art < Ball::of_width(width).arts));
+            assert!(all.iter().all(|s| s.row.abs() < 8));
+        }
+    }
+
+    #[test]
+    fn tiles_never_touch_a_neighbor_along_a_row_or_between_rows() {
+        for (width, height) in WINDOWS {
+            let all = layout(width, height);
+            let mut rows: Vec<i16> = all.iter().map(|s| s.row).collect();
+            rows.sort_unstable();
+            rows.dedup();
+            for row in &rows {
+                let mut tiles: Vec<&Spot> = all.iter().filter(|s| s.row == *row).collect();
+                tiles.sort_by(|a, b| a.yaw.total_cmp(&b.yaw));
+                for tile in &tiles {
+                    assert!(
+                        tile.yaw_span < tile.yaw_step,
+                        "row {row}: the tile is wider than its spacing"
+                    );
+                    assert!(
+                        tile.pitch_span < tile.pitch_step,
+                        "row {row}: the tile is taller than the row spacing"
+                    );
+                }
+                for pair in tiles.windows(2) {
+                    if let [a, b] = pair {
+                        assert!(
+                            b.yaw - a.yaw > a.yaw_span,
+                            "row {row}: neighbors {} and {} overlap",
+                            a.yaw,
+                            b.yaw
+                        );
+                    }
+                }
+            }
+            for pair in rows.windows(2) {
+                let (Some(low), Some(high)) = (
+                    all.iter().find(|s| s.row == pair[0]),
+                    all.iter().find(|s| s.row == pair[1]),
+                ) else {
+                    continue;
+                };
+                let gap = (high.pitch - low.pitch).abs();
+                assert!(
+                    gap > low.pitch_span && gap > high.pitch_span,
+                    "rows {pair:?} too close"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn no_art_sits_next_to_itself() {
+        for (width, height) in WINDOWS {
+            let all = layout(width, height);
+            for (i, a) in all.iter().enumerate() {
+                for b in all.iter().skip(i + 1) {
+                    let near = a.row.abs_diff(b.row) <= 1
+                        && (a.yaw - b.yaw).abs() < a.yaw_step.max(b.yaw_step) * 1.5;
+                    assert!(!(near && a.art == b.art), "{width}: art {} repeats", a.art);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rows_have_fewer_tiles_toward_the_poles() {
+        let all = layout(1440.0, 900.0);
+        let count = |row: i16| all.iter().filter(|s| s.row == row).count();
+        assert!(count(0) > count(3));
+        assert!(count(3) >= count(5));
+    }
+
+    #[test]
+    fn the_swoop_lands_from_the_middle_outward_inside_the_stagger() {
+        let all = layout(1440.0, 900.0);
+        assert!(all.iter().all(|s| s.delay <= STAGGER_MS));
+        assert!(all.iter().any(|s| s.delay == STAGGER_MS));
+        let middle = all
+            .iter()
+            .min_by(|a, b| a.yaw.hypot(a.pitch).total_cmp(&b.yaw.hypot(b.pitch)))
+            .unwrap();
+        assert_eq!(middle.delay, 0);
+    }
+
+    #[test]
+    fn the_tile_sizes_follow_the_ball() {
+        let wide = BALL_WIDE;
+        assert!((wide.tile_width() - 360.0 * 1.06 * FILL_ALONG).abs() < 0.5);
+        assert!((wide.tile_height() / wide.tile_width() - 0.70).abs() < 0.02);
     }
 }

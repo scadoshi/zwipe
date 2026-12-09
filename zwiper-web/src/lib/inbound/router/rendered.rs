@@ -44,7 +44,6 @@ fn Root(session: Option<Session>) -> Element {
     let dialogs = components::use_dialog_host();
     use_context_provider(|| dialogs);
     use_context_provider(|| Signal::new(None::<HintTopic>));
-    use_context_provider(|| components::SplashGate(Signal::new(true)));
     use_context_provider(|| MenuOpen(Signal::new(false)));
     use_context_provider(|| LoginPrefill(Signal::new(None)));
     DeckOpener::use_provider();

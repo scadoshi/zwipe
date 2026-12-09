@@ -5309,7 +5309,10 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 }
 
 /* The logo alone on the blank page, centered, until the header comes in. It
-   dissipates: it blurs and fades. */
+   is hidden by default and shown only while the sequence says so, with no
+   transition on the way in, so it is there from the first frame it is shown.
+   It dissipates on the way out: it blurs and fades, and only then drops out
+   of sight. */
 .opening-logo {
     position: fixed;
     inset: 0;
@@ -5317,7 +5320,17 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     display: grid;
     place-content: center;
     pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    filter: blur(8px);
     transition: opacity 0.9s ease, filter 0.9s ease, visibility 0s linear 0.9s;
+}
+
+.opening[data-logo="show"] .opening-logo {
+    opacity: 1;
+    visibility: visible;
+    filter: none;
+    transition: none;
 }
 
 .opening-logo > .logo {
@@ -5331,34 +5344,34 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     visibility: hidden;
 }
 
-.opening[data-logo="gone"] .opening-logo {
-    opacity: 0;
-    visibility: hidden;
-    filter: blur(8px);
-}
-
-/* A ball of cards seen from inside, fixed behind the page. Each card sits on
-   the ball by its own yaw and pitch and faces the middle; the ball turns
-   slowly. The page color laid over it keeps text legible. */
+/* The inside of a ball of small art tiles, fixed behind the page, as in the
+   approved mock: the eye sits off the ball's center, so the wall is far in the
+   middle and near at the edges. The host sets the ball's numbers on the layer
+   (--eye, --center, --radius, --tw, --th) and each tile its yaw and pitch;
+   a tile faces the middle, smaller than its row's spacing both ways, so none
+   can touch another. The page color laid over it keeps text legible. */
 .opening-sphere {
-    --sphere-r: max(58vw, 58vh);
-    --card-w: calc(var(--sphere-r) * 0.64);
     position: fixed;
     inset: 0;
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
-    perspective: calc(var(--sphere-r) * 1.15);
+    perspective: var(--eye, 600px);
     perspective-origin: 50% 50%;
     visibility: hidden;
     opacity: 0;
-    transition: opacity 1.1s ease, visibility 0s linear 1.1s;
+    transition: opacity 0.9s ease, visibility 0s linear 0.9s;
 }
 
 .opening[data-cards="in"] .opening-sphere {
     visibility: visible;
     opacity: 1;
-    transition: opacity 1.1s ease;
+    transition: opacity 0.9s ease;
+}
+
+/* A swoop is the tiles' own entrance; the layer under them shows at once. */
+.opening[data-cards="in"][data-motion="swoop"] .opening-sphere {
+    transition: none;
 }
 
 .opening-sphere::after {
@@ -5368,51 +5381,85 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
 }
 
-.sphere-spin {
+/* The still picture of the sphere, for reduced motion and for images that
+   failed. */
+.opening-still {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sphere-spin,
+.sphere-tilt,
+.sphere-ball {
     position: absolute;
     left: 50%;
     top: 50%;
     width: 0;
     height: 0;
     transform-style: preserve-3d;
-    animation: sphere-spin 320s linear infinite;
+}
+
+/* The slow drift turns about the eye, not the ball: a few degrees each way. */
+.sphere-spin {
+    animation: sphere-yaw 56s ease-in-out infinite;
+}
+
+.sphere-tilt {
+    animation: sphere-pitch 38s ease-in-out infinite;
+}
+
+.sphere-ball {
+    transform: translateZ(var(--center, -300px));
 }
 
 .sphere-card {
     position: absolute;
-    left: calc(var(--card-w) / -2);
-    top: calc(var(--card-w) * -0.375);
-    width: var(--card-w);
-    height: calc(var(--card-w) * 0.75);
+    left: calc(var(--tw, 400px) / -2);
+    top: calc(var(--th, 280px) / -2);
+    width: var(--tw, 400px);
+    height: var(--th, 280px);
     transform-style: preserve-3d;
-    transform: rotateY(var(--yaw)) rotateX(var(--pitch)) translateZ(calc(var(--sphere-r) * -1));
+    transform: rotateY(var(--yaw)) rotateX(var(--pitch)) translateZ(calc(var(--radius, 1400px) * -1));
     backface-visibility: hidden;
 }
 
+/* The house corner (14px on a control 36px tall, scaled by height), a squircle
+   where the browser draws one and a plain round where it does not. */
 .sphere-art {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: var(--panel-radius);
+    border-radius: calc(var(--th, 280px) * 0.39);
+    corner-shape: squircle;
     backface-visibility: hidden;
     opacity: 0;
 }
 
-/* Swoop: each card flies in from the viewer's side, twisting, a beat after
-   the one before. A fade needs no flight, only the layer's own opacity. */
+/* Swoop: each tile flies in from the viewer's side, twisting, a beat after the
+   one before, the middle first. The last lands at 900ms (opening.rs's SWOOP).
+   A fade needs no flight, only the layer's own opacity. */
 .opening[data-cards="in"][data-motion="swoop"] .sphere-art {
-    animation: sphere-swoop 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--n) * 22ms) both;
+    animation: sphere-swoop 0.58s cubic-bezier(0.2, 0.8, 0.3, 1) var(--delay, 0ms) both;
 }
 
 .opening[data-cards="in"][data-motion="fade"] .sphere-art {
     opacity: 1;
 }
 
+/* A hidden tab keeps the sphere still. */
+.opening[data-paused] .sphere-spin,
+.opening[data-paused] .sphere-tilt {
+    animation-play-state: paused;
+}
+
 @keyframes sphere-swoop {
     from {
         opacity: 0;
-        transform: translate3d(calc(var(--sphere-r) * var(--fx)), calc(var(--sphere-r) * var(--fy)), calc(var(--sphere-r) * 1.2)) rotateZ(var(--tw)) scale(0.4);
+        transform: translate3d(calc(var(--fx) * var(--tw, 400px)), calc(var(--fy) * var(--th, 280px)), 360px) rotateZ(var(--spin)) scale(0.4);
     }
 
     to {
@@ -5421,20 +5468,37 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     }
 }
 
-@keyframes sphere-spin {
-    to {
-        transform: rotateY(360deg);
+@keyframes sphere-yaw {
+    0%, 100% {
+        transform: translateZ(var(--eye, 600px)) rotateY(0deg) translateZ(calc(var(--eye, 600px) * -1));
+    }
+
+    25% {
+        transform: translateZ(var(--eye, 600px)) rotateY(5deg) translateZ(calc(var(--eye, 600px) * -1));
+    }
+
+    75% {
+        transform: translateZ(var(--eye, 600px)) rotateY(-5deg) translateZ(calc(var(--eye, 600px) * -1));
     }
 }
 
-@media (max-width: 899px) {
-    .opening-sphere {
-        --sphere-r: max(70vw, 52vh);
+@keyframes sphere-pitch {
+    0%, 100% {
+        transform: translateZ(var(--eye, 600px)) rotateX(0deg) translateZ(calc(var(--eye, 600px) * -1));
+    }
+
+    25% {
+        transform: translateZ(var(--eye, 600px)) rotateX(2deg) translateZ(calc(var(--eye, 600px) * -1));
+    }
+
+    75% {
+        transform: translateZ(var(--eye, 600px)) rotateX(-2deg) translateZ(calc(var(--eye, 600px) * -1));
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .sphere-spin {
+    .sphere-spin,
+    .sphere-tilt {
         animation: none;
     }
 
