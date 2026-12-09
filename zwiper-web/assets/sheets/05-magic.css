@@ -669,45 +669,46 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
 /* A chip holding a mana pip is a choice in that pip's color. Unpicked, it is
    the kit's gray chip with the symbol in the pip's color; picked, it fills
    with the pip's color and the symbol takes the pip's ink, which the fill's
-   lightness picks. The pip inside is its symbol alone, with no fill of its
-   own; a ghost chip hides it, so the ghost is the chip's shape alone. */
-.chip:has(> i.ms.ms-cost) {
+   lightness picks. The pip inside, bare or in an identity's pips, is its
+   symbol alone, with no fill of its own; a ghost chip hides it, so the
+   ghost is the chip's shape alone. */
+.chip:has(i.ms.ms-cost) {
     --pip-fill: #beb9b2;
 }
 
-.chip:has(> .ms-w) {
+.chip:has(.ms-w) {
     --pip-fill: var(--mana-white);
 }
 
-.chip:has(> .ms-u) {
+.chip:has(.ms-u) {
     --pip-fill: var(--mana-blue);
 }
 
-.chip:has(> .ms-b) {
+.chip:has(.ms-b) {
     --pip-fill: var(--mana-black);
 }
 
-.chip:has(> .ms-r) {
+.chip:has(.ms-r) {
     --pip-fill: var(--mana-red);
 }
 
-.chip:has(> .ms-g) {
+.chip:has(.ms-g) {
     --pip-fill: var(--mana-green);
 }
 
-.chip.selected:has(> i.ms.ms-cost) {
+.chip.selected:has(i.ms.ms-cost) {
     --fill: var(--pip-fill);
 }
 
-.chip > i.ms.ms-cost {
+.chip i.ms.ms-cost {
     background: none;
 }
 
-.chip:not(.ghost-box) > i.ms.ms-cost {
+.chip:not(.ghost-box) i.ms.ms-cost {
     color: var(--pip-fill);
 }
 
-.chip.selected:not(.ghost-box) > i.ms.ms-cost {
+.chip.selected:not(.ghost-box) i.ms.ms-cost {
     color: var(--pip-ink);
 }
 
