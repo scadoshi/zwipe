@@ -37,7 +37,6 @@
     gap: var(--space-2);
 }
 
-
 /* Inline reminder reveal below the chip row — eases open via the grid-rows
    0fr<->1fr technique. */
 .keyword-reveal {
@@ -1096,7 +1095,6 @@ button.set-chip:focus-visible {
     outline: none;
     border-color: var(--accent-primary);
 }
-
 
 /* On the Sets page the row sits the deck list's gap over the years, as its
    chip rows do. */
@@ -2516,8 +2514,8 @@ button.set-chip:focus-visible {
     }
 }
 
-/* A chart's title: plain muted text, centered over its chart with its "?"
-   beside it at the button's own margin. */
+/* A chart's title: an h3 on the type scale (16px bold), centered over its
+   chart with its "?" beside it at the button's own margin. */
 .chart-label {
     display: inline-flex;
     align-items: center;
@@ -2525,9 +2523,11 @@ button.set-chip:focus-visible {
     align-self: center;
 }
 
-.chart-label-chip {
-    color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.75rem;
+.chart-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 /* ---- Shared pieces the components emit: the narrow container, an icon
@@ -3566,7 +3566,6 @@ html.keyboard-up .swipe-dock-pair {
     margin: 0;
 }
 
-
 .deck-bands {
     display: flex;
     flex-direction: column;
@@ -4272,8 +4271,6 @@ h3.group-heading {
         background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
 }
-
-
 
 .group-count {
     color: var(--ink-text-muted, var(--text-muted));

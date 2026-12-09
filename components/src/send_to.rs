@@ -131,6 +131,8 @@ const POPUP: Popout = Popout {
     body: ".send-to-body",
     closers: ".send-to-close, .send-to-backdrop, .send-to-list .chip:not(.send-to-ghost)",
     align: Align::End,
+    drop: false,
+    focus: "",
 };
 
 /// Sizes the ghost chips to the deck list's height the last time it loaded, ahead of each

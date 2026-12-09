@@ -692,6 +692,13 @@ button {
     text-align: left;
 }
 
+/* Content right under a screen's title starts at the title's own bottom
+   margin: one --space-5 (24px) between them, as in the app, where the title
+   sits inside the content. */
+.screen-title + .screen-content {
+    padding-top: 0;
+}
+
 /* A results list pads its own column, so its title starts on that edge
    with no pad of its own. */
 .card-page-list > .screen-title {

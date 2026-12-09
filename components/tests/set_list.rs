@@ -154,6 +154,30 @@ fn the_open_popout_holds_all_years_then_every_year_picked_or_not() {
 }
 
 #[test]
+fn the_open_popout_draws_its_closers_and_the_year_button_stays_lit() {
+    let html = render(|| listing(&["2026"], true));
+    assert!(
+        html.contains(r#"<button type="button" class="tag-chip set-year-open picked""#),
+        "the Year button stays shown, lit: {html}"
+    );
+    assert!(
+        html.contains(r#"class="nav-dropdown-backdrop set-year-backdrop""#),
+        "a click away closes it: {html}"
+    );
+    assert!(
+        html.contains(r#"class="hint-close set-year-close" aria-label="Close""#),
+        "its plain x closes it: {html}"
+    );
+    assert!(
+        html.contains(r#"role="dialog" aria-label="Year" aria-hidden="false""#),
+        "{html}"
+    );
+    let closed = render(|| listing(&["2026"], false));
+    assert!(!closed.contains("set-year-backdrop"), "{closed}");
+    assert!(!closed.contains("set-year-open picked"), "{closed}");
+}
+
+#[test]
 fn the_ghost_draws_the_controls_and_one_year_as_shapes_with_no_words() {
     fn ghost() -> Element {
         let years_open = use_signal(|| false);

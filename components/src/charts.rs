@@ -26,18 +26,18 @@ use crate::fold::{FOLD_AT, Fold, SeeMore, fold_split};
 use crate::kept::{KeptChips, use_kept_if};
 use crate::role_tags::{OtagDef, RoleTags};
 
-/// A chart's title, a sentence-case chip in the theme's heading accent
-/// centered over each flattened chart block.
+/// A chart's title, a sentence-case h3 centered over each flattened chart
+/// block, one level under the fold or section heading that holds the chart.
 ///
-/// `hint` is whatever the host wants right of the chip, in practice the app's
-/// "?" button, beside the chip rather than inside it. It is an `Element`
+/// `hint` is whatever the host wants right of the title, in practice the app's
+/// "?" button, beside the heading rather than inside it. It is an `Element`
 /// rather than a topic because the hint system lives in the app and this
 /// crate is shared with the site, which has none.
 #[component]
 pub fn ChartLabel(text: &'static str, hint: Option<Element>) -> Element {
     rsx! {
-        span { class: "chart-label",
-            span { class: "chart-label-chip", "{text}" }
+        div { class: "chart-label",
+            h3 { class: "chart-title", "{text}" }
             if let Some(h) = hint { {h} }
         }
     }
@@ -646,8 +646,8 @@ pub fn DrawOdds(
                     onclick: move |_| { let t = turn(); if t > 0 { turn.set(t - 1); stepped.set(true); } },
                     "-"
                 }
-                span { class: "chart-label",
-                    span { class: "chart-label-chip", "{heading}" }
+                div { class: "chart-label",
+                    h3 { class: "chart-title", "{heading}" }
                     if let Some(h) = hint { {h} }
                 }
                 button {

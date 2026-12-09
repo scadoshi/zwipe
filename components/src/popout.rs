@@ -10,6 +10,11 @@
 //! unless only the room above fits it, and follows the source through scrolls and resizes. An
 //! ancestor that holds fixed boxes (a transform) is measured out, so the popout lands on its source
 //! wherever it is mounted. Reduced motion skips the growth.
+//!
+//! A dropping popout ([`Popout::drop`], the Year popout) leaves its source shown: it opens just
+//! under it (or over it, when only the room above fits), fading and growing from that edge, and
+//! runs back the same way. It takes the focus on opening and hands it back to the source as it
+//! closes.
 
 use dioxus::prelude::*;
 
@@ -48,6 +53,10 @@ pub(crate) struct Popout {
     pub(crate) closers: &'static str,
     /// Which edge of the source it lines up with.
     pub(crate) align: Align,
+    /// Whether it drops from its source, which stays shown, instead of growing out of it.
+    pub(crate) drop: bool,
+    /// A selector for what takes the focus as it opens, inside it; empty to leave the focus.
+    pub(crate) focus: &'static str,
 }
 
 impl Popout {
@@ -60,16 +69,19 @@ impl Popout {
             body,
             closers,
             align,
+            drop,
+            focus,
         } = self;
         let quote = |text: &str| format!("{text:?}");
         format!(
-            "window.__zwipePopout.add({{ id: {}, action: {}, dock: {}, body: {}, closers: {}, align: {} }});",
+            "window.__zwipePopout.add({{ id: {}, action: {}, dock: {}, body: {}, closers: {}, align: {}, drop: {drop}, focus: {} }});",
             quote(id),
             quote(action),
             quote(dock),
             quote(body),
             quote(closers),
             quote(align.js()),
+            quote(focus),
         )
     }
 
@@ -116,7 +128,7 @@ pub(crate) fn use_popout(popout: Popout, open: ReadSignal<bool>, before_open: &'
 /// it at once.
 const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
   const P = window.__zwipePopout = { all: {} };
-  const MS = 240, FRAME = 17, EDGE = 8, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+  const MS = 240, OUT_MS = 180, GAP = 4, FRAME = 17, EDGE = 8, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
   const onScreen = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const out = (S) => { const pop = document.getElementById(S.id); return pop && pop.classList.contains('popout-placed') && !pop.classList.contains('popout-closing'); };
@@ -157,10 +169,12 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     if (src && onScreen(src)) {
       r = src.getBoundingClientRect();
       left = start ? r.left : r.right - w;
-      const below = vh - r.top - EDGE, above = r.bottom - EDGE;
+      // A dropping popout clears its source; any other takes its place.
+      const from = S.drop ? { top: r.bottom + GAP, bottom: r.top - GAP } : { top: r.top, bottom: r.bottom };
+      const below = vh - from.top - EDGE, above = from.bottom - EDGE;
       up = natural > below && above > below;
       room = up ? above : below;
-      if (up) bottom = r.bottom; else top = r.top;
+      if (up) bottom = from.bottom; else top = from.top;
     } else {
       left = (vw - w) / 2; top = Math.round(vh / 5); room = vh - top - EDGE;
     }
@@ -255,6 +269,32 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     S.end = end;
     box.finished.then(end, () => {});
   };
+  // A dropping popout fades and grows from the edge by its source as it opens, and back as it
+  // closes. The focus goes to its `focus` target as it opens, and back to the source as it
+  // closes when the focus was inside it.
+  const drop = (S, pop, at, way) => {
+    const opening = way === 'open', up = pop.classList.contains('popout-up');
+    const src = S.source;
+    if (opening) {
+      const target = S.focus && pop.querySelector(S.focus);
+      if (target) target.focus({ preventScroll: true });
+    } else if (src && src.isConnected && pop.contains(document.activeElement)) {
+      src.focus({ preventScroll: true });
+    }
+    const done = () => {
+      if (S.end === done) S.end = null;
+      if (!opening) pop.classList.remove('popout-closing', 'popout-placed');
+    };
+    if (reduced() || (opening && !(at && at.r))) { done(); return; }
+    if (!opening) pop.classList.add('popout-closing');
+    const shut = { opacity: 0, transform: 'translateY(' + (up ? GAP : -GAP) + 'px) scale(0.96)' };
+    const open = { opacity: 1, transform: 'none' };
+    pop.style.transformOrigin = (S.align === 'start' ? 'left ' : 'right ') + (up ? 'bottom' : 'top');
+    const anim = pop.animate(opening ? [shut, open] : [open, shut], { duration: opening ? MS : OUT_MS, easing: opening ? EASE : CLOSE_EASE });
+    const end = () => { anim.cancel(); done(); };
+    S.end = end;
+    anim.finished.then(end, () => {});
+  };
   P.open = (id) => {
     const S = P.all[id], pop = document.getElementById(id);
     if (!S || !pop) return;
@@ -271,6 +311,7 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     addEventListener('scroll', follow, true);
     const at = place(S, pop);
     pop.classList.add('popout-placed');
+    if (S.drop) { drop(S, pop, at, 'open'); return; }
     if (!at || !at.r || reduced()) { if (S.source) S.source.classList.add('popout-source'); return; }
     const copy = face(S, pop, S.source, at.up);
     S.source.classList.add('popout-source');
@@ -280,6 +321,7 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     const S = P.all[id], pop = document.getElementById(id);
     if (!S || !pop || !pop.classList.contains('popout-placed') || pop.classList.contains('popout-closing')) return;
     if (S.end) S.end();
+    if (S.drop) { drop(S, pop, null, 'close'); return; }
     const src = S.source;
     const shown = src && src.isConnected && (() => { const r = src.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; })();
     if (!shown || reduced()) {
@@ -357,6 +399,39 @@ mod tests {
     }
 
     #[test]
+    fn a_closer_tap_and_escape_close_every_popout_that_is_out() {
+        assert!(
+            POPOUT_JS
+                .contains("if (S.closers && out(S) && e.target.closest(S.closers)) P.close(S.id);"),
+            "a tap on a closer (its x, its click-away layer) closes it"
+        );
+        assert!(
+            POPOUT_JS.contains("if (e.key !== 'Escape') return;")
+                && POPOUT_JS
+                    .contains("for (const S of Object.values(P.all)) if (out(S)) P.close(S.id);"),
+            "Escape closes it"
+        );
+    }
+
+    #[test]
+    fn a_dropping_popout_keeps_its_source_and_hands_the_focus_back() {
+        assert!(
+            POPOUT_JS.contains("if (S.drop) { drop(S, pop, at, 'open'); return; }")
+                && POPOUT_JS.contains("if (S.drop) { drop(S, pop, null, 'close'); return; }"),
+            "it never hides its source behind a morph"
+        );
+        assert!(
+            POPOUT_JS.contains("top: r.bottom + GAP"),
+            "it opens clear of its source"
+        );
+        assert!(
+            POPOUT_JS.contains("const target = S.focus && pop.querySelector(S.focus);")
+                && POPOUT_JS.contains("pop.contains(document.activeElement)) {\n      src.focus("),
+            "the focus goes in as it opens and back to the source as it closes"
+        );
+    }
+
+    #[test]
     fn a_registration_quotes_every_value() {
         let popout = Popout {
             id: "demo-popout",
@@ -365,10 +440,12 @@ mod tests {
             body: ".demo-body",
             closers: ".demo-backdrop, [data-x=\"y\"]",
             align: Align::End,
+            drop: false,
+            focus: "",
         };
         assert_eq!(
             popout.register_js(),
-            r#"window.__zwipePopout.add({ id: "demo-popout", action: "demo", dock: "", body: ".demo-body", closers: ".demo-backdrop, [data-x=\"y\"]", align: "end" });"#
+            r#"window.__zwipePopout.add({ id: "demo-popout", action: "demo", dock: "", body: ".demo-body", closers: ".demo-backdrop, [data-x=\"y\"]", align: "end", drop: false, focus: "" });"#
         );
         assert_eq!(
             popout.call_js("open"),

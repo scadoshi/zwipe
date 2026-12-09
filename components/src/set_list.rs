@@ -72,8 +72,9 @@ pub fn SetList(
     }
 }
 
-/// The Year popout, as the popout shell runs it: it opens out of the Year button, lined up on its
-/// left edge. Its x and the click-away layer close it at a tap, so years toggle with it open.
+/// The Year popout, as the popout shell runs it: it drops from the Year button, which stays shown
+/// and lit, lined up on its left edge, and takes the focus to its first year chip. Its x and the
+/// click-away layer close it at a tap, so years toggle with it open.
 const YEARS_POPOUT: Popout = Popout {
     id: "set-year-popout",
     action: "set-year",
@@ -81,10 +82,12 @@ const YEARS_POPOUT: Popout = Popout {
     body: ".set-year-body",
     closers: ".set-year-close, .set-year-backdrop",
     align: Align::Start,
+    drop: true,
+    focus: ".set-year-choices > .chip",
 };
 
-/// The year controls beside the search: the Year button, which opens the popout of every year out
-/// of itself, then a chip per picked year whose × takes it off, or [`set_list::ALL_YEARS`] when
+/// The year controls beside the search: the Year button, which drops the popout of every year and
+/// stays lit while it is out, then a chip per picked year whose × takes it off, or [`set_list::ALL_YEARS`] when
 /// none is. The popout stays mounted while closed, so it can run back into the button.
 #[component]
 fn YearControls(
@@ -101,7 +104,7 @@ fn YearControls(
     rsx! {
         button {
             r#type: "button",
-            class: "tag-chip set-year-open",
+            class: if open() { "tag-chip set-year-open picked" } else { "tag-chip set-year-open" },
             "data-action": YEARS_POPOUT.action,
             "aria-expanded": if open() { "true" } else { "false" },
             onclick: move |_| open.toggle(),

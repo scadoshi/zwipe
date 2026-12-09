@@ -43,8 +43,8 @@ pub fn ActivityYearGhost() -> Element {
                 }
                 hr { class: "card-row-rule card-row-rule-muted activity-rule" }
                 div { class: "activity-outcomes activity-ghost-chart",
-                    span { class: "chart-label",
-                        span { class: "chart-label-chip ghost-box", {model::TOTALS} }
+                    div { class: "chart-label",
+                        span { class: "chart-title ghost-box", {model::TOTALS} }
                     }
                     div { class: "activity-ghost-bars",
                         for (i, pct) in TOTALS_GHOST_HEIGHTS.into_iter().enumerate() {
