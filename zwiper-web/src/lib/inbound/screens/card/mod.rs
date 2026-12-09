@@ -16,8 +16,8 @@ use components::icons::{DockIcon, SEND, ShareIcon};
 use components::{
     CardColumn, CardDetailsPanel, CardImageGhost, CardPageDockGhost, CardResultsGrid,
     CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS, LoadFailed,
-    SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion, StatsPlace,
-    USER_PLUS, focus_card_search, use_details_eye, use_hover_tilt, use_min_width, use_wide,
+    SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion, StatsPlace, USER_PLUS, focus_card_search,
+    use_details_eye, use_hover_tilt, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
