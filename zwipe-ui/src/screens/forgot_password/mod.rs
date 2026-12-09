@@ -1,13 +1,13 @@
 //! Forgot password: an email field with Send reset link under it, then Back to log in and Create account. The reset itself happens on the website, from the emailed link.
 //!
-//! The client keeps a [`State`] while the screen is up and hands every keystroke in as [`Action::EditEmail`]. The check is [`account::reset_email_error`], presence only: the address is sent as typed and the server judges it. Neither button waits on the request, so a second Send reset link sends again; every reply lands, and the first success hands the email to Login with [`Effect::Prefill`], toasts [`LINK_SENT`] and goes there in place of this screen. The text input and its focus stay in the client.
+//! The client keeps a [`State`] while the screen is up and hands every keystroke in as [`Action::EditEmail`]. The check is [`account::reset_email_error`], presence only: the address is sent as typed and the server judges it. One request is out at a time: Send reset link, or Enter in the field, does nothing until it answers. A success hands the email to Login with [`Effect::Prefill`] and turns the form into Check your email ([`State::sent_line`]), whose Back to log in goes to Login in place of this screen. The text input and its focus stay in the client.
 
 #[cfg(test)]
 mod tests;
 
 use crate::account;
+use crate::check_email::SentLine;
 use crate::generation::{Generation, Ticket};
-use crate::toast::{Toast, ToastKind};
 
 /// The screen's title.
 pub const TITLE: &str = "Forgot password";
@@ -24,15 +24,12 @@ pub const SEND: &str = "Send reset link";
 /// The button to Register.
 pub const CREATE_ACCOUNT: &str = "Create account";
 
-/// The toast once a request went in. It never says whether the address has an account.
-pub const LINK_SENT: &str = "If that email is registered, a reset link is on its way";
-
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Destination {
     /// Back where the user came from, Login, from Back to log in.
     Previous,
-    /// Login in place of this screen, once a request went in.
+    /// Login in place of this screen, from Back to log in once a request went in.
     Login,
     /// Register, from Create account.
     Register,
@@ -55,7 +52,7 @@ pub enum Action {
         /// The ticket from the [`Effect::RequestReset`] this answers.
         ticket: Ticket,
     },
-    /// Presses Back to log in.
+    /// Presses Back to log in, under the form or under Check your email.
     Back,
     /// Presses Create account.
     CreateProfile,
@@ -75,8 +72,6 @@ pub enum Effect {
     Prefill(String),
     /// Goes to this screen.
     Navigate(Destination),
-    /// Raises this toast.
-    Toast(Toast),
 }
 
 /// Forgot password for one visit: the field empty, nothing judged, nothing out.
@@ -87,11 +82,9 @@ pub struct State {
     email: String,
     /// Whether Send reset link was pressed, after which the email shows its line even empty.
     attempted: bool,
-    /// Whether the spinner turns: set by a send, cleared by any reply.
-    loading: bool,
-    /// The requests out.
-    waiting: Vec<Ticket>,
-    /// Whether a request went in: the first success leaves for Login, later replies change nothing.
+    /// The request out, until its reply.
+    out: Option<Ticket>,
+    /// Whether a request went in, after which Check your email shows.
     sent: bool,
     tickets: Generation,
 }
@@ -105,7 +98,7 @@ impl State {
 
     /// Applies `action` and returns what the client must do, in order.
     ///
-    /// Send reset link does nothing once a request went in, as the screen is leaving.
+    /// Send reset link does nothing once a request went in, as the form is gone.
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
@@ -119,16 +112,13 @@ impl State {
                     return Vec::new();
                 }
                 self.sent = true;
-                vec![
-                    Effect::Prefill(self.email.clone()),
-                    Effect::Toast(Toast::normal(ToastKind::Info, LINK_SENT).carried()),
-                    Effect::Navigate(Destination::Login),
-                ]
+                vec![Effect::Prefill(self.email.clone())]
             }
             Action::Failed { ticket } => {
                 self.settle(ticket);
                 Vec::new()
             }
+            Action::Back if self.sent => vec![Effect::Navigate(Destination::Login)],
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
             Action::CreateProfile => vec![Effect::Navigate(Destination::Register)],
         }
@@ -149,20 +139,21 @@ impl State {
         self.error().is_some()
     }
 
-    /// Whether the spinner turns under the field.
+    /// Whether a request is out, which holds Send reset link and Enter.
     #[must_use]
     pub fn is_loading(&self) -> bool {
-        self.loading
+        self.out.is_some()
     }
 
-    /// Whether a request went in, so Send reset link does nothing more.
+    /// Check your email's line once a request went in, which takes the form's place; `None`
+    /// while the form shows.
     #[must_use]
-    pub fn is_sent(&self) -> bool {
-        self.sent
+    pub fn sent_line(&self) -> Option<SentLine> {
+        self.sent.then(|| SentLine::reset(&self.email))
     }
 
     fn submit(&mut self) -> Vec<Effect> {
-        if self.sent {
+        if self.sent || self.out.is_some() {
             return Vec::new();
         }
         self.attempted = true;
@@ -170,22 +161,19 @@ impl State {
             return Vec::new();
         }
         let ticket = self.tickets.next_ticket();
-        self.waiting.push(ticket);
-        self.loading = true;
+        self.out = Some(ticket);
         vec![Effect::RequestReset {
             ticket,
             email: self.email.clone(),
         }]
     }
 
-    /// Takes the request holding `ticket` off the waiting list and stops the spinner, and returns whether it was waiting.
+    /// Ends the request holding `ticket`, and returns whether it was the one out.
     fn settle(&mut self, ticket: Ticket) -> bool {
-        let before = self.waiting.len();
-        self.waiting.retain(|t| *t != ticket);
-        if self.waiting.len() == before {
-            return false;
+        let settled = self.out == Some(ticket);
+        if settled {
+            self.out = None;
         }
-        self.loading = false;
-        true
+        settled
     }
 }

@@ -14,6 +14,7 @@ pub mod add;
 pub mod buy;
 pub mod card;
 pub mod changelog;
+pub mod check_email;
 pub mod colors;
 pub mod commander;
 pub mod confirm;

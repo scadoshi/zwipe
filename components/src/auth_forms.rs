@@ -1,9 +1,11 @@
 //! The signed-out forms, the same on the web and in the app: Log in, Create account and Forgot
 //! password. Each is one column of plain fields with the labels on the left, a filled submit
 //! across the column, and its ways onward as plain links under it. Enter in a field submits.
+//! Once Create account or Forgot password went in, [`CheckEmail`] takes the form's place.
 
 use dioxus::prelude::*;
 use zwipe_core::domain::user::{email, username};
+use zwipe_ui::check_email::{self, SentLine};
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::{forgot_password, login, register};
 use zwipe_ui::text::sentence_case;
@@ -58,17 +60,41 @@ fn AuthForm(
                     }
                 }
             }
-            div { class: "auth-links",
-                for (label , press) in links {
-                    button {
-                        key: "{label}",
-                        class: "form-link",
-                        r#type: "button",
-                        onclick: move |_| on.call(press),
-                        {label}
-                    }
+            AuthLinks { links, on }
+        }
+    }
+}
+
+/// The ways onward under a column, as plain links, each press calling `on`.
+#[component]
+fn AuthLinks(links: Vec<(&'static str, AuthPress)>, on: EventHandler<AuthPress>) -> Element {
+    rsx! {
+        div { class: "auth-links",
+            for (label , press) in links {
+                button {
+                    key: "{label}",
+                    class: "form-link",
+                    r#type: "button",
+                    onclick: move |_| on.call(press),
+                    {label}
                 }
             }
+        }
+    }
+}
+
+/// Check your email in a form's place: `line` with its masked address set apart, then Back to
+/// log in, which calls `on` with [`AuthPress::Back`].
+#[component]
+pub fn CheckEmail(line: SentLine, on: EventHandler<AuthPress>) -> Element {
+    rsx! {
+        div { class: "auth-form",
+            p { class: "auth-line",
+                {line.lead}
+                strong { "{line.address}" }
+                {line.tail}
+            }
+            AuthLinks { links: vec![(check_email::BACK, AuthPress::Back)], on }
         }
     }
 }
@@ -277,6 +303,25 @@ mod tests {
         assert!(html.contains("Not an email"), "{html}");
         assert!(html.contains("disabled"), "{html}");
         assert!(html.contains(">Back to log in<"), "{html}");
+    }
+
+    #[test]
+    fn check_your_email_names_the_masked_address_then_the_way_back() {
+        let html = render(|| {
+            rsx! {
+                CheckEmail { line: SentLine::reset("alice@example.com"), on: |_| {} }
+            }
+        });
+        assert!(
+            html.contains(
+                r#"<p class="auth-line">If <strong>a***@example.com</strong> has an account"#
+            ),
+            "{html}"
+        );
+        assert!(!html.contains("<form"), "no form left: {html}");
+        let said = html.find("auth-line");
+        let back = html.find(">Back to log in<");
+        assert!(said.is_some() && said < back, "{html}");
     }
 
     #[test]

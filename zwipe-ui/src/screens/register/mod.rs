@@ -1,11 +1,12 @@
 //! Register: username, email, password and confirmation fields that check themselves as they are typed, with Back to log in and Create account under them.
 //!
-//! The client keeps a [`State`] while the screen is up and hands every keystroke in as an `Edit` action. Each check comes from [`crate::account`]. A field starts showing its line once it has held something, or after a submit, and from then on follows every change; the password's line covers the confirmation. A registration that goes through hands its username to Login with [`Effect::Prefill`] and goes there in place of this screen, so Back does not return to the filled form. The text inputs, their focus, the password rules' `?` and the funnel events stay in the client.
+//! The client keeps a [`State`] while the screen is up and hands every keystroke in as an `Edit` action. Each check comes from [`crate::account`]. A field starts showing its line once it has held something, or after a submit, and from then on follows every change; the password's line covers the confirmation. A registration that goes through hands its username to Login with [`Effect::Prefill`] and turns the form into Check your email ([`State::sent_line`]), whose Back to log in goes to Login in place of this screen, so Back does not return to the filled form. The text inputs, their focus, the password rules' `?` and the funnel events stay in the client.
 
 #[cfg(test)]
 mod tests;
 
 use crate::account::{self, Password};
+use crate::check_email::SentLine;
 use crate::generation::{Generation, Ticket};
 use crate::toast::{Toast, ToastKind};
 use crate::write_repeat::{self, FormAnswer, FormNote, FormRepeat};
@@ -21,9 +22,6 @@ pub const CREATE_ACCOUNT: &str = "Create account";
 
 /// The submit button's label while a registration is out.
 pub const CREATING: &str = "Creating…";
-
-/// The toast once the server took the registration. The server answers the same whether or not the email already has an account, so this says the same either way.
-pub const CHECK_INBOX: &str = "Check your inbox to verify your email, then log in";
 
 /// A field on the form.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -70,7 +68,7 @@ impl Field {
 pub enum Destination {
     /// Back where the user came from, Login, from Back to log in.
     Previous,
-    /// Login in place of this screen, once a registration goes through.
+    /// Login in place of this screen, from Back to log in once a registration went through.
     Login,
 }
 
@@ -103,7 +101,7 @@ pub enum Action {
         /// The client's own words for the error, shown unless the failure follows a lost answer.
         message: String,
     },
-    /// Presses Back to log in.
+    /// Presses Back to log in, under the form or under Check your email.
     Back,
 }
 
@@ -161,6 +159,10 @@ pub struct State {
     tickets: Generation,
     /// Whether an earlier registration's answer was lost.
     repeat: FormRepeat<Registration>,
+    /// The email a registration that went through sent, once the form gives way to Check your
+    /// email. The server answers the same whether or not the email has an account, so the line
+    /// says the same either way.
+    registered: Option<String>,
 }
 
 impl State {
@@ -198,12 +200,9 @@ impl State {
                     return Vec::new();
                 };
                 let username = sent.username.clone();
+                self.registered = Some(sent.email.clone());
                 let _ = self.repeat.settle(sent, FormAnswer::Done);
-                vec![
-                    Effect::Prefill(username),
-                    Effect::Toast(Toast::normal(ToastKind::Info, CHECK_INBOX).carried()),
-                    Effect::Navigate(Destination::Login),
-                ]
+                vec![Effect::Prefill(username)]
             }
             Action::Failed {
                 ticket,
@@ -222,6 +221,9 @@ impl State {
                 vec![Effect::Toast(
                     Toast::normal(ToastKind::Error, &text).carried(),
                 )]
+            }
+            Action::Back if self.registered.is_some() => {
+                vec![Effect::Navigate(Destination::Login)]
             }
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
         }
@@ -247,6 +249,13 @@ impl State {
     #[must_use]
     pub fn submit_held(&self) -> bool {
         Field::ALL.iter().any(|field| self.error(*field).is_some())
+    }
+
+    /// Check your email's line once a registration went through, which takes the form's place;
+    /// `None` while the form shows.
+    #[must_use]
+    pub fn sent_line(&self) -> Option<SentLine> {
+        self.registered.as_deref().map(SentLine::verify)
     }
 
     /// Whether a registration is out. Both buttons are held meanwhile.
@@ -276,7 +285,7 @@ impl State {
     }
 
     fn submit(&mut self) -> Vec<Effect> {
-        if self.is_loading() {
+        if self.is_loading() || self.registered.is_some() {
             return Vec::new();
         }
         self.attempted = true;

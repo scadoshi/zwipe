@@ -326,6 +326,17 @@ button {
     font-weight: 700;
 }
 
+/* Check your email's line, a text line's 1.5rem over the link under it. */
+.auth-line {
+    margin: 0 0 1.5rem;
+    color: var(--text-primary);
+    line-height: 1.5;
+}
+
+.auth-line + .auth-links {
+    margin-top: 0;
+}
+
 .auth-links {
     display: flex;
     flex-wrap: wrap;
@@ -583,8 +594,8 @@ button {
     font-weight: 500;
 }
 
-/* A selector's drawer insets it from the sheet's edges and scrolls it, its last row clear of the dock. */
-.picker-body:has(> .tag-selector) {
+/* An inset picker's body stands in from the sheet's edges and scrolls, its last row clear of the dock. */
+.picker-body.picker-body-inset {
     box-sizing: border-box;
     width: 100%;
     align-items: stretch;

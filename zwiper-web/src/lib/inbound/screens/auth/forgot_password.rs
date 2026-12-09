@@ -1,21 +1,21 @@
 //! Forgot password: the shared form under the screen's title. A sent link
-//! returns to Login in this screen's place with the email filled in and says
-//! a link is on its way.
+//! hands Login the email and shows Check your email in the form's place,
+//! whose Back to log in goes to Login in this screen's place.
 //!
 //! The reset itself happens on the website, from the emailed link. What the
 //! screen knows and does is `zwipe_ui::screens::forgot_password`; this file
 //! draws its state and performs its effects.
 
-use components::{AuthPress, ForgotForm, TOAST_NORMAL};
+use components::{AuthPress, CheckEmail, ForgotForm, TOAST_NORMAL};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
 use zwipe_client::ZwipeClient;
 use zwipe_core::http::contracts::auth::HttpRequestPasswordReset;
+use zwipe_ui::check_email;
 use zwipe_ui::screens::forgot_password::{self, Action, Destination, Effect, State};
 use zwipe_ui::telemetry::vocabulary::{AuthScreen, Screen};
 
-use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
 use crate::inbound::screens::auth::login::LoginPrefill;
 use crate::inbound::screens::auth::register::go_back_or_login;
@@ -77,13 +77,12 @@ impl Driver {
             Effect::Navigate(Destination::Register) => {
                 self.navigator.push(Route::Register {});
             }
-            Effect::Toast(toast) => raise(self.toast, &toast),
         }
     }
 }
 
-/// Reset password: asks for an email, then leaves for Login saying a link
-/// is on its way. Return in the field runs `Send reset link`.
+/// Reset password: asks for an email, then shows Check your email in the
+/// form's place. Return in the field runs `Send reset link`.
 #[component]
 pub fn ForgotPassword() -> Element {
     telemetry::use_telemetry_screen(Screen::Auth(AuthScreen::ForgotPassword));
@@ -106,12 +105,21 @@ pub fn ForgotPassword() -> Element {
     let is_loading = model.is_loading();
     let submit_held = model.submit_held();
     let email_error = model.error();
+    let sent_line = model.sent_line();
     drop(model);
+    let title = if sent_line.is_some() {
+        check_email::TITLE
+    } else {
+        forgot_password::TITLE
+    };
 
     rsx! {
-        ScreenFrame { title: forgot_password::TITLE,
+        ScreenFrame { title,
             div { class: "screen-content content-enter",
-                ForgotForm {
+                if let Some(line) = sent_line {
+                    CheckEmail { line, on: move |_| driver.dispatch(Action::Back) }
+                } else {
+                    ForgotForm {
                     email_value: driver.email,
                     error: email_error,
                     off: is_loading || submit_held,
@@ -122,6 +130,7 @@ pub fn ForgotPassword() -> Element {
                             AuthPress::ForgotPassword | AuthPress::Back => Action::Back,
                         });
                     },
+                    }
                 }
             }
         }

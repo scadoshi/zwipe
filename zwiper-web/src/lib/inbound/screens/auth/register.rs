@@ -1,11 +1,11 @@
 //! Register: the shared Create account form under the screen's title. A
-//! profile created returns to Login in this screen's place with the username
-//! filled in.
+//! profile created hands Login the username and shows Check your email in the
+//! form's place, whose Back to log in goes to Login in this screen's place.
 //!
 //! What the screen knows and does is `zwipe_ui::screens::register`; this
 //! file draws its state and performs its effects.
 
-use components::{AuthPress, RegisterErrors, RegisterForm};
+use components::{AuthPress, CheckEmail, RegisterErrors, RegisterForm};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -14,6 +14,7 @@ use zwipe_core::http::contracts::auth::HttpRegisterUser;
 use zwipe_core::http::contracts::metrics::AnonymousEventKind;
 use zwipe_core::http::messages;
 use zwipe_ui::account::Password;
+use zwipe_ui::check_email;
 use zwipe_ui::screens::register::{self, Action, Destination, Effect, Field, State};
 use zwipe_ui::telemetry::vocabulary::{AuthScreen, Screen};
 use zwipe_ui::write_repeat::FormAnswer;
@@ -155,12 +156,21 @@ pub fn Register() -> Element {
     let username_error = model.error(Field::Username);
     let email_error = model.error(Field::Email);
     let password_error = model.error(Field::Password);
+    let sent_line = model.sent_line();
     drop(model);
+    let title = if sent_line.is_some() {
+        check_email::TITLE
+    } else {
+        register::TITLE
+    };
 
     rsx! {
-        ScreenFrame { title: register::TITLE,
+        ScreenFrame { title,
             div { class: "screen-content content-enter",
-                RegisterForm {
+                if let Some(line) = sent_line {
+                    CheckEmail { line, on: move |_| driver.dispatch(Action::Back) }
+                } else {
+                    RegisterForm {
                     username_value: driver.username,
                     email_value: driver.email,
                     password: driver.password,
@@ -175,6 +185,7 @@ pub fn Register() -> Element {
                     on: move |press| {
                         driver.dispatch(if press == AuthPress::Submit { Action::Submit } else { Action::Back });
                     },
+                    }
                 }
             }
         }

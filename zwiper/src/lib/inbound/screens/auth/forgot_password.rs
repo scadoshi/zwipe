@@ -1,16 +1,17 @@
-//! Forgot password: the shared form under the screen's title.
+//! Forgot password: the shared form under the screen's title, Check your email in its place once
+//! a link went out.
 
 use components::{
-    AuthPress, ForgotForm, ScreenTitle, TOAST_NORMAL, ToastOptions, Toasts, use_toast,
+    AuthPress, CheckEmail, ForgotForm, ScreenTitle, TOAST_NORMAL, ToastOptions, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::ZwipeClient;
 use zwipe_core::http::contracts::auth::HttpRequestPasswordReset;
+use zwipe_ui::check_email;
 use zwipe_ui::screens::forgot_password::{self, Action, Destination, Effect, State};
 
 use crate::inbound::components::screen_header::ScreenHeader;
-use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
 use crate::inbound::screens::auth::login::LoginPrefill;
 
@@ -67,7 +68,6 @@ impl Driver {
             Effect::Navigate(Destination::Register) => {
                 self.navigator.push(Router::Register {});
             }
-            Effect::Toast(toast) => ui_toast::raise(self.toast, toast),
         }
     }
 }
@@ -94,14 +94,23 @@ pub fn ForgotPassword() -> Element {
     let is_loading = model.is_loading();
     let submit_held = model.submit_held();
     let email_error = model.error();
+    let sent_line = model.sent_line();
     drop(model);
+    let title = if sent_line.is_some() {
+        check_email::TITLE
+    } else {
+        forgot_password::TITLE
+    };
 
     rsx! {
         div { class: "screen",
             ScreenHeader {}
             div { class: "screen-content content-enter",
-                ScreenTitle { title: forgot_password::TITLE }
-                ForgotForm {
+                ScreenTitle { title }
+                if let Some(line) = sent_line {
+                    CheckEmail { line, on: move |_| driver.dispatch(Action::Back) }
+                } else {
+                    ForgotForm {
                     email_value: driver.email,
                     error: email_error,
                     off: is_loading || submit_held,
@@ -112,6 +121,7 @@ pub fn ForgotPassword() -> Element {
                             AuthPress::ForgotPassword | AuthPress::Back => Action::Back,
                         });
                     },
+                    }
                 }
             }
         }

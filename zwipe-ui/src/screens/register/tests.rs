@@ -1,6 +1,5 @@
 use super::*;
 use crate::account::PASSWORDS_DIFFER;
-use crate::toast::NORMAL;
 
 const GOOD: &str = "Abcdef1!";
 
@@ -191,19 +190,30 @@ fn a_second_submit_while_one_is_out_does_nothing() {
 }
 
 #[test]
-fn a_registration_that_goes_through_prefills_login_toasts_and_goes_there() {
+fn a_registration_that_goes_through_prefills_login_and_shows_check_your_email() {
     let (mut state, ticket) = sending();
+    assert_eq!(
+        state.update(Action::Back),
+        [Effect::Navigate(Destination::Previous)]
+    );
     type_in(&mut state, Field::Username, "changed");
+    type_in(&mut state, Field::Email, "changed@example.com");
     assert_eq!(
         state.update(Action::Registered { ticket }),
-        vec![
-            Effect::Prefill("newbie".to_owned()),
-            Effect::Toast(Toast::new(ToastKind::Info, CHECK_INBOX, NORMAL).carried()),
-            Effect::Navigate(Destination::Login),
-        ],
+        vec![Effect::Prefill("newbie".to_owned())],
         "the username sent, not the one typed since"
     );
     assert!(!state.is_loading());
+    assert_eq!(
+        state.sent_line().map(|line| line.address),
+        Some("n***@zwipe.net".to_owned())
+    );
+    assert_eq!(state.update(Action::Submit), [], "the form is gone");
+    assert_eq!(
+        state.update(Action::Back),
+        [Effect::Navigate(Destination::Login)],
+        "Back to log in goes to Login in this screen's place"
+    );
 }
 
 fn failed(ticket: Ticket, answer: FormAnswer, message: &str) -> Action {
@@ -247,7 +257,7 @@ fn a_late_reply_is_ignored() {
         "an earlier registration's reply lands over the newer one"
     );
     assert!(state.is_loading(), "the newer registration is still out");
-    assert_eq!(state.update(Action::Registered { ticket: second }).len(), 3);
+    assert_eq!(state.update(Action::Registered { ticket: second }).len(), 1);
     assert_eq!(
         state.update(Action::Registered { ticket: second }),
         [],
@@ -294,13 +304,12 @@ fn the_fields_keep_the_apps_labels() {
 #[test]
 fn the_copy_matches_the_app() {
     assert_eq!(
-        [TITLE, BACK, CREATE_ACCOUNT, CREATING, CHECK_INBOX],
+        [TITLE, BACK, CREATE_ACCOUNT, CREATING],
         [
             "Create account",
             "Back to log in",
             "Create account",
-            "Creating…",
-            "Check your inbox to verify your email, then log in"
+            "Creating…"
         ]
     );
 }

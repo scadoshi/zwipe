@@ -1,6 +1,5 @@
 use super::*;
 use crate::account::EMAIL_REQUIRED;
-use crate::toast::NORMAL;
 
 fn typed(email: &str) -> State {
     let mut state = State::new();
@@ -22,7 +21,7 @@ fn a_new_screen_shows_the_form_with_no_line() {
     let state = State::new();
     assert_eq!(state.error(), None);
     assert!(!state.is_loading());
-    assert!(!state.is_sent());
+    assert!(state.sent_line().is_none());
 }
 
 #[test]
@@ -60,17 +59,14 @@ fn the_email_is_sent_as_typed() {
     assert!(state.is_loading());
 }
 
-/// The effects a request that goes in with `email` returns.
+/// The effects a request that goes in with `email` returns: Login's prefill alone, the form
+/// giving way to Check your email in place.
 fn leaves_for_login(email: &str) -> Vec<Effect> {
-    vec![
-        Effect::Prefill(email.to_owned()),
-        Effect::Toast(Toast::new(ToastKind::Info, LINK_SENT, NORMAL).carried()),
-        Effect::Navigate(Destination::Login),
-    ]
+    vec![Effect::Prefill(email.to_owned())]
 }
 
 #[test]
-fn a_request_that_goes_in_prefills_login_toasts_and_goes_there() {
+fn a_request_that_goes_in_prefills_login_and_shows_check_your_email() {
     let mut state = typed("a@b.co");
     let ticket = send(&mut state);
     assert_eq!(
@@ -83,9 +79,15 @@ fn a_request_that_goes_in_prefills_login_toasts_and_goes_there() {
         leaves_for_login("c@d.co"),
         "the email as it stands, since Send does not hold the field"
     );
-    assert!(state.is_sent());
+    assert!(state.sent_line().is_some());
     assert!(!state.is_loading());
-    assert_eq!(state.update(Action::Submit), [], "the screen is leaving");
+    assert_eq!(state.sent_line(), Some(SentLine::reset("c@d.co")));
+    assert_eq!(state.update(Action::Submit), [], "the form is gone");
+    assert_eq!(
+        state.update(Action::Back),
+        [Effect::Navigate(Destination::Login)],
+        "Back to log in goes to Login in this screen's place"
+    );
 }
 
 #[test]
@@ -94,40 +96,42 @@ fn a_failed_request_stops_the_spinner_and_keeps_the_form() {
     let ticket = send(&mut state);
     assert_eq!(state.update(Action::Failed { ticket }), []);
     assert!(!state.is_loading());
-    assert!(!state.is_sent());
+    assert!(state.sent_line().is_none());
 }
 
 #[test]
-fn a_second_send_while_one_is_out_sends_again_and_both_replies_land() {
+fn a_send_while_one_is_out_does_nothing() {
     let mut state = typed("a@b.co");
     let first = send(&mut state);
-    let second = send(&mut state);
-    assert_ne!(first, second);
-    assert_eq!(state.update(Action::Failed { ticket: first }), []);
-    assert!(
-        !state.is_loading(),
-        "any reply stops the spinner, as in the app"
-    );
     assert_eq!(
-        state.update(Action::Sent { ticket: second }),
-        leaves_for_login("a@b.co")
+        state.update(Action::Submit),
+        [],
+        "Enter in the field while a request is out"
     );
-    assert!(state.is_sent());
-}
-
-#[test]
-fn only_the_first_success_leaves() {
-    let mut state = typed("a@b.co");
-    let first = send(&mut state);
-    let second = send(&mut state);
+    assert!(state.is_loading());
     assert_eq!(
         state.update(Action::Sent { ticket: first }),
+        leaves_for_login("a@b.co")
+    );
+}
+
+#[test]
+fn after_a_failure_only_the_new_request_s_reply_lands() {
+    let mut state = typed("a@b.co");
+    let first = send(&mut state);
+    assert_eq!(state.update(Action::Failed { ticket: first }), []);
+    assert!(!state.is_loading());
+    let second = send(&mut state);
+    assert_ne!(first, second);
+    assert_eq!(state.update(Action::Sent { ticket: first }), []);
+    assert_eq!(
+        state.update(Action::Sent { ticket: second }),
         leaves_for_login("a@b.co")
     );
     assert_eq!(
         state.update(Action::Sent { ticket: second }),
         [],
-        "a second success leaves twice"
+        "a repeated reply lands twice"
     );
 }
 
@@ -142,7 +146,7 @@ fn a_late_reply_is_ignored() {
     let stranger = Generation::default().next_ticket();
     let mut idle = typed("a@b.co");
     assert_eq!(idle.update(Action::Sent { ticket: stranger }), []);
-    assert!(!idle.is_sent(), "a reply to nothing sent leaves");
+    assert!(idle.sent_line().is_none(), "a reply to nothing sent leaves");
 }
 
 #[test]
@@ -167,14 +171,13 @@ fn create_profile_goes_to_register() {
 #[test]
 fn the_copy_matches_the_app() {
     assert_eq!(
-        [TITLE, EMAIL, BACK, SEND, CREATE_ACCOUNT, LINK_SENT],
+        [TITLE, EMAIL, BACK, SEND, CREATE_ACCOUNT],
         [
             "Forgot password",
             "Email",
             "Back to log in",
             "Send reset link",
             "Create account",
-            "If that email is registered, a reset link is on its way"
         ]
     );
 }

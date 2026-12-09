@@ -251,6 +251,7 @@ fn PickerDrawer(
             hint_open,
             unchanged,
             every_width: true,
+            inset: true,
             on_back: move |()| back.call(()),
             on_save: move |()| on_action.call(Action::SavePicker),
             if cap.is_some() || on_dictionary.is_some() {

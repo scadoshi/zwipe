@@ -1,6 +1,9 @@
-//! Create account: the shared form under the screen's title.
+//! Create account: the shared form under the screen's title, Check your email in its place once
+//! the account went in.
 
-use components::{AuthPress, RegisterErrors, RegisterForm, ScreenTitle, Toasts, use_toast};
+use components::{
+    AuthPress, CheckEmail, RegisterErrors, RegisterForm, ScreenTitle, Toasts, use_toast,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::{ClientError, ZwipeClient};
@@ -8,6 +11,7 @@ use zwipe_core::http::contracts::auth::HttpRegisterUser;
 use zwipe_core::http::contracts::metrics::AnonymousEventKind;
 use zwipe_core::http::messages;
 use zwipe_ui::account::Password;
+use zwipe_ui::check_email;
 use zwipe_ui::screens::register::{self, Action, Destination, Effect, Field, State};
 use zwipe_ui::write_repeat::FormAnswer;
 
@@ -139,28 +143,41 @@ pub fn Register() -> Element {
     let username_error = model.error(Field::Username);
     let email_error = model.error(Field::Email);
     let password_error = model.error(Field::Password);
+    let sent_line = model.sent_line();
     drop(model);
+    let title = if sent_line.is_some() {
+        check_email::TITLE
+    } else {
+        register::TITLE
+    };
 
     rsx! {
         div { class: "screen",
             ScreenHeader {}
             div { class: "screen-content content-enter",
-                ScreenTitle { title: register::TITLE }
-                RegisterForm {
-                    username_value: driver.username,
-                    email_value: driver.email,
-                    password: driver.password,
-                    confirm: driver.confirm_password,
-                    errors: RegisterErrors {
-                        username: username_error,
-                        email: email_error,
-                        password: password_error,
-                    },
-                    off: is_loading || submit_held,
-                    submit_label,
-                    on: move |press| {
-                        driver.dispatch(if press == AuthPress::Submit { Action::Submit } else { Action::Back });
-                    },
+                ScreenTitle { title }
+                if let Some(line) = sent_line {
+                    CheckEmail { line, on: move |_| driver.dispatch(Action::Back) }
+                } else {
+                    RegisterForm {
+                        username_value: driver.username,
+                        email_value: driver.email,
+                        password: driver.password,
+                        confirm: driver.confirm_password,
+                        errors: RegisterErrors {
+                            username: username_error,
+                            email: email_error,
+                            password: password_error,
+                        },
+                        off: is_loading || submit_held,
+                        submit_label,
+                        on: move |press| {
+                            driver
+                                .dispatch(
+                                    if press == AuthPress::Submit { Action::Submit } else { Action::Back },
+                                );
+                        },
+                    }
                 }
             }
         }

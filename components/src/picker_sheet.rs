@@ -25,8 +25,9 @@ const SCREEN_ENTRY: &str = ".picker-screen.show .page-header-support";
 /// picker has no dock, for a picker whose choice acts on the tap. With `hint_open`, the title
 /// bar's `?` sets it. The body mounts while open (and, as a drawer, through the slide out), so
 /// its keys stop answering once the picker is gone; with `search_key`, `/` focuses the search
-/// field `search_id`. As a screen its back arrow takes focus as it opens and the opener gets it
-/// back as it closes; as a drawer, its ×.
+/// field `search_id`. With `inset` the body stands in from the sheet's edges, for a body that
+/// lays out its own column rather than a centered grid. As a screen its back arrow takes focus
+/// as it opens and the opener gets it back as it closes; as a drawer, its ×.
 #[component]
 pub fn PickerSheet(
     open: Signal<bool>,
@@ -39,6 +40,7 @@ pub fn PickerSheet(
     #[props(default = true)] search_key: bool,
     #[props(default)] layer: Option<u32>,
     #[props(default)] every_width: bool,
+    #[props(default)] inset: bool,
     children: Element,
 ) -> Element {
     let min_width = use_min_width(PICKER_DRAWER_PX);
@@ -74,7 +76,7 @@ pub fn PickerSheet(
                         on_hint,
                     }
                     div { class: "screen-content content-enter",
-                        PickerBody { search_id, search_key, {children} }
+                        PickerBody { search_id, search_key, inset, {children} }
                     }
                     if let Some(save) = save {
                         ActionDock { {save} }
@@ -93,21 +95,27 @@ pub fn PickerSheet(
             class: "picker-sheet",
             every_width: true,
             dock: save,
-            PickerBody { search_id, search_key, {children} }
+            PickerBody { search_id, search_key, inset, {children} }
         }
     }
 }
 
-/// The open picker's body, with `/` focusing its search while `search_key`.
+/// The open picker's body, with `/` focusing its search while `search_key`. With `inset` it
+/// stands in from the sheet's edges and scrolls on its own, its last row clear of the dock.
 #[component]
-fn PickerBody(search_id: &'static str, search_key: bool, children: Element) -> Element {
+fn PickerBody(
+    search_id: &'static str,
+    search_key: bool,
+    inset: bool,
+    children: Element,
+) -> Element {
     use_page_keys(Callback::new(move |key: String| {
         if search_key && key == "/" {
             focus_by_id(search_id);
         }
     }));
     rsx! {
-        div { class: "picker-body", {children} }
+        div { class: if inset { "picker-body picker-body-inset" } else { "picker-body" }, {children} }
     }
 }
 
@@ -235,6 +243,20 @@ pub fn PickerChoice(target: bool, children: Element) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_inset_body_carries_its_class_and_a_plain_one_does_not() {
+        let render = |inset: bool| {
+            let mut dom = VirtualDom::new_with_props(
+                |inset: bool| rsx! { PickerBody { search_id: "s", search_key: false, inset } },
+                inset,
+            );
+            dom.rebuild_in_place();
+            dioxus_ssr::render(&dom)
+        };
+        assert!(render(true).contains(r#"class="picker-body picker-body-inset""#));
+        assert!(render(false).contains(r#"class="picker-body""#));
+    }
 
     #[component]
     fn Typed() -> Element {
