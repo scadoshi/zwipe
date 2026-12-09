@@ -603,14 +603,14 @@ fn mana_rows(b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
         Row::Chips(ChipSet::Colors),
         label(
             b,
-            "Produces",
+            "Produces include",
             Some(ModeChip::Match(MatchGroup::Produced)),
             Clear::Includes(MatchGroup::Produced),
         ),
         Row::Chips(ChipSet::ProducedIncludes),
         label(
             b,
-            "Doesn't produce",
+            "Produces exclude",
             None,
             Clear::Excludes(MatchGroup::Produced),
         ),

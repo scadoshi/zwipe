@@ -701,16 +701,17 @@ fn Picker(
     let (pills, clear) = closed_row.cloned();
     let lit = highlight().min(results.len().saturating_sub(1));
     let results_for_keys: Vec<String> = results.iter().map(|(_, v)| v.clone()).collect();
+    // A pick leaves the typed search and its results in place, so more can
+    // be picked from the same list.
     let mut toggle = move |value: String| {
-        {
-            let d = &mut *draft.write();
-            field.toggle(&mut d.draft, &d.modes, &value);
-        }
-        // A typed search is spent by its pick; an untyped list keeps its place.
-        if !query.peek().is_empty() {
-            query.set(String::new());
-            highlight.set(0);
-        }
+        let d = &mut *draft.write();
+        field.toggle(&mut d.draft, &d.modes, &value);
+    };
+    // Leaving the list spends the typed search with it.
+    let mut dismiss = move || {
+        open.set(false);
+        query.set(String::new());
+        highlight.set(0);
     };
     rsx! {
         if !pills.is_empty() {
@@ -744,7 +745,7 @@ fn Picker(
         }
         ClearWrap {
             filled: !query().is_empty(),
-            on_clear: move |()| query.set(String::new()),
+            on_clear: move |()| dismiss(),
             input {
                 class: "input input-compact",
                 style: "flex: 1; margin-bottom: 0;",
@@ -756,14 +757,14 @@ fn Picker(
                 spellcheck: "false",
                 onfocus: move |_| open.set(true),
                 onclick: move |_| open.set(true),
-                onblur: move |_| open.set(false),
+                onblur: move |_| dismiss(),
                 oninput: move |e| {
                     query.set(e.value());
                     highlight.set(0);
                     open.set(true);
                 },
                 onkeydown: move |e: Event<KeyboardData>| match e.key() {
-                    Key::Escape => open.set(false),
+                    Key::Escape => dismiss(),
                     Key::ArrowDown => {
                         e.prevent_default();
                         let last = results_for_keys.len().saturating_sub(1);

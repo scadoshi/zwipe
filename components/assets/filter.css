@@ -853,3 +853,9 @@
         animation: none;
     }
 }
+
+/* A paired row of mana pips is too wide for its label's line, so its mode
+   chip stays beside the label and the pips take the line under. */
+.filter-group.filter-sub:has(.ms) > :not(.label-row) {
+  order: 3;
+}
