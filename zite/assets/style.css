@@ -69,17 +69,17 @@ body {
     /* A double tap is two taps, not a zoom; pinch zoom stays. */
     touch-action: manipulation;
     /* No elastic overscroll: rubber-banding slides the sticky nav/footer with
-       the content while the fixed grid stays put, flashing grid above the
-       header (and below the footer). */
+       the content, showing the page color above the header and below the
+       footer. */
     overscroll-behavior: none;
 }
 
 /* The page color fills the whole page, overscroll included. */
 body {
-    background-color: var(--page-sink, var(--bg-sink));
+    background-color: var(--bg-primary);
 }
 
-/* Floating bubble — opaque panel lifted off the grid with a soft shadow. */
+/* Floating bubble: an opaque panel with a soft shadow. */
 .panel {
     background-color: var(--bg-primary);
     border: 1px solid var(--border-secondary);
@@ -128,8 +128,8 @@ a:not([class]) {
    The panel rules carry the body prefix on purpose: the crate's
    components.css is inlined in a <style> block AFTER this sheet's <link>, so
    a bare .panel-card here loses the cascade to the crate's
-   `transition: border-color 0.2s` and the lift snaps with no transition at
-   all. The extra selector outranks it regardless of order. */
+   `transition: border-color 0.2s` and the border change snaps with no
+   transition at all. The extra selector outranks it regardless of order. */
 @media (hover: hover) {
     /* Tags keep their own color on hover. */
     a[class]:not(.tag):hover {
@@ -1311,16 +1311,6 @@ nav .card-search-label.nav-icon svg {
     padding-right: 0;
 }
 
-.page .release-card {
-    position: relative;
-    padding-top: var(--space-5);
-    padding-bottom: var(--space-5);
-}
-
-.page .guide-related-link {
-    text-decoration: underline;
-}
-
 .page .guide-content.panel {
     background-color: transparent;
     border: 0;
@@ -1331,22 +1321,21 @@ nav .card-search-label.nav-icon svg {
 }
 
 /* The rule that sets one feed section off from the one above: a line the
-   width of the window, drawn at the section's top edge. */
+   width of the window, drawn at the section's top edge. The first guide and
+   the first release sit under the page head and take none. */
 .home-step ~ .home-step,
 .featured-flavor,
 .about-section,
-.page .guide-card,
-.page .changelog-panels > *,
-.page .release-card {
+.page .guide-card:not(:first-child),
+.page .changelog-panels > :not(:first-child) {
     position: relative;
 }
 
 .home-step ~ .home-step::before,
 .featured-flavor::before,
 .about-section::before,
-.page .guide-card::before,
-.page .changelog-panels > *::before,
-.page .release-card::before {
+.page .guide-card:not(:first-child)::before,
+.page .changelog-panels > :not(:first-child)::before {
     content: "";
     position: absolute;
     top: 0;
@@ -1365,4 +1354,9 @@ nav .card-search-label.nav-icon svg {
 .crate-name {
     margin: 0 0 var(--space-2);
     font-size: 1.125rem;
+}
+
+/* The release card clips its body while it folds, which would cut off the rule at its top edge. */
+.page .release-card {
+    overflow: visible;
 }
