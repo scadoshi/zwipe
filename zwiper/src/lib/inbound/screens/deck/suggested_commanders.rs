@@ -17,8 +17,8 @@ use std::iter;
 use components::hint::HintButton;
 use components::{
     Bar, BarChart, BarOrientation, CardListFold, CardListFoldHeaderGhost, CardRoleChips,
-    CardRowGhost, Chip, ColorBars, DataBar, LoadFailed, OtagDef, RoleTags, ScreenTitle,
-    StapleDecksChip, Toasts, use_toast,
+    CardRowGhost, Chip, ColorBars, LoadFailed, RoleTags, ScreenTitle, StapleColorChips,
+    StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -35,9 +35,7 @@ use zwipe_core::http::contracts::suggestions::{
 };
 use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::generation::Ticket;
-use zwipe_ui::playstyle::{
-    self, ProfileSummary, StapleColor, StapleDeck, SummaryValue, TagBars, TagRow, identity_label,
-};
+use zwipe_ui::playstyle::{self, ProfileSummary, StapleColor, StapleDeck, TagRow};
 use zwipe_ui::screens::playstyle::{
     self as model, Action, Destination, Effect, Section, State, Status,
 };
@@ -60,169 +58,6 @@ use crate::inbound::screens::deck::card::components::image_preview::ImagePreview
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
 use crate::inbound::screens::deck::create::CreateDeckCommanderSeed;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
-
-/// A chip's stable key: the identity's codes, `C` for colorless.
-fn identity_key(identity: &[Color]) -> String {
-    if identity.is_empty() {
-        "C".to_string()
-    } else {
-        identity.iter().map(Color::to_short_name).collect()
-    }
-}
-
-/// An identity's name, then its pips in the deck list's group-header
-/// grammar, then `count` when given. A single color is its pip alone, since a
-/// pip already says which color it is; colorless is the name alone.
-#[component]
-pub(crate) fn IdentityPips(
-    identity: Vec<Color>,
-    count: Option<String>,
-    /// Leads with the identity's name; off where the host sets the name apart.
-    #[props(default = true)]
-    show_name: bool,
-) -> Element {
-    let name = identity_label(&identity).filter(|_| show_name);
-    rsx! {
-        span { class: "identity-pips",
-            if let Some(name) = name {
-                span { "{name}" }
-            }
-            for color in identity.iter() {
-                i {
-                    key: "{color.to_short_name()}",
-                    class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost",
-                }
-            }
-            if let Some(count) = count {
-                span { "{count}" }
-            }
-        }
-    }
-}
-
-/// The oracle tags as a table in the shared data table style: a header row of column names,
-/// each number column with its "?", then one row per tag with its chip and its Decks, Cards and
-/// Impact. A tapped chip eases its description and Examples open
-/// directly under its row in the deck charts' chip grammar, one row at a
-/// time; tapping the open chip closes it.
-#[component]
-fn TagTable(rows: Vec<TagRow>) -> Element {
-    let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
-    let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
-    let mut open_tag: Signal<Option<String>> = use_signal(|| None);
-    // The last opened tag, kept through a close so its description eases out.
-    let mut shown_tag: Signal<Option<String>> = use_signal(|| None);
-    let open = open_tag();
-    let shown = shown_tag();
-    let is_open = |slug: &str| open.as_deref() == Some(slug);
-    let bars = TagBars::of(&rows);
-    let tap = move |slug: String| {
-        move |evt: MouseEvent| {
-            evt.stop_propagation();
-            if open_tag().as_deref() == Some(slug.as_str()) {
-                open_tag.set(None);
-            } else {
-                open_tag.set(Some(slug.clone()));
-                shown_tag.set(Some(slug.clone()));
-            }
-        }
-    };
-    rsx! {
-        table { class: "data-table tag-data-table",
-            thead {
-                tr {
-                    th { scope: "col", {model::TAG_COLUMN} }
-                    th { scope: "col", class: "data-table-bar",
-                        {model::DECKS_COLUMN}
-                        HintButton { topic: HintTopic::SuggestionTagDecks }
-                    }
-                    th { scope: "col", class: "data-table-bar",
-                        {model::CARDS_COLUMN}
-                        HintButton { topic: HintTopic::SuggestionTagCards }
-                    }
-                    th { scope: "col", class: "data-table-bar",
-                        {model::IMPACT_COLUMN}
-                        HintButton { topic: HintTopic::SuggestionTagImpact }
-                    }
-                }
-            }
-            tbody {
-                for (i, row) in rows.iter().enumerate() {
-                    Fragment { key: "{row.slug}",
-                        tr {
-                            th { scope: "row",
-                                button {
-                                    class: if is_open(&row.slug) { "chip selected" } else { "chip" },
-                                    onclick: tap(row.slug.clone()),
-                                    "{row.slug}"
-                                }
-                            }
-                            td { class: "data-table-bar",
-                                DataBar { percent: bars.decks(row), tone: "p3", value: row.decks.to_string(), index: i }
-                            }
-                            td { class: "data-table-bar",
-                                DataBar { percent: bars.cards(row), tone: "p5", value: row.cards.to_string(), index: i }
-                            }
-                            td { class: "data-table-bar",
-                                if let (Some(impact), Some(percent)) = (row.impact, bars.impact(row)) {
-                                    DataBar { percent, tone: "p2", value: impact.to_string(), index: i }
-                                }
-                            }
-                        }
-                        // Mounted shut under every row so opening one is a class
-                        // change the reveal can ease, not a fresh node.
-                        tr { class: "data-table-detail",
-                            td { colspan: "4",
-                                div { class: if is_open(&row.slug) { "keyword-reveal open" } else { "keyword-reveal" },
-                                    div { class: "keyword-reveal-inner",
-                                        if shown.as_deref() == Some(row.slug.as_str()) {
-                                            OtagDef { slug: row.slug.clone(), describe_tag, on_examples }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// The Summary rows, each label above its value: the deck count, then the
-/// top identity and the top color as pips with their bare deck counts.
-#[component]
-fn SummaryRows(summary: ProfileSummary) -> Element {
-    rsx! {
-        div { style: "display:flex;flex-direction:column;",
-            div { class: "settings-row info-row-stacked",
-                span { class: "settings-row-label", {model::SUMMARY_DECKS} }
-                span { class: "info-row-value", "{summary.decks}" }
-            }
-            if let Some(value) = summary.color_set {
-                SummaryIdentityRow { label: model::SUMMARY_TOP_COLORS, value }
-            }
-            if let Some(value) = summary.color {
-                SummaryIdentityRow { label: model::SUMMARY_TOP_COLOR, value }
-            }
-        }
-    }
-}
-
-/// A Summary row whose value is an identity: the label, then under it the
-/// pips and the deck count. Colorless draws no pip, so it shows its name.
-#[component]
-fn SummaryIdentityRow(label: &'static str, value: SummaryValue) -> Element {
-    let show_name = value.pips.is_empty();
-    rsx! {
-        div { class: "settings-row info-row-stacked",
-            span { class: "settings-row-label", "{label}" }
-            span { class: "info-row-value identity-pips",
-                IdentityPips { identity: value.pips, count: value.count, show_name }
-            }
-        }
-    }
-}
 
 /// One staple: the shared expandable card row with its percent of the user's
 /// decks as a tag where a deck list puts copies, and the deck count under its
@@ -250,65 +85,6 @@ fn StapleRow(
             footer: rsx! {
                 StapleDecksChip { label: decks_label, decks: in_decks, on_open: on_open_deck }
             },
-        }
-    }
-}
-
-/// The Staples Type row in the Show row's grammar: the label, All, then one
-/// chip per type in `types`. Single select over `active_type`, `None` being
-/// All; a tap reports the chip, `None` for All.
-#[component]
-fn StapleTypeChips(
-    active_type: Option<CardType>,
-    types: Vec<CardType>,
-    on_pick: EventHandler<Option<CardType>>,
-) -> Element {
-    rsx! {
-        div { class: "chip-row",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", {model::TYPE} }
-            Chip {
-                selected: active_type.is_none(),
-                onclick: move |_| on_pick.call(None),
-                {model::ALL}
-            }
-            for card_type in types {
-                Chip {
-                    key: "{card_type}",
-                    selected: active_type == Some(card_type),
-                    onclick: move |_| on_pick.call(Some(card_type)),
-                    "{card_type}"
-                }
-            }
-        }
-    }
-}
-
-/// The Staples Color row in the Show row's grammar: the label, All, then one
-/// chip per entry in `colors`, a color as its pip and colorless by name.
-/// Single select over `active_color`, `None` being All; a tap reports the
-/// chip, `None` for All.
-#[component]
-fn StapleColorChips(
-    active_color: Option<StapleColor>,
-    colors: Vec<StapleColor>,
-    on_pick: EventHandler<Option<StapleColor>>,
-) -> Element {
-    rsx! {
-        div { class: "chip-row",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", {model::COLOR} }
-            Chip {
-                selected: active_color.is_none(),
-                onclick: move |_| on_pick.call(None),
-                {model::ALL}
-            }
-            for chip in colors {
-                Chip {
-                    key: "{identity_key(&chip.pips())}",
-                    selected: active_color == Some(chip),
-                    onclick: move |_| on_pick.call(Some(chip)),
-                    IdentityPips { identity: chip.pips() }
-                }
-            }
         }
     }
 }
@@ -375,14 +151,14 @@ fn StaplesPanel(
         // instead of the screen column's panel gap.
         div {
             StapleTypeChips {
-                active_type,
+                picked: active_type,
                 types,
                 on_pick: move |picked: Option<CardType>| {
                     on_action.call(picked.map_or(Action::TypeAll, Action::ToggleType));
                 },
             }
             StapleColorChips {
-                active_color,
+                picked: active_color,
                 colors,
                 on_pick: move |picked: Option<StapleColor>| {
                     on_action.call(picked.map_or(Action::ColorAll, Action::ToggleColor));
@@ -499,7 +275,11 @@ pub(crate) fn BuilderProfileSections(
                 header_accessory: rsx! {
                     HintButton { topic: HintTopic::SuggestionTagChart }
                 },
-                TagTable { rows: tags }
+                TagTable {
+                    rows: tags,
+                    describe_tag: try_use_context::<OtagDescribe>().map(|d| d.0),
+                    on_examples: try_use_context::<OtagExamplesOpen>().map(|e| e.0),
+                }
             }
         }
     }
@@ -933,68 +713,5 @@ pub fn SuggestedCommanders() -> Element {
 
             ImagePreview { card: preview_card, dismissing: preview_dismissing }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use zwipe_core::domain::card::scryfall_data::colors::Color::{Blue, Red, White};
-
-    use super::*;
-
-    fn summary_html() -> String {
-        fn app() -> Element {
-            rsx! {
-                SummaryRows {
-                    summary: ProfileSummary {
-                        decks: "11".to_owned(),
-                        color_set: Some(SummaryValue { pips: vec![White, Blue, Red], count: "4".to_owned() }),
-                        color: Some(SummaryValue { pips: vec![Blue], count: "9".to_owned() }),
-                    },
-                }
-            }
-        }
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
-
-    #[test]
-    fn each_summary_row_stacks_its_label_over_pips_and_a_bare_count() {
-        let html = summary_html();
-        assert_eq!(
-            html.matches("settings-row info-row-stacked").count(),
-            3,
-            "{html}"
-        );
-        for label in [
-            model::SUMMARY_DECKS,
-            model::SUMMARY_TOP_COLORS,
-            model::SUMMARY_TOP_COLOR,
-        ] {
-            let row = html.find(label).expect("each label shows");
-            assert!(
-                html.get(row..)
-                    .is_some_and(|rest| rest.contains("info-row-value")),
-                "{label} sits above its value"
-            );
-        }
-        assert_eq!(
-            html.matches("ms-cost").count(),
-            4,
-            "Jeskai's three pips and Blue's one"
-        );
-        assert!(
-            !html.contains("Jeskai") && !html.contains(">Blue<"),
-            "the pips name the colors: {html}"
-        );
-        assert!(
-            !html.contains("deck<") && !html.contains("decks<"),
-            "the counts are bare: {html}"
-        );
-        assert!(
-            html.contains("<span>4</span>") && html.contains("<span>9</span>"),
-            "{html}"
-        );
     }
 }

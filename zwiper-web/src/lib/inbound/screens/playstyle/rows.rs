@@ -2,7 +2,9 @@
 //! Staples panel with its Type and Color filters.
 
 use components::hint::HintButton;
-use components::{CardListFold, CardRoleChips, Chip, StapleDecksChip};
+use components::{
+    CardListFold, CardRoleChips, Chip, StapleColorChips, StapleDecksChip, StapleTypeChips,
+};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -18,7 +20,6 @@ use zwipe_ui::playstyle::{
 };
 use zwipe_ui::screens::playstyle::WHY;
 
-use super::chips::{IdentityPips, identity_key};
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 use crate::inbound::chrome::hint_topic::HintTopic;
@@ -169,8 +170,8 @@ pub fn StaplesPanel(
     decks: Vec<StapleDeck>,
     expanded_card: Signal<Option<Uuid>>,
 ) -> Element {
-    let active_type: Signal<Option<CardType>> = use_signal(|| None);
-    let active_color: Signal<Option<StapleColor>> = use_signal(|| None);
+    let mut active_type: Signal<Option<CardType>> = use_signal(|| None);
+    let mut active_color: Signal<Option<StapleColor>> = use_signal(|| None);
     let types = staple_types_present(&staples, staple_type_line);
     let colors = staple_colors_present(&staples, staple_identity);
     let rows = matching_staples(
@@ -181,8 +182,8 @@ pub fn StaplesPanel(
         active_color(),
     );
     let filters = rsx! {
-        StapleTypeChips { active_type, types }
-        StapleColorChips { active_color, colors }
+        StapleTypeChips { picked: active_type(), types, on_pick: move |t| active_type.set(t) }
+        StapleColorChips { picked: active_color(), colors, on_pick: move |c| active_color.set(c) }
     };
     rsx! {
         div { class: "web-playstyle-cell web-playstyle-staples", "data-cursor-list": "",
@@ -244,68 +245,6 @@ fn staple_footer(staple: &HttpStaple, deck_count: u32, in_decks: Vec<StapleDeck>
             on_open: move |deck_id: Uuid| {
                 navigator().push(Route::ViewDeck { deck_id, view: None });
             },
-        }
-    }
-}
-
-/// The Type row: `All`, then each card type some staple has.
-#[component]
-fn StapleTypeChips(mut active_type: Signal<Option<CardType>>, types: Vec<CardType>) -> Element {
-    rsx! {
-        div { class: "chip-row", "data-settle": "",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", "Type" }
-            Chip {
-                selected: active_type().is_none(),
-                onclick: move |_| active_type.set(None),
-                "All"
-            }
-            for card_type in types {
-                Chip {
-                    key: "{card_type}",
-                    selected: active_type() == Some(card_type),
-                    onclick: move |_| {
-                        if active_type() == Some(card_type) {
-                            active_type.set(None);
-                        } else {
-                            active_type.set(Some(card_type));
-                        }
-                    },
-                    "{card_type}"
-                }
-            }
-        }
-    }
-}
-
-/// The Color row: `All`, then each color (and colorless) some staple falls
-/// under.
-#[component]
-fn StapleColorChips(
-    mut active_color: Signal<Option<StapleColor>>,
-    colors: Vec<StapleColor>,
-) -> Element {
-    rsx! {
-        div { class: "chip-row", "data-settle": "",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", "Color" }
-            Chip {
-                selected: active_color().is_none(),
-                onclick: move |_| active_color.set(None),
-                "All"
-            }
-            for chip in colors {
-                Chip {
-                    key: "{identity_key(&chip.pips())}",
-                    selected: active_color() == Some(chip),
-                    onclick: move |_| {
-                        if active_color() == Some(chip) {
-                            active_color.set(None);
-                        } else {
-                            active_color.set(Some(chip));
-                        }
-                    },
-                    IdentityPips { identity: chip.pips() }
-                }
-            }
         }
     }
 }

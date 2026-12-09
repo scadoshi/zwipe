@@ -7,7 +7,6 @@
 //! profile as one accordion, Color map open. Staples' chip rows sit above
 //! its panel at every width.
 
-mod chips;
 mod profile;
 mod rows;
 mod skeleton;
@@ -24,7 +23,6 @@ use zwipe_ui::playstyle::StapleDeck;
 use zwipe_ui::shortcuts::ListLayout;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
-pub use self::chips::IdentityPips;
 use self::profile::{BuilderProfileSections, ProfileSummary};
 use self::rows::StaplesPanel;
 pub use self::rows::SuggestionReasons;

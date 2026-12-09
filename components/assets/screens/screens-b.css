@@ -147,6 +147,12 @@
     white-space: nowrap;
 }
 
+/* A label that is not a chip names its row in plain muted text. */
+.chip-row-label:not(.stat-chip) {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-weight: 400;
+}
+
 .chip-bubble {
     display: flex;
     align-items: center;

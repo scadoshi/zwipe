@@ -130,6 +130,7 @@ mod oracle_text;
 mod password_fields;
 mod picker_search;
 mod picker_sheet;
+mod playstyle_parts;
 mod popout;
 mod press_slop;
 mod pressable;
@@ -298,6 +299,9 @@ pub use orangui::{TOAST_CSS, ToastOptions, ToastStack, Toasts, use_toast};
 pub use password_fields::PasswordFields;
 pub use picker_search::use_picker_search;
 pub use picker_sheet::{PICKER_DRAWER_PX, PickerChoice, PickerSearch, PickerSheet};
+pub use playstyle_parts::{
+    IdentityName, StapleColorChips, StapleTypeChips, SummaryRows, TagTable, identity_key,
+};
 pub use pressable::{Pressable, is_press};
 pub use printing_face::{
     FaceTurn, PrintingFace, PrintingFaceButton, PrintingsFace, hand_face_then, open_on_shown_face,
