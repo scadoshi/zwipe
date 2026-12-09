@@ -314,17 +314,17 @@ pub fn CardFilterPanel(
                                     xmlns: "http://www.w3.org/2000/svg",
                                     polyline { points: "6 9 12 15 18 9" }
                                 }
-                            }
-                            // Beside the trigger, not in it, so a tap on it never
-                            // toggles the section.
-                            if active {
-                                crate::ClearX {
-                                    class: "section-clear",
-                                    label: format!("Clear {}", section.title().to_lowercase()),
-                                    onclick: move |()| {
-                                        section.clear(&mut draft.write().draft, show_format);
-                                        bump(epoch);
-                                    },
+                                // Right after the name it clears. Its click and keys
+                                // stay with it, so it never toggles the section.
+                                if active {
+                                    crate::ClearX {
+                                        class: "section-clear",
+                                        label: format!("Clear {}", section.title().to_lowercase()),
+                                        onclick: move |()| {
+                                            section.clear(&mut draft.write().draft, show_format);
+                                            bump(epoch);
+                                        },
+                                    }
                                 }
                             }
                             div { class: "accordion-content", "data-open": "{is_open}",

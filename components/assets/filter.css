@@ -687,20 +687,13 @@
   border-color: var(--accent-primary);
 }
 
-/* A section's clear sits beside its trigger, not in it, over the trigger's
-   right end left of the chevron, so a tap on it never toggles the section.
-   The kit's clear gives it a 44px target. */
 .accordion-item {
   position: relative;
 }
 
-.accordion-item > .section-clear {
-  position: absolute;
-  top: var(--section-clear-top, 1.5rem);
-  right: 3rem;
-  transform: translateY(-50%);
+/* A section's clear sits in its trigger right after the name and chevron. */
+.accordion-trigger > .section-clear {
   margin: 0;
-  z-index: 1;
 }
 
 .accordion-expand-icon {
