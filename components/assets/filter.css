@@ -393,11 +393,12 @@
   }
 }
 
-/* A section's header is a neutral fill with no outline: the text color at
-   12%, deepening to 18% under a mouse and while its section is open. */
+/* A section's header is plain text on the left with its caret right after
+   it, as a menu row is: no fill until a mouse is over it, and bold while its
+   section is open. */
 @media (hover: hover) {
   .accordion-trigger:not(:disabled, [aria-disabled="true"]):hover {
-    background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    background-color: color-mix(in srgb, var(--text-primary) 8%, transparent);
   }
 }
 
@@ -407,14 +408,14 @@
   box-sizing: border-box;
   flex-direction: row;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border: none;
-  background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  background: none;
   color: var(--text-primary);
   outline: none;
-  text-align: center;
+  text-align: left;
   border-radius: var(--chip-radius);
   font-size: 0.95rem;
   font-weight: 400;
@@ -425,7 +426,7 @@
 }
 
 .accordion-item[data-open="true"] .accordion-trigger {
-  background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
+  font-weight: 700;
 }
 
 .accordion-content {
