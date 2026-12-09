@@ -1,11 +1,10 @@
-//! The card filter: the app's filter sheet, the kit's drawer on a wide
-//! window and the bottom sheet below the breakpoint, opened from the host's
-//! funnel.
+//! The card filter: the shared side drawer at every width, opened from the
+//! host's funnel.
 //!
 //! The panel edits a draft over the host's applied filter (zwipe-ui's
 //! [`FilterDraft`]) and hands it back from the checkmark in its dock, where
 //! the undo icon stages the default. The sheet closes from its title bar's
-//! ×, a backdrop tap, Esc or a drag down, dropping the edits with `Filter
+//! ×, a backdrop tap, Esc or a drag right, dropping the edits with `Filter
 //! unchanged`; leaving the screen with edits drops them the same way, since
 //! the host's filter never saw them.
 //!
@@ -370,6 +369,7 @@ pub fn CardFilterPanel(
             title: TITLE,
             on_close: move |()| open.set(false),
             on_hint,
+            every_width: true,
             class: "card-filter-sheet",
             dock,
             {body}
