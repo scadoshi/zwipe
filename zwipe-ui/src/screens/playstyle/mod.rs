@@ -808,7 +808,8 @@ fn suggestion_colors(suggestion: &HttpCommanderSuggestion) -> &[Color] {
 }
 
 /// A single-select chip row's pick after tapping `tapped`: All when it is already picked, else `tapped`.
-fn toggled<T: PartialEq>(current: Option<&T>, tapped: T) -> Option<T> {
+#[must_use]
+pub fn toggled<T: PartialEq>(current: Option<&T>, tapped: T) -> Option<T> {
     if current == Some(&tapped) {
         None
     } else {

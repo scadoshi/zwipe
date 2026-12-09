@@ -169,7 +169,7 @@ pub fn Login() -> Element {
                 LoginForm {
                     identifier: driver.identifier,
                     password: driver.password,
-                    busy: is_loading,
+                    off: is_loading,
                     submit_label,
                     on: move |press| {
                         driver.dispatch(match press {

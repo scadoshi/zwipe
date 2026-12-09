@@ -83,15 +83,6 @@ body {
     margin-top: var(--panel-gap);
 }
 
-/* On the sign-in screens the panel is the hero's width, a gutter at each
-   side, a panel gap under the hero. */
-.form-panel.container-sm {
-    width: calc(100% - 2rem);
-    max-width: 24rem;
-    padding: 0;
-    margin-top: var(--panel-gap);
-}
-
 /* ==================
   header and main menu
  ==================== */

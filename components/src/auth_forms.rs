@@ -104,14 +104,14 @@ pub fn CheckEmail(line: SentLine, on: EventHandler<AuthPress>) -> Element {
 pub fn LoginForm(
     identifier: Signal<String>,
     password: Signal<String>,
-    busy: bool,
+    off: bool,
     submit_label: &'static str,
     on: EventHandler<AuthPress>,
 ) -> Element {
     rsx! {
         AuthForm {
             submit_label,
-            off: busy,
+            off,
             on,
             links: vec![
                 (login::CREATE_ACCOUNT, AuthPress::CreateAccount),
@@ -239,13 +239,7 @@ pub fn ForgotForm(
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
-
     use super::*;
-
-    thread_local! {
-        static PRESSED: RefCell<Vec<AuthPress>> = const { RefCell::new(Vec::new()) };
-    }
 
     fn render(app: fn() -> Element) -> String {
         let mut dom = VirtualDom::new(app);
@@ -260,9 +254,9 @@ mod tests {
                 LoginForm {
                     identifier: Signal::new(String::new()),
                     password: Signal::new(String::new()),
-                    busy: false,
+                    off: false,
                     submit_label: login::LOG_IN,
-                    on: |press| PRESSED.with(|p| p.borrow_mut().push(press)),
+                    on: |_| {},
                 }
             }
         });

@@ -142,8 +142,8 @@ impl ChipGhost {
     }
 }
 
-/// A `chip-row` with fixed labels while its screen loads: the label chip in
-/// its p1 tint, then each of `chips`. Every chip is the live chip's own box
+/// A `chip-row` with fixed labels while its screen loads: the plain label's
+/// shape, then each of `chips`. Every chip is the live chip's own box
 /// with its words or pip kept for their size and drawn invisible, so the
 /// ghost row is the live row's size and its chips are empty. `trailing` ends
 /// the row, as a control after the live row's chips does.
@@ -155,9 +155,7 @@ pub(crate) fn ChipRowGhost(
 ) -> Element {
     rsx! {
         div { class: "chip-row", "aria-hidden": "true",
-            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box",
-                span { {label} }
-            }
+            span { class: "chip-row-label ghost-box", {label} }
             for (i, chip) in chips.into_iter().enumerate() {
                 match chip {
                     ChipGhost::Text(words) => rsx! { components::ChipGhost { key: "{i}", label: words } },
@@ -174,15 +172,13 @@ pub(crate) fn ChipRowGhost(
     }
 }
 
-/// The Quick add row while its screen loads: the label chip, empty at its
-/// live size, and the compact input as an empty bordered box.
+/// The Quick add row while its screen loads: the plain label's shape, and
+/// the compact input as an empty bordered box.
 #[component]
 pub(crate) fn QuickAddSkeleton(label: &'static str) -> Element {
     rsx! {
         div { class: "chip-row",
-            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box",
-                span { {label} }
-            }
+            span { class: "chip-row-label ghost-box", {label} }
             div { class: "skeleton-input-compact" }
         }
     }

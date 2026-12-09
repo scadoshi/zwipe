@@ -121,15 +121,6 @@ fn rows(shown: &Shown) -> [Vec<Row>; 2] {
     ]
 }
 
-/// Set while the settings load: every row draws as shapes only.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Ghosting(bool);
-
-/// Whether the rows under this point draw as ghosts.
-fn ghosting() -> bool {
-    try_use_context::<Signal<Ghosting>>().is_some_and(|g| g().0)
-}
-
 /// Appearance and Cards over `shown`. A chip calls `on_pick` with its change. `app_icon` is the
 /// app's App icon row, which sits at the end of Appearance. While the settings load every row is
 /// shapes only: no words, no `?`, no lit chip.
@@ -143,35 +134,25 @@ pub fn SettingsLists(
     #[props(default)] app_icon: Option<Element>,
 ) -> Element {
     let ghost = loaded == Loaded::Waiting;
-    let mut ghosting = use_context_provider(|| Signal::new(Ghosting(ghost)));
-    if *ghosting.peek() != Ghosting(ghost) {
-        ghosting.set(Ghosting(ghost));
-    }
     let off = loaded != Loaded::Yes;
     let hide = shown.hide_universes_beyond;
     let [appearance, cards] = rows(&shown);
     let heading = |title: &'static str| {
         rsx! {
-            h2 { GhostText { {title} } }
+            h2 { GhostText { ghost, {title} } }
         }
     };
     let list = |rows: Vec<Row>| {
         rsx! {
             for row in rows {
-                SettingRow { key: "{row.label}", label: row.label, topic: row.topic,
-                    Choices { picked: row.picked, options: row.options, off: off && row.waits, on_pick }
+                SettingRow { key: "{row.label}", label: row.label, topic: row.topic, ghost,
+                    Choices { picked: row.picked, options: row.options, off: off && row.waits, ghost, on_pick }
                 }
             }
         }
     };
-    let pencil = |label: &'static str, disabled: bool, on: EventHandler<()>| {
-        rsx! {
-            if ghost {
-                span { class: "btn-action btn-icon ghost-box" }
-            } else {
-                IconButton { label, path: icons::PENCIL, disabled, onclick: move |_| on.call(()) }
-            }
-        }
+    let pencil_ghost = rsx! {
+        span { class: "btn-action btn-icon ghost-box" }
     };
     rsx! {
         div { class: "settings-feed", "aria-hidden": ghost.then_some("true"),
@@ -179,7 +160,7 @@ pub fn SettingsLists(
                 {heading(config::APPEARANCE)}
                 {list(appearance)}
                 if ghost && app_icon.is_some() {
-                    PlainRow { label: config::APP_ICON, {pencil(config::CHANGE_APP_ICON, true, on_exceptions)} }
+                    SettingRow { label: config::APP_ICON, topic: HintTopic::AppIcon, ghost, {pencil_ghost.clone()} }
                 } else {
                     {app_icon}
                 }
@@ -189,12 +170,21 @@ pub fn SettingsLists(
                 {list(cards)}
                 div { class: if hide || ghost { "settings-row" } else { "settings-row settings-row-muted" },
                     span { class: "settings-row-label",
-                        GhostText { {config::EXCEPTIONS} }
+                        GhostText { ghost, {config::EXCEPTIONS} }
                         if !ghost {
                             InfoButton { onclick: move |_| on_exceptions_hint.call(()) }
                         }
                     }
-                    {pencil(config::CHANGE_EXCEPTIONS, off || !hide, on_exceptions)}
+                    if ghost {
+                        {pencil_ghost}
+                    } else {
+                        IconButton {
+                            label: config::CHANGE_EXCEPTIONS,
+                            path: icons::PENCIL,
+                            disabled: off || !hide,
+                            onclick: move |_| on_exceptions.call(()),
+                        }
+                    }
                     if !ghost && !shown.exceptions.is_empty() {
                         div { class: "settings-row-chips",
                             for name in shown.exceptions {
@@ -208,10 +198,10 @@ pub fn SettingsLists(
     }
 }
 
-/// Text that hides behind a ghost box while the rows load.
+/// Text that hides behind a ghost box while `ghost`, the rows loading.
 #[component]
-fn GhostText(children: Element) -> Element {
-    if ghosting() {
+fn GhostText(ghost: bool, children: Element) -> Element {
+    if ghost {
         rsx! {
             span { class: "ghost-box", {children} }
         }
@@ -220,26 +210,21 @@ fn GhostText(children: Element) -> Element {
     }
 }
 
-/// A row with no `?`: `label` on the left, `children` at the right.
-#[component]
-fn PlainRow(label: &'static str, children: Element) -> Element {
-    rsx! {
-        div { class: "settings-row",
-            span { class: "settings-row-label", GhostText { {label} } }
-            {children}
-        }
-    }
-}
-
 /// One row: `label` and its `?` on the left, `children` on the right. Where they don't fit on
-/// one line the control drops under the label, at the right.
+/// one line the control drops under the label, at the right. With `ghost` the label and its `?`
+/// are shapes only, for the rows while the settings load.
 #[component]
-pub fn SettingRow(label: &'static str, topic: HintTopic, children: Element) -> Element {
+pub fn SettingRow(
+    label: &'static str,
+    topic: HintTopic,
+    #[props(default)] ghost: bool,
+    children: Element,
+) -> Element {
     rsx! {
         div { class: "settings-row",
             span { class: "settings-row-label",
-                GhostText { {label} }
-                if ghosting() {
+                GhostText { ghost, {label} }
+                if ghost {
                     span { class: "info-button ghost-box", "?" }
                 } else {
                     HintButton { topic }
@@ -251,15 +236,16 @@ pub fn SettingRow(label: &'static str, topic: HintTopic, children: Element) -> E
 }
 
 /// Every value of one setting as a chip, `picked` filled. A chip that isn't picked calls
-/// `on_pick` with its change; `off` grays them all. While the rows load they are ghosts, none lit.
+/// `on_pick` with its change; `off` grays them all. With `ghost`, the rows loading, they are
+/// ghosts, none lit.
 #[component]
 fn Choices(
     picked: SettingChange,
     options: Vec<(&'static str, SettingChange)>,
     off: bool,
+    ghost: bool,
     on_pick: EventHandler<SettingChange>,
 ) -> Element {
-    let ghost = ghosting();
     rsx! {
         div { class: "settings-choices",
             for (label , change) in options {

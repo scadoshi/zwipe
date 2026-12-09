@@ -188,11 +188,6 @@ pub fn TagTable(
     }
 }
 
-/// What a tap on `tapped` picks when `picked` is lit: it, or All (`None`) when it is lit already.
-fn toggled<T: Copy + PartialEq>(picked: Option<T>, tapped: Option<T>) -> Option<T> {
-    if picked == tapped { None } else { tapped }
-}
-
 /// The Staples Type row: the plain label, All, then each card type in `types`. One pick at a time,
 /// `None` being All; a tap on the lit type goes back to All.
 #[component]
@@ -209,7 +204,7 @@ pub fn StapleTypeChips(
                 Chip {
                     key: "{card_type}",
                     selected: picked == Some(card_type),
-                    onclick: move |_| on_pick.call(toggled(picked, Some(card_type))),
+                    onclick: move |_| on_pick.call(model::toggled(picked.as_ref(), card_type)),
                     "{card_type}"
                 }
             }
@@ -233,7 +228,7 @@ pub fn StapleColorChips(
                 Chip {
                     key: "{identity_key(&chip.pips())}",
                     selected: picked == Some(chip),
-                    onclick: move |_| on_pick.call(toggled(picked, Some(chip))),
+                    onclick: move |_| on_pick.call(model::toggled(picked.as_ref(), chip)),
                     IdentityName { identity: chip.pips() }
                 }
             }
@@ -283,15 +278,18 @@ mod tests {
         );
         assert!(
             html.contains("<span>4</span>") && html.contains("<span>9</span>"),
-            "{html}"
+            "bare counts: {html}"
         );
-    }
-
-    #[test]
-    fn a_tap_on_the_lit_chip_goes_back_to_all() {
-        assert_eq!(toggled(Some(1), Some(1)), None);
-        assert_eq!(toggled(Some(1), Some(2)), Some(2));
-        assert_eq!(toggled(None, Some(2)), Some(2));
+        assert!(
+            !html.contains("<span>Jeskai</span>"),
+            "no visible name: {html}"
+        );
+        let label = html.find(model::SUMMARY_TOP_COLORS);
+        let value = html.find("sr-only");
+        assert!(
+            label.is_some() && label < value,
+            "label above value: {html}"
+        );
     }
 
     #[test]
