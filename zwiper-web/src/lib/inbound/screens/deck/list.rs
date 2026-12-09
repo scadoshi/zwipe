@@ -156,7 +156,7 @@ pub fn DeckList() -> Element {
                             tags: tags_present,
                             tags_open: tags_open(),
                             settle: true,
-                            tags_fold: "web-deck-tags-fold",
+                            tags_fold_class: "web-deck-tags-fold",
                             on_action: move |action| match action {
                                 Action::PickGroupBy(option) => group_by.set(option),
                                 Action::PickSort(by) => {

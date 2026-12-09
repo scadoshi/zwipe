@@ -11,7 +11,7 @@ use zwipe_ui::screens::deck_list::{self, Action};
 use crate::{Chip, FoldCaret};
 
 /// The controls for `group_by`, `sort` (offering `sort_keys`), `show` and the decks' `tags`, the
-/// tag row open while `tags_open`. `settle` marks each row for the page's settle; `tags_fold`
+/// tag row open while `tags_open`. `settle` marks each row for the page's settle; `tags_fold_class`
 /// wraps the Tags chip and its kept picks in a span of that class.
 #[component]
 pub fn DeckListControls(
@@ -23,7 +23,7 @@ pub fn DeckListControls(
     tags_open: bool,
     on_action: EventHandler<Action>,
     #[props(default)] settle: bool,
-    #[props(default)] tags_fold: Option<&'static str>,
+    #[props(default)] tags_fold_class: Option<&'static str>,
 ) -> Element {
     let settle = settle.then_some("");
     let kept: Vec<(String, String)> = if tags_open {
@@ -100,7 +100,7 @@ pub fn DeckListControls(
                 }
             }
             if !tags.is_empty() {
-                if let Some(class) = tags_fold {
+                if let Some(class) = tags_fold_class {
                     span { class, {fold} }
                 } else {
                     {fold}
@@ -123,5 +123,120 @@ pub fn DeckListControls(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Props, Clone, PartialEq)]
+    #[expect(clippy::struct_excessive_bools, reason = "one flag per prop the tests turn")]
+    struct Case {
+        tags: bool,
+        picked: bool,
+        tags_open: bool,
+        settle: bool,
+        tags_fold_class: Option<&'static str>,
+    }
+
+    #[expect(non_snake_case, reason = "a component")]
+    #[expect(clippy::needless_pass_by_value, reason = "a component takes its props by value")]
+    fn Controls(case: Case) -> Element {
+        let tags = if case.tags {
+            vec![
+                ("ramp".to_owned(), "Ramp".to_owned()),
+                ("tokens".to_owned(), "Tokens".to_owned()),
+            ]
+        } else {
+            Vec::new()
+        };
+        let mut show = Show::default();
+        if case.picked {
+            show.tags.insert("ramp".to_owned());
+        }
+        rsx! {
+            DeckListControls {
+                group_by: GroupBy::None,
+                sort: Sort::default(),
+                sort_keys: SortBy::ALL.to_vec(),
+                show,
+                tags,
+                tags_open: case.tags_open,
+                on_action: |_| {},
+                settle: case.settle,
+                tags_fold_class: case.tags_fold_class,
+            }
+        }
+    }
+
+    fn render(case: Case) -> String {
+        let mut dom = VirtualDom::new_with_props(Controls, case);
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    fn case() -> Case {
+        Case {
+            tags: true,
+            picked: true,
+            tags_open: false,
+            settle: false,
+            tags_fold_class: None,
+        }
+    }
+
+    #[test]
+    fn no_tags_draws_no_tags_chip_and_no_fold() {
+        let html = render(Case {
+            tags: false,
+            ..case()
+        });
+        assert!(!html.contains(deck_list::TAGS), "{html}");
+        assert!(!html.contains("collapsible"), "{html}");
+    }
+
+    #[test]
+    fn shut_tags_keep_the_picked_tag_in_the_show_row() {
+        let html = render(case());
+        let fold = html.find("collapsible").expect("the tag fold");
+        let kept = html.find(">Ramp<").expect("the kept pick");
+        assert!(kept < fold, "{html}");
+        assert_eq!(html.matches(">Tokens<").count(), 1, "{html}");
+    }
+
+    #[test]
+    fn the_kept_pick_sits_in_the_fold_class_span() {
+        let html = render(Case {
+            tags_fold_class: Some("web-deck-tags-fold"),
+            ..case()
+        });
+        let span = html
+            .find(r#"<span class="web-deck-tags-fold">"#)
+            .expect("the span");
+        let fold = html.find("collapsible").expect("the tag fold");
+        let kept = html.find(">Ramp<").expect("the kept pick");
+        assert!(span < kept && kept < fold, "{html}");
+    }
+
+    #[test]
+    fn open_tags_keep_no_pick_in_the_show_row() {
+        let html = render(Case {
+            tags_open: true,
+            ..case()
+        });
+        assert_eq!(html.matches(">Ramp<").count(), 1, "{html}");
+    }
+
+    #[test]
+    fn no_settle_writes_no_data_settle() {
+        assert!(!render(case()).contains("data-settle"));
+        assert!(
+            render(Case {
+                settle: true,
+                ..case()
+            })
+            .contains("data-settle")
+        );
     }
 }

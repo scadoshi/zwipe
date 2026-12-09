@@ -529,7 +529,8 @@ pub fn DeckControls(
 
 /// [`DeckControls`] while the deck loads: Quick add, View with `view` picked, Group by with
 /// `group_by`, Boards with `main`, `maybe` and `side`, then Show with each chip the screen offers
-/// as it stands, and the fold-all button. Nothing in it works.
+/// as it stands, and the fold-all button. A Show chip left `None` is one the screen does not
+/// offer, so its ghost is left out. Nothing in it works.
 #[component]
 pub fn DeckControlsGhost(
     view: CardsView,

@@ -212,7 +212,6 @@
    a plain × in a filled squircle, at the kit's size, as tall as a field. A
    tag chip's own × keeps to the chip's line. */
 .input-clear-btn.clear-x {
-    width: auto;
     opacity: 1;
     pointer-events: auto;
 }

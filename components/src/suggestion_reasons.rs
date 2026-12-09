@@ -91,3 +91,50 @@ pub fn SuggestionReasons(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use zwipe_core::http::contracts::suggestions::HttpSharedTag;
+
+    use super::*;
+
+    fn render(tags: bool, popular: bool) -> String {
+        #[component]
+        fn Reasons(tags: bool, popular: bool) -> Element {
+            let reasons = HttpSuggestionReasons {
+                tags: if tags {
+                    vec![HttpSharedTag {
+                        slug: "treasure".to_owned(),
+                        role: Some("ramp".to_owned()),
+                    }]
+                } else {
+                    Vec::new()
+                },
+                colors: Vec::new(),
+            };
+            rsx! { SuggestionReasons { reasons, deck_count: 2, popular } }
+        }
+        let mut dom = VirtualDom::new_with_props(Reasons, ReasonsProps { tags, popular });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn popular_with_no_reason_reads_popular_under_the_why_chip() {
+        let html = render(false, true);
+        assert!(html.contains(WHY), "{html}");
+        assert!(html.contains(deal::POPULAR_REASON), "{html}");
+    }
+
+    #[test]
+    fn no_reason_and_not_popular_draws_nothing() {
+        assert_eq!(render(false, false), "");
+    }
+
+    #[test]
+    fn shared_tags_read_as_shared_even_when_popular() {
+        let html = render(true, true);
+        assert!(html.contains(SHARES_TAGS), "{html}");
+        assert!(!html.contains(deal::POPULAR_REASON), "{html}");
+    }
+}

@@ -488,6 +488,7 @@ button {
 
 /* A pick's own ×, plain in the chip's ink. */
 .tag-chip > .input-clear-btn.clear-x {
+    width: auto;
     margin: 0 0 0 0.375rem;
     background: none;
     color: inherit;
