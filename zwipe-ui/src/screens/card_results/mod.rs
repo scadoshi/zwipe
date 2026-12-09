@@ -448,12 +448,6 @@ impl State {
         self.pile.can_back_one()
     }
 
-    /// Whether Create deck shows for the card on screen: it can lead a Commander deck.
-    #[must_use]
-    pub fn offers_create(&self) -> bool {
-        self.pile.offers_create()
-    }
-
     /// The line in swipe mode when no card shows at all.
     #[must_use]
     pub fn message(&self) -> Option<&'static str> {

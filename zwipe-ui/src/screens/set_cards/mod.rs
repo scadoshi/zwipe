@@ -2,7 +2,7 @@
 //!
 //! The page opens on a set code. The client looks the code up in its set catalog and hands the set in with [`Action::Set`], since the card search's set filter matches the set's name. The page is open to everyone: the cards come from the public set search, held to that set, [`PAGE_SIZE`] at a time: scrolling to the end of the grid, or nearing the end of the swipe pile, asks for the next page until a short page ends it. The filter sheet's sort replaces collector number order while one is picked.
 //!
-//! Swipe mode is the same pile, opened by a card picked in the grid and on that card, every card before it a step back ([`Action::Pick`]): a left swipe moves to the next card and a down swipe steps back one, as in Oracle tag examples. Back to the grid finds the cursor on the last card swipe mode showed ([`State::seen`]). Send to sends the card on screen to a deck, asking a signed-out visitor to log in first; Create deck is the clients' own, offered for a card that can lead ([`State::offers_create`]). Whether swipe mode is up belongs to the route; the model keeps the cards and the cursor, so the grid and the pile never lose their place switching between them.
+//! Swipe mode is the same pile, opened by a card picked in the grid and on that card, every card before it a step back ([`Action::Pick`]): a left swipe moves to the next card and a down swipe steps back one, as in Oracle tag examples. Back to the grid finds the cursor on the last card swipe mode showed ([`State::seen`]). Send to sends the card on screen to a deck, asking a signed-out visitor to log in first. Whether swipe mode is up belongs to the route; the model keeps the cards and the cursor, so the grid and the pile never lose their place switching between them.
 
 #[cfg(test)]
 mod tests;
@@ -479,12 +479,6 @@ impl State {
     #[must_use]
     pub fn can_back_one(&self) -> bool {
         self.pile.can_back_one()
-    }
-
-    /// Whether Create deck shows for the card on screen: it can lead a Commander deck.
-    #[must_use]
-    pub fn offers_create(&self) -> bool {
-        self.pile.offers_create()
     }
 }
 

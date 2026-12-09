@@ -1,6 +1,6 @@
 //! The Sets page and a set's page on the web, over the shared `set_list` and `set_cards` models.
 //!
-//! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, keyed as the card search's results are (the same card grid, `f` and `/` opening the filter), with the dock's funnel opening the card filter; a card tapped, or Enter on the cursor's, opens swipe mode (`?swipe=<card id>`, the address following the card on screen) on it to go through the set one card at a time, and Back, the header's too, finds the set's grid with the cursor on the last card seen, from a shared swipe link as well. Swipe mode draws as Add does: the stats column at the left from its width up, the card, its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
+//! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, keyed as the card search's results are (the same card grid, `f` and `/` opening the filter), with the dock's funnel opening the card filter; a card tapped, or Enter on the cursor's, opens swipe mode (`?swipe=<card id>`, the address following the card on screen) on it to go through the set one card at a time, and Back, the header's too, finds the set's grid with the cursor on the last card seen, from a shared swipe link as well. Swipe mode draws as Add does: the stats column at the left from its width up, the card, its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to asking for a login. Back to it finds its cards, filter and place as they were.
 
 use components::deck_cursor::use_row_list_cursor;
 use components::keys::use_page_keys;
@@ -282,7 +282,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         pile: state.pile(),
         window: state.window().to_vec(),
         can_back_one: state.can_back_one(),
-        offers_create: state.offers_create(),
         message: message.unwrap_or(set_cards::EMPTY),
         failed: set_cards::MORE_FAILED,
     };

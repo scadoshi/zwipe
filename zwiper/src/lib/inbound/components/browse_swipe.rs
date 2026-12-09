@@ -1,8 +1,8 @@
-//! A browse pile's swipe mode in the app, which a set's page and the card search results both open from a card in their grid: the pile in the swipe stack, a left swipe to the next card and a down swipe back one, and the dock's Send to, Create deck for a card that can lead and the details eye. The screen's model holds the pile; this draws it and hands every move back.
+//! A browse pile's swipe mode in the app, which a set's page and the card search results both open from a card in their grid: the pile in the swipe stack, a left swipe to the next card and a down swipe back one, and the dock's Send to and the details eye. The screen's model holds the pile; this draws it and hands every move back.
 
 use components::icons::{DockIcon, EyeIcon, SEND};
 use components::swipe_stack::{Swipe, SwipeDock, use_swipe_control};
-use components::{CREATE_DECK, CreateDeckFrom, SEND_TO_ACTION, SwipePile, USER_PLUS};
+use components::{SEND_TO_ACTION, SwipePile};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::stack::browse::{self, Pile};
@@ -26,8 +26,6 @@ pub struct BrowseView {
     pub pile: Pile,
     /// The cards the swipe stack draws, the one on screen first.
     pub window: Vec<Card>,
-    /// Whether Create deck shows for the card on screen.
-    pub offers_create: bool,
     /// The line when the pile has no card at all.
     pub message: &'static str,
     /// The line when the next page failed, beside Retry.
@@ -57,7 +55,6 @@ pub fn BrowseSwipe(
     let show_details = use_signal(|| false);
     let mut printing_open = use_signal(|| false);
     let lift_top = use_signal(|| false);
-    let create_from: Option<CreateDeckFrom> = try_use_context();
     let control = use_swipe_control();
     let current = view.current();
     let no_card = current.is_none();
@@ -108,14 +105,6 @@ pub fn BrowseSwipe(
                         disabled: no_card,
                         onclick: move |_| on_send_to.call(()),
                         DockIcon { path: SEND }
-                    }
-                    if let (Some(create), Some(card)) = (create_from.filter(|_| view.offers_create), current.clone()) {
-                        button {
-                            class: "action-dock-btn",
-                            "aria-label": CREATE_DECK,
-                            onclick: move |_| create.0.call(card.clone()),
-                            DockIcon { path: USER_PLUS }
-                        }
                     }
                     button {
                         class: "action-dock-btn",

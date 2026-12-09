@@ -176,7 +176,6 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     let view = BrowseView {
         pile: state.pile(),
         window: state.window().to_vec(),
-        offers_create: state.offers_create(),
         message: state.message().unwrap_or(card_results::NO_MATCH),
         failed: card_results::MORE_FAILED,
     };

@@ -1,6 +1,6 @@
 //! The Sets page and a set's page in the app, over the shared `set_list` and `set_cards` models.
 //!
-//! The Sets page lists every set newest first by year, from the app's catalog cache, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter; a card tapped opens swipe mode (`?swipe=1`) on it to go through the set one card at a time, Back returning to the grid, where the dock carries Send to, Create deck for a card that can lead and the details eye. A set's page is open signed out too, Send to and Create deck asking for a login. Back to it finds its cards, filter and place as they were.
+//! The Sets page lists every set newest first by year, from the app's catalog cache, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter; a card tapped opens swipe mode (`?swipe=1`) on it to go through the set one card at a time, Back returning to the grid, where the dock carries Send to and the details eye. A set's page is open signed out too, Send to asking for a login. Back to it finds its cards, filter and place as they were.
 
 use components::results_place::{self, use_results_scroll};
 use components::{
@@ -197,7 +197,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let view = BrowseView {
         pile: state.pile(),
         window: state.window().to_vec(),
-        offers_create: state.offers_create(),
         message: message.unwrap_or(set_cards::EMPTY),
         failed: set_cards::MORE_FAILED,
     };

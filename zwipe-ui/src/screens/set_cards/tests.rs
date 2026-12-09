@@ -327,20 +327,6 @@ fn send_to_asks_a_signed_out_visitor_to_log_in() {
 }
 
 #[test]
-fn create_deck_is_offered_only_for_a_card_that_can_lead() {
-    let mut state = State::new();
-    let (ticket, _) = opened(&mut state);
-    let _ = state.update(Action::Loaded {
-        ticket,
-        cards: vec![commander("Edgar Markov"), cards(1).remove(0)],
-    });
-    pick_first(&mut state);
-    assert!(state.offers_create());
-    let _ = state.update(Action::Next);
-    assert!(!state.offers_create());
-}
-
-#[test]
 fn the_same_code_again_keeps_the_page() {
     let mut state = State::new();
     let (ticket, _) = opened(&mut state);

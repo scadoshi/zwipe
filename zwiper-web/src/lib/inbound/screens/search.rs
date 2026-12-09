@@ -247,7 +247,6 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         pile: state.pile(),
         window: state.window().to_vec(),
         can_back_one: state.can_back_one(),
-        offers_create: state.offers_create(),
         message: state.message().unwrap_or(card_results::NO_MATCH),
         failed: card_results::MORE_FAILED,
     };

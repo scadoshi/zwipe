@@ -1,6 +1,6 @@
 //! A browse pile's swipe mode on the web, which a set's page and the card search results both open from a card in their grid.
 //!
-//! It draws as Add does: the card, its details and stats docked at the right on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. The screen's model holds the pile; this draws it and hands every move back.
+//! It draws as Add does: the card, its details and stats docked at the right on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to and the eye in the dock, and the swipe screens' keys. The screen's model holds the pile; this draws it and hands every move back.
 
 use components::icons::{DockIcon, SEND};
 use components::keys::use_page_keys_through;
@@ -8,9 +8,8 @@ use components::swipe_stack::{
     self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CREATE_DECK, CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, CreateDeckFrom,
-    DockEye, SEND_TO_ACTION, SheetFrame, SheetWide, SwipePile, USER_PLUS, use_details_eye,
-    use_wide,
+    CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, DockEye, SEND_TO_ACTION, SwipePile,
+    use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
@@ -34,8 +33,6 @@ pub struct BrowseView {
     pub window: Vec<Card>,
     /// Whether Back one has a card to step back to.
     pub can_back_one: bool,
-    /// Whether Create deck shows for the card on screen.
-    pub offers_create: bool,
     /// The line when the pile has no card at all.
     pub message: &'static str,
     /// The line when the next page failed, beside Retry.
@@ -68,7 +65,6 @@ pub fn BrowseSwipe(
     let docked = use_wide();
     let mut printing_open = use_signal(|| false);
     let control = use_swipe_control();
-    let create_from: Option<CreateDeckFrom> = try_use_context();
 
     let current = view.current();
     let next = view.window.get(1).cloned();
@@ -173,27 +169,16 @@ pub fn BrowseSwipe(
                     onclick: move |_| on_send_to.call(()),
                     DockIcon { path: SEND }
                 }
-                if let (Some(create), Some(card)) = (create_from.filter(|_| view.offers_create), current.clone()) {
-                    button {
-                        class: "action-dock-btn",
-                        "aria-label": CREATE_DECK,
-                        title: CREATE_DECK,
-                        onclick: move |_| create.0.call(card.clone()),
-                        DockIcon { path: USER_PLUS }
-                    }
-                }
                 DockEye { eye, disabled: !has_card }
             },
         }
         if let Some(card) = current {
             if !docked() {
-                SheetFrame { wide: SheetWide::Modal,
-                    CardDetailsSheet {
-                        open: show_details,
-                        card: card.clone(),
-                        on_image: move |_| control.lift(),
-                        on_printings: move |()| printing_open.set(true),
-                    }
+                CardDetailsSheet {
+                    open: show_details,
+                    card: card.clone(),
+                    on_image: move |_| control.lift(),
+                    on_printings: move |()| printing_open.set(true),
                 }
             }
             PrintingSheet { card, open: printing_open }

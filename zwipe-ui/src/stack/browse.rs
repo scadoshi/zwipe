@@ -6,7 +6,6 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 
 use super::{CardStack, Direction, StackAction};
-use crate::deck;
 use crate::timing::LOAD_MORE_AT;
 
 /// The line past the pile's last card.
@@ -225,11 +224,5 @@ impl BrowsePile {
     #[must_use]
     pub fn can_back_one(&self) -> bool {
         !self.pile.is_empty()
-    }
-
-    /// Whether Create deck shows for the card on screen: it can lead a Commander deck.
-    #[must_use]
-    pub fn offers_create(&self) -> bool {
-        self.current().is_some_and(deck::can_lead)
     }
 }
