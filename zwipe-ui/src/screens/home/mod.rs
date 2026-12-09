@@ -1,95 +1,74 @@
-//! Home: the hero's counters and their scope, the Decks panel, the Colors panel, the featured flavor card, the greeting and the first-login hint.
+//! Home: the activity line with its You | All choice, this week and Playstyle, the hand of cards,
+//! then Recent decks beside Explore. It also greets the user and offers the first-login hint.
 //!
-//! Home's data outlives a visit: the client keeps the counters, the playstyle summary, the flavor card and the scope above its screens, so a return to Home draws them at once. The client hands what it holds to [`Action::Load`] as [`Cached`], the model asks for what is missing or old, and the client writes each reply to its own copy as well as handing it back. The figures come from [`crate::home`], the Colors panel's bars from [`crate::colors`] and the retailer links from [`crate::buy`].
+//! Everything personal comes in one call ([`Effect::FetchHome`]); everybody's counters, the deck
+//! list, the featured card and the suggested commander each have their own. The client hands what
+//! it holds above its screens to [`Action::Load`] as [`Cached`], the model asks for the rest, and
+//! [`view`] works out what each part draws.
 
+pub mod fan;
 #[cfg(test)]
 mod tests;
+pub mod view;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::scryfall_data::colors::Color;
-use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
-use zwipe_core::domain::deck::deck_metrics;
-use zwipe_core::domain::deck::deck_profile::DeckProfile;
-use zwipe_core::domain::deck::format::Format;
 use zwipe_core::domain::user::User;
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_core::http::contracts::suggestions::HttpPlayStyleSummary;
+use zwipe_core::http::contracts::suggestions::{HttpCommanderSuggestions, HttpHome};
 
-use crate::buy;
-pub use crate::buy::{
-    BuyLink, CARD_BODY as BUY_BODY, CARD_KINGDOM, CARD_TITLE as BUY_TITLE, CLOSE, TCGPLAYER,
+pub use self::view::{
+    ActivityLine, Decks, ExploreEntry, Hand, HandCard, Level, Outcome, PlayStyle, RecentDeck,
+    Segment, Slot, Stat, Thumb, Week, WeekDay,
 };
-use crate::colors::{Bar, ColorCounts};
 use crate::generation::{Generation, Ticket};
-use crate::home::{self, CountsTag, Figures, Scope, UserSource};
+use crate::home::{self, Figures, Scope, UserSource};
 use crate::toast::Toast;
 
 /// The screen's title.
 pub const TITLE: &str = "Home";
 
-/// The tag beside the figures once they come from this launch.
+/// The tag beside everybody's counters once they come from this launch.
 pub const LIVE: &str = "Live";
 
-/// The hero's button that opens Activity.
-pub const ACTIVITY: &str = "Activity";
-
-/// The Decks panel's chip that opens the deck list.
-pub const ALL_DECKS: &str = "All decks";
-
-/// The Decks panel's corner chip while the user has no deck; it opens Create deck.
-pub const CREATE_DECK: &str = "Create a deck";
-
-/// The Decks panel's button beside All decks, which opens Create deck.
+/// The button that opens Create deck, which the first-login hint names.
 pub const NEW_DECK: &str = "Create deck";
 
-/// The Decks panel's line while the user has no deck.
-pub const NO_DECKS: &str = "Your decks show here";
+/// The line where This week and Playstyle go when Home's call failed and nothing is held.
+pub const HOME_FAILED: &str = "Couldn't load your activity";
 
-/// The Decks panel's line when the decks failed to load and none are held.
-pub const DECKS_FAILED: &str = "Couldn't load your decks";
-
-/// How many decks the Decks panel lists, the most recently updated first.
-pub const LATEST_DECKS: usize = 3;
-
-/// The Colors panel's title.
-pub const COLORS: &str = "Colors";
-
-/// The Colors panel's chip that opens Playstyle.
-pub const PLAYSTYLE: &str = "Playstyle";
-
-/// The Colors panel's line before any deck has a card.
-pub const NO_PLAY_STYLE: &str = "Your playstyle shows here";
-
-/// The Colors panel's line when the summary failed to load and none is held.
-pub const PLAY_STYLE_FAILED: &str = "Couldn't load your playstyle";
-
-/// The featured flavor panel's line when the card failed to load and none is held.
-pub const FLAVOR_FAILED: &str = "Couldn't load the featured flavor";
-
-/// The featured flavor panel's title.
-pub const FEATURED_FLAVOR: &str = "Featured flavor";
-
-/// The Decks panel's title.
-pub const DECKS: &str = "Decks";
+/// How many suggested commanders Home asks for: the first fills the hand and Explore.
+pub const SUGGESTIONS: u32 = 1;
 
 /// Where an action sends the user. The client maps each to its own route.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Destination {
-    /// The deck list, from the Decks panel's All decks chip.
+    /// The deck list.
     Decks,
-    /// This deck, from its tile in the Decks panel.
+    /// This deck.
     Deck(Uuid),
-    /// Create deck, from the Decks panel's corner chip while the user has no deck.
+    /// Create deck.
     CreateDeck,
-    /// Activity, from the hero.
+    /// Activity, from This week.
     Activity,
-    /// Playstyle, from the Colors panel.
+    /// Playstyle, from its widget and the pet card.
     Playstyle,
+    /// The suggested commanders.
+    Commanders,
+    /// The commander maybeboard.
+    CommanderMaybeboard,
+    /// A card's page, by its name's slug.
+    Card(String),
+    /// A set's cards, by its code.
+    Set(String),
+    /// A guide, by its slug.
+    Guide(&'static str),
+    /// About, where the changelog is.
+    About,
 }
 
-/// How old a client's copy of some counters is.
+/// How old a client's copy of everybody's counters is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Age {
     /// Saved by the last launch: shown, not live, and asked for again.
@@ -112,10 +91,10 @@ pub struct CachedFigures {
     pub made_at: Option<DateTime<Utc>>,
 }
 
-/// The featured flavor card a client holds, with when the server picks the next one.
+/// The featured card a client holds, with when the server picks the next one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FlavorCard {
-    /// The card whose flavor text is quoted.
+    /// The featured card.
     pub card: Card,
     /// The top of the UTC hour after it was fetched, when it goes stale.
     pub expires_at: DateTime<Utc>,
@@ -147,15 +126,15 @@ pub struct Cached {
     pub scope: Scope,
     /// Everybody's counters, if any copy is held.
     pub everybody: Option<CachedFigures>,
-    /// The signed-in user's own counters, if a copy of theirs is held. Another user's copy is left out.
-    pub mine: Option<CachedFigures>,
-    /// The signed-in user's playstyle summary, if a copy of theirs is held. Another user's copy is left out.
-    pub play_style: Option<HttpPlayStyleSummary>,
-    /// The featured flavor card, if one is held, expired or not.
+    /// Home's call for the signed-in user, if a copy of theirs is held.
+    pub home: Option<HttpHome>,
+    /// The signed-in user's decks, if a copy of theirs is held.
+    pub decks: Option<Vec<RecentDeck>>,
+    /// The featured card, if one is held, expired or not.
     pub flavor: Option<FlavorCard>,
-    /// The signed-in user's decks, if a copy of theirs is held, newest first. Another user's copy is left out.
-    pub decks: Option<Vec<DeckTile>>,
-    /// The time Home opens, for the flavor card's expiry.
+    /// The suggested commanders, if a copy of the user's is held.
+    pub suggestions: Option<HttpCommanderSuggestions>,
+    /// The time Home opens, for the featured card's expiry.
     pub now: DateTime<Utc>,
 }
 
@@ -191,101 +170,90 @@ pub enum Action {
         /// When the server's copy was made, `None` when it did not say.
         made_at: Option<DateTime<Utc>>,
     },
-    /// The user's own counters arrived for the fetch holding `ticket`.
-    MyCountsLoaded {
-        /// The ticket from the [`Effect::FetchMyCounts`] this answers.
+    /// Home's call arrived for the fetch holding `ticket`.
+    HomeLoaded {
+        /// The ticket from the [`Effect::FetchHome`] this answers.
         ticket: Ticket,
-        /// The user's own counters.
-        figures: Figures,
+        /// What it carries.
+        home: Box<HttpHome>,
     },
-    /// The user's own counters fetch holding `ticket` failed. Figures already held stay; with
-    /// none, Only me settles on zeros, untagged, instead of rolling on.
-    MyCountsFailed {
-        /// The ticket from the [`Effect::FetchMyCounts`] this answers.
-        ticket: Ticket,
-    },
-    /// The playstyle summary arrived for the fetch holding `ticket`.
-    PlayStyleLoaded {
-        /// The ticket from the [`Effect::FetchPlayStyle`] this answers.
-        ticket: Ticket,
-        /// The summary.
-        summary: HttpPlayStyleSummary,
-    },
-    /// The playstyle fetch holding `ticket` failed. A summary already held stays on screen.
-    PlayStyleFailed {
-        /// The ticket from the [`Effect::FetchPlayStyle`] this answers.
+    /// Home's call holding `ticket` failed. What is held stays on screen.
+    HomeFailed {
+        /// The ticket from the [`Effect::FetchHome`] this answers.
         ticket: Ticket,
     },
-    /// The decks arrived for the fetch holding `ticket`, newest first as the server lists them.
+    /// The decks arrived for the fetch holding `ticket`.
     DecksLoaded {
         /// The ticket from the [`Effect::FetchDecks`] this answers.
         ticket: Ticket,
-        /// Every deck of the user's.
-        decks: Vec<DeckTile>,
+        /// Every deck of the user's, the most recently changed first.
+        decks: Vec<RecentDeck>,
     },
     /// The deck fetch holding `ticket` failed. Decks already held stay on screen.
     DecksFailed {
         /// The ticket from the [`Effect::FetchDecks`] this answers.
         ticket: Ticket,
     },
-    /// Fetches the flavor card again if it has expired by `now` and no fetch is out. The app and the web send it each time the session refreshes.
+    /// The suggested commanders arrived for the fetch holding `ticket`.
+    SuggestionsLoaded {
+        /// The ticket from the [`Effect::FetchSuggestions`] this answers.
+        ticket: Ticket,
+        /// The suggestions.
+        suggestions: Box<HttpCommanderSuggestions>,
+    },
+    /// The suggestion fetch holding `ticket` failed: the hand and Explore go on without one.
+    SuggestionsFailed {
+        /// The ticket from the [`Effect::FetchSuggestions`] this answers.
+        ticket: Ticket,
+    },
+    /// Fetches the featured card again if it has expired by `now` and no fetch is out. The clients send it each time the session refreshes.
     CheckFlavor {
         /// The time now.
         now: DateTime<Utc>,
     },
-    /// The flavor card arrived for the fetch holding `ticket`. The client has already stored it.
+    /// The featured card arrived for the fetch holding `ticket`. The client has already stored it.
     FlavorLoaded {
         /// The ticket from the [`Effect::FetchFlavor`] this answers.
         ticket: Ticket,
         /// The card with its expiry.
         flavor: Box<FlavorCard>,
     },
-    /// The flavor fetch holding `ticket` failed. The card already held stays.
+    /// The featured card fetch holding `ticket` failed. The card already held stays.
     FlavorFailed {
         /// The ticket from the [`Effect::FetchFlavor`] this answers.
         ticket: Ticket,
     },
-    /// Fetches the decks again after a failed load, from the panel's Retry.
+    /// Fetches Home's call again after it failed, from its Retry.
+    RetryHome,
+    /// Fetches the decks again after they failed, from Recent decks' Retry.
     RetryDecks,
-    /// Fetches the playstyle summary again after a failed load, from the panel's Retry.
-    RetryPlayStyle,
-    /// Fetches the flavor card again after a failed load, from the panel's Retry.
-    RetryFlavor,
-    /// Switches the hero between everybody's counters and the user's own.
-    ToggleScope {
-        /// Whether the client holds the user's own counters from under [`COUNTS_FRESH`](crate::timing::COUNTS_FRESH) ago, so switching to them asks for none.
-        mine_fresh: bool,
-        /// Whether the client holds everybody's counters from under [`COUNTS_FRESH`](crate::timing::COUNTS_FRESH) ago, so switching back to them asks for none.
+    /// Shows these counters on the activity line: You or All.
+    PickScope {
+        /// The scope picked.
+        scope: Scope,
+        /// Whether the client holds everybody's counters from under [`COUNTS_FRESH`](crate::timing::COUNTS_FRESH) ago, so picking them asks for none.
         everybody_fresh: bool,
     },
-    /// Opens the deck list, from the Decks panel's All decks chip.
-    Decks,
-    /// Opens this deck, from its tile in the Decks panel.
-    OpenDeck(Uuid),
-    /// Opens Create deck, from the Decks panel's corner chip while the user has no deck.
-    CreateDeck,
-    /// Opens Activity.
-    Activity,
-    /// Opens Playstyle.
-    Playstyle,
+    /// Goes to a place Home links to.
+    Open(Destination),
 }
 
 /// What an action asks the client to do, in the order it should do it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Effect {
-    /// Fetches the user, stores them in the session, and answers with [`Action::UserLoaded`] or [`Action::UserFailed`] carrying this ticket. A failure only logs.
+    /// Fetches the user, stores them in the session, and answers with [`Action::UserLoaded`] or [`Action::UserFailed`] carrying this ticket.
     FetchUser(Ticket),
     /// Fetches the settings and applies the theme and pip style. Nothing answers; a failure only logs.
     FetchSettings,
     /// Fetches everybody's counters, stores them, and answers with [`Action::CountsLoaded`] carrying this ticket. A failure only logs.
     FetchCounts(Ticket),
-    /// Fetches the user's own counters, stores them, and answers with [`Action::MyCountsLoaded`] or [`Action::MyCountsFailed`] carrying this ticket. A failure is reported without a toast.
-    FetchMyCounts(Ticket),
-    /// Fetches the playstyle summary, stores it, and answers with [`Action::PlayStyleLoaded`] or [`Action::PlayStyleFailed`] carrying this ticket. A failure is reported without a toast.
-    FetchPlayStyle(Ticket),
-    /// Fetches the user's decks, stores them, and answers with [`Action::DecksLoaded`] or [`Action::DecksFailed`] carrying this ticket. A failure is reported without a toast.
+    /// Fetches Home's call, stores it, and answers with [`Action::HomeLoaded`] or [`Action::HomeFailed`] carrying this ticket.
+    FetchHome(Ticket),
+    /// Fetches the user's decks, stores them, and answers with [`Action::DecksLoaded`] or [`Action::DecksFailed`] carrying this ticket.
     FetchDecks(Ticket),
-    /// Fetches the featured flavor card, stores it, and answers with [`Action::FlavorLoaded`] or [`Action::FlavorFailed`] carrying this ticket; a failure with no card held shows [`FLAVOR_FAILED`] and Retry.
+    /// Fetches [`SUGGESTIONS`] suggested commanders, stores them, and answers with [`Action::SuggestionsLoaded`] or [`Action::SuggestionsFailed`] carrying this ticket.
+    FetchSuggestions(Ticket),
+    /// Fetches the featured card, stores it, and answers with [`Action::FlavorLoaded`] or [`Action::FlavorFailed`] carrying this ticket.
     FetchFlavor(Ticket),
     /// Opens this one-time hint if the user hasn't seen it, and records it as seen.
     OfferHint(OneTimeHint),
@@ -299,146 +267,20 @@ pub enum Effect {
     Toast(Toast),
 }
 
-/// One deck in the Decks panel: a tile with the art over the name and format chips.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DeckTile {
-    /// The deck's id, for the route its tile opens.
-    pub id: Uuid,
-    /// The deck's name.
-    pub name: String,
-    /// The deck's format, the muted chip under the art when set.
-    pub format: Option<Format>,
-    /// The deck's color identity in WUBRG order, the pips in the squircle without art; empty for a colorless deck.
-    pub color_identity: Vec<Color>,
-    /// The commander's art crop in the tile's squircle, when the deck has a commander with one; the deck's pips stand in without one.
-    pub art_url: Option<String>,
-}
-
-impl From<&DeckProfile> for DeckTile {
-    /// Reads the profile's color codes in any case and order; a code that is no color is dropped.
-    fn from(profile: &DeckProfile) -> Self {
-        let colors: Vec<Color> = profile
-            .color_identity
-            .iter()
-            .filter_map(|code| Color::try_from(code.as_str()).ok())
-            .collect();
-        Self {
-            id: profile.id,
-            name: profile.name.to_string(),
-            format: profile.format,
-            color_identity: Color::all()
-                .into_iter()
-                .filter(|color| colors.contains(color))
-                .collect(),
-            art_url: profile.commander_art_url.clone(),
-        }
-    }
-}
-
-/// What the Decks panel draws under its header.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DeckPanel {
-    /// The deck count in the header's chip: every deck of the user's, the listed ones included.
-    pub count: u32,
-    /// The [`LATEST_DECKS`] most recently updated decks, newest first. Never empty: no deck is [`Decks::Empty`].
-    pub latest: Vec<DeckTile>,
-}
-
-/// The chip in the Decks panel's right corner.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum DecksAction {
-    /// [`ALL_DECKS`], opening the deck list.
-    AllDecks,
-    /// [`CREATE_DECK`], opening Create deck.
-    CreateDeck,
-}
-
-/// What the Decks panel draws.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Decks {
-    /// The decks are out and none are held: three ghost tiles.
-    Loading,
-    /// The fetch failed and none are held: [`DECKS_FAILED`] under the header.
-    Failed,
-    /// The user has no deck: [`NO_DECKS`] under the header, no count chip, and [`CREATE_DECK`] in the corner.
-    Empty,
-    /// The count and the latest decks.
-    Loaded(DeckPanel),
-}
-
-impl Decks {
-    /// The chip in the header's corner: Create a deck with no deck, All decks otherwise.
-    #[must_use]
-    pub fn action(&self) -> DecksAction {
-        match self {
-            Self::Empty => DecksAction::CreateDeck,
-            Self::Loading | Self::Failed | Self::Loaded(_) => DecksAction::AllDecks,
-        }
-    }
-}
-
-/// What the Colors panel draws.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PlayStyle {
-    /// The summary is out and none is held: the panel ghosts.
-    Loading,
-    /// The fetch failed and none is held: [`PLAY_STYLE_FAILED`] under the header.
-    Failed,
-    /// No deck has a colored or colorless card: [`NO_PLAY_STYLE`] under the header.
-    Empty,
-    /// A bar per color then colorless, each with its count, the largest at full width.
-    Bars(Vec<Bar>),
-}
-
-/// The featured flavor card's quote and the row under it.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Quote {
-    /// The flavor text.
-    pub text: String,
-    /// The card's name.
-    pub name: String,
-    /// The card's USD price, formatted. The Buy button shows only with one.
-    pub price: Option<String>,
-}
-
-/// What the featured flavor panel draws.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum Flavor {
-    /// No card is held yet: the panel ghosts.
-    Loading,
-    /// The card has no flavor text: the panel stays empty.
-    Blank,
-    /// The quote, then the name, price, Image and Buy row.
-    Quote(Quote),
-    /// No card is held and the fetch failed: the panel says so and offers Retry.
-    Failed,
-}
-
 /// One generation per fetch, so a reply only competes with its own kind.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 struct Generations {
     user: Generation,
     counts: Generation,
-    my_counts: Generation,
-    play_style: Generation,
-    flavor: Generation,
+    home: Generation,
     decks: Generation,
+    suggestions: Generation,
+    flavor: Generation,
 }
 
-/// Where the flavor card's fetch stands.
-/// A panel with a Retry.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Panel {
-    /// Your decks.
-    Decks,
-    /// The playstyle summary.
-    PlayStyle,
-    /// The featured flavor card.
-    Flavor,
-}
-
+/// Where a fetch that can fail stands.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-enum FlavorFetch {
+enum Fetch {
     /// None is out and the last one, if any, did not fail.
     #[default]
     Idle,
@@ -453,42 +295,21 @@ enum FlavorFetch {
 pub struct State {
     user: Option<Uuid>,
     scope: Scope,
+    picked: bool,
     everybody: Option<CachedFigures>,
-    mine: Option<Figures>,
-    mine_failed: bool,
-    play_style: Option<HttpPlayStyleSummary>,
-    play_style_failed: bool,
+    home: Option<HttpHome>,
+    home_fetch: Fetch,
+    decks: Option<Vec<RecentDeck>>,
+    decks_fetch: Fetch,
+    suggestions: Option<HttpCommanderSuggestions>,
+    suggestions_fetch: Fetch,
     flavor: Option<FlavorCard>,
-    flavor_fetch: FlavorFetch,
-    decks: Option<Vec<DeckTile>>,
-    decks_failed: bool,
+    flavor_fetch: Fetch,
     generations: Generations,
 }
 
-/// What the featured flavor panel draws for `card`: any flavor text quotes, even a blank one, as in the app; a card without one is `Blank`.
-#[must_use]
-pub fn quote(card: &Card) -> Flavor {
-    let data = &card.scryfall_data;
-    let Some(text) = data.flavor_text.clone() else {
-        return Flavor::Blank;
-    };
-    Flavor::Quote(Quote {
-        text,
-        name: data.name.clone(),
-        price: deck_metrics::card_price(data, PriceCurrency::Usd)
-            .map(|p| PriceCurrency::Usd.format_amount(p)),
-    })
-}
-
-/// The Buy dialog's retailer links for `card`, `TCGplayer` then `Card Kingdom`.
-#[must_use]
-pub fn buy_links(card: &Card) -> Vec<BuyLink> {
-    let data = &card.scryfall_data;
-    buy::card_links(&data.name, data.tcgplayer_id)
-}
-
 impl State {
-    /// Home before [`Action::Load`]: every panel ghosts and the scope is everybody's.
+    /// Home before [`Action::Load`]: every part ghosts.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -496,7 +317,7 @@ impl State {
 
     /// Applies `action` and returns what the client must do, in order.
     ///
-    /// A reply whose ticket a newer fetch of its kind has replaced changes nothing. One flavor fetch is out at a time, so a [`Action::CheckFlavor`] while one is out asks for nothing.
+    /// A reply whose ticket a newer fetch of its kind has replaced changes nothing. One featured card fetch is out at a time.
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
@@ -532,100 +353,98 @@ impl State {
                     });
                 }
             }
-            Action::MyCountsLoaded { ticket, figures } => {
-                if self.generations.my_counts.is_current(ticket) {
-                    self.mine = Some(figures);
-                    self.mine_failed = false;
+            Action::HomeLoaded { ticket, home } => {
+                if self.generations.home.is_current(ticket) {
+                    self.home = Some(*home);
+                    self.home_fetch = Fetch::Idle;
                 }
             }
-            Action::MyCountsFailed { ticket } => {
-                self.mine_failed |= self.generations.my_counts.is_current(ticket);
-            }
-            Action::PlayStyleLoaded { ticket, summary } => {
-                if self.generations.play_style.is_current(ticket) {
-                    self.play_style = Some(summary);
-                    self.play_style_failed = false;
-                }
-            }
-            Action::PlayStyleFailed { ticket } => {
-                if self.generations.play_style.is_current(ticket) {
-                    self.play_style_failed = true;
+            Action::HomeFailed { ticket } => {
+                if self.generations.home.is_current(ticket) {
+                    self.home_fetch = Fetch::Failed;
                 }
             }
             Action::DecksLoaded { ticket, decks } => {
                 if self.generations.decks.is_current(ticket) {
                     self.decks = Some(decks);
-                    self.decks_failed = false;
+                    self.decks_fetch = Fetch::Idle;
                 }
             }
             Action::DecksFailed { ticket } => {
                 if self.generations.decks.is_current(ticket) {
-                    self.decks_failed = true;
+                    self.decks_fetch = Fetch::Failed;
+                }
+            }
+            Action::SuggestionsLoaded {
+                ticket,
+                suggestions,
+            } => {
+                if self.generations.suggestions.is_current(ticket) {
+                    self.suggestions = Some(*suggestions);
+                    self.suggestions_fetch = Fetch::Idle;
+                }
+            }
+            Action::SuggestionsFailed { ticket } => {
+                if self.generations.suggestions.is_current(ticket) {
+                    self.suggestions_fetch = Fetch::Failed;
                 }
             }
             Action::CheckFlavor { now } => return self.check_flavor(now).into_iter().collect(),
             Action::FlavorLoaded { ticket, flavor } => {
                 if self.generations.flavor.is_current(ticket) {
                     self.flavor = Some(*flavor);
-                    self.flavor_fetch = FlavorFetch::Idle;
+                    self.flavor_fetch = Fetch::Idle;
                 }
             }
             Action::FlavorFailed { ticket } => {
                 if self.generations.flavor.is_current(ticket) {
-                    self.flavor_fetch = FlavorFetch::Failed;
+                    self.flavor_fetch = Fetch::Failed;
                 }
             }
-            Action::RetryDecks => return self.retry(Panel::Decks).into_iter().collect(),
-            Action::RetryPlayStyle => return self.retry(Panel::PlayStyle).into_iter().collect(),
-            Action::RetryFlavor => return self.retry(Panel::Flavor).into_iter().collect(),
-            Action::ToggleScope {
-                mine_fresh,
+            Action::RetryHome => return self.fetch_home().into_iter().collect(),
+            Action::RetryDecks => return self.fetch_decks().into_iter().collect(),
+            Action::PickScope {
+                scope,
                 everybody_fresh,
             } => {
-                self.scope = self.scope.toggled();
-                let mut effects = vec![Effect::SaveScope(self.scope)];
-                if !mine_fresh {
-                    effects.extend(self.fetch_my_counts());
-                }
-                if self.scope == Scope::Everybody && !everybody_fresh {
+                self.scope = scope;
+                self.picked = true;
+                let mut effects = vec![Effect::SaveScope(scope)];
+                if scope == Scope::Everybody && !everybody_fresh {
                     effects.push(Effect::FetchCounts(self.generations.counts.next_ticket()));
                 }
                 return effects;
             }
-            Action::Decks => return vec![Effect::Navigate(Destination::Decks)],
-            Action::OpenDeck(id) => return vec![Effect::Navigate(Destination::Deck(id))],
-            Action::CreateDeck => return vec![Effect::Navigate(Destination::CreateDeck)],
-            Action::Activity => return vec![Effect::Navigate(Destination::Activity)],
-            Action::Playstyle => return vec![Effect::Navigate(Destination::Playstyle)],
+            Action::Open(destination) => return vec![Effect::Navigate(destination)],
         }
         Vec::new()
     }
 
-    /// Takes in what the client holds and asks for what is missing or old: the user and settings with a session, everybody's counters unless fresh, the user's own when they show and are not fresh, the summary and the decks with a session, and the flavor card when none is held or it expired. Then offers the first-login hint.
+    /// Takes in what the client holds and asks for what is missing or old: the user and settings, Home's call, the decks and the suggested commanders with a session, everybody's counters unless fresh, and the featured card when none is held or it expired. Then offers the first-login hint.
     fn load(&mut self, cached: Cached) -> Vec<Effect> {
         let Cached {
             user,
             scope,
             everybody,
-            mine,
-            play_style,
-            flavor,
+            home,
             decks,
+            flavor,
+            suggestions,
             now,
         } = cached;
-        let mine_fresh = mine.is_some_and(|m| m.age == Age::Fresh);
         let everybody_fresh = everybody.is_some_and(|e| e.age == Age::Fresh);
-        self.user = user;
-        self.scope = scope;
-        self.everybody = everybody;
-        self.mine = mine.map(|m| m.figures);
-        self.play_style = play_style;
-        self.play_style_failed = false;
-        self.flavor = flavor;
-        self.flavor_fetch = FlavorFetch::Idle;
-        self.decks = decks;
-        self.decks_failed = false;
-
+        *self = Self {
+            user,
+            scope,
+            picked: false,
+            everybody,
+            home,
+            decks,
+            suggestions,
+            flavor,
+            generations: self.generations,
+            ..Self::default()
+        };
         let mut effects = Vec::new();
         if user.is_some() {
             effects.push(Effect::FetchUser(self.generations.user.next_ticket()));
@@ -634,153 +453,171 @@ impl State {
         if !everybody_fresh {
             effects.push(Effect::FetchCounts(self.generations.counts.next_ticket()));
         }
-        if !mine_fresh {
-            effects.extend(self.fetch_my_counts());
-        }
+        effects.extend(self.fetch_home());
+        effects.extend(self.fetch_decks());
         if user.is_some() {
-            effects.push(Effect::FetchPlayStyle(
-                self.generations.play_style.next_ticket(),
+            self.suggestions_fetch = Fetch::Out;
+            effects.push(Effect::FetchSuggestions(
+                self.generations.suggestions.next_ticket(),
             ));
-            effects.push(Effect::FetchDecks(self.generations.decks.next_ticket()));
         }
         effects.extend(self.check_flavor(now));
         effects.push(Effect::OfferHint(OneTimeHint::FirstLogin));
         effects
     }
 
-    /// Asks for the user's own counters when they show and there is a user to ask for.
-    fn fetch_my_counts(&mut self) -> Option<Effect> {
-        (self.scope == Scope::OnlyMe && self.user.is_some())
-            .then(|| Effect::FetchMyCounts(self.generations.my_counts.next_ticket()))
+    /// Sends Home's call, with a user to ask for.
+    fn fetch_home(&mut self) -> Option<Effect> {
+        self.user.is_some().then(|| {
+            self.home_fetch = Fetch::Out;
+            Effect::FetchHome(self.generations.home.next_ticket())
+        })
     }
 
-    /// Asks for the flavor card when none is held or it expired by `now`, unless a fetch is out.
+    /// Sends the deck fetch, with a user to ask for.
+    fn fetch_decks(&mut self) -> Option<Effect> {
+        self.user.is_some().then(|| {
+            self.decks_fetch = Fetch::Out;
+            Effect::FetchDecks(self.generations.decks.next_ticket())
+        })
+    }
+
+    /// Asks for the featured card when none is held or it expired by `now`, unless a fetch is out.
     fn check_flavor(&mut self, now: DateTime<Utc>) -> Option<Effect> {
         let stale = self.flavor.as_ref().is_none_or(|f| f.is_expired(now));
-        if !stale || self.flavor_fetch == FlavorFetch::Out {
+        if !stale || self.flavor_fetch == Fetch::Out {
             return None;
         }
-        Some(self.fetch_flavor())
+        self.flavor_fetch = Fetch::Out;
+        Some(Effect::FetchFlavor(self.generations.flavor.next_ticket()))
     }
 
-    /// Sends the flavor card's fetch.
-    fn fetch_flavor(&mut self) -> Effect {
-        self.flavor_fetch = FlavorFetch::Out;
-        Effect::FetchFlavor(self.generations.flavor.next_ticket())
+    /// How far into Home's data the user is, once Home's call is held.
+    #[must_use]
+    pub fn level(&self) -> Option<Level> {
+        self.home
+            .as_ref()
+            .map(|h| Level::of(h.play_style.deck_count))
     }
 
-    /// A panel's Retry: fetches its part again, the decks and the summary only
-    /// with a user, the flavor card unless a fetch is out.
-    fn retry(&mut self, panel: Panel) -> Option<Effect> {
-        match panel {
-            Panel::Decks if self.user.is_some() => {
-                self.decks_failed = false;
-                Some(Effect::FetchDecks(self.generations.decks.next_ticket()))
-            }
-            Panel::PlayStyle if self.user.is_some() => {
-                self.play_style_failed = false;
-                Some(Effect::FetchPlayStyle(
-                    self.generations.play_style.next_ticket(),
-                ))
-            }
-            Panel::Flavor if self.flavor_fetch != FlavorFetch::Out => Some(self.fetch_flavor()),
-            Panel::Decks | Panel::PlayStyle | Panel::Flavor => None,
-        }
-    }
-
-    /// Whose counters the hero shows.
+    /// The scope the activity line shows: the one picked, except that a new user sees
+    /// everybody's until they pick You themselves.
     #[must_use]
     pub fn scope(&self) -> Scope {
-        self.scope
-    }
-
-    /// The hero's three figures for the scope, each `None` while it loads. The user's own,
-    /// never fetched and failed, are zeros.
-    #[must_use]
-    pub fn figures(&self) -> Figures {
-        match self.scope {
-            Scope::Everybody => self.everybody.map(|e| e.figures),
-            Scope::OnlyMe => self
-                .mine
-                .or_else(|| self.mine_failed.then_some(Figures::ZERO)),
+        if !self.picked && self.level() == Some(Level::New) {
+            Scope::Everybody
+        } else {
+            self.scope
         }
-        .unwrap_or_default()
     }
 
-    /// The tag under the hero's figures at `now`: everybody's, once fetched
-    /// this launch, `Live` while the server's copy is new and "as of" its day
-    /// after; the user's own, never edge-cached, `Live` once any copy is held.
-    /// `None` before then.
+    /// The figures for the scope shown, `None` while they load.
     #[must_use]
-    pub fn counts_tag(&self, now: DateTime<Utc>) -> Option<CountsTag> {
-        match self.scope {
+    pub fn figures(&self) -> Option<Figures> {
+        match self.scope() {
+            Scope::Everybody => self.everybody.map(|e| e.figures),
+            Scope::OnlyMe => self.home.as_ref().map(|h| Figures::from(&h.counts)),
+        }
+    }
+
+    /// The tag beside everybody's counters at `now`: `Live` while the server's copy is new, "as of" its day after. `None` for the user's own and before everybody's are fetched this launch.
+    #[must_use]
+    pub fn counts_tag(&self, now: DateTime<Utc>) -> Option<home::CountsTag> {
+        match self.scope() {
             Scope::Everybody => self
                 .everybody
                 .filter(|e| e.age != Age::Restored)
-                .map(|e| CountsTag::at(e.made_at, now)),
-            Scope::OnlyMe => self.mine.map(|_| CountsTag::Live),
+                .map(|e| home::CountsTag::at(e.made_at, now)),
+            Scope::OnlyMe => None,
         }
     }
 
-    /// Whether the hero tags its figures [`LIVE`]: everybody's once fetched this launch, the user's own once any copy is held.
+    /// The activity line after its heading and the choice.
     #[must_use]
-    pub fn live(&self) -> bool {
-        match self.scope {
-            Scope::Everybody => self.everybody.is_some_and(|e| e.age != Age::Restored),
-            Scope::OnlyMe => self.mine.is_some(),
+    pub fn activity(&self) -> ActivityLine {
+        view::activity_line(self.scope(), self.figures())
+    }
+
+    /// Whether Home's call failed with nothing held, so This week and Playstyle show
+    /// [`HOME_FAILED`] and Retry.
+    #[must_use]
+    pub fn home_failed(&self) -> bool {
+        self.home.is_none() && self.home_fetch == Fetch::Failed
+    }
+
+    /// What This week draws.
+    #[must_use]
+    pub fn week(&self) -> Week {
+        match (&self.home, self.level()) {
+            (Some(home), Some(level)) => view::week(&home.week, level),
+            _ => Week::Loading,
         }
     }
 
-    /// What the Decks panel draws. Decks held show even after a failed refetch. The playstyle summary's deck count is not the one shown: it counts the decks with cards.
+    /// What Playstyle draws.
+    #[must_use]
+    pub fn play_style(&self) -> PlayStyle {
+        self.home
+            .as_ref()
+            .map_or(PlayStyle::Loading, |h| view::play_style(&h.play_style))
+    }
+
+    /// Whether a part's fetch has settled: held, or not coming.
+    fn settled(held: bool, fetch: Fetch) -> bool {
+        held || fetch != Fetch::Out
+    }
+
+    /// What the hand draws: ghost cards until Home's call, the decks, the suggested commander
+    /// and the featured card have all landed or failed, so the hand deals once.
+    #[must_use]
+    pub fn hand(&self) -> Hand {
+        let Some(home) = self.home.as_ref() else {
+            return Hand::Loading;
+        };
+        let ready = Self::settled(self.decks.is_some(), self.decks_fetch)
+            && Self::settled(self.suggestions.is_some(), self.suggestions_fetch)
+            && Self::settled(self.flavor.is_some(), self.flavor_fetch);
+        if !ready {
+            return Hand::Loading;
+        }
+        let decks = self.decks.as_deref().unwrap_or_default();
+        Hand::Cards(view::hand(view::HandParts {
+            home,
+            decks,
+            suggestion: self
+                .suggestions
+                .as_ref()
+                .and_then(|s| s.suggestions.first())
+                .map(|s| &s.card),
+            featured: self.flavor.as_ref().map(|f| (&f.card, f.expires_at)),
+        }))
+    }
+
+    /// What Recent decks draws. Decks held show even after a failed refetch.
     #[must_use]
     pub fn decks(&self) -> Decks {
         match &self.decks {
             Some(decks) if decks.is_empty() => Decks::Empty,
-            Some(decks) => Decks::Loaded(DeckPanel {
-                count: u32::try_from(decks.len()).unwrap_or(u32::MAX),
-                latest: decks.iter().take(LATEST_DECKS).cloned().collect(),
-            }),
-            None if self.decks_failed => Decks::Failed,
+            Some(decks) => Decks::Rows(decks.iter().take(view::RECENT).cloned().collect()),
+            None if self.decks_fetch == Fetch::Failed => Decks::Failed,
             None => Decks::Loading,
         }
     }
 
-    /// What the Colors panel draws. A summary held shows even after a failed refetch.
+    /// Explore's entries on `today`, `None` while Home's call and the suggestions are out.
     #[must_use]
-    pub fn play_style(&self) -> PlayStyle {
-        match &self.play_style {
-            Some(summary) => summary
-                .color_map
-                .as_ref()
-                .map(ColorCounts::from)
-                .filter(ColorCounts::has_cards)
-                .filter(|_| summary.deck_count > 0)
-                .map_or(PlayStyle::Empty, |counts| PlayStyle::Bars(counts.bars())),
-            None if self.play_style_failed => PlayStyle::Failed,
-            None => PlayStyle::Loading,
-        }
-    }
-
-    /// The featured flavor card held, for its image preview.
-    #[must_use]
-    pub fn flavor_card(&self) -> Option<&Card> {
-        self.flavor.as_ref().map(|f| &f.card)
-    }
-
-    /// What the featured flavor panel draws: [`quote`] of the card held, else `Failed` after a failed fetch, else `Loading`.
-    #[must_use]
-    pub fn flavor(&self) -> Flavor {
-        match self.flavor_card() {
-            Some(card) => quote(card),
-            None if self.flavor_fetch == FlavorFetch::Failed => Flavor::Failed,
-            None => Flavor::Loading,
-        }
-    }
-
-    /// The Buy dialog's retailer links for the flavor card held, [`buy_links`] of it. Empty with no card.
-    #[must_use]
-    pub fn buy_links(&self) -> Vec<BuyLink> {
-        self.flavor_card().map_or_else(Vec::new, buy_links)
+    pub fn explore(&self, today: NaiveDate) -> Option<Vec<ExploreEntry>> {
+        let ready = Self::settled(self.home.is_some(), self.home_fetch)
+            && Self::settled(self.suggestions.is_some(), self.suggestions_fetch);
+        ready.then(|| {
+            view::explore(view::ExploreParts {
+                level: self.level().unwrap_or(Level::New),
+                suggestions: self.suggestions.as_ref(),
+                home: self.home.as_ref(),
+                newest: self.decks.as_ref().and_then(|d| d.first()),
+                today,
+            })
+        })
     }
 }
 

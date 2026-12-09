@@ -23,9 +23,9 @@ use zwipe_ui::screens::remove_cards::parked::RemoveParking;
 use crate::config::Config;
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
 use crate::inbound::components::catalog_cache::{CatalogCache, use_catalog_cache};
+use crate::inbound::components::home_call::CachedHome;
 use crate::inbound::components::home_decks::CachedDecks;
 use crate::inbound::components::home_hero::{CachedCounts, CachedMyCounts};
-use crate::inbound::components::home_play_style::CachedPlayStyle;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::{anonymous, flush_loop};
 use crate::inbound::components::{card_stats_source, meld_source, settings_sync};
@@ -220,19 +220,19 @@ fn use_screen_state() {
     let cached_counts: Signal<Option<CachedCounts>> = use_signal(CachedCounts::restored);
     use_context_provider(|| cached_counts);
 
-    // Home's hero scope (everyone's counts or the user's own), restored from
+    // Home's activity line scope (everyone's counts or the user's own), restored from
     // the last launch, and the user's counts for it beside the public ones.
     let count_scope: Signal<CountScope> = use_signal(CountScope::restored);
     use_context_provider(|| count_scope);
     let cached_my_counts: Signal<Option<CachedMyCounts>> = use_signal(|| None);
     use_context_provider(|| cached_my_counts);
 
-    // Home's Colors panel: the last summary, kept above the router so a
-    // return to Home shows it while the refetch is out (see CachedPlayStyle).
-    let cached_play_style: Signal<Option<CachedPlayStyle>> = use_signal(|| None);
-    use_context_provider(|| cached_play_style);
+    // Home's call and suggested commanders, kept above the router so a
+    // return to Home shows them while the refetch is out (see CachedHome).
+    let cached_home: Signal<Option<CachedHome>> = use_signal(|| None);
+    use_context_provider(|| cached_home);
 
-    // Home's Decks panel: the last deck list, kept the same way (see
+    // Home's Recent decks: the last deck list, kept the same way (see
     // CachedDecks).
     let cached_decks: Signal<Option<CachedDecks>> = use_signal(|| None);
     use_context_provider(|| cached_decks);

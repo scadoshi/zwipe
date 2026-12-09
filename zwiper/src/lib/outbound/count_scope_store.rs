@@ -13,9 +13,9 @@ use crate::outbound::device_store;
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum CountScope {
     /// The sums across every user.
-    #[default]
     AllUsers,
-    /// The signed-in user's own counts.
+    /// The signed-in user's own counts, the default.
+    #[default]
     JustMe,
 }
 

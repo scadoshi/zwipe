@@ -8,10 +8,10 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::universe::UbFranchiseView;
 use zwipe_core::http::contracts::metrics::HttpLifetimeCounters;
-use zwipe_core::http::contracts::suggestions::HttpPlayStyleSummary;
+use zwipe_core::http::contracts::suggestions::{HttpCommanderSuggestions, HttpHome};
 use zwipe_ui::changelog::ChangelogCache;
-use zwipe_ui::screens::home::DeckTile;
 pub use zwipe_ui::screens::home::FlavorCard;
+use zwipe_ui::screens::home::RecentDeck;
 use zwipe_ui::timing::COUNTS_FRESH;
 
 use crate::domain::counts::CachedCounts;
@@ -98,14 +98,16 @@ impl CachedMyCounts {
     }
 }
 
-/// The playstyle summary Home's Colors panel last drew, so a return to Home
-/// shows it at once while the refetch is out.
+/// Home's call and suggested commanders as Home last drew them, so a return to Home shows them
+/// at once while the refetch is out.
 #[derive(Debug, Clone, PartialEq)]
-pub struct CachedPlayStyle {
+pub struct CachedHome {
     /// The user it belongs to; another user's copy is never shown.
     pub user_id: Uuid,
-    /// What the server answered.
-    pub summary: HttpPlayStyleSummary,
+    /// Home's call.
+    pub home: Option<HttpHome>,
+    /// The suggested commanders.
+    pub suggestions: Option<HttpCommanderSuggestions>,
 }
 
 /// The last deck list Home fetched, so a return to Home lists the decks
@@ -114,8 +116,8 @@ pub struct CachedPlayStyle {
 pub struct CachedDecks {
     /// The user the decks belong to; another user's copy is never shown.
     pub user_id: Uuid,
-    /// What the server answered, most recently updated first.
-    pub decks: Vec<DeckTile>,
+    /// The decks, the most recently changed first.
+    pub decks: Vec<RecentDeck>,
 }
 
 /// Provides the root caches to everything under the root and starts their
@@ -128,7 +130,7 @@ pub struct CachedDecks {
 ///   logged in or not and with no retry, brings a different one; and [`UbFranchises`] in the root scope its
 ///   fetches run in.
 /// - [`CreateDeckSeed`], empty.
-/// - `Signal<Option<CachedMyCounts>>`, `Signal<Option<CachedPlayStyle>>`,
+/// - `Signal<Option<CachedMyCounts>>`, `Signal<Option<CachedHome>>`,
 ///   `Signal<Option<CachedDecks>>` and `Signal<Option<FlavorCard>>` (the
 ///   featured flavor card, held until the top of the next hour), empty.
 pub fn use_root_caches() {
@@ -160,8 +162,8 @@ pub fn use_root_caches() {
     use_context_provider(|| seed);
     let my_counts: Signal<Option<CachedMyCounts>> = use_signal(|| None);
     use_context_provider(|| my_counts);
-    let play_style: Signal<Option<CachedPlayStyle>> = use_signal(|| None);
-    use_context_provider(|| play_style);
+    let home: Signal<Option<CachedHome>> = use_signal(|| None);
+    use_context_provider(|| home);
     let decks: Signal<Option<CachedDecks>> = use_signal(|| None);
     use_context_provider(|| decks);
     let flavor: Signal<Option<FlavorCard>> = use_signal(|| None);

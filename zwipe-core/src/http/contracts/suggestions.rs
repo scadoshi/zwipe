@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::domain::card::Card;
 use crate::domain::card::search_card::card_filter::CardQuery;
 use crate::domain::deck::models::format::Format;
+use crate::http::contracts::metrics::HttpLifetimeCounters;
 
 /// Suggestions returned when the request names no `limit`.
 pub const DEFAULT_SUGGESTION_LIMIT: u32 = 10;
@@ -695,4 +696,101 @@ pub struct HttpHardPass {
     pub skipped: u32,
     /// The names of the commanders it was skipped under, by name.
     pub commanders: Vec<String>,
+}
+
+/// Response of `GET /api/user/home`: everything personal Home draws in one call.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpHome {
+    /// The user's lifetime counters, the "You" side of the activity line.
+    /// A user with no counters row reads as zeros.
+    pub counts: HttpLifetimeCounters,
+    /// Deck count and color map, as `GET /api/user/playstyle` returns them.
+    /// `deck_count` 0 is a new user.
+    pub play_style: HttpPlayStyleSummary,
+    /// This calendar week, Monday to Sunday.
+    pub week: HttpHomeWeek,
+    /// The personal cards in the hand. Each is `None` when the user has none.
+    pub hand: HttpHomeHand,
+}
+
+/// The calendar week by the server's UTC dates, fixed Monday to Sunday.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HttpHomeWeek {
+    /// Today, by the server's UTC date.
+    pub through: NaiveDate,
+    /// Monday of `through`'s week.
+    pub monday: NaiveDate,
+    /// Monday to Sunday, always seven. A day with no swipes, and every day
+    /// after `through`, is all zeros.
+    pub days: [HttpWeekDay; 7],
+    /// Last week's totals from its Monday through the same weekday as
+    /// `through`, for the "vs last week" summary.
+    pub last_week: HttpWeekTotals,
+}
+
+/// One day's swipes on dealt cards.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HttpWeekDay {
+    /// The UTC date.
+    pub day: NaiveDate,
+    /// Right swipes: added to a deck.
+    pub added: u32,
+    /// Up swipes: saved to a maybeboard.
+    pub maybed: u32,
+    /// Left swipes: skipped.
+    pub skipped: u32,
+}
+
+/// A stretch of days' swipes summed.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HttpWeekTotals {
+    /// Added to a deck.
+    pub added: u32,
+    /// Saved to a maybeboard.
+    pub maybed: u32,
+    /// Skipped.
+    pub skipped: u32,
+}
+
+/// The hand's personal cards. Every card is its most recent normal printing.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpHomeHand {
+    /// The non-basic card on the most of the user's decks' mainboards (ties by
+    /// oracle id). `None` with no deck holding a card.
+    pub pet: Option<HttpPetCard>,
+    /// The card most recently put on a mainboard, and its deck.
+    pub last_added: Option<HttpLastAdded>,
+    /// The commander most recently saved to the commander maybeboard.
+    pub maybeboard_newest: Option<Card>,
+    /// The newest released set and one card from it. The same for every user.
+    pub newest_set: Option<HttpNewestSet>,
+}
+
+/// The user's pet card.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpPetCard {
+    /// The card.
+    pub card: Card,
+    /// How many of the user's decks run it, 1 or more.
+    pub decks: u32,
+}
+
+/// The card most recently added to a deck.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpLastAdded {
+    /// The card.
+    pub card: Card,
+    /// The deck it went into, for the link.
+    pub deck_id: Uuid,
+}
+
+/// The newest released set, with a card to show for it.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpNewestSet {
+    /// The set code, as the Sets screen's routes take it.
+    pub code: String,
+    /// The set's name.
+    pub name: String,
+    /// One card from the set.
+    pub card: Card,
 }

@@ -28,8 +28,8 @@ impl<S: Storage> ScopeStore<S> {
         Self { storage }
     }
 
-    /// The stored scope; everybody when there is none or it is anything but
-    /// `mine`.
+    /// The stored scope; the user's own when there is none, everybody when it
+    /// is anything but `mine`.
     pub fn load(&self) -> Scope {
         self.storage
             .read(SCOPE_KEY)
@@ -39,7 +39,7 @@ impl<S: Storage> ScopeStore<S> {
     }
 
     /// Stores `scope`, logging a failure; a lost write only means the next
-    /// visit opens on everybody.
+    /// visit opens on the default.
     pub fn save(&self, scope: Scope) {
         let value = String::from_utf8_lossy(scope.as_bytes());
         if let Err(e) = self.storage.write(SCOPE_KEY, &value) {
@@ -63,10 +63,10 @@ mod tests {
     }
 
     #[test]
-    fn nothing_or_garbage_loads_everybody() {
+    fn nothing_loads_you_and_garbage_loads_everybody() {
         assert_eq!(
             ScopeStore::new(MemoryStorage::default()).load(),
-            Scope::Everybody
+            Scope::OnlyMe
         );
         let storage = MemoryStorage::default();
         storage.write(SCOPE_KEY, "nope").unwrap();

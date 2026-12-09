@@ -1,9 +1,7 @@
-//! Home's Decks panel, the shared `components` piece re-exported here, with
-//! the deck list the app caches above the router for it.
+//! The deck list Home last drew, cached above the router.
 
-pub(crate) use components::HomeDecks;
 use uuid::Uuid;
-use zwipe_ui::screens::home::DeckTile;
+use zwipe_ui::screens::home::RecentDeck;
 
 /// The last deck list fetched, kept above the router (as
 /// `Signal<Option<CachedDecks>>`) so a return to Home lists the decks at
@@ -12,6 +10,6 @@ use zwipe_ui::screens::home::DeckTile;
 pub struct CachedDecks {
     /// The user the decks belong to; another user's copy is never shown.
     pub user_id: Uuid,
-    /// What zerver answered, most recently updated first.
-    pub decks: Vec<DeckTile>,
+    /// The decks, the most recently changed first.
+    pub decks: Vec<RecentDeck>,
 }

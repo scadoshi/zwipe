@@ -1,20 +1,16 @@
-//! The mark in a panel with the three counters, on home and the auth
-//! screens, and the user's own counters heading the Activity screen. The
-//! auth screens show everyone's counts; home's scope button switches between
-//! everyone's and the user's own.
+//! The counters Home and the Activity screen share: everybody's and the
+//! user's own, cached above the router, and the user's own heading the
+//! Activity screen.
 
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use components::{Decode, Panel, StatsStrip, StatsStripGhost};
+use components::{Panel, StatsStrip, StatsStripGhost};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use web_time::Instant;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::logo;
 use zwipe_core::http::contracts::metrics::{HttpLifetimeCounters, HttpPublicMetrics};
-use zwipe_ui::home::{Figures, Scope};
-use zwipe_ui::screens::home;
 
 use crate::inbound::components::auth::authed::use_authed;
 use crate::inbound::components::telemetry::vocabulary::Screen;
@@ -176,53 +172,6 @@ fn my_figures(metrics: Option<&HttpLifetimeCounters>) -> Vec<(Option<u64>, &'sta
     )
 }
 
-/// Home's hero: the mark over the counts with an Activity button, and its "Everybody"
-/// tag as a button after the "Live" tag that switches the figures to the
-/// user's own counts ("Only me") and back. Home's model holds the scope,
-/// the figures and whether they are live; every switch rolls the figures
-/// to the other counts, rolling on while the user's are fetched the first
-/// time, and fades the button's label in.
-#[component]
-pub fn HomeHeroScoped(
-    figures: Figures,
-    /// The tag before the scope button: `Live`, "as of" a day, or nothing.
-    tag: Option<String>,
-    scope: Scope,
-    ontoggle: EventHandler,
-    onactivity: EventHandler,
-) -> Element {
-    let label = scope.label();
-    let figures: Vec<(Option<u64>, &'static str)> =
-        figures.values().into_iter().zip(Figures::LABELS).collect();
-    rsx! {
-        HeroPanel {
-            figures,
-            roll_key: label,
-            source: rsx! {
-                if let Some(tag) = tag {
-                    span { key: "{tag}", class: "stat-chip", "{tag}" }
-                }
-                button {
-                    class: "card-action-btn hero-scope",
-                    // Sized to its label, one monospace character a `ch`, so
-                    // a switch eases between the two labels' widths.
-                    style: "width:calc({label.chars().count()}ch + 1.2rem + 2px);",
-                    onclick: move |_| ontoggle.call(()),
-                    // Keyed, so each label mounts fresh and fades in.
-                    for label in [label] {
-                        span { key: "{label}", class: "hero-scope-label", "{label}" }
-                    }
-                }
-                button {
-                    class: "card-action-btn",
-                    onclick: move |_| onactivity.call(()),
-                    {home::ACTIVITY}
-                }
-            },
-        }
-    }
-}
-
 /// The Activity screen's header: the user's own counters in Home's strip,
 /// without the mark, tagged "Live" once they come from this launch and
 /// "Only me". Shares Home's cached copy, so coming from Home's "Only me"
@@ -259,36 +208,6 @@ pub fn MyCountsPanel(ready: bool) -> Element {
                     StatsStripGhost {
                         labels: strip.iter().map(|(_, label)| *label).collect::<Vec<_>>(),
                         chips: vec!["Live", CountScope::JustMe.label()],
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// The panel both heroes draw: the mark over the strip, with `source`
-/// under it. A new `roll_key` mounts the strip afresh, so its figures roll
-/// to the new counts; a counter that has landed does not roll again on a
-/// changed value by itself.
-#[component]
-fn HeroPanel(
-    figures: Vec<(Option<u64>, &'static str)>,
-    roll_key: &'static str,
-    source: Element,
-) -> Element {
-    rsx! {
-        div { class: "home-hero",
-            Panel {
-                div { class: "hero-head",
-                    div { class: "logo", Decode { text: logo::ZWIPE } }
-                    // Keyed, since a key only takes effect on a list item.
-                    for roll_key in [roll_key] {
-                        StatsStrip {
-                            key: "{roll_key}",
-                            figures: figures.clone(),
-                            compact: true,
-                            source: source.clone(),
-                        }
                     }
                 }
             }

@@ -1,6 +1,4 @@
-//! Home's hero, whose scope chip switches between everybody's counters and
-//! the user's own, and Activity's header of the user's own counters, which
-//! fetches them itself.
+//! Activity's header of the user's own counters, which fetches them itself.
 
 use chrono::Utc;
 use components::{Panel, StatsStrip, StatsStripGhost};
@@ -8,11 +6,10 @@ use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::metrics::HttpLifetimeCounters;
 use zwipe_ui::home::{Figures, Scope};
-use zwipe_ui::screens::home;
 
 use crate::inbound::caches::CachedMyCounts;
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::screens::auth::hero::{HeroPanel, strip_figures};
+use crate::inbound::screens::auth::hero::strip_figures;
 
 /// The signed-in user's counters from the root's copy, fetched quietly while
 /// `scope` is `Only me` and the copy is missing, another user's or a minute
@@ -60,48 +57,6 @@ pub fn use_my_counts(scope: Signal<Scope>) -> (Option<HttpLifetimeCounters>, boo
         .filter(|c| Some(c.user_id) == user_id)
         .map(|c| c.metrics.clone());
     (mine, failed())
-}
-
-/// Home's hero: the mark over everybody's or the user's own three
-/// `figures`, tagged `tag` (`Live`, or "as of" an edge-cached copy's day)
-/// once the figures on screen come from this visit, then the scope button,
-/// which calls `ontoggle`, and Activity, which calls `onactivity`, as the
-/// app's hero has them. A new scope rolls the figures to the other counts
-/// while its label fades in. Home's model holds the figures and the scope.
-#[component]
-pub fn HomeHeroScoped(
-    figures: Figures,
-    /// The tag before the scope button: `Live`, "as of" a day, or nothing.
-    tag: Option<String>,
-    scope: Scope,
-    ontoggle: EventHandler,
-    onactivity: EventHandler,
-) -> Element {
-    let label = scope.label();
-    rsx! {
-        HeroPanel {
-            figures: strip_figures(Some(figures)),
-            roll_key: label,
-            source: rsx! {
-                if let Some(tag) = tag {
-                    span { key: "{tag}", class: "stat-chip", "{tag}" }
-                }
-                button {
-                    class: "card-action-btn hero-scope",
-                    style: "width:calc({label.chars().count()}ch + 1.2rem + 2px);",
-                    onclick: move |_| ontoggle.call(()),
-                    for label in [label] {
-                        span { key: "{label}", class: "hero-scope-label", "{label}" }
-                    }
-                }
-                button {
-                    class: "card-action-btn",
-                    onclick: move |_| onactivity.call(()),
-                    {home::ACTIVITY}
-                }
-            },
-        }
-    }
 }
 
 /// Activity's header: the user's own counters in Home's strip without the

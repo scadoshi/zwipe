@@ -15,8 +15,8 @@
 //! dock come through by name like the rest of the kit. The pieces the two
 //! clients' chrome shares sit here too: [`DangerZoneAction`], the one-row
 //! Danger zone panel, [`MenuSection`], the main menu's section list, and
-//! Home's [`HomeDecks`] and [`HomeColors`] panels with [`ColorsEmpty`], the
-//! line the Colors bars show before any deck has a card. [`SiteFooter`] is
+//! Home's body, [`HomeBoard`], with [`ColorsEmpty`], the line the Colors
+//! bars show before any deck has a card. [`SiteFooter`] is
 //! zwipe.net's footer, which the web app draws too.
 //!
 //! Styling ships as string constants to inline through `document::Style`.
@@ -76,6 +76,7 @@ mod chip_bars_ghost;
 mod chip_ghost;
 mod clone_name_input;
 mod color_bars;
+mod colors_empty;
 mod commander_quick_add;
 mod confirm_words;
 mod copy_room;
@@ -113,8 +114,7 @@ mod group_buy;
 mod guides;
 mod heat_cells_ghost;
 pub mod hint;
-mod home_colors;
-mod home_decks;
+mod home_board;
 mod hover_stack;
 mod hover_tilt;
 mod identity_pips;
@@ -231,6 +231,7 @@ pub use chip_bars_ghost::ChipBarsGhost;
 pub use chip_ghost::{ChipGhost, ChipGhostItem, ChipRowGhost};
 pub use clone_name_input::CloneNameInput;
 pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
+pub use colors_empty::ColorsEmpty;
 pub use commander_quick_add::{CommanderQuickAdd, QuickAddGhost};
 pub use confirm_words::ConfirmWords;
 pub use copy_room::{CopyRoom, can_add_copy};
@@ -250,7 +251,7 @@ pub use deck_form::{DeckFields, DeckFormPickers, DeckFormSkeleton};
 pub use deck_group::DeckGroupSection;
 pub use deck_head_ghost::{DeckHeadGhost, GhostWords};
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
-pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost};
+pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost, DeckRowGhost};
 pub use deck_page::{
     DeckBand, DeckControls, DeckFacts, DeckFold, DeckHead, DeckPage, DeckSection, FeaturedCard,
     GroupFold, NO_CARDS, sections,
@@ -274,8 +275,7 @@ pub use ghost_card::{CardGhost, CardImageGhost, CardPageDockGhost, CardRowGhost,
 pub use group_buy::{GroupBuy, GroupBuyDialog, use_group_buy};
 pub use guides::{GuideArticle, GuideIndex, GuideMissing};
 pub use heat_cells_ghost::HeatCellsGhost;
-pub use home_colors::{ColorsEmpty, HomeColors};
-pub use home_decks::HomeDecks;
+pub use home_board::HomeBoard;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
 pub use hover_tilt::{HOVER_TILT_CLASS, use_hover_tilt};
 pub use identity_pips::IdentityPips;

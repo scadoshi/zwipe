@@ -12,9 +12,6 @@ use sheet_rows::{Row, Want};
 /// The phone block holding a card's action buttons.
 const PHONE_CARD_ACTIONS: &str = "@media (max-width: 899px) {\n    /* A card's actions on a phone";
 
-/// The narrow Home panel's container query.
-const NARROW_PANEL: &str = "@container (max-width: 36rem) {";
-
 /// The reduced-motion block.
 const REDUCED: &str = "@media (prefers-reduced-motion: reduce) {";
 
@@ -101,30 +98,6 @@ const MAGIC_ROWS: &[Row] = &[
         "focus ring: a focused search box shows the input outline",
     ),
     (
-        NARROW_PANEL,
-        ".home-flavor.home-decks > .settings-list-header.home-decks-header-create",
-        Want::Has("flex-wrap: wrap;"),
-        "9355ca95c: a narrow Decks header wraps so its title never clips",
-    ),
-    (
-        NARROW_PANEL,
-        ".home-flavor.home-decks > .settings-list-header.home-decks-header-create",
-        Want::Has("padding-right: var(--space-4);"),
-        "9355ca95c: no room reserved for buttons that sit in the flow",
-    ),
-    (
-        NARROW_PANEL,
-        ".home-decks > .home-decks-header-create > .home-panel-header-action",
-        Want::Has("position: static;"),
-        "9355ca95c: the buttons sit in the flow",
-    ),
-    (
-        NARROW_PANEL,
-        ".home-decks > .home-decks-header-create > .home-panel-header-action",
-        Want::Has("margin-left: auto;"),
-        "9355ca95c: the buttons keep the right end",
-    ),
-    (
         "",
         ".deck-head-card-image:focus-visible img",
         Want::Has("outline: 2px solid var(--accent-primary);"),
@@ -141,30 +114,6 @@ const MAGIC_ROWS: &[Row] = &[
         ".card-flip-button",
         Want::Has("animation: flip-button-in 250ms ease;"),
         "de8b05f19: Flip and Meld fade in with the image, never over an empty card",
-    ),
-    (
-        "",
-        ".home-panel-header-action",
-        Want::Lacks("transform"),
-        "4d0c8515c: a half-height translate smears the buttons' borders on a 1x screen",
-    ),
-    (
-        "",
-        ".home-panel-header-action",
-        Want::Has("align-items: center;"),
-        "4d0c8515c: the box spans the header and centers on whole pixels",
-    ),
-    (
-        "",
-        ".home-panel-header-action",
-        Want::Has("top: 0;"),
-        "4d0c8515c: the box spans the header",
-    ),
-    (
-        "",
-        ".home-panel-header-action",
-        Want::Has("bottom: 0;"),
-        "4d0c8515c: the box spans the header",
     ),
     (
         "@media (min-width: 60rem) {",

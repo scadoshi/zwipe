@@ -66,29 +66,38 @@ pub fn DeckListGhost() -> Element {
             div { class: "deck-fold-body",
                 div { class: "deck-fold-inner",
                     for (i, words) in NAMES.into_iter().enumerate() {
-                        div { key: "{i}", class: "card-row deck-row card-row-ghost",
-                            div { class: "deck-list-row",
-                                div { class: "skeleton-bar skeleton-deck-list-art" }
-                                div { class: "deck-row-text",
-                                    div { class: "deck-row-title",
-                                        div { class: "deck-list-name",
-                                            for (j, chars) in words.iter().enumerate() {
-                                                span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-                                                " "
-                                            }
-                                        }
-                                        span { class: "identity-pips ghost-box",
-                                            i { class: "ms ms-w ms-cost" }
-                                            i { class: "ms ms-u ms-cost" }
-                                        }
-                                    }
-                                    div { class: "deck-row-chips",
-                                        for (tone, words) in ROW_CHIPS {
-                                            span { key: "{words}", class: "stat-chip ghost-box {tone}", span { {words} } }
-                                        }
-                                    }
-                                }
+                        DeckRowGhost { key: "{i}", words: words.to_vec() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One deck entry while it loads, its name `words` wide in characters per word: the art as a
+/// ghost box, the name as ghost bars beside the pips, then the chips in their own boxes.
+#[component]
+pub fn DeckRowGhost(words: Vec<u8>) -> Element {
+    rsx! {
+        div { class: "card-row deck-row card-row-ghost",
+            div { class: "deck-list-row",
+                div { class: "skeleton-bar skeleton-deck-list-art" }
+                div { class: "deck-row-text",
+                    div { class: "deck-row-title",
+                        div { class: "deck-list-name",
+                            for (j, chars) in words.iter().enumerate() {
+                                span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                                " "
                             }
+                        }
+                        span { class: "identity-pips ghost-box",
+                            i { class: "ms ms-w ms-cost" }
+                            i { class: "ms ms-u ms-cost" }
+                        }
+                    }
+                    div { class: "deck-row-chips",
+                        for (tone, words) in ROW_CHIPS {
+                            span { key: "{words}", class: "stat-chip ghost-box {tone}", span { {words} } }
                         }
                     }
                 }
@@ -111,8 +120,7 @@ mod tests {
     fn the_list_ghost_is_five_live_rows_with_every_chip_a_ghost_box_and_no_head() {
         let html = render(DeckListGhost);
         assert_eq!(
-            html.matches("class=\"card-row deck-row card-row-ghost\"")
-                .count(),
+            html.matches("class=\"card-row deck-row\"").count(),
             NAMES.len(),
             "{html}"
         );

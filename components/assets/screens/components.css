@@ -374,29 +374,6 @@
     border-radius: var(--chip-radius);
 }
 
-/* Home screen flavor text skeleton */
-.skeleton-flavor {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-}
-
-.skeleton-flavor-line {
-    height: 0.7rem;
-}
-
-.skeleton-flavor-line-1 {
-    width: 65%;
-}
-.skeleton-flavor-line-2 {
-    width: 75%;
-}
-.skeleton-flavor-line-3 {
-    width: 55%;
-}
-
 /* Deck list skeleton (deck list screen) */
 /* The deck list skeleton borrows the live list's own classes (the fold,
    .deck-group, .card-row, .deck-row, .deck-list-row, and the art's size
