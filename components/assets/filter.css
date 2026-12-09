@@ -523,16 +523,11 @@
   order: 2;
 }
 
-/* A picker's picked chips, then its results, take lines of their own under
-   the row. */
+/* A picker's picked chips take a line of their own under the row. */
 .filter-group.filter-sub > .flex-wrap:not(.flex-center) {
   display: flex;
   flex: 0 0 100%;
   order: 3;
-}
-
-.filter-sub > .card-filter-results {
-  order: 4;
 }
 
 .filter-group.filter-sub > .input-clear-wrap {
@@ -547,11 +542,6 @@
 
 .filter-group .label-chip-folded {
   margin-left: calc(-1 * var(--space-2));
-}
-
-/* A picker's picked chips and its results sit left under its field. */
-.filter-group > .card-filter-results {
-  justify-content: flex-start;
 }
 
 .filter-group:has(> .filter-pair-head) {
@@ -787,6 +777,35 @@
     border-radius: var(--chip-radius);
 }
 
+/* A filter picker's results float under its field as a panel on the raised
+   surface, as wide as the field, so opening or narrowing them moves nothing.
+   A long list scrolls inside. */
+.input-clear-wrap:has(> .card-filter-results) {
+    position: relative;
+}
+
+.input-clear-wrap > .card-filter-results {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    left: 0;
+    right: 0;
+    z-index: 150;
+    box-sizing: border-box;
+    justify-content: flex-start;
+    max-height: 16rem;
+    overflow-y: auto;
+    padding: var(--space-2);
+    background-color: var(--bg-raised);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-md);
+}
+
+/* The section holding an open panel stacks over the sections after it, whose
+   headers are positioned and would otherwise paint over the panel. */
+.accordion-item:has(.input-clear-wrap > .card-filter-results) {
+    z-index: 2;
+}
+
 /* A line among the results (Searching, No results) is no button. */
 .card-filter-note {
     cursor: default;
@@ -797,6 +816,11 @@
 .card-filter-highlight {
     border-color: transparent;
     background-color: color-mix(in srgb, var(--text-primary) 22%, transparent);
+}
+
+/* A picked result keeps its accent fill under the highlight, deepened. */
+.card-filter-result.selected.card-filter-highlight {
+    background-color: color-mix(in srgb, var(--accent-primary) 78%, var(--text-primary));
 }
 
 /* ---- Reduced motion ----

@@ -53,6 +53,8 @@ pub(super) fn SectionRows(
     // The heading the last label sat under, so a pair draws its shared
     // words once.
     let mut head_shown: Option<&'static str> = None;
+    // A picker label's clear, held for the picker under it.
+    let mut held: Option<(Clear, &'static str)> = None;
     let mut i = 0usize;
     while let Some(mut row) = rows.get(i).copied() {
         let pair = match row {
@@ -73,10 +75,15 @@ pub(super) fn SectionRows(
         }
         let Some((_, out)) = groups.last_mut() else { break };
         let next = rows.get(i.saturating_add(1)).copied();
-        // A text box clears from the × beside it, as the app's do; its label
-        // keeps no × of its own.
-        if let (Row::Label { clear, .. }, Some(Row::Text(_))) = (&mut row, next) {
-            *clear = None;
+        let picks_clear = held.take().filter(|_| matches!(row, Row::Picker(_)));
+        // A text box clears from the × beside it and a picker from the × after
+        // its picks; neither label keeps one of its own.
+        match (&mut row, next) {
+            (Row::Label { clear, .. }, Some(Row::Text(_))) => *clear = None,
+            (Row::Label { clear, text, .. }, Some(Row::Picker(_))) => {
+                held = clear.take().map(|clear| (clear, *text));
+            }
+            _ => {}
         }
         let paired = match (row, next) {
             (Row::Number(NumberField::ManaMin), Some(Row::Number(NumberField::ManaMax))) => {
@@ -106,6 +113,7 @@ pub(super) fn SectionRows(
                 key: "{key}",
                 row,
                 label_as: pair.map(|(_, shown, _)| shown),
+                picks_clear,
                 draft,
                 epoch,
                 sources: sources.clone(),
@@ -149,11 +157,12 @@ fn pair_label(text: &'static str) -> Option<(&'static str, &'static str, &'stati
 }
 
 /// One row. `label_as` is what a paired label shows in place of its full
-/// words.
+/// words; `picks_clear` is a picker's clear with its label's words.
 #[component]
 fn RowView(
     row: Row,
     label_as: Option<&'static str>,
+    picks_clear: Option<(Clear, &'static str)>,
     draft: Signal<FilterDraft>,
     epoch: Signal<u32>,
     sources: Sources,
@@ -215,7 +224,7 @@ fn RowView(
             StepperRow { draft, step }
         },
         Row::Picker(field) => rsx! {
-            Picker { draft, field, sources, catalog }
+            Picker { draft, epoch, field, clear: picks_clear, sources, catalog }
         },
     }
 }
@@ -645,12 +654,14 @@ fn NumberPair(
     }
 }
 
-/// A searchable picker: the picks as removable pills, then the search box
-/// with its results in flow under it, so they push the rows below down
-/// rather than covering them. ↑ and ↓ move through the results, Enter picks
-/// the highlighted one, and a pick clears the search, which closes them.
-/// The card roles list every role left while their box has focus, so a pick
-/// leaves the rest open for the next one; Escape or leaving the box closes it.
+/// A searchable picker: the search box with its results floating under it,
+/// then the picks as removable pills with the row's clear after the last.
+/// ↑ and ↓ move through the results, Enter or a tap picks the highlighted
+/// one, and a picked result stays listed, reading as picked, where the same
+/// unpicks it. The pills keep to the picks as they stood while the results
+/// show, so nothing under the box moves until they close: on Escape, on
+/// leaving the box, or as a pick empties the search. The card roles list
+/// every role while their box has focus.
 #[component]
 #[expect(
     clippy::wildcard_enum_match_arm,
@@ -658,20 +669,25 @@ fn NumberPair(
 )]
 fn Picker(
     mut draft: Signal<FilterDraft>,
+    epoch: Signal<u32>,
     field: PickerField,
+    clear: Option<(Clear, &'static str)>,
     sources: Sources,
     catalog: ReadSignal<Catalog>,
 ) -> Element {
     let mut query = use_signal(String::new);
     let mut highlight = use_signal(|| 0usize);
     let mut open = use_signal(|| false);
+    // The pills and their clear as last drawn with the results closed. Not
+    // a signal: it is written while rendering.
+    let mut closed_row = use_hook(|| CopyValue::new((Vec::new(), None)));
     let (picked, results) = {
         let d = draft.read();
         let catalog = catalog.read();
-        let results = if field.lists_on_focus() && !open() {
-            Vec::new()
-        } else {
+        let results = if open() {
             field.results(&d.draft, &query(), &sources, &catalog)
+        } else {
+            Vec::new()
         };
         let labeled = |values: Vec<String>| -> Vec<(String, String)> {
             let pair = |value: String| (field.label(&catalog, &value), value);
@@ -679,32 +695,49 @@ fn Picker(
         };
         (labeled(field.picked(&d.draft)), labeled(results))
     };
+    if results.is_empty() {
+        closed_row.set((picked.clone(), clear));
+    }
+    let (pills, clear) = closed_row.cloned();
     let lit = highlight().min(results.len().saturating_sub(1));
     let results_for_keys: Vec<String> = results.iter().map(|(_, v)| v.clone()).collect();
-    let mut pick = move |value: String| {
+    let mut toggle = move |value: String| {
         {
             let d = &mut *draft.write();
-            field.pick(&mut d.draft, &d.modes, &value);
+            field.toggle(&mut d.draft, &d.modes, &value);
         }
-        query.set(String::new());
-        highlight.set(0);
+        // A typed search is spent by its pick; an untyped list keeps its place.
+        if !query.peek().is_empty() {
+            query.set(String::new());
+            highlight.set(0);
+        }
     };
     rsx! {
-        if !picked.is_empty() {
+        if !pills.is_empty() {
             div { class: "flex flex-wrap gap-1 mb-1",
-                for (label, value) in picked {
+                for (label, value) in pills {
                     div { key: "{value}", class: "chip selected flex items-center gap-05",
                         "{label}"
                         button {
                             class: "chip-remove",
                             onclick: {
                                 move |_| {
+                                    open.set(false);
                                     let d = &mut *draft.write();
                                     field.unpick(&mut d.draft, &d.modes, &value);
                                 }
                             },
                             "\u{00d7}"
                         }
+                    }
+                }
+                if let Some((clear, text)) = clear {
+                    ClearX {
+                        label: format!("Clear {}", text.to_lowercase()),
+                        onclick: move |()| {
+                            clear.apply(&mut draft.write().draft);
+                            bump(epoch);
+                        },
                     }
                 }
             }
@@ -743,23 +776,28 @@ fn Picker(
                     Key::Enter => {
                         if let Some(value) = results_for_keys.get(lit) {
                             e.prevent_default();
-                            pick(value.clone());
+                            toggle(value.clone());
                         }
                     }
                     _ => {}
                 },
             }
-        }
-        if !results.is_empty() {
-            div { class: "card-filter-results",
-                for (i, (label, value)) in results.into_iter().enumerate() {
-                    div {
-                        key: "{value}",
-                        class: if i == lit { "chip-unselected card-filter-result card-filter-highlight" } else { "chip-unselected card-filter-result" },
-                        style: result_delay(i),
-                        onmousedown: move |e| e.prevent_default(),
-                        onclick: move |_| pick(value.clone()),
-                        "{label}"
+            if !results.is_empty() {
+                // A press anywhere in the list, its scrollbar included, leaves
+                // the focus in the box, so the list stays open.
+                div {
+                    class: "card-filter-results",
+                    onmousedown: move |e| e.prevent_default(),
+                    for (i, (label, value)) in results.into_iter().enumerate() {
+                        div {
+                            key: "{value}",
+                            class: "card-filter-result",
+                            class: if picked.iter().any(|(_, v)| *v == value) { "chip selected" } else { "chip-unselected" },
+                            class: if i == lit { "card-filter-highlight" },
+                            style: result_delay(i),
+                            onclick: move |_| toggle(value.clone()),
+                            "{label}"
+                        }
                     }
                 }
             }
@@ -781,6 +819,7 @@ mod tests {
     use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
     use zwipe_ui::filter::draft::SheetConfig;
     use zwipe_ui::filter::fields::MatchGroup;
+    use zwipe_ui::filter::sections::Modes;
 
     use super::*;
     use crate::keys::ENTER_APPLIES;
@@ -812,6 +851,40 @@ mod tests {
             mode_chip_class(None, Some(ANY_ALL)),
             "chip-xs label-chip label-chip-folded"
         );
+    }
+
+    fn roles_section() -> Element {
+        let mut picked = CardQueryBuilder::default();
+        PickerField::Include(MatchGroup::Roles).pick(&mut picked, &Modes::default(), "ramp");
+        let draft = use_signal(|| FilterDraft::new(&picked, SheetConfig::default()));
+        let epoch = use_signal(|| 0u32);
+        let catalog = use_signal(Catalog::default);
+        rsx! {
+            SectionRows {
+                section: Section::RolesTags,
+                show_format: false,
+                draft,
+                epoch,
+                sources: Sources::Catalog,
+                catalog,
+                on_toast: None,
+                on_dictionary: None,
+            }
+        }
+    }
+
+    /// A picker row's clear comes after its last pick, not beside its label,
+    /// and a closed picker draws no results.
+    #[test]
+    fn a_picker_clears_from_the_end_of_its_picks() {
+        let mut dom = VirtualDom::new(roles_section);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert_eq!(html.matches("clear-x").count(), 1, "{html}");
+        let chip = html.find("chip-remove").unwrap_or(usize::MAX);
+        let clear = html.find("clear-x").unwrap_or(0);
+        assert!(chip < clear, "{html}");
+        assert!(!html.contains("card-filter-results"), "{html}");
     }
 
     fn number_boxes() -> Element {

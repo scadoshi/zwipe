@@ -101,17 +101,14 @@ impl PickerField {
         }
     }
 
-    /// Values the results leave out: for include and exclude pairs, both sides; else the picked ones. A card role may sit on both sides.
+    /// Values the results leave out: the other side's picks of an include and exclude pair. The picker's own picks stay listed, where a client shows them as picked. A card role may sit on both sides.
     fn taken(self, b: &CardQueryBuilder) -> Vec<String> {
         match self {
             Self::Include(MatchGroup::Tags | MatchGroup::Roles)
             | Self::Exclude(MatchGroup::Roles)
-            | Self::Side(_) => self.picked(b),
-            Self::Include(group) | Self::Exclude(group) => {
-                let mut taken = group.values(b);
-                taken.extend(group.excluded(b));
-                taken
-            }
+            | Self::Side(_) => Vec::new(),
+            Self::Include(group) => group.excluded(b),
+            Self::Exclude(group) => group.values(b),
         }
     }
 
@@ -143,6 +140,15 @@ impl PickerField {
     pub fn unpick(self, b: &mut CardQueryBuilder, modes: &Modes, value: &str) {
         let values = self.picked(b).into_iter().filter(|v| v != value).collect();
         self.write(b, modes, values);
+    }
+
+    /// Picks `value`, or drops it when it is already picked.
+    pub fn toggle(self, b: &mut CardQueryBuilder, modes: &Modes, value: &str) {
+        if self.picked(b).iter().any(|v| v == value) {
+            self.unpick(b, modes, value);
+        } else {
+            self.pick(b, modes, value);
+        }
     }
 
     /// The results for `query`: nothing for an empty query, else matches from the source minus taken values, capped. The card roles answer an empty query with every role, and match on a role's name while giving its slug.
@@ -376,16 +382,20 @@ mod tests {
             strings(&["haste"])
         );
         let modes = Modes::default();
-        keywords.pick(&mut b, &modes, "haste");
-        assert_eq!(keywords.results(&b, "a", &sources, &catalog).len(), 0);
+        keywords.toggle(&mut b, &modes, "haste");
+        assert_eq!(
+            keywords.results(&b, "a", &sources, &catalog),
+            strings(&["haste"]),
+            "a pick stays listed"
+        );
         assert!(
             PickerField::Exclude(MatchGroup::Keywords)
                 .results(&b, "a", &sources, &catalog)
                 .is_empty(),
             "an include is not offered as an exclude"
         );
-        keywords.unpick(&mut b, &modes, "haste");
-        assert!(b.is_empty());
+        keywords.toggle(&mut b, &modes, "haste");
+        assert!(b.is_empty(), "a second toggle unpicks");
     }
 
     #[test]
@@ -482,7 +492,8 @@ mod tests {
         assert_eq!(b.card_roles_contains_any(), Some(&strings(&["draw"])[..]));
         assert_eq!(
             include.results(&b, "", &Sources::Catalog, &catalog),
-            strings(&["ramp"])
+            strings(&["ramp", "draw"]),
+            "a picked role stays listed"
         );
         assert_eq!(
             exclude.results(&b, "", &Sources::Catalog, &catalog),
