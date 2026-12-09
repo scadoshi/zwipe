@@ -111,7 +111,8 @@ fn server_deck(state: &State) -> Deck {
     }
 }
 
-/// Answers the deck's fetch again in `effects` with `server`, the deck as the server holds it.
+/// Answers the deck's fetch again in `effects` with `server`, the deck as the server holds it,
+/// then its confirming read with the same deck.
 fn resync(state: &mut State, effects: &[Effect], server: Deck) -> Vec<Effect> {
     let ticket = effects
         .iter()
@@ -125,13 +126,27 @@ fn resync(state: &mut State, effects: &[Effect], server: Deck) -> Vec<Effect> {
         .unwrap_or_else(|| panic!("no fetch in {effects:?}"));
     let mut effects = state.update(Action::Loaded {
         ticket,
-        deck: Box::new(server),
+        deck: Box::new(server.clone()),
     });
     let prune = effects
         .iter()
         .position(|e| matches!(e, Effect::PruneUndo { .. }))
         .unwrap_or_else(|| panic!("a resync prunes the undo log: {effects:?}"));
     effects.remove(prune);
+    // A resync after a failed write reads the deck once more, for a write that lands late.
+    let confirm = effects
+        .iter()
+        .position(|e| matches!(e, Effect::FetchDeck { .. }))
+        .unwrap_or_else(|| panic!("a confirming fetch follows: {effects:?}"));
+    let ticket = ticket_of(&[effects.remove(confirm)]);
+    let confirmed = state.update(Action::Loaded {
+        ticket,
+        deck: Box::new(server),
+    });
+    assert!(
+        matches!(confirmed.as_slice(), [Effect::PruneUndo { .. }]),
+        "the confirming read only prunes: {confirmed:?}"
+    );
     effects
 }
 
@@ -1896,6 +1911,29 @@ mod orderings {
     }
 }
 
+#[test]
+fn a_resync_that_failed_goes_out_again_at_the_next_swipe() {
+    let mut state = loaded(deck_of(&["Opt", "Shock", "Ponder"]));
+    let delete = ticket_of(&state.update(Action::Remove));
+    let fetch = ticket_of(&state.update(Action::Failed { ticket: delete }));
+    // The fetch fails too, with the connection still up: no online event will come.
+    assert_eq!(state.update(Action::Failed { ticket: fetch }), NOTHING);
+    let effects = state.update(Action::Keep);
+    assert!(
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::FetchDeck { .. })),
+        "the swipe sends the owed resync: {effects:?}"
+    );
+    assert!(
+        !state
+            .update(Action::Keep)
+            .iter()
+            .any(|e| matches!(e, Effect::FetchDeck { .. })),
+        "once"
+    );
+}
+
 /// Random orderings of removes, undos, and their requests landing or failing, for two cards,
 /// against a fake server: once every request is answered, the model holds what the server does.
 mod random_orderings {
@@ -1938,12 +1976,15 @@ mod random_orderings {
         }
     }
 
-    /// How the server answers a request.
+    /// How the server answers a request. `Late` tells the client the write failed and applies
+    /// it when the server next answers anything, as a write that timed out on the client and
+    /// reached the server afterwards.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     enum Reply {
         Lands,
         Fail,
         Lost,
+        Late,
     }
 
     struct World {
@@ -1951,6 +1992,8 @@ mod random_orderings {
         server: Deck,
         log: Vec<UndoAction>,
         out: Vec<(Ticket, Request)>,
+        /// Writes told failed that the server has yet to apply.
+        late: Vec<Request>,
         seed: u64,
     }
 
@@ -2025,8 +2068,13 @@ mod random_orderings {
         /// write to a row that is gone fail. `Fail` leaves the server alone; `Lost` applies the
         /// write and still tells the client it failed.
         fn answer(&mut self, at: usize, reply: Reply) {
+            self.apply_late();
             let (ticket, request) = self.out.remove(at);
-            if reply == Reply::Fail {
+            if reply == Reply::Fail || (reply == Reply::Late && request.card().is_none()) {
+                return self.send(Action::Failed { ticket });
+            }
+            if reply == Reply::Late {
+                self.late.push(request);
                 return self.send(Action::Failed { ticket });
             }
             let rows = &mut self.server.entries;
@@ -2071,6 +2119,25 @@ mod random_orderings {
             });
         }
 
+        /// Applies the writes the client was told failed, as the server would have: a create of a
+        /// row that exists and a write to a row that is gone do nothing.
+        fn apply_late(&mut self) {
+            let rows = &mut self.server.entries;
+            for request in self.late.drain(..) {
+                let at_row = rows
+                    .iter()
+                    .position(|e| request.card() == Some(e.card.scryfall_data.id));
+                match (request, at_row) {
+                    (Request::Delete(_), Some(row)) => {
+                        rows.remove(row);
+                    }
+                    (Request::Flag(_), Some(row)) => rows[row].deck_card.flagged = true,
+                    (Request::Restore(entry), None) => rows.push(*entry),
+                    _ => {}
+                }
+            }
+        }
+
         /// The server reads the unread fetch at `at` now; its reply comes later.
         fn read(&mut self, at: usize) {
             if let Request::Fetch(read @ None) = &mut self.out[at].1 {
@@ -2109,7 +2176,7 @@ mod random_orderings {
 
     #[test]
     fn once_every_request_is_answered_the_screen_holds_what_the_server_does() {
-        for seed in 1..=2000_u64 {
+        for seed in 1..=5000_u64 {
             let mut built = deck_of(&["Opt", "Shock", "Ponder"]);
             for entry in &mut built.entries {
                 entry.deck_card.board = Board::Sideboard;
@@ -2121,6 +2188,7 @@ mod random_orderings {
                 server: built,
                 log: Vec::new(),
                 out: Vec::new(),
+                late: Vec::new(),
                 seed: seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1,
             };
             let names_of = world.server.entries.clone();
@@ -2128,7 +2196,7 @@ mod random_orderings {
             let mut steps = Vec::new();
             for _ in 0..40 {
                 let ready = world.ready();
-                match world.roll(7) {
+                match world.roll(8) {
                     0 => {
                         steps.push("R".to_owned());
                         world.send(Action::Remove);
@@ -2141,16 +2209,17 @@ mod random_orderings {
                         steps.push("K".to_owned());
                         world.send(Action::Keep);
                     }
-                    6 if !world.out.is_empty() => {
+                    7 if !world.out.is_empty() => {
                         let at = world.roll(world.out.len());
                         steps.push(format!("read {}", world.out[at].1.label(&names_of)));
                         world.read(at);
                     }
-                    pick if !ready.is_empty() && pick < 6 => {
+                    pick if !ready.is_empty() && pick < 7 => {
                         let at = ready[world.roll(ready.len())];
                         let reply = match pick {
                             4 => Reply::Fail,
                             5 => Reply::Lost,
+                            6 => Reply::Late,
                             _ => Reply::Lands,
                         };
                         steps.push(format!("{reply:?} {}", world.out[at].1.label(&names_of)));
@@ -2159,6 +2228,7 @@ mod random_orderings {
                     _ => {}
                 }
             }
+            world.apply_late();
             world.send(Action::Online);
             while let Some(&at) = world.ready().first() {
                 world.answer(at, Reply::Lands);
@@ -2202,5 +2272,54 @@ mod random_orderings {
                 "seed {seed}: one removal per card: {steps:?}"
             );
         }
+    }
+
+    /// Answers the first request ready now whose label starts with `kind`.
+    fn answer_kind(world: &mut World, names: &[DeckEntry], kind: &str, reply: Reply) {
+        let at = world
+            .ready()
+            .into_iter()
+            .find(|&i| world.out[i].1.label(names).starts_with(kind))
+            .unwrap_or_else(|| panic!("no {kind} ready"));
+        world.answer(at, reply);
+    }
+
+    #[test]
+    fn a_restore_that_lands_after_its_failure_leaves_no_removal_of_the_card_on_the_log() {
+        let built = deck_of(&["Opt"]);
+        let names_of = built.entries.clone();
+        let mut world = World {
+            state: loaded(built.clone()),
+            server: built,
+            log: Vec::new(),
+            out: Vec::new(),
+            late: Vec::new(),
+            seed: 1,
+        };
+        world.send(Action::Remove);
+        answer_kind(&mut world, &names_of, "Delete", Reply::Lands);
+        world.send(Action::Undo);
+        // Removed again while its restore is out: the delete waits behind the restore.
+        world.send(Action::Remove);
+        answer_kind(&mut world, &names_of, "Restore", Reply::Lost);
+        answer_kind(&mut world, &names_of, "Fetch", Reply::Lands);
+        // Undone while that delete is out: the card's restore follows the delete.
+        world.send(Action::Undo);
+        answer_kind(&mut world, &names_of, "Delete", Reply::Lands);
+        // The restore lands before any fetch reads the deck again.
+        answer_kind(&mut world, &names_of, "Restore", Reply::Lands);
+        assert!(
+            !world
+                .log
+                .iter()
+                .any(|a| matches!(a, UndoAction::Removed { .. })),
+            "no removal of a card the deck holds: {:?}",
+            world.log
+        );
+        while let Some(&at) = world.ready().first() {
+            world.answer(at, Reply::Lands);
+        }
+        assert_eq!(rows(world.state.entries()), rows(&world.server.entries));
+        assert_eq!(names(&world.state), ["Opt"], "the card is back");
     }
 }

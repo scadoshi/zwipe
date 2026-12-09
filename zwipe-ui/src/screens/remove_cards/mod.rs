@@ -341,8 +341,8 @@ pub enum Effect {
         /// The board it left.
         board: Board,
     },
-    /// Drops the removals on the deck's undo log whose card is back in the deck, as the rows
-    /// a resync brought say.
+    /// Drops the removals on the deck's undo log whose card is back in the deck, and all but
+    /// each card's newest removal, as the rows say after a resync, a landed remove or a restore.
     PruneUndo {
         /// The deck whose log to prune.
         deck_id: Uuid,
@@ -467,8 +467,10 @@ enum Pending {
     /// The deck's fetch.
     Load,
     /// The deck's fetch again after a failed write, to rebuild the screen from the server, sent
-    /// when `sent` writes had been answered.
-    Resync { sent: u64 },
+    /// when `sent` writes had been answered. With `confirm`, one more fetch follows once it
+    /// lands, since a write the client was told failed may still reach the server after this
+    /// fetch reads.
+    Resync { sent: u64, confirm: bool },
     /// A remove of `card_id`. The entry, when the deck held it, goes on the undo log once it lands. `undo` holds an undo asked for while the request was out: the card's restore goes out once the remove lands, so it never races the delete.
     Remove {
         card_id: Uuid,
@@ -598,6 +600,8 @@ pub struct State {
     answered: u64,
     /// Whether a resync failed and the next connection owes one.
     owed: bool,
+    /// The cards whose removal this visit put on the undo log and no undo has taken back.
+    logged: Vec<Uuid>,
 }
 
 impl State {
@@ -613,8 +617,23 @@ impl State {
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         let swiped = matches!(action, Action::Keep | Action::Remove | Action::Move);
+        // A resync owed since one failed goes out again at the next swipe, undo or landed
+        // write, as well as when the connection comes back.
+        let retry = matches!(
+            action,
+            Action::Keep
+                | Action::Remove
+                | Action::Move
+                | Action::Undo
+                | Action::Landed { .. }
+                | Action::Restored { .. }
+        );
         let before = self.status();
         let mut effects = self.apply(action);
+        if retry && self.owed {
+            self.owed = false;
+            effects.extend(self.resync(true));
+        }
         if before != Status::Empty && self.status() == Status::Empty {
             // The run-out toast outranks the swipe's own confirmation in
             // `keep_one`, so the swipe says only that.
@@ -640,8 +659,16 @@ impl State {
                     Vec::new()
                 }
                 // A write answered since the fetch went out may be missing from what it read.
-                Some(Pending::Resync { sent }) if sent != self.answered => self.resync(),
-                Some(Pending::Resync { .. }) => self.resync_deck(*deck),
+                Some(Pending::Resync { sent, confirm }) if sent != self.answered => {
+                    self.resync(confirm)
+                }
+                Some(Pending::Resync { confirm, .. }) => {
+                    let mut effects = self.resync_deck(*deck);
+                    if confirm {
+                        effects.extend(self.resync(false));
+                    }
+                    effects
+                }
                 _ => Vec::new(),
             },
             Action::Failed { ticket } => self.failed(ticket),
@@ -694,7 +721,7 @@ impl State {
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
             Action::Online if self.owed => {
                 self.owed = false;
-                self.resync()
+                self.resync(true)
             }
             Action::Online => Vec::new(),
         }
@@ -748,28 +775,32 @@ impl State {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
         };
-        let in_deck = self
-            .entries
-            .iter()
-            .map(|e| e.card.scryfall_data.id)
-            .collect();
-        vec![Effect::PruneUndo { deck_id, in_deck }]
+        let entries = &self.entries;
+        self.logged
+            .retain(|id| !entries.iter().any(|e| e.card.scryfall_data.id == *id));
+        vec![self.prune(deck_id)]
     }
 
-    /// Fetches the deck to rebuild from, unless a fetch for it is already out.
-    fn resync(&mut self) -> Vec<Effect> {
+    /// Fetches the deck to rebuild from, followed by a second fetch with `confirm`, unless a
+    /// fetch for it is already out, which then takes on `confirm`.
+    fn resync(&mut self, confirm: bool) -> Vec<Effect> {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
         };
-        if self
-            .waiting
-            .iter()
-            .any(|(_, p)| matches!(p, Pending::Resync { .. }))
-        {
+        let out = self.waiting.iter_mut().find_map(|(_, p)| {
+            if let Pending::Resync { confirm: out, .. } = p {
+                Some(out)
+            } else {
+                None
+            }
+        });
+        if let Some(out) = out {
+            *out |= confirm;
             return Vec::new();
         }
         let ticket = self.wait(Pending::Resync {
             sent: self.answered,
+            confirm,
         });
         vec![Effect::FetchDeck { ticket, deck_id }]
     }
@@ -899,7 +930,7 @@ impl State {
                 self.stack.drop_card(card_id);
                 let action = taken.unwrap_or_else(|| held.removed(deck_id));
                 self.stack.record(held.into_action());
-                vec![Effect::RecordUndo { deck_id, action }]
+                self.record_removal(deck_id, action)
             }
             Some(Pending::UndoMove { taken, .. }) => taken
                 .map(|action| Effect::RecordUndo { deck_id, action })
@@ -927,7 +958,7 @@ impl State {
             Some(Pending::Move { .. } | Pending::Restar { .. }) => Vec::new(),
         };
         self.reconcile();
-        effects.extend(self.resync());
+        effects.extend(self.resync(true));
         effects
     }
 
@@ -1175,6 +1206,11 @@ impl State {
         let Some(Pending::Claim(action)) = self.take(ticket) else {
             return Vec::new();
         };
+        // The undo of a remove claims that card's removal, so the visit's own is off the log.
+        if let RemoveAction::Remove { card, .. } = &action {
+            let card_id = card.scryfall_data.id;
+            self.logged.retain(|id| *id != card_id);
+        }
         let direction = action.exited();
         match action {
             RemoveAction::Keep => Vec::new(),
@@ -1269,10 +1305,7 @@ impl State {
                 entry: Some(entry), ..
             }) => {
                 let baseline = *entry.deck_card.quantity;
-                vec![Effect::RecordUndo {
-                    deck_id,
-                    action: UndoAction::Removed { entry, baseline },
-                }]
+                self.record_removal(deck_id, UndoAction::Removed { entry, baseline })
             }
             Some(Pending::Move {
                 card_id,
@@ -1376,12 +1409,50 @@ impl State {
                 card_id,
             }
         });
+        // The card is back, so a removal of it this visit logged comes off the log.
+        let logged = self.logged.contains(&card_id);
+        let prune = logged.then(|| {
+            self.logged.retain(|id| *id != card_id);
+            self.prune(deck_id)
+        });
         std::iter::once(Effect::Confirm(Toast::quick(
             ToastKind::Success,
             UNDID_REMOVE,
         )))
         .chain(flag)
+        .chain(prune)
         .collect()
+    }
+
+    /// Puts `action` on `deck_id`'s log. A card this visit already logged a removal of has its
+    /// older removals pruned, so the log keeps one removal per card.
+    fn record_removal(&mut self, deck_id: Uuid, action: UndoAction) -> Vec<Effect> {
+        let UndoAction::Removed { entry, .. } = &action else {
+            return vec![Effect::RecordUndo { deck_id, action }];
+        };
+        let card_id = entry.card.scryfall_data.id;
+        let again = self.logged.contains(&card_id);
+        if !again {
+            self.logged.push(card_id);
+        }
+        let mut effects = vec![Effect::RecordUndo { deck_id, action }];
+        if again {
+            effects.push(self.prune(deck_id));
+        }
+        effects
+    }
+
+    /// Drops from `deck_id`'s log the removals of cards the rows hold, and all but each card's
+    /// newest removal.
+    fn prune(&self, deck_id: Uuid) -> Effect {
+        Effect::PruneUndo {
+            deck_id,
+            in_deck: self
+                .entries
+                .iter()
+                .map(|e| e.card.scryfall_data.id)
+                .collect(),
+        }
     }
 
     /// The land and budget toasts for the change from `lands` lands and a `price` total.
