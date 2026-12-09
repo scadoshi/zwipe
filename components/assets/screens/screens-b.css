@@ -689,12 +689,11 @@
     box-shadow: none;
 }
 
-.send-to-body > .panel-head,
-.send-to-body > .panel-rule {
+.send-to-body > .panel-head {
     flex: none;
 }
 
-/* The body scrolls edge to edge under the rule, as a card's details panel
+/* The body scrolls edge to edge under the head, as a card's details panel
    body does. The scrollbar's room is kept on both edges whether it shows
    or not, so the chips wrap the same either way and stay centered: a
    scrollbar that took its room from the chips would wrap them onto a

@@ -147,7 +147,6 @@ pub fn HeroPanel(
                         }
                     }
                 }
-                hr { class: "panel-rule" }
                 p { class: "web-hero-tagline",
                     "The "
                     a {

@@ -703,7 +703,6 @@ pub fn CardDetailsPanelSkeleton(#[props(default)] body_end: Option<Element>) -> 
                     span { class: "skeleton-bar card-details-ghost-title" }
                 }
             }
-            hr { class: "panel-rule" }
             div { class: "panel-body",
                 div { class: "card-details-keys",
                     span { class: "detail-chip detail-chip-type skeleton-tinted",
@@ -745,7 +744,6 @@ pub fn CardDetailsPanelSkeleton(#[props(default)] body_end: Option<Element>) -> 
                     div { class: "card-details-body-end", {end} }
                 }
             }
-            hr { class: "panel-rule" }
             div { class: "panel-actions",
                 div { class: "card-details-foot",
                     div { class: "card-action-row",

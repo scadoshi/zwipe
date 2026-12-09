@@ -1410,15 +1410,14 @@ button.set-chip:focus-visible {
 }
 
 .card-details-panel > .panel-head,
-.card-details-panel > .panel-rule,
 .card-details-panel > .panel-actions {
     flex: none;
 }
 
-/* The body scrolls edge to edge between the two rules: it reaches out
-   through the panel's side padding and the rules' 1rem spacing, and takes
-   that spacing back as its own padding, so its rows scroll right up to the
-   lines and its scrollbar runs along the panel's edge. With no foot it
+/* The body scrolls edge to edge between the head and the foot: it reaches
+   out through the panel's side padding and the 1rem gaps, and takes that
+   spacing back as its own padding, so its rows scroll right up to the head
+   and the foot and its scrollbar runs along the panel's edge. With no foot it
    reaches the panel's bottom edge the same way. */
 .card-details-panel > .panel-body {
     min-height: 0;

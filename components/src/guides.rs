@@ -310,11 +310,9 @@ pub fn GuideArticle(
     let related: Vec<&'static Guide> = guides::related(guide).collect();
     let article = rsx! {
         div { class: "guide-content section panel",
-            // The panel's header anatomy (title and rule) on an h1, so the
-            // page keeps its heading.
+            // The panel's title on an h1, so the page keeps its heading.
             h1 { class: "panel-title guide-title", "{guide.title}" }
             {tag_links(guide, "guide-title-tags", &index)}
-            hr { class: "panel-rule" }
             for block in guide.blocks_on(surface) {
                 {text_block(block)}
             }
