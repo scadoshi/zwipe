@@ -60,7 +60,7 @@ pub(super) fn SectionRows(
             Row::Text(_) | Row::Number(_) | Row::Chips(_) | Row::Stepper(_) | Row::Picker(_) => None,
         };
         if matches!(row, Row::Label { .. }) || groups.is_empty() {
-            let head = pair.map(|(head, _)| head);
+            let head = pair.map(|(head, ..)| head);
             if let Some(head) = head.filter(|head| head_shown != Some(*head)) {
                 groups.push((
                     "filter-group",
@@ -68,7 +68,7 @@ pub(super) fn SectionRows(
                 ));
             }
             head_shown = head;
-            let class = if pair.is_some() { "filter-group filter-sub" } else { "filter-group" };
+            let class = pair.map_or("filter-group", |(.., class)| class);
             groups.push((class, Vec::new()));
         }
         let Some((_, out)) = groups.last_mut() else { break };
@@ -105,7 +105,7 @@ pub(super) fn SectionRows(
             RowView {
                 key: "{key}",
                 row,
-                label_as: pair.map(|(_, shown)| shown),
+                label_as: pair.map(|(_, shown, _)| shown),
                 draft,
                 epoch,
                 sources: sources.clone(),
@@ -130,20 +130,22 @@ pub(super) fn SectionRows(
 }
 
 /// The endings a pair of labels differs by, with the words each shows under
-/// the pair's shared heading.
-const PAIR_ENDS: [(&str, &str); 4] = [
-    (" contains", "Contains"),
-    (" doesn't contain", "Doesn't contain"),
-    (" include", "Include"),
-    (" exclude", "Exclude"),
+/// the pair's shared heading and its group's class. A `Contains` pair's two
+/// labels differ in length, so its group holds them to one width.
+const PAIR_ENDS: [(&str, &str, &str); 4] = [
+    (" contains", "Contains", "filter-group filter-sub filter-sub-even"),
+    (" doesn't contain", "Doesn't contain", "filter-group filter-sub filter-sub-even"),
+    (" include", "Include", "filter-group filter-sub"),
+    (" exclude", "Exclude", "filter-group filter-sub"),
 ];
 
-/// A paired label's heading and the words it shows under it: `Name contains`
-/// is `Contains` under `Name`. `None` for a label that stands alone.
-fn pair_label(text: &'static str) -> Option<(&'static str, &'static str)> {
+/// A paired label's heading, the words it shows under it and its group's
+/// class: `Name contains` is `Contains` under `Name`. `None` for a label that
+/// stands alone.
+fn pair_label(text: &'static str) -> Option<(&'static str, &'static str, &'static str)> {
     PAIR_ENDS
         .iter()
-        .find_map(|(end, shown)| text.strip_suffix(end).map(|head| (head, *shown)))
+        .find_map(|(end, shown, class)| text.strip_suffix(end).map(|head| (head, *shown, *class)))
 }
 
 /// One row. `label_as` is what a paired label shows in place of its full
