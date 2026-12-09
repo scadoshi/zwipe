@@ -145,6 +145,9 @@ inherits = "dev"
 
 [profile.wasm-dev]
 opt-level = 1
+# No debug info: the dev wasm is 20 MB rather than 355 MB and an edit rebuilds
+# in about 4 s rather than 14 s. A panic keeps its message but not file and line.
+debug = 0
 inherits = "dev"
 
 # dx builds web wasm under this profile. Without it the dioxus-cli default
