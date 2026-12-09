@@ -275,7 +275,7 @@ if (!window.__zwipeDialogFocus) {
     const FIRST = ['input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])', '.alert-dialog-actions .alert-dialog-action:not([disabled])', '.alert-dialog-actions a[href]', '.alert-dialog-actions .alert-dialog-cancel:not([disabled])'];
     new MutationObserver(() => {
         const open = document.querySelector('.alert-dialog[data-state="open"]');
-        if (open && !open.matches('.web-leave-dialog') && !open.querySelector('.hint-body, .hint-line, .hint-bullets')) {
+        if (open && !open.matches('.leave-dialog') && !open.querySelector('.hint-body, .hint-line, .hint-bullets')) {
             if (opener) return;
             const active = document.activeElement;
             opener = active && active !== document.body ? active : (pressed || document.body);

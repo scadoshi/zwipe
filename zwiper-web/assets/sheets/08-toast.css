@@ -9,16 +9,15 @@
 /* Bottom left, stacking upwards: one gap, --corner-gap, from the screen's side
    and bottom edges, the dock's and the banners' gap too. A screen's dock
    lifts the stack clear of its buttons, so a wide toast never covers them on
-   a phone. Like the dock, the stack rides the keyboard. */
-:root {
-    --toast-dock-clear: 0px;
-}
-
-:root:has(.action-dock:not(.sheet-dock)) {
-    --toast-dock-clear: calc(2.4rem + var(--space-2));
+   a phone. Like the dock, the stack rides the keyboard.
+   The clearance is worked out on the stack itself, so a --dock-button-size
+   set on any element around the ToastStack counts, not only :root. */
+:root:has(.action-dock:not(.sheet-dock)) .toast-container {
+    --toast-dock-clear: calc(var(--dock-button-size, 2.4rem) + var(--space-2));
 }
 
 .toast-container {
+    --toast-dock-clear: 0px;
     position: fixed;
     z-index: 9999;
     left: var(--corner-gap);

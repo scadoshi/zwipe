@@ -27,7 +27,7 @@ use std::rc::Rc;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use components::OverlayBackStack;
+use components::{LeaveCopy, LeavePrompt, OverlayBackStack};
 use dioxus::history::History;
 use dioxus::prelude::*;
 
@@ -52,19 +52,6 @@ enum Held {
     Popped,
     /// A page outside the app.
     External(String),
-}
-
-/// What the dialog says, from the screen that armed the guard.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LeaveCopy {
-    /// The dialog's heading, the question it asks.
-    pub title: &'static str,
-    /// The line under it: what leaving loses.
-    pub body: &'static str,
-    /// The label of the button that keeps the screen and its changes.
-    pub stay: &'static str,
-    /// The label of the button that drops the changes and makes the move.
-    pub leave: &'static str,
 }
 
 /// The guard, one per tab. The history the router calls and the popstate
@@ -460,7 +447,7 @@ if (!window.__zwipeLeaveUnload) {
 "#;
 
 /// Remembers what had focus and puts it on Stay.
-const FOCUS_STAY_JS: &str = "(() => { const stay = document.querySelector('.web-leave-dialog .web-leave-stay'); if (!stay) return; window.__zwipeLeaveFrom = document.activeElement; stay.focus(); })()";
+const FOCUS_STAY_JS: &str = "(() => { const stay = document.querySelector('.leave-dialog .leave-stay'); if (!stay) return; window.__zwipeLeaveFrom = document.activeElement; stay.focus(); })()";
 
 /// Gives focus back to what had it before the dialog.
 const FOCUS_BACK_JS: &str = "(() => { const from = window.__zwipeLeaveFrom; window.__zwipeLeaveFrom = null; if (from && from.isConnected && from.focus) from.focus(); })()";
@@ -561,35 +548,7 @@ pub fn LeaveDialog() -> Element {
     rsx! {
         div { class: "web-leave-guard", hidden: true, "data-armed": "{armed}" }
         if let (true, Some(copy)) = (asking(), copy) {
-            div {
-                class: "alert-dialog-overlay web-leave-overlay",
-                "data-state": "open",
-                onclick: move |_| stay(),
-            }
-            div {
-                class: "alert-dialog web-leave-dialog",
-                role: "alertdialog",
-                aria_modal: "true",
-                "aria-labelledby": "web-leave-title",
-                "aria-describedby": "web-leave-body",
-                "data-state": "open",
-                h2 { id: "web-leave-title", class: "alert-dialog-title", "{copy.title}" }
-                div { id: "web-leave-body", class: "alert-dialog-description", "{copy.body}" }
-                div { class: "alert-dialog-actions",
-                    button {
-                        class: "alert-dialog-cancel web-leave-stay",
-                        r#type: "button",
-                        onclick: move |_| stay(),
-                        "{copy.stay}"
-                    }
-                    button {
-                        class: "alert-dialog-action-danger",
-                        r#type: "button",
-                        onclick: move |_| leave(),
-                        "{copy.leave}"
-                    }
-                }
-            }
+            LeavePrompt { copy, on_stay: move |()| stay(), on_leave: move |()| leave() }
         }
     }
 }

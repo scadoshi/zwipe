@@ -392,6 +392,17 @@ button {
     text-align: left;
 }
 
+/* The leave prompt (LeavePrompt) stands a step above the kit's alert
+   dialog, so it covers every layer a screen can have open, a hint's dialog
+   included. */
+.alert-dialog-overlay.leave-overlay {
+    z-index: 1002;
+}
+
+.alert-dialog.leave-dialog {
+    z-index: 1003;
+}
+
 /* A screen's own h1 (a deck's head, the card search's results) with the
    screen's ? right after it. */
 .with-hint {

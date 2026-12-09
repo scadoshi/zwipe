@@ -478,14 +478,16 @@
     }
 }
 
-/* Leaves a band above and below for the app's header and footer, so a tall
+/* A confirm: small, centered, floating over the blurred page in the float
+   fill and shadow, the title and text on the left, no outline and no ×.
+   Leaves a band above and below for the app's header and footer, so a tall
    dialog never reaches them; env() adds room where the device reports safe
-   insets. --dialog-pad-x is the side padding, which the rules break out of;
-   it and the padding are soft defaults an app sets with a rule of any
-   specificity. */
+   insets. --dialog-pad-x is the side padding, which the body breaks out of
+   to scroll edge to edge; it and the padding are soft defaults an app sets
+   with a rule of any specificity. */
 :where(.alert-dialog) {
-    --dialog-pad-x: var(--space-6);
-    padding: var(--space-6) var(--dialog-pad-x);
+    --dialog-pad-x: var(--space-5);
+    padding: var(--space-5) var(--dialog-pad-x);
 }
 
 .alert-dialog {
@@ -496,21 +498,23 @@
     transform: translate(-50%, -50%);
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    width: calc(100% - 2rem);
-    max-width: 20rem;
+    gap: var(--space-3);
+    width: calc(100% - var(--space-7));
+    max-width: 24rem;
     max-height: calc(
         100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16rem
     );
     box-sizing: border-box;
-    border: 1px solid var(--border-primary);
+    border: none;
     border-radius: var(--panel-radius);
-    background: var(--bg-primary);
+    background: var(--bg-raised);
     box-shadow: var(--shadow-md);
     color: var(--text-primary);
-    font-family: "JetBrains Mono", monospace;
+    font-family: inherit;
+    font-size: 0.875rem;
     font-weight: 400;
-    text-align: center;
+    line-height: 1.5;
+    text-align: left;
 }
 
 /* A long unbroken word in a title or body wraps rather than running out
@@ -523,30 +527,34 @@
 
 /* The title's color and type are soft defaults. */
 :where(.alert-dialog-title) {
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
-    font-size: 1.25rem;
-    letter-spacing: 0.1em;
+    color: var(--text-primary);
+    font-size: 1.125rem;
+    letter-spacing: 0;
+}
+
+/* The hidden button Escape clicks to close a confirm. */
+.alert-dialog-escape {
+    display: none;
 }
 
 .alert-dialog-title {
     margin: 0;
-    font-weight: 400;
+    font-weight: 700;
 }
 
 /* The body scrolls on its own when it is tall, so the title and the actions
-   stay pinned. It scrolls edge to edge between the two rules: it reaches out
-   through the side padding and the gaps beside the rules, and takes them
-   back as its own padding, so its lines scroll right up to the rules. */
+   stay pinned. It scrolls edge to edge: it reaches out through the side
+   padding and the gaps around it, and takes them back as its own padding.
+   Its text eases toward the fill, a step softer than the title. */
 .alert-dialog-description {
-    margin: calc(-1 * var(--space-2)) calc(-1 * var(--dialog-pad-x));
-    padding: var(--space-2) var(--dialog-pad-x);
+    margin: calc(-1 * var(--space-3)) calc(-1 * var(--dialog-pad-x));
+    padding: var(--space-3) var(--dialog-pad-x);
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    color: var(--text-primary);
-    font-size: 1rem;
+    color: color-mix(in srgb, var(--text-primary) 85%, var(--bg-primary));
+    font-size: inherit;
     font-weight: 400;
-    opacity: 0.8;
 }
 
 /* A field in a dialog's body sits a line below the text above it. */
@@ -562,67 +570,122 @@
     flex-shrink: 0;
 }
 
+/* The text buttons split the row in equal widths, in the host's order:
+   Cancel, then the confirm. An icon action keeps its own square width. */
 .alert-dialog-actions {
     display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     margin-top: var(--space-2);
 }
 
-/* Filled and lifted like the action bar's buttons. A link takes the same
-   classes, so the text rules are set here too. */
+.alert-dialog-actions > * {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* Every button is a filled squircle. Cancel and a neutral choice are gray,
+   the one affirmative confirm takes the accent and a destructive one the
+   error color, each with its theme's ink on it. A link takes the same
+   classes, so the text rules are set here too. A long label wraps and the
+   button grows. */
 .alert-dialog-cancel,
 .alert-dialog-action,
+.alert-dialog-action-neutral,
 .alert-dialog-action-danger {
-    display: inline-block;
-    padding: var(--space-1) var(--space-4);
-    border: 1px solid var(--border-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    box-sizing: border-box;
+    border: none;
     border-radius: var(--chip-radius);
-    background-color: var(--bg-primary);
+    background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
     color: var(--text-primary);
-    font-family: "JetBrains Mono", monospace;
-    font-size: 0.8rem;
-    font-weight: 400;
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25;
     text-align: center;
     text-decoration: none;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease;
 }
 
-/* An action that cannot be undone, leading the row, stands apart from the
-   others, so it reads as its own choice and Tab from the primary action
-   never reaches it next. */
-.alert-dialog-actions > .alert-dialog-action-danger:first-child {
-    margin-inline-end: var(--space-3);
+.alert-dialog-action,
+.alert-dialog-action-danger {
+    background-color: var(--fill);
+    color: var(--on-fill);
+    font-weight: 700;
 }
 
-/* An icon action stands as tall as the text actions beside it, its icon
-   centered. */
+.alert-dialog-action {
+    --fill: var(--accent-primary);
+    --on-fill: var(--on-accent-primary, var(--bg-primary));
+}
+
+.alert-dialog-action-danger {
+    --fill: var(--color-error);
+    --on-fill: var(--on-color-error, var(--bg-primary));
+}
+
+/* Hover and press deepen a gray button. Scoped to the confirm's row, so a
+   hint's footer keeps its own hover. */
+@media (hover: hover) {
+    .alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):hover {
+        background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    }
+}
+
+.alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):active {
+    background-color: color-mix(in srgb, var(--text-primary) 24%, transparent);
+}
+
+/* Hover and press move a colored fill away from its ink, toward the ink
+   turned inside out, so the label only gains contrast. A browser without
+   relative colors, or one that rejects math on a channel, keeps the fill
+   as it is. */
+@supports (color: rgb(from red calc(255 - r) g b)) {
+    .alert-dialog-action,
+    .alert-dialog-action-danger {
+        --away: rgb(from var(--on-fill) calc(255 - r) calc(255 - g) calc(255 - b));
+    }
+
+    @media (hover: hover) {
+        .alert-dialog-actions > :is(.alert-dialog-action, .alert-dialog-action-danger):not(:disabled):hover {
+            background-color: color-mix(in srgb, var(--fill) 88%, var(--away));
+        }
+    }
+
+    .alert-dialog-actions > :is(.alert-dialog-action, .alert-dialog-action-danger):not(:disabled):active {
+        background-color: color-mix(in srgb, var(--fill) 80%, var(--away));
+    }
+}
+
+/* An icon action is a square as tall as the text actions beside it, its
+   icon centered. */
 .alert-dialog-actions > .alert-dialog-icon {
+    flex: 0 0 auto;
     align-self: stretch;
     height: auto;
+    aspect-ratio: 1;
 }
 
 .alert-dialog-cancel:focus-visible,
 .alert-dialog-action:focus-visible,
+.alert-dialog-action-neutral:focus-visible,
 .alert-dialog-action-danger:focus-visible,
 .alert-dialog-icon:focus-visible {
     outline: 1px solid var(--accent-secondary);
     outline-offset: 2px;
 }
 
-/* An action that cannot be undone. */
-.alert-dialog-action-danger {
-    border-color: var(--color-error);
-    color: var(--ink-color-error, var(--color-error));
-}
-
 /* A disabled action looks like a disabled Button: faded, with a not-allowed
    cursor. Every action is disabled while one runs its busy work. */
 .alert-dialog-cancel:disabled,
 .alert-dialog-action:disabled,
+.alert-dialog-action-neutral:disabled,
 .alert-dialog-action-danger:disabled,
 .alert-dialog-cancel[aria-disabled="true"] {
     opacity: 0.5;
@@ -633,6 +696,7 @@
    reads as working rather than off. */
 .alert-dialog-cancel[aria-busy="true"],
 .alert-dialog-action[aria-busy="true"],
+.alert-dialog-action-neutral[aria-busy="true"],
 .alert-dialog-action-danger[aria-busy="true"] {
     opacity: 1;
     cursor: progress;

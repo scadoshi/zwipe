@@ -12,6 +12,7 @@ pub mod fields;
 pub mod overlays;
 pub mod pickers;
 
+use components::LeaveCopy;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -21,7 +22,6 @@ use zwipe_ui::deck::form::{LeftZones, Slot, follow_land_target};
 use zwipe_ui::screens::deck_form;
 
 use crate::domain::deck::FormValues;
-use crate::inbound::chrome::leave_guard::LeaveCopy;
 
 /// What the leave guard asks with while the form holds unsaved changes.
 pub const DECK_LEAVE: LeaveCopy = LeaveCopy {

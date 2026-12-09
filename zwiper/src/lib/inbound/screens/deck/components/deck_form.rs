@@ -3,8 +3,8 @@
 //! What the form knows and does is `zwipe_ui::screens::deck_form`; this file draws its state, opens the swipe pickers and performs its effects.
 
 use components::{
-    AlertDialog, DialogAction, DockAction, ScreenTitle, TOAST_NORMAL, ToastOptions, Toasts, icons,
-    use_toast,
+    AlertDialog, DialogAction, DockAction, LeaveCopy, ScreenTitle, TOAST_NORMAL, ToastOptions,
+    Toasts, icons, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -30,7 +30,7 @@ use super::tag_select::TagSelect;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::navigation::back_handler;
-use crate::inbound::components::navigation::leave_guard::{LeaveCopy, LeaveGuard, use_leave_guard};
+use crate::inbound::components::navigation::leave_guard::{LeaveGuard, use_leave_guard};
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, component, screen};

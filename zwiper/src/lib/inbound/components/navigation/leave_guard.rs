@@ -22,6 +22,7 @@ use std::rc::Rc;
 use std::str::FromStr;
 use std::sync::{Arc, Mutex};
 
+use components::{LeaveCopy, LeavePrompt};
 use dioxus::history::History;
 use dioxus::prelude::*;
 
@@ -40,19 +41,6 @@ enum Held {
     Forward,
     /// A page outside the app.
     External(String),
-}
-
-/// What the dialog says, from the screen that armed the guard.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LeaveCopy {
-    /// The title.
-    pub title: &'static str,
-    /// The body.
-    pub body: &'static str,
-    /// The button that stays.
-    pub stay: &'static str,
-    /// The button that leaves.
-    pub leave: &'static str,
 }
 
 /// The guard, one per app. The history the router calls runs outside any
@@ -325,37 +313,7 @@ pub fn LeaveDialog() -> Element {
     let copy = with_guard(|g| g.copy).flatten();
     rsx! {
         if let (true, Some(copy)) = (asking(), copy) {
-            div {
-                class: "alert-dialog-overlay",
-                style: "z-index: 1002;",
-                "data-state": "open",
-                onclick: move |_| stay.call(()),
-            }
-            div {
-                class: "alert-dialog",
-                style: "z-index: 1003;",
-                role: "alertdialog",
-                aria_modal: "true",
-                "aria-labelledby": "leave-title",
-                "aria-describedby": "leave-body",
-                "data-state": "open",
-                h2 { id: "leave-title", class: "alert-dialog-title", "{copy.title}" }
-                div { id: "leave-body", class: "alert-dialog-description", "{copy.body}" }
-                div { class: "alert-dialog-actions",
-                    button {
-                        class: "alert-dialog-cancel",
-                        r#type: "button",
-                        onclick: move |_| stay.call(()),
-                        "{copy.stay}"
-                    }
-                    button {
-                        class: "alert-dialog-action-danger",
-                        r#type: "button",
-                        onclick: move |_| leave(),
-                        "{copy.leave}"
-                    }
-                }
-            }
+            LeavePrompt { copy, on_stay: move |()| stay.call(()), on_leave: move |()| leave() }
         }
     }
 }

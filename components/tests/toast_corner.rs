@@ -65,7 +65,7 @@ fn z_indexes(css: &str) -> impl Iterator<Item = i64> + '_ {
 #[test]
 fn the_toast_stack_sits_in_front_of_every_sheet_and_dock() {
     let stack = TOAST
-        .split_once(".toast-container {")
+        .split_once("\n.toast-container {")
         .and_then(|(_, body)| z_indexes(body.split('}').next()?).next())
         .expect("the stack sets a z-index");
     for (name, css) in every_sheet() {
