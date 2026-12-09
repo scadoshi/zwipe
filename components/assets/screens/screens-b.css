@@ -56,8 +56,10 @@
     }
 }
 
+/* The start frame holds through any delay; the end frame is the row's own,
+   so nothing holds after, and a hovered row's grow can take the transform. */
 .row-enter {
-    animation: row-enter 0.25s ease-out both;
+    animation: row-enter 0.25s ease-out backwards;
 }
 
 /* Card name and price tags, then the Image button and the cart, centered on
@@ -1202,7 +1204,7 @@
    persist across pip/filter narrowing, so the cascade doesn't replay there;
    a quick-added row mounts near the top and eases in the same way. */
 .maybeboard-list .card-row {
-    animation: row-enter 0.3s ease-out both;
+    animation: row-enter 0.3s ease-out backwards;
     animation-delay: var(--row-delay, 320ms);
 }
 

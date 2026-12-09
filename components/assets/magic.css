@@ -126,16 +126,17 @@
     min-width: 0;
 }
 
-/* A row under a mouse, a card's or a deck's, on the web and in the app: the accent tint and,
-   where motion is welcome, a slight grow, as a transform so its neighbors stay put. No shadow. */
+/* A row under a mouse, a card's or a deck's, on the web and in the app (never a
+   loading ghost): the accent tint and, where motion is welcome, a slight grow, as a
+   transform so its neighbors stay put. No shadow. */
 @media (hover: hover) {
-    .card-row:not(.card-row-note, .expanded, .set-row):hover {
+    .card-row:not(.card-row-note, .expanded, .set-row, [aria-hidden="true"]):hover {
         background-color: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-primary));
     }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .card-row:not(.card-row-note, .expanded, .set-row):hover {
+    .card-row:not(.card-row-note, .expanded, .set-row, [aria-hidden="true"]):hover {
         transform: scale(1.01);
     }
 }

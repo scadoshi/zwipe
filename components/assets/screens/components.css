@@ -94,6 +94,11 @@
     padding-bottom: 0;
 }
 
+/* With no fold to open, the rows show their hover grow past the list's edge. */
+.deck-ungrouped > .deck-fold-body > .deck-fold-inner {
+    overflow: visible;
+}
+
 /* The row's text inset and the art's own smaller inset: the art sits nearer
    the corner than the text, so it is bigger, and takes the row's corner less
    its inset, so it nests in the row's curve. The fill, its hover and the
