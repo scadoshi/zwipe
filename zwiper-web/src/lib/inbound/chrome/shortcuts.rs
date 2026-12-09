@@ -10,6 +10,7 @@ pub use components::keys::{
 };
 pub use components::swipe_stack::SWIPE_LETTERS;
 use components::swipe_stack::{Swipe, swipe_key};
+pub use components::{ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels};
 use zwipe_ui::shortcuts::{
     self, Editable, FILTER_NAME_ROW, FLIP_ROW, IMAGE_ROW, ListLayout, ScreenKeys, SheetGroup,
     SheetRow, card_page_groups, card_rows_groups, commander_maybeboard_groups, deck_cards_groups,
@@ -70,81 +71,6 @@ pub fn swipe_screen_shortcut(key: &str) -> Option<Shortcut> {
     };
     Some(shortcut)
 }
-
-/// What one swipe screen calls its four swipes, as its dock buttons say them, and whether it has
-/// Synergy. `up` is `None` on a screen with no up swipe.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SwipeLabels {
-    /// The right swipe.
-    pub right: &'static str,
-    /// The left swipe.
-    pub left: &'static str,
-    /// The up swipe, if the screen has one.
-    pub up: Option<&'static str>,
-    /// The down swipe.
-    pub down: &'static str,
-    /// Whether the screen has Synergy, which `s` turns on or off.
-    pub synergy: bool,
-    /// Whether `p` opens Printings for the card on top.
-    pub printings: bool,
-    /// Whether Esc goes back from the screen once nothing is open: a deck's Add and Remove.
-    pub goes_back: bool,
-}
-
-impl SwipeLabels {
-    /// The labels without the up swipe, for a screen that offers none.
-    #[must_use]
-    pub const fn without_up(self) -> Self {
-        Self { up: None, ..self }
-    }
-
-    /// The screen's swipe dock: left, up, down, right, each with its label.
-    #[must_use]
-    pub fn buttons(self) -> Vec<(Swipe, &'static str)> {
-        [
-            Some((Swipe::Left, self.left)),
-            self.up.map(|up| (Swipe::Up, up)),
-            Some((Swipe::Down, self.down)),
-            Some((Swipe::Right, self.right)),
-        ]
-        .into_iter()
-        .flatten()
-        .collect()
-    }
-}
-
-/// Add's swipes.
-pub const ADD_LABELS: SwipeLabels = SwipeLabels {
-    right: "Add",
-    left: "Skip",
-    up: Some("Maybeboard"),
-    down: "Undo",
-    synergy: true,
-    printings: true,
-    goes_back: true,
-};
-
-/// Remove's swipes.
-pub const REMOVE_LABELS: SwipeLabels = SwipeLabels {
-    right: "Remove",
-    left: "Keep",
-    up: Some("Move"),
-    down: "Undo",
-    synergy: false,
-    printings: true,
-    goes_back: true,
-};
-
-/// Commander swipe's swipes; a mode that saves nothing for later has no up swipe.
-pub const SELECT_LABELS: SwipeLabels = SwipeLabels {
-    right: "Pick",
-    left: "Skip",
-    up: Some("Save"),
-    down: "Undo",
-    synergy: false,
-    printings: true,
-    goes_back: false,
-};
 
 /// A screen that offers the shortcuts sheet, which decides the keys the sheet lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

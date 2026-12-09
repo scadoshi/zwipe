@@ -22,8 +22,9 @@ use zwipe_ui::stack::{Direction, STACK_DEPTH, ghost_held};
 use zwipe_ui::telemetry::SwipeDirection;
 use zwipe_ui::timing::TOP_PAINT_GRACE;
 
-use crate::icons::{ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, DockIcon};
+use crate::icons::{ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP};
 use crate::keys::{PRESSED_KEY, guard_js, press_first_js};
+use crate::swipe_lean::Lean;
 
 /// A drag this far along its axis, in pixels, commits; the app's distance.
 pub const COMMIT_PX: f64 = 90.0;
@@ -88,7 +89,7 @@ impl Swipe {
         }
     }
 
-    /// The arrow icon its dock button shows, a path for [`DockIcon`].
+    /// The arrow icon its dock button shows, a path for [`DockIcon`](crate::icons::DockIcon).
     #[must_use]
     pub fn arrow(self) -> &'static str {
         match self {
@@ -176,6 +177,9 @@ async fn sleep(duration: std::time::Duration) {
 pub struct SwipeControl {
     swipe: Signal<Option<Swipe>>,
     lift: Signal<bool>,
+    lean: Signal<Option<Lean>>,
+    /// The swipe that fired last, with a flag that flips on every fire so its flash plays again.
+    fired: Signal<Option<(Swipe, bool)>>,
 }
 
 impl SwipeControl {
@@ -187,6 +191,61 @@ impl SwipeControl {
     /// Asks the stack to lift its top card, as a double tap on it does.
     pub fn lift(mut self) {
         self.lift.set(true);
+    }
+
+    /// Takes the swipe asked for, if any, clearing it; the reader rereads on the next ask.
+    pub fn take(mut self) -> Option<Swipe> {
+        let asked = (self.swipe)();
+        if asked.is_some() {
+            self.swipe.set(None);
+        }
+        asked
+    }
+
+    /// Plays `swipe` as a key or button asks: through the stack while `card_on_top`, else down
+    /// undoes at once ([`SwipeRoute::of`]) and flashes its button.
+    pub fn route(self, swipe: Swipe, card_on_top: bool, on_undo: Callback<()>) {
+        match SwipeRoute::of(swipe, card_on_top) {
+            SwipeRoute::Stack => self.press(swipe),
+            SwipeRoute::Undo => {
+                self.fire(swipe);
+                on_undo.call(());
+            }
+            SwipeRoute::Ignore => {}
+        }
+    }
+
+    /// Notes how far a drag in progress leans, or none once it ends.
+    pub fn lean(mut self, lean: Option<Lean>) {
+        if *self.lean.peek() != lean {
+            self.lean.set(lean);
+        }
+    }
+
+    /// Notes that `swipe` played: the lean ends and its button flashes.
+    pub fn fire(mut self, swipe: Swipe) {
+        let odd = self.fired.peek().is_none_or(|(_, odd)| !odd);
+        self.lean(None);
+        self.fired.set(Some((swipe, odd)));
+    }
+
+    /// The drag's lean, read reactively.
+    #[must_use]
+    pub fn leaning(self) -> Option<Lean> {
+        (self.lean)()
+    }
+
+    /// The swipe that fired last, read reactively.
+    #[must_use]
+    pub fn fired(self) -> Option<(Swipe, bool)> {
+        (self.fired)()
+    }
+
+    /// Sets the lean and the last fire as given.
+    #[cfg(test)]
+    pub(crate) fn set_feedback(mut self, lean: Option<Lean>, fired: Option<(Swipe, bool)>) {
+        self.lean.set(lean);
+        self.fired.set(fired);
     }
 }
 
@@ -221,6 +280,8 @@ pub fn use_swipe_control() -> SwipeControl {
     SwipeControl {
         swipe: use_signal(|| None),
         lift: use_signal(|| false),
+        lean: use_signal(|| None),
+        fired: use_signal(|| None),
     }
 }
 
@@ -307,6 +368,7 @@ pub fn SwipeStack(
     let allowed_for_control = allowed.clone();
 
     let commit = use_callback(move |(swipe, card, from, throw): Thrown| {
+        control.fire(swipe);
         // A swipe while the top card enters takes that card where it is: its
         // enter ends now, so the card under it comes up without one.
         if entering.is_some()
@@ -346,6 +408,7 @@ pub fn SwipeStack(
                 commit.call((swipe, card, (throw.x, throw.y), thrown));
             }
             crate::Gesture::Thrown(..) => {}
+            crate::Gesture::Leaned(lean) => control.lean(lean),
             crate::Gesture::Tapped { from, to, touch } => {
                 let pointer = if touch {
                     Pointer::Touch
@@ -381,12 +444,10 @@ pub fn SwipeStack(
 
     // A key or a button: play the swipe on the top card from rest, or drop
     // it while the last card is less than half way out.
-    let mut asked = control.swipe;
     use_effect(use_reactive!(|top| {
-        let Some(swipe) = asked() else {
+        let Some(swipe) = control.take() else {
             return;
         };
-        asked.set(None);
         let last_exit = *last_exit_at.peek();
         let since_last_exit =
             last_exit.map(|at| Utc::now().signed_duration_since(at).num_milliseconds());
@@ -470,9 +531,10 @@ pub fn SwipeStack(
     rsx! {
         div {
             class: format!(
-                "swipe-stack web-swipe-stack{}{}",
+                "swipe-stack web-swipe-stack{}{}{}",
                 if held { " ghost-held" } else { "" },
                 if dynamic_on { " dynamic-swipe" } else { "" },
+                if control.leaning().is_some() { " swipe-leaning" } else { "" },
             ),
             "data-dynamic-host": "{dynamic.host}",
             "data-allowed": "{dynamic_allowed}",
@@ -488,10 +550,10 @@ pub fn SwipeStack(
                 let p = e.client_coordinates();
                 drag.set(Some(Drag { start: (p.x, p.y), now: (p.x, p.y) }));
             },
-            onpointermove: move |e: Event<PointerData>| follow(&mut drag, &e),
-            onpointerup: move |_| release(&mut drag, &allowed_for_release, top_for_release.clone(), commit),
-            onpointerleave: move |_| drag.set(None),
-            onpointercancel: move |_| drag.set(None),
+            onpointermove: move |e: Event<PointerData>| follow(&mut drag, &e, control),
+            onpointerup: move |_| release(&mut drag, &allowed_for_release, top_for_release.clone(), commit, control),
+            onpointerleave: move |_| let_go(&mut drag, control),
+            onpointercancel: move |_| let_go(&mut drag, control),
             if held && ghost {
                 crate::GhostCard {}
             }
@@ -522,7 +584,7 @@ pub fn SwipeStack(
                     },
                     onpointermove: move |e: Event<PointerData>| {
                         e.stop_propagation();
-                        follow(&mut drag, &e);
+                        follow(&mut drag, &e, control);
                     },
                     onpointerup: move |e: Event<PointerData>| {
                         e.stop_propagation();
@@ -536,15 +598,15 @@ pub fn SwipeStack(
                                 lifted.set(Some((layer.card.scryfall_data.clone(), face)));
                             }
                         }
-                        release(&mut drag, &layer.allowed, Some(layer.card.clone()), commit);
+                        release(&mut drag, &layer.allowed, Some(layer.card.clone()), commit, control);
                     },
                     onpointerleave: move |e: Event<PointerData>| {
                         e.stop_propagation();
-                        drag.set(None);
+                        let_go(&mut drag, control);
                     },
                     onpointercancel: move |e: Event<PointerData>| {
                         e.stop_propagation();
-                        drag.set(None);
+                        let_go(&mut drag, control);
                     },
                     onanimationend: move |_| {
                         if layer.is_top && entering.is_some()
@@ -636,14 +698,22 @@ struct Layer {
     allowed: Vec<Swipe>,
 }
 
-/// Moves a drag in progress to the pointer in `e`.
-fn follow(drag: &mut Signal<Option<Drag>>, e: &Event<PointerData>) {
+/// Moves a drag in progress to the pointer in `e`, and notes its lean on `control`.
+fn follow(drag: &mut Signal<Option<Drag>>, e: &Event<PointerData>, control: SwipeControl) {
     let current = *drag.peek();
     if let Some(mut d) = current {
         let p = e.client_coordinates();
         d.now = (p.x, p.y);
         drag.set(Some(d));
+        let (dx, dy) = d.delta();
+        control.lean(Lean::of_drag(dx, dy, COMMIT_PX));
     }
+}
+
+/// Drops a drag in progress without a swipe.
+fn let_go(drag: &mut Signal<Option<Drag>>, control: SwipeControl) {
+    drag.set(None);
+    control.lean(None);
 }
 
 /// Ends a drag in progress: a swipe in `allowed` commits `card`; any other springs back.
@@ -652,7 +722,9 @@ fn release(
     allowed: &[Swipe],
     card: Option<Card>,
     commit: Callback<Thrown>,
+    control: SwipeControl,
 ) {
+    control.lean(None);
     let Some(d) = drag.take() else {
         return;
     };
@@ -756,6 +828,9 @@ pub fn SwipeDock(
     /// Whether there is a swipe to undo; without one the down button is off.
     #[props(default = true)]
     can_undo: bool,
+    /// Whether each button names its action beside the arrow; the app's are arrows only.
+    #[props(default = true)]
+    labeled: bool,
     #[props(default)] tail: Option<Element>,
     children: Element,
 ) -> Element {
@@ -763,28 +838,7 @@ pub fn SwipeDock(
         div { class: "web-dock-pair",
             div {
                 class: "action-dock web-swipe-dock",
-                for (swipe, label) in buttons {
-                    {
-                        let route = SwipeRoute::of(swipe, card_on_top);
-                        rsx! {
-                            button {
-                                key: "{label}",
-                                class: "action-dock-btn web-swipe-dock-btn",
-                                "aria-label": label,
-                                "aria-keyshortcuts": swipe.key(),
-                                title: label,
-                                disabled: route == SwipeRoute::Ignore || (swipe == Swipe::Down && !can_undo),
-                                onclick: move |_| match route {
-                                    SwipeRoute::Stack => control.press(swipe),
-                                    SwipeRoute::Undo => on_undo.call(()),
-                                    SwipeRoute::Ignore => {}
-                                },
-                                span { class: "web-swipe-arrow", DockIcon { path: swipe.arrow() } }
-                                span { class: "web-swipe-dock-label", "{label}" }
-                            }
-                        }
-                    }
-                }
+                crate::SwipeArrows { control, buttons, card_on_top, on_undo, can_undo, labeled }
                 if let Some(tail) = tail {
                     {tail}
                 }
@@ -816,13 +870,7 @@ pub fn use_swipe_keys_or_undo(
     use_swipe_key_listener(
         keys,
         Letters::Vim,
-        Callback::new(
-            move |swipe: Swipe| match SwipeRoute::of(swipe, card_on_top.call(())) {
-                SwipeRoute::Stack => control.press(swipe),
-                SwipeRoute::Undo => on_undo.call(()),
-                SwipeRoute::Ignore => {}
-            },
-        ),
+        Callback::new(move |swipe: Swipe| control.route(swipe, card_on_top.call(()), on_undo)),
     );
 }
 

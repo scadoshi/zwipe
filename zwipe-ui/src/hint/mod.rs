@@ -90,6 +90,8 @@ pub enum KeyIcon {
     Funnel,
     /// The undo and reset button's arrow turning back.
     Undo,
+    /// The swipe dock's down arrow, which undoes.
+    ArrowDown,
     /// A sheet's reset, wiping the form to its defaults.
     Eraser,
     /// The refresh button's arrow circling round.
@@ -148,11 +150,12 @@ pub enum KeyIcon {
 
 impl KeyIcon {
     /// Every icon, in [`KeyIcon::name`] order.
-    pub const ALL: [Self; 31] = [
+    pub const ALL: [Self; 32] = [
         Self::Plus,
         Self::Minus,
         Self::Funnel,
         Self::Undo,
+        Self::ArrowDown,
         Self::Eraser,
         Self::Refresh,
         Self::Check,
@@ -198,6 +201,7 @@ impl KeyIcon {
             Self::Minus => "minus",
             Self::Funnel => "funnel",
             Self::Undo => "undo",
+            Self::ArrowDown => "arrow-down",
             Self::Eraser => "eraser",
             Self::Refresh => "refresh",
             Self::Check => "check",

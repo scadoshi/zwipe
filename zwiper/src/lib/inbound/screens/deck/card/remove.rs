@@ -8,9 +8,10 @@ use std::collections::HashMap;
 use std::future::Future;
 
 use components::icons::{self, EyeIcon};
+use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, Mounted, RootModel, ScreenTitle,
-    ToastOptions, Toasts, use_mounted, use_toast,
+    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, Mounted, REMOVE_LABELS,
+    RootModel, ScreenTitle, ToastOptions, Toasts, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -578,6 +579,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     drop(state);
 
     let no_card = current.is_none();
+    let control = use_swipe_control();
     rsx! {
             div { class: "screen",
                 ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
@@ -601,6 +603,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                 div { class: "form-container",
                     if !stack_empty {
                         SwipeStack {
+                            control: Some(control),
                             lift: Some(lift_top),
                             faces: Some(faces),
                             ghost: true,
@@ -644,9 +647,16 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                 }
             }
 
-            // The bottom row: the action dock (filter, refresh, card details)
-            // at the right.
+            // The bottom row: the swipes' arrows over the action dock (filter, refresh, card
+            // details, the deck's count), at the right.
             div { class: "swipe-bottom-row",
+                SwipeDock {
+                    control,
+                    buttons: REMOVE_LABELS.buttons(),
+                    card_on_top: !no_card,
+                    can_undo,
+                    labeled: false,
+                    on_undo: move |()| driver.dispatch(Action::Undo),
                 div { class: "action-dock",
                     DockFilter {
                         label: remove_cards::FILTER,
@@ -665,12 +675,6 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                             }
                         },
                     }
-                    DockAction {
-                        label: remove_cards::UNDO,
-                        icon: icons::UNDO,
-                        disabled: !can_undo,
-                        onclick: move |()| driver.dispatch(Action::Undo),
-                    }
                     button {
                         class: "action-dock-btn",
                         "aria-label": "Card details",
@@ -686,6 +690,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                         loading,
                         open: deck_open,
                     }
+                }
                 }
             }
 

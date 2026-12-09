@@ -23,9 +23,9 @@
 use std::collections::{HashMap, HashSet};
 
 use chrono::Utc;
-use components::swipe_stack::Swipe;
+use components::swipe_stack::{Swipe, SwipeControl};
 use components::{
-    DynamicSwipe, Gesture, GhostCard, Throw, share_face, use_dynamic_swipe, use_shared_face,
+    DynamicSwipe, Gesture, GhostCard, Lean, Throw, share_face, use_dynamic_swipe, use_shared_face,
 };
 use dioxus::html::geometry::euclid::{Point2D, UnknownUnit};
 use dioxus::prelude::*;
@@ -87,6 +87,17 @@ struct SwipeHandlers {
     right: EventHandler<Card>,
     up: EventHandler<Card>,
     down: EventHandler<Card>,
+    /// The screen's dock control, whose buttons light and flash with the stack's swipes.
+    control: Option<SwipeControl>,
+}
+
+impl SwipeHandlers {
+    /// Notes that a swipe toward `dir` played, flashing its dock button.
+    fn fire(self, dir: Direction) {
+        if let Some(control) = self.control {
+            control.fire(Swipe::from(dir));
+        }
+    }
 }
 
 /// One card of the stack as it draws, worked out before the markup so the
@@ -146,6 +157,7 @@ fn dispatch_latest(
         return;
     };
     state.write().latest_swipe = None;
+    handlers.fire(dir);
     let on_exit = match dir {
         Direction::Down => {
             handlers.down.call(card.clone());
@@ -189,6 +201,7 @@ fn throw_card(
     dir: Direction,
     throw: Throw,
 ) {
+    handlers.fire(dir);
     let on_exit = match dir {
         Direction::Down => {
             handlers.down.call(card.clone());
@@ -253,6 +266,10 @@ pub fn SwipeStack(
     /// clears it.
     #[props(default)]
     lift: Option<Signal<bool>>,
+    /// The screen's dock control: its buttons swipe the top card, and light and flash with the
+    /// stack's own swipes.
+    #[props(default)]
+    control: Option<SwipeControl>,
 ) -> Element {
     // The cards whose image has loaded and decoded, failed, or has no art,
     // and the top whose image came in while it was the top, while it paints.
@@ -321,7 +338,22 @@ pub fn SwipeStack(
         right: on_swipe_right,
         up: on_swipe_up,
         down: on_swipe_down,
+        control,
     };
+    // A drag lights the dock button it leans toward.
+    let commit_px = config.distance_threshold;
+    use_effect(move || {
+        let Some(control) = control else {
+            return;
+        };
+        let s = state.read();
+        let lean = s
+            .is_swiping
+            .then(|| s.delta_from_start_point())
+            .flatten()
+            .and_then(|d| Lean::of_drag(d.x, d.y, commit_px));
+        control.lean(lean);
+    });
     // A dynamic gesture: a throw plays as a swipe whose exiting card flies on from it, and a tap
     // counts toward the double tap that lifts the card.
     let top_for_gesture = visible.first().cloned();
@@ -335,6 +367,11 @@ pub fn SwipeStack(
                 let dir = Direction::from(swipe);
                 if allowed.contains(&dir) {
                     throw_card(exiting_overlay, throws, handlers, &card, dir, throw);
+                }
+            }
+            Gesture::Leaned(lean) => {
+                if let Some(control) = control {
+                    control.lean(lean);
                 }
             }
             Gesture::Tapped { from, to, touch } => {
@@ -360,6 +397,35 @@ pub fn SwipeStack(
             .map(|&d| Swipe::from(d))
             .collect::<Vec<_>>(),
     );
+    // A dock button swipes the top card as a drag would, from rest.
+    let top_for_press = visible.first().cloned();
+    let press_allowed = config.allowed_directions.clone();
+    let dynamic_on = dynamic.on;
+    use_effect(use_reactive!(|top_for_press| {
+        let Some(swipe) = control.and_then(SwipeControl::take) else {
+            return;
+        };
+        let dir = Direction::from(swipe);
+        let Some(card) = top_for_press.filter(|_| press_allowed.contains(&dir)) else {
+            return;
+        };
+        if dynamic_on && dir != Direction::Down {
+            throw_card(
+                exiting_overlay,
+                throws,
+                handlers,
+                &card,
+                dir,
+                Throw::from_rest(swipe),
+            );
+        } else {
+            let mut s = state.write();
+            s.latest_swipe = Some(dir);
+            s.release_delta = None;
+            drop(s);
+            dispatch_latest(state, exiting_overlay, throws, handlers, &card);
+        }
+    }));
     let top_touch = visible.first().map(|c| (c.clone(), config.clone()));
     let top_mouse = top_touch.clone();
     let layers = visible.into_iter().enumerate().rev().map(|(i, card)| {

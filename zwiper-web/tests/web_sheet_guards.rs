@@ -19,9 +19,6 @@ const FOLDED: &str = "@media (max-width: 1239px) {";
 /// The phone layout's blocks, where the columns stack.
 const NARROW: &str = "@media (max-width: 899px) {";
 
-/// Every `@media` block.
-const ANY_MEDIA: &str = "@media (";
-
 /// The block that draws the footer's strip under the scroll bar and ties a dock to its
 /// footer's scroll.
 const FOOTER_TIMELINE: &str = "@supports (animation-timeline: view()) {";
@@ -154,24 +151,6 @@ const WEB_ROWS: &[Row] = &[
         ".web-maybeboard",
         Want::Has("padding: 0 0 var(--space-6);"),
         "74b72e036: the Maybeboard starts under the nav where every screen does",
-    ),
-    (
-        "",
-        ".web-dock-pair",
-        Want::Has("right: var(--pair-gap);"),
-        "a283d6592 (690): the lone dock pair sits the bottom row's gap off the right edge",
-    ),
-    (
-        "",
-        ".web-dock-pair",
-        Want::Has(DOCK_GAP),
-        "a283d6592 (690): the bottom row's gap",
-    ),
-    (
-        ANY_MEDIA,
-        ".web-dock-pair",
-        Want::Lacks("\n        right:"),
-        "a283d6592 (690): no width moves the pair off that edge",
     ),
     (
         "",

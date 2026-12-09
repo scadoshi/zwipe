@@ -5029,3 +5029,153 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
         transition: none;
     }
 }
+
+/* The swipes' dock and the surface's own, side by side at the bottom
+   right: in the bottom row, or on their own over the screen. The swipes' buttons carry the action's name beside the arrow. */
+.web-dock-pair {
+    --pair-gap: calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-2));
+    position: fixed;
+    right: var(--pair-gap);
+    bottom: calc(var(--pair-gap) + var(--keyboard-inset, 0px));
+    z-index: 50;
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-2);
+}
+
+.swipe-bottom-row > .web-dock-pair {
+    position: static;
+    margin-left: auto;
+}
+
+.web-dock-pair > .action-dock {
+    position: static;
+    margin: 0;
+}
+
+.action-dock-btn.web-swipe-dock-btn {
+    width: auto;
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.web-swipe-arrow {
+    display: inline-flex;
+}
+
+.web-swipe-arrow > .action-dock-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+/* The screen keeps room for the docks under its content. */
+.screen:has(> .web-dock-pair) > .screen-content {
+    --content-pad-bottom: 5rem;
+}
+
+.web-scroll-screen:has(> .web-dock-pair) > .screen-content {
+    padding-bottom: 5rem;
+}
+
+/* Without room for both on one row the swipes' dock stacks over the other,
+   the two one width with their buttons spread across it, and the screen
+   keeps room for both. The pair takes one width on every swipe screen,
+   room for Add's labeled dock, and keeps its own gap off the right edge,
+   where the bottom row's padding puts it. Pile chips left in the row stay
+   at its foot. */
+@media (max-width: 899px) {
+    .web-dock-pair {
+        --web-dock-stack-w: 23.5rem;
+        flex-direction: column;
+        width: min(var(--web-dock-stack-w), calc(100vw - 2rem));
+        box-sizing: border-box;
+    }
+
+    .web-dock-pair > .action-dock {
+        width: auto;
+        justify-content: space-around;
+    }
+
+    .swipe-bottom-row:has(> .web-dock-pair) {
+        align-items: flex-end;
+    }
+
+    .screen:has(.web-dock-pair > .action-dock + .action-dock) > .screen-content {
+        --content-pad-bottom: 8.6rem;
+    }
+
+    .web-scroll-screen:has(.web-dock-pair > .action-dock + .action-dock) > .screen-content {
+        padding-bottom: 8.6rem;
+    }
+}
+
+/* A phone keeps the arrows only, and each row of the stacked pair is as
+   wide as its buttons, at the right, as the app's dock is. */
+@media (max-width: 599px) {
+    .web-dock-pair {
+        width: max-content;
+        align-items: flex-end;
+    }
+
+    .web-dock-pair > .action-dock {
+        justify-content: flex-start;
+    }
+
+    .web-swipe-dock-label {
+        display: none;
+    }
+
+    .action-dock-btn.web-swipe-dock-btn {
+        width: 2.1rem;
+        padding: 0;
+    }
+
+    .web-swipe-arrow > .action-dock-icon {
+        width: 1.3rem;
+        height: 1.3rem;
+    }
+}
+
+/* Swipe feedback: the button for the way a card is dragged fills in its
+   action's color by how far the drag has gone toward a swipe (--sw-d, 0 to
+   1), its ink turning to the page color once the fill is strong. When the
+   swipe plays the button flashes full and pressed, then fades back; with
+   reduced motion it lights by the drag alone. Nothing is drawn on the card. */
+.web-swipe-dock-btn[data-tone="success"] { --swipe-tone: var(--color-success); }
+.web-swipe-dock-btn[data-tone="error"] { --swipe-tone: var(--color-error); }
+.web-swipe-dock-btn[data-tone="warning"] { --swipe-tone: var(--color-warning); }
+.web-swipe-dock-btn[data-tone="muted"] { --swipe-tone: var(--text-muted); }
+
+.web-swipe-dock-btn.swipe-lit {
+    background: color-mix(in srgb, var(--swipe-tone) calc(var(--sw-d) * 100%), color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary)));
+}
+
+.web-swipe-dock-btn.swipe-lit-strong {
+    color: var(--bg-primary);
+}
+
+.web-swipe-dock-btn.swipe-fire-a {
+    animation: swipe-fire-a 0.3s ease-out;
+}
+
+.web-swipe-dock-btn.swipe-fire-b {
+    animation: swipe-fire-b 0.3s ease-out;
+}
+
+/* Two names for one flash, so a second fire of the same button plays it again. */
+@keyframes swipe-fire-a {
+    from, 35% { background: var(--swipe-tone); color: var(--bg-primary); scale: 0.94; }
+}
+
+@keyframes swipe-fire-b {
+    from, 35% { background: var(--swipe-tone); color: var(--bg-primary); scale: 0.94; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .web-swipe-dock-btn.swipe-fire-a,
+    .web-swipe-dock-btn.swipe-fire-b {
+        animation: none;
+    }
+}

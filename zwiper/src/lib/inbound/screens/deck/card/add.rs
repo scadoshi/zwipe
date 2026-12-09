@@ -7,9 +7,10 @@
 use std::collections::HashMap;
 
 use components::icons::{self, BoltIcon, EyeIcon};
+use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, LoadFailed, Mounted, ScreenTitle,
-    ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted, use_toast,
+    ADD_LABELS, DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, LoadFailed, Mounted,
+    ScreenTitle, ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -789,6 +790,16 @@ fn AddFor(deck_id: Uuid) -> Element {
     };
 
     let no_card = current.is_none();
+    let control = use_swipe_control();
+    let (can_undo, takes_up) = {
+        let model = driver.model.read();
+        (model.can_undo(), model.takes_up())
+    };
+    let labels = if takes_up {
+        ADD_LABELS
+    } else {
+        ADD_LABELS.without_up()
+    };
     rsx! {
             div { class: "screen",
                 ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
@@ -819,6 +830,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                             // the top card's image is in and painted.
                             div { class: if revealing.is_some() { "swipe-reveal revealing" } else { "swipe-reveal" },
                                 SwipeStack {
+                                    control: Some(control),
                                     lift: Some(lift_top),
                                     faces: Some(faces),
                                     cards: window,
@@ -882,6 +894,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                         // Maybeboard mode
                         if pile == Pile::Cards {
                             SwipeStack {
+                                control: Some(control),
                                 lift: Some(lift_top),
                                 faces: Some(faces),
                                 cards: window,
@@ -901,9 +914,16 @@ fn AddFor(deck_id: Uuid) -> Element {
                 }
             }
 
-            // The bottom row: the action dock (synergy, filter, refresh, card
-            // details, the deck's count) at the right.
+            // The bottom row: the swipes' arrows over the action dock (synergy, filter, refresh,
+            // card details, the deck's count), at the right.
             div { class: "swipe-bottom-row",
+                SwipeDock {
+                    control,
+                    buttons: labels.buttons(),
+                    card_on_top: !no_card,
+                    can_undo,
+                    labeled: false,
+                    on_undo: move |()| driver.dispatch(Action::Undo),
                 div { class: "action-dock",
                     // Synergy on or off: constrains the stack to the commander's
                     // synergy pool, then sorts within it. Lit while on.
@@ -941,6 +961,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                         loading: deck_loading,
                         open: deck_open,
                     }
+                }
                 }
             }
 

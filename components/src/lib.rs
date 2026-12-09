@@ -148,6 +148,7 @@ mod stack_push;
 mod stacks_ghost;
 mod staple_decks_chip;
 mod stats_strip_ghost;
+mod swipe_lean;
 pub mod swipe_stack;
 mod theme;
 mod toast_screen;
@@ -309,6 +310,9 @@ pub use site_footer::SiteFooter;
 pub use stacks_ghost::DeckStacksGhost;
 pub use staple_decks_chip::StapleDecksChip;
 pub use stats_strip_ghost::StatsStripGhost;
+pub use swipe_lean::{
+    ADD_LABELS, Lean, REMOVE_LABELS, SELECT_LABELS, SwipeArrows, SwipeLabels, tone,
+};
 pub use theme::{foil_effect_class, pip_style_class, theme_from_settings};
 pub use toast_screen::moving_screen;
 

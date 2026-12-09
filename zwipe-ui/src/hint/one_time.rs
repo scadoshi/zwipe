@@ -280,7 +280,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     text("Swipe "),
                     emph("down", Role::Tertiary),
                     text(" or "),
-                    icon_key(KeyIcon::Undo),
+                    icon_key(KeyIcon::ArrowDown),
                     text(" undoes the last swipe, even at the end of the stack"),
                 ]),
                 line(vec![

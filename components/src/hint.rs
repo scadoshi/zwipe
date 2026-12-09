@@ -19,8 +19,8 @@
 
 use dioxus::prelude::*;
 use orangui::icons::{
-    BoltIcon, CHECK, COG, COPY, CloneIcon, DockIcon, ERASER, EditIcon, EyeIcon, FUNNEL, HOUSE,
-    INFO, MINUS, PERSON, PLUS, REFRESH, ShareIcon, UNDO,
+    ARROW_DOWN, BoltIcon, CHECK, COG, COPY, CloneIcon, DockIcon, ERASER, EditIcon, EyeIcon, FUNNEL,
+    HOUSE, INFO, MINUS, PERSON, PLUS, REFRESH, ShareIcon, UNDO,
 };
 use orangui::{
     DialogAction, HintBullet, HintBullets, HintDialog, HintKey, HintLine, ModeIcon, PaletteIcon,
@@ -119,6 +119,7 @@ pub fn KeyGlyph(icon: KeyIcon) -> Element {
         KeyIcon::Flag => crate::FLAG,
         KeyIcon::Send => orangui::icons::SEND,
         KeyIcon::Undo => UNDO,
+        KeyIcon::ArrowDown => ARROW_DOWN,
         KeyIcon::Eraser => ERASER,
         KeyIcon::Refresh => REFRESH,
         KeyIcon::Check => CHECK,

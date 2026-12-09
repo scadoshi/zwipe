@@ -44,7 +44,9 @@ const KEY_THROW: f64 = 1800.0;
 /// Installs `window.__zwipeDynamic` once per page, then makes this eval a host the gesture reports
 /// to (see the module docs). A host's stack root names it with `data-dynamic-host`. The report is
 /// a [`Report`]: `[0, direction, x, y, rot, vx, vy, turn]` for a throw (directions in [`Swipe`]'s
-/// order of left, right, up, down) and `[1, touch, x0, y0, x1, y1, 0, 0]` for a tap.
+/// order of left, right, up, down), `[1, touch, x0, y0, x1, y1, 0, 0]` for a tap and
+/// `[2, direction, share, 0, 0, 0, 0, 0]` for a drag's lean as it changes (direction 4 once it
+/// ends), the share in twentieths of `COMMIT_PX` as [`Lean::of_drag`](crate::Lean::of_drag) has it.
 const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
   const M = window.__zwipeMotion, S = window.__zwipeDynamic = { hosts: {} };
   // A drag turns the card TURN_PER_WIDTH degrees for each card width it goes, one way when it was
@@ -74,6 +76,14 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     setTimeout(() => root.classList.remove('dyn-spring'), 320);
   };
   const tell = (root, report) => { const host = S.hosts[root.dataset.dynamicHost]; if (host) host(report); };
+  const lean = (d, x, y) => {
+    const across = Math.abs(x) >= Math.abs(y), along = across ? Math.abs(x) : Math.abs(y);
+    const share = Math.min(20, Math.floor((along / COMMIT_PX) * 20)) / 20;
+    const dir = !share ? 4 : across ? (x >= 0 ? 1 : 0) : y < 0 ? 2 : 3;
+    if (dir === d.lean[0] && share === d.lean[1]) return;
+    d.lean = [dir, share];
+    tell(d.root, [2, dir, share, 0, 0, 0, 0, 0]);
+  };
   // Every other handler on the page misses the top card's input while the gesture has it.
   for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup']) {
     addEventListener(type, (e) => {
@@ -91,7 +101,7 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     const r = el.getBoundingClientRect(), root = el.parentElement;
     root.classList.remove('dyn-spring');
     const turn = (TURN_PER_WIDTH / Math.max(1, el.offsetWidth)) * (e.clientY < r.top + r.height / 2 ? 1 : -1);
-    drag = { el, root, id: e.pointerId, px: e.clientX, py: e.clientY, x: 0, y: 0, rot: 0, turn, touch: e.pointerType === 'touch', trail: [[e.timeStamp, e.clientX, e.clientY]] };
+    drag = { el, root, id: e.pointerId, px: e.clientX, py: e.clientY, x: 0, y: 0, rot: 0, turn, touch: e.pointerType === 'touch', lean: [4, 0], trail: [[e.timeStamp, e.clientX, e.clientY]] };
     unhover();
     // The hover tilt misses this press, so its lean comes off here.
     const face = el.querySelector('.flip-face');
@@ -102,6 +112,7 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     e.stopPropagation();
     drag.x = e.clientX - drag.px; drag.y = e.clientY - drag.py; drag.rot = drag.x * drag.turn;
     M.note(drag, e);
+    lean(drag, drag.x, drag.y);
     if (!raf) raf = requestAnimationFrame(draw);
   }, true);
   const release = (e) => {
@@ -109,6 +120,7 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     e.stopPropagation();
     const d = drag, up = e.type === 'pointerup';
     drag = null;
+    lean(d, 0, 0);
     // A cancelled press was never let go: the card springs back and nothing is thrown or tapped.
     if (!up) { spring(d.root); return; }
     d.x = e.clientX - d.px; d.y = e.clientY - d.py; d.rot = d.x * d.turn;
@@ -304,6 +316,8 @@ impl ExitLook {
 pub enum Gesture {
     /// Thrown in a direction the stack allows. Down is the undo, with a throw at rest.
     Thrown(Swipe, Throw),
+    /// Dragged this far toward a swipe, or let go ([`Lean`](crate::Lean)).
+    Leaned(Option<crate::Lean>),
     /// A tap: where it pressed and let go, and whether by touch.
     Tapped {
         /// Where it pressed.
@@ -323,13 +337,7 @@ impl Gesture {
     fn read((kind, flag, n0, n1, n2, n3, n4, n5): Report) -> Option<Self> {
         match kind {
             0 => {
-                let swipe = match flag {
-                    0 => Swipe::Left,
-                    1 => Swipe::Right,
-                    2 => Swipe::Up,
-                    3 => Swipe::Down,
-                    _ => return None,
-                };
+                let swipe = swipe_of(flag)?;
                 let throw = Throw {
                     x: n0,
                     y: n1,
@@ -345,8 +353,22 @@ impl Gesture {
                 to: (n2, n3),
                 touch: flag == 1,
             }),
+            2 => Some(Self::Leaned(
+                swipe_of(flag).map(|swipe| crate::Lean { swipe, share: n0 }),
+            )),
             _ => None,
         }
+    }
+}
+
+/// The swipe a report's direction names, in [`Swipe`]'s order of left, right, up, down.
+fn swipe_of(flag: u8) -> Option<Swipe> {
+    match flag {
+        0 => Some(Swipe::Left),
+        1 => Some(Swipe::Right),
+        2 => Some(Swipe::Up),
+        3 => Some(Swipe::Down),
+        _ => None,
     }
 }
 

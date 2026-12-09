@@ -46,9 +46,6 @@ pub const FILTER: &str = "Filter";
 /// The button that brings the stack back to its first card.
 pub const REFRESH: &str = "Refresh";
 
-/// The dock's undo button, which does what a down swipe does.
-pub const UNDO: &str = "Undo";
-
 /// The toast for a left swipe.
 pub const KEPT: &str = "Kept";
 
