@@ -312,10 +312,6 @@ fn App() -> Element {
         document::Script { {SCROLL_FADE_JS} }
         // A framed screenshot or video fades in once it can paint.
         document::Script { {::components::MEDIA_FRAME_JS} }
-        // The backdrop, still: drawn in place on first paint. The splash's own
-        // field rains in over it, the same seeded cells, so when the overlay
-        // fades the backdrop is already there and nothing rains twice.
-        ::components::GridCells { still: true }
         Router::<Route> {}
         ::components::keys::ShortcutsSheet { open: shortcuts_open }
         ::components::DialogHostView {}

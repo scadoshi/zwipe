@@ -1,4 +1,4 @@
-use components::icons::ExternalArrow;
+use components::LinkButton;
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -22,7 +22,7 @@ pub fn Community() -> Element {
                 p { class: "about-kind", "Chat" }
                 h2 { "Discord" }
                 p { "Talk decks with other players and follow what's shipping." }
-                a { class: "link-btn", href: "{DISCORD_URL}", "Join the Discord" ExternalArrow {} }
+                LinkButton { href: "{DISCORD_URL}", "Join the Discord" }
             }
             section { class: "about-section",
                 p { class: "about-kind", "Support" }
@@ -32,7 +32,7 @@ pub fn Community() -> Element {
                     a { href: "mailto:{SUPPORT_EMAIL}", "{SUPPORT_EMAIL}" }
                     "."
                 }
-                a { class: "link-btn", href: "mailto:{SUPPORT_EMAIL}", "Email support" ExternalArrow {} }
+                LinkButton { href: "mailto:{SUPPORT_EMAIL}", "Email support" }
             }
         }
         Footer {}

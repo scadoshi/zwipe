@@ -1,4 +1,4 @@
-use components::icons::ExternalArrow;
+use components::LinkButton;
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -34,7 +34,7 @@ pub fn Android() -> Element {
                 h1 { "Opening Google Play…" }
                 p {
                     "If you're not redirected automatically, "
-                    a { href: "{PLAY_STORE_URL}", class: "link-btn", "get Zwipe on Google Play" ExternalArrow {} }
+                    LinkButton { href: "{PLAY_STORE_URL}", "get Zwipe on Google Play" }
                 }
             }
         }

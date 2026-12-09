@@ -1,4 +1,4 @@
-use components::icons::ExternalArrow;
+use components::LinkButton;
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -34,7 +34,7 @@ pub fn Ios() -> Element {
                 h1 { "Opening the App Store…" }
                 p {
                     "If you're not redirected automatically, "
-                    a { href: "{APP_STORE_URL}", class: "link-btn", "open Zwipe on the App Store" ExternalArrow {} }
+                    LinkButton { href: "{APP_STORE_URL}", "open Zwipe on the App Store" }
                 }
             }
         }

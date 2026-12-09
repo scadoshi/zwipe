@@ -153,35 +153,23 @@ a:not([class]) {
         color: var(--ink-accent-primary, var(--accent-primary));
     }
 
-    .chip:not(.disabled):hover,
-    .card-search-chip:hover {
-        transform: translateY(-2px);
-    }
-
     body .panel-card {
-        transition:
-            border-color 0.4s ease,
-            transform 0.4s ease,
-            box-shadow 0.4s ease;
+        transition: border-color 0.4s ease;
     }
 
     body .panel-card:hover {
-        transform: translateY(-3px);
-        box-shadow: var(--shadow-md);
+        border-color: var(--accent-primary);
     }
 
     /* The hero is its own card (not the shared Panel), so it opts into the
        same lift and the accent border the crate gives panels. Its resting
        shadow is already --shadow-md, so only the border and lift move. */
     .hero-card {
-        transition:
-            border-color 0.4s ease,
-            transform 0.4s ease;
+        transition: border-color 0.4s ease;
     }
 
     .hero-card:hover {
         border-color: var(--accent-primary);
-        transform: translateY(-3px);
     }
 }
 
@@ -267,6 +255,27 @@ html:has(> body[class*="theme-"][class*="-light"]) {
     color: var(--text-subtle);
     line-height: 1.55;
     margin-bottom: var(--space-3);
+}
+
+/* The architecture carousel (components::ZwipeArchitecture) sits above
+   the crate cards, its diagrams at four fifths of the frame so they read as
+   figures rather than filling it. body-prefixed to outrank the shared sheet's
+   own .diagram width. */
+.arch-figure {
+    margin-bottom: var(--panel-gap);
+}
+
+body .arch-figure .diagram {
+    width: 80%;
+    margin-inline: auto;
+}
+
+/* Tech chips inside an architecture panel, above the prose. */
+.arch-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
 }
 
 /* A link inside a chip keeps the chip's color. */
@@ -862,6 +871,118 @@ body[class$="-dark"] .chip-value {
     color: color-mix(in srgb, var(--palette-5) 75%, var(--text-primary));
 }
 
+/* App Store rating as a clickable share-screen-style chip (warning-tinted,
+   like the stars), with the flavor pill's hover grow. */
+.rating-tag {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    font-size: 0.8rem;
+    text-decoration: none;
+    color: var(--ink-palette-5, var(--palette-5));
+    background-color: color-mix(in srgb, var(--palette-5) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--palette-5) 35%, transparent);
+    border-radius: var(--chip-radius);
+    transition: all 0.2s ease;
+}
+
+.rating-tag .rating-score {
+    color: var(--ink-palette-5, var(--palette-5));
+}
+
+@media (hover: hover) {
+    .rating-tag:hover {
+        transform: scale(1.06);
+        color: var(--ink-palette-5, var(--palette-5));
+    }
+}
+
+.rating-tag:active {
+    transform: scale(0.97);
+}
+
+.rating-stars {
+    color: var(--ink-palette-5, var(--palette-5));
+    letter-spacing: 0.1em;
+}
+
+.rating-score {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+/* Slow marquee: the viewport clips, the track slides. The review set renders
+   twice; each set carries its own gap plus a trailing pad, so translating the
+   track by exactly -50% (one set width) loops seamlessly. Soft fade masks at
+   the edges so cards enter and leave gently. */
+.testimonials-viewport {
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+}
+
+.testimonials-track {
+    display: flex;
+    width: max-content;
+    animation: testimonials-scroll 70s linear infinite;
+}
+
+/* Reading speed wins: hovering anywhere over the reviews holds the track. */
+@media (hover: hover) {
+    .testimonials-viewport:hover .testimonials-track {
+        animation-play-state: paused;
+    }
+}
+
+.testimonials-set {
+    display: flex;
+    gap: var(--space-5);
+    padding-right: var(--space-5);
+}
+
+@keyframes testimonials-scroll {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+/* Reduced motion: no marquee — the first set wraps as a static grid and the
+   aria-hidden duplicate disappears. */
+@media (prefers-reduced-motion: reduce) {
+    .testimonials-track {
+        animation: none;
+        width: auto;
+    }
+    .testimonials-set {
+        flex-wrap: wrap;
+        padding-right: 0;
+    }
+    .testimonials-set-dup {
+        display: none;
+    }
+    .testimonials-viewport {
+        mask-image: none;
+        -webkit-mask-image: none;
+    }
+}
+
+/* The feedback receipt: reviews that asked for a feature the app has since
+   built carry the version it landed in. Success-tinted chip, same 12%/35%
+   color-mix recipe as the rest of the chip family. */
+.shipped-tag {
+    padding: 0.1rem var(--space-2);
+    font-size: 0.7rem;
+    color: var(--ink-color-success, var(--color-success));
+    background-color: color-mix(in srgb, var(--color-success) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
+    border-radius: var(--chip-radius);
+    white-space: nowrap;
+}
+
 .sd-image-overlay-backdrop {
     display: block;
     position: fixed;
@@ -1175,8 +1296,8 @@ nav .card-search-label.nav-icon svg {
      home, as a feed
  ==================== */
 
-/* The home page's steps share the About feed's column: a section each, a
-   full-width rule between them. */
+/* Home's sections share the About feed's column: a rule the width of the
+   window between them. */
 .home-step {
     max-width: 46rem;
     margin: 0 auto;
@@ -1201,47 +1322,6 @@ nav .card-search-label.nav-icon svg {
     margin: 0 0 var(--space-3);
 }
 
-/* The three cards in a row, a chip under each. */
-.step-cards {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-}
-
-.step-card {
-    margin: 0;
-    width: 11.25rem;
-}
-
-.step-card img,
-.step-role-card {
-    display: block;
-    width: 100%;
-    border-radius: var(--chip-radius);
-}
-
-.step-card figcaption {
-    margin-top: var(--space-2);
-}
-
-.step-roles {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-    align-items: flex-start;
-}
-
-.step-role-card {
-    width: 11.25rem;
-}
-
-.step-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: 0 0 var(--space-3);
-}
-
 .step-quote {
     margin: 0 0 var(--space-4);
 }
@@ -1259,7 +1339,3 @@ nav .card-search-label.nav-icon svg {
     align-items: center;
 }
 
-.about-note {
-    font-size: 0.75rem;
-    color: var(--ink-text-muted, var(--text-muted));
-}

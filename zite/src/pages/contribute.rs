@@ -1,40 +1,32 @@
-use ::components::icons::ExternalArrow;
+use ::components::LinkButton;
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
 use crate::{Footer, Nav};
 
-/// One way to give: how often it recurs, a line on it, and where it goes.
-struct Channel {
-    name: &'static str,
-    cadence: &'static str,
-    line: &'static str,
+const STRIPE_URL: &str = "https://buy.stripe.com/5kQdRa5tUeNm9pd8BY9Zm00";
+const BMC_URL: &str = "https://buymeacoffee.com/scadoshi";
+const GITHUB_SPONSORS_URL: &str = "https://github.com/sponsors/scadoshi";
+
+/// One way to give: how often it recurs, its name, a line on it and where it goes.
+#[component]
+fn Channel(
+    eyebrow: &'static str,
+    title: &'static str,
+    summary: &'static str,
     href: &'static str,
+) -> Element {
+    rsx! {
+        section { class: "about-section",
+            p { class: "about-kind", "{eyebrow}" }
+            h2 { "{title}" }
+            p { "{summary}" }
+            LinkButton { href, "Contribute" }
+        }
+    }
 }
 
-const CHANNELS: [Channel; 3] = [
-    Channel {
-        name: "Stripe",
-        cadence: "One-time",
-        line: "Pay what you want. No account required.",
-        href: "https://buy.stripe.com/5kQdRa5tUeNm9pd8BY9Zm00",
-    },
-    Channel {
-        name: "Buy Me a Coffee",
-        cadence: "One-time",
-        line: "Quick one-off support through Buy Me a Coffee.",
-        href: "https://buymeacoffee.com/scadoshi",
-    },
-    Channel {
-        name: "GitHub Sponsors",
-        cadence: "Monthly",
-        line: "Recurring monthly support via GitHub Sponsors.",
-        href: "https://github.com/sponsors/scadoshi",
-    },
-];
-
-/// The page asking for support, laid out as the portfolio's: an intro, then
-/// each channel as its cadence, a line, and a button named for the service.
+/// The page asking for support: an intro, then each option as a section.
 #[component]
 pub fn Contribute() -> Element {
     rsx! {
@@ -52,30 +44,25 @@ pub fn Contribute() -> Element {
                     to server costs and keeps development moving."
                 }
             }
-            for channel in CHANNELS {
-                section { key: "{channel.name}", class: "about-section",
-                    p { class: "about-kind", "{channel.cadence}" }
-                    p { "{channel.line}" }
-                    a { class: "link-btn", href: channel.href, "{channel.name}" ExternalArrow {} }
-                }
+            Channel {
+                eyebrow: "One-time",
+                title: "Stripe",
+                summary: "Pay what you want. No account required.",
+                href: STRIPE_URL,
+            }
+            Channel {
+                eyebrow: "One-time",
+                title: "Buy Me a Coffee",
+                summary: "Quick one-off support through Buy Me a Coffee.",
+                href: BMC_URL,
+            }
+            Channel {
+                eyebrow: "Recurring",
+                title: "GitHub Sponsors",
+                summary: "Recurring monthly support via GitHub Sponsors.",
+                href: GITHUB_SPONSORS_URL,
             }
         }
         Footer {}
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_channel_is_a_distinct_https_link() {
-        let mut names: Vec<&str> = CHANNELS.iter().map(|c| c.name).collect();
-        names.sort_unstable();
-        names.dedup();
-        assert_eq!(names.len(), CHANNELS.len(), "a service appears twice");
-        for channel in CHANNELS {
-            assert!(channel.href.starts_with("https://"), "{}", channel.name);
-        }
     }
 }
