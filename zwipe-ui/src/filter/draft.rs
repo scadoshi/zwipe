@@ -34,7 +34,7 @@ pub enum ResetRule {
 /// How a host opens the sheet.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SheetConfig {
-    /// Whether the Format section shows.
+    /// Whether the Types section shows Format's rows.
     pub show_format: bool,
     /// Whether Apply refuses an empty draft over an empty filter, as Add's
     /// search does, since an empty filter would serve every card.

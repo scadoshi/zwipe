@@ -33,6 +33,7 @@ pub(super) fn bump(mut epoch: Signal<u32>) {
 #[component]
 pub(super) fn SectionRows(
     section: Section,
+    show_format: bool,
     draft: Signal<FilterDraft>,
     epoch: Signal<u32>,
     sources: Sources,
@@ -42,7 +43,7 @@ pub(super) fn SectionRows(
 ) -> Element {
     let rows = {
         let d = draft.read();
-        sections::rows(section, &d.draft, &d.modes)
+        sections::rows(section, &d.draft, &d.modes, show_format)
     };
     let generation = epoch();
     let mut out: Vec<Element> = Vec::new();

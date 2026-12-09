@@ -1,4 +1,4 @@
-//! The filter sheet's fifteen sections: their titles in order, the rows each one draws, when each shows as active, and what its clear button unsets.
+//! The filter sheet's seven sections: their titles in order, the rows each one draws, when each shows as active, and what its clear button unsets.
 
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -11,6 +11,87 @@ use super::picker::PickerField;
 /// One accordion section.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Section {
+    /// Name, Oracle text and flavor text.
+    Text,
+    /// Types, and format legality where the host shows it.
+    Types,
+    /// Mana, power and toughness.
+    ManaStats,
+    /// Card roles and Oracle tags.
+    RolesTags,
+    /// Set, rarity, artist and price.
+    Printing,
+    /// Sort.
+    Sort,
+    /// The tri-toggles: playable, digital and so on.
+    Config,
+}
+
+impl Section {
+    /// Every section in the drawer's order.
+    pub const ALL: [Self; 7] = [
+        Self::Text,
+        Self::Types,
+        Self::ManaStats,
+        Self::RolesTags,
+        Self::Printing,
+        Self::Sort,
+        Self::Config,
+    ];
+
+    /// The section's header.
+    #[must_use]
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Text => "Text",
+            Self::Types => "Types",
+            Self::ManaStats => "Mana and stats",
+            Self::RolesTags => "Roles and tags",
+            Self::Printing => "Printing",
+            Self::Sort => "Sort",
+            Self::Config => "Config",
+        }
+    }
+
+    /// The groups the section holds, in the order it draws them. Format's rows belong to Types only with `show_format`, so a host that hides them never clears or counts a format it set itself.
+    fn groups(self, show_format: bool) -> &'static [Group] {
+        match self {
+            Self::Text => &[Group::Name, Group::OracleText, Group::FlavorText],
+            Self::Types if show_format => &[Group::Types, Group::Format],
+            Self::Types => &[Group::Types],
+            Self::ManaStats => &[Group::Mana, Group::Combat],
+            Self::RolesTags => &[Group::CardRoles, Group::OracleTags],
+            Self::Printing => &[Group::Set, Group::Rarity, Group::Artist, Group::Price],
+            Self::Sort => &[Group::Sort],
+            Self::Config => &[Group::Config],
+        }
+    }
+
+    /// Whether the section has anything set, which shows its clear button. Config is active when any toggle differs from the default.
+    #[must_use]
+    pub fn is_active(self, b: &CardQueryBuilder, show_format: bool) -> bool {
+        if self == Self::Config {
+            let default = CardQueryBuilder::default();
+            return Toggle::ALL
+                .into_iter()
+                .any(|toggle| toggle.get(b) != toggle.get(&default));
+        }
+        let mut cleared = b.clone();
+        self.clear(&mut cleared, show_format);
+        cleared != *b
+    }
+
+    /// Unsets every field the section's clear button covers.
+    pub fn clear(self, b: &mut CardQueryBuilder, show_format: bool) {
+        for group in self.groups(show_format) {
+            group.clear(b);
+        }
+    }
+}
+
+/// A run of rows inside a [`Section`] that covers one card attribute.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Group {
     /// Name.
     Name,
     /// Oracle text.
@@ -43,73 +124,9 @@ pub enum Section {
     Config,
 }
 
-impl Section {
-    /// Every section in the drawer's order: the ones a deckbuilder reaches for most first.
-    pub const ALL: [Self; 15] = [
-        Self::Name,
-        Self::Types,
-        Self::Mana,
-        Self::OracleText,
-        Self::CardRoles,
-        Self::OracleTags,
-        Self::Price,
-        Self::Combat,
-        Self::Set,
-        Self::Rarity,
-        Self::Format,
-        Self::Artist,
-        Self::FlavorText,
-        Self::Sort,
-        Self::Config,
-    ];
-
-    /// The sections a host shows: Format only with `show_format`.
-    #[must_use]
-    pub fn shown(show_format: bool) -> Vec<Self> {
-        Self::ALL
-            .into_iter()
-            .filter(|s| show_format || *s != Self::Format)
-            .collect()
-    }
-
-    /// The section's header.
-    #[must_use]
-    pub fn title(self) -> &'static str {
-        match self {
-            Self::Name => "Name",
-            Self::OracleText => "Oracle text",
-            Self::Types => "Types",
-            Self::Mana => "Mana",
-            Self::Combat => "Combat",
-            Self::FlavorText => "Flavor text",
-            Self::Artist => "Artist",
-            Self::Rarity => "Rarity",
-            Self::CardRoles => "Card roles",
-            Self::OracleTags => "Oracle tags",
-            Self::Set => "Set",
-            Self::Format => "Format",
-            Self::Price => "Price",
-            Self::Sort => "Sort",
-            Self::Config => "Config",
-        }
-    }
-
-    /// Whether the section has anything set, which shows its clear button. Config is active when any toggle differs from the default.
-    #[must_use]
-    pub fn is_active(self, b: &CardQueryBuilder) -> bool {
-        if self == Self::Config {
-            let default = CardQueryBuilder::default();
-            return Toggle::ALL
-                .into_iter()
-                .any(|toggle| toggle.get(b) != toggle.get(&default));
-        }
-        let mut cleared = b.clone();
-        self.clear(&mut cleared);
-        cleared != *b
-    }
-
-    /// Unsets every field the section's clear button covers.
-    pub fn clear(self, b: &mut CardQueryBuilder) {
+impl Group {
+    /// Unsets every field the group's rows set.
+    fn clear(self, b: &mut CardQueryBuilder) {
         match self {
             Self::Name => {
                 b.unset_name_contains().unset_name_not_contains();
@@ -520,7 +537,7 @@ fn include_exclude(
     ]
 }
 
-/// The Oracle text section: the text pair, then Oracle word and keyword pickers.
+/// The Oracle text rows: the text pair, then Oracle word and keyword pickers.
 fn oracle_text_rows(b: &CardQueryBuilder) -> Vec<Row> {
     let mut rows = text_pair(b, TextField::OracleContains, TextField::OracleNotContains);
     rows.extend(include_exclude(
@@ -538,7 +555,7 @@ fn oracle_text_rows(b: &CardQueryBuilder) -> Vec<Row> {
     rows
 }
 
-/// The Types section: basic type chips, then type line pickers.
+/// The Types rows: basic type chips, then type line pickers.
 fn types_rows(b: &CardQueryBuilder) -> Vec<Row> {
     let mut rows = vec![
         label_when_set(
@@ -565,7 +582,7 @@ fn types_rows(b: &CardQueryBuilder) -> Vec<Row> {
     rows
 }
 
-/// The Mana section: mana value inputs, color identity, then produced colors.
+/// The Mana rows: mana value inputs, color identity, then produced colors.
 fn mana_rows(b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
     let mut rows = vec![label(
         b,
@@ -606,7 +623,7 @@ fn mana_rows(b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
     rows
 }
 
-/// The Combat section: a labeled stepper each for power and toughness.
+/// The Combat rows: a labeled stepper each for power and toughness.
 fn combat_rows(b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
     [(Stat::Power, "Power"), (Stat::Toughness, "Toughness")]
         .into_iter()
@@ -624,7 +641,7 @@ fn combat_rows(b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
         .collect()
 }
 
-/// The Card roles section: include and exclude chips.
+/// The Card roles rows: include and exclude chips.
 fn card_roles_rows(b: &CardQueryBuilder) -> Vec<Row> {
     vec![
         label_when_set(
@@ -668,7 +685,7 @@ pub fn dictionary_for(row: Row) -> Option<PickerField> {
     }
 }
 
-/// The Oracle tags section: include and exclude pickers, each label with its Dictionary chip.
+/// The Oracle tags rows: include and exclude pickers, each label with its Dictionary chip.
 fn oracle_tags_rows(b: &CardQueryBuilder) -> Vec<Row> {
     vec![
         label_when_set(
@@ -683,7 +700,7 @@ fn oracle_tags_rows(b: &CardQueryBuilder) -> Vec<Row> {
     ]
 }
 
-/// The Config section: a labeled yes, no or any chip row per toggle.
+/// The Config rows: a labeled yes, no or any chip row per toggle.
 fn config_rows() -> Vec<Row> {
     Toggle::ALL
         .into_iter()
@@ -702,14 +719,28 @@ fn config_rows() -> Vec<Row> {
         .collect()
 }
 
-/// The rows of `section` as the builder and modes stand.
+/// The rows of `section` as the builder and modes stand, Format's among them only with `show_format`.
 #[must_use]
-pub fn rows(section: Section, b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
-    use Section::{
+pub fn rows(
+    section: Section,
+    b: &CardQueryBuilder,
+    modes: &Modes,
+    show_format: bool,
+) -> Vec<Row> {
+    section
+        .groups(show_format)
+        .iter()
+        .flat_map(|group| group_rows(*group, b, modes))
+        .collect()
+}
+
+/// The rows of one group.
+fn group_rows(group: Group, b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
+    use Group::{
         Artist, CardRoles, Combat, Config, FlavorText, Format, Mana, Name, OracleTags, OracleText,
         Price, Rarity, Set, Sort, Types,
     };
-    match section {
+    match group {
         Name => text_pair(b, TextField::NameContains, TextField::NameNotContains),
         OracleText => oracle_text_rows(b),
         Types => types_rows(b),
@@ -791,31 +822,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_sections_run_in_the_order_a_deckbuilder_reaches_for_them() {
+    fn the_seven_sections_run_in_the_drawers_order() {
         let titles: Vec<&str> = Section::ALL.into_iter().map(Section::title).collect();
         assert_eq!(
             titles,
             [
-                "Name",
+                "Text",
                 "Types",
-                "Mana",
-                "Oracle text",
-                "Card roles",
-                "Oracle tags",
-                "Price",
-                "Combat",
-                "Set",
-                "Rarity",
-                "Format",
-                "Artist",
-                "Flavor text",
+                "Mana and stats",
+                "Roles and tags",
+                "Printing",
                 "Sort",
                 "Config",
             ]
-        );
-        assert!(
-            !Section::shown(false).contains(&Section::Format),
-            "Format only where the host shows it"
         );
     }
 
@@ -823,7 +842,7 @@ mod tests {
     fn a_default_builder_has_no_active_section() {
         let b = CardQueryBuilder::default();
         for section in Section::ALL {
-            assert!(!section.is_active(&b), "{section:?}");
+            assert!(!section.is_active(&b, /* show_format */ true), "{section:?}");
         }
     }
 
@@ -837,45 +856,71 @@ mod tests {
             .set_price_min(1.0);
         b.set_type_line_contains("goblin");
         for section in [
-            Section::Name,
-            Section::Mana,
+            Section::Text,
+            Section::ManaStats,
             Section::Sort,
-            Section::Price,
+            Section::Printing,
             Section::Types,
         ] {
-            assert!(section.is_active(&b), "{section:?}");
-            section.clear(&mut b);
-            assert!(!section.is_active(&b), "{section:?}");
+            assert!(section.is_active(&b, /* show_format */ true), "{section:?}");
+            section.clear(&mut b, /* show_format */ true);
+            assert!(!section.is_active(&b, /* show_format */ true), "{section:?}");
         }
-        assert!(Section::Config.is_active(&b));
-        Section::Config.clear(&mut b);
+        assert!(Section::Config.is_active(&b, /* show_format */ true));
+        Section::Config.clear(&mut b, /* show_format */ true);
         assert_eq!(
             b.promo(),
             CardQueryBuilder::default().promo(),
             "the config clear restores the default"
         );
-        assert!(!Section::Config.is_active(&b), "so Config reads as unset");
+        assert!(
+            !Section::Config.is_active(&b, /* show_format */ true),
+            "so Config reads as unset"
+        );
     }
 
     #[test]
     fn currency_alone_is_not_active() {
         let mut b = CardQueryBuilder::default();
         b.set_price_currency(PriceCurrency::Eur);
-        assert!(!Section::Price.is_active(&b));
+        assert!(!Section::Printing.is_active(&b, /* show_format */ true));
         assert_eq!(currency(&b), PriceCurrency::Eur);
     }
 
     #[test]
-    fn format_shows_only_when_asked() {
-        assert_eq!(Section::shown(false).len(), 14);
-        assert!(Section::shown(true).contains(&Section::Format));
+    fn every_group_sits_in_one_section() {
+        let modes = Modes::default();
+        let b = CardQueryBuilder::default();
+        let groups: usize = Section::ALL
+            .into_iter()
+            .map(|section| section.groups(/* show_format */ true).len())
+            .sum();
+        assert_eq!(groups, 15);
+        let text = rows(Section::Text, &b, &modes, /* show_format */ true);
+        assert_eq!(text[1], Row::Text(TextField::NameContains), "{text:?}");
+    }
+
+    #[test]
+    fn formats_rows_show_and_clear_only_when_asked() {
+        let modes = Modes::default();
+        let mut b = CardQueryBuilder::default();
+        b.set_legalities_contains_any(["commander"]);
+        let legal = Row::Chips(ChipSet::LegalIn);
+        assert!(rows(Section::Types, &b, &modes, /* show_format */ true).contains(&legal));
+        assert!(!rows(Section::Types, &b, &modes, /* show_format */ false).contains(&legal));
+        assert!(!Section::Types.is_active(&b, /* show_format */ false));
+        Section::Types.clear(&mut b, /* show_format */ false);
+        assert!(
+            Section::Types.is_active(&b, /* show_format */ true),
+            "a hidden format outlives the clear"
+        );
     }
 
     #[test]
     fn a_label_shows_its_clear_only_when_set_and_its_chip_by_rule() {
         let mut b = CardQueryBuilder::default();
         let modes = Modes::default();
-        let rows = rows(Section::Types, &b, &modes);
+        let rows = rows(Section::Types, &b, &modes, /* show_format */ true);
         assert_eq!(
             rows[0],
             Row::Label {
@@ -902,7 +947,7 @@ mod tests {
         b.set_card_type_contains_any(vec![
             zwipe_core::domain::card::search_card::card_type::CardType::Land,
         ]);
-        let rows = super::rows(Section::Types, &b, &modes);
+        let rows = super::rows(Section::Types, &b, &modes, /* show_format */ true);
         assert!(matches!(
             rows[0],
             Row::Label {
@@ -920,7 +965,7 @@ mod tests {
         let mut modes = Modes::default();
         modes.flip(&mut b, ModeChip::Range(RangeGroup::ManaValue));
         assert_eq!(
-            rows(Section::Mana, &b, &modes)[1..3],
+            rows(Section::ManaStats, &b, &modes, /* show_format */ true)[1..3],
             [
                 Row::Number(NumberField::ManaMin),
                 Row::Number(NumberField::ManaMax)
@@ -941,8 +986,10 @@ mod tests {
     fn combat_rows_follow_each_stats_mode() {
         let mut b = CardQueryBuilder::default();
         b.set_toughness_range((1, 2));
-        let rows = rows(Section::Combat, &b, &Modes::default());
+        let rows = group_rows(Group::Combat, &b, &Modes::default());
         assert_eq!(rows[1], Row::Stepper(StepRow::Exact(Stat::Power)));
         assert_eq!(rows[3], Row::Stepper(StepRow::Range(Stat::Toughness)));
+        let stats = super::rows(Section::ManaStats, &b, &Modes::default(), /* show_format */ true);
+        assert!(stats.ends_with(&rows), "combat follows mana: {stats:?}");
     }
 }

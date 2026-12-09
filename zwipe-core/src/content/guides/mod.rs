@@ -386,20 +386,15 @@ pub static GUIDES: &[Guide] = &[
         related: &["card-roles", "oracle-tags"],
         blocks: &[
             Block::Lead(
-                "Filters decide which cards you see. The sheet is an accordion, one section per attribute.",
+                "Filters decide which cards you see. The sheet is an accordion of seven sections.",
             ),
             Block::H2("What you can filter on"),
             Block::Bullets(&[
-                "`Name` and `Flavor text`: contains, or doesn't contain.",
-                "`Oracle text`: rules text, oracle words, or keyword abilities, included or excluded.",
-                "`Types`: the basic card types, or any type-line word like `legendary` or `dragon`.",
-                "`Mana`: mana value, color identity (`Exact`, or a `Range` within a set of colors), and colors produced.",
-                "`Combat`: power and toughness, `exact` or a `range`.",
-                "`Rarity`, `Set`, `Artist`: include or exclude values.",
-                "`Card roles`: 27 roles like `Ramp`, `Removal`, `Draw`, `Wipe`.",
-                "`Oracle tags`: thousands of functional tags (spot removal, ramp, reanimation); include or exclude, with a curated set up front and search for the rest.",
-                "`Format`: `Is commander in` and `Is legal in`.",
-                "`Price`: min and max in `USD`, `EUR`, or `TIX`.",
+                "`Text`: `Name` and `Flavor text`, contains or doesn't contain, and `Oracle text`: rules text, oracle words, or keyword abilities, included or excluded.",
+                "`Types`: the basic card types, or any type-line word like `legendary` or `dragon`, plus the formats behind `Is commander in` and `Is legal in`.",
+                "`Mana and stats`: mana value, color identity (`Exact`, or a `Range` within a set of colors), colors produced, and power and toughness, `exact` or a `range`.",
+                "`Roles and tags`: 27 `Card roles` like `Ramp`, `Removal`, `Draw`, `Wipe`, and thousands of functional `Oracle tags` (spot removal, ramp, reanimation); include or exclude, with a curated set up front and search for the rest.",
+                "`Printing`: `Set`, `Rarity`, and `Artist`, include or exclude values, and `Price`, min and max in `USD`, `EUR`, or `TIX`.",
                 "`Sort`: the order cards come in.",
                 "`Config`: `Is playable`, `Is digital`, `Is oversized`, `Is promo`, and `Has content warning`, each yes, no, or either.",
             ]),
@@ -1100,7 +1095,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Opening it"),
             Block::P(
-                "In the Oracle tags picker (Tags on the deck's edit form), press Dictionary next to Search; the picker's `?` has a Dictionary button too. On the filter sheet, the Oracle tags section has one for include and one for exclude.",
+                "In the Oracle tags picker (Tags on the deck's edit form), press Dictionary next to Search; the picker's `?` has a Dictionary button too. On the filter sheet, the `Roles and tags` section has one for Oracle tags to include and one for those to exclude.",
             ),
             Block::H2("Browse by letter"),
             Block::P(

@@ -49,7 +49,7 @@ use crate::icons::{CHECK, ERASER};
 use crate::keys::SHEET_ENTER_OR_CLOSE;
 use crate::{DockAction, DrawerSheet, SheetDim, use_overlay_back};
 
-/// The attribute of the name field `/` focuses, the Name section's "Name contains" box.
+/// The attribute of the name field `/` focuses, the Text section's "Name contains" box.
 const NAME_FIELD: &str = "data-filter-name";
 
 /// How long `/` keeps trying to focus the name field, in milliseconds: past the sheet's entry,
@@ -66,11 +66,11 @@ fn focus_name_js() -> String {
     )
 }
 
-/// Whether the next filter panel to open opens at its Name section with the name field focused
+/// Whether the next filter panel to open opens at its Text section with the name field focused
 /// ([`open_at_name`]).
 static NAME_ON_OPEN: GlobalSignal<bool> = Signal::global(|| false);
 
-/// Opens the filter panel `open` drives at its Name section with the name field focused, for `/`.
+/// Opens the filter panel `open` drives at its Text section with the name field focused, for `/`.
 /// A panel already open stays as it is.
 pub fn open_at_name(mut open: Signal<bool>) {
     if *open.peek() {
@@ -100,7 +100,7 @@ pub struct DictionarySlot {
 /// The rest is optional chrome: `on_toast` raises the panel's toasts (none
 /// show without it), `on_hint` puts a `?` in the title bar,
 /// `on_first_open` runs the first time a section opens, `oracle_tags_info`
-/// sits in the Oracle tags trigger, `hint` is drawn after the sheet, and
+/// sits in the Roles and tags trigger, `hint` is drawn after the sheet, and
 /// `dictionary` draws the oracle tag dictionary the `Dictionary` chips open
 /// (no chip shows without it).
 #[component]
@@ -172,7 +172,7 @@ pub fn CardFilterPanel(
             on_need.call(current_config.peek().sources.needs());
             if *NAME_ON_OPEN.peek() {
                 *NAME_ON_OPEN.write() = false;
-                set_open(Some(Section::Name));
+                set_open(Some(Section::Text));
                 document::eval(&focus_name_js());
             }
         } else if !live && *armed.peek() {
@@ -277,15 +277,15 @@ pub fn CardFilterPanel(
 
     // A number still settling counts as an edit, so Apply is live to flush it.
     let unchanged = draft.read().unchanged() && !pending.is_waiting();
-    let shown_sections = Section::shown(config.show_format);
+    let show_format = config.show_format;
     let sources = config.sources;
     let body = rsx! {
         div { class: "accordion card-filter-accordion", id: "filter-accordion",
-            for section in shown_sections {
+            for section in Section::ALL {
                 {
                     let is_open = open_section() == Some(section);
-                    let active = section.is_active(&draft.read().draft);
-                    let info = if section == Section::OracleTags { oracle_tags_info.clone() } else { None };
+                    let active = section.is_active(&draft.read().draft, show_format);
+                    let info = if section == Section::RolesTags { oracle_tags_info.clone() } else { None };
                     rsx! {
                         div {
                             key: "{section:?}",
@@ -322,7 +322,7 @@ pub fn CardFilterPanel(
                                     class: "section-clear",
                                     label: format!("Clear {}", section.title().to_lowercase()),
                                     onclick: move |()| {
-                                        section.clear(&mut draft.write().draft);
+                                        section.clear(&mut draft.write().draft, show_format);
                                         bump(epoch);
                                     },
                                 }
@@ -332,6 +332,7 @@ pub fn CardFilterPanel(
                                     if is_open || closing() == Some(section) {
                                         SectionRows {
                                             section,
+                                            show_format,
                                             draft,
                                             epoch,
                                             sources: sources.clone(),

@@ -45,7 +45,7 @@ pub enum HintTopic {
     OracleTags,
     /// A deck's oracle tags, on the deck view.
     DeckViewOracleTags,
-    /// The card filter's Oracle tags section: which cards its picks keep
+    /// The card filter's Oracle tags pickers: which cards their picks keep
     /// and which they leave out.
     FilterOracleTags,
     /// A deck's name.

@@ -58,7 +58,7 @@ enum ScreenKey {
     QuickAdd,
     /// Opens the filter.
     Filter,
-    /// Opens the filter at its Name section, the name field focused.
+    /// Opens the filter at its Text section, the name field focused.
     FilterByName,
 }
 
