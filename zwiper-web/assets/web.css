@@ -2051,10 +2051,7 @@ body {
    under the bar and from the edge, its width and corners, ending above the
    docks at the bottom right, as tall as its content up to the room there
    and scrolling inside itself, so the page, the card and the docks never
-   move. The dock's eye slides it out to the right and back in with the
-   drawer's motion. The card stays centered in the whole width whether the
-   panel is in or out; where the window is too narrow for both, the panel
-   lies over the card. */
+   move. It always shows; the card centers in the room at its left. */
 @media (min-width: 900px) {
     :root {
         --web-dock-panel-width: min(24rem, calc(100vw - 2rem));
@@ -2076,8 +2073,6 @@ body {
         overscroll-behavior: contain;
         border-radius: var(--panel-radius);
         box-sizing: border-box;
-        transform: translateX(0);
-        transition: transform 0.3s ease;
     }
 
     /* The examples cover the bar with their own header, so the panel
@@ -2089,18 +2084,6 @@ body {
 
     .web-examples .web-examples-details {
         max-height: calc(100% - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) + var(--web-dock-panel-reach));
-    }
-
-    .web-details-hidden :is(.web-swipe-details, .web-examples-details) {
-        transform: translateX(calc(100% + 1rem));
-        visibility: hidden;
-        transition: transform 0.3s ease, visibility 0s linear 0.3s;
-    }
-
-    /* The card slides clear of the shown panel where the room on its left
-       fits it (details_clear.rs sets its translate), on the panel's easing. */
-    :is(.web-cards-swipe, .web-swipe-select-body, .web-examples-body) .web-swipe-stack {
-        transition: translate 0.3s ease;
     }
 
     /* A transform on the panel's block, even one mid-entrance, makes the
@@ -2140,25 +2123,19 @@ body {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    /* The width the docked panels stand in: the window, or the examples'
-       modal (its inset is the larger of 2rem and 50vw less 38rem). */
-    :root {
-        --web-swipe-room: 100vw;
+    /* The card centers in the room the docked panel leaves at its left:
+       the panel's width, its 1rem inset and a 1rem gap. */
+    .web-main .web-cards-swipe.screen-content,
+    .web-swipe-select-body,
+    .web-examples-body {
+        max-width: none;
+        padding-right: calc(var(--web-dock-panel-width) + 2rem);
     }
 
-    .web-examples {
-        --web-swipe-room: min(100vw - 4rem, 76rem);
-    }
-
-    /* Every swipe screen's card column: 30rem at most, and never wider than
-       the room the shown panel leaves, so the card can always slide clear of
-       it (details_clear.rs). The room is the panel's inset and reach (1.5rem)
-       and the slide's 16px each side, less the 3rem of the stack card's
-       sides that the card doesn't fill. */
     :is(.web-cards-swipe-main, .web-swipe-select-card, .web-examples-card) {
         justify-self: center;
         width: 100%;
-        max-width: min(30rem, calc(var(--web-swipe-room) - var(--web-dock-panel-width) - 0.5rem));
+        max-width: 30rem;
         min-width: 0;
     }
 }
@@ -2210,24 +2187,21 @@ body {
     }
 }
 
-/* From the stats column's 1280px, a panel stands on each side, so the card
-   column keeps clear of both. */
+/* From the stats column's 1280px, where a column stands at the left too,
+   the card keeps clear of both. */
 @media (min-width: 1280px) {
-    :is(.web-cards-swipe-main, .web-swipe-select-card, .web-examples-card) {
-        max-width: min(30rem, calc(var(--web-swipe-room) - 2 * var(--web-dock-panel-width) - 2rem));
+    :is(.web-main .web-cards-swipe.screen-content, .web-examples-body):has(> .web-card-stats) {
+        padding-left: calc(var(--web-dock-panel-width) + 2rem);
     }
 }
 
 /* ---- Swipe screens on a wide window ----
 
    Swipe select sits under the nav as Add does: the nav names it, carries
-   its `?` and closes it from the back arrow, so its own header goes. Each
-   swipe screen names itself in its color at its top left, with its From
-   row, clear of the card in the middle and the details panel at the right. Below the breakpoint the title bar or the folded nav
-   names the screen. */
-/* A swipe screen's top left: its title on a wide window, then the last
-   swipe's chips (`Last` and the action's word), which stay put and swap the
-   word. Neither takes a click. Add's pair sits in its From row instead. */
+   its `?` and closes it from the back arrow, so its own header goes. */
+/* A swipe screen's top left with no From row: the last swipe's chips
+   (`Last` and the action's word), which stay put and swap the word. They
+   take no click. Add's pair sits in its From row instead. */
 .web-screen-chips {
     position: absolute;
     /* The gap Add's From row keeps under the header. */
@@ -2238,14 +2212,6 @@ body {
     align-items: center;
     gap: var(--space-2);
     pointer-events: none;
-}
-
-.web-screen-title {
-    display: none;
-    font-size: 1.1rem;
-    letter-spacing: 0.1em;
-    color: var(--tone-ink);
-    white-space: nowrap;
 }
 
 @media (min-width: 900px) {
@@ -2268,114 +2234,9 @@ body {
         top: 1rem;
         left: 1.5rem;
     }
-
-    /* The title as text in the screen's action color (set inline), set
-       apart from the chips after it. */
-    .web-screen-title {
-        display: inline-block;
-        margin-right: var(--space-2);
-    }
-}
-
-/* From the wide layout's 900px up to the fold (media.rs's
-   NAV_FOLD_MAX_PX), the folded nav lies over the window's top and names the
-   screen, so on Add and Remove the last swipe's chip sits under it, at the
-   nav's height, and the title stays hidden as it does on a phone, on Swipe
-   select too, which already starts under the nav. */
-@media (min-width: 900px) and (max-width: 1239px) {
-    .web-cards-swipe .web-screen-chips {
-        top: calc(var(--web-nav-h, 2.75rem) + var(--space-4));
-        left: 1rem;
-    }
-
-    :is(.web-cards-swipe, .web-swipe-select-body) .web-screen-chips > .web-screen-title {
-        display: none;
-    }
-}
-
-/* From the full header to the stats column, the title's line sits in the
-   card's column over the card, in flow as the From row does, so the title
-   keeps with it instead of the window's top left. */
-@media (min-width: 1240px) and (max-width: 1279px) {
-    .form-container > .web-screen-chips {
-        position: static;
-        align-self: stretch;
-        /* The From row's inset, so a title with no From row starts where
-           one with it does. */
-        padding: 0 var(--space-4);
-        margin-bottom: var(--space-3);
-    }
-}
-
-/* Below the stats column, Swipe select's From row spans the card's column,
-   as Add's does, not the window. */
-@media (min-width: 900px) and (max-width: 1279px) {
-    .web-swipe-select-card > .swipe-source-row {
-        max-width: 30rem;
-        margin-inline: auto;
-    }
-}
-
-/* From the stats column's 1280px (media.rs's STATS_COLUMN_PX), the column
-   covers the window's top left, so every swipe screen's chips line up
-   against it instead: at its top, a gap as wide as its inset from the
-   window's edge to its right, left aligned. A screen with sources shows its
-   From row with the title at its start, one without just the title, and on
-   each the last swipe's pair follows, set apart as a group. The line stays out
-   of the card column's flow, which keeps its room, so the card sits where
-   it did. */
-@media (min-width: 1280px) {
-    .form-container > :is(.web-screen-chips, .swipe-source-row) {
-        position: fixed;
-        top: var(--web-dock-panel-top);
-        left: calc(2rem + var(--web-dock-panel-width));
-        z-index: 1;
-        box-sizing: border-box;
-        width: auto;
-        max-width: calc(100vw - 2 * (2rem + var(--web-dock-panel-width)));
-        min-width: 0;
-        padding: 0;
-        margin: 0;
-        animation: web-swipe-body-in 0.3s ease-out both;
-    }
-
-    /* The line's room in the column: a chip's height (its 0.75rem text, a
-       space-1 pad and a 1px edge each side) and the gap under it. */
-    .form-container:has(> :is(.web-screen-chips, .swipe-source-row)) {
-        padding-top: calc(var(--space-3) * 1.6 + 2 * var(--space-1) + 2px + var(--space-3));
-    }
-
-    /* A transform on the column, even its held entrance, makes it the
-       containing block of the fixed line, so the column only holds still
-       and the rest of it rises in on its own. */
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :has(> .form-container > :is(.web-screen-chips, .swipe-source-row)),
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > .form-container:has(> :is(.web-screen-chips, .swipe-source-row)) {
-        animation: none;
-    }
-
-    .form-container:has(> :is(.web-screen-chips, .swipe-source-row)) > :not(.web-screen-chips, .swipe-source-row) {
-        animation: content-enter 0.3s ease-out both;
-    }
-
-    /* As the column's own rule does: a lifted top card fills the window. */
-    .form-container:has(> :is(.web-screen-chips, .swipe-source-row)) > :not(.web-screen-chips, .swipe-source-row):has(.image-preview-container) {
-        animation: none;
-    }
-
-    .form-container > :is(.web-screen-chips, .swipe-source-row) > .swipe-confirm-pair {
-        min-width: 0;
-        margin-left: var(--space-3);
-    }
-
 }
 
 @media (min-width: 900px) and (prefers-reduced-motion: reduce) {
-    .web-swipe-details,
-    .web-examples-details,
-    .web-details-hidden :is(.web-swipe-details, .web-examples-details) {
-        transition: none;
-    }
-
     :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats) {
         animation: none;
     }

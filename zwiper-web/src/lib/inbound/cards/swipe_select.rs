@@ -39,8 +39,8 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    BackArrow, CardGhost, Chip, DockEye, DockFilter, LoadFailed, MeldSource, PageHeader,
-    PrintingsFace, Surface, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face,
+    BackArrow, CardGhost, DockEye, DockFilter, FromChips, LoadFailed, MeldSource, PageHeader,
+    PrintingsFace, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face,
     use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back,
 };
 use dioxus::prelude::*;
@@ -59,7 +59,7 @@ use zwipe_ui::deck::form::{self, Slot};
 use zwipe_ui::filter;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Generation;
-use zwipe_ui::hint::{Role, SwipeSelectMode};
+use zwipe_ui::hint::SwipeSelectMode;
 use zwipe_ui::screens::add_cards::Source;
 use zwipe_ui::screens::swipe_select::{LOAD_FAILED, empty_pile_line, filter_lit};
 use zwipe_ui::stack::{CardStack, Direction, NO_CARDS_LEFT, StackAction};
@@ -75,11 +75,10 @@ use crate::inbound::cards::otag::{OtagExamplesOpen, use_describe_tag};
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeScreenChips, SwipeSourceRow, use_swipe_confirm};
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::chrome::media::{FULL_NAV_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, SwipeSelectHint, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, SELECT_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::{use_global_keys, use_offer_shortcuts};
-use crate::inbound::screens::deck::cards::{SwipeDetailsGhost, SwipeDetailsPanel, SwipeStats};
+use crate::inbound::screens::deck::cards::{SwipeDetailsGhost, SwipeDetailsPanel};
 use crate::inbound::screens::playstyle::SuggestionReasons;
 use crate::inbound::shell::{WebFooter, use_overlay_nav};
 use crate::inbound::telemetry;
@@ -805,7 +804,7 @@ fn SwipeSelectBody(
     } = pile;
     let mut hint_again = hint_open;
     let show_details = use_signal(|| false);
-    let eye = use_details_eye(show_details, Surface::Window);
+    let eye = use_details_eye(show_details);
     let mut printing_open = use_signal(|| false);
     // The face each card shows, the front where it has none: its stack image, its pane and its
     // drawer show it, and their flips and `v` turn it, so the image and the details turn together.
@@ -1085,9 +1084,6 @@ fn SwipeSelectBody(
         }
     };
 
-    // From the full header up the title sits on the line over the card.
-    let titled = use_min_width(FULL_NAV_PX);
-
     rsx! {
         PageHeader {
             title,
@@ -1096,28 +1092,22 @@ fn SwipeSelectBody(
             },
             on_hint: move |()| hint_again.set(true),
         }
-        div { class: "screen-content card-swipe content-enter web-swipe-select-body {eye.body_class()}",
-            if !titled() {
-                SwipeScreenChips { title, tone: Role::Success, confirm: source.is_none().then_some(confirm), at_end: !has_card }
-            }
+        div { class: "screen-content card-swipe content-enter web-swipe-select-body",
             div { class: "form-container web-swipe-select-card",
-                // From and the source chip on their own line above the card, where the pile has
-                // sources; else, beside the stats column, the title and the last swipe there.
+                // From and a chip per source on their own line above the card, where the pile has
+                // sources; else the last swipe at the top left.
                 if let Some(source) = source {
                     SwipeSourceRow {
-                        title,
-                        tone: Role::Success,
-                        titled: titled(),
                         confirm,
                         at_end: !has_card,
-                        Chip {
-                            selected: true,
-                            onclick: move |_| next_source.call(()),
-                            "{source().label()}"
+                        FromChips {
+                            labels: Source::ALL.map(Source::label).to_vec(),
+                            picked: Source::ALL.iter().position(|s| *s == source()).unwrap_or_default(),
+                            on_pick: move |_| next_source.call(()),
                         }
                     }
-                } else if titled() {
-                    SwipeScreenChips { title, tone: Role::Success, confirm: Some(confirm), at_end: !has_card }
+                } else {
+                    SwipeScreenChips { confirm, at_end: !has_card }
                 }
                 if current.is_some() {
                     SwipeStack {
@@ -1144,12 +1134,12 @@ fn SwipeSelectBody(
                     CardGhost {}
                 }
             }
-            SwipeStats { card: current.clone(), next, loading: loading() || loading_more(), leads: mode.leads() }
             if let Some(card) = current.clone() {
                 div { class: "web-examples-details web-swipe-select-details",
                     components::Remount { id: "{card.scryfall_data.id}",
                         SwipeDetailsPanel {
                             card,
+                            next,
                             describe_tag: Some(describe_tag),
                             on_printings: move |()| printing_open.set(true),
                             on_image: move |()| control.lift(),

@@ -258,7 +258,6 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     let body = if swiping {
         rsx! {
             BrowseSwipe {
-                title,
                 view,
                 entering: driver.entering,
                 card_on_top,

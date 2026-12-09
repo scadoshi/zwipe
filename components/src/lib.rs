@@ -83,7 +83,6 @@ mod deck_hover_keys;
 mod deck_list_ghost;
 mod deck_page;
 mod deck_stats;
-mod details_clear;
 mod details_eye;
 mod dock_count;
 mod drawer_sheet;
@@ -95,6 +94,7 @@ mod finish_toggle;
 mod flagged;
 mod flippable_card_image;
 mod fold;
+mod from_chips;
 mod ghost_card;
 mod group_buy;
 mod guides;
@@ -217,11 +217,7 @@ pub use deck_stats::{
     BudgetBody, CurrencyChips, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody, StatHints,
     StatTopic, TagsBody, charted, draw_odds_hint,
 };
-pub use details_clear::use_details_clear;
-pub use details_eye::{
-    DETAILS_HIDDEN_CLASS, DetailsEye, DetailsEyeHost, DockEye, EyePress, Surface, beside_fits,
-    eye_lit, starts_hidden, use_details_eye,
-};
+pub use details_eye::{DetailsEye, DockEye, use_details_eye};
 pub use dock_count::{DockButtonGhost, DockCount, DockCountGhost};
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
 pub use dynamic_swipe::{
@@ -230,6 +226,7 @@ pub use dynamic_swipe::{
 pub use flagged::{Flagged, is_flagged};
 pub use flippable_card_image::{FlipControls, FlippableCardImage, reset_image_ease};
 pub use fold::{FOLD_AT, Fold, SEE_LESS, SEE_MORE, SeeMore, fold_split};
+pub use from_chips::FromChips;
 pub use ghost_card::{CardGhost, CardImageGhost, CardPageDockGhost, CardRowGhost, GhostCard};
 pub use group_buy::{GroupBuy, GroupBuyDialog, use_group_buy};
 pub use guides::{GuideArticle, GuideIndex, GuideMissing};

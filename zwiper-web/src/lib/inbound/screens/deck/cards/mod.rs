@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 use components::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, CardStatsGhost, StatsPlace,
-    TOAST_NORMAL, share_face, use_min_width, use_shared_face, use_wide,
+    TOAST_NORMAL, share_face, use_shared_face, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts};
@@ -22,7 +22,6 @@ use zwipe_ui::stack::NO_CARDS_LEFT;
 
 use crate::inbound::cards::otag::use_describe_tag;
 use crate::inbound::cards::swipe_confirm::{SwipeConfirm, Tone};
-use crate::inbound::chrome::media::STATS_COLUMN_PX;
 
 /// Raises a land or budget signal from zwipe-ui as the app's toast: info or
 /// warning, up for the normal band.
@@ -92,10 +91,11 @@ impl OneLine {
 /// `on_printings` the pane offers Printings, as the drawer does, and with `on_image` an Image
 /// button that lifts the top card off the stack. `faces`,
 /// when the screen keeps each card's face there, is the face the pane shows
-/// and the one its Flip turns.
+/// and the one its Flip turns. `next`, the card under it, has its stats fetched too.
 #[component]
 fn SwipeDetails(
     card: Option<Card>,
+    #[props(default)] next: Option<Card>,
     #[props(default)] loading: bool,
     #[props(default)] on_printings: Option<EventHandler<()>>,
     #[props(default)] on_image: Option<EventHandler<()>>,
@@ -108,6 +108,7 @@ fn SwipeDetails(
                 SwipeDetailsPanel {
                     key: "{card.scryfall_data.id}",
                     card,
+                    next,
                     on_printings,
                     on_image,
                     faces,
@@ -121,15 +122,14 @@ fn SwipeDetails(
 }
 
 /// The ghost of a [`SwipeDetailsPanel`] while its card loads: where the pane docks beside the
-/// card but the window is too narrow for the stats column, it ends with the stats' ghost, its
-/// folds shut as the loaded pane's are, As a commander too when the card to come `leads`.
+/// card it ends with the stats' ghost, its folds shut as the loaded pane's are, As a commander too
+/// when the card to come `leads`.
 #[component]
 pub(crate) fn SwipeDetailsGhost(leads: bool) -> Element {
     let docked = use_wide();
-    let column = use_min_width(STATS_COLUMN_PX);
     rsx! {
         CardDetailsPanelSkeleton {
-            body_end: (docked() && !column()).then(|| rsx! {
+            body_end: docked().then(|| rsx! {
                 div { class: "card-details-stats",
                     CardStatsGhost { leads, place: StatsPlace::Details }
                 }
@@ -141,8 +141,8 @@ pub(crate) fn SwipeDetailsGhost(leads: bool) -> Element {
 /// One card's details as a swipe screen's pane, keyed by the card so its face is that card's:
 /// the face the screen shares in `faces`, which the pane's Flip turns, with `describe_tag`'s Oracle
 /// tag descriptions and `body_end` (a commander suggestion's reasons) under the details. Where the
-/// pane docks beside the card but the window is too narrow for the stats column, the card's stats
-/// end it, every fold shut at first.
+/// pane docks beside the card, the card's stats end it, every fold shut at first, with `next`'s
+/// fetched too so the next swipe lands on loaded figures.
 #[component]
 pub(crate) fn SwipeDetailsPanel(
     card: Card,
@@ -151,11 +151,11 @@ pub(crate) fn SwipeDetailsPanel(
     faces: Option<Signal<HashMap<Uuid, usize>>>,
     describe_tag: Option<Callback<String, Option<String>>>,
     #[props(default)] body_end: Option<Element>,
+    #[props(default)] next: Option<Card>,
 ) -> Element {
     let id = card.scryfall_data.id;
     let face = use_shared_face(faces, id);
     let docked = use_wide();
-    let column = use_min_width(STATS_COLUMN_PX);
     let stats_card = card.clone();
     rsx! {
         CardDetailsPanel {
@@ -167,37 +167,12 @@ pub(crate) fn SwipeDetailsPanel(
             on_face_change: share_face(faces, id),
             body_end: rsx! {
                 {body_end}
-                if docked() && !column() {
+                if docked() {
                     div { class: "card-details-stats",
-                        CardStatsFolds { card: stats_card }
+                        CardStatsFolds { card: stats_card, next }
                     }
                 }
             },
-        }
-    }
-}
-
-/// A swipe screen's stats column at the left of the card, from [`STATS_COLUMN_PX`] up: the top
-/// card's stats widgets, as on the card page, with `next`'s fetched too so the next swipe lands
-/// on loaded figures, or their ghost while the card is `loading` (As a commander when the card
-/// to come `leads`). Nothing narrower, or with no card on top.
-#[component]
-pub(crate) fn SwipeStats(
-    card: Option<Card>,
-    next: Option<Card>,
-    #[props(default)] loading: bool,
-    #[props(default)] leads: bool,
-) -> Element {
-    let column = use_min_width(STATS_COLUMN_PX);
-    if !column() || (card.is_none() && !loading) {
-        return rsx! {};
-    }
-    rsx! {
-        div { class: "web-card-stats web-swipe-stats",
-            match card {
-                Some(card) => rsx! { CardStatsFolds { card, place: StatsPlace::Column, next } },
-                None => rsx! { CardStatsGhost { leads } },
-            }
         }
     }
 }

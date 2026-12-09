@@ -17,7 +17,7 @@ use components::icons::{DockIcon, SEND, ShareIcon};
 use components::{
     CardDetailsPanel, CardImageGhost, CardPageDockGhost, CardResultsGrid, CardStatsFolds,
     CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS, LoadFailed, SEND_TO_ACTION,
-    STATS_COLUMN_PX, SendTo, SheenMotion, SheetFrame, SheetWide, StatsPlace, Surface, USER_PLUS,
+    STATS_COLUMN_PX, SendTo, SheenMotion, SheetFrame, SheetWide, StatsPlace, USER_PLUS,
     focus_card_search, use_details_eye, use_hover_tilt, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
@@ -193,7 +193,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     // The card's details: the drawer the eye opens below the wide layout, the docked panel it
     // hides and shows on a wide window, as on the swipe screens.
     let show_details = use_signal(|| false);
-    let eye = use_details_eye(show_details, Surface::Window);
+    let eye = use_details_eye(show_details);
     use_hover_tilt();
     let docked = use_wide();
     let column = use_min_width(STATS_COLUMN_PX);
@@ -237,7 +237,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
         (Status::One, Some(card)) => {
             let sd = card.scryfall_data.clone();
             rsx! {
-                div { class: "screen-content content-enter web-cards-swipe web-card-page {eye.body_class()}",
+                div { class: "screen-content content-enter web-cards-swipe web-card-page",
                     CardPageKeys {
                         on_printings: move |()| printings_open.set(true),
                         on_send_to: move |()| dispatch(Action::SendTo { signed_in: signed_in() }),
@@ -339,7 +339,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
             }
         },
         (Status::One | Status::Loading, _) => rsx! {
-            div { class: "screen-content web-cards-swipe web-card-page {eye.body_class()}",
+            div { class: "screen-content web-cards-swipe web-card-page",
                 div { class: "web-cards-swipe-main",
                     div { class: "web-card-image", CardImageGhost {} }
                 }

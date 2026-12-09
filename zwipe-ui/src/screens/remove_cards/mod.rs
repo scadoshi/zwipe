@@ -125,17 +125,6 @@ impl BoardFilter {
         }
     }
 
-    /// The board the From chip steps to on a tap: the next in [`Self::ALL`], and Main after All.
-    #[must_use]
-    pub fn next(self) -> Self {
-        match self {
-            Self::Deck => Self::Maybeboard,
-            Self::Maybeboard => Self::Sideboard,
-            Self::Sideboard => Self::All,
-            Self::All => Self::Deck,
-        }
-    }
-
     /// Whether a card on `board` shows under this pick.
     #[must_use]
     pub fn holds(self, board: Board) -> bool {

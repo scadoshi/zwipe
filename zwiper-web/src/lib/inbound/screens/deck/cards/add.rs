@@ -22,8 +22,8 @@ use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, Chip, DockButtonGhost, DockCount, DockCountGhost, DockEye, DockFilter, LoadFailed,
-    Mounted, PileEnd, PrintingsFace, SheetFrame, SheetWide, Surface, next_card_face,
+    CardGhost, DockButtonGhost, DockCount, DockCountGhost, DockEye, DockFilter, FromChips,
+    LoadFailed, Mounted, PileEnd, PrintingsFace, SheetFrame, SheetWide, next_card_face,
     open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order, use_back_online,
     use_details_eye, use_mounted,
 };
@@ -39,7 +39,6 @@ use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::deck::Board;
 use zwipe_ui::filter::draft::{ResetRule, SheetConfig};
 use zwipe_ui::generation::Ticket;
-use zwipe_ui::hint::Role;
 use zwipe_ui::screens::add_cards::{self, Action, Destination, Effect, Pile, Source, State};
 use zwipe_ui::stack;
 use zwipe_ui::stores::filters::FilterScope;
@@ -50,18 +49,15 @@ use zwipe_ui::timing::PILE_REVEAL_FALLBACK;
 use zwipe_ui::toast::{Toast, ToastKind};
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
 
-use super::{SwipeDetails, SwipeStats};
+use super::SwipeDetails;
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_info::{
     CardDetailsSheet, DETAILS_DRAWER_CLASS, THROUGH_DRAWER_KEYS,
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
-use crate::inbound::cards::swipe_confirm::{
-    SwipeConfirm, SwipeScreenChips, SwipeSourceRow, use_swipe_confirm,
-};
+use crate::inbound::cards::swipe_confirm::{SwipeConfirm, SwipeSourceRow, use_swipe_confirm};
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::chrome::media::{FULL_NAV_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen, SwipeLabels};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
@@ -640,7 +636,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     use_back_online(Callback::new(move |()| driver.dispatch(Action::Retry)));
 
     let mut show_details = use_signal(|| false);
-    let eye = use_details_eye(show_details, Surface::Window);
+    let eye = use_details_eye(show_details);
     // The face each card shows, the front where it has none: its stack image,
     // its pane and its drawer show it, and Flip, the image's flip and `v`
     // turn it.
@@ -799,36 +795,28 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     drop(state);
     let entering = driver.entering(at)();
     let buttons = labels.buttons();
-    // From the full header up the title sits on the line over the card.
-    let titled = use_min_width(FULL_NAV_PX);
 
     rsx! {
         ScreenFrame {
             title: add_cards::TITLE,
             on_hint: move |()| hint_open.set(true),
-            div { class: "screen-content card-swipe content-enter web-cards-swipe {eye.body_class()}",
-                if !titled() {
-                    SwipeScreenChips { title: add_cards::TITLE, tone: Role::Success, confirm: None }
-                }
+            div { class: "screen-content card-swipe content-enter web-cards-swipe",
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container",
-                        // From, then the chip naming the current source, on
-                        // their own line above the card; a tap switches to
-                        // the other.
+                        // From and a chip per source on their own line above the card, the
+                        // current one picked.
                         SwipeSourceRow {
-                            title: add_cards::TITLE,
-                            tone: Role::Success,
-                            titled: titled(),
                             confirm: driver.confirm,
                             at_end: current.is_none(),
-                            Chip {
-                                selected: true,
-                                onclick: move |_| {
-                                    let source = at.toggled();
-                                    let remembered = stores.filters.peek().restore(scope(source), deck_id);
-                                    driver.dispatch(Action::PickSource { source, remembered });
+                            FromChips {
+                                labels: Source::ALL.map(Source::label).to_vec(),
+                                picked: Source::ALL.iter().position(|s| *s == at).unwrap_or_default(),
+                                on_pick: move |picked: usize| {
+                                    if let Some(&source) = Source::ALL.get(picked) {
+                                        let remembered = stores.filters.peek().restore(scope(source), deck_id);
+                                        driver.dispatch(Action::PickSource { source, remembered });
+                                    }
                                 },
-                                "{at.label()}"
                             }
                         }
                         if pile == Pile::Cards || revealing.is_some() {
@@ -865,9 +853,9 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                         }
                     }
                 }
-                SwipeStats { card: current.clone(), next, loading: panes_ghost }
                 SwipeDetails {
                     card: current.clone(),
+                    next,
                     faces,
                     on_image: move |()| control.lift(),
                     on_printings: (at == Source::Search).then(|| EventHandler::new(move |()| printing_open.set(true))),

@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use components::icons::{self, EyeIcon};
-use components::{Chip, DockAction, DockFilter, ToastOptions, Toasts, use_toast};
+use components::{DockAction, DockFilter, FromChips, ToastOptions, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -22,10 +22,9 @@ use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCa
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
-use zwipe_ui::screens::add_cards;
 use zwipe_ui::screens::remove_cards::parked::RemoveParking;
 use zwipe_ui::screens::remove_cards::{
-    self, Action, Destination, Effect, State, Status, UndoClaim,
+    self, Action, BoardFilter, Destination, Effect, State, Status, UndoClaim,
 };
 use zwipe_ui::stack;
 use zwipe_ui::stores::undo as shared_undo;
@@ -556,24 +555,20 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                 ScreenHeader { title: remove_cards::TITLE, hint: swipe_hint_open, back: move |()| driver.dispatch(Action::Back) }
 
                 div { class: "screen-content card-swipe content-enter",
-                // From, then the chip naming the current board, on their own
-                // line above the card; a tap steps to the next board. The last
-                // swipe's chips take the line's right end.
+                // From and a chip per board on their own line above the card,
+                // the current one picked. The last swipe's chips take the
+                // line's right end.
                 div { class: "swipe-source-row",
-                    span { class: "swipe-source-chips",
-                        span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
-                        if loading {
-                            components::ChipGhost { label: board_filter.label(), selected: true }
-                        } else {
-                            Chip {
-                                selected: true,
-                                onclick: move |_| {
-                                    driver.dispatch(Action::PickBoard(board_filter.next()));
-                                    driver.bump_filter();
-                                },
-                                "{board_filter.label()}"
+                    FromChips {
+                        labels: BoardFilter::ALL.map(BoardFilter::label).to_vec(),
+                        picked: BoardFilter::ALL.iter().position(|b| *b == board_filter).unwrap_or_default(),
+                        loading,
+                        on_pick: move |picked: usize| {
+                            if let Some(&board) = BoardFilter::ALL.get(picked) {
+                                driver.dispatch(Action::PickBoard(board));
+                                driver.bump_filter();
                             }
-                        }
+                        },
                     }
                     SwipeConfirmChip { said: driver.said, at_end: stack_empty }
                 }

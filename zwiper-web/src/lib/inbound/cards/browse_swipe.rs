@@ -1,6 +1,6 @@
 //! A browse pile's swipe mode on the web, which a set's page and the card search results both open from a card in their grid.
 //!
-//! It draws as Add does: the stats column at the left from its width up, the card, its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. The page's title sits at the window's top left or, from the full header up, on the line over the card, never on it. The screen's model holds the pile; this draws it and hands every move back.
+//! It draws as Add does: the card, its details and stats docked at the right on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to, Create deck for a card that can lead and the eye in the dock, and the swipe screens' keys. The screen's model holds the pile; this draws it and hands every move back.
 
 use components::icons::{DockIcon, SEND};
 use components::keys::use_page_keys_through;
@@ -9,12 +9,11 @@ use components::swipe_stack::{
 };
 use components::{
     CREATE_DECK, CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, CreateDeckFrom,
-    DockEye, SEND_TO_ACTION, SheetFrame, SheetWide, Surface, SwipePile, USER_PLUS, use_details_eye,
-    use_min_width, use_wide,
+    DockEye, SEND_TO_ACTION, SheetFrame, SheetWide, SwipePile, USER_PLUS, use_details_eye,
+    use_wide,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
-use zwipe_ui::hint::Role;
 use zwipe_ui::stack;
 use zwipe_ui::stack::browse::{self, Pile};
 
@@ -22,11 +21,9 @@ use crate::inbound::cards::card_info::{
     CardDetailsSheet, DETAILS_DRAWER_CLASS, THROUGH_DRAWER_KEYS,
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
-use crate::inbound::cards::swipe_confirm::SwipeScreenChips;
-use crate::inbound::chrome::media::{FULL_NAV_PX, STATS_COLUMN_PX};
 use crate::inbound::chrome::shortcuts::{self, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
-use crate::inbound::screens::deck::cards::{SwipeDetailsGhost, SwipeStats};
+use crate::inbound::screens::deck::cards::SwipeDetailsGhost;
 
 /// What a browse pile shows: the model's answers, read once a render.
 #[derive(Debug, Clone, PartialEq)]
@@ -55,10 +52,9 @@ impl BrowseView {
     }
 }
 
-/// The page's swipe mode over `view`, titled `title`. `entering` is the top card's entrance after a step back until the stack says it has come in, and `card_on_top` reads from the model, when a key lands, whether a card is on screen. A left swipe calls `on_next`, a down swipe `on_back_one`, Send to `on_send_to` and Retry `on_retry`.
+/// The page's swipe mode over `view`. `entering` is the top card's entrance after a step back until the stack says it has come in, and `card_on_top` reads from the model, when a key lands, whether a card is on screen. A left swipe calls `on_next`, a down swipe `on_back_one`, Send to `on_send_to` and Retry `on_retry`.
 #[component]
 pub fn BrowseSwipe(
-    title: String,
     view: BrowseView,
     entering: Signal<Option<stack::Direction>>,
     card_on_top: Callback<(), bool>,
@@ -68,13 +64,10 @@ pub fn BrowseSwipe(
     on_retry: EventHandler<()>,
 ) -> Element {
     let show_details = use_signal(|| false);
-    let eye = use_details_eye(show_details, Surface::Window);
+    let eye = use_details_eye(show_details);
     let docked = use_wide();
     let mut printing_open = use_signal(|| false);
     let control = use_swipe_control();
-    let column = use_min_width(STATS_COLUMN_PX);
-    // From the full header up the title sits on the line over the card.
-    let titled = use_min_width(FULL_NAV_PX);
     let create_from: Option<CreateDeckFrom> = try_use_context();
 
     let current = view.current();
@@ -109,15 +102,9 @@ pub fn BrowseSwipe(
     });
 
     rsx! {
-        div { class: "screen-content card-swipe content-enter web-cards-swipe {eye.body_class()}",
-            if !titled() {
-                SwipeScreenChips { title: title.clone(), tone: Role::Primary, confirm: None }
-            }
+        div { class: "screen-content card-swipe content-enter web-cards-swipe",
             div { class: "web-cards-swipe-main",
                 div { class: "form-container web-set-swipe",
-                    if titled() {
-                        SwipeScreenChips { title, tone: Role::Primary, confirm: None }
-                    }
                     SwipePile {
                         pile: view.pile,
                         message: view.message,
@@ -146,9 +133,8 @@ pub fn BrowseSwipe(
                     }
                 }
             }
-            // Past the last card the stats and details hold their ghosts, so the page keeps its
-            // layout around the pile's end.
-            SwipeStats { card: current.clone(), next, loading: ended }
+            // Past the last card the details hold their ghost, so the page keeps its layout around
+            // the pile's end.
             if let Some(card) = current.clone().filter(|_| docked()) {
                 div { class: "web-swipe-details",
                     components::Remount { id: "{card.scryfall_data.id}",
@@ -157,13 +143,10 @@ pub fn BrowseSwipe(
                             send_to: false,
                             on_printings: move |()| printing_open.set(true),
                             on_image: move |()| control.lift(),
-                            // Docked but too narrow for the stats column, the stats end the
-                            // details, as on Add.
+                            // Docked, the card's stats end the details, as on Add.
                             body_end: rsx! {
-                                if !column() {
-                                    div { class: "card-details-stats",
-                                        CardStatsFolds { card }
-                                    }
+                                div { class: "card-details-stats",
+                                    CardStatsFolds { card, next }
                                 }
                             },
                         }

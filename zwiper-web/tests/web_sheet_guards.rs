@@ -13,9 +13,6 @@ const WIDE: &str = "@media (min-width: 900px) {";
 /// The blocks for the widest window, where the deck grid takes two columns.
 const WIDEST: &str = "@media (min-width: 1400px) {";
 
-/// The wide layout's blocks up to the fold, where the folded nav overlays the screen's top.
-const FOLDED_WIDE: &str = "@media (min-width: 900px) and (max-width: 1239px) {";
-
 /// Every block below the fold, where the header floats over the scrolling screens.
 const FOLDED: &str = "@media (max-width: 1239px) {";
 
@@ -175,12 +172,6 @@ const WEB_ROWS: &[Row] = &[
         KEYBOARD_CARDS,
         Want::Has("pointer-events: none !important;"),
         "1c6119687: and the cards let it through until the mouse moves",
-    ),
-    (
-        FOLDED_WIDE,
-        ".web-cards-swipe .web-screen-chips",
-        Want::Has("calc(var(--web-nav-h, 2.75rem) + var(--space-4))"),
-        "113952b60 (345): the swipe chips drop below the folded nav instead of hiding under it",
     ),
     (
         "",

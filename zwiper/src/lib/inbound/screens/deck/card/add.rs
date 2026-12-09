@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use components::icons::{self, BoltIcon, EyeIcon};
 use components::{
-    Chip, DockAction, DockCount, DockFilter, LoadFailed, Mounted, ToastOptions, Toasts,
+    DockAction, DockCount, DockFilter, FromChips, LoadFailed, Mounted, ToastOptions, Toasts,
     spawn_in_order, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
@@ -792,21 +792,19 @@ fn AddFor(deck_id: Uuid) -> Element {
                 ScreenHeader { title: add_cards::TITLE, hint: driver.hint_open, back: move |()| driver.dispatch(Action::Back) }
 
                 div { class: "screen-content card-swipe content-enter",
-                // From, then one chip naming the current source, on their own
-                // line above the card; a tap switches to the other. The last
-                // swipe's chips take the line's right end.
+                // From and a chip per source on their own line above the card,
+                // the current one picked. The last swipe's chips take the
+                // line's right end.
                 div { class: "swipe-source-row",
-                    span { class: "swipe-source-chips",
-                        span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
-                        Chip {
-                            selected: true,
-                            onclick: move |_| {
-                                let next = source.toggled();
+                    FromChips {
+                        labels: Source::ALL.map(Source::label).to_vec(),
+                        picked: Source::ALL.iter().position(|s| *s == source).unwrap_or_default(),
+                        on_pick: move |picked: usize| {
+                            if let Some(&next) = Source::ALL.get(picked) {
                                 let remembered = filter_store.restore(scope(next), deck_id);
                                 driver.dispatch(Action::PickSource { source: next, remembered });
-                            },
-                            "{source.label()}"
-                        }
+                            }
+                        },
                     }
                     SwipeConfirmChip { said: driver.said, at_end: pile == Pile::End }
                 }

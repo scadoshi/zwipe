@@ -19,7 +19,7 @@ use zwipe_ui::timing::{EXAMPLES_MAX_CARDS, LOAD_MORE_AT, PAGE_SIZE};
 
 use crate::back_arrow::BackArrow;
 use crate::card_skeleton::CardSkeleton;
-use crate::details_eye::{DockEye, Surface, use_details_eye};
+use crate::details_eye::{DockEye, use_details_eye};
 use crate::hint::{ContentHintDialog, guide_for_one_time};
 use crate::keys::{ShortcutsList, use_offer_shortcuts, use_page_keys};
 use crate::media::{STATS_COLUMN_PX, use_min_width, use_wide};
@@ -94,7 +94,7 @@ pub fn OracleTagExamples(
     let mut loading = use_signal(|| stack.peek().is_empty());
     let mut exhausted = use_kept(&slot("exhausted"), || false);
     let show_details = use_signal(|| false);
-    let eye = use_details_eye(show_details, Surface::LargeModal);
+    let eye = use_details_eye(show_details);
     let mut printing_open = use_signal(|| false);
     let control = use_swipe_control();
 
@@ -236,7 +236,7 @@ pub fn OracleTagExamples(
                 },
                 on_hint: move |()| hint_again.set(true),
             }
-            div { class: "screen-content card-swipe content-enter web-examples-body {eye.body_class()}",
+            div { class: "screen-content card-swipe content-enter web-examples-body",
                 div { class: "form-container web-examples-card",
                     if current.is_some() {
                         SwipeStack {

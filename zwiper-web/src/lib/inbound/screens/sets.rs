@@ -284,7 +284,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let body = if swiping {
         rsx! {
             BrowseSwipe {
-                title: title.clone(),
                 view,
                 entering: driver.entering,
                 card_on_top,

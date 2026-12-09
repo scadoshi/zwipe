@@ -1443,19 +1443,3 @@ fn the_same_filter_again_keeps_the_card_on_top() {
         "a filter change deals from the first"
     );
 }
-
-#[test]
-fn the_from_chip_steps_through_every_board_and_back_to_main() {
-    let mut board = BoardFilter::default();
-    let mut seen = Vec::new();
-    for _ in BoardFilter::ALL {
-        seen.push(board);
-        board = board.next();
-    }
-    assert_eq!(
-        seen,
-        BoardFilter::ALL,
-        "each board once, in the chips' order"
-    );
-    assert_eq!(board, BoardFilter::Deck, "All steps back to Main");
-}

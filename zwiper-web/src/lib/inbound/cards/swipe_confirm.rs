@@ -11,8 +11,6 @@ use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::settings::SwipeConfirmations;
 use zwipe_ui::confirm::chip_word;
-use zwipe_ui::hint::Role;
-use zwipe_ui::screens::add_cards;
 
 /// What a confirmation says of its swipe, which sets its toast's color.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -153,64 +151,25 @@ pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -
     }
 }
 
-/// The swipe screen's top left: its title ([`SwipeTitle`]), then the
-/// last confirmation ([`SwipeConfirmPair`]). Neither takes a click. From the
-/// stats column's width up, a screen that mounts these in its card column
-/// shows them as a line at that column's top. A screen with a From row
-/// leaves `confirm` out and places the pair at that row's right end
-/// instead; from the stats column's width up it puts the title at that
-/// row's start too.
+/// The last confirmation ([`SwipeConfirmPair`]) at the swipe screen's top left, for a screen with no From row. It takes no click.
 #[component]
-pub fn SwipeScreenChips(
-    #[props(into)] title: String,
-    tone: Role,
-    confirm: Option<SwipeConfirm>,
-    #[props(default)] at_end: bool,
-) -> Element {
+pub fn SwipeScreenChips(confirm: SwipeConfirm, #[props(default)] at_end: bool) -> Element {
     rsx! {
         div { class: "web-screen-chips",
-            SwipeTitle { title, tone }
-            if let Some(confirm) = confirm {
-                SwipeConfirmPair { confirm, at_end }
-            }
-        }
-    }
-}
-
-/// A swipe screen's From row, in flow above the card: the title when `titled` (beside the stats
-/// column), then From and the source chips (`children`) as one group, then the last swipe's pair
-/// at the row's right end. Where one line is too narrow the pair wraps under the chips.
-#[component]
-pub fn SwipeSourceRow(
-    #[props(into)] title: String,
-    tone: Role,
-    titled: bool,
-    confirm: SwipeConfirm,
-    at_end: bool,
-    children: Element,
-) -> Element {
-    rsx! {
-        div { class: "swipe-source-row",
-            if titled {
-                SwipeTitle { title, tone }
-            }
-            span { class: "swipe-source-chips",
-                span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
-                {children}
-            }
             SwipeConfirmPair { confirm, at_end }
         }
     }
 }
 
-/// The swipe screen's title, shown on a wide window as text in `tone`, the
-/// screen's own action color.
+/// A swipe screen's From row, in flow above the card: the From chips (`children`, a
+/// [`components::FromChips`]), then the last swipe's pair at the row's right end. Where one line is
+/// too narrow the pair wraps under the chips.
 #[component]
-pub fn SwipeTitle(#[props(into)] title: String, tone: Role) -> Element {
-    let var = tone.css_var();
-    let name = var.strip_prefix("--").unwrap_or(var);
-    let paint = format!("--tone-ink: var(--ink-{name}, var({var}));");
+pub fn SwipeSourceRow(confirm: SwipeConfirm, at_end: bool, children: Element) -> Element {
     rsx! {
-        span { class: "web-screen-title", style: "{paint}", "{title}" }
+        div { class: "swipe-source-row",
+            {children}
+            SwipeConfirmPair { confirm, at_end }
+        }
     }
 }

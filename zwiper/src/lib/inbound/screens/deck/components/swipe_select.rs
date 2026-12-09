@@ -22,7 +22,7 @@ use std::collections::{HashMap, HashSet};
 use components::hint::ContentHintDialog;
 use components::icons::{self, EyeIcon};
 use components::{
-    Chip, DockAction, DockFilter, LoadFailed, ToastOptions, Toasts, spawn_in_order,
+    DockAction, DockFilter, FromChips, LoadFailed, ToastOptions, Toasts, spawn_in_order,
     use_overlay_back, use_toast,
 };
 use dioxus::prelude::*;
@@ -526,13 +526,14 @@ pub(crate) fn SwipeSelect(
                 ScreenHeader { title, hint: hint_open, back: move |()| driver.dispatch(Action::Back), search: false }
 
                 div { class: "screen-content card-swipe content-enter",
-                    // Where the pile has sources, From and the source chip on their own line
+                    // Where the pile has sources, From and a chip per source on their own line
                     // above the card, the last swipe's chips at the line's right end.
                     if let Some(source) = source {
                         div { class: "swipe-source-row",
-                            span { class: "swipe-source-chips",
-                                span { class: "stat-chip stat-chip-p1 chip-row-label", "{add_cards::FROM}" }
-                                Chip { selected: true, onclick: move |_| pick_source(), "{source.label()}" }
+                            FromChips {
+                                labels: add_cards::Source::ALL.map(add_cards::Source::label).to_vec(),
+                                picked: add_cards::Source::ALL.iter().position(|s| *s == source).unwrap_or_default(),
+                                on_pick: move |_| pick_source(),
                             }
                             SwipeConfirmChip { said: driver.said, at_end: status == Status::Empty }
                         }

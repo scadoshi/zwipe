@@ -12,7 +12,7 @@ use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, Chip, DockEye, DockFilter, Mounted, SheetFrame, SheetWide, Surface, TOAST_QUICK,
+    CardGhost, DockEye, DockFilter, FromChips, Mounted, SheetFrame, SheetWide, TOAST_QUICK,
     spawn_write, use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
@@ -32,7 +32,6 @@ use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::deck_signals::{Crossing, budget_crossing, land_count, land_crossing};
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
-use zwipe_ui::hint::Role;
 use zwipe_ui::screens::remove_cards;
 use zwipe_ui::screens::remove_cards::BoardFilter;
 use zwipe_ui::screens::remove_cards::parked::ParkedRemove;
@@ -44,16 +43,13 @@ use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 use zwipe_ui::write_repeat::WriteKey;
 use zwipe_ui::{deck_cards, filter};
 
-use super::{OneLine, SwipeDetails, SwipeStats};
+use super::{OneLine, SwipeDetails};
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::card_stores::{CardStores, Restore};
 use crate::inbound::cards::card_info::CardDetailsSheet;
 use crate::inbound::cards::printing_sheet::PrintingSheet;
-use crate::inbound::cards::swipe_confirm::{
-    SwipeConfirm, SwipeScreenChips, SwipeSourceRow, Tone, use_swipe_confirm,
-};
+use crate::inbound::cards::swipe_confirm::{SwipeConfirm, SwipeSourceRow, Tone, use_swipe_confirm};
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::media::{FULL_NAV_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, REMOVE_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
@@ -229,7 +225,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
     });
     let mut counter = use_signal(|| 0u32);
     let show_details = use_signal(|| false);
-    let eye = use_details_eye(show_details, Surface::Window);
+    let eye = use_details_eye(show_details);
     let mut printing_open = use_signal(|| false);
     let mut filter_open = use_signal(|| false);
     let mut hint_open = use_one_time_hint(OneTimeHint::RemoveDeckCards);
@@ -778,39 +774,29 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
         bump();
     };
     let buttons = REMOVE_LABELS.buttons();
-    // From the full header up the title sits on the line over the card.
-    let titled = use_min_width(FULL_NAV_PX);
 
     rsx! {
         ScreenFrame {
             title: remove_cards::TITLE,
             on_hint: move |()| hint_open.set(true),
-            div { class: "screen-content card-swipe content-enter web-cards-swipe {eye.body_class()}",
-                if !titled() {
-                    SwipeScreenChips { title: remove_cards::TITLE, tone: Role::Error, confirm: None }
-                }
+            div { class: "screen-content card-swipe content-enter web-cards-swipe",
                 div { class: "web-cards-swipe-main",
                     div { class: "form-container",
-                        // From, then the chip naming the current board, on
-                        // their own line above the card; a tap steps to the
-                        // next board.
+                        // From and a chip per board on their own line above the card, the
+                        // current one picked.
                         SwipeSourceRow {
-                            title: remove_cards::TITLE,
-                            tone: Role::Error,
-                            titled: titled(),
                             confirm,
                             at_end: current.is_none(),
-                            if !loaded() {
-                                components::ChipGhost { label: view.label(), selected: true }
-                            } else {
-                                Chip {
-                                    selected: true,
-                                    onclick: move |_| {
-                                        board_filter.set(view.next());
+                            FromChips {
+                                labels: BoardFilter::ALL.map(BoardFilter::label).to_vec(),
+                                picked: BoardFilter::ALL.iter().position(|b| *b == view).unwrap_or_default(),
+                                loading: !loaded(),
+                                on_pick: move |picked: usize| {
+                                    if let Some(&board) = BoardFilter::ALL.get(picked) {
+                                        board_filter.set(board);
                                         bump();
-                                    },
-                                    "{view.label()}"
-                                }
+                                    }
+                                },
                             }
                         }
                         if current.is_some() {
@@ -829,9 +815,9 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                         }
                     }
                 }
-                SwipeStats { card: current.clone(), next, loading: !loaded() }
                 SwipeDetails {
                     card: current.clone(),
+                    next,
                     loading: !loaded(),
                     on_printings: move |()| printing_open.set(true),
                     on_image: move |()| control.lift(),

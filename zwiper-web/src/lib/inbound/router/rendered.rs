@@ -405,20 +405,18 @@ async fn the_staples_ghost_puts_its_chip_rows_above_the_panel() {
 }
 
 #[tokio::test]
-async fn add_and_remove_name_themselves_in_text_then_show_their_from_row_over_the_card() {
+async fn add_and_remove_show_their_from_row_over_the_card_with_no_visible_title() {
     let routes = [
         Route::AddDeckCard { deck_id: deck_id() },
         Route::RemoveDeckCard { deck_id: deck_id() },
     ];
     for (path, html) in pages(true, routes) {
-        let title = html
-            .find("<div class=\"web-screen-chips\"><span class=\"web-screen-title\"")
-            .unwrap_or_else(|| panic!("{path}: the title is text, not a chip"));
         let from = html.find("<div class=\"swipe-source-row\">").unwrap();
         let card = html.find("swipe-stack").unwrap();
+        assert!(from < card, "{path}: the From row above the card");
         assert!(
-            title < from && from < card,
-            "{path}: the title, then the From row, above the card"
+            !html.contains("web-screen-title"),
+            "{path}: the header names the screen, so no title over the card"
         );
         assert!(
             !html.contains("swipe-bottom-chips"),

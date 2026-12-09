@@ -238,9 +238,8 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     text(" undoes"),
                 ]),
                 bullet(vec![
-                    text("The chip after "),
                     key("From"),
-                    text(" switches between Search and the maybeboard"),
+                    text(" picks where the cards come from: Search or the maybeboard"),
                 ]),
                 bullet(vec![
                     icon_key(KeyIcon::Bolt),
@@ -754,7 +753,7 @@ mod tests {
             plain(content_for(OneTimeHint::AddDeckCards).unwrap()),
             [
                 "Swipe right adds, left skips for a week, up sends to the maybeboard, down undoes",
-                "The chip after From switches between Search and the maybeboard",
+                "From picks where the cards come from: Search or the maybeboard",
                 "bolt Synergy leads with cards that work with your commander. Off shows every legal card",
             ]
         );
