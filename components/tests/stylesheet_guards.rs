@@ -36,6 +36,24 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
+        ".card-search .card-search-input:focus {",
+        Want::Lacks("background"),
+        "a focused field changes only its border, no fill",
+    ),
+    (
+        "",
+        ".card-search-field .card-search-input {",
+        Want::Has("padding-left: var(--card-search-glass, 2.2rem);"),
+        "the glass sits inside the box at its left edge, the text clear of it",
+    ),
+    (
+        "@container card-search (min-width: 100px) {",
+        ".card-search-nav:not(.card-search-header) > .card-search-label {",
+        Want::Has("display: none;"),
+        "where the box shows, no glass square stands beside it",
+    ),
+    (
+        "",
         ".swipe-dock-pair",
         Want::Has("right: var(--pair-gap);"),
         "a283d6592 (690): the lone dock pair sits the bottom row's gap off the right edge",
@@ -554,12 +572,6 @@ const BASE_ROWS: &[Row] = &[
         ".app-nav-logout {",
         Want::Has("background: none;"),
         "Log out is plain text, in the bar and the drawer",
-    ),
-    (
-        "",
-        ".mode-switch {",
-        Want::Has("gap: var(--space-2);"),
-        "light and dark are two separate buttons, 8px apart",
     ),
     (
         "",

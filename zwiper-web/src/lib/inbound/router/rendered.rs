@@ -14,11 +14,11 @@ use zwipe_core::domain::auth::models::platform::ClientPlatform;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::models::settings::PipStyle;
 use zwipe_ui::deck::view::DeckView;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::telemetry::SharedUsageBuffer;
 
 use super::Route;
 use crate::config::APP_VERSION;
-use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::screens::auth::login::LoginPrefill;
 use crate::inbound::shell::{DeckOpener, MenuOpen, use_footer_lift};
 use crate::inbound::{caches, card_stores, catalog};

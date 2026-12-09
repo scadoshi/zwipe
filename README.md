@@ -17,7 +17,7 @@ Full-stack Rust:
 - `zwipe-client`: typed API client over the shared contracts, one call function for every endpoint; used by both the app and the site
 - `zwipe-ui`: the screen logic the clients share (color bars, filter draft, swipe stack, hint copy, timings), with no UI crate, so web, desktop and terminal clients draw the same screens
 - `zerver`: Axum REST API, PostgreSQL, SQLx, JWT auth, Scryfall sync
-- `zwiper`: Dioxus iOS and Android app, swipe gestures, 50 themes, dark mode
+- `zwiper`: Dioxus iOS and Android app, swipe gestures, 24 themes, dark mode
 - `zite`: Dioxus site at [zwipe.net](https://zwipe.net) (guides, changelog, shared deck pages, email verification and password reset)
 - `zervice`: background jobs (Scryfall sync, session cleanup)
 

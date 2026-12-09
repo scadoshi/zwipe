@@ -1,6 +1,6 @@
-//! The card search: the magnifying glass is one of the nav's icon buttons just left of the box.
-//! Where the host's header folds, the bar is the header's: the glass alone until a tap opens the
-//! box across the header.
+//! The card search: the magnifying glass sits inside the box at its left edge, and shows alone
+//! as one of the nav's icon buttons only where the box doesn't fit. Where the host's header
+//! folds, the bar is the header's: the glass alone until a tap opens the box across the header.
 
 use components::{CardSearchBar, HEADER_ALWAYS};
 use dioxus::dioxus_core::NoOpMutations;
@@ -16,25 +16,28 @@ fn render(app: fn() -> Element) -> String {
 }
 
 #[test]
-fn the_glass_is_a_label_chip_for_the_box_left_of_it() {
+fn the_box_holds_the_glass_and_a_lone_glass_button_waits_for_a_narrow_nav() {
     let html = render(|| {
         let model = use_signal(State::new);
         rsx! {
             CardSearchBar { model, on_action: move |_: Action| {}, input_id: "nav-card-search".to_owned() }
         }
     });
-    let chip = html
-        .find(r#"<label class="btn-action nav-icon card-search-label" for="nav-card-search""#)
-        .unwrap_or_else(|| panic!("the glass is a nav icon button for the box: {html}"));
-    let glass = html
-        .find(r#"<svg class="action-dock-icon""#)
-        .unwrap_or_else(|| panic!("the glyph is a nav icon's: {html}"));
-    let field = html
-        .find("card-search-field")
-        .unwrap_or_else(|| panic!("the field: {html}"));
     assert!(
-        chip < glass && glass < field,
-        "the glass sits in the chip, left of the box: {html}"
+        html.contains(
+            r#"<label class="btn-action nav-icon card-search-label" for="nav-card-search""#
+        ),
+        "the lone glass is a nav icon button for the box: {html}"
+    );
+    let (_, field) = html
+        .split_once(r#"<div class="card-search-field">"#)
+        .unwrap_or_else(|| panic!("the field: {html}"));
+    let (before_box, _) = field
+        .split_once(r#"id="nav-card-search""#)
+        .unwrap_or_else(|| panic!("the box: {html}"));
+    assert!(
+        before_box.contains(r#"<svg class="card-search-glass""#),
+        "the box draws its glass inside, before the text: {html}"
     );
     assert!(
         !html.contains("card-search-header"),

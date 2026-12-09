@@ -22,12 +22,12 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::stores::catalog::Kind;
 use zwipe_ui::toast::Toast;
 
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
-use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::components::ui_toast;
 use crate::inbound::screens::oracle_tag_dictionary::OracleTagDictionary;
 

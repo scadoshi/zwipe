@@ -13,6 +13,7 @@ use zwipe_core::http::contracts::suggestions::{
     HttpCommanderSuggestion, HttpStaple, HttpSuggestionReasons,
 };
 use zwipe_ui::commander::deal;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::playstyle::{
     StapleColor, StapleDeck, color_lines, group_shared_tags, matching_staples, named_staple_decks,
     staple_colors_present, staple_decks, staple_identity, staple_percent, staple_type_line,
@@ -22,7 +23,6 @@ use zwipe_ui::screens::playstyle::WHY;
 
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
-use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::router::Route;
 
 /// The "Why this commander?" block under a suggestion, folded under its chip

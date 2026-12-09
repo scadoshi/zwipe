@@ -1,5 +1,6 @@
 //! The zwiper app: logging, crash capture, then the Dioxus launch.
 
+use components::hint::HintHost;
 use components::{DialogHostView, ThemeConfig, ToastStack, use_dialog_host};
 use dioxus::prelude::*;
 #[cfg(not(target_arch = "wasm32"))]
@@ -9,7 +10,6 @@ use zwipe_core::domain::logo;
 use zwipe_core::domain::user::settings::PipStyle;
 use zwiper::config::Config;
 use zwiper::inbound::components::auth::session_upkeep;
-use zwiper::inbound::components::hint_host::HintHost;
 use zwiper::inbound::components::navigation::deck_opener::DeckOpener;
 use zwiper::inbound::components::navigation::leave_guard::GuardedHistory;
 use zwiper::inbound::components::navigation::menu::MenuOpen;

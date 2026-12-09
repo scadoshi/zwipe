@@ -11,11 +11,11 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::{HttpActivity, HttpHardPass};
 use zwipe_ui::activity::{self, NONE_REMOVED, PASSES_EMPTY, ROLES_EMPTY, RateKind, TAGS_EMPTY};
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::activity::{PASSES_TITLE, Section};
 
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
-use crate::inbound::chrome::hint_topic::HintTopic;
 
 /// The Activity section: the year's heatmap over the Totals columns, under the deck page's
 /// group head, left out with nothing to show.

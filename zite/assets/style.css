@@ -1024,7 +1024,6 @@ nav .card-search-label.nav-icon svg {
     background: none;
     border-width: 0;
     border-radius: 0;
-    box-shadow: none;
     padding-left: 0;
     padding-right: 0;
 }
@@ -1085,13 +1084,6 @@ nav .card-search-label.nav-icon svg {
 .feed h1 {
     margin: 0 0 var(--space-3);
     font-size: 1.3125rem;
-}
-
-/* The kit lifts a release card on hover; the feed's releases stay put. */
-@media (hover: hover) {
-    .page .release-card:hover {
-        transform: none;
-    }
 }
 
 /* A store's logo on its own, in the link button's square. */

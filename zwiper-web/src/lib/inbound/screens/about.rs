@@ -15,11 +15,11 @@ use components::Changelog as ChangelogView;
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_ui::changelog::ChangelogCache;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::about::{self, Action, Destination, Effect, State};
 use zwipe_ui::telemetry::vocabulary::Screen;
 
 use crate::config::APP_VERSION;
-use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::router::Route;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;

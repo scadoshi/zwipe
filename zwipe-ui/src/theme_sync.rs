@@ -94,7 +94,7 @@ mod tests {
 
     #[test]
     fn with_no_record_of_the_server_its_copy_wins() {
-        let shown = theme("flexoki", false);
+        let shown = theme("everforest", false);
         let fetched = theme("nord", true);
         assert_eq!(reconcile(&shown, None, &fetched), ThemeSync::Apply(fetched));
     }

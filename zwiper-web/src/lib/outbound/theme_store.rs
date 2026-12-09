@@ -42,12 +42,11 @@ impl<S: Storage> ThemeStore<S> {
         Self { storage }
     }
 
-    /// The stored theme. `None` when there is none, when it does not parse,
-    /// or when it names no theme this build has; a retired theme loads as
-    /// its replacement.
+    /// The stored theme. `None` when there is none or it does not parse; a
+    /// retired theme loads as its replacement, and one this build does not
+    /// have as the default theme in the same mode.
     pub fn load(&self) -> Option<ThemeConfig> {
-        self.read()
-            .and_then(|stored| ThemeConfig::resolve(stored.theme))
+        self.read().map(|stored| stored.theme.resolve())
     }
 
     /// The server's theme as this browser last saw it, resolved as
@@ -55,7 +54,7 @@ impl<S: Storage> ThemeStore<S> {
     pub fn load_server(&self) -> Option<ThemeConfig> {
         self.read()
             .and_then(|stored| stored.server)
-            .and_then(ThemeConfig::resolve)
+            .map(ThemeConfig::resolve)
     }
 
     /// Stores `theme` as the one shown, keeping the server's record, and

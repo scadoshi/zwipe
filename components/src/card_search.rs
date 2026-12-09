@@ -149,13 +149,14 @@ pub fn use_card_search<H: SearchHost>(host: H) -> CardSearch<H> {
     }
 }
 
-/// The bar: the glass's icon button, the box beside it and what shows under it. `input_id` names
-/// the box, unique on the page. `on_action` takes everything the bar does, for
+/// The bar: the box with the glass inside its left edge, and what shows under it. `input_id`
+/// names the box, unique on the page. `on_action` takes everything the bar does, for
 /// [`CardSearch::dispatch`]. `header_media` is the media query under which the bar is the
 /// header's search ([`HEADER_ALWAYS`] in the app, empty where it never is): the glass alone in
-/// the header until a tap opens the box across it. The glass wears the classes of the buttons
-/// beside it: a nav icon's in a wide nav, the back arrow's in a header, or `glass_class`, a
-/// host's own icon buttons', in both.
+/// the header until a tap opens the box across it. Where the glass shows alone (the header at
+/// rest, a nav too narrow for the box) it is a button wearing the classes of the buttons beside
+/// it: a nav icon's in a wide nav, the back arrow's in a header, or `glass_class`, a host's own
+/// icon buttons', in both.
 #[component]
 pub fn CardSearchBar(
     model: Signal<State>,
@@ -306,25 +307,14 @@ pub fn CardSearchBar(
     }
     rsx! {
         div { class: "{class}",
-            // The glass is the box's label: a tap on it puts the cursor in the box, which
-            // opens the box in the same tap, so a phone raises its keyboard. Where there is room
-            // only for an icon, it shows alone.
+            // The lone glass is the box's label: a tap on it puts the cursor in the box, which
+            // opens the box in the same tap, so a phone raises its keyboard. It shows only where
+            // the box doesn't; the box draws its own glass inside.
             label {
                 class: "{glass} card-search-label",
                 r#for: "{label_for}",
                 "aria-label": model::NAME,
-                svg {
-                    class: "{glyph}",
-                    view_box: "0 0 24 24",
-                    xmlns: "http://www.w3.org/2000/svg",
-                    "aria-hidden": "true",
-                    path {
-                        d: SEARCH_ICON,
-                        stroke_width: SEARCH_STROKE,
-                        stroke_linecap: "round",
-                        stroke_linejoin: "round",
-                    }
-                }
+                Glass { class: glyph }
             }
             div {
                 class: "card-search-slot",
@@ -334,7 +324,10 @@ pub fn CardSearchBar(
                         document::eval(&grow_js(&grow_id));
                     }
                 },
-                div { class: "card-search-field", {field} }
+                div { class: "card-search-field",
+                    Glass { class: "card-search-glass" }
+                    {field}
+                }
                 if filled && shows_under {
                     div { class: "card-search-results card-search-drop", {under} }
                 }
@@ -347,6 +340,25 @@ pub fn CardSearchBar(
 pub const HEADER_ALWAYS: &str = "all";
 
 /// Whether the window matches `media`, kept up to date as it changes: always for
+/// The magnifying glass, in `class`'s size and color.
+#[component]
+fn Glass(class: &'static str) -> Element {
+    rsx! {
+        svg {
+            class,
+            view_box: "0 0 24 24",
+            xmlns: "http://www.w3.org/2000/svg",
+            "aria-hidden": "true",
+            path {
+                d: SEARCH_ICON,
+                stroke_width: SEARCH_STROKE,
+                stroke_linecap: "round",
+                stroke_linejoin: "round",
+            }
+        }
+    }
+}
+
 /// [`HEADER_ALWAYS`], never for an empty query.
 fn use_header_media(media: &str) -> Signal<bool> {
     let media = media.to_owned();

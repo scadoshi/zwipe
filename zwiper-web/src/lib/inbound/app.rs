@@ -4,6 +4,7 @@
 
 use std::time::Duration;
 
+use components::hint::HintHost;
 use components::{
     DialogHostView, ThemeConfig, ToastStack, use_dialog_host, use_overlay_back_stack,
 };
@@ -12,9 +13,9 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::logo;
 use zwipe_core::domain::user::models::settings::PipStyle;
 use zwipe_ui::deck_cards::cursor::MOVE_KEYS;
+use zwipe_ui::hint::HintTopic;
 
 use crate::inbound::chrome::fresh_build::{NewBuildNotice, use_new_build_watch};
-use crate::inbound::chrome::hint_topic::{HintHost, HintTopic};
 use crate::inbound::chrome::leave_guard::{self, GuardedHistory, RouteOverlays};
 use crate::inbound::chrome::overlay_steps::StepMove;
 use crate::inbound::chrome::shortcuts_sheet::{ShortcutsSheet, use_shortcuts_root};

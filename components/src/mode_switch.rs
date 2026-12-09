@@ -1,22 +1,25 @@
-//! Light and dark, as two separate icon squares for the Themes sheet's header.
+//! Light and dark, as two icon squares for the Themes sheet's header, in the
+//! kit's `.mode-pair` look. The kit's `ModePair` sets the theme signal alone;
+//! zwipe's press also saves the mode, so it takes a callback.
 
 use dioxus::prelude::*;
 
 use crate::ModeIcon;
 
-/// The sun for light and the moon for dark, two separate squares, the mode in use filled in
+/// The sun for light and the moon for dark, two squares, the mode in use filled in
 /// the accent. A press on the other one calls `on_toggle`, which flips the mode and saves it;
 /// a press on the one in use does nothing.
 #[component]
 pub fn ModeSwitch(is_dark: bool, on_toggle: Callback<()>) -> Element {
     rsx! {
-        div { class: "mode-switch",
+        div { class: "mode-pair", role: "group", "aria-label": "Mode",
             for dark in [false, true] {
                 button {
                     key: "{dark}",
                     r#type: "button",
                     class: if dark == is_dark { "btn-action nav-icon active" } else { "btn-action nav-icon" },
                     "aria-label": if dark { "Dark" } else { "Light" },
+                    title: if dark { "Dark" } else { "Light" },
                     "aria-pressed": if dark == is_dark { "true" } else { "false" },
                     onclick: move |_| {
                         if dark != is_dark {

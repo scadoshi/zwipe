@@ -22,10 +22,10 @@ use components::{Button, ButtonVariant, Changelog as ChangelogView, ScreenTitle}
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_core::legal::{FAN_CONTENT_HTML, SCRYFALL_CREDIT_HTML};
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::about::{self, Action, Destination, Effect, Row, State};
 
 use crate::inbound::components::auth::session_upkeep::ChangelogCache;
-use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::router::Router;
 use crate::outbound::open_url;

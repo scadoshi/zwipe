@@ -35,6 +35,7 @@ use zwipe_core::http::contracts::suggestions::{
 };
 use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::generation::Ticket;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::playstyle::{self, ProfileSummary, StapleColor, StapleDeck, TagRow};
 use zwipe_ui::screens::playstyle::{
     self as model, Action, Destination, Effect, Section, State, Status,
@@ -44,7 +45,6 @@ use super::components::skeletons::{BuilderProfileSkeleton, ChipGhost, ChipRowGho
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
-use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::components::home_play_style::ColorsEmpty;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{Screen, screen};

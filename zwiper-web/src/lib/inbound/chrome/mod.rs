@@ -6,7 +6,6 @@ pub mod authed;
 pub mod enter_submit;
 pub mod fresh_build;
 pub mod ghost;
-pub mod hint_topic;
 pub mod leave_guard;
 pub mod media;
 pub mod one_time_hint;

@@ -277,8 +277,7 @@ impl Block {
     }
 }
 
-/// What a hint dialog says: its title and its body. Every hint dialog ends
-/// with one dismiss button, [`GOT_IT`].
+/// What a hint dialog says: its title and its body.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct HintContent {
     /// The dialog's title.
@@ -298,9 +297,6 @@ impl HintContent {
             .join("\n")
     }
 }
-
-/// The dismiss button every hint dialog ends with.
-pub const GOT_IT: &str = "Got it";
 
 /// Plain text.
 fn text(text: &str) -> Span {

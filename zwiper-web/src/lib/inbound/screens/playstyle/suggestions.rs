@@ -22,6 +22,7 @@ use zwipe_core::http::contracts::suggestions::HttpBuilderProfile;
 use zwipe_ui::commander::deal::Door;
 use zwipe_ui::commander::more_ghosts::MoreItem;
 use zwipe_ui::generation::Generation;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::playstyle as suggested_model;
 use zwipe_ui::screens::suggested_commanders::{self as suggested, Action, Effect, Page, State};
 
@@ -30,7 +31,6 @@ use crate::inbound::caches::CreateDeckSeed;
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
 

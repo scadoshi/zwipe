@@ -783,13 +783,6 @@ button {
     color: var(--text-primary);
 }
 
-/* The Themes sheet header's light and dark: two separate squares, 8px
-   apart. */
-.mode-switch {
-    display: flex;
-    gap: var(--space-2);
-}
-
 .menu-icons > .nav-trailing-row {
     flex: 1 1 auto;
     flex-wrap: wrap;

@@ -7,9 +7,8 @@ use components::HomeColors;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpPlayStyleSummary;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::home::PlayStyle;
-
-use crate::inbound::components::hint_host::HintTopic;
 
 /// The last summary fetched, kept above the router (as
 /// `Signal<Option<CachedPlayStyle>>`) so a return to Home shows it at once

@@ -10,11 +10,11 @@ use components::{
 use dioxus::prelude::*;
 use zwipe_core::http::contracts::suggestions::HttpBuilderProfile;
 use zwipe_ui::colors::ColorCounts;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::playstyle::{profile_summary, role_bars, role_tags, tag_rows};
 use zwipe_ui::screens::playstyle::Section;
 
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
-use crate::inbound::chrome::hint_topic::HintTopic;
 
 /// One profile section: a [`DeckFold`] under the deck page's group head, keyed by its title in
 /// `folded`. `accessory` sits at the header's end.

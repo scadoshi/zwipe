@@ -16,9 +16,9 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::http::contracts::suggestions::HttpHardPass;
 use zwipe_ui::activity::RateKind;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::activity::{self as model, Action, Rates, Section, State};
 
-use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::screens::deck::card::components::card_row::{
     CardRow, OtagDescribe, OtagExamplesOpen,
 };

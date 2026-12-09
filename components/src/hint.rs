@@ -3,7 +3,8 @@
 //!
 //! [`HintBody`] turns a hint's [`Block`]s into `HintLine`s and `HintBullets`,
 //! [`KeyGlyph`] draws a [`KeyIcon`] as the button it names draws it, and
-//! [`ContentHintDialog`] is a whole [`HintContent`] in a `HintDialog`. The
+//! [`ContentHintDialog`] is a whole [`HintContent`] in a `HintDialog`, and
+//! [`HintHost`] draws the `?` topic a [`HintButton`] posts. The
 //! site's guides draw their `[[icon]]` tokens through [`KeyGlyph`] too, so an
 //! icon looks the same in the app's hint and on the web.
 //!
@@ -195,6 +196,35 @@ pub fn ContentHintDialog(
     }
 }
 
+/// Draws the `?` topic a [`HintButton`] posts as the kit's hint, and clears
+/// the topic when it closes. Mount once at the root, under the context that
+/// holds the `Signal<Option<HintTopic>>`. One hint shows at a time, and none
+/// is recorded, so a `?` opens its hint every time. Its x, Escape or a click
+/// outside closes it.
+#[component]
+pub fn HintHost() -> Element {
+    let mut hint: Signal<Option<HintTopic>> = use_context();
+    let mut open = use_signal(|| false);
+    use_effect(move || {
+        if hint().is_some() {
+            open.set(true);
+        }
+    });
+    use_effect(move || {
+        if !open() {
+            hint.set(None);
+        }
+    });
+    let topic = hint();
+    rsx! {
+        HintDialog { open, title: topic.map_or_default(HintTopic::title).to_string(),
+            if let Some(topic) = topic {
+                HintBody { blocks: topic.blocks() }
+            }
+        }
+    }
+}
+
 /// The guide action's label.
 pub(crate) const SEE_GUIDE: &str = "See guide";
 
@@ -256,6 +286,36 @@ mod tests {
     #[test]
     fn a_topic_without_a_guide_has_no_action() {
         assert_eq!(guide_for_screen(HintTopic::Password), Vec::new());
+    }
+
+    #[test]
+    fn a_posted_topic_drops_as_the_kit_s_hint_with_a_close_and_no_got_it() {
+        fn app() -> Element {
+            let stack = crate::use_overlay_back_stack();
+            use_context_provider(|| stack);
+            let host = crate::use_dialog_host();
+            use_context_provider(|| host);
+            use_context_provider(|| Signal::new(Some(HintTopic::Password)));
+            rsx! {
+                HintHost {}
+                crate::DialogHostView {}
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        for _ in 0..8 {
+            dom.process_events();
+            dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        }
+        let html = dioxus_ssr::render(&dom);
+        let title = HintTopic::Password.title();
+        assert!(
+            html.contains(&format!(r#"<h2 class="hint-title">{title}</h2>"#)),
+            "{html}"
+        );
+        assert!(html.contains(r#"class="hint-close""#), "{html}");
+        assert!(!html.contains("Got it"), "{html}");
+        assert!(!html.contains("alert-dialog-overlay"), "no dim: {html}");
     }
 
     #[test]

@@ -3,15 +3,16 @@
 //! The hosts hold one theme type, orangui's [`ThemeConfig`], since every theme
 //! hook and picker takes it. zwipe-core keeps its own copy of the theme list
 //! because zerver validates a saved theme against it and core cannot depend on
-//! a UI crate; the test below keeps the two lists equal. A `From` impl cannot
+//! a UI crate. It keeps the themes the kit cut, so a test below holds the
+//! kit's list inside it. A `From` impl cannot
 //! join two foreign types (the orphan rule), so the conversion is a function.
 
 use orangui::ThemeConfig;
 use zwipe_core::domain::user::models::settings::{FoilEffect, PipStyle, UserSettings};
 
 /// The theme a user's saved settings select. A retired slug moves to its
-/// replacement, and one this build does not know (a theme added after it)
-/// falls back to the default.
+/// replacement, and one this build does not know (a cut theme, or one added
+/// after it) falls back to the default theme in the same mode.
 #[must_use]
 pub fn theme_from_settings(settings: &UserSettings) -> ThemeConfig {
     ThemeConfig {
@@ -19,7 +20,6 @@ pub fn theme_from_settings(settings: &UserSettings) -> ThemeConfig {
         is_dark: settings.dark_mode,
     }
     .resolve()
-    .unwrap_or_default()
 }
 
 /// The class a pip color adds beside the theme class: `pips-classic` puts
@@ -56,35 +56,70 @@ mod tests {
         assert_eq!(super::pip_style_class(core::PipStyle::Themed), "");
     }
 
+    /// The server keeps the themes the kit cut, so apps that still offer
+    /// them can save them; every theme the kit draws is one the server takes.
     #[test]
-    fn core_theme_list_matches_orangui() {
-        assert_eq!(core::ALLOWED_THEMES, orangui::ALLOWED_THEMES);
+    fn the_server_takes_every_orangui_theme() {
+        for theme in orangui::ALLOWED_THEMES {
+            assert!(core::ALLOWED_THEMES.contains(theme), "{theme}");
+        }
         assert_eq!(core::COLORBLIND_THEMES, orangui::COLORBLIND_THEMES);
         assert_eq!(core::RENAMED_THEMES, orangui::RETIRED_THEMES);
     }
 
     /// zerver draws share preview images from its own copy of the theme
-    /// palettes, since it can't depend on orangui. The copy must be orangui's
-    /// file exactly; after `cargo update -p orangui`, copy it over again.
+    /// palettes, since it can't depend on orangui. The copy holds every theme
+    /// the server takes, the ones the kit cut included, and each theme the kit
+    /// draws reads exactly as orangui's block; after `cargo update -p orangui`,
+    /// copy the changed blocks over.
     #[test]
     fn the_share_preview_themes_match_orangui() {
         let vendored = include_str!("../../zerver/assets/share_preview/themes.css");
-        assert!(
-            vendored == orangui::THEMES_CSS,
-            "zerver/assets/share_preview/themes.css differs from orangui's assets/themes.css; copy it over"
-        );
+        let block = |css: &'static str, class: &str| {
+            css.split_once(&format!(".{class} {{"))
+                .and_then(|(_, rest)| rest.split_once('}'))
+                .map(|(body, _)| body)
+        };
+        for theme in orangui::ALLOWED_THEMES {
+            for is_dark in [true, false] {
+                let class = super::ThemeConfig {
+                    name: (*theme).to_string(),
+                    is_dark,
+                }
+                .css_class();
+                let kit = block(orangui::THEMES_CSS, &class);
+                assert!(kit.is_some(), "orangui has no {class}");
+                assert_eq!(
+                    block(vendored, &class),
+                    kit,
+                    "zerver/assets/share_preview/themes.css' {class} differs from orangui's"
+                );
+            }
+        }
     }
 
     #[test]
     fn saved_settings_always_name_a_theme_with_a_palette() {
-        let settings = |theme: &str| core::UserSettings {
+        let settings = |theme: &str, dark_mode: bool| core::UserSettings {
             theme: theme.to_string(),
+            dark_mode,
             ..core::UserSettings::default()
         };
-        let name = |theme: &str| super::theme_from_settings(&settings(theme)).name;
-        assert_eq!(name("flexoki"), "flexoki");
-        assert_eq!(name("visual-studio"), "vscode");
-        assert_eq!(name("a-theme-from-a-newer-build"), "gruvbox");
+        let read = |theme: &str, dark: bool| {
+            let shown = super::theme_from_settings(&settings(theme, dark));
+            (shown.name, shown.is_dark)
+        };
+        assert_eq!(read("nord", false), ("nord".to_string(), false));
+        assert_eq!(read("visual-studio", true), ("vscode".to_string(), true));
+        assert_eq!(
+            read("flexoki", false),
+            ("gruvbox".to_string(), false),
+            "a cut theme the server still holds keeps its mode"
+        );
+        assert_eq!(
+            read("a-theme-from-a-newer-build", true),
+            ("gruvbox".to_string(), true)
+        );
     }
 
     #[test]

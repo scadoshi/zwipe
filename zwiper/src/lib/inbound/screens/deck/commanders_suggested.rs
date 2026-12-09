@@ -18,6 +18,7 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_ui::commander::deal::LIST_PAGE_ROWS;
 use zwipe_ui::commander::more_ghosts::MoreItem;
 use zwipe_ui::commander::more_page::SHOW_MORE;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::commander_maybeboard as maybeboard_model;
 use zwipe_ui::screens::suggested_commanders::{self as model, Action, Effect, Page, State};
 
@@ -25,7 +26,6 @@ use super::components::danger_zone::DangerZoneAction;
 use super::components::skeletons::{ChipGhost, ChipRowGhost};
 use super::suggested_commanders::SuggestionRow;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
-use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::components::telemetry::vocabulary::Screen;
 use crate::inbound::components::ui_toast;
 use crate::inbound::screens::deck::card::components::card_row::ShowRowArt;

@@ -17,12 +17,12 @@ use zwipe_core::http::contracts::metrics::AnonymousEventKind;
 use zwipe_core::version;
 pub use zwipe_ui::changelog::ChangelogCache;
 use zwipe_ui::deck::list::Sort;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::remove_cards::parked::RemoveParking;
 
 use crate::config::Config;
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
 use crate::inbound::components::catalog_cache::{CatalogCache, use_catalog_cache};
-use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::components::home_decks::CachedDecks;
 use crate::inbound::components::home_hero::{CachedCounts, CachedMyCounts};
 use crate::inbound::components::home_play_style::CachedPlayStyle;
@@ -204,7 +204,7 @@ fn use_screen_state() {
     use_context_provider(|| create_deck_commander_seed);
 
     // On-demand hint channel: an InfoButton anywhere posts a HintTopic here and
-    // the app-root HintHost renders the dialog (hint_host.rs). One Option = one
+    // the app-root HintHost (components::hint) renders the dialog. One Option = one
     // hint at a time.
     let hint_topic: Signal<Option<HintTopic>> = use_signal(|| None);
     use_context_provider(|| hint_topic);

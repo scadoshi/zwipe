@@ -28,6 +28,7 @@ use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::user::models::settings::PipStyle;
 use zwipe_ui::buy;
 use zwipe_ui::generation::Ticket;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::{CountsTag, Figures};
 use zwipe_ui::screens::home::{
     self, Action, Age, Cached, CachedFigures, DeckTile, Destination, Effect, Flavor, FlavorCard,
@@ -41,7 +42,6 @@ use crate::inbound::caches::{CachedDecks, CachedMyCounts, CachedPlayStyle};
 use crate::inbound::cards::image_preview::ImagePreview;
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::ghost::{GhostText, GhostWords};
-use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
 use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;

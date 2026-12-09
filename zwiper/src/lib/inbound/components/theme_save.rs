@@ -85,7 +85,7 @@ pub fn save(
 /// theme is read from the account, and moves the app icon along with it where
 /// the icon follows the theme.
 pub fn saved(mut theme_config: Signal<ThemeConfig>, theme: Theme) {
-    let theme = theme_config_of(theme).resolve().unwrap_or_default();
+    let theme = theme_config_of(theme).resolve();
     theme_store::save_server_seen(&theme);
     app_icon::follow(&theme);
     theme_config.set(theme);

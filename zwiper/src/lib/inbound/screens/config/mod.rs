@@ -20,12 +20,12 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::domain::user::settings::{PipStyle, UserSettings};
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::config::{self as model, Action, Destination, Effect, Sheet, State, Status};
 use zwipe_ui::settings::SettingChange;
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
-use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{ProfileScreen, Screen};
 use crate::inbound::components::{hint_dialog, theme_save, ui_toast};

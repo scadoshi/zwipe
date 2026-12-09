@@ -20,8 +20,6 @@ pub mod catalog_cache;
 pub mod generation;
 /// One-time hint dialogs (per-account, tracked via `hints_shown`).
 pub mod hint_dialog;
-/// App-root receiver that renders on-demand "?" hint dialogs (sender/receiver).
-pub mod hint_host;
 /// Home's Decks panel: the deck count and the All decks chip over the latest decks as tiles.
 pub mod home_decks;
 /// The Featured flavor panel, on home and the auth screens.

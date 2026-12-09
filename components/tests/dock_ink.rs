@@ -94,7 +94,11 @@ fn cap() -> f64 {
 fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
     let tones = ["success", "warning", "error"];
     let blocks = blocks();
-    assert!(blocks.len() > 90, "every theme block: {}", blocks.len());
+    assert_eq!(
+        blocks.len(),
+        components::ALLOWED_THEMES.len() * 2,
+        "every theme block, dark and light"
+    );
     let mut bad = Vec::new();
     for (name, colors) in &blocks {
         let color = |var: &str| {

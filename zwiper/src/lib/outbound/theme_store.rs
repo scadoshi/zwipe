@@ -24,8 +24,9 @@ use crate::outbound::device_store;
 pub trait PersistTheme {
     /// Saves the theme, logging errors instead of returning them.
     fn infallible_save(&self);
-    /// Loads the cached theme, returning `None` if not found or if it names no
-    /// theme this build has. A retired theme loads as its replacement.
+    /// Loads the cached theme, returning `None` if not found. A retired theme
+    /// loads as its replacement, and one this build does not have as the
+    /// default theme in the same mode.
     ///
     /// # Errors
     ///
@@ -52,7 +53,7 @@ impl PersistTheme for ThemeConfig {
     }
 
     fn load() -> anyhow::Result<Option<ThemeConfig>> {
-        Ok(load(Slot::Shown)?.and_then(ThemeConfig::resolve))
+        Ok(load(Slot::Shown)?.map(ThemeConfig::resolve))
     }
 
     fn infallible_load() -> Option<ThemeConfig> {
@@ -79,7 +80,7 @@ pub fn save_server_seen(theme: &ThemeConfig) {
 /// or it cannot be read.
 pub fn load_server_seen() -> Option<ThemeConfig> {
     match load(Slot::Server) {
-        Ok(theme) => theme.and_then(ThemeConfig::resolve),
+        Ok(theme) => theme.map(ThemeConfig::resolve),
         Err(e) => {
             tracing::error!("failed to load the server's theme: {e}");
             None
