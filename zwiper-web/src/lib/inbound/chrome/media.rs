@@ -11,10 +11,6 @@ pub use components::{
 /// bar never wraps or clips above it.
 pub const NAV_FOLD_MAX_PX: u32 = 1239;
 
-/// The narrowest window with the full header, one past [`NAV_FOLD_MAX_PX`]: from here up a swipe
-/// screen shows its title, on the line over its card.
-pub const FULL_NAV_PX: u32 = 1240;
-
 /// The kit's nav fold rules under [`NAV_FOLD_MAX_PX`], mounted after its own
 /// sheet so the header folds up to that width and not only to 60rem.
 pub fn nav_fold_css() -> String {
@@ -27,11 +23,6 @@ pub fn nav_fold_css() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_full_header_starts_one_past_the_fold() {
-        assert_eq!(Some(FULL_NAV_PX), NAV_FOLD_MAX_PX.checked_add(1));
-    }
 
     #[test]
     fn a_computer_is_a_hovering_precise_pointer_on_the_wide_layout() {

@@ -166,10 +166,10 @@ pub enum Action {
         /// at every open. Without it the overlay always searches.
         from: bool,
     },
-    /// The From chip was tapped: the overlay switches to the other [`Source`], parking this one's
-    /// filter and taking back the other's, and deals again. The client shows [`State::filter`]
-    /// in its filter sheet after.
-    PickSource,
+    /// A From chip was tapped: the overlay switches to its [`Source`], parking this one's filter
+    /// and taking back the picked one's, and deals again. The client shows [`State::filter`] in
+    /// its filter sheet after. The source already shown does nothing.
+    PickSource(Source),
     /// The user's commander maybeboard arrived for the load holding `ticket`.
     MaybeboardLoaded {
         /// The ticket from the [`Effect::LoadMaybeboard`] this answers.
@@ -448,7 +448,7 @@ impl State {
                 }
                 self.open(mode, filter, excluded)
             }
-            Action::PickSource => self.pick_source(),
+            Action::PickSource(to) => self.pick_source(to),
             Action::MaybeboardLoaded { ticket, saved } => {
                 if self.take(ticket) == Some(Pending::Search) {
                     let count = saved.len();
@@ -816,13 +816,12 @@ impl State {
         effects
     }
 
-    /// Switches the From chip to the other source: parks this one's filter, takes back the
-    /// other's (none the first time), and deals again.
-    fn pick_source(&mut self) -> Vec<Effect> {
-        if !self.from {
+    /// Switches From to `to`: parks this source's filter, takes back `to`'s (none the first
+    /// time), and deals again.
+    fn pick_source(&mut self, to: Source) -> Vec<Effect> {
+        if !self.from || to == self.source {
             return Vec::new();
         }
-        let to = self.source.toggled();
         let leaving = std::mem::replace(
             &mut self.filter,
             self.parked.remove(&to).unwrap_or_default(),

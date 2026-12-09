@@ -22,11 +22,11 @@ use crate::card_skeleton::CardSkeleton;
 use crate::details_eye::{DockEye, use_details_eye};
 use crate::hint::{ContentHintDialog, guide_for_one_time};
 use crate::keys::{ShortcutsList, use_offer_shortcuts, use_page_keys};
-use crate::media::{STATS_COLUMN_PX, use_min_width, use_wide};
+use crate::media::use_wide;
 use crate::swipe_stack::{self, Swipe, SwipeDock, SwipeStack, use_browse_keys, use_swipe_control};
 use crate::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardDetailsSheet, CardStatsFolds, PageHeader,
-    PrintingSheet, StatsPlace, use_kept, use_overlay_back,
+    PrintingSheet, use_kept, use_overlay_back,
 };
 
 /// One page of a tag's examples the screen asks its host for: the tag's slug, how many examples
@@ -219,10 +219,8 @@ pub fn OracleTagExamples(
     };
 
     let has_card = current.is_some();
-    // From the stats column's width the card's stats stand at the left of the card; narrower,
-    // they end the docked details, or the drawer below the wide layout.
+    // On wide the card's stats end the details beside it; narrower, the drawer holds them.
     let docked = use_wide();
-    let column = use_min_width(STATS_COLUMN_PX);
 
     rsx! {
         div {
@@ -265,11 +263,6 @@ pub fn OracleTagExamples(
                         }
                     }
                 }
-                if let Some(card) = current.clone().filter(|_| column()) {
-                    div { class: "web-card-stats web-swipe-stats",
-                        CardStatsFolds { card, place: StatsPlace::Column, next }
-                    }
-                }
                 if let Some(card) = current.clone() {
                     div { class: "web-examples-details",
                         crate::Remount { id: "{card.scryfall_data.id}",
@@ -278,9 +271,9 @@ pub fn OracleTagExamples(
                                 describe_tag,
                                 on_printings: move |()| printing_open.set(true),
                                 on_image: move |()| control.lift(),
-                                body_end: (docked() && !column()).then(|| rsx! {
+                                body_end: docked().then(|| rsx! {
                                     div { class: "card-details-stats",
-                                        CardStatsFolds { card }
+                                        CardStatsFolds { card, next }
                                     }
                                 }),
                             }

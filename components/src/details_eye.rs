@@ -49,3 +49,49 @@ pub fn DockEye(eye: DetailsEye, disabled: bool) -> Element {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use dioxus::dioxus_core::NoOpMutations;
+
+    use super::*;
+
+    /// Renders an eye at `wide`, pressed `presses` times, then its dock button and whether the
+    /// details sheet is open.
+    fn render(wide: bool, presses: usize) -> String {
+        fn app(props: (bool, usize)) -> Element {
+            let (wide, presses) = props;
+            let eye = DetailsEye {
+                wide: use_signal(|| wide),
+                sheet: use_signal(|| false),
+            };
+            use_hook(|| (0..presses).for_each(|_| eye.press()));
+            let open = (eye.sheet)();
+            rsx! {
+                DockEye { eye, disabled: false }
+                span { "open={open}" }
+            }
+        }
+        let mut dom = VirtualDom::new_with_props(app, (wide, presses));
+        dom.rebuild(&mut NoOpMutations);
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn below_the_breakpoint_the_eye_shows_and_opens_the_sheet() {
+        let html = render(false, 1);
+        assert!(html.contains("web-dock-eye"), "{html}");
+        assert!(html.contains("open=true"), "{html}");
+        assert!(
+            render(false, 2).contains("open=false"),
+            "a second press shuts it"
+        );
+    }
+
+    #[test]
+    fn on_a_wide_window_the_eye_draws_nothing_and_a_press_does_nothing() {
+        let html = render(true, 1);
+        assert!(!html.contains("web-dock-eye"), "{html}");
+        assert!(html.contains("open=false"), "{html}");
+    }
+}

@@ -21,7 +21,7 @@ const BAND_ROWS: [usize; 2] = [1, 5];
 
 /// The featured cards' ghosts, each its name and role chips' widths: the commander and the MVP
 /// a commander deck shows, so on a phone they share the row at the size loaded cards take.
-const FEATURED_GHOSTS: [(u8, u8); 2] = [(15, 9), (13, 3)];
+const FEATURED_GHOSTS: [(u16, u16); 2] = [(15, 9), (13, 3)];
 
 /// The head: the deck name's words over the facts as tinted chips, the commander's at a
 /// commander name's width, then the featured cards with their name and role chips. The icons sit
@@ -127,7 +127,7 @@ fn CurrencyGhost() -> Element {
 pub fn DeckStatsGhost() -> Element {
     rsx! {
         GhostFold { chars: 6, folded: true, accessory: rsx! { CurrencyGhost {} } }
-        for (i, chars) in [13u8, 4, 9].into_iter().enumerate() {
+        for (i, chars) in [13u16, 4, 9].into_iter().enumerate() {
             GhostFold { key: "{i}", chars, hint: i == 2, folded: true }
         }
     }
@@ -185,7 +185,7 @@ pub fn DeckFootGhost() -> Element {
 #[component]
 pub fn StatsSectionsGhost() -> Element {
     rsx! {
-        for (i, chars) in [13u8, 4, 9].into_iter().enumerate() {
+        for (i, chars) in [13u16, 4, 9].into_iter().enumerate() {
             GhostSection { key: "{i}", chars, open: false, hint: false }
         }
     }

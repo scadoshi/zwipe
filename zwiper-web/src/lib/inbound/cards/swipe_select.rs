@@ -39,7 +39,7 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    BackArrow, CardGhost, DockEye, DockFilter, FromChips, LoadFailed, MeldSource, PageHeader,
+    BackArrow, CardGhost, DockEye, DockFilter, FromRow, LoadFailed, MeldSource, PageHeader,
     PrintingsFace, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face,
     use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back,
 };
@@ -73,7 +73,7 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::otag::{OtagExamplesOpen, use_describe_tag};
 use crate::inbound::cards::printing_sheet::PrintingSheet;
-use crate::inbound::cards::swipe_confirm::{SwipeScreenChips, SwipeSourceRow, use_swipe_confirm};
+use crate::inbound::cards::swipe_confirm::{SwipeScreenChips, use_swipe_confirm};
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, SwipeSelectHint, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, SELECT_LABELS, Shortcut, ShortcutsScreen};
@@ -695,10 +695,12 @@ pub fn SwipeSelect(
         });
     });
 
-    // The From chip: parks this source's filter, takes the other's, and deals again.
-    let next_source = use_callback(move |()| {
+    // A From chip: parks this source's filter, takes the picked one's, and deals again.
+    let pick_source = use_callback(move |to: Source| {
         let from = *source.peek();
-        let to = from.toggled();
+        if to == from {
+            return;
+        }
         let leaving = user_filter.peek().clone();
         parked.write().insert(from, leaving);
         let entering = parked.peek().get(&to).cloned().unwrap_or_default();
@@ -752,7 +754,7 @@ pub fn SwipeSelect(
                     },
                     user_filter,
                     source: maybe_door.map(|_| source),
-                    next_source,
+                    pick_source,
                 }
                 // It scrolls as a screen does and ends as one, with the
                 // site's footer below the fold.
@@ -779,7 +781,7 @@ fn SwipeSelectBody(
     on_retry: EventHandler<()>,
     user_filter: Signal<CardQueryBuilder>,
     source: Option<Signal<Source>>,
-    next_source: Callback<()>,
+    pick_source: Callback<Source>,
 ) -> Element {
     let toast = use_toast();
     let confirm = use_swipe_confirm(&format!("swipe-select {mode:?}"));
@@ -1097,14 +1099,11 @@ fn SwipeSelectBody(
                 // From and a chip per source on their own line above the card, where the pile has
                 // sources; else the last swipe at the top left.
                 if let Some(source) = source {
-                    SwipeSourceRow {
-                        confirm,
+                    FromRow {
+                        picked: source(),
+                        on_pick: move |to: Source| pick_source.call(to),
+                        said: confirm.said(),
                         at_end: !has_card,
-                        FromChips {
-                            labels: Source::ALL.map(Source::label).to_vec(),
-                            picked: Source::ALL.iter().position(|s| *s == source()).unwrap_or_default(),
-                            on_pick: move |_| next_source.call(()),
-                        }
                     }
                 } else {
                     SwipeScreenChips { confirm, at_end: !has_card }

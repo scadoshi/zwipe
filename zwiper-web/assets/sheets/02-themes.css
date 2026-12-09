@@ -7,7 +7,6 @@
 
 .theme-rustbox-dark {
     --bg-primary: #1c1210;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #f7bba1;
     --text-muted: #a97f6d;
     --text-subtle: #c69580;
@@ -68,7 +67,6 @@
 }
 .theme-rustbox-light {
     --bg-primary: #f0dac5;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #3e1f17;
     --text-muted: #804a32;
     --text-subtle: #623d28;
@@ -130,7 +128,6 @@
 
 .theme-gruvbox-dark {
     --bg-primary: #282828;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #ebdbb2;
     --text-muted: #a89984;
     --text-subtle: #c0b196;
@@ -191,7 +188,6 @@
 }
 .theme-gruvbox-light {
     --bg-primary: #fbf1c7;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #32302f;
     --text-muted: #6c6155;
     --text-subtle: #594f47;
@@ -253,7 +249,6 @@
 
 .theme-dracula-dark {
     --bg-primary: #282a36;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #f8f8f2;
     --text-muted: #9595a5;
     --text-subtle: #b5b5c0;
@@ -314,7 +309,6 @@
 }
 .theme-dracula-light {
     --bg-primary: #f8f8f2;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #353748;
     --text-muted: #626780;
     --text-subtle: #50536a;
@@ -376,7 +370,6 @@
 
 .theme-everforest-dark {
     --bg-primary: #272e33;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #d3c6aa;
     --text-muted: #9aa39a;
     --text-subtle: #aebab0;
@@ -437,7 +430,6 @@
 }
 .theme-everforest-light {
     --bg-primary: #f3ead3;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #2a322d;
     --text-muted: #5b6e5b;
     --text-subtle: #475347;
@@ -499,7 +491,6 @@
 
 .theme-catppuccin-dark {
     --bg-primary: #1e1e2e;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #cdd6f4;
     --text-muted: #8790b5;
     --text-subtle: #9da8d0;
@@ -560,7 +551,6 @@
 }
 .theme-catppuccin-light {
     --bg-primary: #eff1f5;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #313344;
     --text-muted: #606376;
     --text-subtle: #4d5064;
@@ -621,7 +611,6 @@
 }
 .theme-darcula-dark {
     --bg-primary: #2b2b2b;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #a9b7c6;
     --text-muted: #808080;
     --text-subtle: #959fa9;
@@ -682,7 +671,6 @@
 }
 .theme-darcula-light {
     --bg-primary: #ffffff;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #080808;
     --text-muted: #8c8c8c;
     --text-subtle: #4a4a4a;
@@ -744,7 +732,6 @@
 
 .theme-tokyo-night-dark {
     --bg-primary: #1a1b26;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #c0caf5;
     --text-muted: #7f8dc0;
     --text-subtle: #9ba4cf;
@@ -805,7 +792,6 @@
 }
 .theme-tokyo-night-light {
     --bg-primary: #d5d6db;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #1d2131;
     --text-muted: #435186;
     --text-subtle: #3e414c;
@@ -867,7 +853,6 @@
 
 .theme-nord-dark {
     --bg-primary: #2e3440;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #eceff4;
     --text-muted: #9ca8c2;
     --text-subtle: #b8c3d7;
@@ -928,7 +913,6 @@
 }
 .theme-nord-light {
     --bg-primary: #eceff4;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #2e3440;
     --text-muted: #57637a;
     --text-subtle: #434c5e;
@@ -990,7 +974,6 @@
 
 .theme-rose-pine-dark {
     --bg-primary: #191724;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #e0def4;
     --text-muted: #8d88a6;
     --text-subtle: #a8a3c0;
@@ -1051,7 +1034,6 @@
 }
 .theme-rose-pine-light {
     --bg-primary: #faf4ed;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #544e76;
     --text-muted: #666480;
     --text-subtle: #5e5780;
@@ -1113,7 +1095,6 @@
 
 .theme-monokai-dark {
     --bg-primary: #272822;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #f8f8f2;
     --text-muted: #9b9a91;
     --text-subtle: #b5b2a8;
@@ -1174,7 +1155,6 @@
 }
 .theme-monokai-light {
     --bg-primary: #fdf9f3;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #3b3930;
     --text-muted: #6a6960;
     --text-subtle: #59564b;
@@ -1235,7 +1215,6 @@
 }
 .theme-monokai-pro-dark {
     --bg-primary: #2d2a2e;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #fcfcfa;
     --text-muted: #939293;
     --text-subtle: #c1c0c0;
@@ -1296,7 +1275,6 @@
 }
 .theme-monokai-pro-light {
     --bg-primary: #faf4f2;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #29242a;
     --text-muted: #918c8e;
     --text-subtle: #706b6e;
@@ -1357,7 +1335,6 @@
 }
 .theme-monokai-pro-machine-dark {
     --bg-primary: #273136;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #f2fffc;
     --text-muted: #8b9798;
     --text-subtle: #b8c4c3;
@@ -1418,7 +1395,6 @@
 }
 .theme-monokai-pro-machine-light {
     --bg-primary: #eaf2f5;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #2c3438;
     --text-muted: #646a6d;
     --text-subtle: #4d5457;
@@ -1479,7 +1455,6 @@
 }
 .theme-monokai-pro-octagon-dark {
     --bg-primary: #282a3a;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #eaf2f1;
     --text-muted: #888d94;
     --text-subtle: #b2b9bd;
@@ -1540,7 +1515,6 @@
 }
 .theme-monokai-pro-octagon-light {
     --bg-primary: #eff0f6;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #2f3140;
     --text-muted: #686c7e;
     --text-subtle: #50546a;
@@ -1601,7 +1575,6 @@
 }
 .theme-monokai-pro-ristretto-dark {
     --bg-primary: #2c2525;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #fff1f3;
     --text-muted: #988e8f;
     --text-subtle: #c3b7b8;
@@ -1662,7 +1635,6 @@
 }
 .theme-monokai-pro-ristretto-light {
     --bg-primary: #f5ece9;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #43383a;
     --text-muted: #736668;
     --text-subtle: #5e5254;
@@ -1723,7 +1695,6 @@
 }
 .theme-monokai-pro-spectrum-dark {
     --bg-primary: #222222;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #f7f1ff;
     --text-muted: #8b888f;
     --text-subtle: #bab6c0;
@@ -1784,7 +1755,6 @@
 }
 .theme-monokai-pro-spectrum-light {
     --bg-primary: #f0f0f0;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #333333;
     --text-muted: #696969;
     --text-subtle: #525252;
@@ -1845,7 +1815,6 @@
 }
 .theme-neovim-dark {
     --bg-primary: #14161b;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #e0e2ea;
     --text-muted: #9b9ea4;
     --text-subtle: #c4c6cd;
@@ -1906,7 +1875,6 @@
 }
 .theme-neovim-light {
     --bg-primary: #e0e2ea;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #14161b;
     --text-muted: #4f5258;
     --text-subtle: #2c2e33;
@@ -1968,7 +1936,6 @@
 
 .theme-one-dark-dark {
     --bg-primary: #282c34;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #abb2bf;
     --text-muted: #8f96a3;
     --text-subtle: #99a0ac;
@@ -2029,7 +1996,6 @@
 }
 .theme-one-dark-light {
     --bg-primary: #fafafa;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #383a42;
     --text-muted: #666971;
     --text-subtle: #525760;
@@ -2090,7 +2056,6 @@
 }
 .theme-poimandres-dark {
     --bg-primary: #1b1e28;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #e4f0fb;
     --text-muted: #767c9d;
     --text-subtle: #a6accd;
@@ -2151,7 +2116,6 @@
 }
 .theme-poimandres-light {
     --bg-primary: #eef2f9;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #2a2f45;
     --text-muted: #6b7191;
     --text-subtle: #525877;
@@ -2213,7 +2177,6 @@
 
 .theme-solarized-dark {
     --bg-primary: #002b36;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #d7dedf;
     --text-muted: #909a9d;
     --text-subtle: #a7b3b6;
@@ -2274,7 +2237,6 @@
 }
 .theme-solarized-light {
     --bg-primary: #fdf6e3;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #3b382c;
     --text-muted: #6a675c;
     --text-subtle: #595446;
@@ -2340,7 +2302,6 @@
 
 .theme-ayu-dark {
     --bg-primary: #0f1419;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #bfbdb6;
     --text-muted: #7a818f;
     --text-subtle: #828a99;
@@ -2401,7 +2362,6 @@
 }
 .theme-ayu-light {
     --bg-primary: #fcfcfc;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #5c6166;
     --text-muted: #6b727b;
     --text-subtle: #6f7277;
@@ -2462,7 +2422,6 @@
 }
 .theme-bluloco-dark {
     --bg-primary: #282c34;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #abb2bf;
     --text-muted: #636d83;
     --text-subtle: #8b93a3;
@@ -2523,7 +2482,6 @@
 }
 .theme-bluloco-light {
     --bg-primary: #f9f9f9;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #383a42;
     --text-muted: #a0a1a7;
     --text-subtle: #6b6d75;
@@ -2585,7 +2543,6 @@
 
 .theme-github-dark {
     --bg-primary: #0d1117;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #c9d1d9;
     --text-muted: #78808c;
     --text-subtle: #8b949e;
@@ -2646,7 +2603,6 @@
 }
 .theme-github-light {
     --bg-primary: #ffffff;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #24292f;
     --text-muted: #6c747e;
     --text-subtle: #57606a;
@@ -2707,7 +2663,6 @@
 }
 .theme-github-high-contrast-dark {
     --bg-primary: #0a0c10;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #f0f3f6;
     --text-muted: #9ea7b3;
     --text-subtle: #bdc4cc;
@@ -2768,7 +2723,6 @@
 }
 .theme-github-high-contrast-light {
     --bg-primary: #ffffff;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #0e1116;
     --text-muted: #66707b;
     --text-subtle: #3d444d;
@@ -2830,7 +2784,6 @@
 
 .theme-kanagawa-dark {
     --bg-primary: #1f1f28;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #dcd7ba;
     --text-muted: #8b8a81;
     --text-subtle: #a6a69c;
@@ -2891,7 +2844,6 @@
 }
 .theme-kanagawa-light {
     --bg-primary: #f2ecbc;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #545464;
     --text-muted: #686760;
     --text-subtle: #66666f;
@@ -2952,7 +2904,6 @@
 }
 .theme-kanagawa-dragon-dark {
     --bg-primary: #181616;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #c5c9c5;
     --text-muted: #7a8382;
     --text-subtle: #9e9b93;
@@ -3013,7 +2964,6 @@
 }
 .theme-kanagawa-dragon-light {
     --bg-primary: #f2ecbc;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #545464;
     --text-muted: #686760;
     --text-subtle: #66666f;
@@ -3074,7 +3024,6 @@
 }
 .theme-material-dark {
     --bg-primary: #212121;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #eeffff;
     --text-muted: #616161;
     --text-subtle: #b0bec5;
@@ -3135,7 +3084,6 @@
 }
 .theme-material-light {
     --bg-primary: #fafafa;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #546e7a;
     --text-muted: #90a4ae;
     --text-subtle: #607d8b;
@@ -3197,7 +3145,6 @@
 
 .theme-night-owl-dark {
     --bg-primary: #011627;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #d6deeb;
     --text-muted: #66859e;
     --text-subtle: #8badc1;
@@ -3258,7 +3205,6 @@
 }
 .theme-night-owl-light {
     --bg-primary: #fbfbfb;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #403f53;
     --text-muted: #5a7582;
     --text-subtle: #65727e;
@@ -3319,7 +3265,6 @@
 }
 .theme-nightfox-dark {
     --bg-primary: #192330;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #cdcecf;
     --text-muted: #71839b;
     --text-subtle: #aeafb0;
@@ -3380,7 +3325,6 @@
 }
 .theme-nightfox-light {
     --bg-primary: #f6f2ee;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #3d2b5a;
     --text-muted: #824d5b;
     --text-subtle: #643f61;
@@ -3442,7 +3386,6 @@
 
 .theme-vantablack-dark {
     --bg-primary: #000000;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #f5f5f5;
     --text-muted: #808080;
     --text-subtle: #b0b0b0;
@@ -3503,7 +3446,6 @@
 }
 .theme-vantablack-light {
     --bg-primary: #ffffff;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #0a0a0a;
     --text-muted: #737373;
     --text-subtle: #4a4a4a;
@@ -3564,7 +3506,6 @@
 }
 .theme-flexoki-dark {
     --bg-primary: #100f0f;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #cecdc3;
     --text-muted: #878580;
     --text-subtle: #b7b5ac;
@@ -3625,7 +3566,6 @@
 }
 .theme-flexoki-light {
     --bg-primary: #fffcf0;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #100f0f;
     --text-muted: #6f6e69;
     --text-subtle: #575653;
@@ -3687,7 +3627,6 @@
 
 .theme-vscode-dark {
     --bg-primary: #1e1e1e;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #d4d4d4;
     --text-muted: #888888;
     --text-subtle: #a0a0a0;
@@ -3748,7 +3687,6 @@
 }
 .theme-vscode-light {
     --bg-primary: #ffffff;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #1e1e1e;
     --text-muted: #737373;
     --text-subtle: #4a4a4a;
@@ -3809,7 +3747,6 @@
 }
 .theme-xcode-dark {
     --bg-primary: #1f1f24;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #ffffff;
     --text-muted: #6c7986;
     --text-subtle: #92a1b1;
@@ -3870,7 +3807,6 @@
 }
 .theme-xcode-light {
     --bg-primary: #ffffff;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #000000;
     --text-muted: #5d6c79;
     --text-subtle: #4a5560;
@@ -3932,7 +3868,6 @@
 
 .theme-zenburn-dark {
     --bg-primary: #3f3f3f;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #dcdccc;
     --text-muted: #aeaea4;
     --text-subtle: #b5b5a5;
@@ -3993,7 +3928,6 @@
 }
 .theme-zenburn-light {
     --bg-primary: #e8e6d8;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #3f3f38;
     --text-muted: #656556;
     --text-subtle: #5c5c50;
@@ -4059,7 +3993,6 @@
 
 .theme-ethereal-dark {
     --bg-primary: #1b1d29;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #d8dbf0;
     --text-muted: #8387a1;
     --text-subtle: #a6aacb;
@@ -4120,7 +4053,6 @@
 }
 .theme-ethereal-light {
     --bg-primary: #f4f5fb;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #3a3d55;
     --text-muted: #676c8b;
     --text-subtle: #63667e;
@@ -4182,7 +4114,6 @@
 
 .theme-hackerman-dark {
     --bg-primary: #050805;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #33ff33;
     --text-muted: #208e20;
     --text-subtle: #2ccc2c;
@@ -4243,7 +4174,6 @@
 }
 .theme-hackerman-light {
     --bg-primary: #e6f2e6;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #0a3a0a;
     --text-muted: #477447;
     --text-subtle: #2c5c2c;
@@ -4305,7 +4235,6 @@
 
 .theme-matte-black-dark {
     --bg-primary: #121212;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #e8e8e8;
     --text-muted: #808080;
     --text-subtle: #9a9a9a;
@@ -4366,7 +4295,6 @@
 }
 .theme-matte-black-light {
     --bg-primary: #efefef;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #161616;
     --text-muted: #6a6a6a;
     --text-subtle: #444444;
@@ -4427,7 +4355,6 @@
 }
 .theme-melange-dark {
     --bg-primary: #292522;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #ece1d7;
     --text-muted: #867462;
     --text-subtle: #c1a78e;
@@ -4488,7 +4415,6 @@
 }
 .theme-melange-light {
     --bg-primary: #f1f1f1;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #54433a;
     --text-muted: #a98a78;
     --text-subtle: #7d6658;
@@ -4550,7 +4476,6 @@
 
 .theme-miasma-dark {
     --bg-primary: #222222;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #c2c2b0;
     --text-muted: #8d8d80;
     --text-subtle: #9a9a8a;
@@ -4611,7 +4536,6 @@
 }
 .theme-miasma-light {
     --bg-primary: #e6e2d4;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #33332a;
     --text-muted: #636354;
     --text-subtle: #52524a;
@@ -4672,7 +4596,6 @@
 }
 .theme-modus-dark {
     --bg-primary: #000000;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #ffffff;
     --text-muted: #989898;
     --text-subtle: #c6daff;
@@ -4733,7 +4656,6 @@
 }
 .theme-modus-light {
     --bg-primary: #ffffff;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #000000;
     --text-muted: #595959;
     --text-subtle: #193668;
@@ -4795,7 +4717,6 @@
 
 .theme-osaka-jade-dark {
     --bg-primary: #111c18;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #c1cec4;
     --text-muted: #76897f;
     --text-subtle: #97a89e;
@@ -4856,7 +4777,6 @@
 }
 .theme-osaka-jade-light {
     --bg-primary: #e8efe8;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #24332c;
     --text-muted: #5c6c63;
     --text-subtle: #455249;
@@ -4917,7 +4837,6 @@
 }
 .theme-oxocarbon-dark {
     --bg-primary: #161616;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #dde1e6;
     --text-muted: #8d8d8d;
     --text-subtle: #a8a8a8;
@@ -4978,7 +4897,6 @@
 }
 .theme-oxocarbon-light {
     --bg-primary: #ffffff;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #161616;
     --text-muted: #525252;
     --text-subtle: #37474f;
@@ -5041,7 +4959,6 @@
 
 .theme-synthwave-84-dark {
     --bg-primary: #262335;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #f5eeff;
     --text-muted: #848bbd;
     --text-subtle: #b6a8d8;
@@ -5102,7 +5019,6 @@
 }
 .theme-synthwave-84-light {
     --bg-primary: #f5eefb;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #2d2340;
     --text-muted: #706589;
     --text-subtle: #574a70;
@@ -5163,7 +5079,6 @@
 }
 .theme-terafox-dark {
     --bg-primary: #152528;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #e6eaea;
     --text-muted: #587b7b;
     --text-subtle: #cbd9d8;
@@ -5224,7 +5139,6 @@
 }
 .theme-terafox-light {
     --bg-primary: #f6f2ee;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #3d2b5a;
     --text-muted: #824d5b;
     --text-subtle: #643f61;
@@ -5286,7 +5200,6 @@
 
 .theme-powershell-dark {
     --bg-primary: #012456;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #eeedf0;
     --text-muted: #8fa0c4;
     --text-subtle: #b3bed4;
@@ -5347,7 +5260,6 @@
 }
 .theme-powershell-light {
     --bg-primary: #f2f4f8;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #012456;
     --text-muted: #5a6b8c;
     --text-subtle: #364c72;
@@ -5409,7 +5321,6 @@
 
 .theme-docs-rs-dark {
     --bg-primary: #353535;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #dddddd;
     --text-muted: #a1a1a1;
     --text-subtle: #bcbcbc;
@@ -5472,7 +5383,6 @@
 }
 .theme-docs-rs-light {
     --bg-primary: #f9f7ec;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #2a2a2a;
     --text-muted: #6e6a5c;
     --text-subtle: #4c4a40;
@@ -5535,7 +5445,6 @@
 }
 .theme-eclipse-dark {
     --bg-primary: #1e1f22;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #d9e8f7;
     --text-muted: #808080;
     --text-subtle: #a0a0a0;
@@ -5596,7 +5505,6 @@
 }
 .theme-eclipse-light {
     --bg-primary: #ffffff;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #000000;
     --text-muted: #808080;
     --text-subtle: #4d4d4d;
@@ -5662,7 +5570,6 @@
 
 .theme-protanopia-dark {
     --bg-primary: #1e1e22;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #d6d1d1;
     --text-muted: #958f8f;
     --text-subtle: #ada7a7;
@@ -5723,7 +5630,6 @@
 }
 .theme-protanopia-light {
     --bg-primary: #f2f0ed;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #383232;
     --text-muted: #686262;
     --text-subtle: #564f4f;
@@ -5785,7 +5691,6 @@
 
 .theme-deuteranopia-dark {
     --bg-primary: #1e1f24;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #d1d4d8;
     --text-muted: #8f9297;
     --text-subtle: #a6aab1;
@@ -5846,7 +5751,6 @@
 }
 .theme-deuteranopia-light {
     --bg-primary: #f0f0f4;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #313339;
     --text-muted: #616369;
     --text-subtle: #4e5158;
@@ -5908,7 +5812,6 @@
 
 .theme-tritanopia-dark {
     --bg-primary: #22201e;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #d8d3d2;
     --text-muted: #98918f;
     --text-subtle: #b0a8a6;
@@ -5969,7 +5872,6 @@
 }
 .theme-tritanopia-light {
     --bg-primary: #f2efe8;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #38312f;
     --text-muted: #686260;
     --text-subtle: #564f4c;
@@ -6031,7 +5933,6 @@
 
 .theme-achromatopsia-dark {
     --bg-primary: #1a1a1a;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
     --text-primary: #f0f0f0;
     --text-muted: #8a8a8a;
     --text-subtle: #b8b8b8;
@@ -6092,7 +5993,6 @@
 }
 .theme-achromatopsia-light {
     --bg-primary: #f2f2f2;
-    --bg-overlay: rgba(0, 0, 0, 0.3);
     --text-primary: #141414;
     --text-muted: #6b6b6b;
     --text-subtle: #444444;
@@ -6159,7 +6059,6 @@
 :root {
     /* Background */
     --bg-primary: #282828;
-    --bg-overlay: rgba(0, 0, 0, 0.6);
 
     /* Text */
     --text-primary: #ebdbb2;
@@ -6214,42 +6113,36 @@
    derived: the sink and the grid
  ==================== */
 
-/* The recessed background under the panels, the faint grid drawn on it, the
-   raised surface of a control that floats over a panel (the action dock),
-   mixed from the active theme's own colors, and the three shadow levels.
-   Each level is larger and softer than the one below, in stacked layers
-   whose offset and blur grow together, all cast from straight above: sm for
-   what sits on the page (chips, buttons, inputs, cards, bars), md for what
-   floats over it (the dock, toasts, banners, dropdowns) and lg for what
-   covers it (sheets, drawers, modals, dialogs). Declared on the element
-   that carries the theme class, so color-mix() resolves against that theme
-   rather than the root's. */
+/* The recessed background under the panels, the faint grid drawn on it,
+   the fill of floating chrome (the text color faintly over the page: menus,
+   hints, the dock's buttons), the dim behind a sheet or dialog, and the
+   shadow levels, mixed from the active theme's own colors. Each level is
+   larger and softer than the one below, all cast from straight above: sm
+   is the hosts' own, since nothing of the kit's that sits on the page casts
+   one; md for everything that floats over the page (toasts, banners,
+   menus, hints, sheets, drawers, dialogs), and lg the same, kept for the
+   hosts that name it. Declared on
+   the element that carries the theme class, so color-mix() resolves against
+   that theme rather than the root's. */
 :root,
 [class*="theme-"][class*="-dark"],
 [class*="theme-"][class*="-light"] {
     --grid-line: color-mix(in srgb, var(--text-primary) 4%, transparent);
     --grid-size: 28px;
     --bg-sink: color-mix(in srgb, var(--bg-primary), #000 15%);
-    --bg-raised: color-mix(in srgb, var(--bg-primary), #fff 6%);
+    --bg-raised: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
+    --bg-overlay: color-mix(in srgb, var(--bg-primary) 45%, transparent);
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.22), 0 2px 4px rgb(0 0 0 / 0.18);
-    --shadow-md: 0 2px 4px rgb(0 0 0 / 0.16), 0 4px 8px rgb(0 0 0 / 0.18), 0 8px 16px rgb(0 0 0 / 0.2);
-    --shadow-lg:
-        0 2px 4px rgb(0 0 0 / 0.12), 0 6px 12px rgb(0 0 0 / 0.16), 0 12px 24px rgb(0 0 0 / 0.2),
-        0 24px 48px rgb(0 0 0 / 0.24);
+    --shadow-md: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 14px rgb(0 0 0 / 0.32), 0 18px 40px rgb(0 0 0 / 0.38);
+    --shadow-lg: var(--shadow-md);
 }
 
 /* A light theme lifts the sink toward white, since darkening a cream palette
-   reads muddy, sets the raised surface a shade darker than the panel, since
-   a cream panel has nowhere lighter to go, and halves the shadows, which show
-   plainly on a light page. */
+   reads muddy, and halves the shadows, which show plainly on a light page. */
 [class*="theme-"][class*="-light"] {
     --bg-sink: color-mix(in srgb, var(--bg-primary), #fff 35%);
-    --bg-raised: color-mix(in srgb, var(--bg-primary), #000 5%);
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.1), 0 2px 4px rgb(0 0 0 / 0.08);
-    --shadow-md: 0 2px 4px rgb(0 0 0 / 0.07), 0 4px 8px rgb(0 0 0 / 0.08), 0 8px 16px rgb(0 0 0 / 0.1);
-    --shadow-lg:
-        0 2px 4px rgb(0 0 0 / 0.06), 0 6px 12px rgb(0 0 0 / 0.08), 0 12px 24px rgb(0 0 0 / 0.1),
-        0 24px 48px rgb(0 0 0 / 0.14);
+    --shadow-md: 0 1px 2px rgb(0 0 0 / 0.15), 0 6px 14px rgb(0 0 0 / 0.16), 0 18px 40px rgb(0 0 0 / 0.19);
 }
 
 /* ==================

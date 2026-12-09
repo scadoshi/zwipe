@@ -55,6 +55,18 @@ const DOCK_GAP: &str = "calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-
 const WEB_ROWS: &[Row] = &[
     (
         WIDE,
+        ".web-examples-body",
+        Want::Has("padding-right: calc(var(--web-dock-panel-width) + 2rem);"),
+        "ui-port: the card centers in the room the always-open details drawer leaves",
+    ),
+    (
+        WIDE,
+        ".web-swipe-select-body",
+        Want::Has("padding-right: calc(var(--web-dock-panel-width) + 2rem);"),
+        "ui-port: the card centers in the room the always-open details drawer leaves",
+    ),
+    (
+        WIDE,
         ".screen-content.card-swipe.web-swipe-select-body",
         Want::Has("overflow: visible;"),
         "9914b0135 (351): a skipped or picked commander flies past the body's edge",

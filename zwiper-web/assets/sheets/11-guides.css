@@ -36,7 +36,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: var(--shadow-sm);
     font-family: monospace;
 }
 

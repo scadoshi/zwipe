@@ -8,7 +8,7 @@ use crate::inbound::chrome::ghost::{GhostChip, GhostHint, GhostText};
 /// A form field's label row: its label `chars` wide, its `?`, then
 /// `extra` (a count, chips).
 #[component]
-fn GhostLabelRow(chars: u8, #[props(default)] extra: Option<Element>) -> Element {
+fn GhostLabelRow(chars: u16, #[props(default)] extra: Option<Element>) -> Element {
     rsx! {
         div { class: "label-row",
             label { class: "label", GhostText { chars } }
@@ -21,7 +21,7 @@ fn GhostLabelRow(chars: u8, #[props(default)] extra: Option<Element>) -> Element
 /// A field's box with a value `chars` wide in it; `input` sets the line
 /// height an `input` element draws its text at.
 #[component]
-fn GhostBox(chars: u8, #[props(default)] input: bool) -> Element {
+fn GhostBox(chars: u16, #[props(default)] input: bool) -> Element {
     rsx! {
         div {
             class: "input-clear-wrap",
@@ -36,7 +36,7 @@ fn GhostBox(chars: u8, #[props(default)] input: bool) -> Element {
 
 /// A panel of the deck form: its title `chars` wide over `children`.
 #[component]
-fn GhostFormPanel(chars: u8, children: Element) -> Element {
+fn GhostFormPanel(chars: u16, children: Element) -> Element {
     rsx! {
         div { class: "web-form-panel",
             div { class: "settings-list-header web-form-head",
@@ -49,7 +49,7 @@ fn GhostFormPanel(chars: u8, children: Element) -> Element {
 
 /// A centered wrapping row of chips whose labels are the given widths.
 #[component]
-fn GhostChips(chips: Vec<u8>) -> Element {
+fn GhostChips(chips: Vec<u16>) -> Element {
     rsx! {
         div { class: "chip-row", style: "flex-wrap: wrap; justify-content: center;",
             for (i, chars) in chips.into_iter().enumerate() {

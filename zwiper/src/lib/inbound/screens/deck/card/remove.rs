@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use components::icons::{self, EyeIcon};
-use components::{DockAction, DockFilter, FromChips, ToastOptions, Toasts, use_toast};
+use components::{DockAction, DockFilter, FromRow, ToastOptions, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -41,7 +41,7 @@ use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::interactions::swipe::{SwipeDownArea, SwipeStack};
 use crate::inbound::components::screen_header::ScreenHeader;
-use crate::inbound::components::swipe_confirm::{self, Said, SwipeConfirmChip};
+use crate::inbound::components::swipe_confirm::{self, Said};
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, component, screen};
 use crate::inbound::components::ui_toast;
@@ -558,19 +558,15 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                 // From and a chip per board on their own line above the card,
                 // the current one picked. The last swipe's chips take the
                 // line's right end.
-                div { class: "swipe-source-row",
-                    FromChips {
-                        labels: BoardFilter::ALL.map(BoardFilter::label).to_vec(),
-                        picked: BoardFilter::ALL.iter().position(|b| *b == board_filter).unwrap_or_default(),
-                        loading,
-                        on_pick: move |picked: usize| {
-                            if let Some(&board) = BoardFilter::ALL.get(picked) {
-                                driver.dispatch(Action::PickBoard(board));
-                                driver.bump_filter();
-                            }
-                        },
-                    }
-                    SwipeConfirmChip { said: driver.said, at_end: stack_empty }
+                FromRow {
+                    picked: board_filter,
+                    on_pick: move |board: BoardFilter| {
+                        driver.dispatch(Action::PickBoard(board));
+                        driver.bump_filter();
+                    },
+                    said: (driver.said)(),
+                    at_end: stack_empty,
+                    loading,
                 }
 
                 div { class: "form-container",

@@ -12,7 +12,7 @@ use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, DockEye, DockFilter, FromChips, Mounted, SheetFrame, SheetWide, TOAST_QUICK,
+    CardGhost, DockEye, DockFilter, FromRow, Mounted, SheetFrame, SheetWide, TOAST_QUICK,
     spawn_write, use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
@@ -48,7 +48,7 @@ use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::card_stores::{CardStores, Restore};
 use crate::inbound::cards::card_info::CardDetailsSheet;
 use crate::inbound::cards::printing_sheet::PrintingSheet;
-use crate::inbound::cards::swipe_confirm::{SwipeConfirm, SwipeSourceRow, Tone, use_swipe_confirm};
+use crate::inbound::cards::swipe_confirm::{SwipeConfirm, Tone, use_swipe_confirm};
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, REMOVE_LABELS, Shortcut, ShortcutsScreen};
@@ -784,20 +784,15 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                     div { class: "form-container",
                         // From and a chip per board on their own line above the card, the
                         // current one picked.
-                        SwipeSourceRow {
-                            confirm,
+                        FromRow {
+                            picked: view,
+                            on_pick: move |board: BoardFilter| {
+                                board_filter.set(board);
+                                bump();
+                            },
+                            said: confirm.said(),
                             at_end: current.is_none(),
-                            FromChips {
-                                labels: BoardFilter::ALL.map(BoardFilter::label).to_vec(),
-                                picked: BoardFilter::ALL.iter().position(|b| *b == view).unwrap_or_default(),
-                                loading: !loaded(),
-                                on_pick: move |picked: usize| {
-                                    if let Some(&board) = BoardFilter::ALL.get(picked) {
-                                        board_filter.set(board);
-                                        bump();
-                                    }
-                                },
-                            }
+                            loading: !loaded(),
                         }
                         if current.is_some() {
                             SwipeStack {

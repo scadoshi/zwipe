@@ -8,6 +8,7 @@
 //! recording it again. The hints are zwipe-core's and their copy zwipe-ui's.
 
 use components::hint::{ContentHintDialog, guide_for_one_time, guide_for_swipe_select};
+use components::use_wide;
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -89,7 +90,7 @@ pub fn FirstDeckHintDialog(open: Signal<bool>, wide: bool) -> Element {
     rsx! {
         ContentHintDialog {
             open,
-            content: one_time::first_deck(if wide { one_time::DeckLayout::Wide } else { one_time::DeckLayout::Narrow }),
+            content: one_time::first_deck(one_time::DeckLayout::at(wide)),
             actions: guide_for_one_time(OneTimeHint::FirstDeck),
         }
     }
@@ -98,10 +99,11 @@ pub fn FirstDeckHintDialog(open: Signal<bool>, wide: bool) -> Element {
 /// The `swipe_select` hint for the overlay's `mode`.
 #[component]
 pub fn SwipeSelectHint(open: Signal<bool>, mode: SwipeSelectMode) -> Element {
+    let layout = one_time::DeckLayout::at(use_wide()());
     rsx! {
         ContentHintDialog {
             open,
-            content: one_time::swipe_select(mode),
+            content: one_time::swipe_select(mode, layout),
             actions: guide_for_swipe_select(mode),
         }
     }

@@ -1,13 +1,12 @@
 //! The card screen at `/card/<slug>` and `/card/<slug>/<id>`, signed in or out, over the
 //! [`card_lookup`] model.
 //!
-//! One card draws as a swipe screen does: on a wide window the card in the middle, its details
-//! the docked panel the eye hides and shows, and its stats in the column at the left from
+//! One card draws as a swipe screen does: on a wide window the card with its details always in
+//! the docked panel beside it, and its stats in the column at the left from
 //! [`STATS_COLUMN_PX`], folded at the end of the details narrower; on a phone the card alone,
-//! the eye opening its details drawer. Send to, Share and the eye are the floating action dock,
-//! Create account in Send to's place signed out; `?` says what the dock's buttons do. Several
-//! cards
-//! that share a name show as the deck page's Stacks grid, each a whole card that opens its
+//! the eye opening its details drawer. Send to, Share and (on phones) the eye are the floating
+//! action dock, Create account in Send to's place signed out; `?` says what the dock's buttons
+//! do. Several cards that share a name show as the deck page's Stacks grid, each a whole card that opens its
 //! printing. `?open=send-to` opens Send to once the card shows: a signed-out Send to goes to
 //! Login and comes back with it. A printing picked in Printings takes the card's place and goes
 //! in the route as `?printing=<id>`, so a reload or a shared link shows it.
@@ -190,8 +189,8 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     let send_to = use_send_to();
     let model = use_signal(State::new);
     let mut printings_open = use_signal(|| false);
-    // The card's details: the drawer the eye opens below the wide layout, the docked panel it
-    // hides and shows on a wide window, as on the swipe screens.
+    // The card's details: the drawer the eye opens below the wide layout; on a wide window the
+    // docked panel, always shown, as on the swipe screens.
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details);
     use_hover_tilt();

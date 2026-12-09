@@ -340,9 +340,9 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
     // Show and its one Art chip, selected, as the loaded row holds.
     let show_row = concat!(
         "<span class=\"stat-chip stat-chip-p1 chip-row-label ghost-box\">",
-        "<span class=\"skeleton-bar ghost-text\" style=\"width: 4ch;\"></span></span>",
+        "<span class=\"skeleton-bar ghost-text\" style=\"width: 4ch\"></span></span>",
         "<div class=\"chip selected ghost-box\" style=\"line-height: normal;\">",
-        "<span class=\"skeleton-bar ghost-text\" style=\"width: 3ch;\"></span></div></div>",
+        "<span class=\"skeleton-bar ghost-text\" style=\"width: 3ch\"></span></div></div>",
     );
     for (list, ghost) in [("Maybeboard", maybeboard), ("Suggested", suggested)] {
         assert!(ghost.contains(show_row), "{list}'s Show row: {ghost}");
@@ -351,7 +351,7 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
     let (_, header) = suggested
         .split_once("card-group-header card-group-header-with-hint")
         .unwrap();
-    let title = header.find("width: 9ch;").unwrap();
+    let title = header.find("width: 9ch").unwrap();
     let hint = header.find("card-list-fold-hint").unwrap();
     let swipe = header.find("card-group-header-actions").unwrap();
     assert!(

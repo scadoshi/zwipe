@@ -1409,12 +1409,6 @@ fn the_copy_matches_the_app() {
     assert_eq!((QUICK, NORMAL), (crate::toast::QUICK, crate::toast::NORMAL));
 }
 
-#[test]
-fn the_source_toggle_flips_between_the_two() {
-    assert_eq!(Source::Search.toggled(), Source::Maybeboard);
-    assert_eq!(Source::Maybeboard.toggled(), Source::Search);
-}
-
 /// The maybeboard says it ran out only for a loaded deck, an empty stack and no filter to blame.
 #[test]
 fn the_maybeboard_end_needs_a_deck_an_empty_stack_and_no_ghost_note() {

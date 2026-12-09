@@ -63,7 +63,8 @@ fn building_a_deck() -> Vec<Block> {
     ]
 }
 
-/// Which deck page the first-deck hint describes.
+/// Which layout a hint describes: the deck page's docks, or whether the swipe screens show a
+/// card's details beside it (wide) or behind the eye (narrow).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DeckLayout {
     /// The app, and the web below its breakpoint: the dock holds the pencil,
@@ -72,6 +73,14 @@ pub enum DeckLayout {
     /// The wide web page: one dock holds add and remove, the filter and
     /// undo, then edit, clone and share.
     Wide,
+}
+
+impl DeckLayout {
+    /// The layout at a window that is `wide` or not.
+    #[must_use]
+    pub const fn at(wide: bool) -> Self {
+        if wide { Self::Wide } else { Self::Narrow }
+    }
 }
 
 /// The first-deck hint for the deck page's `layout`.
@@ -274,9 +283,10 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     icon_key(KeyIcon::Undo),
                     text(" undoes the last swipe, even at the end of the stack"),
                 ]),
-                line(vec![text(
-                    "The board chips at the bottom left pick which board you are trimming",
-                )]),
+                line(vec![
+                    key("From"),
+                    text(" picks which board you are trimming: Main, Maybe, Side or All"),
+                ]),
             ],
         ),
         OneTimeHint::Filter => content(
@@ -458,9 +468,10 @@ fn up_saves() -> Block {
     ])
 }
 
-/// The Swipe select hint, which changes with its overlay.
+/// The Swipe select hint, which changes with its overlay and, for the suggested deal, with where
+/// `layout` puts the card's details.
 #[must_use]
-pub fn swipe_select(mode: SwipeSelectMode) -> HintContent {
+pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
     let mut blocks = match mode {
         SwipeSelectMode::Suggested { .. } => vec![
             bullet(vec![
@@ -519,11 +530,17 @@ pub fn swipe_select(mode: SwipeSelectMode) -> HintContent {
     ]));
     let title = match mode {
         SwipeSelectMode::Suggested { has_filter } => {
-            blocks.push(line(vec![
-                text("Best fit first, and it keeps dealing as you swipe. "),
-                icon_key(KeyIcon::Eye),
-                text(" shows why each one was suggested"),
-            ]));
+            let why = match layout {
+                DeckLayout::Narrow => vec![
+                    text("Best fit first, and it keeps dealing as you swipe. "),
+                    icon_key(KeyIcon::Eye),
+                    text(" shows why each one was suggested"),
+                ],
+                DeckLayout::Wide => vec![text(
+                    "Best fit first, and it keeps dealing as you swipe. Card details show why each one was suggested",
+                )],
+            };
+            blocks.push(line(why));
             if has_filter {
                 blocks.push(line(vec![
                     icon_key(KeyIcon::Funnel),
@@ -713,7 +730,7 @@ mod tests {
 
     #[test]
     fn from_the_maybeboard_left_skips_up_saves_and_right_starts_a_deck() {
-        let hint = swipe_select(SwipeSelectMode::StartsDeck);
+        let hint = swipe_select(SwipeSelectMode::StartsDeck, DeckLayout::Narrow);
         assert_eq!(hint.title, "Maybeboard", "the swipe's own title");
         let lines: Vec<String> = hint.blocks.iter().take(4).map(Block::plain).collect();
         assert_eq!(
@@ -772,7 +789,7 @@ mod tests {
     #[test]
     fn up_saves_only_where_the_pile_holds_commanders() {
         let says_up = |mode| {
-            swipe_select(mode)
+            swipe_select(mode, DeckLayout::Narrow)
                 .blocks
                 .iter()
                 .any(|b| b.plain().starts_with("Swipe up"))
@@ -847,7 +864,10 @@ mod tests {
 
     #[test]
     fn the_suggested_swipe_reads_as_the_deal_does() {
-        let suggested = swipe_select(SwipeSelectMode::Suggested { has_filter: true });
+        let suggested = swipe_select(
+            SwipeSelectMode::Suggested { has_filter: true },
+            DeckLayout::Narrow,
+        );
         let lines: Vec<String> = suggested.blocks.iter().map(Block::plain).collect();
         assert!(
             lines
@@ -865,26 +885,50 @@ mod tests {
             lines.last().map(String::as_str),
             Some("funnel narrows what it deals")
         );
+        let wide = swipe_select(
+            SwipeSelectMode::Suggested { has_filter: true },
+            DeckLayout::Wide,
+        );
+        let wide: Vec<String> = wide.blocks.iter().map(Block::plain).collect();
+        assert!(wide.iter().all(|l| !l.contains("eye")), "{wide:?}");
+        assert!(
+            wide.iter()
+                .any(|l| l.ends_with("Card details show why each one was suggested")),
+            "{wide:?}"
+        );
     }
 
     #[test]
     fn swipe_select_names_its_slot_or_the_suggested_mode() {
-        let picking = swipe_select(SwipeSelectMode::Picking(Slot::Partner.noun(None)));
+        let picking = swipe_select(
+            SwipeSelectMode::Picking(Slot::Partner.noun(None)),
+            DeckLayout::Narrow,
+        );
         assert_eq!(picking.title, "Swipe select");
         assert_eq!(picking.blocks[0].plain(), "Swipe right picks that partner");
-        let suggested = swipe_select(SwipeSelectMode::Suggested { has_filter: true });
+        let suggested = swipe_select(
+            SwipeSelectMode::Suggested { has_filter: true },
+            DeckLayout::Narrow,
+        );
         assert_eq!(suggested.title, "Suggested commanders");
         assert_eq!(suggested.blocks.len(), 6);
         assert_eq!(suggested.blocks[5].plain(), "funnel narrows what it deals");
         assert_eq!(suggested.blocks[5].spans()[0], icon_key(KeyIcon::Funnel));
         assert_eq!(
-            swipe_select(SwipeSelectMode::Suggested { has_filter: false })
-                .blocks
-                .len(),
+            swipe_select(
+                SwipeSelectMode::Suggested { has_filter: false },
+                DeckLayout::Narrow
+            )
+            .blocks
+            .len(),
             5
         );
         assert_eq!(
-            swipe_select(SwipeSelectMode::Picking(Slot::SignatureSpell.noun(None))).blocks[0]
+            swipe_select(
+                SwipeSelectMode::Picking(Slot::SignatureSpell.noun(None)),
+                DeckLayout::Narrow
+            )
+            .blocks[0]
                 .plain(),
             "Swipe right picks that signature spell"
         );

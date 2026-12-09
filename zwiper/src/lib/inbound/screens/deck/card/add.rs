@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use components::icons::{self, BoltIcon, EyeIcon};
 use components::{
-    DockAction, DockCount, DockFilter, FromChips, LoadFailed, Mounted, ToastOptions, Toasts,
+    DockAction, DockCount, DockFilter, FromRow, LoadFailed, Mounted, ToastOptions, Toasts,
     spawn_in_order, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
@@ -42,7 +42,7 @@ use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::on_bump::use_on_bump;
 use crate::inbound::components::screen_header::ScreenHeader;
-use crate::inbound::components::swipe_confirm::{self, Said, SwipeConfirmChip};
+use crate::inbound::components::swipe_confirm::{self, Said};
 use crate::inbound::components::telemetry::flush_loop;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, component, screen};
@@ -795,18 +795,14 @@ fn AddFor(deck_id: Uuid) -> Element {
                 // From and a chip per source on their own line above the card,
                 // the current one picked. The last swipe's chips take the
                 // line's right end.
-                div { class: "swipe-source-row",
-                    FromChips {
-                        labels: Source::ALL.map(Source::label).to_vec(),
-                        picked: Source::ALL.iter().position(|s| *s == source).unwrap_or_default(),
-                        on_pick: move |picked: usize| {
-                            if let Some(&next) = Source::ALL.get(picked) {
-                                let remembered = filter_store.restore(scope(next), deck_id);
-                                driver.dispatch(Action::PickSource { source: next, remembered });
-                            }
-                        },
-                    }
-                    SwipeConfirmChip { said: driver.said, at_end: pile == Pile::End }
+                FromRow {
+                    picked: source,
+                    on_pick: move |next: Source| {
+                        let remembered = filter_store.restore(scope(next), deck_id);
+                        driver.dispatch(Action::PickSource { source: next, remembered });
+                    },
+                    said: (driver.said)(),
+                    at_end: pile == Pile::End,
                 }
 
                 div { class : "form-container",

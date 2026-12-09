@@ -46,6 +46,12 @@ impl PartialEq for SwipeConfirm {
 }
 
 impl SwipeConfirm {
+    /// The chip's words and their count, as [`components::FromRow`] and [`SwipeConfirmPair`]
+    /// draw them.
+    pub fn said(self) -> Option<(u32, String)> {
+        (self.said)()
+    }
+
     /// The word the chip shows, if any, for a screen to keep as it goes.
     pub fn last(self) -> Option<String> {
         self.said
@@ -147,7 +153,7 @@ pub fn use_swipe_confirm(slot: &str) -> SwipeConfirm {
 #[component]
 pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -> Element {
     rsx! {
-        components::ConfirmWords { said: (confirm.said)(), at_end }
+        components::ConfirmWords { said: confirm.said(), at_end }
     }
 }
 
@@ -156,19 +162,6 @@ pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -
 pub fn SwipeScreenChips(confirm: SwipeConfirm, #[props(default)] at_end: bool) -> Element {
     rsx! {
         div { class: "web-screen-chips",
-            SwipeConfirmPair { confirm, at_end }
-        }
-    }
-}
-
-/// A swipe screen's From row, in flow above the card: the From chips (`children`, a
-/// [`components::FromChips`]), then the last swipe's pair at the row's right end. Where one line is
-/// too narrow the pair wraps under the chips.
-#[component]
-pub fn SwipeSourceRow(confirm: SwipeConfirm, at_end: bool, children: Element) -> Element {
-    rsx! {
-        div { class: "swipe-source-row",
-            {children}
             SwipeConfirmPair { confirm, at_end }
         }
     }

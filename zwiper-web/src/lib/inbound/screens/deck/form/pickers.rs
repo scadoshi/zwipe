@@ -38,7 +38,7 @@ use crate::inbound::chrome::ghost::GhostChip;
 use crate::inbound::screens::oracle_tag_dictionary::OracleTagDictionary;
 
 /// The tag grid ghost's chip widths, in characters, varied like loaded tag names.
-const TAG_GHOST_CHARS: [u8; 12] = [12, 8, 16, 5, 8, 12, 8, 5, 16, 8, 12, 5];
+const TAG_GHOST_CHARS: [u16; 12] = [12, 8, 16, 5, 8, 12, 8, 5, 16, 8, 12, 5];
 
 /// Whether an open picker covers the form, as a screen over another does: on a window
 /// narrower than [`PICKER_DRAWER_PX`] (`narrow`) while any of the three (`open`) is open.

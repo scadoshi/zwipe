@@ -1123,14 +1123,25 @@ fn the_maybeboard_swipe_starts_on_search_and_only_it_has_from() {
     let mut picking = State::new();
     let _ = picking.update(open(Mode::Commander(Format::Commander)));
     assert_eq!(picking.source(), None, "a command-zone pick has no From");
-    assert_eq!(picking.update(Action::PickSource), Vec::new());
+    assert_eq!(
+        picking.update(Action::PickSource(Source::Maybeboard)),
+        Vec::new()
+    );
+}
+
+#[test]
+fn picking_the_source_already_shown_deals_nothing() {
+    let mut state = State::new();
+    let _ = state.update(open_with_from());
+    assert_eq!(state.update(Action::PickSource(Source::Search)), Vec::new());
+    assert_eq!(state.source(), Some(Source::Search));
 }
 
 #[test]
 fn from_switches_to_the_saved_commanders_matched_for_commander() {
     let mut state = State::new();
     let _ = state.update(open_with_from());
-    let ticket = maybe_load_of(&state.update(Action::PickSource));
+    let ticket = maybe_load_of(&state.update(Action::PickSource(Source::Maybeboard)));
     assert_eq!(state.source(), Some(Source::Maybeboard));
     assert_eq!(state.status(), Status::Loading);
     let effects = state.update(Action::MaybeboardLoaded {
@@ -1157,7 +1168,7 @@ fn from_switches_to_the_saved_commanders_matched_for_commander() {
 fn the_saved_pile_says_why_it_is_empty() {
     let mut state = State::new();
     let _ = state.update(open_with_from());
-    let ticket = maybe_load_of(&state.update(Action::PickSource));
+    let ticket = maybe_load_of(&state.update(Action::PickSource(Source::Maybeboard)));
     let _ = state.update(Action::MaybeboardLoaded {
         ticket,
         saved: Vec::new(),
@@ -1186,13 +1197,13 @@ fn each_source_keeps_its_own_filter() {
     let mut search_filter = CardQueryBuilder::new();
     search_filter.set_name_contains("meren");
     let _ = state.update(Action::Filter(search_filter.clone()));
-    let _ = state.update(Action::PickSource);
+    let _ = state.update(Action::PickSource(Source::Maybeboard));
     assert_eq!(
         *state.filter(),
         CardQueryBuilder::new(),
         "Maybe starts unfiltered"
     );
-    let back = state.update(Action::PickSource);
+    let back = state.update(Action::PickSource(Source::Search));
     assert_eq!(
         *state.filter(),
         search_filter,
@@ -1209,7 +1220,7 @@ fn every_fresh_open_starts_on_search_with_its_own_filter() {
     let mut search_filter = CardQueryBuilder::new();
     search_filter.set_name_contains("meren");
     let _ = state.update(Action::Filter(search_filter.clone()));
-    let ticket = maybe_load_of(&state.update(Action::PickSource));
+    let ticket = maybe_load_of(&state.update(Action::PickSource(Source::Maybeboard)));
     let _ = state.update(Action::MaybeboardLoaded {
         ticket,
         saved: vec![legend("Meren of Clan Nel Toth")],
@@ -1231,7 +1242,7 @@ fn every_fresh_open_starts_on_search_with_its_own_filter() {
     );
     assert_eq!(*state.filter(), search_filter, "with Search's own filter");
     let _ = ticket_of(&reopened);
-    let ticket = maybe_load_of(&state.update(Action::PickSource));
+    let ticket = maybe_load_of(&state.update(Action::PickSource(Source::Maybeboard)));
     assert_eq!(
         *state.filter(),
         maybe_filter,

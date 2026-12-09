@@ -284,6 +284,23 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
     }
 }
 
+/// [`sheet_groups`] at the window's width: on wide, the swipe screens show a card's details beside
+/// it at all times, so their `d` row goes.
+#[must_use]
+pub fn sheet_groups_at(screen: &ShortcutsScreen, wide: bool) -> Vec<SheetGroup> {
+    let mut groups = sheet_groups(screen);
+    let beside = matches!(
+        screen,
+        ShortcutsScreen::Swipe(_) | ShortcutsScreen::Examples | ShortcutsScreen::BrowseSwipe
+    );
+    if wide && beside {
+        for group in &mut groups {
+            group.rows.retain(|row| row.0 != ["d"]);
+        }
+    }
+    groups
+}
+
 /// Every row [`sheet_groups`] lists on `screen`, in order.
 #[must_use]
 pub fn sheet_rows(screen: &ShortcutsScreen) -> Vec<SheetRow> {
@@ -315,6 +332,30 @@ mod tests {
     use zwipe_ui::shortcuts::{PRINTINGS_SHEET_ROWS, THEME_SHEET_ROWS};
 
     use super::*;
+
+    /// The keys of every row the sheet lists on `screen` at `wide`.
+    fn keys_at(screen: &ShortcutsScreen, wide: bool) -> Vec<&'static [&'static str]> {
+        rows_of(&sheet_groups_at(screen, wide))
+            .into_iter()
+            .map(|row| row.0)
+            .collect()
+    }
+
+    /// On wide the details sit beside the card, so the swipe screens list no `d`; phones and the
+    /// deck page keep it.
+    #[test]
+    fn wide_swipe_screens_drop_the_details_key() {
+        let d: &[&str] = &["d"];
+        for screen in [
+            ShortcutsScreen::Swipe(ADD_LABELS),
+            ShortcutsScreen::Examples,
+            ShortcutsScreen::BrowseSwipe,
+        ] {
+            assert!(!keys_at(&screen, true).contains(&d), "{screen:?}");
+            assert!(keys_at(&screen, false).contains(&d), "{screen:?}");
+        }
+        assert!(keys_at(&ShortcutsScreen::DeckCards, true).contains(&d));
+    }
 
     #[test]
     fn the_card_grids_answer_the_card_keys_their_sheets_list() {

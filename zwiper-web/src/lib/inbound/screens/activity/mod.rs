@@ -34,9 +34,9 @@ use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
 /// The Card roles chart's ghost chips, as wide as the roles' short labels.
-const ROLE_CHIPS: [u8; 6] = [4, 4, 5, 5, 5, 5];
+const ROLE_CHIPS: [u16; 6] = [4, 4, 5, 5, 5, 5];
 /// The Oracle tags chart's ghost chips, as wide as typical tag slugs.
-const TAG_CHIPS: [u8; 6] = [6, 9, 12, 8, 15, 7];
+const TAG_CHIPS: [u16; 6] = [6, 9, 12, 8, 15, 7];
 
 /// Activity while it loads, in the loaded screen's layout: the Activity
 /// section (the heatmap, its three tags, the Totals chart) at the page's

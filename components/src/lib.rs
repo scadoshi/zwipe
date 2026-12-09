@@ -94,7 +94,7 @@ mod finish_toggle;
 mod flagged;
 mod flippable_card_image;
 mod fold;
-mod from_chips;
+mod from_row;
 mod ghost_card;
 mod group_buy;
 mod guides;
@@ -226,7 +226,7 @@ pub use dynamic_swipe::{
 pub use flagged::{Flagged, is_flagged};
 pub use flippable_card_image::{FlipControls, FlippableCardImage, reset_image_ease};
 pub use fold::{FOLD_AT, Fold, SEE_LESS, SEE_MORE, SeeMore, fold_split};
-pub use from_chips::FromChips;
+pub use from_row::{FromRow, FromSource};
 pub use ghost_card::{CardGhost, CardImageGhost, CardPageDockGhost, CardRowGhost, GhostCard};
 pub use group_buy::{GroupBuy, GroupBuyDialog, use_group_buy};
 pub use guides::{GuideArticle, GuideIndex, GuideMissing};
@@ -257,18 +257,19 @@ pub use orangui::{
     AppPhase, BOOT_BG, BOOT_HEAD, BRAND_RESET_JS, Banner, BootReveal, BottomSheet, Button,
     ButtonVariant, COMPONENTS_CSS, ChartTip, Chip, ClearWrap, CollapseSet, DIALOG_CSS,
     DarkModeButton, Decode, DialogAction, DialogHostView, DockAction, DockFilter, DockPlace,
-    GalleryFooter, GalleryFrame, GridCells, HEAT_CELL, HEAT_ROWS, HeatCell, HeatGhost, HeatGrid,
-    HeatHit, HeatReadout, HeatScrollParts, HeatWeekdays, Heatmap, HintBullet, HintBullets,
-    HintDialog, HintKey, HintLine, IconButton, IconText, InfoButton, KEYBOARD_INSET_JS, ModeIcon,
-    NAV_FOLD_CSS, NAV_GLIDE_JS, NavBar, NavCtaIcon, OpenFocus, OverlayBackStack, PageHeader,
-    PageMeta, PaletteIcon, Panel, PasswordInput, RETIRED_THEMES, REVEAL_JS, Replay, SCROLL_FADE_JS,
-    SITE_CSS, SheetDim, SheetFrame, SheetWide, SiteMeta, Splash, SplashGate, StatsStrip,
-    THEME_GROUPS, THEMES_CSS, TOAST_LONG, TOAST_NORMAL, TOAST_QUICK, TextInput, ThemeConfig,
-    ThemePicker, ThemeSheet, carry_title, heat_span, icons, open_on_newest_js, overlay_z,
-    peak_indices, use_app_lifecycle, use_app_lifecycle_root, use_collapse_set, use_dialog_host,
-    use_heat_pick, use_on_resume, use_open_on_newest, use_os_back, use_overlay_back,
-    use_overlay_back_action, use_overlay_back_stack, use_page_kill_recovery, use_persisted_theme,
-    use_theme_follow, use_theme_wipe, with_separators,
+    GalleryFooter, GalleryFrame, GhostText, GridCells, HEAT_CELL, HEAT_ROWS, HeatCell, HeatGhost,
+    HeatGrid, HeatHit, HeatReadout, HeatScrollParts, HeatWeekdays, Heatmap, HintBullet,
+    HintBullets, HintDialog, HintKey, HintLine, IconButton, IconText, InfoButton,
+    KEYBOARD_INSET_JS, ModeIcon, NAV_FOLD_CSS, NAV_GLIDE_JS, NavBar, NavCtaIcon, OpenFocus,
+    OverlayBackStack, PageHeader, PageMeta, PaletteIcon, Panel, PasswordInput, RETIRED_THEMES,
+    REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetDim, SheetFrame, SheetWide, SiteMeta,
+    Skeleton, SkeletonBar, Splash, SplashGate, StatsStrip, THEME_GROUPS, THEMES_CSS, TOAST_LONG,
+    TOAST_NORMAL, TOAST_QUICK, TextInput, ThemeConfig, ThemePicker, ThemeSheet, carry_title,
+    heat_span, icons, open_on_newest_js, overlay_z, peak_indices, use_app_lifecycle,
+    use_app_lifecycle_root, use_collapse_set, use_dialog_host, use_heat_pick, use_on_resume,
+    use_open_on_newest, use_os_back, use_overlay_back, use_overlay_back_action,
+    use_overlay_back_stack, use_page_kill_recovery, use_persisted_theme, use_theme_follow,
+    use_theme_wipe, with_separators,
 };
 #[cfg(feature = "links")]
 pub use orangui::{OpenUrlError, open_url, use_in_app_links};

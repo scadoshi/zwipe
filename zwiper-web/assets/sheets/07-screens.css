@@ -1033,31 +1033,6 @@ button {
     animation: skeleton-enter 250ms ease;
 }
 
-/* A ghost of a line of text, inside the element that holds the text so the
-   line keeps its height; its width is set inline, in ch. */
-.skeleton-bar.ghost-text {
-    display: inline-block;
-    height: 0.8em;
-    vertical-align: middle;
-}
-
-/* A ghost of a control: the control's own box, pulsing like the bars, with
-   its label, pips or icon kept for their size and drawn invisible. */
-.ghost-box {
-    pointer-events: none;
-    color: transparent;
-    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-.ghost-box > * {
-    visibility: hidden;
-}
-
-/* A dock button has no box of its own, so its ghost takes the card ghost's fill. */
-.action-dock-btn.ghost-box {
-    background-color: var(--border-muted);
-}
-
 /* A pip keeps its color: the mana circle shows, faint, with no symbol, outline or shadow. */
 .ghost-box > .ms-cost {
     visibility: visible;
@@ -1411,7 +1386,6 @@ button {
    once and nothing pulses, slides or drops in. An animation the code waits
    on to end runs for 1ms, so its animationend still comes. */
 @media (prefers-reduced-motion: reduce) {
-    .ghost-box,
     .skeleton-image,
     .skeleton-tinted,
     .skeleton-heat .heat-cell,
@@ -3912,9 +3886,7 @@ img.card-ghost {
 }
 
 /* In the From row they sit in flow at the line's right end, so both pairs
-   share the row's top and line up. The app wraps the pair; the web places
-   it bare. */
-.swipe-source-row > .swipe-confirm,
+   share the row's top and line up. */
 .swipe-source-row > .swipe-confirm-pair {
     position: static;
     min-width: 0;

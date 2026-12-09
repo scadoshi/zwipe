@@ -163,15 +163,6 @@ impl Source {
         }
     }
 
-    /// The other source: what a tap on the one-chip source toggle switches to.
-    #[must_use]
-    pub fn toggled(self) -> Self {
-        match self {
-            Self::Search => Self::Maybeboard,
-            Self::Maybeboard => Self::Search,
-        }
-    }
-
     /// What the pile's ghost says once it has no cards left: for Search, the filter and refresh
     /// buttons, as their icons, and what each does; for the maybeboard, that it is empty.
     #[must_use]

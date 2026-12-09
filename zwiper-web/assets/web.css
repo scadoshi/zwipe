@@ -2140,19 +2140,16 @@ body {
     }
 }
 
-/* ---- The card's stats on a wide window ----
+/* ---- The card page's stats on a wide window ----
 
    From 1280px (media.rs's STATS_COLUMN_PX), where two docked panels and the
-   card fit side by side, the swipe screens stand the card's stats in a
-   column at the left as the card page does: the details panel's mirror,
-   inset as far from the left edge and as wide, its first panel level with
-   the details panel's top. It scrolls inside itself, and since it is a
-   stack of panels with no frame of its own, its scroll box runs from the
-   nav's rule to the window's foot (the footer's top once the footer shows),
-   so a panel scrolls out of sight at an edge instead of being cut off in
-   the open. No dock sits under it, so it keeps no room for one. Its side
-   padding is the reach for its panels' lift. Narrower, the stats end the
-   card's details. */
+   card fit side by side, the card page stands the card's stats in a column
+   at the left: the details panel's mirror, inset as far from the left edge
+   and as wide, its first panel level with the details panel's top. It
+   scrolls inside itself from the nav's rule to the window's foot (the
+   footer's top once the footer shows), so a panel scrolls out of sight at an
+   edge instead of being cut off in the open. Its side padding is the reach
+   for its panels' lift. Narrower, the stats end the card's details. */
 @media (min-width: 1280px) {
     .web-card-stats.web-swipe-stats {
         /* The panel insets the footer's rise reads (web-dock-panel-rise):
@@ -2175,22 +2172,12 @@ body {
         overscroll-behavior: contain;
         box-sizing: border-box;
     }
-
-    /* The examples' modal is the column's containing block, as it is the
-       details panel's, and their own header covers its top, so the column
-       runs from under that header to the modal's foot. Its first panel
-       starts where the details panel's does, at the header's edge. */
-    .web-examples .web-card-stats.web-swipe-stats {
-        top: calc(4.7rem - var(--space-2));
-        max-height: calc(100% - 4.7rem + var(--space-2));
-        padding-top: var(--space-2);
-    }
 }
 
-/* From the stats column's 1280px, where a column stands at the left too,
-   the card keeps clear of both. */
+/* From the stats column's 1280px the card page's card keeps clear of both
+   columns. */
 @media (min-width: 1280px) {
-    :is(.web-main .web-cards-swipe.screen-content, .web-examples-body):has(> .web-card-stats) {
+    .web-main .web-cards-swipe.screen-content:has(> .web-card-stats) {
         padding-left: calc(var(--web-dock-panel-width) + 2rem);
     }
 }

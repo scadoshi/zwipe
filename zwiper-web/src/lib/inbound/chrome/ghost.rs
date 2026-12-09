@@ -4,23 +4,15 @@
 //! box as a `ghost-box`, pulsing with its content drawn invisible, so each
 //! keeps the element's size and place.
 
+pub use components::GhostText;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
-
-/// A line of text `chars` characters wide, as a bar inside the element
-/// that holds the text, so the line keeps its height.
-#[component]
-pub fn GhostText(chars: u8) -> Element {
-    rsx! {
-        span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-    }
-}
 
 /// The line height of a button, which a ghost of one takes itself, being no control.
 const BUTTON_LINE: &str = "line-height: normal;";
 
 /// The word widths, in ch, a [`GhostWords`] cycles through.
-const GHOST_WORD_CHARS: [u8; 9] = [5, 3, 7, 4, 6, 2, 8, 4, 5];
+const GHOST_WORD_CHARS: [u16; 9] = [5, 3, 7, 4, 6, 2, 8, 4, 5];
 
 /// Running text about `chars` characters long, as word-sized bars that wrap
 /// where the text's words would.
@@ -33,7 +25,7 @@ pub fn GhostWords(chars: u16) -> Element {
             break;
         }
         words.push(width);
-        total = total.saturating_add(u16::from(width)).saturating_add(1);
+        total = total.saturating_add(width).saturating_add(1);
     }
     rsx! {
         for (i, chars) in words.into_iter().enumerate() {
@@ -56,7 +48,7 @@ pub fn GhostHint() -> Element {
 /// line height of the kit's `Chip`, a button. It does nothing.
 #[component]
 pub fn GhostChip(
-    chars: u8,
+    chars: u16,
     #[props(default)] button: bool,
     #[props(default)] selected: bool,
 ) -> Element {
@@ -74,7 +66,7 @@ pub fn GhostChip(
 /// when `hint`, over the body, open when `open`.
 #[component]
 pub fn GhostSection(
-    chars: u8,
+    chars: u16,
     open: bool,
     #[props(default = true)] hint: bool,
     #[props(default)] accessory: Option<Element>,
@@ -107,7 +99,7 @@ pub fn GhostSection(
 /// `accessory`, else a `?` when `hint`, over the body, shut when `folded`.
 #[component]
 pub fn GhostFold(
-    chars: u8,
+    chars: u16,
     #[props(default = true)] hint: bool,
     #[props(default)] folded: bool,
     #[props(default)] accessory: Option<Element>,
@@ -138,7 +130,7 @@ pub fn GhostFold(
 /// `chips` wide, the track and the count, `suffixed` when the count carries
 /// a `%`.
 #[component]
-pub fn GhostChipBars(chips: Vec<u8>, #[props(default)] suffixed: bool) -> Element {
+pub fn GhostChipBars(chips: Vec<u16>, #[props(default)] suffixed: bool) -> Element {
     let count = if suffixed { "width:4ch;" } else { "width:3ch;" };
     rsx! {
         div { style: "display:flex;flex-direction:column;gap:var(--space-1);padding:0 var(--space-3);",
@@ -160,7 +152,7 @@ pub fn GhostChipBars(chips: Vec<u8>, #[props(default)] suffixed: bool) -> Elemen
 /// A button whose label is `chars` wide, in the button's own box. It does
 /// nothing.
 #[component]
-pub fn GhostButton(chars: u8) -> Element {
+pub fn GhostButton(chars: u16) -> Element {
     rsx! {
         span { class: "btn-action ghost-box", style: BUTTON_LINE, GhostText { chars } }
     }
@@ -176,7 +168,7 @@ pub fn GhostIconButton() -> Element {
 
 /// A list row: its label `label` wide, then a value `value` wide.
 #[component]
-pub fn GhostInfoRow(label: u8, value: u8) -> Element {
+pub fn GhostInfoRow(label: u16, value: u16) -> Element {
     rsx! {
         div { class: "settings-row",
             span { class: "settings-row-label", GhostText { chars: label } }
@@ -188,7 +180,7 @@ pub fn GhostInfoRow(label: u8, value: u8) -> Element {
 /// A list row ending in a button: its label `label` wide, the button's
 /// `button`.
 #[component]
-pub fn GhostActionRow(label: u8, button: u8) -> Element {
+pub fn GhostActionRow(label: u16, button: u16) -> Element {
     rsx! {
         div { class: "settings-row",
             span { class: "settings-row-label", GhostText { chars: label } }
@@ -201,7 +193,7 @@ pub fn GhostActionRow(label: u8, button: u8) -> Element {
 /// its rows.
 #[component]
 pub fn GhostList(
-    chars: u8,
+    chars: u16,
     #[props(default)] class: Option<String>,
     #[props(default)] header: Option<Element>,
     children: Element,
@@ -252,7 +244,7 @@ fn PipIcon(color: Color) -> Element {
 /// `Art` when `art`, then `trailing`.
 #[component]
 pub fn GhostShowRow(
-    #[props(default = 4)] label: u8,
+    #[props(default = 4)] label: u16,
     #[props(default = 5)] pips: usize,
     #[props(default = true)] art: bool,
     #[props(default)] trailing: Option<Element>,
@@ -277,8 +269,8 @@ pub fn GhostShowRow(
 /// color, then `trailing`, with the loaded row's `class` beside `chip-row`.
 #[component]
 pub fn GhostChipRow(
-    label: u8,
-    chips: Vec<u8>,
+    label: u16,
+    chips: Vec<u16>,
     #[props(default)] selected: Option<usize>,
     #[props(default)] class: Option<String>,
     #[props(default)] trailing: Option<Element>,

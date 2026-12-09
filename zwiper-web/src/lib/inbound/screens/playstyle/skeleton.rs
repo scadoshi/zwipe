@@ -12,14 +12,14 @@ use crate::inbound::chrome::ghost::{
 };
 
 /// The Card roles chart's ghost chips, as wide as the roles' short labels.
-const ROLE_CHIPS: [u8; 10] = [4, 4, 5, 5, 5, 5, 4, 5, 5, 5];
+const ROLE_CHIPS: [u16; 10] = [4, 4, 5, 5, 5, 5, 4, 5, 5, 5];
 /// Ghost rows in the Oracle tags table, its `TAG_TABLE_ROWS`.
 const TAG_ROWS: usize = 10;
 /// The Oracle tags table's ghost tag chips, as wide as typical tag slugs.
-const TAG_CHIPS: [u8; 5] = [6, 9, 12, 8, 15];
+const TAG_CHIPS: [u16; 5] = [6, 9, 12, 8, 15];
 /// The Type row's chips: All, then Creature, Artifact, Enchantment, Sorcery and Land, the types
 /// most staples lists hold, so the row wraps where the loaded row does.
-const TYPE_CHIPS: [u8; 6] = [3, 8, 8, 11, 7, 4];
+const TYPE_CHIPS: [u16; 6] = [3, 8, 8, 11, 7, 4];
 
 /// The Color row ghost's pips: a typical three-color staples list.
 const STAPLE_GHOST_PIPS: usize = 3;
@@ -33,7 +33,7 @@ const LIST_ROWS: usize = 6;
 #[component]
 fn GhostPanel(
     wide: bool,
-    chars: u8,
+    chars: u16,
     open: bool,
     #[props(default = true)] hint: bool,
     children: Element,
@@ -122,7 +122,7 @@ fn ghost_bars(i: usize) -> [(&'static str, u32); 3] {
 }
 
 /// A data table cell's ghost, `chars` characters wide.
-fn table_ghost(chars: u8) -> Element {
+fn table_ghost(chars: u16) -> Element {
     rsx! {
         span { class: "skeleton-bar data-table-ghost", style: "width: {chars}ch;" }
     }
@@ -130,7 +130,7 @@ fn table_ghost(chars: u8) -> Element {
 
 /// A card list: its header (the title, its `?` and Swipe's ghosts), then its rows.
 #[component]
-fn ListGhost(title: u8, swipe: bool) -> Element {
+fn ListGhost(title: u16, swipe: bool) -> Element {
     rsx! {
         div { class: "maybeboard-list card-group",
             div { class: "card-group-header card-group-header-with-hint",

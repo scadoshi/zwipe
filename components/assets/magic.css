@@ -2748,24 +2748,10 @@ html.keyboard-up .web-dock-pair {
     }
 }
 
-/* ---- The ghosts the Home panels draw while they load: bars, chips and
-   the "?" button's ghost ---- */
+/* ---- Ghosts: the kit's skeleton bars, a text line tall unless the host sizes them ---- */
 
 .skeleton-bar {
     height: 0.65rem;
-    border-radius: 0.375rem;
-    background-color: var(--border-muted);
-    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-@keyframes skeleton-pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    61.8% {
-        opacity: 0.4;
-    }
 }
 
 .skeleton-card-header {
@@ -4396,7 +4382,6 @@ footer.site-footer .site-footer-note {
 
     .hover-stack-card,
     .cover-flow-ghost,
-    .skeleton-bar,
     .skeleton-chip,
     .home-deck-tile-chips:has(> .home-deck-skeleton-chip)::after {
         animation: none;

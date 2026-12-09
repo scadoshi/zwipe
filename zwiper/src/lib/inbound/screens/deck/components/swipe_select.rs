@@ -22,7 +22,7 @@ use std::collections::{HashMap, HashSet};
 use components::hint::ContentHintDialog;
 use components::icons::{self, EyeIcon};
 use components::{
-    DockAction, DockFilter, FromChips, LoadFailed, ToastOptions, Toasts, spawn_in_order,
+    DockAction, DockFilter, FromRow, LoadFailed, ToastOptions, Toasts, spawn_in_order,
     use_overlay_back, use_toast,
 };
 use dioxus::prelude::*;
@@ -430,8 +430,8 @@ pub(crate) fn SwipeSelect(
 
     // The From chip: the model parks this source's filter and deals the other, and the filter
     // sheet shows the filter it took back, its sections reset to it.
-    let mut pick_source = move || {
-        driver.dispatch(Action::PickSource);
+    let mut pick_source = move |to: add_cards::Source| {
+        driver.dispatch(Action::PickSource(to));
         let taken = driver.model.peek().filter().clone();
         filter_builder.set(taken);
         let counter = filter_reset_counter().wrapping_add(1);
@@ -529,13 +529,11 @@ pub(crate) fn SwipeSelect(
                     // Where the pile has sources, From and a chip per source on their own line
                     // above the card, the last swipe's chips at the line's right end.
                     if let Some(source) = source {
-                        div { class: "swipe-source-row",
-                            FromChips {
-                                labels: add_cards::Source::ALL.map(add_cards::Source::label).to_vec(),
-                                picked: add_cards::Source::ALL.iter().position(|s| *s == source).unwrap_or_default(),
-                                on_pick: move |_| pick_source(),
-                            }
-                            SwipeConfirmChip { said: driver.said, at_end: status == Status::Empty }
+                        FromRow {
+                            picked: source,
+                            on_pick: move |to: add_cards::Source| pick_source(to),
+                            said: (driver.said)(),
+                            at_end: status == Status::Empty,
                         }
                     } else {
                         SwipeConfirmChip { said: driver.said, at_end: status == Status::Empty }
@@ -641,7 +639,7 @@ pub(crate) fn SwipeSelect(
                 ContentHintDialog {
                     open: hint_open,
                     actions: components::hint::guide_for_swipe_select(hint_mode),
-                    content: one_time::swipe_select(hint_mode),
+                    content: one_time::swipe_select(hint_mode, one_time::DeckLayout::Narrow),
                 }
             }
         }

@@ -6,140 +6,90 @@
  * <div role="alertdialog" data-type="...">. `data-type` is part of
  * ToastProvider's documented stable contract. */
 
-/* Bottom left, stacking upwards, as the dock's [+] sits bottom right: one gap,
-   --corner-gap, from the screen's side and bottom edges, so both sit on the
-   same 45 degree line from their corners on a phone with a home indicator and
-   on the web alike. The banner stack shares it. Like the dock, the stack rides
-   the keyboard, so a toast shows over it. */
+/* Bottom left, stacking upwards: one gap, --corner-gap, from the screen's side
+   and bottom edges, the dock's and the banners' gap too. A screen's dock
+   lifts the stack clear of its buttons, so a wide toast never covers them on
+   a phone. Like the dock, the stack rides the keyboard. */
+:root {
+    --toast-dock-clear: 0px;
+}
+
+:root:has(.action-dock:not(.sheet-dock)) {
+    --toast-dock-clear: calc(2.4rem + var(--space-2));
+}
+
 .toast-container {
     position: fixed;
     z-index: 9999;
     left: var(--corner-gap);
-    bottom: calc(var(--corner-gap) + var(--keyboard-inset, 0px));
-    /* Never past the right edge, whatever the message. */
-    max-width: min(16rem, calc(100vw - 2 * var(--corner-gap)));
+    bottom: calc(var(--corner-gap) + var(--toast-dock-clear) + var(--keyboard-inset, 0px));
+    /* One line when the message fits, wrapping only past this. */
+    max-width: min(28rem, calc(100vw - 2 * var(--corner-gap)));
 }
 
 /* The library renders newest first, so a reversed column puts the newest at
-   the bottom and older ones above it.
- *
- * Two layouts. Collapsed is the default: the older toasts slide up behind the
- * newest and show only a sliver, so the stack costs roughly one toast of
- * screen no matter how many are up. Expanded lays them out in full. Tapping
- * any toast switches between them, which is what `.toast-tap` is for. */
+   the bottom and older ones above it, a gap apart, none over another. */
 .toast-container ol {
     display: flex;
     flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: var(--space-2);
     padding: 0;
     margin: 0;
-    gap: 0;
     list-style: none;
 }
 
 .toast-container li {
     display: flex;
-    /* Pulls each older toast down behind the newer one under it, leaving a
-       sliver showing. Tuned against a one-line toast; a taller one shows a
-       little more. The overlap, off the scale. */
-    margin-bottom: -2.75rem;
     position: relative;
+    max-width: 100%;
 }
 
-/* Only a tap animates. An arriving toast takes over as `:first-child`, which
-   pushes the previous one into the -2.75rem rule above, and transitioning that
-   made the stack expand to full height for 200ms and drop back every time one
-   landed. CSS cannot tell that reflow apart from a tap, so ToastStack sets
-   `.animating` for the length of the toggle and nothing else ever has it. */
-.toast-container.animating li {
-    transition: margin-bottom 0.2s ease;
+/* A toast's wrapper and its clock: the wrapper generates no box; the clock is
+   an empty point whose animation runs the toast's life, paused while the
+   pointer rests on the toast or focus sits in it, and closes it as it ends. */
+.toast-item {
+    display: contents;
 }
 
-.toast-container.animating ol {
-    transition: gap 0.2s ease;
+.toast-clock {
+    position: absolute;
+    width: 0;
+    height: 0;
+    animation: toast-clock var(--toast-life) linear forwards;
 }
 
-/* The stack expands and collapses at once under reduced motion. */
-@media (prefers-reduced-motion: reduce) {
-    .toast-container.animating li,
-    .toast-container.animating ol {
-        transition: none;
+.toast-container li:focus-within .toast-clock {
+    animation-play-state: paused;
+}
+
+@media (hover: hover) {
+    .toast-container li:hover .toast-clock {
+        animation-play-state: paused;
     }
 }
 
-.toast-container li:first-child {
-    margin-bottom: 0;
+@keyframes toast-clock {
+    to {
+        opacity: 0;
+    }
 }
 
-/* Collapsed, the older toasts line up behind the newest: each adds nothing to
-   the stack's width and takes the newest's. A longer one keeps to one line and
-   trails off rather than poking out to the right or growing taller, since only
-   a sliver of it shows. */
-.toast-container:not(.expanded) li:not(:first-child) {
-    width: 0;
-    min-width: 100%;
-}
-
-.toast-container:not(.expanded) li:not(:first-child) [role="alertdialog"] {
-    width: 100%;
-}
-
-/* Newest is first in the DOM and has to paint over the ones behind it. */
-.toast-container li:nth-child(1) { z-index: 5; }
-.toast-container li:nth-child(2) { z-index: 4; }
-.toast-container li:nth-child(3) { z-index: 3; }
-.toast-container li:nth-child(4) { z-index: 2; }
-.toast-container li:nth-child(5) { z-index: 1; }
-
-/* Expanded: no overlap, a real gap, and the z-index ladder stops mattering. */
-.toast-container.expanded ol {
-    gap: var(--space-2);
-}
-
-.toast-container.expanded li {
-    margin-bottom: 0;
-}
-
-/* The tap target wraps each toast. `contents` generates no box, so it changes
-   nothing about layout while still letting the click bubble out of the toast. */
-.toast-tap {
-    display: contents;
-}
-
-/* The wrapper around a toast's × that keeps its click from the tap. Like the
-   tap, it generates no box. */
-.toast-close {
-    display: contents;
-}
-
-/* A lone toast has no stack to expand, so it lets a tap through to whatever
-   sits under it, such as a dock's buttons, and takes only the taps on its own
-   buttons. A stack of two or more takes a tap anywhere on it. A leaving
-   toast's copy (toast-leave.js) takes none. */
-.toast-container:not(.toast-ghost):not(:has(li + li)),
-.toast-container:not(.toast-ghost):not(:has(li + li)) * {
-    pointer-events: none;
-}
-
-.toast-container:not(.toast-ghost):not(:has(li + li)) button {
-    pointer-events: auto;
-}
-
-/* Toast */
+/* A solid block sized to its message, the kind in its fill: the status color
+   mixed into the page, info the neutral text tint. */
 .toast-container [role="alertdialog"] {
     display: flex;
-    /* Hug the content (capped by the container's max-width) so short messages
-       don't sit in a fixed-width box with a big gap before the close button. */
     width: fit-content;
+    max-width: 100%;
     box-sizing: border-box;
     align-items: center;
-    justify-content: flex-start;
-    padding: var(--panel-pad);
-    border: 1px solid var(--border-primary);
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
     border-radius: var(--panel-radius);
-    background: var(--bg-primary);
+    background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
     color: var(--text-primary);
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 400;
+    font-family: inherit;
+    font-size: 0.9375rem;
     box-shadow: var(--shadow-md);
     /* `both` holds the `from` state before the first frame paints, so the
        toast never flashes at its final position first. No `transition` on
@@ -148,9 +98,21 @@
     animation: toast-rise-in 400ms both;
 }
 
+.toast-container [data-type="success"] {
+    background: color-mix(in srgb, var(--color-success) 28%, var(--bg-primary));
+}
+
+.toast-container [data-type="warning"] {
+    background: color-mix(in srgb, var(--color-warning) 28%, var(--bg-primary));
+}
+
+.toast-container [data-type="error"] {
+    background: color-mix(in srgb, var(--color-error) 28%, var(--bg-primary));
+}
+
 /* A stamp coming down: it shoots up from below the screen's bottom edge (its own
    height, the corner gap and the keyboard below its spot, and its shadow's
-   reach) well over its size and lifted off the page, a long shadow under it,
+   reach) well over its size and lifted off the page, its float shadow under it,
    speeding into its spot. It lands at its size with its shadow pressed short,
    squashes a touch under it, rebounds a touch over it and settles, one set of
    keyframes with a curve per stretch, so it reads as one hit. `translate` and `scale` keep their own properties, which a
@@ -161,7 +123,7 @@
     from {
         translate: 0 calc(100% + var(--corner-gap) + var(--keyboard-inset, 0px) + var(--space-4));
         scale: 1.28;
-        box-shadow: var(--shadow-lg);
+        box-shadow: var(--shadow-md);
         animation-timing-function: cubic-bezier(0.35, 0.2, 0.85, 0.7);
     }
 
@@ -194,56 +156,25 @@
 
 /* It is simply there under reduced motion, and simply gone. */
 @media (prefers-reduced-motion: reduce) {
-    .toast-container:not(.timed-fade) [role="alertdialog"] {
+    .toast-container [role="alertdialog"] {
         animation: none;
     }
 }
 
-/* Toast types: data-type is documented stable contract per ToastProvider docs */
-.toast-container [data-type="success"] {
-    border-color: var(--border-success);
-}
-
-.toast-container [data-type="error"] {
-    border-color: var(--border-error);
-}
-
-.toast-container [data-type="warning"] {
-    border-color: var(--border-warning);
-}
-
-.toast-container [data-type="info"] {
-    border-color: var(--border-primary);
-}
-
-/* Toast content: dioxus_primitives ToastContent renders a plain div; descendant selector targets it */
+/* The message: ToastContent's plain div, which may shrink below its longest
+   word so that word wraps instead of pushing the toast past the stack. A URL
+   or any other unbroken run breaks wherever it has to. */
 .toast-container [role="alertdialog"] > div:first-child {
     flex: 0 1 auto;
-    /* Lets the text column shrink below its longest word, so that word
-       wraps instead of pushing the toast wider than the container. */
     min-width: 0;
-    margin-right: var(--space-2);
 }
 
-/* The newest message, and every message expanded, shows whole, wrapped over as
-   many lines as it needs. A URL or any other unbroken run breaks wherever it
-   has to. */
 .toast-container [role="alertdialog"] [id$="-label"] {
-    margin-bottom: var(--space-1);
-    color: var(--text-primary);
-    font-size: 0.9rem;
-    font-weight: 400;
-    letter-spacing: 0.1em;
     overflow-wrap: anywhere;
-    /* Center so any ragged trailing space on wrapped lines is symmetric,
-       not dumped on the right edge next to the close button. */
-    text-align: center;
 }
 
-/* An older toast in the collapsed stack, and a one-line message while its
-   toast eases to a new width (toast-width.js), stays on one line. */
-.toast-container:not(.expanded) li:not(:first-child) [id$="-label"],
-.toast-container:not(.expanded) li:not(:first-child) [id$="-description"],
+/* A one-line message stays on one line while its toast eases to a new width
+   (toast-width.js). */
 .toast-container .toast-easing [id$="-label"],
 .toast-container .toast-easing [id$="-description"] {
     overflow: hidden;
@@ -252,51 +183,34 @@
 }
 
 .toast-container [role="alertdialog"] [id$="-description"] {
-    color: var(--text-primary);
-    font-size: 0.8rem;
-    font-weight: 400;
-    opacity: 0.8;
+    font-size: 0.8125rem;
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
-/* Toast close button: ToastCloseButton renders a <button> with a ×. A
-   2rem box, a squircle filled softly on hover and press, reaching into the
-   toast's padding so the toast keeps its size; on touch its hit area
-   reaches 2.75rem around it without changing how it looks. It sits
-   --space-2 in from the toast's edge, so its corner is the toast's less
-   the border and that inset. */
+/* The close: a plain × beside the message, no fill and no square, that
+   brightens on hover; on touch its hit area reaches 2.75rem around it. */
 .toast-container [role="alertdialog"] button {
     position: relative;
-    display: inline-flex;
     flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    padding: 0;
+    padding: var(--space-1);
     border: none;
-    border-radius: max(0.15rem, calc(var(--panel-radius) - 1px - var(--space-2)));
-    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
     background: transparent;
     color: var(--text-primary);
     cursor: pointer;
     font-family: inherit;
-    font-size: 1.85rem;
+    font-size: 1.125rem;
     line-height: 1;
     opacity: 0.7;
-    transition:
-        opacity 0.2s ease,
-        background-color 0.2s ease;
+    transition: opacity 0.12s ease;
 }
 
-.toast-container [role="alertdialog"] button:active {
+.toast-container [role="alertdialog"] button:is(:focus-visible, :active) {
     opacity: 1;
-    background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
 }
 
 @media (hover: hover) {
     .toast-container [role="alertdialog"] button:hover {
         opacity: 1;
-        background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
     }
 }
 
@@ -304,170 +218,7 @@
     .toast-container [role="alertdialog"] button::before {
         content: "";
         position: absolute;
-        inset: -0.375rem;
-    }
-}
-
-/* ---- Timed fade (ToastStack's `timed_fade`) ----
- *
- * Toasts are removed from the DOM outright, with no closing state to hook,
- * so a drop out has to happen before removal, and the stylesheet has to know
- * how long each toast lives. It reads that off data-type: info lives 3s
- * (TOAST_QUICK), the rest 5s (TOAST_NORMAL, and the library's own default).
- * A host that opts in calls its toasts on those durations, or a toast pops
- * out while still up or sits below the edge waiting its turn.
- *
- * Keyframe percentages are relative to the animation's duration, so one
- * keyframe cannot serve both lives: the stops that give a 3s toast a 200ms
- * fade give a 5s toast a 330ms one. Hence a keyframe per life, worked back
- * from the same wall-clock feel, about 200ms up and 250ms out either way.
- * Each comes in as an untimed toast does, a stamp over its size that lands,
- * squashes, rebounds and settles in the first 400ms, and leaves drifting up
- * as it fades. */
-
-@keyframes toast-life-3000 {
-    0% {
-        translate: 0 calc(100% + var(--corner-gap) + var(--keyboard-inset, 0px) + var(--space-4));
-        scale: 1.28;
-        box-shadow: var(--shadow-lg);
-        animation-timing-function: cubic-bezier(0.35, 0.2, 0.85, 0.7);
-    }
-
-    /* 160ms, the impact: in its spot at its size, pressed flat */
-    5.33% {
-        translate: 0;
-        scale: 1;
-        box-shadow: var(--shadow-sm);
-        animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
-    }
-
-    /* 232ms, squashed a touch under its size */
-    7.73% {
-        scale: 0.96;
-        animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
-    }
-
-    /* 312ms, rebounded a touch over it */
-    10.4% {
-        scale: 1.02;
-        animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
-    }
-
-    /* 400ms, settled */
-    13.33% {
-        translate: 0;
-        scale: 1;
-        box-shadow: var(--shadow-md);
-    }
-
-    /* 2750ms, so the leave takes the last 250ms */
-    92% {
-        translate: 0;
-        opacity: 1;
-    }
-
-    100% {
-        translate: 0 -0.75rem;
-        opacity: 0;
-    }
-}
-
-@keyframes toast-life-5000 {
-    0% {
-        translate: 0 calc(100% + var(--corner-gap) + var(--keyboard-inset, 0px) + var(--space-4));
-        scale: 1.28;
-        box-shadow: var(--shadow-lg);
-        animation-timing-function: cubic-bezier(0.35, 0.2, 0.85, 0.7);
-    }
-
-    /* 160ms, the impact: in its spot at its size, pressed flat */
-    3.2% {
-        translate: 0;
-        scale: 1;
-        box-shadow: var(--shadow-sm);
-        animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
-    }
-
-    /* 232ms, squashed a touch under its size */
-    4.64% {
-        scale: 0.96;
-        animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
-    }
-
-    /* 312ms, rebounded a touch over it */
-    6.24% {
-        scale: 1.02;
-        animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
-    }
-
-    /* 400ms, settled */
-    8% {
-        translate: 0;
-        scale: 1;
-        box-shadow: var(--shadow-md);
-    }
-
-    /* 4750ms */
-    95% {
-        translate: 0;
-        opacity: 1;
-    }
-
-    100% {
-        translate: 0 -0.75rem;
-        opacity: 0;
-    }
-}
-
-.toast-container.timed-fade [data-type="info"] {
-    animation: toast-life-3000 3000ms ease both;
-}
-
-.toast-container.timed-fade [data-type="success"],
-.toast-container.timed-fade [data-type="warning"],
-.toast-container.timed-fade [data-type="error"] {
-    animation: toast-life-5000 5000ms ease both;
-}
-
-/* Under reduced motion a timed toast is simply there and fades out at the end
-   of its life, never moving. */
-@keyframes toast-still-3000 {
-    0% {
-        opacity: 1;
-    }
-
-    92% {
-        opacity: 1;
-    }
-
-    100% {
-        opacity: 0;
-    }
-}
-
-@keyframes toast-still-5000 {
-    0% {
-        opacity: 1;
-    }
-
-    95% {
-        opacity: 1;
-    }
-
-    100% {
-        opacity: 0;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .toast-container.timed-fade [data-type="info"] {
-        animation-name: toast-still-3000;
-    }
-
-    .toast-container.timed-fade [data-type="success"],
-    .toast-container.timed-fade [data-type="warning"],
-    .toast-container.timed-fade [data-type="error"] {
-        animation-name: toast-still-5000;
+        inset: -0.75rem;
     }
 }
 
@@ -477,52 +228,8 @@
  * part of its text that changed crossfades, the old fading out over the new
  * fading in, by opacity alone, while the rest holds still. */
 
-.toast-container:not(.timed-fade) .toast-tap[data-live-update] > [role="alertdialog"] {
+.toast-item[data-live-update] > [role="alertdialog"] {
     animation: none;
-}
-
-.toast-container.timed-fade .toast-tap[data-live-update] > [data-type="info"] {
-    animation-name: toast-hold-3000;
-}
-
-.toast-container.timed-fade .toast-tap[data-live-update] > :is([data-type="success"], [data-type="warning"], [data-type="error"]) {
-    animation-name: toast-hold-5000;
-}
-
-/* A timed toast's life after an update: in its spot from the start, leaving
-   as the life keyframes do. */
-@keyframes toast-hold-3000 {
-    0% {
-        transform: translateY(0);
-        opacity: 1;
-    }
-
-    92% {
-        transform: translateY(0);
-        opacity: 1;
-    }
-
-    100% {
-        transform: translateY(-0.75rem);
-        opacity: 0;
-    }
-}
-
-@keyframes toast-hold-5000 {
-    0% {
-        transform: translateY(0);
-        opacity: 1;
-    }
-
-    95% {
-        transform: translateY(0);
-        opacity: 1;
-    }
-
-    100% {
-        transform: translateY(-0.75rem);
-        opacity: 0;
-    }
 }
 
 /* The changed part: the new text in the flow, the old laid over it. */
@@ -540,7 +247,7 @@
     animation: toast-live-out 180ms ease-out both;
 }
 
-.toast-tap[data-live-update] .toast-live-new {
+.toast-item[data-live-update] .toast-live-new {
     animation: toast-live-in 180ms ease-out both;
 }
 
@@ -569,15 +276,7 @@
         display: none;
     }
 
-    .toast-tap[data-live-update] .toast-live-new {
+    .toast-item[data-live-update] .toast-live-new {
         animation: none;
-    }
-
-    .toast-container.timed-fade .toast-tap[data-live-update] > [data-type="info"] {
-        animation-name: toast-still-3000;
-    }
-
-    .toast-container.timed-fade .toast-tap[data-live-update] > :is([data-type="success"], [data-type="warning"], [data-type="error"]) {
-        animation-name: toast-still-5000;
     }
 }

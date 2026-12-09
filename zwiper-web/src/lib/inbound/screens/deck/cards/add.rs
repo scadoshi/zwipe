@@ -22,7 +22,7 @@ use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, DockButtonGhost, DockCount, DockCountGhost, DockEye, DockFilter, FromChips,
+    CardGhost, DockButtonGhost, DockCount, DockCountGhost, DockEye, DockFilter, FromRow,
     LoadFailed, Mounted, PileEnd, PrintingsFace, SheetFrame, SheetWide, next_card_face,
     open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order, use_back_online,
     use_details_eye, use_mounted,
@@ -56,7 +56,7 @@ use crate::inbound::cards::card_info::{
     CardDetailsSheet, DETAILS_DRAWER_CLASS, THROUGH_DRAWER_KEYS,
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
-use crate::inbound::cards::swipe_confirm::{SwipeConfirm, SwipeSourceRow, use_swipe_confirm};
+use crate::inbound::cards::swipe_confirm::{SwipeConfirm, use_swipe_confirm};
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen, SwipeLabels};
@@ -805,19 +805,14 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                     div { class: "form-container",
                         // From and a chip per source on their own line above the card, the
                         // current one picked.
-                        SwipeSourceRow {
-                            confirm: driver.confirm,
+                        FromRow {
+                            picked: at,
+                            on_pick: move |source: Source| {
+                                let remembered = stores.filters.peek().restore(scope(source), deck_id);
+                                driver.dispatch(Action::PickSource { source, remembered });
+                            },
+                            said: driver.confirm.said(),
                             at_end: current.is_none(),
-                            FromChips {
-                                labels: Source::ALL.map(Source::label).to_vec(),
-                                picked: Source::ALL.iter().position(|s| *s == at).unwrap_or_default(),
-                                on_pick: move |picked: usize| {
-                                    if let Some(&source) = Source::ALL.get(picked) {
-                                        let remembered = stores.filters.peek().restore(scope(source), deck_id);
-                                        driver.dispatch(Action::PickSource { source, remembered });
-                                    }
-                                },
-                            }
                         }
                         if pile == Pile::Cards || revealing.is_some() {
                             // While the pile reveals, the stack holds its own

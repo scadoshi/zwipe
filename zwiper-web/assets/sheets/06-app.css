@@ -166,9 +166,14 @@
 
 /* ---- Hints (orangui::HintDialog, HintLine, HintBullets, HintChip) ---- */
 
-/* The body's padding is a soft default. */
+/* The body's padding is a soft default; the hint's own header and footer
+   space it, and its last line sets no gap of its own. */
 :where(.hint-body) {
-    padding: var(--space-4) 0;
+    padding: 0;
+}
+
+.hint-body > :last-child {
+    margin-bottom: 0;
 }
 
 .hint-line {
@@ -217,7 +222,6 @@
     font-weight: 400;
     transition: all 0.2s ease;
     margin-bottom: var(--space-4);
-    box-shadow: var(--shadow-sm);
 }
 
 .input:focus {
@@ -328,7 +332,6 @@
     overflow: hidden;
     width: 100%;
     max-width: 40rem;
-    box-shadow: var(--shadow-sm);
 }
 
 .settings-list-header {
@@ -339,7 +342,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
 }
 
 /* A long unbroken name wraps instead of pushing the header wide. */
@@ -362,12 +364,7 @@
     justify-content: space-between;
     align-items: center;
     padding: var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
     gap: var(--space-3);
-}
-
-.settings-row:last-child {
-    border-bottom: none;
 }
 
 .settings-row-label {
@@ -445,6 +442,8 @@
     z-index: 1000;
     inset: 0;
     background: var(--bg-overlay);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
 }
 
 /* The dim and the dialog fade in together and out together. Opacity only:
@@ -507,7 +506,7 @@
     border: 1px solid var(--border-primary);
     border-radius: var(--panel-radius);
     background: var(--bg-primary);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-md);
     color: var(--text-primary);
     font-family: "JetBrains Mono", monospace;
     font-weight: 400;
@@ -563,15 +562,6 @@
     flex-shrink: 0;
 }
 
-/* Full width under the title and above the actions, out through the side
-   padding. */
-.alert-dialog-rule {
-    align-self: stretch;
-    margin: 0 calc(-1 * var(--dialog-pad-x));
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-}
-
 .alert-dialog-actions {
     display: flex;
     flex-direction: row;
@@ -591,7 +581,6 @@
     border: 1px solid var(--border-primary);
     border-radius: var(--chip-radius);
     background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
     color: var(--text-primary);
     font-family: "JetBrains Mono", monospace;
     font-size: 0.8rem;
@@ -647,4 +636,161 @@
 .alert-dialog-action-danger[aria-busy="true"] {
     opacity: 1;
     cursor: progress;
+}
+
+/* ---- Hint (orangui::HintDialog, DialogForm::Hint) ----
+   Floating chrome dropped from the "?" that opened it: the float fill and
+   shadow, no outline and no dim. The script that opens it writes where its
+   "?" sits into --hint-x and --hint-y; with none it sits centered near the
+   top. A click on the clear catcher under it closes it. Phones draw it the
+   screen's width less a margin, still under its "?". */
+
+.hint-catcher {
+    position: fixed;
+    z-index: 999;
+    inset: 0;
+}
+
+.hint-catcher[data-state="closed"] {
+    pointer-events: none;
+}
+
+.hint-popover {
+    position: fixed;
+    z-index: 1000;
+    top: var(--hint-y, calc(var(--nav-height, 0px) + var(--space-4)));
+    left: 50%;
+    translate: -50% 0;
+    box-sizing: border-box;
+    width: min(22.5rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - var(--hint-y, 4rem) - var(--space-4));
+    overflow-y: auto;
+    padding: var(--space-4) var(--space-5) var(--space-5);
+    border-radius: var(--panel-radius);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-md);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    text-align: left;
+}
+
+.hint-popover.hint-anchored {
+    left: var(--hint-x);
+    translate: none;
+}
+
+@media (max-width: 30rem) {
+    .hint-popover,
+    .hint-popover.hint-anchored {
+        left: var(--space-2);
+        right: var(--space-2);
+        width: auto;
+        translate: none;
+    }
+}
+
+.hint-popover[data-state="open"] {
+    animation: hint-in 180ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.hint-popover[data-state="closed"] {
+    animation: hint-out 140ms ease-in forwards;
+    pointer-events: none;
+}
+
+/* It drops a little from its "?" as it shows and fades where it sits as it
+   goes. */
+@keyframes hint-in {
+    from {
+        opacity: 0;
+        transform: translateY(-0.375rem);
+    }
+}
+
+@keyframes hint-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hint-popover[data-state="open"] {
+        animation-name: alert-dialog-in;
+    }
+}
+
+.hint-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-3);
+}
+
+.hint-title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: var(--text-primary);
+}
+
+/* The close: a plain × in the corner, no fill and no square. */
+.hint-close {
+    flex: none;
+    padding: 0 var(--space-1);
+    border: none;
+    background: none;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-family: inherit;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.hint-close:focus-visible {
+    color: var(--text-primary);
+}
+
+@media (hover: hover) {
+    .hint-close:hover {
+        color: var(--text-primary);
+    }
+}
+
+.hint-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+}
+
+/* A hint's footer actions, such as its link to the guide: filled neutral
+   squircles at the compact height, the link's arrow after its words. */
+.hint-foot > :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 2.25rem;
+    padding: 0 var(--space-3);
+    box-sizing: border-box;
+    border: none;
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.hint-foot .external-arrow {
+    margin-left: 0;
+}
+
+@media (hover: hover) {
+    .hint-foot > :is(a, button):hover {
+        background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    }
 }
