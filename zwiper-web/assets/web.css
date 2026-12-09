@@ -523,8 +523,8 @@ body {
 /* Where the full bar fits, it shows the app's list as pills, in the app's
    order, with the menu footer's icons after them. */
 @media (min-width: 1240px) {
-    /* The bar leaves out the link to the page you're on; the folded menu
-       keeps it, filled. */
+    /* The bar leaves out the link to the page you're on; the drawer keeps
+       it, lit. */
     .web-app-nav .nav-links > li.nav-here {
         display: none;
     }
@@ -658,7 +658,8 @@ body {
 /* ---- Header while folded (below 1240px, media.rs's NAV_FOLD_MAX_PX) ----
 
    The app's header from the kit's NavBar: the back arrow or an empty left
-   corner, the card search beside it, the hamburger on the right, and the menu dropping from it over the screen. It sits over
+   corner, the card search beside it, and the hamburger on the right, which
+   opens the kit's menu drawer. It sits over
    the top of the shell, and header_hide.js slides it up as the screen
    scrolls down. Its height is the kit's --app-nav-h, and the screen opens
    with that much padding, so nothing moves at rest. The pieces' own rules
@@ -681,12 +682,12 @@ body {
         z-index: 101;
     }
 
-    /* The header holds still while the menu or the theme sheet is up: a
-       transform would make it the containing block of the kit's fixed
-       backdrop and sheet. */
-    .web-shell > .web-app-nav:has(.nav-panel-open),
-    .web-shell > .web-app-nav:has(.theme-picker-sheet .bottom-sheet.show) {
+    /* The header holds still and unclipped while the drawer or the theme
+       sheet inside it is up: a transform would make it the containing block
+       of their fixed boxes. */
+    .web-shell > .web-app-nav:has(.bottom-sheet.show) {
         transform: none !important;
+        overflow: visible !important;
     }
 
     .web-shell .web-main > .web-scroll-screen {
@@ -706,43 +707,6 @@ body {
         grid-template-columns: 2.25rem minmax(0, 1fr) 2.6rem;
         grid-template-rows: 2.25rem;
         padding: var(--space-2) var(--space-3);
-    }
-
-    /* The open menu drops over the screen instead of pushing it down. It
-       leaves the grid, so it runs edge to edge. */
-    .web-app-nav .nav-panel {
-        grid-column: auto;
-        grid-row: auto;
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        margin-left: 0;
-        margin-right: 0;
-        border-bottom: 1px solid transparent;
-    }
-
-    .web-app-nav .nav-panel-open {
-        margin-top: 0;
-        padding-bottom: 0;
-        border-bottom-color: var(--border-primary);
-    }
-
-    /* Every entry shows; the kit caps the list for zite's longer menu. */
-    .web-app-nav .nav-panel .nav-links {
-        max-height: none;
-        overflow: visible;
-    }
-
-    /* The menu's footer keeps inside a narrow phone: where the icons and
-       Log out do not fit one line, Log out takes the next, at the right. */
-    .web-app-nav .nav-trailing-row {
-        flex-wrap: wrap;
-        row-gap: var(--space-2);
-    }
-
-    .web-app-nav .nav-trailing-row > .app-nav-logout {
-        margin-left: auto;
     }
 }
 

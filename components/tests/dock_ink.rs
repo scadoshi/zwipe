@@ -90,17 +90,12 @@ fn cap() -> f64 {
     value.trim().parse::<f64>().expect("a percent") / 100.0
 }
 
-/// Blocks whose resting button reads under 4.5:1 in this kit pin, fixed in the kit since: drop
-/// each once the pin carries its fix, and this test fails until then.
-const KNOWN: &[&str] = &[".theme-material-light"];
-
 #[test]
 fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
     let tones = ["success", "warning", "error"];
     let blocks = blocks();
     assert!(blocks.len() > 90, "every theme block: {}", blocks.len());
     let mut bad = Vec::new();
-    let mut known = Vec::new();
     for (name, colors) in &blocks {
         let color = |var: &str| {
             colors
@@ -110,7 +105,6 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
         };
         let ink = color("text-primary");
         let page = color("bg-primary");
-        let mut text = Vec::new();
         let rest = mix(ink, page, GRAY);
         for tone in tones {
             let hue = color(&format!("color-{tone}"));
@@ -121,7 +115,7 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
                 let tint = mix(hue, gray, cap() * share);
                 let ratio = contrast(ink, tint);
                 if ratio < 4.5 {
-                    text.push(format!("{name} {tone} text at {share}: {ratio:.2}"));
+                    bad.push(format!("{name} {tone} text at {share}: {ratio:.2}"));
                 }
                 let ring = contrast(ink, tint).min(contrast(ink, page));
                 if ring < 3.0 {
@@ -136,31 +130,10 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
         if contrast(ink, rest) < 3.0 {
             bad.push(format!("{name} gray ring: {:.2}", contrast(ink, rest)));
         }
-        if KNOWN.contains(&name.as_str()) {
-            known.push(name.clone());
-        } else {
-            bad.extend(text);
-        }
     }
     assert!(
         MAGIC.contains(".swipe-dock-btn {\n    --swipe-tone: var(--text-primary);"),
         "a gray action's tint reads a tone, or its lit button draws no fill"
     );
     assert!(bad.is_empty(), "{bad:#?}");
-    for name in KNOWN {
-        let still = blocks.iter().any(|(n, colors)| {
-            n == name && {
-                let get = |var: &str| colors.iter().find(|(v, _)| v == var).map(|(_, c)| *c);
-                get("text-primary")
-                    .zip(get("bg-primary"))
-                    .is_some_and(|(ink, page)| contrast(ink, mix(ink, page, GRAY)) < 4.5)
-            }
-        });
-        assert!(still, "{name} reads at 4.5:1 now: drop it from KNOWN");
-    }
-    assert_eq!(
-        known.len(),
-        KNOWN.len(),
-        "every known block is a theme: {known:?}"
-    );
 }

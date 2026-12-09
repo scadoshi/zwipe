@@ -1,138 +1,63 @@
-//! The folded menu's footer below the breakpoint, the app's: the `!` for
-//! Help and feedback, the icons for Home, Account, Settings and About, the
-//! theme pair, and a small Log out that asks first. Signed out it keeps the
-//! `!`, About and the theme pair. On a wide window, where it sits in the
-//! bar, the screen's `?` ends the icons.
+//! The web app's menu footer, the shared [`MenuFoot`](components::MenuFoot): in the bar on a wide window, at the
+//! foot of the drawer below the breakpoint. The report link fills the problem report email
+//! with the version and the platform.
 
-use components::icons::DockIcon;
-use components::{AlertDialog, DialogAction, LogoutDialog};
+use components::{DialogAction, LogoutDialog, MenuFoot};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::site::DISCORD_URL;
-use zwipe_ui::screens::account::LOG_OUT;
 use zwipe_ui::support;
 
 use crate::config::APP_VERSION;
 use crate::inbound::router::Route;
 use crate::inbound::session::logout;
 use crate::inbound::shell::menu_theme::MenuTheme;
-use crate::inbound::shell::nav::{Section, route_of, section_of};
+use crate::inbound::shell::nav::{route_of, section_of};
 
 /// The platform the problem report email names.
 const PLATFORM: &str = "Web";
 
-/// The footer, for the nav's `trailing` slot, at every width: in the bar on
-/// a wide window, under the folded list below the breakpoint. Signed out it
-/// holds the `!`, About and the theme pair.
+/// The footer, for the nav's `trailing` slot. An icon navigates and leaves the menu to the
+/// next screen to close; on its own screen it closes the menu instead. Log out asks first.
 #[component]
 pub fn MenuFooter(open: Signal<bool>, signed_in: bool) -> Element {
     let route: Route = use_route();
-    let current = section_of(&route);
+    let navigator = use_navigator();
     let mut confirm = use_signal(|| false);
-    rsx! {
-        div { class: "nav-trailing-row",
-            div { class: "nav-trailing-group",
-                SupportButton {}
-                if signed_in {
-                    for section in Section::FOOTER {
-                        MenuIcon {
-                            key: "{section.label()}",
-                            section,
-                            current: current == Some(section),
-                            open,
-                        }
-                    }
-                } else {
-                    MenuIcon { section: Section::About, current: current == Some(Section::About), open }
-                }
-                MenuTheme { open }
-            }
-            if signed_in {
-                button {
-                    class: "btn-action app-nav-logout",
-                    onclick: move |_| confirm.set(true),
-                    {LOG_OUT}
-                }
-            }
-        }
-        if signed_in {
-            LogoutConfirm { open, confirm }
-        }
-    }
-}
-
-/// The Log out dialog, which ends the session once confirmed and folds the
-/// menu as Login takes over.
-#[component]
-fn LogoutConfirm(mut open: Signal<bool>, confirm: Signal<bool>) -> Element {
     let session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
+    let here = route.clone();
     rsx! {
-        LogoutDialog {
-            open: confirm,
-            on_confirm: move |()| {
-                open.set(false);
-                logout::logout(session, client);
-            },
-        }
-    }
-}
-
-/// One footer icon, lit on the screen it opens. A tap navigates and leaves
-/// the menu to the next screen to close; on its own screen it closes the
-/// menu instead.
-#[component]
-fn MenuIcon(section: Section, current: bool, mut open: Signal<bool>) -> Element {
-    let route: Route = use_route();
-    let navigator = use_navigator();
-    let Some(path) = section.icon() else {
-        return rsx! {};
-    };
-    let to = route_of(section);
-    rsx! {
-        button {
-            class: if current { "btn-action nav-icon nav-link active" } else { "btn-action nav-icon nav-link" },
-            "aria-label": section.label(),
-            onclick: move |_| {
-                if to == route {
+        MenuFoot {
+            current: section_of(&route),
+            signed_in,
+            on_section: move |section| {
+                let to = route_of(section);
+                if to == here {
+                    let mut open = open;
                     open.set(false);
                 } else {
-                    navigator.push(to.clone());
+                    navigator.push(to);
                 }
             },
-            DockIcon { path }
+            report: DialogAction::Link {
+                label: support::REPORT.into(),
+                href: support::report_mailto(APP_VERSION, PLATFORM),
+            },
+            theme: rsx! {
+                MenuTheme {}
+            },
+            on_log_out: move |()| confirm.set(true),
         }
-    }
-}
-
-/// The `!` and its Help and feedback dialog: a problem report email, filled
-/// with the version and the platform, or the Discord.
-#[component]
-fn SupportButton() -> Element {
-    let mut open = use_signal(|| false);
-    rsx! {
-        button {
-            class: "btn-action app-nav-support",
-            "aria-label": support::BUTTON_LABEL,
-            onclick: move |_| open.set(true),
-            {support::GLYPH}
-        }
-        AlertDialog {
-            open,
-            title: support::TITLE,
-            actions: vec![
-                DialogAction::Dismiss(support::CLOSE.into()),
-                DialogAction::Link {
-                    label: support::REPORT.into(),
-                    href: support::report_mailto(APP_VERSION, PLATFORM),
+        if signed_in {
+            LogoutDialog {
+                open: confirm,
+                on_confirm: move |()| {
+                    let mut open = open;
+                    open.set(false);
+                    logout::logout(session, client);
                 },
-                DialogAction::Link {
-                    label: support::DISCORD.into(),
-                    href: DISCORD_URL.into(),
-                },
-            ],
-            {support::BODY}
+            }
         }
     }
 }

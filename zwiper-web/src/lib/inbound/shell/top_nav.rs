@@ -3,10 +3,10 @@
 //! is zite's bar: the Z mark home and the back square on the left and the
 //! screens on the right. Below the breakpoint it is the app's header: the
 //! back square on every screen but Home and the auth screens, the card
-//! search, and the hamburger on the right, with the menu dropping from it.
+//! search, and the hamburger on the right, which opens the kit's menu drawer.
 //! The header follows the scroll there (`assets/header_hide.js`).
 
-use components::{BackArrow, Decode, NavBar, ScreenHint, use_overlay_back};
+use components::{BackArrow, Decode, NavBar, NavFold, ScreenHint, use_overlay_back};
 use dioxus::prelude::*;
 use zwipe_core::domain::logo;
 
@@ -113,7 +113,7 @@ fn use_screen_hint(page: Memo<Option<PageTitle>>) {
 /// every width. A wide window shows Decks, Playstyle, Activity, Commanders,
 /// Sets and Guides as pills, the current one lit, then the footer's
 /// icons and Log out in the bar, with the mark the way Home. Below the
-/// breakpoint the same list folds behind the hamburger over the footer row.
+/// breakpoint the same list folds into the drawer over the footer row.
 #[component]
 pub fn Shell() -> Element {
     let route: Route = use_route();
@@ -153,6 +153,7 @@ pub fn Shell() -> Element {
                     trailing: rsx! {
                         MenuFooter { open, signed_in: true }
                     },
+                    fold: NavFold::Drawer,
                 }
             }
             main { class: "web-main",
@@ -183,7 +184,7 @@ fn public_links() -> [(Route, &'static str); 4] {
 
 /// The nav over the public screens: the mark, then the signed-out menu
 /// ([`public_links`]), the current one lit, and the footer's `!`, About icon
-/// and theme pair, in the bar on a wide window and under the folded list
+/// and theme pair, in the bar on a wide window and at the drawer's foot
 /// below the breakpoint.
 #[component]
 pub fn PublicNav() -> Element {
@@ -216,6 +217,7 @@ pub fn PublicNav() -> Element {
                 trailing: rsx! {
                     MenuFooter { open, signed_in: false }
                 },
+                fold: NavFold::Drawer,
             }
         }
     }
@@ -245,6 +247,7 @@ fn NavLink(to: Route, label: &'static str, current: bool, mut open: Signal<bool>
         Link {
             to,
             class: if current { "active" } else { "" },
+            "aria-current": current.then_some("page"),
             onclick: move |_| {
                 if current {
                     open.set(false);

@@ -205,23 +205,16 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
     );
 }
 
+/// The drawer fold mounts the menu's links once the page answers, so a prerendered page holds
+/// no way to Sets at all: the header draws no button of its own for it.
 #[tokio::test]
-async fn the_header_holds_no_sets_button_and_the_menu_lists_sets() {
+async fn the_header_holds_no_sets_button() {
     for signed_in in [false, true] {
         let html = page(signed_in, Route::About {});
         assert_eq!(
             html.matches("href=\"/sets\"").count(),
-            1,
-            "one way to Sets, signed in {signed_in}"
-        );
-        let menu = html
-            .split_once("<ul class=\"nav-links\"")
-            .and_then(|(_, rest)| rest.split_once("</ul>"))
-            .map(|(menu, _)| menu)
-            .unwrap();
-        assert!(
-            menu.contains("<a href=\"/sets\">Sets</a>"),
-            "the menu lists Sets, signed in {signed_in}: {menu}"
+            0,
+            "no Sets link before the menu mounts, signed in {signed_in}"
         );
     }
 }

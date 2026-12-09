@@ -59,7 +59,7 @@
    down with the radius on a short control. The mask draws the corner, so the
    box itself stays square under it. */
 @supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
-    :is(button, a.alert-dialog-cancel, .chip, .chip-unselected, .chip-xs, [class$="-chip"], [class*="-chip "]):not(.action-dock-btn, .gallery-nav, .round, :focus-visible) {
+    :is(button, a.alert-dialog-cancel, .menu-rows > ul > li > a, .chip, .chip-unselected, .chip-xs, [class$="-chip"], [class*="-chip "]):not(.action-dock-btn, .gallery-nav, .round, :focus-visible) {
         border-radius: 0;
         -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M30.00 16.00 L29.94 21.06 L29.76 23.12 L29.46 24.66 L29.03 25.90 L28.47 26.92 L27.77 27.77 L26.92 28.47 L25.90 29.03 L24.66 29.46 L23.12 29.76 L21.06 29.94 L16.00 30.00 L14.00 30.00 L8.94 29.94 L6.88 29.76 L5.34 29.46 L4.10 29.03 L3.08 28.47 L2.23 27.77 L1.53 26.92 L0.97 25.90 L0.54 24.66 L0.24 23.12 L0.06 21.06 L0.00 16.00 L0.00 14.00 L0.06 8.94 L0.24 6.88 L0.54 5.34 L0.97 4.10 L1.53 3.08 L2.23 2.23 L3.08 1.53 L4.10 0.97 L5.34 0.54 L6.88 0.24 L8.94 0.06 L14.00 0.00 L16.00 0.00 L21.06 0.06 L23.12 0.24 L24.66 0.54 L25.90 0.97 L26.92 1.53 L27.77 2.23 L28.47 3.08 L29.03 4.10 L29.46 5.34 L29.76 6.88 L29.94 8.94 L30.00 14.00Z'/%3E%3C/svg%3E") 14 fill / var(--chip-radius) stretch;
     }
@@ -1839,6 +1839,204 @@ html:has(.bottom-sheet.show) body,
     }
 }
 
+/* ---- MenuDrawer (orangui::MenuDrawer) ----
+   A side sheet (SheetWide::Side) is a drawer at every width, the phone's too:
+   a raised panel floating inset along the right edge, over the page's dim
+   and blur, sliding in from the right and pulled right to close. The menu
+   inside is a column of separate rows, then a row of icon squares at its
+   foot. */
+.sheet-form-side > .bottom-sheet {
+    top: calc(env(safe-area-inset-top, 0px) + var(--sheet-side-inset-top));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--sheet-side-inset));
+    left: auto;
+    right: calc(env(safe-area-inset-right, 0px) + var(--sheet-side-inset));
+    max-height: none;
+    border: 0;
+    border-radius: var(--panel-radius);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-md);
+    transform: translateX(calc(100% + var(--sheet-side-inset)));
+}
+
+/* Shown, it has no transform at all, so a sheet or dialog that opens from
+   inside it (a theme picker's) is fixed to the window, not to the drawer,
+   and the drawer's clipping leaves it whole. */
+.sheet-form-side > .bottom-sheet.show {
+    transform: none;
+}
+
+/* Soft: the insets and width. The fill, float and radius are plain, since
+   they outrank the bottom sheet's own; a host sets them on the same
+   selector. */
+:where(.sheet-form-side) {
+    --sheet-side-inset: var(--space-4);
+    --sheet-side-inset-top: var(--space-3);
+}
+
+:where(.sheet-form-side > .bottom-sheet) {
+    width: min(25rem, calc(100vw - 2 * var(--sheet-side-inset) - var(--space-3)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sheet-form-side > .bottom-sheet,
+    .sheet-form-side > .bottom-sheet.show {
+        transition: none;
+    }
+}
+
+/* The side drawer stands clear of the home indicator already, so its
+   content ends on the panel's own padding. */
+.sheet-form-side > .bottom-sheet > .sheet-content:last-child {
+    padding-bottom: var(--panel-pad);
+}
+
+/* The rows take the drawer's height above the icons and scroll on their
+   own; the icons sit at the foot. The flex-col is BottomSheet's own wrapper
+   round its children, with the drawer body its only child. */
+.sheet-content > .flex-col:has(> .menu-drawer-body) {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.menu-drawer-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.menu-rows {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* A host's own list of links (NavBar's, say) lays its items out as rows
+   too. */
+.menu-rows > ul {
+    display: contents;
+}
+
+.menu-rows > ul > li {
+    display: flex;
+    flex-direction: column;
+}
+
+/* A row: a filled squircle across the drawer, its label left and cut short
+   with an ellipsis. A link or button in a host's list item takes the same
+   look. */
+.menu-row,
+.menu-rows > ul > li > a,
+.menu-rows > ul > li > button {
+    display: flex;
+    align-items: center;
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    border: none;
+    text-align: left;
+    text-decoration: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.menu-row > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.menu-row.on,
+.menu-rows > ul > li > a[aria-current="page"],
+.menu-rows > ul > li > button[aria-current="page"] {
+    background: var(--accent-primary);
+    color: var(--on-accent-primary);
+    font-weight: 700;
+}
+
+@media (hover: hover) {
+    .menu-row:not(.on):hover,
+    .menu-rows > ul > li > a:not([aria-current="page"]):hover,
+    .menu-rows > ul > li > button:not([aria-current="page"]):hover {
+        background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    }
+}
+
+.menu-icons {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: auto;
+}
+
+.menu-square {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    padding: 0;
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* The square's tap area reaches 44px past its 36px box. */
+.menu-square::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+}
+
+/* A keyboard's focus rings the row or square in the accent. */
+.menu-row:focus-visible,
+.menu-square:focus-visible,
+.menu-rows > ul > li > a:focus-visible,
+.menu-rows > ul > li > button:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+.menu-square svg {
+    width: 20px;
+    height: 20px;
+}
+
+@media (hover: hover) {
+    .menu-square:hover {
+        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    }
+}
+
+/* Soft: the gaps, row and square sizes, fills, radius and type. */
+:where(.menu-rows) {
+    gap: var(--space-2);
+}
+
+:where(.menu-row, .menu-rows > ul > li > a, .menu-rows > ul > li > button) {
+    height: 48px;
+    padding: 0 var(--space-4);
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    color: var(--text-primary);
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+:where(.menu-icons) {
+    gap: var(--space-2);
+    padding-top: var(--space-4);
+}
+
+:where(.menu-square) {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    color: var(--text-primary);
+}
+
 /* A sheet's dock (.action-dock.sheet-dock) floats over the sheet's content,
    which ends with room to scroll its last row clear of it: the dock's height
    and gap, the safe area and the keyboard's inset. The room is the content
@@ -3277,6 +3475,13 @@ html[data-wipe="left"]::view-transition-new(root) {
     justify-content: center;
     padding: var(--space-1) var(--space-1);
     vertical-align: -0.3em;
+}
+
+/* ---- Splash fill (orangui::Splash) ----
+   The opening overlay is flat on the page color. Here rather than in
+   app.css, so the sites that lay the overlay out themselves get it too. */
+:where(.splash) {
+    background-color: var(--bg-primary);
 }
 
 /* ---- Grid cells (orangui::GridCells) ----

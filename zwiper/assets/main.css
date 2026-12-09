@@ -103,25 +103,24 @@ body {
     z-index: 101;
 }
 
-/* While the menu is open the header holds still, untransformed and unfaded:
-   a transform would make it the containing block of the kit's fixed
-   backdrop, which then covered only the bar, so a tap outside the menu
-   missed it. */
-.screen > .app-nav:has(.nav-panel-open) {
+/* While the menu drawer is open the header holds still, untransformed and
+   unfaded: a transform would make it the containing block of the drawer,
+   and a fade would fade the drawer with it. */
+.screen > .app-nav:has(.bottom-sheet.show) {
     transform: none !important;
     --nav-fade: 1 !important;
 }
 
 /* Once the header is gone the status bar strip (its base rule is in
    components' screens/base.css) takes the header's rule. */
-.screen.header-collapsed:not(:has(> .app-nav .nav-panel-open))::before {
+.screen.header-collapsed:not(:has(> .app-nav .bottom-sheet.show))::before {
     border-bottom-color: var(--border-primary);
 }
 
 /* The kit's NavBar as the app's header. A phone is always under the kit's
    60rem fold, so the bar shows the back arrow (or nothing, on Home and the
    auth screens), the card search and the hamburger, and the links wait in the
-   menu. */
+   menu drawer. */
 .app-nav .nav-wrapper {
     margin-bottom: 0;
     box-shadow: none;
@@ -139,34 +138,6 @@ body {
     /* header_hide.js fades the bar's contents into its solid background as
        the bar slides away. */
     opacity: var(--nav-fade, 1);
-}
-
-/* The open menu drops over the screen instead of pushing it down. It leaves
-   the grid, whose area would otherwise be its containing block and inset it by
-   the bar's padding, so it runs edge to edge. */
-.app-nav .nav-panel {
-    grid-column: auto;
-    grid-row: auto;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    margin-left: 0;
-    margin-right: 0;
-    border-bottom: 1px solid transparent;
-}
-
-.app-nav .nav-panel-open {
-    margin-top: 0;
-    padding-bottom: 0;
-    border-bottom-color: var(--border-primary);
-}
-
-/* Every entry shows. The kit caps the links at three and a half rows for
-   zite, whose menu carries more. */
-.app-nav .nav-panel .nav-links {
-    max-height: none;
-    overflow: visible;
 }
 
 /* =======================

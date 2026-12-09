@@ -1,30 +1,37 @@
-//! The main menu behind the header's hamburger.
+//! The main menu, the kit's drawer behind the header's hamburger.
 //!
-//! Signed in, it lists the deck sections, then a footer with the `!` for
-//! Help and feedback, the icons for Home, Account, Settings and About, the
-//! theme's palette and the mode's sun or moon, and Log out.
-//! Signed out, it lists the auth screens. The entry for the screen
-//! on view, or the section it sits under, is lit.
+//! Signed in, it lists the deck sections as rows, then the shared footer
+//! ([`MenuFoot`](components::MenuFoot)) at the drawer's foot. Signed out, it lists the auth
+//! screens. The row for the screen on view, or the section it sits under, is
+//! lit.
 //!
 //! The open state is app-wide, provided at the root as
 //! [`MenuOpen`](crate::inbound::components::navigation::menu::MenuOpen), so a
-//! tap on an entry only navigates: the new screen's header mounts with the
-//! panel still open and folds it shut over its own content.
+//! tap on a row only navigates: the new screen's header mounts with the
+//! drawer still open and closes it over its own content.
 
-use components::LogoutDialog;
 /// The menu's sections, the shape shared with zwiper-web; the routes they
 /// open are this app's, in [`route_of`] and [`section_of`].
 pub use components::MenuSection as Section;
-use components::icons::DockIcon;
+use components::{DialogAction, LogoutDialog, MenuFoot};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_ui::screens::account::LOG_OUT;
+use zwipe_ui::support;
 
 use crate::inbound::components::auth::signal_logout::SignalLogout;
 use crate::inbound::components::navigation::menu_theme::MenuTheme;
-use crate::inbound::components::support::SupportButton;
 use crate::inbound::router::Router;
+use crate::outbound::open_url;
+
+/// App version, baked at compile time, for the problem report email.
+const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Platform label for the problem report email.
+#[cfg(target_os = "android")]
+const PLATFORM: &str = "Android";
+#[cfg(not(target_os = "android"))]
+const PLATFORM: &str = "iOS";
 
 /// The screen `section` opens.
 #[must_use]
@@ -81,7 +88,7 @@ const SIGNED_OUT: [(&str, Router); 4] = [
 ];
 
 /// Whether the main menu is open, shared by every screen's header. Provided
-/// once at the app root so the panel outlives the screen it was opened on
+/// once at the app root so the drawer outlives the screen it was opened on
 /// and its close transition plays over the next one.
 #[derive(Debug, Clone, Copy)]
 pub struct MenuOpen(pub Signal<bool>);
@@ -115,29 +122,16 @@ pub fn MenuLinks(open: Signal<bool>, route: Router) -> Element {
     }
 }
 
-/// One menu button, lit when it is `current`: the label as text, or with an
-/// `icon` the icon alone, the label read out for it. A tap pushes `to`; on
-/// the screen it opens, it closes the menu instead.
+/// One menu row, lit when it is `current`. A tap pushes `to`; on the screen
+/// it opens, it closes the menu instead.
 #[component]
-fn MenuEntry(
-    label: &'static str,
-    to: Router,
-    current: bool,
-    mut open: Signal<bool>,
-    #[props(default)] icon: Option<&'static str>,
-) -> Element {
+fn MenuEntry(label: &'static str, to: Router, current: bool, mut open: Signal<bool>) -> Element {
     let route: Router = use_route();
     let nav = use_navigator();
-    let class = match (icon.is_some(), current) {
-        (false, false) => "nav-link",
-        (false, true) => "nav-link active",
-        (true, false) => "btn-action nav-icon nav-link",
-        (true, true) => "btn-action nav-icon nav-link active",
-    };
     rsx! {
         button {
-            class,
-            "aria-label": icon.map(|_| label),
+            class: if current { "nav-link active" } else { "nav-link" },
+            "aria-current": current.then_some("page"),
             onclick: move |_| {
                 if to == route {
                     open.set(false);
@@ -145,59 +139,47 @@ fn MenuEntry(
                     nav.push(to.clone());
                 }
             },
-            match icon {
-                Some(path) => rsx! { DockIcon { path } },
-                None => rsx! { "{label}" },
-            }
+            "{label}"
         }
     }
 }
 
-/// The menu's footer, for the nav's `trailing` slot: the `!` for Help and
-/// feedback and, signed in, the icons for Home, Account, Settings and About
-/// beside it, then the theme pair, and a small Log out on the right that
-/// asks first.
+/// The menu's footer, the shared [`MenuFoot`], for the nav's `trailing` slot.
+/// The report opens the problem report email through the OS: a plain
+/// `mailto:` link does nothing in the webview, whose navigation handler
+/// rejects non-http(s) URLs. Log out asks first.
 #[component]
 pub fn MenuFooter(open: Signal<bool>) -> Element {
     let session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
     let route: Router = use_route();
+    let nav = use_navigator();
     let mut confirm = use_signal(|| false);
-    let signed_in = session.read().is_some();
-    let current = section_of(&route);
+    let mailto = support::report_mailto(APP_VERSION, PLATFORM);
+    let report = use_callback(move |()| open_url::open(&mailto));
+    let here = route.clone();
     rsx! {
-        div { class: "nav-trailing-row",
-            div { class: "nav-trailing-group",
-                SupportButton {}
-                if signed_in {
-                    for section in Section::FOOTER {
-                        MenuEntry {
-                            key: "{section.label()}",
-                            label: section.label(),
-                            to: route_of(section),
-                            current: current == Some(section),
-                            open,
-                            icon: section.icon(),
-                        }
-                    }
+        MenuFoot {
+            current: section_of(&route),
+            signed_in: session.read().is_some(),
+            on_section: move |section| {
+                let to = route_of(section);
+                if to == here {
+                    let mut open = open;
+                    open.set(false);
                 } else {
-                    MenuEntry {
-                        label: Section::About.label(),
-                        to: route_of(Section::About),
-                        current: current == Some(Section::About),
-                        open,
-                        icon: Section::About.icon(),
-                    }
+                    nav.push(to);
                 }
+            },
+            report: DialogAction::Confirm {
+                label: support::REPORT.into(),
+                danger: false,
+                on_confirm: report,
+            },
+            theme: rsx! {
                 MenuTheme {}
-            }
-            if signed_in {
-                button {
-                    class: "btn-action app-nav-logout",
-                    onclick: move |_| confirm.set(true),
-                    {LOG_OUT}
-                }
-            }
+            },
+            on_log_out: move |()| confirm.set(true),
         }
         LogoutDialog {
             open: confirm,

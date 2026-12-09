@@ -409,8 +409,9 @@
 
 /* ---- Splash (orangui::Splash) ----
    The opening overlay: over everything while the first screen mounts under
-   it. Its GridCells rains in, the host's mark resolves in the middle, then
-   the whole overlay fades and unmounts. The fade length matches FADE_MS. */
+   it, flat on the page color (components.css). The host's mark resolves in
+   the middle, then the whole overlay fades and unmounts. The fade length
+   matches FADE_MS. */
 .splash {
     position: fixed;
     inset: 0;

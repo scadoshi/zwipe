@@ -47,8 +47,6 @@ pub mod screen_header;
 pub mod send_to;
 /// The account's settings fetched and applied, the theme by the latest choice.
 pub mod settings_sync;
-/// Global floating help/support button + bottom sheet.
-pub mod support;
 /// A swipe's confirmation: a chip, a toast or nothing, as the setting says.
 pub mod swipe_confirm;
 /// Usage telemetry buffer + flush loop.

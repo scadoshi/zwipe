@@ -1,13 +1,13 @@
 //! Shared screen header.
 //!
-//! Every screen opens with the same bar, the kit's `NavBar` folded behind
-//! its hamburger: a back arrow on the left on every screen but Home and the
+//! Every screen opens with the same bar, the kit's `NavBar` folded into its
+//! menu drawer: a back arrow on the left on every screen but Home and the
 //! auth screens, then the card search's chip, and the hamburger on the right
 //! opens the [main menu](crate::inbound::components::navigation::menu). The
 //! bar carries no title: the screen puts `components::ScreenTitle`, with its
 //! `?`, at the top of its content.
 
-use components::{BackArrow, NavBar, use_overlay_back};
+use components::{BackArrow, NavBar, NavFold, use_overlay_back};
 use dioxus::prelude::*;
 
 use crate::inbound::components::card_search::HeaderSearch;
@@ -29,7 +29,7 @@ pub fn ScreenHeader(back: Option<Callback<()>>, #[props(default = true)] search:
     use_overlay_back(open);
 
     // A new route closes the menu. The menu's open state is app-wide, so
-    // this header mounts with the panel open and the kit's close transition
+    // this header mounts with the drawer open and the kit's close transition
     // plays over the new screen.
     use_effect(use_reactive!(|route| {
         let _ = route;
@@ -59,6 +59,7 @@ pub fn ScreenHeader(back: Option<Callback<()>>, #[props(default = true)] search:
                 trailing: rsx! {
                     MenuFooter { open }
                 },
+                fold: NavFold::Drawer,
             }
         }
     }

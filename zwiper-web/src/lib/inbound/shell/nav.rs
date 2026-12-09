@@ -9,7 +9,7 @@ use zwipe_ui::deck::view::DeckView;
 use crate::inbound::router::Route;
 
 /// Whether the main menu is open, shared by the nav over every screen.
-/// Provided once at the app root so the panel outlives the screen it was
+/// Provided once at the app root so the drawer outlives the screen it was
 /// opened on and its close transition plays over the next one.
 #[derive(Debug, Clone, Copy)]
 pub struct MenuOpen(pub Signal<bool>);

@@ -1,5 +1,5 @@
-//! Saving the theme to the account, shared by Settings' Theme row and the
-//! main menu's theme buttons.
+//! Saving the theme to the account, shared by Settings and the main menu's
+//! theme buttons.
 //!
 //! Both drive a `zwipe_ui::screens::config` model and draw in the
 //! app-wide `Signal<ThemeConfig>`. What they share sits here: the sheet that

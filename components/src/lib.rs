@@ -126,6 +126,7 @@ mod logout_dialog;
 mod media;
 mod media_frame;
 mod meld;
+mod menu_foot;
 mod menu_section;
 mod more_ghost_rows;
 mod oracle_tag_examples;
@@ -276,6 +277,7 @@ pub use media::{
 };
 pub use media_frame::{MediaFrame, MediaSize};
 pub use meld::{MeldFetch, MeldSource, MeldToggle, use_meld};
+pub use menu_foot::MenuFoot;
 pub use menu_section::MenuSection;
 pub use more_ghost_rows::MoreGhostRows;
 pub use oracle_tag_examples::{ExamplesPage, ExamplesSource, OracleTagExamples};
@@ -289,7 +291,7 @@ pub use orangui::{
     HeatCell, HeatGhost, HeatGrid, HeatHit, HeatReadout, HeatScrollParts, HeatWeekdays, Heatmap,
     HintBullet, HintBullets, HintDialog, HintKey, HintLine, IconButton, IconText, InfoButton,
     KEYBOARD_INSET_JS, LinkButton, ModeIcon, NAV_FOLD_CSS, NAV_GLIDE_JS, NavBar, NavCtaIcon,
-    OpenFocus, OverlayBackStack, PageHeader, PageMeta, PaletteIcon, Panel, PasswordInput,
+    NavFold, OpenFocus, OverlayBackStack, PageHeader, PageMeta, PaletteIcon, Panel, PasswordInput,
     RETIRED_THEMES, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetDim, SheetFrame, SheetWide,
     SiteMeta, Skeleton, SkeletonBar, Splash, SplashGate, StatsStrip, THEME_GROUPS, THEMES_CSS,
     TOAST_LONG, TOAST_NORMAL, TOAST_QUICK, TextInput, ThemeConfig, ThemePicker, ThemeSheet,

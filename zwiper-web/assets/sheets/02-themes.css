@@ -3339,7 +3339,7 @@
 }
 .theme-material-light {
     --bg-primary: #fafafa;
-    --text-primary: #546e7a;
+    --text-primary: #455a64;
     --text-muted: #90a4ae;
     --text-subtle: #607d8b;
     --border-primary: #cfd8dc;
@@ -3356,14 +3356,14 @@
     --accent-primary: #39adb5;
     --accent-secondary: #6182b8;
     --accent-tertiary: #9c3eda;
-    /* palette: material-theme/vsc-material-theme Darker and Lighter; light text is the theme's UI foreground and light slots under 3:1 step to Material Design 700 tones */
+    /* palette: material-theme/vsc-material-theme Darker and Lighter; light text is the theme's blue-gray foreground stepped to its Material Design 700 tone so it reads on a gray button, and light slots under 3:1 step to 700 tones too */
     --palette-1: #6182b8;
     --palette-2: #e64a19;
     --palette-3: #388e3c;
     --palette-4: #9c3eda;
     --palette-5: #827717;
     --palette-6: #0097a7;
-    /* mana: black is its blue-gray text; white is the background */
+    /* mana: black is its published blue-gray foreground; white is the background */
     --mana-white: #fafafa;
     --mana-blue: #6182b8;
     --mana-black: #546e7a;

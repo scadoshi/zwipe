@@ -31,8 +31,8 @@
             if (!(area instanceof Element) || !area.classList.contains("web-scroll-screen")) return;
             const nav = headerOf(area);
             if (!nav) return;
-            // The menu is open: leave the header where it is.
-            if (nav.querySelector(".nav-panel-open")) return;
+            // The menu drawer or the theme sheet is open: leave the header where it is.
+            if (nav.querySelector(".bottom-sheet.show")) return;
 
             const top = Math.max(0, area.scrollTop);
             const bottom = area.scrollHeight - area.clientHeight;

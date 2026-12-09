@@ -807,6 +807,60 @@ button {
     opacity: var(--fade-corner);
 }
 
+/* At the foot of the folded nav's drawer the footer's icons are the kit's
+   36px squares and Log out is plain text to their right, taking the next
+   line where the row runs out. The square for the screen on view is lit as
+   the drawer's rows are. */
+/* The drawer's rows are the apps' nav links, which the bar colors as links;
+   in the drawer they read in the text color, as the kit's own rows do. */
+.menu-rows > ul > li > :is(a, button):not([aria-current="page"]) {
+    color: var(--text-primary);
+}
+
+.menu-icons > .nav-trailing-row {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-bottom: 0;
+}
+
+.menu-icons .nav-trailing-group {
+    flex-wrap: wrap;
+}
+
+.menu-icons :is(.nav-icon, .app-nav-support) {
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+    color: var(--text-primary);
+    opacity: 1;
+}
+
+.menu-icons .nav-icon[aria-current="page"] {
+    background: var(--accent-primary);
+    color: var(--on-accent-primary);
+}
+
+.menu-icons .app-nav-logout {
+    height: 36px;
+    padding-inline: 0;
+    border: none;
+    background: none;
+    color: var(--text-primary);
+    opacity: 1;
+}
+
+@media (hover: hover) {
+    .menu-icons .nav-icon:not([aria-current="page"]):hover,
+    .menu-icons .app-nav-support:hover {
+        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    }
+}
+
 /* ==================
   utilities - layout
  ==================== */

@@ -2,20 +2,19 @@
 //! opens the Themes sheet and the mode's sun or moon, which flips Dark/Light.
 //!
 //! Both save through Settings' own path (the sheet and the dark mode toggle
-//! in `screens::config`), so the pair and the Theme row never disagree. The
-//! sheet is the menu's descendant, so the menu stays painted and folds as
-//! the sheet rises, the way the kit's `ThemePicker` folds a site's menu.
+//! in `screens::config`), so the pair and Settings never disagree. In the
+//! folded nav the sheet rises over the drawer, which stays open under it.
 
 use components::{ModeIcon, PaletteIcon, ThemeConfig};
 use dioxus::prelude::*;
 
 use crate::inbound::screens::config::{ThemesSheet, use_toggle_dark_mode};
 
-/// The signed-in menu's theme buttons, two footer icons: the palette (and
-/// `t`, which presses it) opens the Themes sheet and folds the menu, and the sun or moon names the mode
-/// in use and flips it, saving at once.
+/// The menu's theme buttons, two footer icons: the palette (and `t`, which
+/// presses it) opens the Themes sheet, and the sun or moon names the mode in
+/// use and flips it, saving at once.
 #[component]
-pub fn MenuTheme(mut open: Signal<bool>) -> Element {
+pub fn MenuTheme() -> Element {
     let theme: Signal<ThemeConfig> = use_context();
     let toggle = use_toggle_dark_mode();
     let mut sheet_open = use_signal(|| false);
@@ -25,10 +24,7 @@ pub fn MenuTheme(mut open: Signal<bool>) -> Element {
             class: "btn-action nav-icon",
             "aria-label": "Theme",
             "data-action": components::data_action::THEMES,
-            onclick: move |_| {
-                open.set(false);
-                sheet_open.set(true);
-            },
+            onclick: move |_| sheet_open.set(true),
             PaletteIcon {}
         }
         button {
@@ -37,7 +33,6 @@ pub fn MenuTheme(mut open: Signal<bool>) -> Element {
             onclick: move |_| toggle.call(()),
             ModeIcon { dark: is_dark }
         }
-        // The kit's class keeps the folding menu painted while the sheet is up.
         div { class: "theme-picker-sheet",
             ThemesSheet { open: sheet_open }
         }

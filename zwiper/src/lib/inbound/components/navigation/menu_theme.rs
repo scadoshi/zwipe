@@ -3,7 +3,7 @@
 //! moon, which flips Dark/Light.
 //!
 //! The pair and the sheet each drive a `zwipe_ui::screens::config` model and
-//! save through the same path as Settings' Theme row (see
+//! save through the same path as Settings (see
 //! [`theme_save`](crate::inbound::components::theme_save)), so none of them
 //! disagree: all draw the app-wide theme and all persist to the account's
 //! settings. The sheet mounts at the app root as
