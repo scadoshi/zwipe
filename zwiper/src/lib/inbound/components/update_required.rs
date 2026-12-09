@@ -27,10 +27,10 @@ pub fn UpdateRequired() -> Element {
     rsx! {
         div { class: "screen",
             // Empty header bar: frames the top symmetrically with the footer.
-            // The red title below is the single "Update required" headline.
+            // The title below is the single "Update required" headline.
             div { class: "page-header" }
             div { class: "screen-content centered content-enter",
-                div { class: "container-sm text-center",
+                div { class: "container-sm",
                     div { class: "update-required",
                         h1 { class: "update-required-title", "Update required" }
                         p { class: "text-muted",

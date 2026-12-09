@@ -945,23 +945,12 @@ button {
     margin-top: var(--space-2);
 }
 
-/* Min-version gate blocking screen: on the page color, the headline pulsing red. */
+/* Min-version gate blocking screen: on the page color, its h1 on the type
+   scale (21px bold) in the text color. */
 .update-required-title {
     margin: 0 0 var(--space-2);
     font-size: 1.3125rem;
-    color: #ff3030;
-    font-weight: bold;
-    animation: update-required-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes update-required-pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.35;
-    }
+    font-weight: 700;
 }
 
 /* =======================
@@ -985,9 +974,5 @@ button {
 @media (prefers-reduced-motion: reduce) {
     .swipe-bottom-row {
         transition: none;
-    }
-
-    .update-required-title {
-        animation: none;
     }
 }

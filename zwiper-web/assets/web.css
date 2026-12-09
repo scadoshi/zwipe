@@ -831,41 +831,18 @@ body {
     margin: var(--space-4) auto auto;
 }
 
+/* The card's h1 on the type scale (21px bold) in the text color. */
 .web-dead-end .panel-title {
     font-size: 1.3125rem;
-    color: var(--ink-color-error, var(--color-error));
-    text-align: center;
-    animation: web-alert-pulse 1.6s ease-in-out infinite;
-}
-
-.web-dead-end .panel-actions {
-    justify-content: center;
 }
 
 /* zite's panel body line: the site sheet's size and muted color, which the
    web does not load. */
 .web-dead-end-line {
-    text-align: center;
     margin: 0;
     font-size: 0.9rem;
     line-height: 1.6;
     color: var(--text-subtle);
-}
-
-@keyframes web-alert-pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-    50% {
-        opacity: 0.45;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .web-dead-end .panel-title {
-        animation: none;
-    }
 }
 
 /* ---- Image preview ----

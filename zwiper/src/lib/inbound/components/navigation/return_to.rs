@@ -1,4 +1,4 @@
-//! Where a signed-out tap was headed when it asked for a login: Send to or Create deck on a set's page or a card's page saves the screen, and Login's sign-in goes back there instead of Home. It lives for the app's run, as the web's lives for its tab.
+//! Where a signed-out tap was headed when it asked for a login: Send to on a set's page or a card's page saves the screen, and Login's sign-in goes back there instead of Home. It lives for the app's run, as the web's lives for its tab.
 
 use std::cell::RefCell;
 

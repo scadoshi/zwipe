@@ -10,7 +10,7 @@ pub fn UpdateRequired() -> Element {
     rsx! {
         div { class: "screen web-screen",
             div { class: "screen-content centered content-enter",
-                div { class: "container-sm text-center",
+                div { class: "container-sm",
                     div { class: "update-required",
                         h1 { class: "update-required-title", "Update required" }
                         p { class: "text-muted",

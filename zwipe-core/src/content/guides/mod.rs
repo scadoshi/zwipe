@@ -625,7 +625,7 @@ pub static GUIDES: &[Guide] = &[
                 ("down", "step back one card"),
             ]),
             Block::P(
-                "[[send]] adds the card on screen to one of your decks, and for a card that can lead a Commander deck, [[user-plus]] starts a new deck with it. Signed out, both ask you to log in first, then bring you back to the set.",
+                "[[send]] adds the card on screen to one of your decks. Signed out, it asks you to log in first, then brings you back to the set.",
             ),
             Block::Image {
                 file: "sets/03-set-swipe.webp",

@@ -352,7 +352,7 @@ pub use screen_task::{
     use_mounted, writes_settled,
 };
 pub use screen_title::{ScreenHint, ScreenHintButton, ScreenTitle, use_screen_hint};
-pub use send_to::{CREATE_DECK, CreateDeckFrom, SEND_TO_ACTION, SendTo, SendToButton, SendToPopup};
+pub use send_to::{SEND_TO_ACTION, SendTo, SendToButton, SendToPopup};
 pub use set_cards::{PileEnd, SetCardsGrid, SwipePile};
 pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetSymbol, SetsGlyph};
 pub use set_list::{SetFacts, SetList};

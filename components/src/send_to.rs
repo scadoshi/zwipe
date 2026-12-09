@@ -87,17 +87,6 @@ pub fn SendToButton(card: Card) -> Element {
     }
 }
 
-/// Starts a new deck with a card as its commander, through the client's create gate. A client provides it beside [`SendTo`] for the hosts that offer Create deck, such as a browse swipe's dock.
-#[derive(Clone, Copy)]
-#[expect(
-    missing_debug_implementations,
-    reason = "a context holding a callback, which has no Debug"
-)]
-pub struct CreateDeckFrom(pub Callback<Card>);
-
-/// The label of the button that starts a deck with the card as commander.
-pub const CREATE_DECK: &str = "Create deck";
-
 /// How many decks the popup listed the last time it loaded them, kept for the session: its ghost
 /// rows draw that many, so its size holds as the decks arrive.
 static LISTED: GlobalSignal<Option<usize>> = Signal::global(|| None);

@@ -17,21 +17,14 @@
 use std::ffi::c_void;
 use std::ptr::NonNull;
 
-use components::use_toast;
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::ZwipeClient;
-use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::card::Card;
-use zwipe_ui::deck::create_gate;
 
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::navigation::leave_guard::LeaveDialog;
-use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::send_to::{SendToHost, use_send_to};
-use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
-use crate::inbound::screens::deck::create::CreateDeckCommanderSeed;
 
 /// Layout wrapping all routes: installs the OS-back bridge, then renders the
 /// active route via `Outlet`, with the leave guard's dialog over it. Being a
@@ -51,7 +44,6 @@ pub fn BackHandlerLayout() -> Element {
     use_set_chips(nav);
     // Send to serves the signed-out card pages too, which ask for a login before it opens.
     let send_to = use_send_to();
-    use_create_deck_from(nav);
 
     rsx! {
         Outlet::<Router> {}
@@ -73,39 +65,6 @@ fn use_set_chips(nav: Navigator) {
         catalog: cache.0,
         open,
     });
-}
-
-/// Provides Create deck to every card's details: a session's create gate, then the Create deck
-/// form with the card in the commander slot; Login signed out, coming back to the screen it was
-/// pressed on.
-fn use_create_deck_from(nav: Navigator) {
-    let router = dioxus::router::try_router();
-    let session: Signal<Option<Session>> = use_context();
-    let seed: CreateDeckCommanderSeed = use_context();
-    let toasts = use_toast();
-    let create = use_callback(move |card: Card| {
-        let Some(verified) = session
-            .peek()
-            .as_ref()
-            .filter(|s| !s.is_expired())
-            .map(|s| s.user.email_verified_at.is_some())
-        else {
-            if let Some(router) = router {
-                return_to::remember(router.current::<Router>());
-            }
-            nav.push(Router::Login {});
-            return;
-        };
-        match create_gate(verified, 0) {
-            Ok(()) => {
-                let mut slot = seed.0;
-                slot.set(Some(card));
-                nav.push(Router::CreateDeck);
-            }
-            Err(warning) => ui_toast::raise(toasts, warning),
-        }
-    });
-    use_context_provider(|| components::CreateDeckFrom(create));
 }
 
 /// A screen's Back to `parent`: the screen before this one when there is

@@ -25,8 +25,8 @@ pub fn NotFound(segments: Vec<String>) -> Element {
     }
 }
 
-/// A dead end: a small centered card with `title` pulsing in the error color,
-/// one `line` of copy and a Home button.
+/// A dead end: a small centered card with `title` as its h1, one `line` of
+/// copy and a Home button.
 #[component]
 pub(crate) fn DeadEnd(title: &'static str, line: &'static str) -> Element {
     rsx! {
