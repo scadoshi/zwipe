@@ -1,4 +1,4 @@
-//! Privacy policy: the section cards, centered at every width.
+//! Privacy policy: a feed on the page color, one section per heading under a window-wide rule.
 //!
 //! The copy is zwipe-core's, compiled in, so the app, the website and this
 //! page say the same; there is nothing to load.
@@ -21,11 +21,7 @@ pub fn PrivacyPolicy() -> Element {
                 div { class: "web-privacy",
                     div { class: "privacy-content",
                         div { class: "privacy-section",
-                            div { class: "privacy-head",
-                                h2 { "Privacy policy" }
-                                span { class: "stat-chip", "Last updated {PRIVACY_LAST_UPDATED}" }
-                            }
-                            hr {}
+                            p { class: "privacy-updated", "Last updated {PRIVACY_LAST_UPDATED}" }
                             div { dangerous_inner_html: PRIVACY_INTRO_HTML }
                         }
                         for section in sections {
@@ -38,7 +34,6 @@ pub fn PrivacyPolicy() -> Element {
                         }
                         div { id: privacy::anchor(CONTACT), class: "privacy-section",
                             h2 { "{CONTACT}" }
-                            hr {}
                             p {
                                 "Questions or requests? Email "
                                 a { class: "privacy-link", href: "mailto:{SUPPORT_EMAIL}", "{SUPPORT_EMAIL}" }

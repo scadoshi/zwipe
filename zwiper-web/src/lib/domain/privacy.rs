@@ -1,9 +1,8 @@
-//! The privacy policy cut into one card per section, with the headings the
-//! contents column lists.
+//! The privacy policy cut into one section per heading.
 
 use zwipe_core::legal::PRIVACY_POLICY_HTML;
 
-/// The last card's heading, which the policy HTML does not carry.
+/// The last section's heading, which the policy HTML does not carry.
 pub const CONTACT: &str = "Contact";
 
 /// One `<h2>` section of the policy.
@@ -11,12 +10,12 @@ pub const CONTACT: &str = "Contact";
 pub struct PolicySection {
     /// The heading's text.
     pub heading: String,
-    /// The section's HTML, its heading first with a rule under it.
+    /// The section's HTML, its heading first.
     pub html: String,
 }
 
-/// The policy split on `<h2>`, one section per heading in order. As in the
-/// app, each keeps its heading and gets an `<hr>` under it.
+/// The policy split on `<h2>`, one section per heading in order, each keeping
+/// its heading.
 pub fn sections() -> Vec<PolicySection> {
     split(PRIVACY_POLICY_HTML)
 }
@@ -31,7 +30,7 @@ fn split(html: &str) -> Vec<PolicySection> {
                 .map_or(chunk, |(heading, _)| heading)
                 .trim()
                 .to_string(),
-            html: format!("<h2>{chunk}").replacen("</h2>", "</h2>\n<hr>", 1),
+            html: format!("<h2>{chunk}"),
         })
         .collect()
 }
@@ -78,10 +77,10 @@ mod tests {
     }
 
     #[test]
-    fn each_section_keeps_its_heading_with_a_rule_under_it() {
+    fn each_section_keeps_its_heading() {
         let cut = split("<h2>One</h2><p>a</p><h2>Two</h2><p>b</p>");
         assert_eq!(cut.len(), 2);
-        assert_eq!(cut[0].html, "<h2>One</h2>\n<hr><p>a</p>");
+        assert_eq!(cut[0].html, "<h2>One</h2><p>a</p>");
         assert_eq!(cut[1].heading, "Two");
     }
 

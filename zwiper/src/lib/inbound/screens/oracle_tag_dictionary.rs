@@ -210,7 +210,6 @@ pub fn OracleTagDictionary(open: Signal<bool>, on_use: EventHandler<String>) -> 
                                                             }
                                                         }
                                                     }
-                                                    hr { class: "dict-row-divider" }
                                                     div { class: "dict-row-actions",
                                                         button {
                                                             class: "chip",

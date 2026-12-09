@@ -887,12 +887,13 @@ button.set-chip:focus-visible {
 }
 
 /* The rule over each guide row after the first, over the related guides, between the
-   Sets page's years and between releases: a line the width of the window, as the kit's feed draws one. A shadow adds
+   Sets page's years, between releases and between the privacy policy's sections: a line the width of the window, as the kit's feed draws one. A shadow adds
    no scrollable overflow, where a 100vw box would. */
 .guide-card + .guide-card::before,
 .guide-related::before,
 .set-year + .set-year::before,
-.changelog-release + .changelog-release::before {
+.changelog-release + .changelog-release::before,
+.privacy-section + .privacy-section::before {
     content: "";
     position: absolute;
     top: 0;

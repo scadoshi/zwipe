@@ -781,7 +781,7 @@
     padding: var(--space-3) var(--space-4) calc(var(--content-pad-bottom, 0px) + env(safe-area-inset-bottom, 0px) + var(--space-4));
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-5);
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
     mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
 }
@@ -792,26 +792,16 @@
     padding-bottom: 0;
 }
 
+/* A tag on the page color, set off from the next by space alone: no box, no rule. */
 .dict-row {
-    padding: var(--panel-pad);
     text-align: left;
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
     animation: dict-row-in 0.18s ease-out both;
-}
-
-.dict-row-divider {
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-    margin: var(--space-2) calc(-1 * var(--panel-pad)) 0;
 }
 
 .dict-row-actions {
     display: flex;
     gap: var(--space-2);
-    margin-top: var(--space-2);
+    margin-top: var(--space-3);
 }
 
 @keyframes dict-row-in {
@@ -850,12 +840,13 @@
     margin-top: var(--space-2);
 }
 
+/* A parent tag: a read-only chip, filled, no outline. */
 .dict-parent {
     color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     padding: 0.05rem var(--space-2);
-    border: 1px solid var(--border-muted);
     border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
 .dict-empty {
@@ -894,10 +885,10 @@
   privacy policy
  ==================== */
 
+/* A feed on the page color: each section under a window-wide rule (magic.css), no box. */
 .privacy-content {
     display: flex;
     flex-direction: column;
-    gap: var(--panel-gap);
     width: calc(100% - 2rem);
     max-width: 40rem;
     padding-bottom: var(--space-4);
@@ -907,11 +898,13 @@
 }
 
 .privacy-section {
-    padding: var(--panel-pad);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
+    position: relative;
+    max-width: 46rem;
+    padding-block: var(--space-5);
+}
+
+.privacy-section:first-child {
+    padding-top: 0;
 }
 
 .privacy-section > :first-child {
@@ -922,39 +915,32 @@
     margin-bottom: 0;
 }
 
-/* The first panel's heading row: the title, then the revision chip. */
-.privacy-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-
-.privacy-head h2 {
-    margin: 0;
-}
-
 .privacy-content h2 {
-    font-size: 1rem;
-    letter-spacing: 0.1em;
-    color: var(--ink-accent-primary, var(--accent-primary));
+    margin-bottom: var(--space-2);
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--text-primary);
 }
 
-.privacy-section hr {
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-    margin: var(--space-3) calc(-1 * var(--panel-pad)) var(--space-4);
+/* The revision date over the intro: small and muted. */
+.privacy-content .privacy-updated {
+    font-size: 0.75rem;
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .privacy-content p,
 .privacy-content ul {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     margin-top: var(--space-2);
 }
 
 .privacy-content ul {
     padding-left: var(--space-5);
+    list-style: square;
+}
+
+.privacy-content li::marker {
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .privacy-content li {

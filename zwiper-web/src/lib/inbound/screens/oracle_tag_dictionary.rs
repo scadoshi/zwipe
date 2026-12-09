@@ -214,7 +214,6 @@ fn DictionaryRow(
                     }
                 }
             }
-            hr { class: "dict-row-divider" }
             div { class: "dict-row-actions",
                 button {
                     class: "chip",
