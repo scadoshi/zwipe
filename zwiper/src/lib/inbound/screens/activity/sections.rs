@@ -138,7 +138,7 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
                 hint: rsx! {
                     HintButton { topic: HintTopic::Activity }
                 },
-                if let Some(layout) = heat.clone() {
+                if let Some(layout) = heat {
                     ActivityHeatmap {
                         layout,
                         rest: year_tags,

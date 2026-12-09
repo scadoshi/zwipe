@@ -321,7 +321,7 @@ pub fn ChangelogReleases(
                         set: collapse,
                         version: release.version.clone(),
                         date: (!release.date.is_empty()).then(|| release.date.clone()),
-                        tags: item.tags.to_vec(),
+                        tags: item.tags.clone(),
                         entries: release.entries.clone(),
                         link: link_versions,
                         h2: version_h2,
