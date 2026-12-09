@@ -908,8 +908,7 @@ button {
 }
 
 /* The scroll container under the console: imported entries / the decklist
-   slide under the pinned rows and fade out at the edges, mirroring
-   .dict-list. */
+   slide under the pinned rows and clip at the edges with no fade. */
 .import-scroll {
     flex: 1 1 auto;
     min-height: 0;
@@ -919,20 +918,6 @@ button {
     display: flex;
     flex-direction: column;
     align-items: center;
-    -webkit-mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        #000 1rem,
-        #000 calc(100% - 1rem),
-        transparent 100%
-    );
-    mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        #000 1rem,
-        #000 calc(100% - 1rem),
-        transparent 100%
-    );
 }
 
 .hl-key {
