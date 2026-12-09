@@ -298,7 +298,8 @@ pub use remount::Remount;
 pub use role_tags::{OtagDef, RoleTags};
 pub use root_model::RootModel;
 pub use screen_task::{
-    Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted, writes_settled,
+    Mounted, SETTLE_WAIT, spawn_deck_write, spawn_in_order, spawn_write, spawn_write_in_order,
+    use_mounted, writes_settled,
 };
 pub use screen_title::{ScreenHint, ScreenHintButton, ScreenTitle, use_screen_hint};
 pub use send_to::{

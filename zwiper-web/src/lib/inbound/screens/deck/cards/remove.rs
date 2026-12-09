@@ -93,10 +93,11 @@ impl Driver {
     }
 
     /// Runs `write` and hands its answer to the model, even once the screen has gone; keyed by
-    /// card so a card's writes reach the server in order.
-    fn write(self, card_id: Uuid, write: impl Future<Output = Action> + 'static) {
-        self.root
-            .write(Some(card_id), async move { self.dispatch(write.await) });
+    /// deck and card so a card's writes reach the server in order.
+    fn write(self, deck_id: Uuid, card_id: Uuid, write: impl Future<Output = Action> + 'static) {
+        self.root.write(Some((deck_id, card_id)), async move {
+            self.dispatch(write.await);
+        });
     }
 
     /// Performs one effect, feeding any answer back through [`Self::dispatch`].
@@ -205,7 +206,7 @@ impl Driver {
     /// Deletes the card from the deck.
     fn delete_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
         let authed = self.authed;
-        self.write(card_id, async move {
+        self.write(deck_id, card_id, async move {
             // A lost earlier try that removed it reads as removed.
             let deleted = authed
                 .run_write(
@@ -222,7 +223,7 @@ impl Driver {
     /// Moves the card to the board `to`.
     fn move_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid, to: Board) {
         let authed = self.authed;
-        self.write(card_id, async move {
+        self.write(deck_id, card_id, async move {
             let request = remove_cards::board_request(to);
             let moved = authed
                 .run("move_card", |c, s| async move {
@@ -243,7 +244,7 @@ impl Driver {
     ) {
         self.undo_write(
             ticket,
-            card_id,
+            (deck_id, card_id),
             Some(undo::UNDO_FAILED),
             async move |c, s| {
                 c.create_deck_card(deck_id, &request, &s)
@@ -260,8 +261,12 @@ impl Driver {
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         let authed = self.authed;
         spawn(async move {
-            // The last visit's writes land first, so the deck read back holds them.
-            components::writes_settled().await;
+            // This deck's writes out land first, so the deck read back holds them, unless one stalls.
+            components::writes_settled(
+                deck_id,
+                crate::outbound::timer::sleep(components::SETTLE_WAIT),
+            )
+            .await;
             let deck = authed
                 .try_run("load_deck", |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
@@ -288,7 +293,7 @@ impl Driver {
         request: HttpPatchDeckCard,
         failed: Option<&'static str>,
     ) {
-        self.undo_write(ticket, card_id, failed, async move |c, s| {
+        self.undo_write(ticket, (deck_id, card_id), failed, async move |c, s| {
             c.update_deck_card(deck_id, card_id, &request, &s)
                 .await
                 .map(|_| Action::Landed { ticket })
@@ -300,7 +305,7 @@ impl Driver {
     fn undo_write<Fut>(
         self,
         ticket: Ticket,
-        card_id: Uuid,
+        (deck_id, card_id): (Uuid, Uuid),
         failed: Option<&'static str>,
         call: impl FnOnce(ZwipeClient, Session) -> Fut + 'static,
     ) where
@@ -314,7 +319,7 @@ impl Driver {
             mut entering,
             ..
         } = self;
-        self.write(card_id, async move {
+        self.write(deck_id, card_id, async move {
             let fresh = match ensure_fresh(session, client).await {
                 Ok(fresh) => fresh,
                 Err(e) => {

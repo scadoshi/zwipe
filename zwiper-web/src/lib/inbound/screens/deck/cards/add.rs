@@ -111,8 +111,8 @@ impl Driver {
     }
 
     /// Runs `write` and hands its answer to the model, even once the screen has gone; keyed by
-    /// card when it must reach the server after the card's earlier writes.
-    fn write(self, key: Option<Uuid>, write: impl Future<Output = Action> + 'static) {
+    /// deck and card when it must reach the server after the card's earlier writes.
+    fn write(self, key: Option<(Uuid, Uuid)>, write: impl Future<Output = Action> + 'static) {
         self.root
             .write(key, async move { self.dispatch(write.await) });
     }
@@ -400,7 +400,7 @@ impl Driver {
     fn promote_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
         let authed = self.authed;
         let request = add_cards::board_request(Board::Deck);
-        self.write(Some(card_id), async move {
+        self.write(Some((deck_id, card_id)), async move {
             let moved = authed
                 .run("promote_maybeboard", |c, s| async move {
                     c.update_deck_card(deck_id, card_id, &request, &s).await
@@ -417,7 +417,7 @@ impl Driver {
     fn undo_add(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
         self.undo_write(
             ticket,
-            card_id,
+            (deck_id, card_id),
             async move |client: ZwipeClient, session| {
                 client
                     .delete_undone_deck_card(deck_id, card_id, &session)
@@ -430,7 +430,7 @@ impl Driver {
     fn undo_promote(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
         self.undo_write(
             ticket,
-            card_id,
+            (deck_id, card_id),
             async move |client: ZwipeClient, session| {
                 let back = add_cards::board_request(Board::Maybeboard);
                 client
@@ -446,7 +446,7 @@ impl Driver {
     fn undo_write<Fut>(
         self,
         ticket: Ticket,
-        card_id: Uuid,
+        key: (Uuid, Uuid),
         call: impl FnOnce(ZwipeClient, Session) -> Fut + 'static,
     ) where
         Fut: Future<Output = Result<(), zwipe_client::ClientError>>,
@@ -457,7 +457,7 @@ impl Driver {
             client,
             ..
         } = self;
-        self.write(Some(card_id), async move {
+        self.write(Some(key), async move {
             let fresh = match ensure_fresh(session, client).await {
                 Ok(fresh) => fresh,
                 Err(e) => {

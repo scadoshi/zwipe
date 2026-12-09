@@ -101,6 +101,44 @@ fn ticket_of(effects: &[Effect]) -> Ticket {
         .unwrap_or_else(|| panic!("no request in {effects:?}"))
 }
 
+/// The deck as `state` holds it now, for a server that agrees with it.
+fn server_deck(state: &State) -> Deck {
+    Deck {
+        deck_profile: state.profile.clone().expect("loaded"),
+        command_zone_cards: state.command_zone_cards.clone(),
+        entries: state.entries.clone(),
+        warnings: Vec::new(),
+    }
+}
+
+/// Answers the deck's fetch again in `effects` with `server`, the deck as the server holds it.
+fn resync(state: &mut State, effects: &[Effect], server: Deck) -> Vec<Effect> {
+    let ticket = effects
+        .iter()
+        .find_map(|e| {
+            if let Effect::FetchDeck { ticket, .. } = e {
+                Some(*ticket)
+            } else {
+                None
+            }
+        })
+        .unwrap_or_else(|| panic!("no fetch in {effects:?}"));
+    state.update(Action::Loaded {
+        ticket,
+        deck: Box::new(server),
+    })
+}
+
+/// `effects` from a failed write, less the deck's fetch again that ends them.
+fn refetched(mut effects: Vec<Effect>) -> Vec<Effect> {
+    let at = effects
+        .iter()
+        .position(|e| matches!(e, Effect::FetchDeck { .. }))
+        .unwrap_or_else(|| panic!("a failed write fetches the deck again: {effects:?}"));
+    effects.remove(at);
+    effects
+}
+
 /// Swipes `action`, lands its request, and returns the undo log entry it recorded.
 fn swipe_and_land(state: &mut State, action: Action) -> UndoAction {
     let effects = state.update(action);
@@ -394,11 +432,20 @@ fn remove_drops_the_card_and_records_undo_once_it_lands() {
 }
 
 #[test]
-fn a_failed_remove_records_nothing_and_keeps_the_card_out() {
+fn a_failed_remove_records_nothing_and_puts_the_card_back() {
     let mut state = loaded(deck_of(&["Opt", "Shock"]));
     let ticket = ticket_of(&state.update(Action::Remove));
-    assert_eq!(state.update(Action::Failed { ticket }), NOTHING);
-    assert_eq!(names(&state), ["Shock"]);
+    let _ = refetched(state.update(Action::Failed { ticket }));
+    assert_eq!(
+        top(&state).as_deref(),
+        Some("Shock"),
+        "the cursor stays on its card"
+    );
+    assert!(
+        names(&state).contains(&"Opt".to_owned()),
+        "back on the stack"
+    );
+    assert!(!state.can_undo(), "nothing left to undo");
 }
 
 #[test]
@@ -739,7 +786,7 @@ fn an_undo_held_on_a_remove_that_fails_puts_the_entry_back_with_no_request() {
     let remove = ticket_of(&state.update(Action::Remove));
     let _ = state.update(Action::Undo);
     assert_eq!(
-        state.update(Action::Failed { ticket: remove }),
+        refetched(state.update(Action::Failed { ticket: remove })),
         [Effect::Confirm(Toast::quick(
             ToastKind::Success,
             UNDID_REMOVE
@@ -791,34 +838,36 @@ fn undo_of_a_remove_whose_entry_aged_out_still_restores() {
 
 #[test]
 fn a_failed_undo_gives_its_entry_back() {
-    let built = deck_of(&["Opt"]);
+    let built = deck_of(&["Opt", "Shock"]);
     let deck_id = built.deck_profile.id;
     let mut state = loaded(built);
     let recorded = swipe_and_land(&mut state, Action::Remove);
     let ticket = ticket_of(&undo_with(&mut state, Some(recorded.clone())));
     assert_eq!(
-        state.update(Action::Failed { ticket }),
+        refetched(state.update(Action::Failed { ticket })),
         [Effect::RecordUndo {
             deck_id,
             action: recorded,
         }]
     );
-    assert_eq!(
-        state.entries(),
-        Vec::<DeckEntry>::new(),
+    assert!(
+        state
+            .entries()
+            .iter()
+            .all(|e| e.card.scryfall_data.name != "Opt"),
         "the removal still stands"
     );
 }
 
 #[test]
 fn a_failed_undo_with_no_entry_logs_the_row_it_would_have_put_back() {
-    let built = deck_of(&["Opt"]);
+    let built = deck_of(&["Opt", "Shock"]);
     let opt = built.entries[0].clone();
     let mut state = loaded(built);
     let _ = swipe_and_land(&mut state, Action::Remove);
     let ticket = ticket_of(&undo_with(&mut state, None));
     assert_eq!(
-        state.update(Action::Failed { ticket }),
+        refetched(state.update(Action::Failed { ticket })),
         [Effect::RecordUndo {
             deck_id: opt.deck_card.deck_id,
             action: UndoAction::Removed {
@@ -1277,11 +1326,13 @@ fn undo_puts_a_removed_card_back_with_its_flag() {
 }
 
 #[test]
-fn a_refused_flag_leaves_the_restored_card_unflagged() {
+fn a_refused_flag_leaves_the_card_as_the_server_holds_it() {
     let mut built = deck_of(&["Opt", "Shock"]);
     built.entries[0].deck_card.flagged = true;
     let opt = built.entries[0].clone();
     let card_id = opt.card.scryfall_data.id;
+    let mut server = built.clone();
+    server.entries[0].deck_card = created_unflagged(&opt);
     let mut state = loaded(built);
     let recorded = swipe_and_land(&mut state, Action::Remove);
     let effects = undo_with(&mut state, Some(recorded));
@@ -1295,7 +1346,8 @@ fn a_refused_flag_leaves_the_restored_card_unflagged() {
     else {
         panic!("{effects:?}");
     };
-    let _ = state.update(Action::Failed { ticket: *ticket });
+    let effects = state.update(Action::Failed { ticket: *ticket });
+    assert_eq!(resync(&mut state, &effects, server), NOTHING);
     assert!(state.entry(card_id).is_some(), "the card stays back");
     assert!(
         !entry_flagged(&state, card_id),
@@ -1674,14 +1726,18 @@ mod orderings {
         let (restore, recorded) = removed_and_undone(&mut state);
         let again = ticket_of(&state.update(Action::Remove));
         assert_eq!(
-            state.update(Action::Failed { ticket: restore }),
+            refetched(state.update(Action::Failed { ticket: restore })),
             [Effect::RecordUndo {
                 deck_id: opt.deck_card.deck_id,
                 action: recorded.clone()
             }],
             "the failed restore puts its log entry back"
         );
-        assert_eq!(state.update(Action::Failed { ticket: again }), NOTHING);
+        assert_eq!(
+            state.update(Action::Failed { ticket: again }),
+            NOTHING,
+            "one fetch again is already out"
+        );
         assert!(
             !holds(&state, &opt) && !on_stack(&state),
             "the card stays out"
@@ -1699,7 +1755,7 @@ mod orderings {
         let _ = state.update(Action::Undo);
         let restore = ticket_of(&state.update(Action::Landed { ticket: delete }));
         let again = ticket_of(&state.update(Action::Remove));
-        let effects = state.update(Action::Failed { ticket: restore });
+        let effects = refetched(state.update(Action::Failed { ticket: restore }));
         let [Effect::RecordUndo { action, .. }] = effects.as_slice() else {
             panic!("the deck page gets an undo entry: {effects:?}");
         };
@@ -1710,7 +1766,11 @@ mod orderings {
                 baseline: 1
             }
         );
-        assert_eq!(state.update(Action::Failed { ticket: again }), NOTHING);
+        assert_eq!(
+            state.update(Action::Failed { ticket: again }),
+            NOTHING,
+            "one fetch again is already out"
+        );
         assert!(!holds(&state, &opt) && !on_stack(&state));
     }
 
@@ -1732,8 +1792,10 @@ mod orderings {
     }
 
     #[test]
-    fn a_flagged_row_handed_back_by_a_failed_second_delete_writes_its_flag_again() {
+    fn a_failed_second_delete_writes_no_flag_and_takes_the_server_s_row() {
         let (mut state, opt) = with_opt(|row| row.flagged = true);
+        let mut server = server_deck(&state);
+        server.entries[0].deck_card = restored_row(&opt);
         let (restore, _) = removed_and_undone(&mut state);
         let again = ticket_of(&state.update(Action::Remove));
         let _ = state.update(Action::Undo);
@@ -1743,17 +1805,21 @@ mod orderings {
         });
         let effects = state.update(Action::Failed { ticket: again });
         assert!(
-            effects
+            !effects
                 .iter()
                 .any(|e| matches!(e, Effect::RestoreFlag { .. })),
-            "the server row is unflagged, so the flag is written: {effects:?}"
+            "a second failure can't unflag what the server holds: {effects:?}"
         );
         assert_eq!(
             toasts(&effects),
             [Toast::quick(ToastKind::Success, UNDID_REMOVE)]
         );
+        let _ = resync(&mut state, &effects, server);
         assert!(holds(&state, &opt) && on_stack(&state));
-        assert!(state.entries().iter().any(|e| e.deck_card.flagged));
+        assert!(
+            !state.entries().iter().any(|e| e.deck_card.flagged),
+            "the row as the server holds it"
+        );
     }
 
     #[test]
@@ -1801,5 +1867,253 @@ mod orderings {
                 }
             }]
         );
+    }
+}
+
+/// Random orderings of removes, undos, and their requests landing or failing, for two cards,
+/// against a fake server: once every request is answered, the model holds what the server does.
+mod random_orderings {
+    use super::*;
+
+    /// A request out to the fake server.
+    #[derive(Debug, Clone)]
+    enum Request {
+        Fetch,
+        Delete(Uuid),
+        Restore(Box<DeckEntry>),
+        Flag(Uuid),
+    }
+
+    impl Request {
+        /// A short name for a failing seed's steps.
+        fn label(&self, names: &[DeckEntry]) -> String {
+            let name = |id: Uuid| {
+                names
+                    .iter()
+                    .find(|e| e.card.scryfall_data.id == id)
+                    .map_or_else(String::new, |e| e.card.scryfall_data.name.clone())
+            };
+            match self {
+                Self::Fetch => "Fetch".to_owned(),
+                Self::Delete(id) => format!("Delete {}", name(*id)),
+                Self::Flag(id) => format!("Flag {}", name(*id)),
+                Self::Restore(entry) => format!("Restore {}", entry.card.scryfall_data.name),
+            }
+        }
+
+        /// The card whose writes reach the server in order, as the clients key them.
+        fn card(&self) -> Option<Uuid> {
+            match self {
+                Self::Fetch => None,
+                Self::Delete(id) | Self::Flag(id) => Some(*id),
+                Self::Restore(entry) => Some(entry.card.scryfall_data.id),
+            }
+        }
+    }
+
+    struct World {
+        state: State,
+        server: Deck,
+        log: Vec<UndoAction>,
+        out: Vec<(Ticket, Request)>,
+        seed: u64,
+    }
+
+    impl World {
+        fn roll(&mut self, below: usize) -> usize {
+            self.seed ^= self.seed << 13;
+            self.seed ^= self.seed >> 7;
+            self.seed ^= self.seed << 17;
+            usize::try_from(
+                self.seed
+                    .checked_rem(u64::try_from(below).unwrap())
+                    .unwrap(),
+            )
+            .unwrap()
+        }
+
+        fn send(&mut self, action: Action) {
+            for effect in self.state.update(action) {
+                self.perform(effect);
+            }
+        }
+
+        fn perform(&mut self, effect: Effect) {
+            match effect {
+                Effect::FetchDeck { ticket, .. } => self.out.push((ticket, Request::Fetch)),
+                Effect::DeleteDeckCard {
+                    ticket, card_id, ..
+                } => self.out.push((ticket, Request::Delete(card_id))),
+                Effect::RestoreFlag {
+                    ticket, card_id, ..
+                } => self.out.push((ticket, Request::Flag(card_id))),
+                Effect::RestoreDeckCard {
+                    ticket,
+                    deck_id,
+                    card,
+                    board,
+                    quantity,
+                    mvp_at,
+                    finish,
+                } => {
+                    let mut entry = crate::add::entry(deck_id, *card, board);
+                    entry.deck_card.quantity = Quantity::new(quantity).unwrap();
+                    entry.deck_card.mvp_at = mvp_at;
+                    entry.deck_card.finish = finish;
+                    self.out.push((ticket, Request::Restore(Box::new(entry))));
+                }
+                Effect::TakeUndo { ticket, claim, .. } => {
+                    let taken = self
+                        .log
+                        .iter()
+                        .rposition(|a| claim.matches(a))
+                        .map(|at| self.log.remove(at));
+                    self.send(Action::Taken { ticket, taken });
+                }
+                Effect::RecordUndo { action, .. } => self.log.push(action),
+                Effect::OfferHint(_)
+                | Effect::MoveDeckCard { .. }
+                | Effect::RestoreStar { .. }
+                | Effect::RestoreBoard { .. }
+                | Effect::Enter(_)
+                | Effect::Navigate(_)
+                | Effect::Replace(_)
+                | Effect::Toast(_)
+                | Effect::Confirm(_) => {}
+            }
+        }
+
+        /// Answers the request at `at`, which goes through unless `fail`. A card's writes are
+        /// answered in the order they went out.
+        fn answer(&mut self, at: usize, fail: bool) {
+            let (ticket, request) = self.out.remove(at);
+            if fail {
+                return self.send(Action::Failed { ticket });
+            }
+            let rows = &mut self.server.entries;
+            let at_row = |rows: &[DeckEntry], id: Uuid| {
+                rows.iter().position(|e| e.card.scryfall_data.id == id)
+            };
+            let action = match request {
+                Request::Fetch => Action::Loaded {
+                    ticket,
+                    deck: Box::new(self.server.clone()),
+                },
+                Request::Delete(id) => {
+                    rows.retain(|e| e.card.scryfall_data.id != id);
+                    Action::Landed { ticket }
+                }
+                Request::Flag(id) => {
+                    if let Some(row) = at_row(rows, id) {
+                        rows[row].deck_card.flagged = true;
+                    }
+                    Action::Landed { ticket }
+                }
+                Request::Restore(entry) => {
+                    let id = entry.card.scryfall_data.id;
+                    rows.retain(|e| e.card.scryfall_data.id != id);
+                    rows.push((*entry).clone());
+                    Action::Restored {
+                        ticket,
+                        deck_card: Box::new(entry.deck_card),
+                    }
+                }
+            };
+            self.send(action);
+        }
+
+        /// The requests that may be answered now: each card's oldest write, and any fetch.
+        fn ready(&self) -> Vec<usize> {
+            (0..self.out.len())
+                .filter(|&i| {
+                    let card = self.out[i].1.card();
+                    card.is_none() || self.out[..i].iter().all(|(_, r)| r.card() != card)
+                })
+                .collect()
+        }
+    }
+
+    /// A row as the screen and the server both see it.
+    fn rows(entries: &[DeckEntry]) -> Vec<(String, Board, i32, bool)> {
+        let mut rows: Vec<_> = entries
+            .iter()
+            .map(|e| {
+                let d = &e.deck_card;
+                (
+                    e.card.scryfall_data.name.clone(),
+                    d.board,
+                    *d.quantity,
+                    d.flagged,
+                )
+            })
+            .collect();
+        rows.sort_by(|a, b| a.0.cmp(&b.0));
+        rows
+    }
+
+    #[test]
+    fn once_every_request_is_answered_the_screen_holds_what_the_server_does() {
+        for seed in 1..=2000_u64 {
+            let mut built = deck_of(&["Opt", "Shock"]);
+            built.entries[0].deck_card.board = Board::Sideboard;
+            built.entries[0].deck_card.quantity = Quantity::new(3).unwrap();
+            built.entries[0].deck_card.flagged = true;
+            let mut world = World {
+                state: loaded(built.clone()),
+                server: built,
+                log: Vec::new(),
+                out: Vec::new(),
+                seed: seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1,
+            };
+            let names_of = world.server.entries.clone();
+            world.send(Action::PickBoard(BoardFilter::All));
+            let mut steps = Vec::new();
+            for _ in 0..40 {
+                let ready = world.ready();
+                match world.roll(5) {
+                    0 => {
+                        steps.push("R".to_owned());
+                        world.send(Action::Remove);
+                    }
+                    1 => {
+                        steps.push("U".to_owned());
+                        world.send(Action::Undo);
+                    }
+                    2 => {
+                        steps.push("K".to_owned());
+                        world.send(Action::Keep);
+                    }
+                    pick if !ready.is_empty() => {
+                        let at = ready[world.roll(ready.len())];
+                        let fail = pick == 4;
+                        steps.push(format!(
+                            "{} {}",
+                            if fail { "F" } else { "L" },
+                            world.out[at].1.label(&names_of)
+                        ));
+                        world.answer(at, fail);
+                    }
+                    _ => {}
+                }
+            }
+            while let Some(&at) = world.ready().first() {
+                world.answer(at, false);
+            }
+            assert_eq!(
+                rows(world.state.entries()),
+                rows(&world.server.entries),
+                "seed {seed}: {steps:?}"
+            );
+            let mut stacked: Vec<String> = names(&world.state);
+            stacked.sort();
+            let held: Vec<String> = rows(&world.server.entries)
+                .into_iter()
+                .map(|r| r.0)
+                .collect();
+            assert_eq!(
+                stacked, held,
+                "seed {seed}: the stack holds the deck: {steps:?}"
+            );
+        }
     }
 }

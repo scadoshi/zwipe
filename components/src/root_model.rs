@@ -6,7 +6,7 @@ use std::future::Future;
 use dioxus::prelude::*;
 use uuid::Uuid;
 
-use crate::{spawn_write, spawn_write_in_order};
+use crate::{spawn_deck_write, spawn_write};
 
 /// The writes a screen's model has out, and whether the screen has gone.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -67,9 +67,9 @@ impl<S: 'static> RootModel<S> {
         })
     }
 
-    /// Runs `task` in the root, keyed by card when it must reach the server after the card's
-    /// earlier writes, counting it out until it ends.
-    pub fn write(self, key: Option<Uuid>, task: impl Future<Output = ()> + 'static) {
+    /// Runs `task` in the root, keyed by deck and card when it must reach the server after the
+    /// card's earlier writes, counting it out until it ends.
+    pub fn write(self, key: Option<(Uuid, Uuid)>, task: impl Future<Output = ()> + 'static) {
         let mut writes = self.writes;
         writes.write().start();
         let counted = async move {
@@ -81,7 +81,7 @@ impl<S: 'static> RootModel<S> {
             }
         };
         match key {
-            Some(key) => spawn_write_in_order(key, counted),
+            Some((deck, card)) => spawn_deck_write(deck, card, counted),
             None => spawn_write(counted),
         }
     }

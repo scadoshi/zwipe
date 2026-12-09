@@ -24,14 +24,20 @@ pub fn spawn_write(write: impl Future<Output = ()> + 'static) {
 /// run to its end: writes for one card reach the server in the order they were made, so an
 /// undo can never land before the write it undoes. Writes under different keys run at once.
 pub fn spawn_write_in_order(key: Uuid, write: impl Future<Output = ()> + 'static) {
-    spawn_write(in_order(key, write));
+    spawn_write(in_order(None, key, write));
+}
+
+/// Runs `write` as [`spawn_write_in_order`] does, counted as one of `deck`'s writes out for
+/// [`writes_settled`].
+pub fn spawn_deck_write(deck: Uuid, key: Uuid, write: impl Future<Output = ()> + 'static) {
+    spawn_write(in_order(Some(deck), key, write));
 }
 
 /// Runs `write` as a task of the current screen, after every earlier write given the same
 /// `key` has run to its end or been dropped with its screen, so writes for one card reach the
 /// server in the order they were made.
 pub fn spawn_in_order(key: Uuid, write: impl Future<Output = ()> + 'static) {
-    let _task = spawn(in_order(key, write));
+    let _task = spawn(in_order(None, key, write));
 }
 
 /// The per-thread state that orders each key's writes.
@@ -49,23 +55,30 @@ mod slots {
     use futures_channel::oneshot;
     use uuid::Uuid;
 
+    /// A deck's writes out, and who waits for them to end.
+    pub(super) type DeckWrites = (usize, Vec<oneshot::Sender<()>>);
+
     thread_local! {
         /// Each key's latest write while it is out, by its number: the next write for the key
         /// waits on it. The app's tasks all run on one thread, the web's and the phone's alike.
         pub(super) static LATEST: RefCell<HashMap<Uuid, (u64, oneshot::Receiver<()>)>> = RefCell::new(HashMap::new());
         /// The number the next write takes.
         pub(super) static NEXT: Cell<u64> = const { Cell::new(0) };
-        /// Who waits for every ordered write out to end.
-        pub(super) static SETTLED: RefCell<Vec<oneshot::Sender<()>>> = const { RefCell::new(Vec::new()) };
+        /// Each deck's writes out.
+        pub(super) static DECKS: RefCell<HashMap<Uuid, DeckWrites>> = RefCell::new(HashMap::new());
     }
 }
 
-use slots::{LATEST, NEXT, SETTLED};
+use slots::{DECKS, LATEST, NEXT};
 
 /// `write`, once the key's previous write has ended. A write ends when it finishes or when its
 /// task is dropped, since dropping it drops its sender, so a write whose screen or root went
 /// never holds the next one back.
-fn in_order(key: Uuid, write: impl Future<Output = ()> + 'static) -> impl Future<Output = ()> {
+fn in_order(
+    deck: Option<Uuid>,
+    key: Uuid,
+    write: impl Future<Output = ()> + 'static,
+) -> impl Future<Output = ()> {
     let number = NEXT.with(|next| {
         let number = next.get();
         next.set(number.wrapping_add(1));
@@ -73,7 +86,14 @@ fn in_order(key: Uuid, write: impl Future<Output = ()> + 'static) -> impl Future
     });
     let (done, finished) = oneshot::channel::<()>();
     let previous = LATEST.with(|latest| latest.borrow_mut().insert(key, (number, finished)));
-    let out = Out { key, number };
+    if let Some(deck) = deck {
+        DECKS.with(|decks| {
+            let mut decks = decks.borrow_mut();
+            let (out, _) = decks.entry(deck).or_default();
+            *out = out.saturating_add(1);
+        });
+    }
+    let out = Out { deck, key, number };
     async move {
         let _out = out;
         let _done = done;
@@ -85,15 +105,17 @@ fn in_order(key: Uuid, write: impl Future<Output = ()> + 'static) -> impl Future
 }
 
 /// An ordered write out, which leaves the key's latest slot as it ends or is dropped, and wakes
-/// whoever waits for every write to end once it is the last.
+/// whoever waits on its deck once it is the deck's last. The thread's state may already be gone
+/// when the runtime drops it on exit.
 struct Out {
+    deck: Option<Uuid>,
     key: Uuid,
     number: u64,
 }
 
 impl Drop for Out {
     fn drop(&mut self) {
-        let idle = LATEST.with(|latest| {
+        let _ = LATEST.try_with(|latest| {
             let mut latest = latest.borrow_mut();
             if latest
                 .get(&self.key)
@@ -101,25 +123,50 @@ impl Drop for Out {
             {
                 latest.remove(&self.key);
             }
-            latest.is_empty()
         });
-        if idle {
-            for waiting in SETTLED.with(|settled| std::mem::take(&mut *settled.borrow_mut())) {
-                let _ = waiting.send(());
+        let Some(deck) = self.deck else { return };
+        let woken = DECKS.try_with(|decks| {
+            let mut decks = decks.borrow_mut();
+            let (out, _) = decks.entry(deck).or_default();
+            *out = out.saturating_sub(1);
+            if *out == 0 {
+                decks.remove(&deck).map(|(_, waiting)| waiting)
+            } else {
+                None
             }
+        });
+        for waiting in woken.ok().flatten().unwrap_or_default() {
+            let _ = waiting.send(());
         }
     }
 }
 
-/// Ends once no ordered write is out, so a read that follows them sees what they wrote: a
-/// screen opened again while its last visit's writes are still landing.
-pub async fn writes_settled() {
-    if LATEST.with(|latest| latest.borrow().is_empty()) {
-        return;
-    }
-    let (wake, settled) = oneshot::channel();
-    SETTLED.with(|waiting| waiting.borrow_mut().push(wake));
-    let _ = settled.await;
+/// How long a read waits on [`writes_settled`] before it goes ahead.
+pub const SETTLE_WAIT: std::time::Duration = std::time::Duration::from_secs(4);
+
+/// Ends once none of `deck`'s writes is out, so a read that follows them sees what they wrote,
+/// or when `give_up` ends first, so a stalled write never holds the read back.
+pub async fn writes_settled(deck: Uuid, give_up: impl Future<Output = ()>) {
+    let settled = DECKS.with(|decks| {
+        let mut decks = decks.borrow_mut();
+        let (out, waiting) = decks.get_mut(&deck)?;
+        (*out > 0).then(|| {
+            let (wake, settled) = oneshot::channel();
+            waiting.push(wake);
+            settled
+        })
+    });
+    let Some(settled) = settled else { return };
+    let mut settled = std::pin::pin!(settled);
+    let mut give_up = std::pin::pin!(give_up);
+    std::future::poll_fn(|cx| {
+        if settled.as_mut().poll(cx).is_ready() || give_up.as_mut().poll(cx).is_ready() {
+            std::task::Poll::Ready(())
+        } else {
+            std::task::Poll::Pending
+        }
+    })
+    .await;
 }
 
 /// Whether the screen that made it is still up, for a [`spawn_write`] task that
@@ -143,7 +190,7 @@ pub fn use_mounted() -> Mounted {
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::time::Duration;
 
     use dioxus::dioxus_core::NoOpMutations;
@@ -221,15 +268,21 @@ mod tests {
         fn app() -> Element {
             use_hook(|| {
                 let gate = GATE.with(|g| g.borrow_mut().take());
-                spawn_write_in_order(Uuid::from_u128(7), async move {
+                let deck = Uuid::from_u128(70);
+                spawn_deck_write(deck, Uuid::from_u128(7), async move {
                     if let Some(gate) = gate {
                         let _ = gate.await;
                     }
                     SEEN.with(|s| s.borrow_mut().push("delete"));
                 });
-                spawn(async {
-                    writes_settled().await;
+                spawn_write_in_order(Uuid::from_u128(8), std::future::pending());
+                spawn(async move {
+                    writes_settled(deck, std::future::pending()).await;
                     SEEN.with(|s| s.borrow_mut().push("fetch"));
+                });
+                spawn(async move {
+                    writes_settled(Uuid::from_u128(71), std::future::pending()).await;
+                    SEEN.with(|s| s.borrow_mut().push("other deck"));
                 });
             });
             rsx! {}
@@ -244,10 +297,44 @@ mod tests {
         let mut dom = VirtualDom::new(app);
         dom.rebuild_in_place();
         run(&rt, &mut dom);
-        assert!(SEEN.with(|s| s.borrow().is_empty()), "the read waits");
+        assert_eq!(
+            SEEN.with(|s| s.borrow().clone()),
+            ["other deck"],
+            "the read waits on its deck's writes only"
+        );
         open.send(()).unwrap();
         run(&rt, &mut dom);
-        assert_eq!(SEEN.with(|s| s.borrow().clone()), ["delete", "fetch"]);
+        assert_eq!(
+            SEEN.with(|s| s.borrow().clone()),
+            ["other deck", "delete", "fetch"]
+        );
+    }
+
+    #[test]
+    fn a_read_gives_up_on_a_stalled_write() {
+        thread_local! {
+            static READ: Cell<bool> = const { Cell::new(false) };
+        }
+        fn app() -> Element {
+            use_hook(|| {
+                let deck = Uuid::from_u128(80);
+                spawn_deck_write(deck, Uuid::from_u128(9), std::future::pending());
+                spawn(async move {
+                    writes_settled(deck, tokio::time::sleep(Duration::from_millis(1))).await;
+                    READ.with(|r| r.set(true));
+                });
+            });
+            rsx! {}
+        }
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let _guard = rt.enter();
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        run(&rt, &mut dom);
+        assert!(READ.with(Cell::get), "the read went ahead");
     }
 
     #[test]

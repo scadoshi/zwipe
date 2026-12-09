@@ -100,10 +100,11 @@ impl Driver {
     }
 
     /// Runs `write` and hands its answer to the model, even once the screen has gone; keyed by
-    /// card so a card's writes reach the server in order.
-    fn write(self, card_id: Uuid, write: impl Future<Output = Action> + 'static) {
-        self.root
-            .write(Some(card_id), async move { self.dispatch(write.await) });
+    /// deck and card so a card's writes reach the server in order.
+    fn write(self, deck_id: Uuid, card_id: Uuid, write: impl Future<Output = Action> + 'static) {
+        self.root.write(Some((deck_id, card_id)), async move {
+            self.dispatch(write.await);
+        });
     }
 
     /// Reruns the filter, as the filter sheet does when it applies.
@@ -143,7 +144,7 @@ impl Driver {
                 to,
             } => {
                 let request = remove_cards::board_request(to);
-                self.write(card_id, async move {
+                self.write(deck_id, card_id, async move {
                     let reply = authed
                         .run("move_card", |c, s| async move {
                             c.update_deck_card(deck_id, card_id, &request, &s).await
@@ -217,8 +218,12 @@ impl Driver {
             ..
         } = self;
         spawn(async move {
-            // The last visit's writes land first, so the deck read back holds them.
-            ::components::writes_settled().await;
+            // This deck's writes out land first, so the deck read back holds them, unless one stalls.
+            ::components::writes_settled(
+                deck_id,
+                crate::outbound::timer::sleep(::components::SETTLE_WAIT),
+            )
+            .await;
             let deck = authed
                 .try_run("load_deck", |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
@@ -256,7 +261,7 @@ impl Driver {
         let Self { toast, client, .. } = self;
         // Facade holdout: staged compensation (refresh failure cancels the
         // entrance; a failed call leaves the removal standing).
-        self.write(card_id, async move {
+        self.write(deck_id, card_id, async move {
             let Some(session) = self.fresh_session().await else {
                 return Action::Failed { ticket };
             };
@@ -280,7 +285,7 @@ impl Driver {
     /// Deletes the card from the deck and answers with [`Action::Landed`] or [`Action::Failed`].
     fn delete_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
         let authed = self.authed;
-        self.write(card_id, async move {
+        self.write(deck_id, card_id, async move {
             // A lost earlier try that removed it reads as removed.
             let reply = authed
                 .run_write(
@@ -303,7 +308,7 @@ impl Driver {
         let request = remove_cards::board_request(board);
         // Facade holdout: staged compensation (refresh failure cancels the
         // entrance; a failed call leaves the move standing).
-        self.write(card_id, async move {
+        self.write(deck_id, card_id, async move {
             let Some(session) = self.fresh_session().await else {
                 return Action::Failed { ticket };
             };
@@ -351,7 +356,7 @@ impl Driver {
             return;
         };
         let Self { toast, client, .. } = self;
-        self.write(card_id, async move {
+        self.write(deck_id, card_id, async move {
             let Some(session) = self.fresh_session().await else {
                 return Action::Failed { ticket };
             };

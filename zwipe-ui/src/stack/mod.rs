@@ -211,7 +211,6 @@ impl<A> CardStack<A> {
     }
 
     /// The swipes so far, oldest first.
-    #[cfg(test)]
     #[must_use]
     pub fn history(&self) -> &[A] {
         &self.history
@@ -429,6 +428,11 @@ impl<A> CardStack<A> {
         self.index = first.saturating_add(cards.len());
         self.cards.splice(first..first, cards);
         self.history = actions;
+    }
+
+    /// Drops each swipe from the history that `keep` turns down, the cards staying where they are.
+    pub fn retain_history(&mut self, keep: impl FnMut(&A) -> bool) {
+        self.history.retain(keep);
     }
 
     /// Records a committed swipe for undo.
