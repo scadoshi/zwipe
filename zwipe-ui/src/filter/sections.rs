@@ -44,21 +44,21 @@ pub enum Section {
 }
 
 impl Section {
-    /// Every section in the app's order.
+    /// Every section in the drawer's order: the ones a deckbuilder reaches for most first.
     pub const ALL: [Self; 15] = [
         Self::Name,
-        Self::OracleText,
         Self::Types,
         Self::Mana,
-        Self::Combat,
-        Self::FlavorText,
-        Self::Artist,
-        Self::Rarity,
+        Self::OracleText,
         Self::CardRoles,
         Self::OracleTags,
-        Self::Set,
-        Self::Format,
         Self::Price,
+        Self::Combat,
+        Self::Set,
+        Self::Rarity,
+        Self::Format,
+        Self::Artist,
+        Self::FlavorText,
         Self::Sort,
         Self::Config,
     ];

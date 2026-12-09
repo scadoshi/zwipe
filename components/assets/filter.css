@@ -452,16 +452,14 @@ button.clear-btn:not(:focus-visible) {
   }
 }
 
-/* Under a mouse a section's header lights as a button does: the accent on
-   its text and border. */
+/* A section's header is a neutral fill with no outline: the text color at
+   12%, deepening to 18% under a mouse and while its section is open. */
 @media (hover: hover) {
   .accordion-trigger:not(:disabled, [aria-disabled="true"]):hover {
-    color: var(--ink-accent-primary, var(--accent-primary));
-    border-color: var(--accent-primary);
+    background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
   }
 }
 
-/* Accordion trigger - simple button-like style */
 .accordion-trigger {
   display: flex;
   width: 100%;
@@ -471,9 +469,8 @@ button.clear-btn:not(:focus-visible) {
   justify-content: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-primary);
-  background-color: var(--bg-primary);
-  box-shadow: var(--shadow-sm);
+  border: none;
+  background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
   color: var(--text-primary);
   outline: none;
   text-align: center;
@@ -481,18 +478,13 @@ button.clear-btn:not(:focus-visible) {
   font-size: 0.95rem;
   font-weight: 400;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease;
   margin: 0;
   font-family: 'JetBrains Mono', monospace;
 }
 
-/* Selected/open state — subtle highlight, no color inversion */
 .accordion-item[data-open="true"] .accordion-trigger {
-  background-color: var(--border-muted);
-  color: var(--text-primary);
-  border-color: var(--accent-primary);
-  font-weight: 400;
-  transform: none;
+  background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
 }
 
 .accordion-content {
