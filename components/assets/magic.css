@@ -955,7 +955,6 @@ button.set-chip:focus-visible {
    title left in bold and a plain x right. */
 .popout.set-year-popout {
     background-color: var(--bg-raised);
-    border-color: transparent;
 }
 
 .set-year-body {

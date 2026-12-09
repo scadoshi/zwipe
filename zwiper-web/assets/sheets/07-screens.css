@@ -2737,8 +2737,8 @@ img.card-ghost {
 }
 
 /* ---- Popouts (components::popout): Send to and the Sets page's Year ----
-   A popout is a kit panel's box (its background, the stronger border the
-   card details panel has, its corner and shadow) set loose in the window,
+   A popout is a kit panel's box (its background, corner and float shadow,
+   with no outline) set loose in the window,
    its script placing it and sizing it both ways. It shows from when the
    script places it until it has run back in. Its body scrolls once it
    reaches the room it has. */
@@ -2751,7 +2751,7 @@ img.card-ghost {
     max-height: min(var(--popout-room, 70vh), 28rem);
     overflow: hidden;
     background-color: var(--bg-primary);
-    border: 1px solid var(--border-primary);
+    border: none;
     border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);
     z-index: calc(var(--overlay-z, 240) + 1);
