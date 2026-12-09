@@ -66,7 +66,7 @@ pub fn DeckListGhost() -> Element {
             div { class: "deck-fold-body",
                 div { class: "deck-fold-inner",
                     for (i, words) in NAMES.into_iter().enumerate() {
-                        div { key: "{i}", class: "card-row deck-row",
+                        div { key: "{i}", class: "card-row deck-row card-row-ghost",
                             div { class: "deck-list-row",
                                 div { class: "skeleton-bar skeleton-deck-list-art" }
                                 div { class: "deck-row-text",
@@ -111,7 +111,7 @@ mod tests {
     fn the_list_ghost_is_five_live_rows_with_every_chip_a_ghost_box_and_no_head() {
         let html = render(DeckListGhost);
         assert_eq!(
-            html.matches("class=\"card-row deck-row\"").count(),
+            html.matches("class=\"card-row deck-row card-row-ghost\"").count(),
             NAMES.len(),
             "{html}"
         );
