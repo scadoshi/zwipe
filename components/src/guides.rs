@@ -134,7 +134,7 @@ fn GuideFilter(query: Signal<String>, selected: Signal<Option<&'static str>>) ->
     rsx! {
         // A tag or a search settles the guides into place (`crate::settle`).
         div { class: "guide-filter", "data-settle": "",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", "Filter" }
+            span { class: "chip-row-label", "Filter" }
             ClearWrap {
                 filled: !query().is_empty(),
                 on_clear: move |()| query.set(String::new()),
@@ -391,7 +391,7 @@ mod tests {
     fn the_filter_labels_with_a_chip_and_clears_through_the_shared_wrap() {
         let empty = filter_html("");
         assert!(
-            empty.contains(r#"class="stat-chip stat-chip-p1 chip-row-label">Filter<"#),
+            empty.contains(r#"class="chip-row-label">Filter<"#),
             "{empty}"
         );
         assert!(empty.contains(r#"class="input-clear-wrap""#), "{empty}");

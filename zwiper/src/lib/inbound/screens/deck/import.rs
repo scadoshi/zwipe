@@ -216,7 +216,7 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
                     // entries slide under the console (dictionary pattern).
                     div { class: "import-controls",
                         div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "{deck_import::FROM}" }
+                            span { class: "chip-row-label", "{deck_import::FROM}" }
                             for value in Source::ALL {
                                 Chip {
                                     selected: source == value,
@@ -226,7 +226,7 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
                             }
                         }
                         div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "{deck_import::MODE}" }
+                            span { class: "chip-row-label", "{deck_import::MODE}" }
                             for value in MODES {
                                 Chip {
                                     selected: mode == value,
@@ -236,7 +236,7 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
                             }
                         }
                         div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "{deck_import::BOARD}" }
+                            span { class: "chip-row-label", "{deck_import::BOARD}" }
                             for value in Board::ALL {
                                 Chip {
                                     selected: board == value,

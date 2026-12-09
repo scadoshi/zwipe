@@ -350,7 +350,7 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
     let maybeboard = maybeboard.split_once("web-maybeboard").unwrap().1;
     // Show and its one Art chip, selected, as the loaded row holds.
     let show_row = concat!(
-        "<span class=\"stat-chip stat-chip-p1 chip-row-label ghost-box\">",
+        "<span class=\"chip-row-label ghost-box\">",
         "<span class=\"skeleton-bar ghost-text\" style=\"width: 4ch\"></span></span>",
         "<div class=\"chip selected ghost-box\" style=\"line-height: normal;\">",
         "<span class=\"skeleton-bar ghost-text\" style=\"width: 3ch\"></span></div></div>",

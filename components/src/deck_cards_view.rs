@@ -418,7 +418,7 @@ pub fn CardsViewSwitch(
 ) -> Element {
     rsx! {
         div { class: "chip-row deck-view-switch",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", "{VIEW_LABEL}" }
+            span { class: "chip-row-label", "{VIEW_LABEL}" }
             for choice in [CardsView::List, CardsView::Stacks] {
                 Chip {
                     key: "{choice.key()}",

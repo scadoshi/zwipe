@@ -131,7 +131,7 @@ pub fn CardProxy(
                 }
                 if !keywords.is_empty() {
                     div { class: "keyword-chips card-proxy-row",
-                        span { class: "stat-chip stat-chip-p1 chip-row-label", "Keywords" }
+                        span { class: "chip-row-label", "Keywords" }
                         for keyword in keywords {
                             span { key: "{keyword}", class: "chip", "{keyword}" }
                         }
@@ -139,7 +139,7 @@ pub fn CardProxy(
                 }
                 if !roles.is_empty() {
                     div { class: "keyword-chips card-proxy-row",
-                        span { class: "stat-chip stat-chip-p1 chip-row-label", "Card roles" }
+                        span { class: "chip-row-label", "Card roles" }
                         for (label, tagged) in roles {
                             span { key: "{label}", class: if tagged { "chip" } else { "stat-chip" }, "{label}" }
                         }

@@ -167,7 +167,7 @@ pub(crate) fn QuickAdd(
     rsx! {
         div { class: "quick-add",
             div { class: "chip-row",
-                label { class: "stat-chip stat-chip-p1 chip-row-label", r#for: QUICK_ADD_ID, "Quick add" }
+                label { class: "chip-row-label", r#for: QUICK_ADD_ID, "Quick add" }
                 ClearWrap {
                     filled: !query().is_empty(),
                     on_clear: move |()| {

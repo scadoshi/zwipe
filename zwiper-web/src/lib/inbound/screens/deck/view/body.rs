@@ -357,7 +357,7 @@ pub(crate) fn DeckPageBody(
                 boards: rsx! {
                     // Board chips ease the cards in and out (`settle`).
                     div { class: "chip-row", "data-settle": "",
-                        span { class: "stat-chip stat-chip-p1 chip-row-label", "Boards" }
+                        span { class: "chip-row-label", "Boards" }
                         for (label, board, on, enabled) in [
                             ("Main", Board::Deck, shown_boards.main, true),
                             ("Maybe", Board::Maybeboard, shown_boards.maybe, has_maybe || shown_boards.maybe),

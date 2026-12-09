@@ -25,7 +25,7 @@ pub fn CommanderQuickAdd(
     rsx! {
         div { class: "quick-add",
             div { class: "chip-row",
-                label { class: "stat-chip stat-chip-p1 chip-row-label", r#for: id, {QUICK_ADD} }
+                label { class: "chip-row-label", r#for: id, {QUICK_ADD} }
                 ClearWrap {
                     filled: !query.is_empty(),
                     on_clear: move |()| on_type.call(String::new()),
@@ -85,7 +85,7 @@ pub fn CommanderQuickAdd(
 pub fn QuickAddGhost() -> Element {
     rsx! {
         div { class: "chip-row",
-            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", {QUICK_ADD} }
+            span { class: "chip-row-label ghost-box", {QUICK_ADD} }
             // An empty field ghosts empty; the space keeps a typed field's height.
             div { class: "input-clear-wrap quick-add-ghost",
                 div { class: "input input-compact input-placeholder", style: "line-height: normal;", "\u{a0}" }

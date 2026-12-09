@@ -17,7 +17,7 @@ pub fn ConfirmWords(said: Option<(u32, String)>, #[props(default)] at_end: bool)
     rsx! {
         if let (false, Some((count, text))) = (at_end, said) {
             span { class: "swipe-confirm-pair",
-                span { class: "stat-chip stat-chip-p1 chip-row-label", "{LAST}" }
+                span { class: "chip-row-label", "{LAST}" }
                 // Each confirmation mounts a new word, so its fade plays again.
                 crate::Remount { id: "{count}",
                     span { class: "chip selected swipe-confirm-word", style: "{width}", "{text}" }
@@ -27,7 +27,7 @@ pub fn ConfirmWords(said: Option<(u32, String)>, #[props(default)] at_end: bool)
             // Nothing to say yet: the pair holds its place unseen, so the first word lands
             // without moving the row.
             span { class: "swipe-confirm-pair swipe-confirm-held", "aria-hidden": "true",
-                span { class: "stat-chip stat-chip-p1 chip-row-label", "{LAST}" }
+                span { class: "chip-row-label", "{LAST}" }
                 span { class: "chip selected swipe-confirm-word", style: "{width}", "\u{a0}" }
             }
         }

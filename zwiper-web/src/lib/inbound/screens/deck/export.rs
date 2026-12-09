@@ -119,7 +119,7 @@ fn ExportView(
                         GhostChipRow { label: 6, chips: vec![4, 5, 4], selected: 0 }
                     } else {
                         div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "Export" }
+                            span { class: "chip-row-label", "Export" }
                             Chip {
                                 selected: on.deck,
                                 onclick: move |_| boards.write().toggle_deck(),

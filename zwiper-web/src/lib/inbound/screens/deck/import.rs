@@ -138,7 +138,7 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
                 },
                 div { class: "import-controls",
                     div { class: "chip-row",
-                        span { class: "stat-chip stat-chip-p1 chip-row-label", "From" }
+                        span { class: "chip-row-label", "From" }
                         for (label, value) in [("Text", Source::Text), ("Archidekt", Source::Archidekt)] {
                             Chip {
                                 key: "{label}",
@@ -149,7 +149,7 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
                         }
                     }
                     div { class: "chip-row",
-                        span { class: "stat-chip stat-chip-p1 chip-row-label", "Mode" }
+                        span { class: "chip-row-label", "Mode" }
                         for (label, value) in [("Add", ImportMode::Add), ("Replace", ImportMode::Replace)] {
                             Chip {
                                 key: "{label}",
@@ -160,7 +160,7 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
                         }
                     }
                     div { class: "chip-row",
-                        span { class: "stat-chip stat-chip-p1 chip-row-label", "Board" }
+                        span { class: "chip-row-label", "Board" }
                         for (label, value) in BOARDS {
                             Chip {
                                 key: "{label}",

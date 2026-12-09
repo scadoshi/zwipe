@@ -322,7 +322,7 @@ pub fn DeckList() -> Element {
                         }
                     } else if show_rows {
                         div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", {deck_list::GROUP_BY} }
+                            span { class: "chip-row-label", {deck_list::GROUP_BY} }
                             for option in GroupBy::ALL {
                                 Chip {
                                     key: "{option.label()}",
@@ -334,7 +334,7 @@ pub fn DeckList() -> Element {
                         }
                         // The key chips pick, the last chip turns the order around.
                         div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", {deck_list::SORT} }
+                            span { class: "chip-row-label", {deck_list::SORT} }
                             for by in sort_keys {
                                 Chip {
                                     key: "{by.label()}",
@@ -350,7 +350,7 @@ pub fn DeckList() -> Element {
                             }
                         }
                         div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", {deck_list::SHOW} }
+                            span { class: "chip-row-label", {deck_list::SHOW} }
                             Chip {
                                 selected: all_on,
                                 onclick: move |_| driver.dispatch(Action::ShowAll),

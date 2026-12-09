@@ -153,7 +153,7 @@ pub fn ExportDeck(deck_id: Uuid) -> Element {
                             }
                         } else {
                             div { class: "chip-row",
-                                span { class: "stat-chip stat-chip-p1 chip-row-label", "{deck_export::BOARDS}" }
+                                span { class: "chip-row-label", "{deck_export::BOARDS}" }
                                 for (board, selected) in on {
                                     Chip {
                                         selected,

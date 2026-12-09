@@ -37,13 +37,6 @@
     gap: var(--space-2);
 }
 
-/* A tag row's label (Keywords, Card roles, Skipped under) is the kit's
-   row label chip at the row's head; the tags after it are the kit's chips,
-   selected while open, and a tag with nothing to open is a stat chip. */
-.keyword-chips > .chip-row-label {
-    font-weight: 700;
-    white-space: nowrap;
-}
 
 /* Inline reminder reveal below the chip row — eases open via the grid-rows
    0fr<->1fr technique. */
@@ -1059,12 +1052,6 @@ button.set-chip:focus-visible {
     border-color: var(--accent-primary);
 }
 
-/* The label chip, as the app's chip rows draw it, with the weight restated
-   for a page without the app's screen sheet. */
-.guide-filter > .chip-row-label {
-    font-weight: 700;
-    white-space: nowrap;
-}
 
 /* On the Sets page the row sits the deck list's gap over the years, as its
    chip rows do. */
@@ -2485,8 +2472,8 @@ button.set-chip:focus-visible {
     }
 }
 
-/* A chart's title: a chip in the theme's heading accent, centered over its
-   chart with its "?" beside it at the button's own margin. */
+/* A chart's title: plain muted text, centered over its chart with its "?"
+   beside it at the button's own margin. */
 .chart-label {
     display: inline-flex;
     align-items: center;
@@ -2495,8 +2482,8 @@ button.set-chip:focus-visible {
 }
 
 .chart-label-chip {
-    --tone: var(--accent-tertiary);
-    --tone-ink: var(--ink-accent-tertiary, var(--accent-tertiary));
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
 }
 
 /* ---- Shared pieces the components emit: the narrow container, an icon
@@ -3531,10 +3518,6 @@ html.keyboard-up .swipe-dock-pair {
     margin: 0;
 }
 
-.deck-controls .chip-row-label {
-    font-weight: 700;
-    white-space: nowrap;
-}
 
 .deck-bands {
     display: flex;

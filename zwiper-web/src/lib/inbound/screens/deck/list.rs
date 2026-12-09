@@ -154,7 +154,7 @@ pub fn DeckList() -> Element {
                         GhostShowRow { art: false }
                     } else if show_rows {
                         div { class: "chip-row", "data-settle": "",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "Group by" }
+                            span { class: "chip-row-label", "Group by" }
                             for option in GroupBy::ALL {
                                 Chip {
                                     key: "{option.label()}",
@@ -166,7 +166,7 @@ pub fn DeckList() -> Element {
                         }
                         // The key chips pick, the last chip turns the order around.
                         div { class: "chip-row", "data-settle": "",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", {deck_list::SORT} }
+                            span { class: "chip-row-label", {deck_list::SORT} }
                             for by in sort_keys {
                                 Chip {
                                     key: "{by.label()}",
@@ -190,7 +190,7 @@ pub fn DeckList() -> Element {
                             }
                         }
                         div { class: "chip-row", "data-settle": "",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "Show" }
+                            span { class: "chip-row-label", "Show" }
                             Chip {
                                 selected: filter.is_all(),
                                 onclick: move |_| show.write().clear(),

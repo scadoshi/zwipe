@@ -198,7 +198,7 @@ fn HardPassRow(
             footer: rsx! {
                 if !commanders.is_empty() {
                     div { class: "keyword-chips",
-                        span { class: "stat-chip stat-chip-p1 chip-row-label", {model::SKIPPED_UNDER} }
+                        span { class: "chip-row-label", {model::SKIPPED_UNDER} }
                         for name in commanders {
                             span { key: "{name}", class: "stat-chip", "{name}" }
                         }

@@ -182,7 +182,7 @@ fn skipped_under(commanders: Vec<String>) -> Element {
     rsx! {
         if !commanders.is_empty() {
             div { class: "keyword-chips",
-                span { class: "stat-chip stat-chip-p1 chip-row-label", "Skipped under" }
+                span { class: "chip-row-label", "Skipped under" }
                 for name in commanders {
                     span { key: "{name}", class: "stat-chip", "{name}" }
                 }

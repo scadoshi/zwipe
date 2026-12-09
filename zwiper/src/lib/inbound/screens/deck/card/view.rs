@@ -1174,7 +1174,7 @@ pub fn View(deck_id: Uuid) -> Element {
 
                         // Group-by row
                         div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "{deck_cards::GROUP_BY}" }
+                            span { class: "chip-row-label", "{deck_cards::GROUP_BY}" }
                             for option in GroupByOption::all() {
                                 Chip {
                                     key: "{option}",
@@ -1187,7 +1187,7 @@ pub fn View(deck_id: Uuid) -> Element {
 
                         // Board filter row (multi-select, at least one must be on)
                         div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "{deck_cards::BOARDS}" }
+                            span { class: "chip-row-label", "{deck_cards::BOARDS}" }
                             Chip {
                                 selected: show_deck,
                                 onclick: move |_| driver.dispatch(Action::ToggleBoard(Board::Deck)),
@@ -1209,7 +1209,7 @@ pub fn View(deck_id: Uuid) -> Element {
 
                         // Show toggles row
                         div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "{deck_cards::SHOW}" }
+                            span { class: "chip-row-label", "{deck_cards::SHOW}" }
                             Chip {
                                 selected: show_tokens,
                                 onclick: move |_| driver.dispatch(Action::ToggleTokens),

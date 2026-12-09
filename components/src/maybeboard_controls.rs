@@ -12,7 +12,7 @@ use crate::Chip;
 pub fn ShowArtRow(art: bool, on_toggle: EventHandler<()>) -> Element {
     rsx! {
         div { class: "chip-row", "data-settle": "",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", {SHOW} }
+            span { class: "chip-row-label", {SHOW} }
             Chip { selected: art, onclick: move |_| on_toggle.call(()), {ART} }
         }
     }
@@ -24,7 +24,7 @@ pub fn ShowArtRow(art: bool, on_toggle: EventHandler<()>) -> Element {
 pub fn SortRow(sort: Sort, on_sort: EventHandler<Sort>) -> Element {
     rsx! {
         div { class: "chip-row",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", {SORT} }
+            span { class: "chip-row-label", {SORT} }
             for by in SortBy::ALL {
                 Chip {
                     key: "{by.label()}",

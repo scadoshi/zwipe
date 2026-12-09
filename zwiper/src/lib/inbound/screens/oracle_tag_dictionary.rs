@@ -153,7 +153,7 @@ pub fn OracleTagDictionary(open: Signal<bool>, on_use: EventHandler<String>) -> 
                     Body::Browse { rail, list } => rsx! {
                         div { class: "dict-controls",
                             div { class: "chip-row",
-                                label { class: "stat-chip stat-chip-p1 chip-row-label", r#for: "oracle-tag-dictionary-search", "Search" }
+                                label { class: "chip-row-label", r#for: "oracle-tag-dictionary-search", "Search" }
                                 input {
                                     class: "input input-compact",
                                     id: "oracle-tag-dictionary-search",

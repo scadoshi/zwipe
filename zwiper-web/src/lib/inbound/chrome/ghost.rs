@@ -67,7 +67,7 @@ pub fn GhostShowRow(
 ) -> Element {
     rsx! {
         div { class: "chip-row",
-            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", GhostText { chars: label } }
+            span { class: "chip-row-label ghost-box", GhostText { chars: label } }
             GhostChip { chars: 3, button: true, selected: true }
             for color in Color::all().into_iter().take(pips) {
                 GhostPipChip { key: "{color}", color }
@@ -94,7 +94,7 @@ pub fn GhostChipRow(
     let class = class.map_or_else(|| "chip-row".to_owned(), |c| format!("chip-row {c}"));
     rsx! {
         div { class,
-            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", GhostText { chars: label } }
+            span { class: "chip-row-label ghost-box", GhostText { chars: label } }
             for (i, chars) in chips.into_iter().enumerate() {
                 GhostChip { key: "{i}", chars, button: true, selected: selected == Some(i) }
             }

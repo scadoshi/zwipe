@@ -56,7 +56,7 @@ pub fn FromRow<T: FromSource>(
     rsx! {
         div { class: "swipe-source-row",
             span { class: "swipe-source-chips",
-                span { class: "stat-chip stat-chip-p1 chip-row-label", "{FROM}" }
+                span { class: "chip-row-label", "{FROM}" }
                 for &source in T::choices() {
                     if loading {
                         ChipGhost { label: source.chip(), selected: source == picked }

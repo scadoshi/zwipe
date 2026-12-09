@@ -67,7 +67,7 @@ pub fn KeywordChips(keywords: Vec<String>) -> Element {
     rsx! {
         div { class: "keyword-section",
             div { class: "keyword-chips",
-                span { class: "stat-chip stat-chip-p1 chip-row-label", "Keywords" }
+                span { class: "chip-row-label", "Keywords" }
                 for (i , (name , reminder)) in items.iter().enumerate() {
                     // A chip with nothing to reveal stays inert rather than
                     // opening an empty panel. Only reachable when a host

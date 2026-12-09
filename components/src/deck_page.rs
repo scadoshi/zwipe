@@ -462,7 +462,7 @@ pub fn DeckControls(
         // `data-settle`: a regrouping eases the cards into their new groups
         // where the host installs it.
         div { class: "chip-row", "data-settle": "",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", "Group by" }
+            span { class: "chip-row-label", "Group by" }
             for option in GroupByOption::all() {
                 Chip {
                     key: "{option}",
@@ -479,7 +479,7 @@ pub fn DeckControls(
             {boards}
         }
         div { class: "chip-row", "data-settle": "",
-            span { class: "stat-chip stat-chip-p1 chip-row-label", "Show" }
+            span { class: "chip-row-label", "Show" }
             if let Some(mut tokens) = show_tokens {
                 Chip {
                     selected: tokens(),

@@ -37,7 +37,7 @@ use crate::role_tags::{OtagDef, RoleTags};
 pub fn ChartLabel(text: &'static str, hint: Option<Element>) -> Element {
     rsx! {
         span { class: "chart-label",
-            span { class: "stat-chip chart-label-chip", "{text}" }
+            span { class: "chart-label-chip", "{text}" }
             if let Some(h) = hint { {h} }
         }
     }
@@ -647,7 +647,7 @@ pub fn DrawOdds(
                     "-"
                 }
                 span { class: "chart-label",
-                    span { class: "stat-chip chart-label-chip", "{heading}" }
+                    span { class: "chart-label-chip", "{heading}" }
                     if let Some(h) = hint { {h} }
                 }
                 button {

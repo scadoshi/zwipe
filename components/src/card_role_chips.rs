@@ -105,7 +105,7 @@ pub fn CardRoleChips(
             }
             div { class: "keyword-chips",
                 if show_label {
-                    span { class: "stat-chip stat-chip-p1 chip-row-label", "Card roles" }
+                    span { class: "chip-row-label", "Card roles" }
                 }
                 for (i , (label , tags)) in items.iter().enumerate() {
                     if tags.is_empty() {

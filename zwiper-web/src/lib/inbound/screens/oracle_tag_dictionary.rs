@@ -101,7 +101,7 @@ pub fn OracleTagDictionary(mut open: Signal<bool>, on_use: EventHandler<String>)
             div { class: "web-dict-browse",
                 div { class: "dict-controls",
                     div { class: "chip-row",
-                        label { class: "stat-chip stat-chip-p1 chip-row-label", r#for: SEARCH_ID, "Search" }
+                        label { class: "chip-row-label", r#for: SEARCH_ID, "Search" }
                         ClearWrap {
                             filled: !query().is_empty(),
                             on_clear: move |()| query.set(String::new()),
@@ -255,7 +255,7 @@ fn DictionarySkeleton() -> Element {
         div { class: "web-dict-browse",
             div { class: "dict-controls",
                 div { class: "chip-row",
-                    span { class: "stat-chip stat-chip-p1 chip-row-label", "Search" }
+                    span { class: "chip-row-label", "Search" }
                     div { class: "skeleton-bar dict-skeleton-search" }
                 }
                 div { class: "dict-letter-rail scroll-fade-x",
