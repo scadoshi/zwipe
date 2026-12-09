@@ -549,16 +549,7 @@ body {
         gap: var(--space-2);
     }
 
-    /* One height across the bar: the icon buttons and the card search's
-       glass are 36px squares, as tall as the search box and the back
-       square; Log out, plain text, stands as tall. */
-    .web-shell .nav-trailing-row :is(.nav-icon, .app-nav-support),
-    .web-app-nav .card-search-nav .card-search-label.nav-icon {
-        width: 2.25rem;
-        height: 2.25rem;
-        padding: 0;
-    }
-
+    /* Log out, plain text, stands as tall as the kit's icon squares. */
     .web-shell .nav-trailing-row .app-nav-logout {
         height: 2.25rem;
     }

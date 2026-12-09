@@ -37,7 +37,7 @@ pub fn ScreenHeader(back: Option<Callback<()>>, #[props(default = true)] search:
     }));
 
     rsx! {
-        div { class: "app-nav",
+        div { class: "app-nav header-hides",
             NavBar {
                 open,
                 brand: rsx! {

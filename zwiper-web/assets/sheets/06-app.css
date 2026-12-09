@@ -131,6 +131,7 @@
     align-items: center;
     justify-content: center;
     height: 1.7rem;
+    --control-h: 1.7rem;
     opacity: var(--fade-corner);
     padding: var(--space-1) var(--space-2);
 }
@@ -520,8 +521,9 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    width: calc(100% - var(--space-7));
-    max-width: 24rem;
+    width: max-content;
+    min-width: min(24rem, 100% - var(--space-7));
+    max-width: calc(100% - var(--space-7));
     max-height: calc(
         100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16rem
     );
@@ -540,10 +542,12 @@
 
 /* A long unbroken word in a title or body wraps rather than running out
    through the side. break-word splits only a word too long for a line of its
-   own. */
+   own. Neither sets the dialog's width: it is 24rem, or wider where its
+   action row needs more, and the text wraps inside that. */
 .alert-dialog-title,
 .alert-dialog-description {
     overflow-wrap: break-word;
+    contain: inline-size;
 }
 
 /* The title's color and type are soft defaults. */
@@ -603,23 +607,31 @@
 }
 
 /* The text buttons split the row in equal widths, in the host's order:
-   Cancel, then the confirm. An icon action keeps its own square width. */
+   Cancel, then the confirm, each at least as wide as its one-line label, so
+   a row that needs more widens the dialog. At phone width a row of three or
+   more stacks, each button full width. An icon action keeps its own square
+   width. */
 .alert-dialog-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     margin-top: var(--space-2);
 }
 
 .alert-dialog-actions > * {
     flex: 1 1 0;
-    min-width: 0;
+}
+
+@media (max-width: 30rem) {
+    .alert-dialog-actions:has(> :nth-child(3)) {
+        flex-direction: column;
+    }
 }
 
 /* Every button is a filled squircle. Cancel and a neutral choice are gray,
    the one affirmative confirm takes the accent and a destructive one the
    error color, each with its theme's ink on it. A link takes the same
-   classes, so the text rules are set here too. A long label wraps and the
-   button grows. */
+   classes, so the text rules are set here too. A label stays on one line. */
 .alert-dialog-cancel,
 .alert-dialog-action,
 .alert-dialog-action-neutral,
@@ -641,6 +653,7 @@
     line-height: 1.25;
     text-align: center;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
     transition: background-color 0.2s ease;
 }

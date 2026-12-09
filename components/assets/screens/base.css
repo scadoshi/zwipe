@@ -635,7 +635,7 @@ button {
 /* The status bar strip (orangui's .screen::before) sits over the content
    scrolling past and under the header, which rises into it in plain view,
    fading as it goes. Once the header is gone the strip takes its rule;
-   header_hide.js marks the screen header-collapsed then. No rule where there
+   the header hide marks the screen header-collapsed then. No rule where there
    is no status bar to rule off. */
 .screen::before {
     box-sizing: border-box;
@@ -771,32 +771,23 @@ button {
 }
 
 /* The menu's footer is the kit's .nav-trailing-row: the ! and, signed in,
-   the Home, Account, Settings and About icons with the Theme palette at
-   one end, and Log out at the other. The ! is an icon square; Log out is
-   plain text at the icons' height. */
-.app-nav-support,
+   the Home, Account, Settings and About icons with the Theme palette, the
+   kit's icon squares, at one end, and Log out, plain text, at the other. */
 .app-nav-logout {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
     height: 1.7rem;
-    padding: var(--space-1) var(--space-2);
-    font-size: 0.85rem;
-    opacity: var(--fade-corner);
-}
-
-.app-nav-logout {
-    padding-inline: var(--space-1);
+    padding: var(--space-1);
     border: none;
     background: none;
     color: var(--text-primary);
+    font-size: 0.85rem;
     font-weight: 500;
     cursor: pointer;
 }
 
-/* At the foot of the folded nav's drawer the footer's icons are 36px
-   squares at the kit's icon gray, the `!` with them, and Log out is plain
-   text to their right, taking the next line where the row runs out. */
+/* At the foot of the folded nav's drawer Log out is plain text to the
+   icon squares' right, taking the next line where the row runs out. */
 /* The drawer's rows are the apps' nav links, which the bar colors as links;
    in the drawer they read in the text color, as the kit's own rows do. */
 .menu-rows > ul > li > :is(a, button):not([aria-current="page"]) {
@@ -810,11 +801,6 @@ button {
     gap: var(--space-2);
 }
 
-.mode-switch > .nav-icon {
-    width: 2.25rem;
-    height: 2.25rem;
-}
-
 .menu-icons > .nav-trailing-row {
     flex: 1 1 auto;
     flex-wrap: wrap;
@@ -826,19 +812,8 @@ button {
     flex-wrap: wrap;
 }
 
-.menu-icons :is(.nav-icon, .app-nav-support) {
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    opacity: 1;
-    --gray-rest: 6%;
-    --gray-hover: 14%;
-}
-
 .menu-icons .app-nav-logout {
     height: 36px;
-    opacity: 1;
 }
 
 /* ==================

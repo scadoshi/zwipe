@@ -88,7 +88,7 @@ body {
  ==================== */
 
 /* The header sits over the top of the screen, its bar just below the status
-   bar strip, and header_hide.js slides the bar up into that strip, fading its
+   bar strip, and the kit's header hide slides the bar up into that strip, fading its
    contents into its background, as the content scrolls down. The bar's height
    is the kit's --app-nav-h, and the kit opens each screen's scroll area with
    a spacer that tall. The box starts at the screen's top edge and pads the
@@ -101,14 +101,6 @@ body {
     padding-top: env(safe-area-inset-top, 0px);
     background-color: var(--bg-primary);
     z-index: 101;
-}
-
-/* While the menu drawer is open the header holds still, untransformed and
-   unfaded: a transform would make it the containing block of the drawer,
-   and a fade would fade the drawer with it. */
-.screen > .app-nav:has(.bottom-sheet.show) {
-    transform: none !important;
-    --nav-fade: 1 !important;
 }
 
 /* Once the header is gone the status bar strip (its base rule is in
@@ -125,6 +117,12 @@ body {
     margin-bottom: 0;
     box-shadow: none;
     border-bottom: 1px solid var(--border-primary);
+    /* The rule stays as the header slides; its bar fades instead. */
+    opacity: 1;
+}
+
+.app-nav .nav-wrapper nav {
+    opacity: var(--header-fade, 1);
 }
 
 /* The left column is the back square's, the right one the hamburger's. */
@@ -135,9 +133,6 @@ body {
     grid-template-rows: 2.25rem;
     padding: var(--space-2) var(--space-3);
     position: relative;
-    /* header_hide.js fades the bar's contents into its solid background as
-       the bar slides away. */
-    opacity: var(--nav-fade, 1);
 }
 
 /* =======================
@@ -381,7 +376,7 @@ body {
 /* The header holds still and unfaded while its search is open. */
 .screen > .app-nav:has(.card-search-nav:focus-within) {
     transform: none !important;
-    --nav-fade: 1 !important;
+    --header-fade: 1 !important;
 }
 
 /* Under the Maybeboard, Suggested keeps a panel gap over its Show row. */

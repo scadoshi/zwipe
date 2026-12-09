@@ -26,18 +26,74 @@
        the gap is the same from both physical edges and each float sits on a 45 degree line from
        its corner. */
     --corner-gap: calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-2));
-    /* One corner for every container (a panel, a sheet, a dialog, a toast, the
-       dock) and one padding inside it, and one corner for every chip and
-       button: the same 14px squircle on both, which the browser shrinks to
-       half the height of anything shorter than 28px. A box in a container's
-       corner, nearer than the padding, takes max(0.15rem, calc(outer - 1px -
-       inset)) instead, the container's corner less the border and its inset,
-       so the two curves match. */
+    /* One corner for every container (a panel, a sheet, a dialog, a toast,
+       the dock) and every control 36px or taller: a 14px squircle, with one
+       padding inside a container. A shorter control scales the corner to
+       14/36 of its height by setting its own --chip-radius (the
+       --radius-h* steps below), so its corner never reaches half its height
+       and reads as a pill. A box in a container's corner, nearer than the
+       padding, takes max(0.15rem, calc(outer - 1px - inset)) instead, the
+       container's corner less the border and its inset, so the two curves
+       match. */
     --panel-radius: 0.875rem;
     --panel-pad: var(--space-4);
+    /* The nav's row: its icon squares and text links stand 36px tall. A
+       link takes the faint fill under a mouse; the page you are on takes
+       half of it under its accent, as faint as keeps the accent at 4.5:1
+       in every theme. */
+    --nav-square: 2.25rem;
+    --nav-faint: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    --nav-current: color-mix(in srgb, var(--text-primary) 3%, transparent);
     --chip-radius: 0.875rem;
     --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
     --enter-duration: 280ms;
+}
+
+/* A control shorter than 36px rounds at 14/36 of its height, so its
+   corner never reaches half its height and reads as a pill: about 9px on a
+   24px chip, 11px on a 29px one. --control-h is the height each control
+   stands at by default; a host that resizes one sets its --control-h to
+   match. Both border-radius and the iOS mask read --chip-radius, so both
+   follow. */
+:is(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .btn-xs, .btn-action, .action-dock-reset, .banner-dismiss, .panel-action, .stepper-btn, .password-toggle-btn, .info-button, .hint-key) {
+    --chip-radius: min(var(--panel-radius), calc(var(--control-h, 2.25rem) * 14 / 36));
+}
+
+/* Soft: each control's default height, as it renders. */
+:where(.chip, .chip-unselected, .tag, .stat-chip, .status-tag) {
+    --control-h: 1.5rem;
+}
+
+:where(.btn-xs) {
+    --control-h: 2.125rem;
+}
+
+:where(.btn-action) {
+    --control-h: 2.1875rem;
+}
+
+:where(.banner-dismiss) {
+    --control-h: 2rem;
+}
+
+:where(.stepper-btn, .info-button) {
+    --control-h: 1.75rem;
+}
+
+:where(.panel-action) {
+    --control-h: 1.6875rem;
+}
+
+:where(.password-toggle-btn) {
+    --control-h: 1.625rem;
+}
+
+:where(.action-dock-reset) {
+    --control-h: 1.2rem;
+}
+
+:where(.hint-key) {
+    --control-h: 1.125rem;
 }
 
 /* Every rounded corner is a squircle. Soft, so a host rule rounds a shape of
@@ -56,11 +112,11 @@
    gallery arrows, and any host button marked .round. A chip class ends in
    -chip; a row of chips (-chips) is a container. The mask is a 30px
    squircle with a 2px straight middle, sized so WebKit cuts its 14px corner
-   slices true on any box, and filled so the middle shows; its corners scale
-   down with the radius on a short control. The mask draws the corner, so the
-   box itself stays square under it. */
+   slices true on any box, and filled so the middle shows; it draws its
+   corners at the control's own --chip-radius, as corner-shape does. The mask draws
+   the corner, so the box itself stays square under it. */
 @supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
-    :is(button, a.alert-dialog-cancel, .menu-rows > ul > li > a, .chip, .chip-unselected, .chip-xs, [class$="-chip"], [class*="-chip "]):not(.action-dock-btn, .gallery-nav, .round, .input-clear-btn, :focus-visible) {
+    :is(button, a.alert-dialog-cancel, a.nav-cta-icon, .menu-rows > ul > li > a, .chip, .chip-unselected, .chip-xs, [class$="-chip"], [class*="-chip "]):not(.action-dock-btn, .gallery-nav, .round, .input-clear-btn, :focus-visible) {
         border-radius: 0;
         -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M30.00 16.00 L29.94 21.06 L29.76 23.12 L29.46 24.66 L29.03 25.90 L28.47 26.92 L27.77 27.77 L26.92 28.47 L25.90 29.03 L24.66 29.46 L23.12 29.76 L21.06 29.94 L16.00 30.00 L14.00 30.00 L8.94 29.94 L6.88 29.76 L5.34 29.46 L4.10 29.03 L3.08 28.47 L2.23 27.77 L1.53 26.92 L0.97 25.90 L0.54 24.66 L0.24 23.12 L0.06 21.06 L0.00 16.00 L0.00 14.00 L0.06 8.94 L0.24 6.88 L0.54 5.34 L0.97 4.10 L1.53 3.08 L2.23 2.23 L3.08 1.53 L4.10 0.97 L5.34 0.54 L6.88 0.24 L8.94 0.06 L14.00 0.00 L16.00 0.00 L21.06 0.06 L23.12 0.24 L24.66 0.54 L25.90 0.97 L26.92 1.53 L27.77 2.23 L28.47 3.08 L29.03 4.10 L29.46 5.34 L29.76 6.88 L29.94 8.94 L30.00 14.00Z'/%3E%3C/svg%3E") 14 fill / var(--chip-radius) stretch;
     }
@@ -476,9 +532,10 @@ a.stat-chip {
     gap: var(--space-3);
 }
 
-/* The hamburger: a small faded box with short 2px bars, at full strength
-   while pressed or open. The open X's arms move by one gap plus one bar, so
-   the outer bars cross on the middle one. */
+/* The hamburger: a nav icon square, the text color at 6% with no outline
+   and 14% under a mouse, while pressed or open, around short 2px bars. The
+   open X's arms move by one gap plus one bar, so the outer bars cross on
+   the middle one. */
 .nav-toggle {
     display: none;
     flex-direction: column;
@@ -486,26 +543,25 @@ a.stat-chip {
     align-items: center;
     box-sizing: border-box;
     gap: var(--space-1);
-    width: 2.1rem;
-    height: 1.7rem;
-    padding: var(--space-1) var(--space-2);
-    background: var(--bg-primary);
-    border: 1px solid var(--border-primary);
+    width: var(--nav-square);
+    height: var(--nav-square);
+    padding: 0;
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    border: none;
     border-radius: var(--chip-radius);
-    opacity: var(--fade-corner);
     cursor: pointer;
-    transition: border-color 0.15s;
+    transition: background-color 0.15s;
 }
 
 @media (hover: hover) {
     .nav-toggle:hover {
-        border-color: var(--accent-primary);
+        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
 }
 
 .nav-toggle:active,
 .nav-toggle.nav-toggle-open {
-    opacity: 1;
+    background: color-mix(in srgb, var(--text-primary) 14%, transparent);
 }
 
 .nav-toggle-bar {
@@ -577,91 +633,101 @@ a.stat-chip {
     list-style: none;
     margin: 0;
     padding: 0;
-    min-height: 1.85rem;
+    min-height: var(--nav-square);
     line-height: 1;
+}
+
+/* Icon squares side by side sit 2px apart, closer than the text links. */
+.nav-links > li:has(> .nav-cta-icon) + li:has(> .nav-cta-icon) {
+    margin-left: calc(2px - var(--space-3));
 }
 
 .nav-links li {
     display: flex;
     align-items: center;
-    height: 1.85rem;
+    height: var(--nav-square);
     margin: 0;
     padding: 0;
     line-height: 1;
 }
 
-/* Pill look for nav items — direct anchors, and button-based items (e.g. a
-   dropdown trigger) opted in via .nav-link. Child combinators on purpose:
-   anchors nested inside a composed widget (a dropdown's menu) are that
-   widget's business, not pills. */
+/* Nav items are plain text links: weight 500, no outline and no fill at
+   rest, a faint fill under a mouse, and the page you are on in the accent
+   over the same faint flat fill. Direct anchors, and button-based items
+   (a dropdown trigger) opted in via .nav-link. Child combinators on
+   purpose: anchors nested inside a composed widget (a dropdown's menu) are
+   that widget's business. */
 .nav-links > li > a,
 .nav-links > li > button.nav-link {
     display: inline-flex;
     align-items: center;
     box-sizing: border-box;
-    height: 1.85rem;
+    height: var(--nav-square);
     text-decoration: none;
     color: var(--text-primary);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-primary);
+    background-color: transparent;
+    border: none;
     border-radius: var(--chip-radius);
     padding: 0 var(--space-3);
     font-family: inherit;
     font-size: 0.8rem;
+    font-weight: 500;
     letter-spacing: 0.04em;
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
     transition:
         color 0.15s,
-        border-color 0.15s;
+        background-color 0.15s;
 }
 
 @media (hover: hover) {
     .nav-links > li > a:hover,
     .nav-links > li > button.nav-link:hover {
-        color: var(--ink-accent-primary, var(--accent-primary));
-        border-color: var(--accent-primary);
+        background-color: var(--nav-faint);
     }
 }
 
 .nav-links > li > a.active,
 .nav-links > li > button.nav-link.active {
     color: var(--ink-accent-primary, var(--accent-primary));
-    border-color: var(--accent-primary);
+    background-color: var(--nav-current);
 }
 
 /* ---- NavBar calls to action (.nav-persistent, .nav-cta, .nav-cta-item) ----
-   An outbound call to action (a store, a download) as a nav pill in palette
-   slot 5. At hamburger widths NavBar's persistent slot shows the CTAs beside
-   the toggle, smaller, and the panel's own copies, each in an
-   li.nav-cta-item, hide; above it the slot hides and the panel shows them.
-   :visited rides along so a site's own a:visited never recolors a pill. */
+   An outbound call to action (a store, a download) as a plain text link in
+   palette slot 5, the nav links' look: no outline, no fill at rest, a
+   faint fill under a mouse. A footer's links take it too. At hamburger
+   widths NavBar's persistent slot shows the CTAs beside the toggle and the
+   panel's own copies, each in an li.nav-cta-item, hide; above it the slot
+   hides and the panel shows them. :visited rides along so a site's own
+   a:visited never recolors one. */
 
 .nav-cta,
 .nav-cta:visited {
     display: inline-flex;
     align-items: center;
     box-sizing: border-box;
-    height: 1.85rem;
+    height: var(--nav-square);
     text-decoration: none;
     color: var(--ink-palette-5, var(--palette-5));
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-primary);
+    background-color: transparent;
+    border: none;
     border-radius: var(--chip-radius);
     padding: 0 var(--space-3);
     font-family: inherit;
     font-size: 0.8rem;
+    font-weight: 500;
     letter-spacing: 0.04em;
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
     transition:
         color 0.15s,
-        border-color 0.15s;
+        background-color 0.15s;
 }
 
-/* In the panel the pill rule above gives the shape; this keeps the color. */
+/* In the panel the link rule above gives the shape; this keeps the color. */
 .nav-links > li > a.nav-cta,
 .nav-links > li > a.nav-cta:visited {
     color: var(--ink-palette-5, var(--palette-5));
@@ -673,7 +739,7 @@ a.stat-chip {
     .nav-links > li > a.nav-cta:hover,
     .nav-links > li > a.nav-cta:visited:hover {
         color: var(--ink-palette-5, var(--palette-5));
-        border-color: var(--palette-5);
+        background-color: var(--nav-faint);
     }
 }
 
@@ -683,22 +749,34 @@ a.stat-chip {
     gap: var(--space-2);
 }
 
-/* An icon-only call to action (a.nav-cta.nav-cta-icon): a square of the
-   pill's height holding one SVG, drawn in the pill's color. Nothing names
-   the icon in the markup, so the link carries aria-label and title. The
-   persistent copies are the toggle's height, like the text pills there. */
+/* An icon-only call to action (a.nav-cta.nav-cta-icon): a nav icon square
+   holding one 20px SVG in the link's color, the text color at 6% behind it
+   with no outline and 14% under a mouse. Nothing names the icon in the
+   markup, so the link carries aria-label and title. */
 .nav-cta-icon,
-.nav-links > li > a.nav-cta-icon {
-    width: 1.85rem;
+.nav-cta-icon:visited,
+.nav-links > li > a.nav-cta-icon,
+.nav-links > li > a.nav-cta-icon:visited {
+    width: var(--nav-square);
     padding: 0;
     justify-content: center;
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
-/* Soft: the icon's size in the pill. A stroked dock icon keeps its own
+@media (hover: hover) {
+    .nav-cta-icon:hover,
+    .nav-cta-icon:visited:hover,
+    .nav-links > li > a.nav-cta-icon:hover,
+    .nav-links > li > a.nav-cta-icon:visited:hover {
+        background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    }
+}
+
+/* Soft: the icon's size in the square. A stroked dock icon keeps its own
    fill: none. */
 :where(.nav-cta-icon svg) {
-    width: 1.25em;
-    height: 1.25em;
+    width: 1.25rem;
+    height: 1.25rem;
 }
 
 .nav-cta-icon svg:not(.action-dock-icon) {
@@ -715,32 +793,34 @@ a.stat-chip {
     display: flex;
     gap: var(--space-3);
     align-items: center;
-    height: 1.85rem;
+    height: var(--nav-square);
     line-height: 1;
 }
 
-/* Pill look shared by the dropdown trigger and the mode toggle — self-contained
-   so both render correctly outside any particular nav's button styling. */
+/* The dropdown trigger and the mode toggle look as the nav's text links
+   do, self-contained so both render right outside any particular nav's
+   button styling. */
 .nav-dropdown-trigger,
 .mode-toggle {
     display: inline-flex;
     align-items: center;
     box-sizing: border-box;
-    height: 1.85rem;
+    height: var(--nav-square);
     color: var(--text-primary);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-primary);
+    background-color: transparent;
+    border: none;
     border-radius: var(--chip-radius);
     padding: 0 var(--space-3);
     font-family: inherit;
     font-size: 0.8rem;
+    font-weight: 500;
     letter-spacing: 0.04em;
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
     transition:
         color 0.15s,
-        border-color 0.15s;
+        background-color 0.15s;
 }
 
 /* A mode's solid sun or moon (orangui::ModeIcon) and the palette
@@ -1149,9 +1229,9 @@ a.nav-dropdown-item.active:visited {
     justify-content: space-between;
 }
 
-/* Soft: the gap between the group's icons. */
+/* Soft: the gap between the group's icon squares. */
 :where(.nav-trailing-group) {
-    gap: var(--space-2);
+    gap: 2px;
 }
 
 .nav-trailing-group {
@@ -1165,11 +1245,12 @@ a.nav-dropdown-item.active:visited {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.2rem;
-    height: 1.7rem;
+    width: var(--nav-square);
+    height: var(--nav-square);
     padding: 0;
     font-size: 1rem;
-    opacity: var(--fade-corner);
+    border: none;
+    --control-h: var(--nav-square);
     /* An icon square's gray: lighter than a text button's, as the nav's
        other icon squares are. */
     --gray-rest: 6%;
@@ -1180,13 +1261,9 @@ a.nav-dropdown-item.active:visited {
 /* Plain, so it beats .mode-icon's own text-line size and baseline shift. */
 .nav-icon .action-dock-icon,
 .nav-icon .mode-icon {
-    width: 1.1em;
-    height: 1.1em;
+    width: 1.25rem;
+    height: 1.25rem;
     vertical-align: 0;
-}
-
-.nav-icon.active {
-    opacity: 1;
 }
 
 /* ---- Action dock (.action-dock) ----
@@ -1653,6 +1730,7 @@ html:has(.bottom-sheet.show) body,
     min-width: 1.75rem;
     height: 1.75rem;
     border-radius: var(--chip-radius);
+    --control-h: 1.75rem;
 }
 
 /* The close: a plain × at the header's right end, no fill and no square,
@@ -4068,12 +4146,10 @@ html[data-wipe="left"]::view-transition-new(root) {
 
 .nav-persistent {
     display: flex;
-    gap: var(--space-1);
+    gap: 2px;
 }
 
 .nav-persistent .nav-cta {
-    /* The toggle's height, so the pills and the toggle line up. */
-    height: 1.7rem;
     padding: 0 var(--space-2);
     font-size: 0.7rem;
 }
@@ -4082,10 +4158,9 @@ html[data-wipe="left"]::view-transition-new(root) {
     display: none;
 }
 
-/* padding repeated: .nav-persistent .nav-cta sets the text pill's
+/* padding repeated: .nav-persistent .nav-cta sets the text link's
    padding at higher specificity. */
 .nav-persistent .nav-cta-icon {
-    width: 1.7rem;
     padding: 0;
 }
 

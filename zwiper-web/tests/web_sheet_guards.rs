@@ -46,18 +46,6 @@ const WEB_ROWS: &[Row] = &[
         "the full bar hides the icon square of the page on view, as it does a text link",
     ),
     (
-        "@media (min-width: 1240px) {",
-        ".web-shell .nav-trailing-row :is(.nav-icon, .app-nav-support),",
-        Want::Has("width: 2.25rem;"),
-        "the bar's icon buttons are 36px squares",
-    ),
-    (
-        "@media (min-width: 1240px) {",
-        ".web-shell .nav-trailing-row :is(.nav-icon, .app-nav-support),",
-        Want::Has("height: 2.25rem;"),
-        "the bar's icon buttons are 36px squares",
-    ),
-    (
         NARROW,
         ".web-activity .activity-passes {",
         Want::Has("order: 1;"),
