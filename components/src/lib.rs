@@ -137,6 +137,7 @@ mod menu_section;
 mod mode_switch;
 mod more_ghost_rows;
 mod opening;
+mod oracle_tag_dictionary;
 mod oracle_tag_examples;
 mod oracle_text;
 mod password_fields;
@@ -302,6 +303,7 @@ pub use opening::{
     Input as OpeningInput, Motion as OpeningMotion, Opening, OpeningContext, OpeningState,
     Phase as OpeningPhase, use_opening,
 };
+pub use oracle_tag_dictionary::OracleTagDictionary;
 pub use oracle_tag_examples::{ExamplesPage, ExamplesSource, OracleTagExamples};
 pub use oracle_text::OracleText;
 pub use orangui::{
@@ -329,7 +331,7 @@ pub use orangui::{OpenUrlError, open_url, use_in_app_links};
 pub use orangui::{TOAST_CSS, ToastOptions, ToastStack, Toasts, use_toast};
 pub use password_fields::PasswordFields;
 pub use picker_search::use_picker_search;
-pub use picker_sheet::{PICKER_DRAWER_PX, PickerChoice, PickerSearch, PickerSheet};
+pub use picker_sheet::{PickerChoice, PickerSearch, PickerSheet};
 pub use playstyle_parts::{
     IdentityName, ProfileSectionGhost, StapleColorChips, StapleTypeChips, StaplesControlsGhost,
     SummaryGhost, SummaryRows, TagTable, TagTableGhost, identity_key,

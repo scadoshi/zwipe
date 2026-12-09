@@ -43,7 +43,7 @@ pub const OVERLAY_SELECTORS: [&str; 2] = [".alert-dialog[data-state=\"open\"]", 
 
 /// The Oracle tags dictionary's drawer. It opens over the sheet that asked for it (the filter, the
 /// deck form's Oracle tags picker), so its keys go through [`top_modal_guard_js`].
-pub const DICTIONARY: &str = ".bottom-sheet.web-dict-drawer";
+pub const DICTIONARY: &str = ".bottom-sheet.dict-drawer";
 
 /// The guard for a modal's own keys, `modal` a selector: they reach it while it is the topmost
 /// open modal ([`MODAL_SELECTORS`]), whatever it sits over, and not while typing in a field or
@@ -144,7 +144,7 @@ pub const MODAL_SELECTORS: [&str; 4] = [
 /// A modal's or sheet's own `?`: the corner button of a modal's page header, or a sheet's
 /// header hint.
 pub const MODAL_HINT_BUTTON: &str =
-    ".page-header > .page-header-corner, .sheet-header > .drawer-sheet-hint";
+    ".page-header > .page-header-corner, .sheet-header > .page-header-corner";
 
 /// The guard for `?` while a modal may be open: not while typing in a field and not with Ctrl,
 /// Alt or Meta held; an open modal answers it instead of keeping it.

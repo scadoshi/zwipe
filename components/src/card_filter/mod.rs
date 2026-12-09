@@ -80,8 +80,8 @@ pub fn open_at_name(mut open: Signal<bool>) {
     open.set(true);
 }
 
-/// What the panel hands the host's dictionary: whether it is open, and
-/// where a tag the user picks in it goes.
+/// What the panel hands the host's dictionary, which stays mounted: whether
+/// it is open, and where a tag the user picks in it goes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DictionarySlot {
     /// Open while the dictionary shows; the dictionary closes by setting it
@@ -369,7 +369,6 @@ pub fn CardFilterPanel(
             title: TITLE,
             on_close: move |()| open.set(false),
             on_hint,
-            every_width: true,
             class: "card-filter-sheet",
             dock,
             {body}
@@ -377,11 +376,10 @@ pub fn CardFilterPanel(
         if let Some(hint) = hint {
             {hint}
         }
-        if dict_open() {
-            if let Some(dictionary) = dictionary {
-                {
-                    dictionary.call(DictionarySlot { open: dict_open, on_use })
-                }
+        // Mounted for good, so it slides in and out on `dict_open`.
+        if let Some(dictionary) = dictionary {
+            {
+                dictionary.call(DictionarySlot { open: dict_open, on_use })
             }
         }
     }

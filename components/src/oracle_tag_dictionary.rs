@@ -1,0 +1,256 @@
+//! The oracle tag dictionary: every oracle tag and its description, browsed by letter or
+//! searched, with `Examples` and `Use` on each row, in the shared side drawer at every width on
+//! the web and in the app. Not a route; it opens over the picker or filter that asked.
+//!
+//! The host mounts it for good and opens it with `open`, so it slides in and out as every drawer
+//! does. It reads the host's catalog and hands back what only the host can do: fetching the
+//! catalog, the one-time hint, the examples for a tag and the tag `Use` adopts.
+//!
+//! While it is the topmost modal, over the sheet that opened it, `/` focuses the search, a letter
+//! key jumps to that letter while the search is empty and unfocused, and Esc closes it, as the ×
+//! does. The page's own keys stand down while it is open.
+//!
+//! What the dictionary knows and does is `zwipe_ui::screens::oracle_tag_dictionary`; this draws
+//! its state and hands its effects to the host.
+
+use dioxus::prelude::*;
+use zwipe_core::domain::card::oracle_tag::OracleTag;
+use zwipe_ui::screens::oracle_tag_dictionary::{
+    self as model, Action, Body, Catalog as Tags, Destination, Effect, List, State,
+};
+use zwipe_ui::stores::catalog::Catalog;
+use zwipe_ui::toast::Toast;
+
+use crate::keys::{DICTIONARY, focus_by_id, use_modal_keys};
+use crate::{
+    ChipGhost, ClearWrap, DrawerSheet, GhostText, GhostWords, use_content_held, use_overlay_back,
+};
+
+/// The search input's id, for `/`.
+const SEARCH_ID: &str = "oracle-tag-dictionary-search";
+
+/// The drawer's class, which [`DICTIONARY`] names for its keys.
+const DICTIONARY_CLASS: &str = "dict-drawer";
+
+/// The dictionary's drawer, open while `open`, over the host's `catalog`. Each open is a fresh
+/// visit: browsing `a`, nothing searched. As it opens it calls `on_open`, where the host offers
+/// its one-time hint and fetches the oracle tags unless they are fresh. The title bar's `?` calls `on_hint`, a row's `Examples` `on_examples` with
+/// its slug and its `Use` `on_use`. A failed catalog raises its toast through `on_toast`.
+#[component]
+pub fn OracleTagDictionary(
+    open: Signal<bool>,
+    catalog: ReadSignal<Catalog>,
+    on_use: EventHandler<String>,
+    on_examples: EventHandler<String>,
+    on_open: EventHandler<()>,
+    on_hint: EventHandler<()>,
+    on_toast: EventHandler<Toast>,
+) -> Element {
+    let layer = use_overlay_back(open);
+    let held = use_content_held(open.into());
+    let mut model = use_signal(State::new);
+    let mut dispatch = move |action: Action| {
+        let effects = model.write().update(action);
+        for effect in effects {
+            match effect {
+                Effect::OfferHint(_) => on_open.call(()),
+                Effect::EnsureCatalog => {}
+                Effect::AdoptTag(slug) => on_use.call(slug),
+                Effect::Navigate(Destination::Previous) => {
+                    let mut open = open;
+                    open.set(false);
+                }
+                Effect::Navigate(Destination::Examples(slug)) => on_examples.call(slug),
+                Effect::Toast(toast) => on_toast.call(toast),
+            }
+        }
+    };
+
+    // Each open starts a fresh visit.
+    use_effect(move || {
+        if open() {
+            model.set(State::new());
+            dispatch(Action::Load);
+        }
+    });
+    let failed = use_memo(move || catalog.read().oracle_tags.is_failed());
+    use_effect(move || {
+        if failed() && *open.peek() {
+            dispatch(Action::CatalogFailed);
+        }
+    });
+
+    use_modal_keys(
+        DICTIONARY,
+        Callback::new(move |key: String| {
+            if key == "/" {
+                focus_by_id(SEARCH_ID);
+                return;
+            }
+            let mut chars = key.chars();
+            if let (Some(c), None) = (chars.next(), chars.next())
+                && c.is_ascii_alphabetic()
+                && model.peek().query().trim().is_empty()
+            {
+                dispatch(Action::PickLetter(c.to_ascii_lowercase()));
+            }
+        }),
+    );
+
+    // The rows are worked out only while the drawer shows them.
+    let body = held().then(|| {
+        let cache = catalog.read();
+        let slot = &cache.oracle_tags;
+        let tags = match slot.ready() {
+            Some(data) => Tags::Loaded(data),
+            None if slot.is_failed() => Tags::Failed,
+            None => Tags::Loading,
+        };
+        model.read().body(tags)
+    });
+    let query = model.read().query().to_owned();
+
+    rsx! {
+        DrawerSheet {
+            layer: layer(),
+            open,
+            title: model::TITLE,
+            on_close: move |()| dispatch(Action::Back),
+            on_hint: move |()| on_hint.call(()),
+            class: DICTIONARY_CLASS,
+            div { class: "dict-browse",
+                match body {
+                    None | Some(Body::Loading) => rsx! { DictionarySkeleton {} },
+                    Some(Body::Failed(line)) => rsx! {
+                        div { class: "dict-empty",
+                            span { class: "chip-note", "{line}" }
+                        }
+                    },
+                    Some(Body::Browse { rail, list }) => rsx! {
+                        div { class: "dict-controls",
+                            div { class: "chip-row",
+                                label { class: "chip-row-label", r#for: SEARCH_ID, "Search" }
+                                ClearWrap {
+                                    filled: !query.is_empty(),
+                                    on_clear: move |()| dispatch(Action::Search(String::new())),
+                                    input {
+                                        class: "input input-compact",
+                                        id: SEARCH_ID,
+                                        r#type: "text",
+                                        placeholder: model::SEARCH_PLACEHOLDER,
+                                        value: "{query}",
+                                        autocapitalize: "none",
+                                        autocorrect: "off",
+                                        spellcheck: "false",
+                                        oninput: move |event| dispatch(Action::Search(event.value())),
+                                    }
+                                }
+                            }
+                            div { class: "dict-letter-rail scroll-fade-x",
+                                for chip in rail {
+                                    button {
+                                        key: "{chip.letter}",
+                                        class: if chip.picked { "chip selected" } else { "chip" },
+                                        onclick: move |_| dispatch(Action::PickLetter(chip.letter)),
+                                        "{chip.label}"
+                                    }
+                                }
+                            }
+                        }
+                        div { class: "dict-list",
+                            match list {
+                                List::Empty(line) => rsx! {
+                                    div { class: "dict-empty",
+                                        span { class: "chip-note", "{line}" }
+                                    }
+                                },
+                                // A letter switch or a search changes every row's key, so the
+                                // rows mount again and their entrance plays.
+                                List::Rows(rows) => rsx! {
+                                    for tag in rows {
+                                        DictionaryRow {
+                                            key: "{tag.slug}",
+                                            tag,
+                                            on_examples: move |slug| dispatch(Action::OpenExamples(slug)),
+                                            on_use: move |slug| dispatch(Action::Use(slug)),
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    },
+                }
+            }
+        }
+    }
+}
+
+/// One tag: its slug, description (or `No description yet`), parent tags, then `Examples` and
+/// `Use`.
+#[component]
+fn DictionaryRow(
+    tag: OracleTag,
+    on_examples: EventHandler<String>,
+    on_use: EventHandler<String>,
+) -> Element {
+    let slug_examples = tag.slug.clone();
+    let slug_use = tag.slug.clone();
+    rsx! {
+        div { class: "dict-row",
+            div { class: "dict-slug", "{tag.slug}" }
+            div { class: "dict-desc",
+                if let Some(desc) = tag.description.clone() {
+                    "{desc}"
+                } else {
+                    span { class: "dict-desc-missing", {model::NO_DESCRIPTION} }
+                }
+            }
+            if !tag.parent_slugs.is_empty() {
+                div { class: "dict-parents",
+                    for parent in tag.parent_slugs.iter() {
+                        span { key: "{parent}", class: "dict-parent", "{parent}" }
+                    }
+                }
+            }
+            div { class: "dict-row-actions",
+                button {
+                    class: "chip",
+                    onclick: move |_| on_examples.call(slug_examples.clone()),
+                    {model::EXAMPLES}
+                }
+                button {
+                    class: "chip",
+                    onclick: move |_| on_use.call(slug_use.clone()),
+                    {model::USE}
+                }
+            }
+        }
+    }
+}
+
+/// The dictionary while the catalog loads: the search box, a rail of empty letter chips and
+/// seven rows, each a slug and its description in the loaded row's own elements.
+#[component]
+fn DictionarySkeleton() -> Element {
+    rsx! {
+        div { class: "dict-controls",
+            div { class: "chip-row",
+                span { class: "chip-row-label", "Search" }
+                div { class: "skeleton-bar dict-skeleton-search" }
+            }
+            div { class: "dict-letter-rail scroll-fade-x",
+                for i in 0..12 {
+                    ChipGhost { key: "{i}", label: "M" }
+                }
+            }
+        }
+        div { class: "dict-list",
+            for (i, (slug, desc)) in [(14, 70), (9, 52), (18, 88), (11, 61), (16, 47), (8, 79), (13, 58)].into_iter().enumerate() {
+                div { key: "{i}", class: "dict-row",
+                    div { class: "dict-slug", GhostText { chars: slug } }
+                    div { class: "dict-desc", GhostWords { chars: desc } }
+                }
+            }
+        }
+    }
+}

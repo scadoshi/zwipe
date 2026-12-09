@@ -397,11 +397,9 @@ fn DeckForm(open: Open) -> Element {
             on_action: dispatch,
             on_dictionary: move |()| dictionary_open.set(true),
         }
-        if dictionary_open() {
-            OracleTagDictionary {
-                open: dictionary_open,
-                on_use: move |slug: String| driver.dispatch(Action::AdoptOracleTag(slug)),
-            }
+        OracleTagDictionary {
+            open: dictionary_open,
+            on_use: move |slug: String| driver.dispatch(Action::AdoptOracleTag(slug)),
         }
         SwipeSelects { model, swipes, on_action: dispatch }
         OneTimeHintDialog { hint: mode.hint(), open: hint_open }

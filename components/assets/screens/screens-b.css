@@ -416,17 +416,12 @@
      base screen                              (default)
      modal backdrop / bottom sheet / filter   200–202
      swipe-select / oracle-tag-select         210
-     dictionary overlay                       220
      examples overlay                         230
      toasts                                   (top, unchanged)
    ─────────────────────────────────────────────────────────────────────────── */
 
-/* Dictionary + examples are opaque `.screen` overlays. Fixed layers, no
-   cross-fade: they mount on open and unmount on close. */
-.dict-overlay {
-    z-index: var(--overlay-z, 220);
-}
-
+/* The examples are an opaque `.screen` overlay. A fixed layer, no
+   cross-fade: it mounts on open and unmounts on close. */
 .examples-overlay {
     z-index: var(--overlay-z, 230);
 }
@@ -779,10 +774,38 @@
     mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
 }
 
-/* The dictionary's own list runs to the window's edge; the Examples overlay
-   it opens keeps a swipe screen's room for its dock. */
-.dict-overlay > .screen-content {
-    padding-bottom: 0;
+/* The dictionary's drawer (components::OracleTagDictionary): the Search
+   label and box, the letters in one row under them that scrolls sideways,
+   then the list, which scrolls under the controls and runs the drawer's
+   width. */
+.dict-drawer > .sheet-content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.dict-browse {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+}
+
+.dict-browse .dict-controls,
+.dict-browse .dict-list {
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.dict-browse .dict-controls {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.dict-controls > .input-clear-wrap {
+    margin-bottom: 0;
 }
 
 /* A tag on the page color, set off from the next by space alone: no box, no rule. */
@@ -854,24 +877,6 @@
     height: 2.5rem;
     width: 100%;
     border-radius: var(--chip-radius);
-}
-
-.dict-skeleton-letter {
-    flex: 0 0 auto;
-    height: 1.75rem;
-    width: 2rem;
-    border-radius: var(--chip-radius);
-}
-
-.dict-skeleton-slug {
-    height: 1rem;
-    width: 40%;
-}
-
-.dict-skeleton-desc {
-    height: 0.85rem;
-    width: 85%;
-    margin-top: var(--space-2);
 }
 
 /* ==================

@@ -474,11 +474,9 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                 on_action: dispatch,
                 on_dictionary: move |()| dictionary_open.set(true),
             }
-            if dictionary_open() {
-                OracleTagDictionary {
-                    open: dictionary_open,
-                    on_use: move |slug: String| driver.dispatch(Action::AdoptOracleTag(slug)),
-                }
+            OracleTagDictionary {
+                open: dictionary_open,
+                on_use: move |slug: String| driver.dispatch(Action::AdoptOracleTag(slug)),
             }
             OneTimeHintDialog { open: hint_open, hint: mode.hint() }
     }
