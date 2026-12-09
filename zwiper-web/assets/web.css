@@ -684,8 +684,8 @@ body {
 
 /* ---- Sign-in pane ---- */
 
-/* The sign-in screens: a pane centered over the card drift, inset 16px on a
-   phone with the cards around it. Its content sits above the drift, the footer on the page color. */
+/* The sign-in screens: a pane centered over the card sphere, inset 16px on a
+   phone with the cards around it. Its content sits above the sphere, the footer on the page color. */
 .auth-stage {
     position: relative;
     z-index: 1;
@@ -724,6 +724,35 @@ body {
     position: relative;
     z-index: 1;
     background-color: var(--bg-primary);
+}
+
+/* The opening holds the header, the footer and the pane back until the page
+   is ready, by visibility and opacity, so every box keeps its size and
+   nothing shifts when they come in. */
+.opening .web-app-nav,
+.opening .web-site-footer {
+    transition: opacity 0.7s ease;
+}
+
+.opening .auth-pane {
+    transition: opacity 0.8s ease 0.15s, filter 0.8s ease 0.15s;
+}
+
+/* The screen's own fill would hide the sphere under it; the nav and the footer
+   keep their surfaces. */
+.opening .web-scroll-screen {
+    background-color: transparent;
+}
+
+.opening[data-header="hold"] .web-app-nav,
+.opening[data-header="hold"] .web-site-footer,
+.opening[data-header="hold"] .auth-pane {
+    visibility: hidden;
+    opacity: 0;
+}
+
+.opening[data-header="hold"] .auth-pane {
+    filter: blur(6px);
 }
 
 /* ---- Privacy policy ---- */

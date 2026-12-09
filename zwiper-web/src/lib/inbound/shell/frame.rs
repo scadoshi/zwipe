@@ -1,7 +1,7 @@
 //! The frames screens draw in.
 
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
-use components::{ScreenTitle, SiteFooter};
+use components::{Opening, ScreenTitle, SiteFooter};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::use_toast;
 use zwipe_client::ZwipeClient;
@@ -22,6 +22,17 @@ const COMMUNITY_URL: &str = "https://zwipe.net/community";
 
 /// zwipe.net's Contribute page, which the footer links out to.
 const CONTRIBUTE_URL: &str = "https://zwipe.net/contribute";
+
+/// The layout over the auth routes: [`PublicFrame`] inside the opening sequence, mounted once
+/// above them so moving between auth screens keeps the sphere and swaps only the pane.
+#[component]
+pub fn AuthFrame() -> Element {
+    rsx! {
+        Opening {
+            PublicFrame {}
+        }
+    }
+}
 
 /// The layout over the public routes: the public nav over the screen.
 #[component]

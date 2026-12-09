@@ -5300,66 +5300,146 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     }
 }
 
-/* ---- Card drift ---- */
+/* ---- Opening sequence ---- */
 
-/* A dimmed field of card art fixed behind a screen. It is invisible until
-   every image has loaded (data-ready), then eases in; the page color laid
-   over it keeps text legible. */
-.card-drift {
+/* The wrapper adds no box. Its data attributes say what shows (the host holds
+   its header and screen back on data-header). */
+.opening {
+    display: contents;
+}
+
+/* The logo alone on the blank page, centered, until the header comes in. It
+   dissipates: it blurs and fades. */
+.opening-logo {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    place-content: center;
+    pointer-events: none;
+    transition: opacity 0.9s ease, filter 0.9s ease, visibility 0s linear 0.9s;
+}
+
+.opening-logo > .logo {
+    grid-area: 1 / 1;
+    margin: 0;
+    padding: 0;
+    font-size: clamp(0.4rem, 2.6vw, 1.5rem);
+}
+
+.opening-logo-ghost {
+    visibility: hidden;
+}
+
+.opening[data-logo="gone"] .opening-logo {
+    opacity: 0;
+    visibility: hidden;
+    filter: blur(8px);
+}
+
+/* A ball of cards seen from inside, fixed behind the page. Each card sits on
+   the ball by its own yaw and pitch and faces the middle; the ball turns
+   slowly. The page color laid over it keeps text legible. */
+.opening-sphere {
+    --sphere-r: max(58vw, 58vh);
+    --card-w: calc(var(--sphere-r) * 0.64);
     position: fixed;
     inset: 0;
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
+    perspective: calc(var(--sphere-r) * 1.15);
+    perspective-origin: 50% 50%;
+    visibility: hidden;
     opacity: 0;
-    transition: opacity 1.2s ease;
+    transition: opacity 1.1s ease, visibility 0s linear 1.1s;
 }
 
-.card-drift[data-ready="true"] {
+.opening[data-cards="in"] .opening-sphere {
+    visibility: visible;
     opacity: 1;
+    transition: opacity 1.1s ease;
 }
 
-.card-drift::after {
+.opening-sphere::after {
     content: "";
     position: absolute;
     inset: 0;
     background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
 }
 
-/* Twice the window tall, sliding up by half its height and looping, so the
-   seam never shows. */
-.card-drift-field {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: var(--space-4);
-    width: 112%;
-    margin-left: -6%;
-    padding: var(--space-4);
-    box-sizing: border-box;
-    animation: card-drift-up 160s linear infinite;
+.sphere-spin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+    animation: sphere-spin 320s linear infinite;
 }
 
-.card-drift-tile {
+.sphere-card {
+    position: absolute;
+    left: calc(var(--card-w) / -2);
+    top: calc(var(--card-w) * -0.375);
+    width: var(--card-w);
+    height: calc(var(--card-w) * 0.75);
+    transform-style: preserve-3d;
+    transform: rotateY(var(--yaw)) rotateX(var(--pitch)) translateZ(calc(var(--sphere-r) * -1));
+    backface-visibility: hidden;
+}
+
+.sphere-art {
+    display: block;
     width: 100%;
-    aspect-ratio: 4 / 3;
+    height: 100%;
     object-fit: cover;
     border-radius: var(--panel-radius);
+    backface-visibility: hidden;
+    opacity: 0;
 }
 
-@media (max-width: 899px) {
-    .card-drift-field {
-        grid-template-columns: repeat(3, 1fr);
+/* Swoop: each card flies in from the viewer's side, twisting, a beat after
+   the one before. A fade needs no flight, only the layer's own opacity. */
+.opening[data-cards="in"][data-motion="swoop"] .sphere-art {
+    animation: sphere-swoop 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--n) * 22ms) both;
+}
+
+.opening[data-cards="in"][data-motion="fade"] .sphere-art {
+    opacity: 1;
+}
+
+@keyframes sphere-swoop {
+    from {
+        opacity: 0;
+        transform: translate3d(calc(var(--sphere-r) * var(--fx)), calc(var(--sphere-r) * var(--fy)), calc(var(--sphere-r) * 1.2)) rotateZ(var(--tw)) scale(0.4);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
     }
 }
 
-@keyframes card-drift-up {
+@keyframes sphere-spin {
     to {
-        transform: translateY(-50%);
+        transform: rotateY(360deg);
+    }
+}
+
+@media (max-width: 899px) {
+    .opening-sphere {
+        --sphere-r: max(70vw, 52vh);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .card-drift-field {
+    .sphere-spin {
         animation: none;
+    }
+
+    .opening[data-cards="in"][data-motion="swoop"] .sphere-art {
+        animation: none;
+        opacity: 1;
     }
 }

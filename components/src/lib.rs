@@ -52,7 +52,6 @@ mod card_actions;
 mod card_column;
 mod card_details;
 mod card_details_sheet;
-mod card_drift;
 mod card_face_buttons;
 mod card_filter;
 mod card_group;
@@ -136,6 +135,7 @@ mod menu_foot;
 mod menu_section;
 mod mode_switch;
 mod more_ghost_rows;
+mod opening;
 mod oracle_tag_examples;
 mod oracle_text;
 mod password_fields;
@@ -192,7 +192,6 @@ pub use card_details::{
     next_card_face, share_face, turn_face, use_shared_face,
 };
 pub use card_details_sheet::CardDetailsSheet;
-pub use card_drift::CardDrift;
 pub use card_filter::{CardFilterPanel, DictionarySlot, OPEN_SECTION_SCROLL_JS, open_at_name};
 pub use card_group::{GroupTitle, HeadingLevel, TailPlace, group_tail, split_count};
 pub use card_icon_button::{
@@ -296,6 +295,10 @@ pub use menu_foot::MenuFoot;
 pub use menu_section::MenuSection;
 pub use mode_switch::ModeSwitch;
 pub use more_ghost_rows::MoreGhostRows;
+pub use opening::{
+    Input as OpeningInput, Motion as OpeningMotion, Opening, OpeningContext, OpeningState,
+    Phase as OpeningPhase, use_opening,
+};
 pub use oracle_tag_examples::{ExamplesPage, ExamplesSource, OracleTagExamples};
 pub use oracle_text::OracleText;
 pub use orangui::{

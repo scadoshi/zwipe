@@ -40,10 +40,10 @@ use crate::inbound::screens::sets::{SetCards, Sets};
 use crate::inbound::screens::shared_deck::SharedDeck;
 use crate::inbound::session::auth_gate::AuthGate;
 use crate::inbound::session::signed_out_gate::SignedOutGate;
-use crate::inbound::shell::{OpenFrame, PublicFrame};
+use crate::inbound::shell::{AuthFrame, OpenFrame};
 
 /// The app's routes. Login, Register and Forgot password sit in
-/// [`PublicFrame`]; everything else sits in one [`OpenFrame`], so a
+/// [`AuthFrame`], the opening sequence over the public nav; everything else sits in one [`OpenFrame`], so a
 /// signed-in user keeps the one top nav
 /// [`Shell`](crate::inbound::shell::Shell) from screen to screen, About and
 /// Privacy policy included. Privacy policy, About, a shared deck, a card
@@ -60,7 +60,7 @@ pub enum Route {
     #[redirect("/decks/:deck_id/cards", |deck_id: Uuid| Route::ViewDeck { deck_id, view: Some(DeckView::Cards) })]
     // == public: Home instead, for a load with a live session ==
     #[layout(SignedOutGate)]
-    #[layout(PublicFrame)]
+    #[layout(AuthFrame)]
         /// Username or email and password.
         #[route("/login")]
         Login {},
