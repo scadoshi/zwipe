@@ -440,6 +440,22 @@
   text-align: left;
 }
 
+/* A section's chips and fields sit left under their label, on the section
+   name's own edge. */
+.card-filter-accordion .accordion-content .flex-col {
+  width: auto;
+  margin-inline: var(--space-4);
+}
+
+.card-filter-accordion .flex-center,
+.card-filter-accordion .card-filter-chips-center {
+  justify-content: flex-start;
+}
+
+.card-filter-accordion .input-narrow {
+  margin-inline: 0;
+}
+
 .accordion-content {
   display: grid;
   grid-template-rows: 0fr;
