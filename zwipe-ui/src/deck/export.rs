@@ -1,4 +1,4 @@
-//! The decklist the Export screen copies, built as the app builds it so it round-trips through Import.
+//! The decklist the Export drawer copies, built as the app builds it so it round-trips through Import.
 //!
 //! Each line is `{qty} {name} ({SET}) {collector number}`, the form Moxfield
 //! and MTGA write, so an import lands the exact printing, then ` *F*` for a foil

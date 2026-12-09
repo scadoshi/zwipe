@@ -65,14 +65,15 @@ pub fn use_authed() -> Authed {
 }
 
 /// Whether a failure raises the error toast.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy)]
 enum Report {
     /// Log and toast `to_user_message()` for 5 s.
     Toast,
     /// Log only, for work the user never waits on.
     Quiet,
-    /// As [`Report::Toast`], except a taken deck name, which the caller shows on its name field.
-    NameOnField,
+    /// As [`Report::Toast`], except a failure the test picks out, which the caller shows on its
+    /// field: a taken deck name, a link Archidekt can't import.
+    OnField(fn(&ClientError) -> bool),
 }
 
 impl Authed {
@@ -107,20 +108,25 @@ impl Authed {
         self.execute(op, Report::Toast, f).await
     }
 
-    /// [`try_run`](Self::try_run) for a deck name save (Create, Edit, Clone): a taken name raises no toast, since the caller shows it on the name field ([`ClientError::is_deck_name_taken`]). Any other failure toasts as usual.
+    /// [`try_run`](Self::try_run) for a call whose failure `on_field` picks out raises no toast,
+    /// since the caller shows it on its field: a deck name save's taken name
+    /// ([`ClientError::is_deck_name_taken`]), Import's link ([`ClientError::is_archidekt_link`]).
+    /// Any other failure toasts as usual.
     ///
     /// # Errors
     ///
-    /// The refresh's or the call's [`ClientError`], already logged, and toasted unless it is a taken name.
-    pub async fn try_run_name_field<T, Fut>(
+    /// The refresh's or the call's [`ClientError`], already logged, and toasted unless `on_field`
+    /// picks it out.
+    pub async fn try_run_field<T, Fut>(
         &self,
         op: &'static str,
+        on_field: fn(&ClientError) -> bool,
         f: impl FnOnce(ZwipeClient, Session) -> Fut,
     ) -> Result<T, ClientError>
     where
         Fut: Future<Output = Result<T, ClientError>>,
     {
-        self.execute(op, Report::NameOnField, f).await
+        self.execute(op, Report::OnField(on_field), f).await
     }
 
     /// [`run`](Self::run) with no toast, for loads the user never asked for
@@ -269,7 +275,7 @@ impl Authed {
         let toast = match report {
             Report::Toast => true,
             Report::Quiet => false,
-            Report::NameOnField => !e.is_deck_name_taken(),
+            Report::OnField(on_field) => !on_field(e),
         };
         if toast {
             self.toast_error(e);

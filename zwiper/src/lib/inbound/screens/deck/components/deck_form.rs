@@ -9,7 +9,7 @@ use components::{
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
-use zwipe_client::ZwipeClient;
+use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
@@ -148,9 +148,12 @@ impl Driver {
                 spawn(async move {
                     // A taken name shows on the name field instead of as a toast.
                     let reply = authed
-                        .try_run_name_field_at(component::NONE, "create_deck", |c, s| async move {
-                            c.create_deck_profile(&request, &s).await
-                        })
+                        .try_run_field_at(
+                            component::NONE,
+                            "create_deck",
+                            ClientError::is_deck_name_taken,
+                            |c, s| async move { c.create_deck_profile(&request, &s).await },
+                        )
                         .await;
                     self.dispatch(match reply {
                         Ok(created) => Action::Created {
@@ -169,7 +172,7 @@ impl Driver {
             } => {
                 spawn(async move {
                     let reply = authed
-                        .try_run_name_field_at(component::NONE, "save_profile", |c, s| async move {
+                        .try_run_field_at(component::NONE, "save_profile", ClientError::is_deck_name_taken, |c, s| async move {
                             c.update_deck_profile(deck_id, &request, &s).await
                         })
                         .await;

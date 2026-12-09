@@ -128,7 +128,7 @@ impl UndoStore {
     }
 
     /// Drops the deck's whole stack: import overwrites the deck, so every
-    /// entry recorded before it is semantically void (the import screen's
+    /// entry recorded before it is semantically void (Import's
     /// hint says so).
     pub(crate) fn clear(&mut self, deck_id: Uuid) {
         self.entries.write().remove(&deck_id);

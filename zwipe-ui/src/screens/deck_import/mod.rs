@@ -1,17 +1,17 @@
 //! Import: a pasted decklist or an Archidekt link into one board of a deck, adding to it or replacing it, with what came in and what did not.
 //!
-//! The client keeps a [`State`] while the screen is up and sends [`Action::Open`] with the deck's id when it opens. The model holds the From, Mode and Board picks, the import in flight and its result, and decides the outcome toast through [`crate::deck::form::import_outcome`]. The text being typed stays in the client, in its text area or input, and comes in on [`Action::Submit`].
+//! A drawer over the deck page. The client keeps a [`State`] for the page and sends [`Action::Open`] with the deck's id each time the drawer opens. The model holds the From, Mode and Board picks, the import in flight, its result and an error the link field shows. The text being typed stays in the client, in its text area or input, and comes in on [`Action::Submit`]; [`Effect::Refill`] hands the client what the field holds next.
+//!
+//! After a run the results take the form's place, with no toast: [`count_line`], then what was set, what came in and what failed. [`Action::Again`] goes back to the form holding only the failed lines.
 
 #[cfg(test)]
 mod tests;
 
 use uuid::Uuid;
-use zwipe_core::domain::deck::{ImportDeckCardsResult, ImportMode};
+use zwipe_core::domain::deck::{ImportDeckCardsResult, ImportMode, UnresolvedCard};
 use zwipe_core::domain::user::hints::OneTimeHint;
 
-use crate::deck::form::{self, ImportTone};
 use crate::generation::{Generation, Ticket};
-use crate::toast::{Toast, ToastKind};
 
 /// The screen's title.
 pub const TITLE: &str = "Import";
@@ -84,7 +84,7 @@ pub const IMPORTED: &str = "Imported";
 /// The label over the lines that did not resolve.
 pub const FAILED: &str = "Failed";
 
-/// The Back button, to the deck.
+/// The results' way back to the form, which then holds only the lines that failed.
 pub const BACK: &str = "Back";
 
 /// The submit button in [`ImportMode::Add`].
@@ -115,13 +115,43 @@ pub fn replace_body(board: Board) -> String {
 /// The submit button while an import is out.
 pub const IMPORTING: &str = "Importing…";
 
-/// Where an action sends the user. The client maps each to its own route.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Destination {
-    /// The deck view for this deck, from Back.
-    Deck(Uuid),
-    /// The deck list, in place of a screen whose deck is gone.
-    DeckList,
+/// The line over the results: how many cards came in and how many failed.
+#[must_use]
+pub fn count_line(result: &ImportDeckCardsResult) -> String {
+    let (imported, failed) = (result.imported.len(), result.unresolved.len());
+    let plural = |n: usize| if n == 1 { "card" } else { "cards" };
+    match (imported, failed) {
+        (0, 0) => "No cards found".to_owned(),
+        (0, n) => format!("{n} {} failed", plural(n)),
+        (n, 0) => format!("Imported {n} {}", plural(n)),
+        (n, m) => format!("Imported {n}, {m} failed"),
+    }
+}
+
+/// The lines of `sent` that name a card in `failed`, in their order: each kept as typed, so its
+/// count and printing come back with it. A line names a card when, past a leading count (`2` or
+/// `2x`), it starts with the card's name, ignoring case, followed by its end, a space or a `(`.
+fn failed_lines(sent: &str, failed: &[UnresolvedCard]) -> String {
+    let names: Vec<String> = failed.iter().map(|c| c.name.to_lowercase()).collect();
+    let names_a_failed = |line: &str| {
+        let body = line.trim_start();
+        let body = body
+            .split_once(' ')
+            .filter(|(count, _)| {
+                let digits = count.strip_suffix(['x', 'X']).unwrap_or(count);
+                !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+            })
+            .map_or(body, |(_, rest)| rest.trim_start())
+            .to_lowercase();
+        names.iter().any(|name| {
+            body.strip_prefix(name.as_str())
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '(']))
+        })
+    };
+    sent.lines()
+        .filter(|line| names_a_failed(line))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Where the cards come from.
@@ -241,18 +271,22 @@ pub enum Action {
         /// What came in and what did not.
         result: ImportDeckCardsResult,
     },
-    /// The import holding `ticket` failed. The client has already reported it and raised its error toast.
+    /// The import holding `ticket` failed. The client has already reported it, and raised its error toast unless the link field shows it as `on_field`.
     Failed {
         /// The ticket from the effect this answers.
         ticket: Ticket,
+        /// The words the link field shows under it, for a link Archidekt can't import.
+        on_field: Option<String>,
     },
+    /// The user changed the active input: the field's error goes.
+    Edited,
+    /// Goes back from the results to the form, holding only the lines that failed, on Text and Add so a second run never replaces what came in.
+    Again,
     /// The request holding `ticket` found no deck: the server no longer has it. The client has already reported it and raised its toast.
     Gone {
         /// The ticket from the request this answers.
         ticket: Ticket,
     },
-    /// Goes back to the deck.
-    Back,
 }
 
 /// What an action asks the client to do, in the order it should do it.
@@ -290,12 +324,10 @@ pub enum Effect {
     ConfirmReplace(Board),
     /// Clears this deck's undo history, after an import that brought cards in.
     ClearUndo(Uuid),
-    /// Raises this toast.
-    Toast(Toast),
-    /// Goes to this screen.
-    Navigate(Destination),
-    /// Goes to this screen in place of the current one, so Back skips a screen with nothing left to show.
-    Replace(Destination),
+    /// Puts these words in the decklist field and empties the link field.
+    Refill(String),
+    /// Closes the drawer and leaves for the deck list: the deck is gone.
+    DeckGone,
 }
 
 /// Where the import stands.
@@ -332,10 +364,14 @@ pub struct State {
     tickets: Generation,
     /// The input a replace waits to send until the user confirms it.
     held: Option<String>,
+    /// The input the last import sent, which [`Action::Again`] takes its failed lines from.
+    sent: Option<String>,
+    /// What the link field shows under it.
+    field_error: Option<String>,
 }
 
 impl State {
-    /// The screen as it first draws: Text, Add and Main picked, nothing sent.
+    /// The drawer as it first draws: Text, Add and Main picked, nothing sent.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -343,18 +379,27 @@ impl State {
 
     /// Applies `action` and returns what the client must do, in order.
     ///
-    /// A reply whose ticket a newer import has replaced changes nothing. The hint is offered once per visit, on the first [`Action::Open`].
+    /// A reply whose ticket a newer import has replaced changes nothing. The hint is offered once, on the first [`Action::Open`]. Opening again after a run starts over on the form with the fields empty and the picks kept.
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::Open(deck_id) => {
                 self.deck_id = Some(deck_id);
+                let mut effects = Vec::new();
+                if self.result().is_some() {
+                    self.phase = Phase::Idle;
+                    effects.push(Effect::Refill(String::new()));
+                }
                 if self.hint == HintOffer::Waiting {
                     self.hint = HintOffer::Offered;
-                    return vec![Effect::OfferHint(OneTimeHint::Import)];
+                    effects.push(Effect::OfferHint(OneTimeHint::Import));
                 }
+                return effects;
             }
-            Action::PickSource(source) => self.source = source,
+            Action::PickSource(source) => {
+                self.source = source;
+                self.field_error = None;
+            }
             Action::PickMode(mode) => self.mode = mode,
             Action::PickBoard(board) => self.board = board,
             Action::Submit { input } => {
@@ -373,24 +418,20 @@ impl State {
                     .collect();
             }
             Action::Imported { ticket, result } => return self.imported(ticket, result),
-            Action::Failed { ticket } => {
+            Action::Failed { ticket, on_field } => {
                 if self.lands(ticket) {
                     self.phase = Phase::Idle;
+                    self.field_error = on_field;
                 }
             }
             Action::Gone { ticket } => {
                 if self.lands(ticket) {
                     self.phase = Phase::Idle;
                 }
-                return vec![Effect::Replace(Destination::DeckList)];
+                return vec![Effect::DeckGone];
             }
-            Action::Back => {
-                return self
-                    .deck_id
-                    .map(|id| Effect::Navigate(Destination::Deck(id)))
-                    .into_iter()
-                    .collect();
-            }
+            Action::Edited => self.field_error = None,
+            Action::Again => return self.again().into_iter().collect(),
         }
         Vec::new()
     }
@@ -402,6 +443,8 @@ impl State {
             return None;
         }
         self.phase = Phase::Importing;
+        self.field_error = None;
+        self.sent = Some(input.clone());
         let ticket = self.tickets.next_ticket();
         let (board, mode) = (self.board.wire(), self.mode);
         Some(match self.source {
@@ -422,20 +465,38 @@ impl State {
         })
     }
 
-    /// Shows `result`, clears the undo history when cards came in, and raises the outcome toast.
+    /// Shows `result` in the form's place and clears the undo history when cards came in.
     fn imported(&mut self, ticket: Ticket, result: ImportDeckCardsResult) -> Vec<Effect> {
         if !self.lands(ticket) {
             return Vec::new();
         }
-        let mut effects = Vec::new();
-        if let Some(deck_id) = self.deck_id
-            && !result.imported.is_empty()
-        {
-            effects.push(Effect::ClearUndo(deck_id));
-        }
-        effects.push(Effect::Toast(outcome_toast(&result)));
+        let clear = self
+            .deck_id
+            .filter(|_| !result.imported.is_empty())
+            .map(Effect::ClearUndo);
         self.phase = Phase::Done(result);
-        effects
+        clear.into_iter().collect()
+    }
+
+    /// Back from the results to the form, on Text and Add, the field holding the lines that
+    /// failed: the decklist's own lines, or for a link each failed card's name.
+    fn again(&mut self) -> Option<Effect> {
+        let Phase::Done(result) = &self.phase else {
+            return None;
+        };
+        let lines = match (self.source, self.sent.as_deref()) {
+            (Source::Text, Some(sent)) => failed_lines(sent, &result.unresolved),
+            (Source::Text, None) | (Source::Archidekt, _) => result
+                .unresolved
+                .iter()
+                .map(|c| format!("1 {}", c.name))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        };
+        self.phase = Phase::Idle;
+        self.source = Source::Text;
+        self.mode = ImportMode::Add;
+        Some(Effect::Refill(lines))
     }
 
     /// Whether a reply holding `ticket` answers the import still out.
@@ -473,13 +534,19 @@ impl State {
         matches!(self.phase, Phase::Importing)
     }
 
-    /// The last import's result, until another starts. A failed import leaves none.
+    /// The last import's result, which the drawer shows in the form's place, until [`Action::Again`] or the next [`Action::Open`]. A failed import leaves none.
     #[must_use]
     pub fn result(&self) -> Option<&ImportDeckCardsResult> {
         match &self.phase {
             Phase::Done(result) => Some(result),
             Phase::Idle | Phase::Importing => None,
         }
+    }
+
+    /// What the link field shows under it: why Archidekt couldn't import the link.
+    #[must_use]
+    pub fn field_error(&self) -> Option<&str> {
+        self.field_error.as_deref()
     }
 
     /// Whether the submit button takes a press with `input` as the active input: no import out, and something left once trimmed.
@@ -515,16 +582,4 @@ impl State {
             fills: (self.source == Source::Archidekt).then_some(ARCHIDEKT_FILLS),
         }
     }
-}
-
-/// The toast after an import, carried over to the next screen: failed lines alone stay up longer,
-/// the rest are routine.
-fn outcome_toast(result: &ImportDeckCardsResult) -> Toast {
-    let (tone, text) = form::import_outcome(result.imported.len(), result.unresolved.len());
-    let toast = match tone {
-        ImportTone::Info => Toast::quick(ToastKind::Info, text),
-        ImportTone::Success => Toast::quick(ToastKind::Success, text),
-        ImportTone::Error => Toast::normal(ToastKind::Error, text),
-    };
-    toast.carried()
 }

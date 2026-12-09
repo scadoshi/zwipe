@@ -6,7 +6,8 @@ use zwipe_ui::activity::{self, HeatLayout, RateKind, WEEKDAY_LABELS};
 use zwipe_ui::screens::activity as model;
 
 use crate::{
-    CardListFoldGhost, Chip, ChipBarsGhost, ChipGhost, GhostText, HeatCell, HeatCellsGhost, Heatmap,
+    CardListFoldGhost, ChipBarsGhost, ChipGhost, GhostText, HeatCell, HeatCellsGhost, Heatmap,
+    PickRow,
 };
 
 /// A year's week columns, the heatmap's width while it loads.
@@ -134,16 +135,12 @@ pub fn ActivityHeatmap(layout: HeatLayout, rest: Vec<String>, label: String) -> 
 #[component]
 pub fn RateChips(rate: RateKind, on_pick: EventHandler<RateKind>) -> Element {
     rsx! {
-        div { class: "chip-row activity-rate-chips",
-            span { class: "chip-row-label", {model::SHOW} }
-            for choice in RateKind::ALL {
-                Chip {
-                    key: "{choice.label()}",
-                    selected: rate == choice,
-                    onclick: move |_| on_pick.call(choice),
-                    "{choice.label()}"
-                }
-            }
+        PickRow {
+            label: model::SHOW,
+            choices: RateKind::ALL.map(|kind| (kind, kind.label())).to_vec(),
+            picked: rate,
+            on_pick,
+            class: "activity-rate-chips",
         }
     }
 }

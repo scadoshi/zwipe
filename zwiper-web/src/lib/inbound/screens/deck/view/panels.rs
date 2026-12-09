@@ -1,4 +1,4 @@
-//! The two sections at the foot of the deck view: Data holds Import (the owner's) and Export,
+//! The two sections at the foot of the deck view: Data opens Import (the owner's) and Export,
 //! Danger zone holds Clear skips and Delete, titled and buttoned in red.
 
 use components::DeckActions;
@@ -6,15 +6,17 @@ use dioxus::prelude::*;
 use zwipe_ui::screens::deck_view::{DANGER_ZONE, DATA, MoreItem};
 
 use super::dialogs::DeckDialogs;
-use crate::inbound::router::Route;
 
-/// Data: Import where the owner's `import` route is given, and Export (to the `export` route)
-/// once the deck has a card. A shared deck offers Export alone.
+/// Data: Import where the owner's `on_import` is given, and Export (`on_export`) once the deck
+/// has a card, each opening its drawer. A shared deck offers Export alone.
 #[component]
-pub fn DataPanel(import: Option<Route>, export: Route, has_cards: bool) -> Element {
-    let navigator = use_navigator();
+pub fn DataPanel(
+    on_import: Option<Callback<()>>,
+    on_export: Callback<()>,
+    has_cards: bool,
+) -> Element {
     let mut items = Vec::new();
-    if import.is_some() {
+    if on_import.is_some() {
         items.push((MoreItem::ImportCards, true));
     }
     items.push((MoreItem::ExportCards, has_cards));
@@ -23,11 +25,9 @@ pub fn DataPanel(import: Option<Route>, export: Route, has_cards: bool) -> Eleme
             title: DATA,
             items,
             settle_key: "data",
-            on_pick: move |item| {
-                let to = if item == MoreItem::ImportCards { import.clone() } else { Some(export.clone()) };
-                if let Some(route) = to {
-                    navigator.push(route);
-                }
+            on_pick: move |item| match (item, on_import) {
+                (MoreItem::ImportCards, Some(import)) => import.call(()),
+                _ => on_export.call(()),
             },
         }
     }

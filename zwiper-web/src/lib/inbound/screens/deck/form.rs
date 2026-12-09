@@ -239,7 +239,7 @@ impl Driver {
             Effect::CreateDeck { ticket, request } => self.answer(
                 async move {
                     authed
-                        .try_run_name_field("create_deck", |c, s| async move {
+                        .try_run_field("create_deck", ClientError::is_deck_name_taken, |c, s| async move {
                             c.create_deck_profile(&request, &s).await
                         })
                         .await
@@ -259,7 +259,7 @@ impl Driver {
             } => self.answer(
                 async move {
                     authed
-                        .try_run_name_field("save_profile", |c, s| async move {
+                        .try_run_field("save_profile", ClientError::is_deck_name_taken, |c, s| async move {
                             c.update_deck_profile(deck_id, &request, &s).await
                         })
                         .await

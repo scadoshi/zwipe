@@ -40,7 +40,6 @@ pub fn return_route(path: &str) -> Option<Route> {
         | Route::Search { .. }
         | Route::Sets {}
         | Route::SetCards { .. }
-        | Route::SharedDeckExport { .. }
         | Route::Guides {}
         | Route::GuidePage { .. }
         | Route::Account {}
@@ -52,8 +51,6 @@ pub fn return_route(path: &str) -> Option<Route> {
         | Route::CreateDeck {}
         | Route::EditDeck { .. }
         | Route::ViewDeck { .. }
-        | Route::ImportDeck { .. }
-        | Route::ExportDeck { .. }
         | Route::AddDeckCard { .. }
         | Route::RemoveDeckCard { .. } => Some(route),
     }
@@ -157,7 +154,7 @@ mod tests {
         for path in [
             "/guides",
             "/guides/swiping",
-            "/scotty/deck/elves/01234567-89ab-cdef-0123-456789abcdef/export",
+            "/scotty/deck/elves/01234567-89ab-cdef-0123-456789abcdef",
             "/settings",
             "/activity",
             "/decks",
@@ -165,8 +162,6 @@ mod tests {
             "/playstyle",
             "/decks/new",
             "/decks/01234567-89ab-cdef-0123-456789abcdef/edit",
-            "/decks/01234567-89ab-cdef-0123-456789abcdef/import",
-            "/decks/01234567-89ab-cdef-0123-456789abcdef/export",
             "/decks/01234567-89ab-cdef-0123-456789abcdef/remove",
         ] {
             assert!(return_route(path).is_some(), "{path:?}");

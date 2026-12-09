@@ -14,7 +14,6 @@
 const ROUTES = [
   "/",
   "/:owner/deck/:slug/:token",
-  "/:owner/deck/:slug/:token/export",
   "/about",
   "/account",
   "/activity",
@@ -28,8 +27,6 @@ const ROUTES = [
   "/decks/:deck_id/add",
   "/decks/:deck_id/cards",
   "/decks/:deck_id/edit",
-  "/decks/:deck_id/export",
-  "/decks/:deck_id/import",
   "/decks/:deck_id/remove",
   "/decks/new",
   "/forgot-password",

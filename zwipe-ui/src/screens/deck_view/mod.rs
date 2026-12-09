@@ -132,10 +132,6 @@ pub enum Destination {
     DeckCards(Uuid),
     /// Add cards for this deck, from the below-minimum warning.
     AddCards(Uuid),
-    /// Import for this deck.
-    ImportDeck(Uuid),
-    /// Export for this deck.
-    ExportDeck(Uuid),
     /// The deck view for this deck, after a clone.
     Deck(Uuid),
 }
@@ -245,6 +241,15 @@ impl MoreItem {
     pub fn is_danger(self) -> bool {
         matches!(self, Self::ClearSkips | Self::DeleteDeck)
     }
+}
+
+/// A drawer over the deck view, for a task on the deck. The client keeps whether each is up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Drawer {
+    /// Import into the deck.
+    Import,
+    /// Export the deck as a decklist.
+    Export,
 }
 
 /// A dialog over the deck view. The client keeps whether each is up.
@@ -522,6 +527,8 @@ pub enum Effect {
     },
     /// Opens this dialog.
     OpenDialog(Dialog),
+    /// Opens this drawer.
+    OpenDrawer(Drawer),
     /// Opens this address outside the client.
     OpenUrl(String),
     /// Goes to this screen.
@@ -1009,13 +1016,20 @@ impl State {
             .collect()
     }
 
+    fn open_drawer(&self, drawer: Drawer) -> Vec<Effect> {
+        self.deck_id
+            .map(|_| Effect::OpenDrawer(drawer))
+            .into_iter()
+            .collect()
+    }
+
     fn more(&self, item: MoreItem) -> Vec<Effect> {
         if !self.is_enabled(item) {
             return Vec::new();
         }
         match item {
-            MoreItem::ImportCards => self.navigate(Destination::ImportDeck),
-            MoreItem::ExportCards => self.navigate(Destination::ExportDeck),
+            MoreItem::ImportCards => self.open_drawer(Drawer::Import),
+            MoreItem::ExportCards => self.open_drawer(Drawer::Export),
             MoreItem::CloneDeck => vec![Effect::OpenDialog(Dialog::Clone)],
             MoreItem::ShareDeck => vec![Effect::OpenDialog(Dialog::Share)],
             MoreItem::ClearSkips => vec![Effect::OpenDialog(Dialog::ClearSkips)],

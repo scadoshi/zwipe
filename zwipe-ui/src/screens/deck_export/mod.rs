@@ -1,6 +1,6 @@
 //! Export: a deck as a decklist that Import reads back, with chips for the boards it includes and Copy.
 //!
-//! The client keeps a [`State`] while the screen is up and sends [`Action::Load`] with the deck's id when it opens. The decklist comes from [`crate::deck::export::text`] and the at-least-one rule from [`Boards`]. The read-only text box and the clipboard stay in the client; Copy asks for both through [`Effect::Copy`].
+//! A drawer over the deck page. The client keeps a [`State`] for the page and sends [`Action::Load`] with the deck's id each time the drawer opens, so the list is the deck as it is now. The decklist comes from [`crate::deck::export::text`] and the at-least-one rule from [`Boards`]. The read-only text box and the clipboard stay in the client; Copy asks for both through [`Effect::Copy`].
 
 #[cfg(test)]
 mod tests;
@@ -11,13 +11,12 @@ use zwipe_core::domain::user::hints::OneTimeHint;
 
 use crate::deck::export::{self, Boards};
 use crate::generation::{Generation, Ticket};
-use crate::toast::{Toast, ToastKind};
 
 /// The screen's title.
 pub const TITLE: &str = "Export";
 
 /// The label on the chip row that picks the boards to include.
-pub const BOARDS: &str = "Export";
+pub const BOARDS: &str = "Include";
 
 /// The label over the decklist.
 pub const DECKLIST: &str = "Decklist";
@@ -25,23 +24,14 @@ pub const DECKLIST: &str = "Decklist";
 /// The line in place of the decklist when the deck failed to load.
 pub const LOAD_FAILED: &str = "Couldn't load deck";
 
-/// The Back button, to the deck.
-pub const BACK: &str = "Back";
-
 /// The button that copies the decklist.
 pub const COPY: &str = "Copy";
 
-/// The toast after Copy.
-pub const COPIED: &str = "Copied to clipboard";
+/// Copy's name for [`COPIED_MS`] after a copy, while it shows a check instead of a toast.
+pub const COPIED: &str = "Copied";
 
-/// Where an action sends the user. The client maps each to its own route.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Destination {
-    /// The deck view for this deck, from Back.
-    Deck(Uuid),
-    /// The deck list, in place of a screen whose deck is gone.
-    DeckList,
-}
+/// How long Copy shows its check after a copy, in milliseconds.
+pub const COPIED_MS: u32 = 1500;
 
 /// One board chip.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -106,8 +96,6 @@ pub enum Action {
     Toggle(Board),
     /// Copies the decklist. Does nothing until the deck has loaded.
     Copy,
-    /// Goes back to the deck.
-    Back,
 }
 
 /// What an action asks the client to do, in the order it should do it.
@@ -122,17 +110,10 @@ pub enum Effect {
         /// The deck to fetch.
         deck_id: Uuid,
     },
-    /// Copies `text` to the clipboard, then raises `done`.
-    Copy {
-        /// The decklist.
-        text: String,
-        /// The toast after the copy.
-        done: Toast,
-    },
-    /// Goes to this screen.
-    Navigate(Destination),
-    /// Goes to this screen in place of the current one, so Back skips a screen with nothing left to show.
-    Replace(Destination),
+    /// Copies the decklist to the clipboard.
+    Copy(String),
+    /// Closes the drawer and leaves for the deck list: the deck is gone.
+    DeckGone,
 }
 
 /// The deck as the last fetch left it.
@@ -152,7 +133,7 @@ enum HintOffer {
     Offered,
 }
 
-/// Export for one visit. Starts loading with only the deck board on; send [`Action::Load`] to start the fetch.
+/// Export for the page. Starts loading with only the deck board on; send [`Action::Load`] to start the fetch.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct State {
     deck_id: Option<Uuid>,
@@ -171,7 +152,7 @@ impl State {
 
     /// Applies `action` and returns what the client must do, in order.
     ///
-    /// A reply whose ticket a newer [`Action::Load`] has replaced changes nothing. The hint is offered once per visit, with the first fetch.
+    /// A reply whose ticket a newer [`Action::Load`] has replaced changes nothing. The hint is offered once, with the first fetch.
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
@@ -203,30 +184,14 @@ impl State {
                 if self.tickets.is_current(ticket) {
                     self.load = Load::Failed;
                 }
-                return vec![Effect::Replace(Destination::DeckList)];
+                return vec![Effect::DeckGone];
             }
             Action::Toggle(board) => match board {
                 Board::Deck => self.boards.toggle_deck(),
                 Board::Maybe => self.boards.toggle_maybe(),
                 Board::Side => self.boards.toggle_side(),
             },
-            Action::Copy => {
-                return self
-                    .text()
-                    .map(|text| Effect::Copy {
-                        text,
-                        done: Toast::quick(ToastKind::Info, COPIED).carried(),
-                    })
-                    .into_iter()
-                    .collect();
-            }
-            Action::Back => {
-                return self
-                    .deck_id
-                    .map(|id| Effect::Navigate(Destination::Deck(id)))
-                    .into_iter()
-                    .collect();
-            }
+            Action::Copy => return self.text().map(Effect::Copy).into_iter().collect(),
         }
         Vec::new()
     }

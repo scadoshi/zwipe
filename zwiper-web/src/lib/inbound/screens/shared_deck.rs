@@ -42,6 +42,7 @@ use zwipe_ui::{buy, filter};
 use crate::inbound::cards::card_row::{CardOverlays, use_card_overlays};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen, use_otag_reveals};
 use crate::inbound::router::Route;
+use crate::inbound::screens::deck::export::SharedExportDrawer;
 use crate::inbound::screens::deck::view::body::DeckPageBody;
 use crate::inbound::screens::deck::view::cards_layer::use_cards_route;
 use crate::inbound::screens::deck::view::panels::DataPanel;
@@ -143,11 +144,6 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
         })
     };
     let cards_open = view.is_some();
-    let export = Route::SharedDeckExport {
-        owner: owner.clone(),
-        slug: slug.clone(),
-        token: token.clone(),
-    };
     let client: Signal<ZwipeClient> = use_context();
     // A signed-out reader who signs in from here comes back to this deck.
     let session: Signal<Option<Session>> = use_context();
@@ -212,7 +208,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
             titled: loaded || not_shared,
             div { class: "screen-content",
             match &*result.read() {
-                None => rsx! { SharedDeckView { deck: None, cards_open, on_cards, export, on_hint } },
+                None => rsx! { SharedDeckView { deck: None, cards_open, on_cards, on_hint } },
                 Some(Err(e)) if e.is_dead_end() => rsx! {
                     DeadEnd { title: NOT_SHARED_TITLE, line: NOT_SHARED_LINE }
                 },
@@ -225,7 +221,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
                     }
                 },
                 Some(Ok(deck)) => rsx! {
-                    SharedDeckView { deck: Some(deck.clone()), cards_open, on_cards, export, on_hint }
+                    SharedDeckView { deck: Some(deck.clone()), cards_open, on_cards, on_hint }
                 },
             }
             }
@@ -245,8 +241,6 @@ fn SharedDeckView(
     deck: Option<HttpSharedDeck>,
     cards_open: bool,
     on_cards: Callback<bool>,
-    // The deck's Export screen.
-    export: Route,
     // What the title's `?` opens, over the page or its Cards.
     on_hint: Callback<()>,
 ) -> Element {
@@ -261,6 +255,8 @@ fn SharedDeckView(
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
 
+    // Export, a drawer over the page.
+    let mut export_open = use_signal(|| false);
     // The controls' state, ephemeral per visit.
     let group_by = use_signal(|| GroupByOption::CardType);
     let mut card_filter: Signal<CardQueryBuilder> = use_signal(CardQueryBuilder::default);
@@ -505,7 +501,11 @@ fn SharedDeckView(
         ),
     );
     let data = rsx! {
-        DataPanel { import: None, export, has_cards: metrics.is_some() }
+        DataPanel {
+            on_import: None,
+            on_export: Callback::new(move |()| export_open.set(true)),
+            has_cards: metrics.is_some(),
+        }
     };
 
     rsx! {
@@ -553,6 +553,9 @@ fn SharedDeckView(
             cards_hint: on_hint,
             foot: rsx! {
                 DeckFoot { loaded: true, warnings, actions: None, unpriced, data }
+            },
+            extra: rsx! {
+                SharedExportDrawer { deck: deck.clone(), open: export_open }
             },
             // The Profile's filter, before the cart and Cards.
             profile_dock: rsx! {

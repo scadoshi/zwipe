@@ -1,7 +1,6 @@
 use zwipe_core::domain::deck::{ImportedCard, UnresolvedCard};
 
 use super::*;
-use crate::toast::{NORMAL, QUICK};
 
 /// No effects, for comparing against.
 const NONE: [Effect; 0] = [];
@@ -248,10 +247,9 @@ fn a_blank_input_sends_nothing() {
 }
 
 #[test]
-fn nothing_sends_before_the_screen_opens() {
+fn nothing_sends_before_the_drawer_opens() {
     let mut state = State::new();
     assert_eq!(submit(&mut state, "1 Sol Ring"), NONE);
-    assert_eq!(state.update(Action::Back), NONE);
 }
 
 #[test]
@@ -263,20 +261,14 @@ fn a_second_submit_waits_for_the_first() {
 }
 
 #[test]
-fn an_import_with_cards_clears_undo_then_toasts_success() {
+fn an_import_with_cards_clears_undo_and_shows_the_results_with_no_toast() {
     let (mut state, deck_id) = opened();
     let ticket = send(&mut state, "2 Sol Ring");
     let effects = state.update(Action::Imported {
         ticket,
         result: result(&["Sol Ring", "Opt"], &[]),
     });
-    assert_eq!(
-        effects,
-        [
-            Effect::ClearUndo(deck_id),
-            Effect::Toast(Toast::new(ToastKind::Success, "Imported 2 cards", QUICK).carried()),
-        ]
-    );
+    assert_eq!(effects, [Effect::ClearUndo(deck_id)]);
     assert!(!state.importing());
     assert_eq!(
         names(&state),
@@ -285,53 +277,152 @@ fn an_import_with_cards_clears_undo_then_toasts_success() {
 }
 
 #[test]
-fn some_unresolved_lines_toast_info() {
-    let (mut state, deck_id) = opened();
-    let ticket = send(&mut state, "x");
-    let effects = state.update(Action::Imported {
-        ticket,
-        result: result(&["Opt"], &["Nope", "Nada"]),
-    });
-    assert_eq!(
-        effects,
-        [
-            Effect::ClearUndo(deck_id),
-            Effect::Toast(Toast::new(ToastKind::Info, "Imported 1, 2 failed", QUICK).carried()),
-        ]
-    );
-}
-
-#[test]
-fn only_unresolved_lines_toast_an_error_and_keep_undo() {
+fn only_unresolved_lines_keep_undo() {
     let (mut state, _) = opened();
     let ticket = send(&mut state, "x");
     let effects = state.update(Action::Imported {
         ticket,
         result: result(&[], &["Nope"]),
     });
-    assert_eq!(
-        effects,
-        [Effect::Toast(
-            Toast::new(ToastKind::Error, "1 card failed", NORMAL).carried()
-        )]
-    );
+    assert_eq!(effects, NONE);
     assert_eq!(names(&state), Some((Vec::new(), vec!["Nope".to_owned()])));
 }
 
 #[test]
-fn an_empty_import_toasts_no_cards_found() {
+fn the_count_line_counts_cards_singular_and_plural() {
+    let line = |imported: &[&str], failed: &[&str]| count_line(&result(imported, failed));
+    assert_eq!(line(&[], &[]), "No cards found");
+    assert_eq!(line(&[], &["Nope"]), "1 card failed");
+    assert_eq!(line(&["A", "B", "C"], &[]), "Imported 3 cards");
+    assert_eq!(line(&["A"], &["B", "C"]), "Imported 1, 2 failed");
+}
+
+/// Imports `sent` with `mode`, landing `imported` and `failed`, and returns what Again hands back.
+fn again_after(
+    source: Source,
+    mode: ImportMode,
+    sent: &str,
+    failed: &[&str],
+) -> (State, Vec<Effect>) {
     let (mut state, _) = opened();
-    let ticket = send(&mut state, "// nothing");
-    let effects = state.update(Action::Imported {
+    let _ = state.update(Action::PickSource(source));
+    let _ = state.update(Action::PickMode(mode));
+    let ticket = match submit(&mut state, sent).as_slice() {
+        [Effect::ConfirmReplace(_)] => match state.update(Action::ConfirmReplace).as_slice() {
+            [
+                Effect::ImportDeckCards { ticket, .. } | Effect::ImportArchidektDeck { ticket, .. },
+            ] => *ticket,
+            other => panic!("expected one import, got {other:?}"),
+        },
+        [Effect::ImportDeckCards { ticket, .. } | Effect::ImportArchidektDeck { ticket, .. }] => {
+            *ticket
+        }
+        other => panic!("expected one import, got {other:?}"),
+    };
+    let _ = state.update(Action::Imported {
         ticket,
-        result: result(&[], &[]),
+        result: result(&["Opt"], failed),
     });
+    let effects = state.update(Action::Again);
+    (state, effects)
+}
+
+#[test]
+fn again_holds_only_the_failed_lines_as_typed() {
+    let sent = "2 Sol Ring (C21) 263\n1 Opt\n3x lightning bolt\nSol Ringer\n1 Nope *F*";
+    let (state, effects) = again_after(
+        Source::Text,
+        ImportMode::Add,
+        sent,
+        &["Sol Ring", "Lightning Bolt", "Nope"],
+    );
     assert_eq!(
         effects,
-        [Effect::Toast(
-            Toast::new(ToastKind::Info, "No cards found", QUICK).carried()
+        [Effect::Refill(
+            "2 Sol Ring (C21) 263\n3x lightning bolt\n1 Nope *F*".to_owned()
         )]
     );
+    assert!(state.result().is_none(), "the form is back");
+}
+
+#[test]
+fn again_after_a_replace_comes_back_on_add_so_the_cards_in_stay() {
+    let (state, _) = again_after(Source::Text, ImportMode::Replace, "1 Nope", &["Nope"]);
+    assert_eq!(state.mode(), ImportMode::Add);
+}
+
+#[test]
+fn again_after_a_link_writes_each_failed_card_on_the_decklist() {
+    let (state, effects) = again_after(
+        Source::Archidekt,
+        ImportMode::Add,
+        "https://archidekt.com/decks/1",
+        &["Nope", "Nada"],
+    );
+    assert_eq!(effects, [Effect::Refill("1 Nope\n1 Nada".to_owned())]);
+    assert_eq!(state.source(), Source::Text);
+}
+
+#[test]
+fn again_without_results_does_nothing() {
+    let (mut state, _) = opened();
+    assert_eq!(state.update(Action::Again), NONE);
+}
+
+#[test]
+fn opening_again_after_a_run_starts_over_with_the_picks_kept() {
+    let (mut state, deck_id) = opened();
+    let _ = state.update(Action::PickBoard(Board::Side));
+    let ticket = send(&mut state, "1 Opt");
+    let _ = state.update(Action::Imported {
+        ticket,
+        result: result(&["Opt"], &[]),
+    });
+    assert_eq!(
+        state.update(Action::Open(deck_id)),
+        [Effect::Refill(String::new())],
+        "the hint is offered once"
+    );
+    assert!(state.result().is_none());
+    assert_eq!(state.board(), Board::Side);
+}
+
+#[test]
+fn a_bad_link_shows_under_the_field_until_the_link_changes() {
+    let (mut state, _) = opened();
+    let _ = state.update(Action::PickSource(Source::Archidekt));
+    let ticket = send(&mut state, "https://archidekt.com/nope");
+    let _ = state.update(Action::Failed {
+        ticket,
+        on_field: Some("Couldn't read a deck from that link".to_owned()),
+    });
+    assert_eq!(
+        state.field_error(),
+        Some("Couldn't read a deck from that link")
+    );
+    let _ = state.update(Action::Edited);
+    assert_eq!(state.field_error(), None);
+}
+
+#[test]
+fn a_new_submit_or_source_clears_the_field_error() {
+    let (mut state, _) = opened();
+    let _ = state.update(Action::PickSource(Source::Archidekt));
+    let bad = |state: &mut State, input: &str| {
+        let ticket = send(state, input);
+        let _ = state.update(Action::Failed {
+            ticket,
+            on_field: Some("bad".to_owned()),
+        });
+    };
+    bad(&mut state, "a");
+    let _ = send(&mut state, "b");
+    assert_eq!(state.field_error(), None, "a new submit");
+    let (mut state, _) = opened();
+    let _ = state.update(Action::PickSource(Source::Archidekt));
+    bad(&mut state, "a");
+    let _ = state.update(Action::PickSource(Source::Text));
+    assert_eq!(state.field_error(), None, "a new source");
 }
 
 #[test]
@@ -347,13 +438,10 @@ fn a_new_import_clears_the_last_result() {
 }
 
 #[test]
-fn a_gone_deck_is_replaced_by_the_deck_list() {
+fn a_gone_deck_leaves_for_the_deck_list() {
     let (mut state, _) = opened();
     let ticket = send(&mut state, "x");
-    assert_eq!(
-        state.update(Action::Gone { ticket }),
-        [Effect::Replace(Destination::DeckList)]
-    );
+    assert_eq!(state.update(Action::Gone { ticket }), [Effect::DeckGone]);
     assert!(!state.importing());
 }
 
@@ -361,7 +449,13 @@ fn a_gone_deck_is_replaced_by_the_deck_list() {
 fn a_failed_import_leaves_no_result_and_takes_another_submit() {
     let (mut state, _) = opened();
     let ticket = send(&mut state, "x");
-    assert_eq!(state.update(Action::Failed { ticket }), NONE);
+    assert_eq!(
+        state.update(Action::Failed {
+            ticket,
+            on_field: None
+        }),
+        NONE
+    );
     assert!(!state.importing());
     assert!(state.result().is_none());
     assert!(state.can_submit("x"));
@@ -371,7 +465,10 @@ fn a_failed_import_leaves_no_result_and_takes_another_submit() {
 fn a_late_reply_is_ignored() {
     let (mut state, _) = opened();
     let older = send(&mut state, "x");
-    let _ = state.update(Action::Failed { ticket: older });
+    let _ = state.update(Action::Failed {
+        ticket: older,
+        on_field: None,
+    });
     let newer = send(&mut state, "y");
     let late = state.update(Action::Imported {
         ticket: older,
@@ -379,9 +476,18 @@ fn a_late_reply_is_ignored() {
     });
     assert_eq!(late, NONE);
     assert!(state.importing(), "the older reply ended the newer import");
-    assert_eq!(state.update(Action::Failed { ticket: older }), NONE);
+    assert_eq!(
+        state.update(Action::Failed {
+            ticket: older,
+            on_field: None
+        }),
+        NONE
+    );
     assert!(state.importing());
-    let _ = state.update(Action::Failed { ticket: newer });
+    let _ = state.update(Action::Failed {
+        ticket: newer,
+        on_field: None,
+    });
     assert!(!state.importing());
 }
 
@@ -393,19 +499,16 @@ fn a_reply_after_it_landed_is_ignored() {
         ticket,
         result: result(&["Opt"], &[]),
     });
-    assert_eq!(state.update(Action::Failed { ticket }), NONE);
+    assert_eq!(
+        state.update(Action::Failed {
+            ticket,
+            on_field: None
+        }),
+        NONE
+    );
     assert!(
         state.result().is_some(),
         "a repeat reply cleared the result"
-    );
-}
-
-#[test]
-fn back_goes_to_the_deck() {
-    let (mut state, deck_id) = opened();
-    assert_eq!(
-        state.update(Action::Back),
-        [Effect::Navigate(Destination::Deck(deck_id))]
     );
 }
 

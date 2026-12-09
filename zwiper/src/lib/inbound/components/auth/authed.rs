@@ -28,14 +28,15 @@ use crate::inbound::components::telemetry::vocabulary::{Screen, component};
 
 /// Whether a failed call raises its error toast. Every failure is logged and
 /// reported to telemetry either way.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy)]
 enum Toasting {
     /// The user sees the failure.
     Toast,
     /// Telemetry and log only, for work the user never waits on.
     Quiet,
-    /// As [`Toasting::Toast`], except a taken deck name, which the caller shows on its name field.
-    NameOnField,
+    /// As [`Toasting::Toast`], except a failure the test picks out, which the caller shows on its
+    /// field: a taken deck name, a link Archidekt can't import.
+    OnField(fn(&ClientError) -> bool),
 }
 
 /// Everything the ceremony needs, in one Copy handle so closures and spawns
@@ -136,21 +137,26 @@ impl Authed {
         self.execute(component::NONE, op, Toasting::Toast, f).await
     }
 
-    /// [`Self::try_run`] with a component breadcrumb for a deck name save (Create, Edit, Clone): a taken name raises no toast, since the caller shows it on the name field ([`ClientError::is_deck_name_taken`]). Any other failure toasts as usual.
+    /// [`Self::try_run`] with a component breadcrumb for a call whose failure `on_field` picks out
+    /// raises no toast, since the caller shows it on its field: a deck name save's taken name
+    /// ([`ClientError::is_deck_name_taken`]), Import's link ([`ClientError::is_archidekt_link`]).
+    /// Any other failure toasts as usual.
     ///
     /// # Errors
     ///
     /// Returns the refresh's or the call's [`ClientError`].
-    pub async fn try_run_name_field_at<T, Fut>(
+    pub async fn try_run_field_at<T, Fut>(
         &self,
         component: &'static str,
         op: &'static str,
+        on_field: fn(&ClientError) -> bool,
         f: impl FnOnce(ZwipeClient, Session) -> Fut,
     ) -> Result<T, ClientError>
     where
         Fut: Future<Output = Result<T, ClientError>>,
     {
-        self.execute(component, op, Toasting::NameOnField, f).await
+        self.execute(component, op, Toasting::OnField(on_field), f)
+            .await
     }
 
     /// Telemetry and log only, no toast: for work the user never initiated
@@ -370,7 +376,7 @@ impl Authed {
         let toast = match toasting {
             Toasting::Toast => true,
             Toasting::Quiet => false,
-            Toasting::NameOnField => !e.is_deck_name_taken(),
+            Toasting::OnField(on_field) => !on_field(e),
         };
         if toast {
             self.toast_error(e);

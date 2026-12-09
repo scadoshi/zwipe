@@ -328,29 +328,6 @@ pub fn named_partner<'hits>(hits: &'hits [Card], mate: &str) -> Option<&'hits Ca
         })
 }
 
-/// The toast after an import: its kind and message, from how many cards came in and how many did not.
-#[must_use]
-pub fn import_outcome(imported: usize, unresolved: usize) -> (ImportTone, String) {
-    let plural = |n: usize| if n == 1 { "card" } else { "cards" };
-    match (imported, unresolved) {
-        (0, 0) => (ImportTone::Info, "No cards found".to_owned()),
-        (0, n) => (ImportTone::Error, format!("{n} {} failed", plural(n))),
-        (n, 0) => (ImportTone::Success, format!("Imported {n} {}", plural(n))),
-        (n, m) => (ImportTone::Info, format!("Imported {n}, {m} failed")),
-    }
-}
-
-/// The kind of toast an import raises.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImportTone {
-    /// Neutral: some lines did not resolve.
-    Info,
-    /// Nothing imported.
-    Error,
-    /// Every line imported.
-    Success,
-}
-
 #[cfg(test)]
 mod tests {
     use zwipe_core::domain::card::scryfall_data::legalities::LegalityKind;
@@ -785,25 +762,5 @@ mod tests {
             Some("Pir, Imaginative Rascal // Back")
         );
         assert!(named_partner(&hits, "Toothy").is_none());
-    }
-
-    #[test]
-    fn import_toasts_count_cards_singular_and_plural() {
-        assert_eq!(
-            import_outcome(0, 0),
-            (ImportTone::Info, "No cards found".to_owned())
-        );
-        assert_eq!(
-            import_outcome(0, 1),
-            (ImportTone::Error, "1 card failed".to_owned())
-        );
-        assert_eq!(
-            import_outcome(3, 0),
-            (ImportTone::Success, "Imported 3 cards".to_owned())
-        );
-        assert_eq!(
-            import_outcome(1, 2),
-            (ImportTone::Info, "Imported 1, 2 failed".to_owned())
-        );
     }
 }

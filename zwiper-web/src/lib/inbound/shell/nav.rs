@@ -40,13 +40,6 @@ impl Back {
             | Route::Register {}
             | Route::ForgotPassword {}
             | Route::SharedDeck { .. } => None,
-            // A shared deck's Export goes back to the deck.
-            Route::SharedDeckExport { owner, slug, token } => Some(Back::To(Route::SharedDeck {
-                owner: owner.clone(),
-                slug: slug.clone(),
-                token: token.clone(),
-                view: None,
-            })),
             Route::DeckList {}
             | Route::Activity {}
             | Route::Playstyle {}
@@ -64,9 +57,7 @@ impl Back {
             Route::GuidePage { .. } => Some(Back::To(Route::Guides {})),
             Route::CreateDeck {} => Some(Back::To(Route::DeckList {})),
             Route::ViewDeck { deck_id, .. } => Some(Back::Opener(*deck_id)),
-            Route::EditDeck { deck_id }
-            | Route::ImportDeck { deck_id }
-            | Route::ExportDeck { deck_id } => Some(Back::To(Route::ViewDeck {
+            Route::EditDeck { deck_id } => Some(Back::To(Route::ViewDeck {
                 deck_id: *deck_id,
                 view: None,
             })),
@@ -129,8 +120,6 @@ pub const fn section_of(route: &Route) -> Option<Section> {
         | Route::CreateDeck {}
         | Route::EditDeck { .. }
         | Route::ViewDeck { .. }
-        | Route::ImportDeck { .. }
-        | Route::ExportDeck { .. }
         | Route::AddDeckCard { .. }
         | Route::RemoveDeckCard { .. } => Some(Section::Decks),
         Route::Activity {} => Some(Section::Activity),
@@ -147,7 +136,6 @@ pub const fn section_of(route: &Route) -> Option<Section> {
         | Route::CardNamed { .. }
         | Route::CardPrinting { .. }
         | Route::Search { .. }
-        | Route::SharedDeckExport { .. }
         | Route::Guides {}
         | Route::GuidePage { .. }
         | Route::NotFound { .. } => None,
@@ -174,7 +162,7 @@ mod tests {
                 view: None,
             },
             Route::AddDeckCard { deck_id },
-            Route::ExportDeck { deck_id },
+            Route::EditDeck { deck_id },
             Route::CreateDeck {},
         ] {
             assert_eq!(section_of(&route), Some(Section::Decks), "{route:?}");

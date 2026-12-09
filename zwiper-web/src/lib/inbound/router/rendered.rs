@@ -206,13 +206,7 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
             Route::ForgotPassword {},
         ],
     );
-    let signed_in = pages(
-        true,
-        [
-            Route::CreateDeck {},
-            Route::ImportDeck { deck_id: deck_id() },
-        ],
-    );
+    let signed_in = pages(true, [Route::CreateDeck {}]);
     let drawers = [account_drawers()];
     let mut forms = 0_usize;
     for (path, html) in signed_out.iter().chain(&signed_in).chain(&drawers) {
@@ -237,8 +231,8 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
         forms = forms.saturating_add(opened.len());
     }
     assert_eq!(
-        forms, 8,
-        "the sign-in screens, the deck form, Import and the three account drawers"
+        forms, 7,
+        "the sign-in screens, the deck form and the three account drawers"
     );
 }
 

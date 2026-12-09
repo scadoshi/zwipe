@@ -2,7 +2,6 @@ use zwipe_core::domain::deck::Board as DeckBoard;
 
 use super::*;
 use crate::test_support::{card, deck, deck_profile};
-use crate::toast::QUICK;
 
 /// No effects, for comparing against.
 const NONE: [Effect; 0] = [];
@@ -100,12 +99,9 @@ fn an_empty_deck_loads_with_an_empty_decklist() {
 }
 
 #[test]
-fn a_gone_deck_is_replaced_by_the_deck_list() {
+fn a_gone_deck_leaves_for_the_deck_list() {
     let (mut state, _, ticket) = loading();
-    assert_eq!(
-        state.update(Action::Gone { ticket }),
-        [Effect::Replace(Destination::DeckList)]
-    );
+    assert_eq!(state.update(Action::Gone { ticket }), [Effect::DeckGone]);
     assert_eq!(state.status(), Status::Failed);
 }
 
@@ -173,14 +169,11 @@ fn the_toggles_work_before_the_deck_loads() {
 }
 
 #[test]
-fn copy_copies_the_decklist_and_toasts() {
+fn copy_copies_the_decklist_with_no_toast() {
     let (mut state, _) = loaded();
     assert_eq!(
         state.update(Action::Copy),
-        [Effect::Copy {
-            text: "// Deck\n1 Sol Ring (M15) 77".to_owned(),
-            done: Toast::new(ToastKind::Info, "Copied to clipboard", QUICK).carried(),
-        }]
+        [Effect::Copy("// Deck\n1 Sol Ring (M15) 77".to_owned())]
     );
 }
 
@@ -193,22 +186,12 @@ fn copy_does_nothing_before_the_deck_loads_or_after_it_fails() {
 }
 
 #[test]
-fn back_goes_to_the_deck() {
-    let (mut state, deck_id) = loaded();
-    assert_eq!(
-        state.update(Action::Back),
-        [Effect::Navigate(Destination::Deck(deck_id))]
-    );
-    assert_eq!(State::new().update(Action::Back), NONE);
-}
-
-#[test]
 fn the_copy_matches_the_app() {
-    assert_eq!((TITLE, BOARDS), ("Export", "Export"));
+    assert_eq!((TITLE, BOARDS), ("Export", "Include"));
     assert_eq!(DECKLIST, "Decklist");
     assert_eq!(LOAD_FAILED, "Couldn't load deck");
-    assert_eq!((BACK, COPY), ("Back", "Copy"));
-    assert_eq!(COPIED, "Copied to clipboard");
+    assert_eq!((COPY, COPIED), ("Copy", "Copied"));
+    assert_eq!(COPIED_MS, 1500);
     let boards: Vec<&str> = Board::ALL.into_iter().map(Board::label).collect();
     assert_eq!(boards, ["Deck", "Maybe", "Side"]);
 }

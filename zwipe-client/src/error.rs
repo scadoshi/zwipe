@@ -94,6 +94,23 @@ impl ClientError {
         matches!(self, ClientError::Conflict(m) if m == messages::DECK_NAME_TAKEN || m == messages::CLONE_NAME_TAKEN)
     }
 
+    /// Whether Archidekt couldn't import the link: no deck id in it, no public deck behind it, or
+    /// a deck too large. Import shows it under the link field instead of as a toast.
+    #[must_use]
+    pub fn is_archidekt_link(&self) -> bool {
+        matches!(
+            self,
+            ClientError::UnprocessableEntity(m) | ClientError::NotFound(m)
+                if [messages::ARCHIDEKT_BAD_LINK, messages::ARCHIDEKT_NOT_FOUND, messages::ARCHIDEKT_TOO_LARGE].contains(&m.as_str())
+        )
+    }
+
+    /// Whether the server has no such deck: a 404 that is not Archidekt's answer about a link.
+    #[must_use]
+    pub fn is_deck_gone(&self) -> bool {
+        matches!(self, ClientError::NotFound(_)) && !self.is_archidekt_link()
+    }
+
     /// Returns a safe, user-facing message in sentence case: never leaks internal details like URLs or stack traces. The server's own lowercase message gets its first letter capitalized.
     #[must_use]
     pub fn to_user_message(&self) -> String {
@@ -197,6 +214,32 @@ mod tests {
         assert!(
             !ClientError::BadRequest(messages::DECK_NAME_TAKEN.to_owned()).is_deck_name_taken()
         );
+    }
+
+    #[test]
+    fn only_archidekt_s_link_answers_go_under_the_link_field() {
+        assert!(
+            ClientError::UnprocessableEntity(messages::ARCHIDEKT_BAD_LINK.to_owned())
+                .is_archidekt_link()
+        );
+        assert!(
+            ClientError::NotFound(messages::ARCHIDEKT_NOT_FOUND.to_owned()).is_archidekt_link()
+        );
+        assert!(
+            ClientError::UnprocessableEntity(messages::ARCHIDEKT_TOO_LARGE.to_owned())
+                .is_archidekt_link()
+        );
+        assert!(
+            !ClientError::UnprocessableEntity(messages::CARD_LIMIT.to_owned()).is_archidekt_link()
+        );
+        assert!(!ClientError::NotFound("deck not found".to_owned()).is_archidekt_link());
+    }
+
+    #[test]
+    fn a_private_archidekt_deck_is_no_gone_deck() {
+        assert!(ClientError::NotFound("deck not found".to_owned()).is_deck_gone());
+        assert!(!ClientError::NotFound(messages::ARCHIDEKT_NOT_FOUND.to_owned()).is_deck_gone());
+        assert!(!ClientError::Conflict("x".to_owned()).is_deck_gone());
     }
 
     #[test]

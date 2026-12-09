@@ -30,6 +30,8 @@ pub struct WarningActions {
     pub deck_id: Uuid,
     /// What the fix buttons do.
     pub fixes: WarningFixes,
+    /// Opens Import, a deck below its minimum's second fix.
+    pub on_import: Callback<()>,
 }
 
 /// The warning color the warnings' buttons take.
@@ -79,7 +81,7 @@ pub fn WarningsBody(
                 for (i, item) in warnings.into_iter().enumerate() {
                     div { key: "{i}", class: "settings-row deck-warning-row",
                         span { class: "text-muted", "{item}" }
-                        if let (Some(fix), Some(WarningActions { deck_id, fixes })) = (warning::fix(&item), actions) {
+                        if let (Some(fix), Some(WarningActions { deck_id, fixes, on_import })) = (warning::fix(&item), actions) {
                             span { class: "deck-warning-fixes",
                                 for (j, label) in warning::labels(fix).into_iter().enumerate() {
                                     Button {
@@ -90,9 +92,7 @@ pub fn WarningsBody(
                                             Fix::BelowMinimum if j == 0 => {
                                                 navigator.push(Route::AddDeckCard { deck_id });
                                             }
-                                            Fix::BelowMinimum => {
-                                                navigator.push(Route::ImportDeck { deck_id });
-                                            }
+                                            Fix::BelowMinimum => on_import.call(()),
                                             Fix::Quantity { card, quantity } => fixes.fix_quantity.call((card, quantity)),
                                             Fix::ClearCommander => fixes.clear_commander.call(()),
                                             Fix::Remove { card } => fixes.remove.call(card),
