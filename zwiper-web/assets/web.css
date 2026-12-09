@@ -1431,13 +1431,6 @@ body {
     border-radius: 4.75% / 3.5%;
 }
 
-/* A card row's ghost at a live row's height: the art crop's, and the pixel
-   its mana pips add. */
-.skeleton-card-row.skeleton-card-row-art {
-    box-sizing: border-box;
-    min-height: calc(3.9rem + 1px);
-}
-
 /* ---- Swipe select ---- */
 
 /* Hidden while closed and click-through, as in the app; it cross-fades on
@@ -1903,17 +1896,6 @@ body {
     .web-deck-list {
         max-width: var(--web-page-max);
         padding: 0 var(--space-5) var(--space-6);
-    }
-}
-
-/* Each deck keeps the phone's row on a wide window, its art at the left
-   and the name, pips and chips flowing beside it, one row under another.
-   From 1400px a group's rows pair up in two columns; its header stays
-   across the page over them, and each row keeps its own height. */
-@media (min-width: 1400px) {
-    .deck-group > .deck-fold-body > .deck-fold-inner {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
     }
 }
 

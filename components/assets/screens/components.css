@@ -90,6 +90,17 @@
     padding-bottom: 0;
 }
 
+/* Each deck keeps the phone's row on a wide window, its art at the left
+   and the name, pips and chips flowing beside it, one row under another.
+   From 1400px a group's rows pair up in two columns; its header stays
+   across the page over them, and each row keeps its own height. */
+@media (min-width: 1400px) {
+    .deck-group > .deck-fold-body > .deck-fold-inner {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+
 /* The ungrouped rows have no head, so nothing follows them but the page.
    With no fold to open, they never clip a row's hover grow. */
 .deck-list-stack .deck-ungrouped > .deck-fold-body {
@@ -322,20 +333,20 @@
     flex: 0 0 auto;
 }
 
-/* Deck card list skeleton (deck cards screen) */
-.skeleton-card-list {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    padding: var(--space-2) 0;
-}
-
+/* Show more's ghost rows (MoreGhostRows). */
 .skeleton-card-row {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--border-secondary);
+}
+
+/* A card row's ghost at a live row's height: the art crop's, and the pixel
+   its mana pips add. */
+.skeleton-card-row.skeleton-card-row-art {
+    box-sizing: border-box;
+    min-height: calc(3.9rem + 1px);
 }
 
 .skeleton-card-row .skeleton-card-bar-row {

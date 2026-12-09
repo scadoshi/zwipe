@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use crate::{GhostText, HeadingLevel};
+use crate::{CardRowGhost, GhostText, HeadingLevel};
 
 /// Budget's rows while it loads, each its label's and value's widths in ch.
 const BUDGET_ROWS: [(u16, u16); 2] = [(11, 9), (18, 6)];
@@ -110,6 +110,27 @@ pub(crate) fn BudgetGhost(folded: bool) -> Element {
             div { class: "deck-stat-body",
                 for (i, (label, value)) in BUDGET_ROWS.into_iter().enumerate() {
                     InfoRowGhost { key: "{i}", label, value }
+                }
+            }
+        }
+    }
+}
+
+/// Ghost rows in each band while a deck's cards load: the Commander band's one, then a full
+/// group.
+const BAND_ROWS: [usize; 2] = [1, 5];
+
+/// A deck's card groups while they load, as the loaded bands are: each a fold's head over its
+/// card rows' ghosts.
+#[component]
+pub fn DeckBandsGhost() -> Element {
+    rsx! {
+        for (i, rows) in BAND_ROWS.into_iter().enumerate() {
+            DeckFoldGhost { key: "{i}", chars: 12, hint: false,
+                div { class: "deck-band-rows",
+                    for r in 0..rows {
+                        CardRowGhost { key: "{r}" }
+                    }
                 }
             }
         }

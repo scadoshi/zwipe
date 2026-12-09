@@ -10,7 +10,7 @@ use std::collections::HashSet;
 
 use components::deck_cursor::use_row_list_cursor;
 use components::icons::{DockIcon, PLUS};
-use components::{Chip, DeckEntry, DeckGroupSection, LoadFailed, TOAST_LONG};
+use components::{Chip, DeckGroups, LoadFailed, TOAST_LONG};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_client::{ClientError, ZwipeClient};
@@ -38,6 +38,7 @@ pub fn DeckList() -> Element {
     use_offer_shortcuts(ShortcutsScreen::DeckList);
     use_row_list_cursor("decks");
     let navigator = use_navigator();
+    let opener: DeckOpener = use_context();
     let client: Signal<ZwipeClient> = use_context();
     let mut session: Signal<Option<Session>> = use_context();
     let toast = use_toast();
@@ -52,7 +53,7 @@ pub fn DeckList() -> Element {
         sort.set(next);
         DeckSortStore::browser().save(next);
     };
-    let collapsed: Signal<HashSet<String>> = use_signal(HashSet::new);
+    let mut collapsed: Signal<HashSet<String>> = use_signal(HashSet::new);
     let mut show = use_signal(Show::default);
     let mut tags_open = use_signal(|| false);
 
@@ -257,31 +258,20 @@ pub fn DeckList() -> Element {
                                 span { class: "chip-note", "No decks match" }
                             }
                         }
-                        // Group by None lists the rows alone, in a group's grid with no head.
-                        if group_by() == GroupBy::None {
-                            div { class: "deck-group deck-ungrouped",
-                                div { class: "deck-fold-body",
-                                    div { class: "deck-fold-inner",
-                                        for profile in shown {
-                                            WebDeckEntry { key: "{profile.id}", profile }
-                                        }
-                                    }
+                        DeckGroups {
+                            groups: list::group(&shown, group_by()),
+                            grouped: group_by() != GroupBy::None,
+                            folded: collapsed(),
+                            on_fold: move |key: String| {
+                                let mut set = collapsed.write();
+                                if !set.remove(&key) {
+                                    set.insert(key);
                                 }
-                            }
-                        } else {
-                            for group in list::group(&shown, group_by()) {
-                                DeckGroupSection {
-                                    key: "{group.key()}",
-                                    group_key: group.key(),
-                                    header: group.header.clone(),
-                                    pips: group.pips.clone(),
-                                    count: Some(group.decks.len()),
-                                    collapsed,
-                                    for profile in group.decks {
-                                        WebDeckEntry { key: "{profile.id}", profile }
-                                    }
-                                }
-                            }
+                            },
+                            on_open: move |deck_id| {
+                                opener.record(deck_id, Route::DeckList {});
+                                navigator.push(Route::ViewDeck { deck_id, view: None });
+                            },
                         }
                     }
                 }
@@ -298,25 +288,6 @@ pub fn DeckList() -> Element {
             }
         }
         OneTimeHintDialog { hint: OneTimeHint::DeckList, open: hint_open }
-    }
-}
-
-/// One deck's entry; a press opens it, remembering Decks as where it was opened from.
-#[component]
-fn WebDeckEntry(profile: DeckProfile) -> Element {
-    let navigator = use_navigator();
-    let opener: DeckOpener = use_context();
-    let deck_id = profile.id;
-    rsx! {
-        DeckEntry {
-            profile,
-            settle_key: deck_id.to_string(),
-            row: deck_id.to_string(),
-            onopen: move |()| {
-                opener.record(deck_id, Route::DeckList {});
-                navigator.push(Route::ViewDeck { deck_id, view: None });
-            },
-        }
     }
 }
 

@@ -22,22 +22,3 @@ pub(crate) fn BuilderProfileSkeleton() -> Element {
         }
     }
 }
-
-#[component]
-pub(crate) fn DeckCardListSkeleton() -> Element {
-    // Grouped rows only: the identity header ghosts in place in the view, and
-    // the view swaps its quick add and chip rows for ghosts beside this. The
-    // groups ghost as the loaded GroupFolds do: a flat head over filled rows.
-    rsx! {
-        div { class: "skeleton-card-list",
-            components::DeckFoldGhost { chars: 9, hint: false,
-                components::CardRowGhost {}
-            }
-            components::DeckFoldGhost { chars: 13, hint: false,
-                for i in 0..6 {
-                    components::CardRowGhost { key: "{i}" }
-                }
-            }
-        }
-    }
-}

@@ -13,12 +13,10 @@
 //! performs the Maybeboard's effects.
 
 use std::collections::HashSet;
-use std::iter;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, ChipGhostItem,
-    ChipRowGhost, DangerZoneGhost, DialogAction, DockFilter, ListMore, MoreGhostRows, ScreenTitle,
-    Toasts, use_toast,
+    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, DockFilter, ListMore,
+    MoreGhostRows, ScreenTitle, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -30,14 +28,13 @@ use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::deck::format::Format;
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_ui::commander::maybeboard::SortBy;
 use zwipe_ui::commander::more_page::{MoreItem, MorePage};
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::commander_maybeboard::{
     self as model, Action, Destination, Effect, State, Status,
 };
-use zwipe_ui::screens::{deck_list, suggested_commanders};
+use zwipe_ui::screens::suggested_commanders;
 
 use super::commanders_suggested::SuggestedSection;
 use super::components::danger_zone::DangerZoneAction;
@@ -266,9 +263,6 @@ impl Driver {
     }
 }
 
-/// How many rows the Maybeboard's list ghosts while it loads, as the web's does.
-const MAYBEBOARD_GHOST_ROWS: usize = 3;
-
 /// The Commanders screen: the Maybeboard, with search-to-add, its own commander Swipe overlay and
 /// per-entry Create deck and Remove, then the Suggested list.
 #[component]
@@ -415,22 +409,7 @@ pub fn CommanderMaybeboard() -> Element {
                     // The whole page ghosts on the first load: the list with its header title as a bar,
                     // its Quick add, Show and Sort rows as their shapes.
                     if is_loading {
-                        CardListFoldGhost { chars: model::BOARD_TITLE.len(), action: model::SWIPE, rows: MAYBEBOARD_GHOST_ROWS,
-                            components::QuickAddGhost {}
-                            ChipRowGhost {
-                                label: model::SHOW,
-                                chips: vec![ChipGhostItem::words(model::ART, show_row_art())],
-                            }
-                            ChipRowGhost {
-                                label: deck_list::SORT,
-                                chips: SortBy::ALL
-                                    .into_iter()
-                                    .map(|by| ChipGhostItem::words(by.label(), sort.by == by))
-                                    .chain(iter::once(ChipGhostItem::Text(sort.direction.to_string())))
-                                    .collect::<Vec<_>>(),
-                            }
-                        }
-                        DangerZoneGhost { label: model::CLEAR_MAYBEBOARD, button: model::CLEAR }
+                        components::MaybeboardGhost { art: show_row_art(), sort }
                     } else {
                         // The list is there whether or not anything is saved. Swipe sits in
                         // its head, so it says what gets swiped; with nothing to list, one

@@ -136,12 +136,6 @@ const WEB_ROWS: &[Row] = &[
         "reduced motion: Show more's rows fade in instead of easing",
     ),
     (
-        WIDEST,
-        ".deck-group > .deck-fold-body > .deck-fold-inner",
-        Want::Has("align-items: start;"),
-        "1d4c8e613: a one-line deck row beside a taller one keeps its height, no empty band",
-    ),
-    (
         WIDE,
         ".web-deck-list",
         Want::Has("padding: 0 var(--space-5) var(--space-6);"),
@@ -237,6 +231,12 @@ const FILTER_ROWS: &[Row] = &[
 
 /// The swipe screens' sheet, whose swipe stack rules match the kit's screens sheet.
 const SCREENS_ROWS: &[Row] = &[
+    (
+        WIDEST,
+        ".deck-group > .deck-fold-body > .deck-fold-inner",
+        Want::Has("align-items: start;"),
+        "1d4c8e613: a one-line deck row beside a taller one keeps its height, no empty band",
+    ),
     (
         "",
         ".swipe-stack.ghost-held > .swipe-stack-card:not(.top, .swipe-stack-exiting, .swipe-stack-ghost-card)",

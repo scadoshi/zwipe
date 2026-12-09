@@ -157,7 +157,7 @@ pub fn SettingsLists(
         }
     };
     let pencil_ghost = rsx! {
-        span { class: "btn-action btn-icon ghost-box" }
+        crate::IconButtonGhost {}
     };
     rsx! {
         div { class: "settings-feed", "aria-hidden": ghost.then_some("true"),

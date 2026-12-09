@@ -38,7 +38,7 @@ use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::screens::deck_view::CARDS;
 
 use super::cards_layer::DeckCardsLayer;
-use super::ghost::{DeckBandsGhost, DeckControlsGhost};
+use super::ghost::DeckControlsGhost;
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamples, OtagExamplesHost, OtagExamplesOpen};
@@ -397,7 +397,7 @@ pub(crate) fn DeckPageBody(
                     if !loaded && view() == CardsView::Stacks {
                         components::DeckStacksGhost { touch: phone }
                     } else if !loaded {
-                        DeckBandsGhost {}
+                        components::DeckBandsGhost {}
                     }
                     if !phone {
                     DeckCardsView {

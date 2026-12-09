@@ -20,6 +20,15 @@ pub fn ChipGhost(label: String, #[props(default)] selected: bool) -> Element {
     }
 }
 
+/// An icon button while its screen loads, in the button's own box, `class` added. It does
+/// nothing.
+#[component]
+pub fn IconButtonGhost(#[props(default)] class: &'static str) -> Element {
+    rsx! {
+        span { class: "btn-action btn-icon {class} ghost-box" }
+    }
+}
+
 /// One chip in a [`ChipRowGhost`]: a chip of words, picked or not, or a chip holding one color's
 /// pip.
 #[derive(Debug, Clone, PartialEq, Eq)]

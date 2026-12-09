@@ -56,7 +56,6 @@ use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, component, screen};
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
-use crate::inbound::screens::deck::components::skeletons::DeckCardListSkeleton;
 use crate::inbound::screens::deck::missing_deck;
 use crate::inbound::screens::deck::view::{HeldDeck, OpenOnCards};
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
@@ -1280,14 +1279,14 @@ pub fn View(deck_id: Uuid) -> Element {
                                 .map(|(words, on)| ChipGhostItem::words(words, on))
                                 .to_vec(),
                             trailing: rsx! {
-                                span { class: "btn-action btn-icon deck-fold-all ghost-box" }
+                                components::IconButtonGhost { class: "deck-fold-all" }
                             },
                         }
                         // The cards' ghost follows the saved view.
                         if view() == CardsView::Stacks {
                             components::DeckStacksGhost { touch: true }
                         } else {
-                            DeckCardListSkeleton {}
+                            components::DeckBandsGhost {}
                         }
                     }
 

@@ -1,14 +1,17 @@
 //! One deck on the Decks list, which the app and the web draw: the command zone's art at the
 //! left, then the name and its color identity pips on the first line, and the chips on the
 //! second in a fixed order: the format, one chip per command zone card, the count toward the
-//! format's target, the price. A press opens the deck.
+//! format's target, the price. A press opens the deck. [`DeckGroups`] lays the entries out.
+
+use std::collections::HashSet;
 
 use dioxus::prelude::*;
+use uuid::Uuid;
 use zwipe_core::domain::deck::DeckProfile;
-use zwipe_ui::deck::list::identity_colors;
+use zwipe_ui::deck::list::{DeckGroup, identity_colors};
 use zwipe_ui::deck::{card_count, command_zone, count_fits, count_toward_target, price_label};
 
-use crate::Pressable;
+use crate::{GroupFold, Pressable};
 
 /// The deck's entry. `settle_key` and `row` name it for the page's settling and the keyboard
 /// cursor where the host has them.
@@ -83,6 +86,64 @@ pub fn DeckEntry(
                             span { class: "stat-chip stat-chip-money", "{price}" }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/// The Decks list's entries in `groups`: each group folded under its heading (a color group reads
+/// as its pips and count alone), shut while `folded` holds its key, or with `grouped` off the
+/// rows alone in a group's grid with no heading. A heading's press calls `on_fold` with the
+/// group's key; an entry's press calls `on_open` with its deck.
+#[component]
+pub fn DeckGroups(
+    groups: Vec<DeckGroup>,
+    grouped: bool,
+    folded: HashSet<String>,
+    on_fold: EventHandler<String>,
+    on_open: EventHandler<Uuid>,
+) -> Element {
+    let entry = move |profile: DeckProfile| {
+        let deck_id = profile.id;
+        rsx! {
+            DeckEntry {
+                key: "{deck_id}",
+                profile,
+                settle_key: deck_id.to_string(),
+                row: deck_id.to_string(),
+                onopen: move |()| on_open.call(deck_id),
+            }
+        }
+    };
+    if !grouped {
+        return rsx! {
+            div { class: "deck-group deck-ungrouped",
+                div { class: "deck-fold-body",
+                    div { class: "deck-fold-inner",
+                        for profile in groups.into_iter().flat_map(|group| group.decks) {
+                            {entry(profile)}
+                        }
+                    }
+                }
+            }
+        };
+    }
+    rsx! {
+        for group in groups {
+            GroupFold {
+                key: "{group.key()}",
+                title: if group.pips.as_ref().is_some_and(|p| !p.is_empty()) { String::new() } else { group.header.clone() },
+                pips: group.pips.clone(),
+                count: group.decks.len(),
+                class: "deck-group row-enter",
+                open: !folded.contains(&group.key()),
+                on_toggle: {
+                    let key = group.key();
+                    move |()| on_fold.call(key.clone())
+                },
+                for profile in group.decks {
+                    {entry(profile)}
                 }
             }
         }

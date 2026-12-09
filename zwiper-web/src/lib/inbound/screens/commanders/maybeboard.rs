@@ -10,8 +10,8 @@
 use std::collections::HashSet;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, DangerZoneAction, DangerZoneGhost,
-    DialogAction, ListMore, MoreGhostRows, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
+    AlertDialog, Button, ButtonVariant, CardListFold, DangerZoneAction, DialogAction, ListMore,
+    MoreGhostRows, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -466,19 +466,7 @@ pub(super) fn MaybeboardPanel(
                 "data-cursor-list": "",
                 div { class: "flex-col web-maybeboard",
                     if is_loading() {
-                        components::CardListFoldGhost { chars: maybeboard_model::BOARD_TITLE.len(), action: maybeboard_model::SWIPE, rows: 3,
-                            components::QuickAddGhost {}
-                            components::ChipRowGhost { label: maybeboard_model::SHOW, chips: vec![components::ChipGhostItem::words(maybeboard_model::ART, show_row_art())] }
-                            components::ChipRowGhost {
-                                label: zwipe_ui::screens::deck_list::SORT,
-                                chips: zwipe_ui::commander::maybeboard::SortBy::ALL
-                                    .into_iter()
-                                    .map(|by| components::ChipGhostItem::words(by.label(), sort().by == by))
-                                    .chain(std::iter::once(components::ChipGhostItem::Text(sort().direction.to_string())))
-                                    .collect::<Vec<_>>(),
-                            }
-                        }
-                        DangerZoneGhost { label: maybeboard_model::CLEAR_MAYBEBOARD, button: maybeboard_model::CLEAR }
+                        components::MaybeboardGhost { art: show_row_art(), sort: sort() }
                     } else {
                         // The list is there whether or not anything is saved. Swipe sits in
                         // its head, so it says what gets swiped; with nothing to list, one

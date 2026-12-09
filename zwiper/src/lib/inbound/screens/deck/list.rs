@@ -12,8 +12,10 @@
 //! What the screen knows and does is `zwipe_ui::screens::deck_list`; this
 //! file draws its state and performs its effects.
 
+use std::collections::HashSet;
+
 use components::icons::{self};
-use components::{Chip, DeckEntry, DockAction, GroupFold, LoadFailed, ScreenTitle};
+use components::{Chip, DeckGroups, DockAction, LoadFailed, ScreenTitle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -183,11 +185,12 @@ pub fn DeckList() -> Element {
     let tags_present = state.tags();
     let folded_picks = state.folded_picks();
     let message = state.message();
-    let mut groups: Vec<(list::DeckGroup, bool)> = Vec::new();
-    for group in state.groups() {
-        let expanded = !state.is_collapsed(&group.key());
-        groups.push((group, expanded));
-    }
+    let groups = state.groups();
+    let folded: HashSet<String> = groups
+        .iter()
+        .map(list::DeckGroup::key)
+        .filter(|key| state.is_collapsed(key.as_str()))
+        .collect();
     drop(state);
 
     rsx! {
@@ -314,53 +317,12 @@ pub fn DeckList() -> Element {
                             span { class: "chip-note", {message} }
                         }
                     }
-                    // Group by None lists the rows alone, in a group's grid with no head; a
-                    // real grouping folds each group under its head, as a deck's card list does.
-                    if group_by == GroupBy::None {
-                        div { class: "deck-group deck-ungrouped",
-                            div { class: "deck-fold-body",
-                                div { class: "deck-fold-inner",
-                                    for (group, _) in groups {
-                                        for profile in group.decks {
-                                            DeckEntry {
-                                                key: "{profile.id}",
-                                                onopen: {
-                                                    let deck_id = profile.id;
-                                                    move |()| driver.dispatch(Action::OpenDeck(deck_id))
-                                                },
-                                                profile,
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        for (group, expanded) in groups {
-                            GroupFold {
-                                key: "{group.key()}",
-                                // A color group reads as its pips and count alone.
-                                title: if group.pips.as_ref().is_some_and(|p| !p.is_empty()) { String::new() } else { group.header.clone() },
-                                pips: group.pips.clone(),
-                                count: group.decks.len(),
-                                class: "deck-group row-enter",
-                                open: expanded,
-                                on_toggle: {
-                                    let group_key = group.key();
-                                    move |()| driver.dispatch(Action::ToggleGroup(group_key.clone()))
-                                },
-                                for profile in group.decks {
-                                    DeckEntry {
-                                                key: "{profile.id}",
-                                                onopen: {
-                                                    let deck_id = profile.id;
-                                                    move |()| driver.dispatch(Action::OpenDeck(deck_id))
-                                                },
-                                                profile,
-                                            }
-                                }
-                            }
-                        }
+                    DeckGroups {
+                        groups,
+                        grouped: group_by != GroupBy::None,
+                        folded,
+                        on_fold: move |key| driver.dispatch(Action::ToggleGroup(key)),
+                        on_open: move |deck_id| driver.dispatch(Action::OpenDeck(deck_id)),
                     }
                 }
             }

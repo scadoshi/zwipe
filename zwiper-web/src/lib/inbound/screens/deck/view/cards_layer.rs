@@ -26,7 +26,6 @@ use zwipe_ui::deck_cards::keys::RowInfo;
 use zwipe_ui::deck_cards::stacks::CardsView;
 use zwipe_ui::screens::deck_cards::TITLE;
 
-use super::ghost::DeckBandsGhost;
 use crate::inbound::app::EscKeeps;
 use crate::inbound::chrome::leave_guard::use_route_overlay;
 use crate::inbound::router::Route;
@@ -160,7 +159,7 @@ pub(crate) fn DeckCardsLayer(
                     if !loaded && stacks_on {
                         DeckStacksGhost { key: "{touch}", touch }
                     } else if !loaded {
-                        DeckBandsGhost {}
+                        components::DeckBandsGhost {}
                     } else if stacks_on {
                         DeckStacks {
                             // A change of input lays the stacks out again for it.

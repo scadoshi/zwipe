@@ -229,7 +229,7 @@ pub use charts::{
     ManaCurve, ManaFulfillment,
 };
 pub use chip_bars_ghost::ChipBarsGhost;
-pub use chip_ghost::{ChipGhost, ChipGhostItem, ChipRowGhost};
+pub use chip_ghost::{ChipGhost, ChipGhostItem, ChipRowGhost, IconButtonGhost};
 pub use clone_name_input::CloneNameInput;
 pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
 pub use commander_quick_add::{CommanderQuickAdd, QuickAddGhost};
@@ -245,8 +245,8 @@ pub use deck_cards_view::{
     use_stack_details_sync,
 };
 pub use deck_drawer::{DeckDrawerBody, DeckDrawerGhost, DeckDrawerSheet, DeckOpener};
-pub use deck_entry::DeckEntry;
-pub use deck_fold_ghost::{DeckFoldGhost, DeckProfileGhost};
+pub use deck_entry::{DeckEntry, DeckGroups};
+pub use deck_fold_ghost::{DeckBandsGhost, DeckFoldGhost, DeckProfileGhost};
 pub use deck_form::{DeckFields, DeckFormPickers, DeckFormSkeleton};
 pub use deck_group::DeckGroupSection;
 pub use deck_head_ghost::{DeckHeadGhost, GhostWords};
@@ -288,7 +288,7 @@ pub use leave_prompt::{LeaveCopy, LeavePrompt};
 pub use list_more::{ListMore, ends_list_more_leave};
 pub use load_failed::LoadFailed;
 pub use logout_dialog::LogoutDialog;
-pub use maybeboard_controls::{ShowArtRow, SortRow};
+pub use maybeboard_controls::{MaybeboardGhost, ShowArtRow, SortRow, SuggestedGhost};
 pub use media::{
     COMPUTER_QUERY, KIT_MODAL_PX, POINTER_QUERY, STATS_COLUMN_PX, WIDE_PX, use_computer,
     use_min_width, use_pointer, use_wide, use_wide_crossing,
