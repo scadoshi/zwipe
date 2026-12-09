@@ -16,7 +16,7 @@ use components::swipe_stack::{
 };
 use components::{
     CardGhost, DeckDrawerSheet, DeckOpener, DockEye, DockFilter, FromRow, Mounted, RootModel,
-    SheetFrame, SheetWide, use_back_online, use_details_eye, use_mounted,
+    use_back_online, use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -601,13 +601,11 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             }
         }
         if let Some(card) = current {
-            SheetFrame { wide: SheetWide::Modal,
-                CardDetailsSheet {
-                    on_image: move |_| control.lift(),
-                    open: show_details,
-                    card: card.clone(),
-                    on_printings: move |()| printing_open.set(true),
-                }
+            CardDetailsSheet {
+                on_image: move |_| control.lift(),
+                open: show_details,
+                card: card.clone(),
+                on_printings: move |()| printing_open.set(true),
             }
             PrintingSheet {
                 card,

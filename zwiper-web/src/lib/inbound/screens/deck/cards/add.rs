@@ -23,7 +23,7 @@ use components::swipe_stack::{
 };
 use components::{
     CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow,
-    LoadFailed, Mounted, PileEnd, PrintingsFace, RootModel, SheetFrame, SheetWide, next_card_face,
+    LoadFailed, Mounted, PileEnd, PrintingsFace, RootModel, next_card_face,
     open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order, use_back_online,
     use_details_eye, use_mounted,
 };
@@ -860,24 +860,22 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                     faces.write().insert(id, next);
                 };
                 rsx! {
-                    SheetFrame { wide: SheetWide::Modal,
-                        if at == Source::Search {
-                            CardDetailsSheet {
-                                on_image: move |_| control.lift(),
-                                open: show_details,
-                                card: card.clone(),
-                                on_printings: move |()| printing_open.set(true),
-                                face,
-                                on_face_change,
-                            }
-                        } else {
-                            CardDetailsSheet {
-                                on_image: move |_| control.lift(),
-                                open: show_details,
-                                card: card.clone(),
-                                face,
-                                on_face_change,
-                            }
+                    if at == Source::Search {
+                        CardDetailsSheet {
+                            on_image: move |_| control.lift(),
+                            open: show_details,
+                            card: card.clone(),
+                            on_printings: move |()| printing_open.set(true),
+                            face,
+                            on_face_change,
+                        }
+                    } else {
+                        CardDetailsSheet {
+                            on_image: move |_| control.lift(),
+                            open: show_details,
+                            card: card.clone(),
+                            face,
+                            on_face_change,
                         }
                     }
                 }
