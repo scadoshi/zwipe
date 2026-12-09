@@ -1,9 +1,9 @@
-use components::{HintKey, Panel, Skeleton, SkeletonBar};
+use components::HintKey;
 use dioxus::prelude::*;
 use zwipe_client::ClientError;
 use zwipe_ui::write_repeat;
 
-use crate::components::{OpenApp, OpenAppGhost, PageMeta};
+use crate::components::{OpenApp, Outcome, OutcomeGhost, PageMeta};
 use crate::{Nav, api};
 
 /// Why a verification didn't go through, and what the page says about it.
@@ -47,53 +47,35 @@ pub fn Verify(token: String) -> Element {
             path: "/verify",
         }
         Nav {}
-        main { id: "content", class: "form-page content-enter",
+        main { id: "content", class: "page content-enter",
             match &*result.read() {
-                None => rsx! {
-                    Panel {
-                        title_h1: true,
-                        centered: true,
-                        title_bar: rsx! {
-                            SkeletonBar { class: "outcome-ghost-title" }
-                        },
-                        actions: rsx! { OpenAppGhost {} },
-                        Skeleton { label: "Verifying", SkeletonBar { class: "outcome-ghost-line" } }
-                    }
-                },
+                None => rsx! { OutcomeGhost { label: "Verifying" } },
                 Some(Ok(())) => rsx! {
-                    div { class: "outcome-success",
-                    Panel { title: "Email verified", title_h1: true, centered: true,
+                    Outcome { title: "Email verified",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { class: "card-summary", "You can close this page and go back to the app." }
-                    }
+                        p { "You can close this page and go back to the app." }
                     }
                 },
                 // A mail scanner opening the link first spends it and does the
                 // verifying, so a dead link can't claim it failed.
                 Some(Err(Failure::DeadLink)) => rsx! {
-                    div { class: "outcome-error",
-                    Panel { title: "Link already used or expired", title_h1: true, centered: true,
+                    Outcome { title: "Link already used or expired",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { class: "card-summary", "If you already verified, you're all set. If not, use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
-                    }
+                        p { "If you already verified, you're all set. If not, use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
                     }
                 },
                 Some(Err(Failure::Lost)) => rsx! {
-                    div { class: "outcome-error",
-                    Panel { title: write_repeat::LINK_UNCONFIRMED_TITLE, title_h1: true, centered: true,
+                    Outcome { title: write_repeat::LINK_UNCONFIRMED_TITLE,
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { class: "card-summary", {write_repeat::VERIFY_LOST} }
-                        p { class: "card-summary", "If not, use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
-                    }
+                        p { {write_repeat::VERIFY_LOST} }
+                        p { "If not, use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
                     }
                 },
                 Some(Err(Failure::Other(e))) => rsx! {
-                    div { class: "outcome-error",
-                    Panel { title: "Verification failed", title_h1: true, centered: true,
+                    Outcome { title: "Verification failed",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { class: "card-summary", "{e}" }
-                        p { class: "card-summary", "Use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
-                    }
+                        p { "{e}" }
+                        p { "Use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
                     }
                 },
             }

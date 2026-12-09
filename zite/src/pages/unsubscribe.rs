@@ -1,8 +1,7 @@
-use components::Panel;
 use dioxus::prelude::*;
 use zwipe_client::ClientError;
 
-use crate::components::PageMeta;
+use crate::components::{Outcome, PageMeta};
 use crate::{Nav, api};
 
 /// Where an unsubscribe stands.
@@ -59,37 +58,33 @@ pub fn Unsubscribe(user: String, tag: String) -> Element {
             path: "/unsubscribe",
         }
         Nav {}
-        main { id: "content", class: "form-page unsubscribe content-enter",
+        main { id: "content", class: "page content-enter",
             match current {
                 Stage::Done => rsx! {
-                    div { class: "outcome-success",
-                    Panel { title: "Unsubscribed", title_h1: true, centered: true,
-                        p { class: "card-summary", "You won't get these emails again." }
-                    }
+                    Outcome { title: "Unsubscribed",
+                        p { "You won't get these emails again." }
                     }
                 },
                 Stage::DeadLink => rsx! {
-                    div { class: "outcome-error",
-                    Panel { title: "Link not valid", title_h1: true, centered: true,
-                        p { class: "card-summary", "Open the link from the email again." }
-                    }
+                    Outcome { title: "Link not valid",
+                        p { "Open the link from the email again." }
                     }
                 },
                 Stage::Confirm | Stage::Sending | Stage::Failed => rsx! {
-                    Panel { title: "Unsubscribe", title_h1: true, centered: true,
+                    Outcome { title: "Unsubscribe",
                         actions: rsx! {
                             button {
                                 r#type: "button",
-                                class: "panel-action",
+                                class: "btn-action btn-primary",
                                 disabled: current == Stage::Sending,
                                 onclick: unsubscribe,
                                 if current == Stage::Sending { "Unsubscribing…" } else { "Unsubscribe" }
                             }
                         },
                         if current == Stage::Failed {
-                            p { class: "card-summary", "That didn't go through. Try again in a minute." }
+                            p { "That didn't go through. Try again in a minute." }
                         } else {
-                            p { class: "card-summary", "Stop these emails from Zwipe?" }
+                            p { "Stop these emails from Zwipe?" }
                         }
                     }
                 },

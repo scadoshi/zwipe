@@ -1,9 +1,9 @@
-use components::{HintKey, Panel, Skeleton, SkeletonBar, icons};
+use components::{HintKey, icons};
 use dioxus::prelude::*;
 use zwipe_client::ClientError;
 use zwipe_ui::write_repeat;
 
-use crate::components::{OpenApp, OpenAppGhost, PageMeta};
+use crate::components::{OpenApp, Outcome, OutcomeGhost, PageMeta};
 use crate::{Nav, api};
 
 /// Why a confirmation didn't go through, and what the page says about it.
@@ -58,58 +58,38 @@ pub fn ConfirmEmail(token: String) -> Element {
             path: "/confirm-email",
         }
         Nav {}
-        main { id: "content", class: "form-page content-enter",
+        main { id: "content", class: "page content-enter",
             match &*result.read() {
-                None => rsx! {
-                    Panel {
-                        title_h1: true,
-                        centered: true,
-                        title_bar: rsx! {
-                            SkeletonBar { class: "outcome-ghost-title" }
-                        },
-                        actions: rsx! { OpenAppGhost {} },
-                        Skeleton { label: "Confirming", SkeletonBar { class: "outcome-ghost-line" } }
-                    }
-                },
+                None => rsx! { OutcomeGhost { label: "Confirming" } },
                 Some(Ok(())) => rsx! {
-                    div { class: "outcome-success",
-                    Panel { title: "Email changed", title_h1: true, centered: true,
+                    Outcome { title: "Email changed",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { class: "card-summary", "Your account uses this address now. You can close this page and go back to the app." }
-                    }
+                        p { "Your account uses this address now. You can close this page and go back to the app." }
                     }
                 },
                 Some(Err(Failure::DeadLink)) => rsx! {
-                    div { class: "outcome-error",
-                    Panel { title: "Link already used or expired", title_h1: true, centered: true,
+                    Outcome { title: "Link already used or expired",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { class: "card-summary", "If you already confirmed, your new email is active. " HintKey { "Account" } " in the app shows which email your account uses." }
-                    }
+                        p { "If you already confirmed, your new email is active. " HintKey { "Account" } " in the app shows which email your account uses." }
                     }
                 },
                 Some(Err(Failure::Taken)) => rsx! {
-                    div { class: "outcome-error",
-                    Panel { title: "Email not changed", title_h1: true, centered: true,
+                    Outcome { title: "Email not changed",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { class: "card-summary", "Another account started using this address after you asked for it. Your email is the same as before." }
-                    }
+                        p { "Another account started using this address after you asked for it. Your email is the same as before." }
                     }
                 },
                 Some(Err(Failure::Lost)) => rsx! {
-                    div { class: "outcome-error",
-                    Panel { title: write_repeat::LINK_UNCONFIRMED_TITLE, title_h1: true, centered: true,
+                    Outcome { title: write_repeat::LINK_UNCONFIRMED_TITLE,
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { class: "card-summary", {write_repeat::CONFIRM_EMAIL_LOST} }
-                    }
+                        p { {write_repeat::CONFIRM_EMAIL_LOST} }
                     }
                 },
                 Some(Err(Failure::Other(e))) => rsx! {
-                    div { class: "outcome-error",
-                    Panel { title: "Email not changed", title_h1: true, centered: true,
+                    Outcome { title: "Email not changed",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { class: "card-summary", "{e}" }
-                        p { class: "card-summary", "To try again, use " HintKey { icons::DockIcon { path: icons::PENCIL } } " next to your email on " HintKey { "Account" } " in the app." }
-                    }
+                        p { "{e}" }
+                        p { "To try again, use " HintKey { icons::DockIcon { path: icons::PENCIL } } " next to your email on " HintKey { "Account" } " in the app." }
                     }
                 },
             }

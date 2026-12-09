@@ -8,10 +8,9 @@
 //! An inform-and-stop alert: deliberately a dead end, the nav is right there
 //! for anyone who wants to explore.
 
-use components::Panel;
 use dioxus::prelude::*;
 
-use crate::components::PageMeta;
+use crate::components::{Outcome, PageMeta};
 use crate::{Footer, Nav, Route};
 
 #[component]
@@ -25,14 +24,13 @@ pub fn NotFound(segments: Vec<String>) -> Element {
         // Keep dead paths out of search results.
         document::Meta { name: "robots", content: "noindex" }
         Nav {}
-        main { id: "content", class: "dead-end content-enter",
-            Panel {
+        main { id: "content", class: "page content-enter",
+            Outcome {
                 title: "Page not found",
-                title_h1: true,
                 actions: rsx! {
-                    Link { class: "panel-action", to: Route::Home {}, "Home" }
+                    Link { class: "btn-action", to: Route::Home {}, "Home" }
                 },
-                p { class: "subtitle",
+                p {
                     "Nothing lives at this address. It may have moved with a site update, or the link may be incomplete."
                 }
             }
