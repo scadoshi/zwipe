@@ -10,19 +10,15 @@
 //! }
 //! ```
 //!
-//! Where the kit draws a sheet form as a modal it is the kit's modal, wide
-//! enough to read in, with the title bar's × and the Search label and box,
-//! the letters and the list inside; below that it is the app's full-screen
-//! overlay. While it is the topmost modal, over the sheet that opened it,
-//! `/` focuses the search, a letter key jumps to that letter while the search
-//! is empty and unfocused, and Esc closes it, as the × or the header's back
-//! arrow do. The page's own keys stand down while it is open.
+//! It is the shared side drawer at every width, titled Oracle tags with its ×
+//! and `?`, the Search label and box, the letters and the list inside. While it
+//! is the topmost modal, over the sheet that opened it, `/` focuses the search,
+//! a letter key jumps to that letter while the search is empty and unfocused,
+//! and Esc closes it, as the × does. The page's own keys stand down while it is
+//! open.
 
 use components::keys::{DICTIONARY, focus_by_id, use_modal_keys};
-use components::{
-    BackArrow, Button, ButtonVariant, ClearWrap, PageHeader, SheetFrame, SheetWide,
-    use_overlay_back,
-};
+use components::{ClearWrap, DrawerSheet, use_overlay_back};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::use_toast;
 use zwipe_client::ZwipeClient;
@@ -32,7 +28,6 @@ use zwipe_ui::telemetry::vocabulary::{OracleTagScreen, Screen};
 
 use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::ghost::{GhostChip, GhostText, GhostWords};
-use crate::inbound::chrome::media::{KIT_MODAL_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 use crate::inbound::telemetry;
@@ -54,10 +49,6 @@ pub fn OracleTagDictionary(mut open: Signal<bool>, on_use: EventHandler<String>)
     let mut query = use_signal(String::new);
     let mut examples_open = use_signal(|| false);
     let mut examples_slug = use_signal(String::new);
-    let modal = use_min_width(KIT_MODAL_PX);
-    // The modal mounts shut and opens a frame later, so it settles in.
-    let mut shown = use_signal(|| false);
-    use_effect(move || shown.set(true));
 
     use_hook(move || cache.ensure_oracle_tags(client));
     let mut warned = use_signal(|| false);
@@ -177,32 +168,22 @@ pub fn OracleTagDictionary(mut open: Signal<bool>, on_use: EventHandler<String>)
             }
         }
     };
-    if modal() {
-        return rsx! {
-            DictionaryModal { open, layer: layer(), shown: shown(), hint_open, body }
-            OneTimeHintDialog { hint: OneTimeHint::OracleTagDictionary, open: hint_open }
-            {examples}
-        };
-    }
-
     rsx! {
-        div {
-            class: "screen dict-overlay web-large-modal web-dictionary",
-            style: layer().map(|z| format!("--overlay-z: {z};")),
-            PageHeader {
-                title: "Oracle tags",
-                leading: rsx! {
-                    BackArrow { class: "page-header-support", onclick: move |()| open.set(false) }
-                },
-                on_hint: move |()| {
-                    let mut hint_open = hint_open;
-                    hint_open.set(true);
-                },
-            }
-            div { class: "screen-content content-enter", {body} }
-            OneTimeHintDialog { hint: OneTimeHint::OracleTagDictionary, open: hint_open }
-            {examples}
+        DrawerSheet {
+            layer: layer(),
+            open,
+            title: "Oracle tags",
+            on_close: move |()| open.set(false),
+            on_hint: move |()| {
+                let mut hint_open = hint_open;
+                hint_open.set(true);
+            },
+            every_width: true,
+            class: "web-dict-drawer",
+            {body}
         }
+        OneTimeHintDialog { hint: OneTimeHint::OracleTagDictionary, open: hint_open }
+        {examples}
     }
 }
 
@@ -273,99 +254,5 @@ fn DictionarySkeleton() -> Element {
                 }
             }
         }
-    }
-}
-
-/// The dictionary as the kit's modal, from the kit's modal width on: a dimmed backdrop that closes
-/// it, then the sheet titled Oracle tags with its × and `?` (`hint_open`) over `body`. It draws at
-/// its own `layer`, its place among the open overlays, so it sits over a filter drawer opened
-/// before it even inside a host with a layer of its own (the commander swipe screen); without
-/// one it falls back to the stylesheet's.
-#[component]
-fn DictionaryModal(
-    mut open: Signal<bool>,
-    layer: Option<u32>,
-    shown: bool,
-    hint_open: Signal<bool>,
-    body: Element,
-) -> Element {
-    let class = if shown {
-        "bottom-sheet show"
-    } else {
-        "bottom-sheet"
-    };
-    rsx! {
-        div {
-            class: "web-dict-sheet",
-            style: layer.map(|z| format!("--overlay-z: {z};")),
-            SheetFrame { wide: SheetWide::Modal,
-                div {
-                    class: if shown { "sheet-backdrop show" } else { "sheet-backdrop" },
-                    onclick: move |_| open.set(false),
-                }
-                div {
-                    class,
-                    role: "dialog",
-                    "aria-label": "Oracle tags",
-                    "aria-modal": "true",
-                    div { class: "sheet-header", style: "position: relative;",
-                        button {
-                            class: "sheet-close",
-                            "aria-label": "Close",
-                            onclick: move |_| open.set(false),
-                            "\u{00d7}"
-                        }
-                        span { class: "sheet-title", "Oracle tags" }
-                        Button {
-                            variant: ButtonVariant::Action,
-                            class: "drawer-sheet-hint",
-                            onclick: move |_| {
-                                let mut hint_open = hint_open;
-                                hint_open.set(true);
-                            },
-                            "?"
-                        }
-                    }
-                    div { class: "sheet-content", {body} }
-                }
-            }
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use dioxus::dioxus_core::NoOpMutations;
-
-    use super::*;
-
-    #[test]
-    fn the_wide_dictionary_draws_at_its_own_place_over_what_opened_before_it() {
-        fn app() -> Element {
-            let open = use_signal(|| true);
-            let hint_open = use_signal(|| false);
-            rsx! {
-                // A host with a layer of its own, as the commander swipe screen is at 200, whose
-                // filter drawer sits at 202: the dictionary opened over it is at 204.
-                div { style: "--overlay-z: 200;",
-                    DictionaryModal {
-                        open,
-                        layer: Some(204),
-                        shown: true,
-                        hint_open,
-                        body: rsx! { p { "list" } },
-                    }
-                }
-            }
-        }
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dom.render_immediate(&mut NoOpMutations);
-        let html = dioxus_ssr::render(&dom);
-        assert!(
-            html.contains(r#"<div class="web-dict-sheet" style="--overlay-z: 204;">"#),
-            "its own layer, not the host's 200: {html}"
-        );
-        assert!(html.contains(r#"aria-modal="true""#), "{html}");
     }
 }

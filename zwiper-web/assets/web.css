@@ -929,8 +929,8 @@ body {
 /* ---- Printing picker's cover flow ----
 
    From the kit's modal width the printing picker is a large modal over a
-   dimmed page, layered over a details sheet as .sheet-over layers the
-   narrow picker, with components' cover flow filling it. Under the flow
+   dimmed page, layered over a details drawer, with components' cover flow
+   filling it. Under the flow
    sit the selected printing's set, number and prices and the dock with
    Select. */
 .web-flow {
@@ -1875,96 +1875,39 @@ body {
     margin-bottom: var(--space-2);
 }
 
-/* ---- Oracle tag dictionary ---- */
+/* ---- Oracle tag dictionary ----
 
-/* Below the breakpoint the browse wrapper adds no box, so the controls and
-   list sit in the screen's column as in the app. */
+   The dictionary's drawer: the Search label and box, the letters in one
+   row under them that scrolls sideways, then the list, which scrolls under
+   the controls and runs the drawer's width. */
+.web-dict-drawer > .sheet-content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
 .web-dict-browse {
-    display: contents;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+}
+
+.web-dict-browse .dict-controls,
+.web-dict-browse .dict-list {
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.web-dict-browse .dict-controls {
+    padding-left: 0;
+    padding-right: 0;
 }
 
 .dict-controls > .input-clear-wrap {
     margin-bottom: 0;
-}
-
-/* The dictionary's controls sit as close under its header as a picker's
-   do under the drawer's: their own top padding, with none from the page
-   (the header already sits below the status bar). */
-.web-dictionary > .screen-content {
-    padding-top: 0;
-}
-
-@media (min-width: 900px) {
-    .web-dictionary > .screen-content {
-        align-items: stretch;
-        min-height: 0;
-    }
-
-    /* The Search label and box, the letters in one row under them, then
-       the list, one column up to the page's width. */
-    .web-dict-browse {
-        display: flex;
-        flex-direction: column;
-        flex: 1 1 auto;
-        min-height: 0;
-        width: 100%;
-        max-width: var(--web-page-max);
-        margin: 0 auto;
-        padding: 0 var(--space-5);
-        box-sizing: border-box;
-    }
-
-    .web-dict-browse .dict-controls {
-        max-width: none;
-        padding: var(--space-3) 0;
-    }
-
-    .web-dict-browse .dict-skeleton-search {
-        max-width: var(--web-field-max);
-    }
-
-    .web-dict-browse .dict-letter-rail {
-        -webkit-mask-image: none;
-        mask-image: none;
-    }
-
-    .web-dict-browse .dict-letter-rail > * {
-        flex: 1 1 0;
-        min-width: 1.75rem;
-    }
-
-    .web-dict-browse .dict-list {
-        max-width: none;
-        min-height: 0;
-    }
-}
-
-/* The dictionary as the kit's modal: its list runs down to the modal's own
-   border, so it is cut there with no fade; it still fades in under the
-   letters, which have no rule under them. */
-.web-dict-sheet .dict-list {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1rem);
-    mask-image: linear-gradient(to bottom, transparent 0, #000 1rem);
-}
-
-/* Below the breakpoint the dictionary is the whole window, and its Search
-   box, letters and list fill its width; the letters keep one row that
-   scrolls sideways. */
-@media (max-width: 899px) {
-    .web-dict-browse {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        flex: 1 1 auto;
-        min-height: 0;
-        width: 100%;
-    }
-
-    .web-dict-browse .dict-controls,
-    .web-dict-browse .dict-list {
-        max-width: none;
-        box-sizing: border-box;
-    }
 }
 
 /* ---- Deck list ---- */
@@ -1997,46 +1940,6 @@ body {
     .deck-group > .deck-fold-body > .deck-fold-inner {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;
-    }
-}
-
-/* ---- The oracle tag dictionary as the kit's modal ----
-
-   From the kit's modal width the dictionary is its modal, the large
-   overlay's size so the descriptions read at length, layered over a
-   picker's drawer and under the examples overlay. The Search label and
-   box, the letters and the list keep their wide layout; the list scrolls
-   under the controls. */
-.web-dict-sheet {
-    display: contents;
-}
-
-@media (min-width: 60rem) {
-    .web-dict-sheet > .sheet-form-modal > .sheet-backdrop {
-        z-index: var(--overlay-z, 220);
-    }
-
-    .web-dict-sheet > .sheet-form-modal > .bottom-sheet {
-        z-index: calc(var(--overlay-z, 220) + 1);
-        width: min(76rem, calc(100vw - 4rem));
-        height: 92vh;
-        max-height: 92vh;
-    }
-
-    /* The list runs to the sheet's foot; the kit's last-child padding
-       moves inside it, so its last entry still scrolls clear. */
-    .web-dict-sheet .bottom-sheet > .sheet-content:last-child {
-        overflow: hidden;
-        padding: 0 var(--space-5);
-    }
-
-    .web-dict-sheet .web-dict-browse {
-        max-width: none;
-        padding: 0;
-    }
-
-    .web-dict-sheet .dict-list {
-        padding-bottom: var(--space-5);
     }
 }
 

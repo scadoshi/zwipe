@@ -38,18 +38,12 @@ pub fn cursor_guard_js(sheet_class: &str) -> String {
     browser_guard(Modifiers::Refused, &overlays)
 }
 
-/// Open overlays that keep the screen's keys to themselves: a dialog, a sheet or drawer, and the
-/// Oracle tags dictionary's full-screen form, which answers its own keys ([`top_modal_guard_js`]).
-pub const OVERLAY_SELECTORS: [&str; 3] = [
-    ".alert-dialog[data-state=\"open\"]",
-    OPEN_SHEET,
-    ".web-dictionary",
-];
+/// Open overlays that keep the screen's keys to themselves: a dialog, and a sheet or drawer.
+pub const OVERLAY_SELECTORS: [&str; 2] = [".alert-dialog[data-state=\"open\"]", OPEN_SHEET];
 
-/// The Oracle tags dictionary in either form: the full-screen overlay, or the wide modal's sheet.
-/// It opens over the sheet that asked for it (the filter, the deck form's Oracle tags picker), so
-/// its keys go through [`top_modal_guard_js`].
-pub const DICTIONARY: &str = ".web-dictionary, .web-dict-sheet .bottom-sheet";
+/// The Oracle tags dictionary's drawer. It opens over the sheet that asked for it (the filter, the
+/// deck form's Oracle tags picker), so its keys go through [`top_modal_guard_js`].
+pub const DICTIONARY: &str = ".bottom-sheet.web-dict-drawer";
 
 /// The guard for a modal's own keys, `modal` a selector: they reach it while it is the topmost
 /// open modal ([`MODAL_SELECTORS`]), whatever it sits over, and not while typing in a field or
@@ -210,19 +204,6 @@ mod tests {
         assert!(
             js.contains("return !typing"),
             "typing in its search still types: {js}"
-        );
-        assert!(
-            DICTIONARY.contains(".web-dictionary")
-                && DICTIONARY.contains(".web-dict-sheet .bottom-sheet"),
-            "both forms, the full-screen overlay and the wide modal: {DICTIONARY}"
-        );
-    }
-
-    #[test]
-    fn the_full_screen_dictionary_keeps_the_page_s_keys_from_it() {
-        assert!(
-            OVERLAY_SELECTORS.contains(&".web-dictionary"),
-            "no page key (t, j, k) acts under it: {OVERLAY_SELECTORS:?}"
         );
     }
 
