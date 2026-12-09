@@ -391,9 +391,13 @@
     padding-bottom: var(--space-3);
 }
 
+/* Label and value share one line whenever both fit. A value wider than
+   what the label leaves wraps whole onto a second line, on the right edge,
+   the same way on every row (house rules, settings lists). */
 .settings-row {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     padding: var(--space-4);
@@ -408,21 +412,33 @@
     flex-shrink: 0;
 }
 
-/* The row's value, on the right: text, chips or a control, wrapping onto
-   more lines rather than pushing the label out. */
+/* The row's value, on the right: text, chips or a control, set inline so a
+   group too wide for one line breaks into balanced lines (never a lone chip
+   on the last one). Each item carries half the line gap above and below,
+   and the value's negative margin takes that back, so a one-line value
+   centers on the label exactly. */
 .settings-row-value {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    font-size: 1rem;
-    font-weight: 400;
+    margin-left: auto;
+    margin-block: calc(-0.5 * var(--space-2));
     flex-shrink: 1;
     min-width: 0;
+    font-size: 1rem;
+    font-weight: 400;
     text-align: right;
+    text-wrap: balance;
     overflow-wrap: anywhere;
+}
+
+.settings-row-value > * {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-block: calc(0.5 * var(--space-2));
+}
+
+/* The gap between items; the first carries none, so a value fits beside
+   its label exactly when the old flex gap did. */
+.settings-row-value > * + * {
+    margin-left: var(--space-2);
 }
 
 /* A quiet line under a group of preference rows. A path or an error has no

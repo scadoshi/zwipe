@@ -1406,20 +1406,8 @@ button {
     color: color-mix(in srgb, var(--text-primary) 95%, var(--bg-primary));
 }
 
-/* A row whose value holds buttons keeps them on one line: where the
-   value does not fit beside the label it moves under it whole, at the
-   right, and its buttons share one height. */
-.settings-row:has(> .settings-row-value button) {
-    flex-wrap: wrap;
-}
-
-.settings-row-value:has(button) {
-    flex-wrap: nowrap;
-    margin-left: auto;
-}
-
+/* A button in a row's value keeps its label on one line. */
 .settings-row-value > button {
-    align-self: stretch;
     white-space: nowrap;
 }
 
@@ -2716,8 +2704,8 @@ img.card-ghost {
 }
 
 /* ---- Popouts (components::popout): Send to and the Sets page's Year ----
-   A popout is a kit panel's box (its background, corner and float shadow,
-   with no outline) set loose in the window,
+   A popout is a kit panel's box (the raised surface, corner and float
+   shadow, with no outline) set loose in the window,
    its script placing it and sizing it both ways. It shows from when the
    script places it until it has run back in. Its body scrolls once it
    reaches the room it has. */
@@ -2729,8 +2717,7 @@ img.card-ghost {
     width: min(21rem, calc(100vw - 2 * var(--space-2)));
     max-height: min(var(--popout-room, 70vh), 28rem);
     overflow: hidden;
-    background-color: var(--bg-primary);
-    border: none;
+    background-color: var(--bg-raised);
     border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);
     z-index: calc(var(--overlay-z, 240) + 1);
