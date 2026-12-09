@@ -130,7 +130,7 @@ button {
    children, so the content needs its own inset like the privacy screen). */
 .changelog-screen {
     width: calc(100% - 2rem);
-    max-width: 40rem;
+    max-width: var(--reading-max);
     padding-bottom: var(--space-4);
     text-align: left;
 }

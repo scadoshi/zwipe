@@ -891,6 +891,14 @@ nav .card-search-label.nav-icon svg {
         about, as a feed
  ==================== */
 
+/* A feed page (About, the privacy policy, Community, Contribute, the
+   downloads) reads in the shared reading column on the page column's left
+   edge, as the guide and changelog pages below do. */
+.feed {
+    max-width: var(--reading-max);
+    margin-inline: 0;
+}
+
 /* Headings the kit's feed leaves at the browser's size: a section's h3. */
 .feed h3 {
     margin: 0 0 var(--space-2);
@@ -980,11 +988,13 @@ nav .card-search-label.nav-icon svg {
  ==================== */
 
 /* The pages drawn by the shared guide and changelog components, and the
-   forms, lay out as one narrow column on the page color: the panels lose
-   their card (fill, edge, shadow, corners) and sections are set off by a rule
-   the width of the window instead. */
+   forms, lay out as the shared reading column on the page color, on the page
+   column's left edge: the panels lose their card (fill, edge, shadow,
+   corners) and sections are set off by a rule the width of the window
+   instead. */
 .page:has(.guide-index-head, .guide-content, .changelog) {
-    max-width: 46rem;
+    max-width: calc(var(--reading-max) + 2 * var(--space-5));
+    margin-left: max(0px, calc((100% - var(--zite-page-max)) / 2));
     font-size: 0.875rem;
 }
 

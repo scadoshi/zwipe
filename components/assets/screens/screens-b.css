@@ -886,7 +886,7 @@
     display: flex;
     flex-direction: column;
     width: calc(100% - 2rem);
-    max-width: 40rem;
+    max-width: var(--reading-max);
     padding-bottom: var(--space-4);
     text-align: left;
     color: var(--text-primary);
@@ -895,7 +895,6 @@
 
 .privacy-section {
     position: relative;
-    max-width: 46rem;
     padding-block: var(--space-5);
 }
 

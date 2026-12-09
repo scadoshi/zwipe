@@ -5,6 +5,12 @@
  * color literals is the mana pips' classic look (`.pips-classic` and the
  * colorless ink). */
 
+/* The reading column every text page shares (the privacy policy, the changelog and About, the
+   guides) in the web app, the app and on zwipe.net. */
+:root {
+    --reading-max: 60rem;
+}
+
 /* ---- Chip (orangui::Chip): the mana glyph inside a chip ---- */
 
 .chip .ms {

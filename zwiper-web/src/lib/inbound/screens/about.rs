@@ -84,7 +84,7 @@ pub fn About() -> Element {
     rsx! {
         ScreenFrame { title: about::TITLE, on_hint: move |()| hint.set(Some(HintTopic::Version)),
             div { class: "screen-content content-enter",
-                div { class: "changelog-screen web-about",
+                div { class: "changelog-screen",
                     ChangelogView {
                         data,
                         page_size: CHANGELOG_PAGE_SIZE,

@@ -747,43 +747,6 @@ body {
     filter: blur(6px);
 }
 
-/* ---- Privacy policy ---- */
-
-.web-privacy {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-}
-
-/* On a wide window the policy's sections run the page's width, under a
-   head of the same width. */
-@media (min-width: 900px) {
-    .web-privacy .privacy-content {
-        width: 100%;
-        max-width: var(--web-page-max);
-        padding: 0 var(--space-5) var(--space-4);
-        box-sizing: border-box;
-    }
-}
-
-/* ---- About ---- */
-
-/* About on a wide window: the changelog feed on the title's left edge, in the feed's
-   46rem column. */
-@media (min-width: 900px) {
-    .changelog-screen.web-about {
-        width: 100%;
-        max-width: var(--web-page-max);
-        margin: 0 auto;
-        padding: 0 var(--space-5) var(--space-4);
-        box-sizing: border-box;
-    }
-
-    .web-about .changelog {
-        max-width: 46rem;
-    }
-}
-
 /* ---- Sheets on a wide window ----
    The kit's SheetFrame draws them; the drawer starts under the bar, on a
    whole pixel so its border draws crisp. */
@@ -2177,10 +2140,9 @@ body {
         padding-right: var(--space-5);
     }
 
-    .changelog-screen.web-about,
-    .web-privacy .privacy-content {
+    .changelog-screen,
+    .privacy-content {
         width: calc(100% - 3rem);
-        max-width: none;
     }
 
     .import-controls {
@@ -2233,12 +2195,10 @@ body {
 
 /* ---- Guides ----
    The guide pages zwipe.net draws (components' GuideIndex and GuideArticle),
-   in the feed's narrow column with zwipe.net's side room. */
+   a text page (below). */
 .web-guides {
     width: 100%;
-    max-width: calc(46rem + 2 * var(--space-5));
-    margin: 0 auto;
-    padding: 0 var(--space-5) var(--space-4);
+    padding: 0 var(--space-4) var(--space-4);
     box-sizing: border-box;
     text-align: left;
 }
@@ -2249,9 +2209,19 @@ body {
     top: 1rem;
 }
 
-@media (max-width: 899px) {
+/* ---- Text pages ----
+   The privacy policy, About's changelog and the guides: on a wide window the
+   shared reading column, on the page title's left edge. */
+@media (min-width: 900px) {
+    .privacy-content,
+    .changelog-screen,
     .web-guides {
-        padding: 0 var(--space-4) var(--space-4);
+        align-self: flex-start;
+        width: 100%;
+        max-width: calc(var(--reading-max) + 2 * var(--space-5));
+        margin-left: max(0px, calc((100% - var(--web-page-max)) / 2));
+        padding: 0 var(--space-5) var(--space-4);
+        box-sizing: border-box;
     }
 }
 
