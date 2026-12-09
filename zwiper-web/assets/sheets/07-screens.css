@@ -1056,10 +1056,11 @@ button {
    shadow: the command zone's art at the left, then the name and its pips on
    one line and the chips on the next, each wrapping at natural widths. */
 
-/* Every row on Decks sits one --deck-list-gap from the next: the chip rows
-   and their wrapped lines, the group heads, the decks. An open group's decks
-   sit the gap under its head, with nothing added after the last, so the next
-   head's margin is the only gap. */
+/* The chip rows, their wrapped lines and the group heads sit one
+   --deck-list-gap apart. The decks sit 2px apart as card rows do: the row's
+   own 2px under it, and 2px between the two columns of a wide window. An open
+   group's decks sit the gap under its head, so the next head's margin is the
+   only gap after them. */
 .deck-list-stack {
     --deck-list-gap: var(--space-3);
 }
@@ -1074,7 +1075,7 @@ button {
 }
 
 .deck-list-stack .deck-group > .deck-fold-body > .deck-fold-inner {
-    gap: var(--deck-list-gap);
+    gap: 0 2px;
 }
 
 .deck-list-stack .deck-group:not(.folded) > .deck-fold-head + .deck-fold-body {
@@ -1082,9 +1083,15 @@ button {
     padding-bottom: 0;
 }
 
-/* The ungrouped rows have no head, so nothing follows them but the page. */
+/* The ungrouped rows have no head, so nothing follows them but the page.
+   With no fold to open, they never clip a row's hover grow. */
 .deck-list-stack .deck-ungrouped > .deck-fold-body {
     padding-bottom: 0;
+}
+
+/* With no fold to open, the rows show their hover grow past the list's edge. */
+.deck-ungrouped > .deck-fold-body > .deck-fold-inner {
+    overflow: visible;
 }
 
 /* The row's text inset and the art's own smaller inset: the art sits nearer
@@ -1316,20 +1323,6 @@ button {
     padding: var(--space-2) 0;
 }
 
-.skeleton-card-group {
-    margin-bottom: var(--panel-gap);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
-    overflow: hidden;
-}
-
-.skeleton-card-group-header {
-    padding: var(--space-2) var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
-}
-
 .skeleton-card-row {
     display: flex;
     align-items: center;
@@ -1344,14 +1337,6 @@ button {
 
 .skeleton-card-row:last-child {
     border-bottom: none;
-}
-
-.skeleton-card-bar-header {
-    width: 35%;
-}
-
-.skeleton-card-bar-header-wide {
-    width: 50%;
 }
 
 .skeleton-card-bar-row {
@@ -2326,8 +2311,10 @@ img.card-ghost {
     }
 }
 
+/* The start frame holds through any delay; the end frame is the row's own,
+   so nothing holds after, and a hovered row's grow can take the transform. */
 .row-enter {
-    animation: row-enter 0.25s ease-out both;
+    animation: row-enter 0.25s ease-out backwards;
 }
 
 /* Card name and price tags, then the Image button and the cart, centered on
@@ -3472,7 +3459,7 @@ img.card-ghost {
    persist across pip/filter narrowing, so the cascade doesn't replay there;
    a quick-added row mounts near the top and eases in the same way. */
 .maybeboard-list .card-row {
-    animation: row-enter 0.3s ease-out both;
+    animation: row-enter 0.3s ease-out backwards;
     animation-delay: var(--row-delay, 320ms);
 }
 

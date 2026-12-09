@@ -126,16 +126,17 @@
     min-width: 0;
 }
 
-/* A row under a mouse, a card's or a deck's, on the web and in the app: the accent tint and,
-   where motion is welcome, a slight grow, as a transform so its neighbors stay put. No shadow. */
+/* A row under a mouse, a card's or a deck's, on the web and in the app (never a
+   loading ghost): the accent tint and, where motion is welcome, a slight grow, as a
+   transform so its neighbors stay put. No shadow. */
 @media (hover: hover) {
-    .card-row:not(.card-row-note, .expanded, .set-row):hover {
+    .card-row:not(.card-row-note, .expanded, .set-row, .card-row-ghost, [aria-hidden="true"]):hover {
         background-color: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-primary));
     }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .card-row:not(.card-row-note, .expanded, .set-row):hover {
+    .card-row:not(.card-row-note, .expanded, .set-row, .card-row-ghost, [aria-hidden="true"]):hover {
         transform: scale(1.01);
     }
 }
@@ -666,14 +667,19 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
     color: var(--pip-ink-2);
 }
 
-/* A chip holding a mana pip is a choice in that pip's color. Unpicked, it is
-   the kit's gray chip with the symbol in the pip's color; picked, it fills
-   with the pip's color and the symbol takes the pip's ink, which the fill's
-   lightness picks. The pip inside, bare or in an identity's pips, is its
-   symbol alone, with no fill of its own; a ghost chip hides it, so the
-   ghost is the chip's shape alone. */
+/* A chip holding a mana pip is a choice in that pip's color, the pip bare
+   or in an identity's pips. Unpicked, it has no fill: an outline and the
+   symbol in the pip's color. Picked, it fills with the pip's color and the
+   symbol takes the page color. The outline is an inset ring in place of the
+   kit's clear 1px border, the padding taking the border's room back, so the
+   chip keeps its size. The pip inside is its symbol alone, with no fill of
+   its own; a ghost chip hides it, so the ghost is the outline alone. */
 .chip:has(i.ms.ms-cost) {
     --pip-fill: #beb9b2;
+    --fill: transparent;
+    border: 0;
+    padding: calc(var(--space-1) + 1px) calc(var(--space-2) + 1px);
+    box-shadow: inset 0 0 0 1.5px var(--pip-fill);
 }
 
 .chip:has(.ms-w) {
@@ -698,6 +704,7 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
 
 .chip.selected:has(i.ms.ms-cost) {
     --fill: var(--pip-fill);
+    --on-fill: var(--bg-primary);
 }
 
 .chip i.ms.ms-cost {
@@ -709,7 +716,16 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
 }
 
 .chip.selected:not(.ghost-box) i.ms.ms-cost {
-    color: var(--pip-ink);
+    color: var(--bg-primary);
+}
+
+/* WebKit without corner-shape masks chips to a squircle, which cuts the
+   ring at the corners, so a pip chip keeps plain rounded corners there. */
+@supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
+    .chip:has(i.ms.ms-cost) {
+        border-radius: var(--chip-radius);
+        -webkit-mask-box-image: none;
+    }
 }
 
 /* Colorless/generic pips render a numeral that crowds the squircle border.
@@ -4962,14 +4978,13 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     padding-right: var(--space-4);
 }
 
+/* The header row stands apart by its muted, smaller text and the space
+   under it, with no rule. */
 .data-table thead th {
+    padding-bottom: var(--space-2);
     font-size: 0.7rem;
     letter-spacing: 0.05em;
     color: var(--ink-text-muted, var(--text-muted));
-}
-
-.data-table thead tr {
-    border-bottom: 1px solid var(--border-secondary);
 }
 
 /* A row's label may be a chip to tap, such as an Oracle tag that opens its
