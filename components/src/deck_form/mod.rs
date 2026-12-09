@@ -19,7 +19,7 @@ pub use self::pickers::DeckFormPickers;
 pub use self::skeleton::DeckFormSkeleton;
 use self::slot_field::SlotField;
 use crate::hint::{HintButton, open_topic};
-use crate::{ClearWrap, Pressable, TagChoice, TagSelector, TextInput};
+use crate::{ClearWrap, ClearX, Pressable, TagChoice, TagSelector, TextInput};
 
 /// One option button: a squircle in the neutral fill, the accent fill while `on`.
 #[component]
@@ -31,25 +31,6 @@ fn OptionButton(on: bool, onclick: EventHandler<()>, children: Element) -> Eleme
             "aria-pressed": on,
             onclick: move |_| onclick.call(()),
             {children}
-        }
-    }
-}
-
-/// A field's ×, which empties it; `label` says what it clears.
-#[component]
-fn ClearX(label: String, onclick: EventHandler<()>) -> Element {
-    rsx! {
-        button {
-            r#type: "button",
-            class: "clear-btn",
-            "aria-label": label,
-            onclick: move |evt| {
-                evt.stop_propagation();
-                onclick.call(());
-            },
-            // Its keys stay with it: Enter clears without opening the field it sits in.
-            onkeydown: move |evt| evt.stop_propagation(),
-            "\u{00d7}"
         }
     }
 }

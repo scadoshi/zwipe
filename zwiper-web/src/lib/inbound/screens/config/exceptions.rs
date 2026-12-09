@@ -107,11 +107,7 @@ pub(super) fn ExceptionsSheet(
                 div { class: "collapsible-inner",
                     div { class: "label-row",
                         label { class: "label-xs", "{draft().len()} selected" }
-                        button {
-                            class: "clear-btn",
-                            onclick: move |_| draft.set(Vec::new()),
-                            "\u{00d7}"
-                        }
+                        components::ClearX { onclick: move |()| draft.set(Vec::new()) }
                     }
                 }
             }

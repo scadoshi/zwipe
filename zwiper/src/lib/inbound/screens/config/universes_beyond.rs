@@ -67,11 +67,7 @@ pub fn UniversesBeyondExceptionsSheet(
                 div { class: "collapsible-inner",
                     div { class: "label-row",
                         label { class: "label-xs", { model::selected_line(draft.len()) } }
-                        button {
-                            class: "clear-btn",
-                            onclick: move |_| on.call(Action::ClearExceptions),
-                            "\u{00d7}"
-                        }
+                        components::ClearX { onclick: move |()| on.call(Action::ClearExceptions) }
                     }
                 }
             }

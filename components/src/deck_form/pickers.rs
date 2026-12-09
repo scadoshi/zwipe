@@ -8,10 +8,9 @@ use zwipe_ui::deck::form::format_details;
 use zwipe_ui::deck::pickers::{self, Picker, TagPicker};
 use zwipe_ui::screens::deck_form::{Action, State};
 
-use super::ClearX;
 use crate::hint::{ContentHintDialog, guide_for_screen};
 use crate::{
-    AlertDialog, DialogAction, PickerSheet, TagChoice, TagSearch, TagSelector,
+    AlertDialog, ClearX, DialogAction, PickerSheet, TagChoice, TagSearch, TagSelector,
     use_overlay_back_action, use_picker_search,
 };
 

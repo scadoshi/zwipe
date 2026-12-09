@@ -74,6 +74,7 @@ mod changelog;
 mod charts;
 mod chip_bars_ghost;
 mod chip_ghost;
+mod clear_x;
 mod clone_name_input;
 mod color_bars;
 mod commander_quick_add;
@@ -230,6 +231,7 @@ pub use charts::{
 };
 pub use chip_bars_ghost::ChipBarsGhost;
 pub use chip_ghost::{ChipGhost, ChipGhostItem, ChipRowGhost, IconButtonGhost};
+pub use clear_x::ClearX;
 pub use clone_name_input::CloneNameInput;
 pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
 pub use commander_quick_add::{CommanderQuickAdd, QuickAddGhost};

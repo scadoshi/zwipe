@@ -318,14 +318,12 @@ pub fn CardFilterPanel(
                             // Beside the trigger, not in it, so a tap on it never
                             // toggles the section.
                             if active {
-                                button {
-                                    class: "clear-btn section-clear",
-                                    "aria-label": "Clear",
-                                    onclick: move |_| {
+                                crate::ClearX {
+                                    class: "section-clear",
+                                    onclick: move |()| {
                                         section.clear(&mut draft.write().draft);
                                         bump(epoch);
                                     },
-                                    "\u{00d7}"
                                 }
                             }
                             div { class: "accordion-content", "data-open": "{is_open}",

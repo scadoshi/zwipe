@@ -14,7 +14,7 @@ use zwipe_ui::stores::catalog::Catalog;
 use zwipe_ui::toast::Toast;
 
 use super::raise;
-use crate::{Chip, ClearWrap};
+use crate::{Chip, ClearWrap, ClearX};
 
 /// Whether `field` is the box `/` focuses as its section opens ([`super::open_at_name`]).
 fn takes_name_focus(field: TextField) -> bool {
@@ -233,13 +233,11 @@ fn LabelRow(
                 }
             }
             if let Some(clear) = clear {
-                button {
-                    class: "clear-btn",
-                    onclick: move |_| {
+                ClearX {
+                    onclick: move |()| {
                         clear.apply(&mut draft.write().draft);
                         bump(epoch);
                     },
-                    "\u{00d7}"
                 }
             }
         }

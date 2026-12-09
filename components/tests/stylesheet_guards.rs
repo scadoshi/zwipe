@@ -474,13 +474,13 @@ const FILTER_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".clear-btn:focus-visible",
+        ".clear-x:focus-visible",
         Want::Has("outline: 2px solid var(--accent-primary);"),
-        "focus ring: the unset clear button rings on keyboard focus",
+        "focus ring: a clear rings on keyboard focus",
     ),
     (
         "",
-        ".clear-btn:focus-visible",
+        ".clear-x:focus-visible",
         Want::Has("outline-offset: 2px;"),
         "focus ring",
     ),
@@ -504,15 +504,15 @@ const FILTER_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".label-row > .clear-btn",
-        Want::Has("width: var(--label-clear-w)"),
+        ".input-clear-btn.clear-x",
+        Want::Has("width: var(--clear-size)"),
         "47228cd68: a label row's clear has a fixed width",
     ),
     (
         "",
-        ".label-row > .clear-btn",
+        ".label-row > .clear-x",
         Want::Has(
-            "margin-right: calc(-1 * (var(--label-clear-w) + var(--space-1) + var(--space-1)))",
+            "margin-right: calc(-1 * (var(--clear-size) + var(--space-1) + var(--space-1)))",
         ),
         "47228cd68: and gives the row that width back, so the label never moves",
     ),
