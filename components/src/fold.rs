@@ -5,7 +5,7 @@
 use dioxus::prelude::*;
 
 /// How many rows a chart shows before the rest fold away.
-pub const FOLD_AT: usize = 5;
+pub const FOLD_AT: usize = 6;
 
 /// The See more chip's text while the fold is shut.
 pub const SEE_MORE: &str = "See more";
@@ -73,20 +73,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn five_or_fewer_rows_do_not_fold() {
-        let five = [1, 2, 3, 4, 5];
-        assert_eq!(fold_split(&five, FOLD_AT), (&five[..], None));
+    fn six_or_fewer_rows_do_not_fold() {
+        let six = [1, 2, 3, 4, 5, 6];
+        assert_eq!(fold_split(&six, FOLD_AT), (&six[..], None));
         let none: [i32; 0] = [];
         assert_eq!(fold_split(&none, FOLD_AT), (&none[..], None));
     }
 
     #[test]
-    fn a_sixth_row_folds_alone() {
-        let six = [1, 2, 3, 4, 5, 6];
+    fn a_seventh_row_folds_alone() {
+        let seven = [1, 2, 3, 4, 5, 6, 7];
         assert_eq!(
-            fold_split(&six, FOLD_AT),
-            (&six[..5], Some(&six[5..])),
-            "the first five show, the sixth is behind the fold"
+            fold_split(&seven, FOLD_AT),
+            (&seven[..6], Some(&seven[6..])),
+            "the first six show, the seventh is behind the fold"
         );
     }
 }

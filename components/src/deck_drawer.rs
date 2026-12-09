@@ -1,61 +1,49 @@
-//! The swipe screens' Deck drawer body, for Add and Remove on the web and in the app: the title
-//! with its verb, the targets, the command zone, then the deck page's Mana curve, Colors, Types
-//! and Card roles charts. The host places it: a fixed drawer at the left on a wide window, a
-//! drawer the dock's count opens narrower.
+//! The swipe screens' Deck drawer, for Add and Remove on the web and in the app: the title with
+//! its verb, the targets, the command zone, then the deck page's Mana curve, Colors, Types and
+//! Card roles charts. On a wide window it stands at the left beside the card; narrower, the
+//! dock's [`DeckOpener`] opens it as a [`DeckDrawerSheet`].
 
 use dioxus::prelude::*;
 use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::deck::drawer::{DeckDrawer, ZoneCard};
+use zwipe_ui::deck_signals::DeckFill;
 
 use crate::deck_stats::{StatTopic, charted, hint};
+use crate::icons::DockIcon;
 use crate::{
-    ColorChart, DeckCharts, DrawerEdge, DrawerSheet, GhostText, ManaCurve, SheetDim, Skeleton,
-    SkeletonBar,
+    ColorBarsGhost, ColorChart, DeckCharts, DockCountGhost, DrawerEdge, DrawerSheet, GhostText,
+    ManaCurve, SheetDim, Skeleton, SkeletonBar,
 };
 
-/// Which heading the drawer's title is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum DrawerHeading {
-    /// The page's one h1, where the drawer stands beside the card.
-    #[default]
-    Page,
-    /// An h2 under the page's own h1, where the drawer opens over the page.
-    Sheet,
-}
+/// A bar chart: the opener's icon where the deck has no count to show.
+const DECK_CHART: &str = "M4 20h16M7 16v-4M12 16V6M17 16v-7";
 
-/// The drawer's body for `drawer`, its title as `heading`.
+/// The drawer's body for `drawer`. `titled` puts the title in as the page's h1, where the drawer
+/// stands beside the card; over the page the sheet's own title bar carries it.
 #[component]
-pub fn DeckDrawerBody(drawer: DeckDrawer, #[props(default)] heading: DrawerHeading) -> Element {
+pub fn DeckDrawerBody(drawer: DeckDrawer, #[props(default = true)] titled: bool) -> Element {
+    let charts = charted(Some(&drawer.metrics));
     let DeckDrawer {
         verb,
         name,
         targets,
         zone,
-        metrics,
-    } = drawer;
-    let charts = charted(Some(&metrics));
+        ..
+    } = &drawer;
     rsx! {
         div { class: "deck-drawer-body",
-            match heading {
-                DrawerHeading::Page => rsx! {
-                    h1 { class: "deck-drawer-title",
-                        span { class: "deck-drawer-verb", "{verb.words()} " }
-                        "{name}"
-                    }
-                },
-                DrawerHeading::Sheet => rsx! {
-                    h2 { class: "deck-drawer-title",
-                        span { class: "deck-drawer-verb", "{verb.words()} " }
-                        "{name}"
-                    }
-                },
+            if titled {
+                h1 { class: "deck-drawer-title",
+                    span { class: "deck-drawer-verb", "{verb.words()} " }
+                    "{name}"
+                }
             }
             div { class: "chip-row deck-drawer-targets",
                 for target in targets {
                     span { key: "{target}", class: "stat-chip", "{target}" }
                 }
             }
-            for row in zone {
+            for row in zone.iter().cloned() {
                 ZoneRow { key: "{row.card.scryfall_data.id}", row }
             }
             if let Some(m) = charts {
@@ -72,30 +60,61 @@ pub fn DeckDrawerBody(drawer: DeckDrawer, #[props(default)] heading: DrawerHeadi
     }
 }
 
-/// The Deck drawer where it doesn't fit beside the card: a drawer from the left at every width
-/// that the dock's count opens, with the page in view on a wide window. `drawer` is `None`
-/// until the deck is in.
+/// The Deck drawer where it doesn't fit beside the card: a drawer from the left over the gray
+/// blurred page, titled with the verb and the deck's name, that the dock's [`DeckOpener`] opens.
+/// Nothing until the deck is in.
 #[component]
-pub fn DeckDrawerSheet(open: Signal<bool>, drawer: Option<DeckDrawer>) -> Element {
+pub fn DeckDrawerSheet(open: Signal<bool>, drawer: ReadSignal<Option<DeckDrawer>>) -> Element {
     let mut close = open;
+    let Some(drawer) = drawer() else {
+        return rsx! {};
+    };
     rsx! {
         DrawerSheet {
             open,
+            title: drawer.title(),
             on_close: move |()| close.set(false),
             class: "deck-drawer-sheet",
             every_width: true,
             edge: DrawerEdge::Left,
-            dim: SheetDim::Phone,
-            if let Some(drawer) = drawer {
-                DeckDrawerBody { drawer, heading: DrawerHeading::Sheet }
+            dim: SheetDim::Always,
+            DeckDrawerBody { drawer, titled: false }
+        }
+    }
+}
+
+/// The dock's last item, after a divider, that opens the [`DeckDrawerSheet`] and stays lit while
+/// it is open: the deck's count where its format has a fixed size, a bar chart where it has not,
+/// and the count's ghost while the deck `loading`.
+#[component]
+pub fn DeckOpener(fill: Option<DeckFill>, loading: bool, open: Signal<bool>) -> Element {
+    if loading {
+        return rsx! { DockCountGhost {} };
+    }
+    let mut toggle = open;
+    let lit = if open() { " action-dock-on" } else { "" };
+    let (class, label) = match fill {
+        Some(fill) => (" dock-count", format!("Deck, {}", fill.label())),
+        None => ("", "Deck".to_owned()),
+    };
+    rsx! {
+        span { class: "action-dock-divider" }
+        button {
+            class: "action-dock-btn{class}{lit}",
+            "aria-label": "{label}",
+            "aria-haspopup": "dialog",
+            "aria-expanded": "{open()}",
+            onclick: move |_| toggle.toggle(),
+            if let Some(fill) = fill {
+                "{fill.label()}"
             } else {
-                DeckDrawerGhost {}
+                DockIcon { path: DECK_CHART }
             }
         }
     }
 }
 
-/// A command zone card: its square art, its name and its role.
+/// A command zone card: its square art where it has one, its name and its role.
 #[component]
 fn ZoneRow(row: ZoneCard) -> Element {
     let ZoneCard { card, role } = row;
@@ -104,8 +123,6 @@ fn ZoneRow(row: ZoneCard) -> Element {
         div { class: "deck-drawer-zone",
             if let Some(art) = data.face_art_crop_url(0) {
                 img { class: "deck-drawer-art", src: "{art}", alt: "" }
-            } else {
-                SkeletonBar { class: "deck-drawer-art" }
             }
             span { class: "deck-drawer-zone-name", "{data.name}" }
             span { class: "stat-chip", "{role}" }
@@ -113,12 +130,13 @@ fn ZoneRow(row: ZoneCard) -> Element {
     }
 }
 
-/// The drawer while the deck loads: the title, the targets and one command zone row as shapes.
+/// The left column while the deck loads: the title, the targets, one command zone row, the mana
+/// curve and the color bars as shapes.
 #[component]
 pub fn DeckDrawerGhost() -> Element {
     rsx! {
         Skeleton { label: "Loading the deck", class: "deck-drawer-body",
-            h1 { class: "deck-drawer-title", GhostText { chars: 24 } }
+            div { class: "deck-drawer-title", GhostText { chars: 24 } }
             div { class: "chip-row deck-drawer-targets",
                 for chars in [12u16, 10, 7] {
                     span { key: "{chars}", class: "stat-chip ghost-box", GhostText { chars } }
@@ -128,36 +146,67 @@ pub fn DeckDrawerGhost() -> Element {
                 SkeletonBar { class: "deck-drawer-art" }
                 span { class: "deck-drawer-zone-name", GhostText { chars: 18 } }
             }
+            div { class: "deck-drawer-curve-ghost",
+                for (i, tall) in [20u8, 45, 70, 100, 60, 35, 25].into_iter().enumerate() {
+                    span { key: "{i}", class: "skeleton-bar", style: "height: {tall}%" }
+                }
+            }
+            ColorBarsGhost {}
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use dioxus::dioxus_core::NoOpMutations;
+    use zwipe_core::domain::card::Card;
+    use zwipe_core::domain::deck::Format;
     use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
     use zwipe_ui::deck::drawer::Verb;
 
     use super::*;
 
-    fn render(drawer: DeckDrawer) -> String {
-        fn app(drawer: DeckDrawer) -> Element {
-            rsx! { DeckDrawerBody { drawer } }
-        }
-        let mut dom = VirtualDom::new_with_props(app, drawer);
-        dom.rebuild(&mut NoOpMutations);
-        dioxus_ssr::render(&dom)
-    }
-
-    #[test]
-    fn the_title_leads_with_its_verb_then_the_targets() {
-        let html = render(DeckDrawer {
+    fn drawer(zone: Vec<ZoneCard>) -> DeckDrawer {
+        DeckDrawer {
             verb: Verb::RemoveFrom,
             name: "Ragavan 6".to_owned(),
             targets: vec!["47/100 cards".to_owned(), "$117.96".to_owned()],
-            zone: Vec::new(),
+            fill: DeckFill::new(Some(Format::Commander), 47),
+            zone,
             metrics: DeckMetrics::from_entries(&[]),
-        });
+        }
+    }
+
+    fn zone_card(art: bool) -> ZoneCard {
+        let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+        let mut card: Card = serde_json::from_str(json).expect("the fixture card parses");
+        if !art {
+            card.scryfall_data.image_uris = None;
+            card.scryfall_data.card_faces = None;
+        }
+        ZoneCard {
+            card,
+            role: "Commander",
+        }
+    }
+
+    fn render<P: Clone + 'static>(app: fn(P) -> Element, props: P) -> String {
+        let mut dom = VirtualDom::new_with_props(app, props);
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    fn body((drawer, titled): (DeckDrawer, bool)) -> Element {
+        rsx! { DeckDrawerBody { drawer, titled } }
+    }
+
+    fn opener((fill, open): (Option<DeckFill>, bool)) -> Element {
+        let open = use_signal(|| open);
+        rsx! { DeckOpener { fill, loading: false, open } }
+    }
+
+    #[test]
+    fn beside_the_card_the_title_is_the_page_s_h1_then_the_targets() {
+        let html = render(body, (drawer(Vec::new()), true));
         let title = html.find("<h1").expect("one h1");
         let verb = html.find(">Remove from <").expect("the verb");
         let name = html.find("Ragavan 6").expect("the name");
@@ -170,21 +219,80 @@ mod tests {
     }
 
     #[test]
-    fn over_the_page_the_title_is_an_h2() {
-        fn app() -> Element {
-            let drawer = DeckDrawer {
-                verb: Verb::AddTo,
-                name: "Pile".to_owned(),
-                targets: Vec::new(),
-                zone: Vec::new(),
-                metrics: DeckMetrics::from_entries(&[]),
-            };
-            rsx! { DeckDrawerBody { drawer, heading: DrawerHeading::Sheet } }
+    fn over_the_page_the_body_leaves_the_title_to_the_sheet() {
+        let html = render(body, (drawer(Vec::new()), false));
+        assert!(!html.contains("<h1") && !html.contains("<h2"), "{html}");
+        assert!(html.contains(">47/100 cards<"), "{html}");
+    }
+
+    #[test]
+    fn a_zone_card_shows_its_art_and_one_without_art_shows_none() {
+        let html = render(body, (drawer(vec![zone_card(true)]), true));
+        assert!(html.contains(r#"class="deck-drawer-art""#), "{html}");
+        assert!(html.contains(">Commander<"), "{html}");
+        let bare = render(body, (drawer(vec![zone_card(false)]), true));
+        assert!(!bare.contains("deck-drawer-art"), "no art, no slot: {bare}");
+        assert!(!bare.contains("skeleton"), "nothing left loading: {bare}");
+    }
+
+    #[test]
+    fn the_opener_is_the_count_or_a_chart_and_says_whether_it_is_open() {
+        let fill = DeckFill::new(Some(Format::Commander), 47);
+        let shut = render(opener, (fill, false));
+        assert!(shut.contains(">47/100<"), "{shut}");
+        assert!(shut.contains(r#"aria-expanded="false""#), "{shut}");
+        assert!(!shut.contains("action-dock-on"), "{shut}");
+        let open = render(opener, (None, true));
+        assert!(open.contains(r#"aria-label="Deck""#), "{open}");
+        assert!(open.contains(DECK_CHART), "the chart icon: {open}");
+        assert!(open.contains(r#"aria-expanded="true""#), "{open}");
+        assert!(open.contains("action-dock-on"), "{open}");
+    }
+
+    #[test]
+    fn a_loading_opener_holds_the_count_s_place() {
+        fn app(_: ()) -> Element {
+            let open = use_signal(|| false);
+            rsx! { DeckOpener { fill: None, loading: true, open } }
         }
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild(&mut NoOpMutations);
-        let html = dioxus_ssr::render(&dom);
-        assert!(html.contains(r#"<h2 class="deck-drawer-title""#), "{html}");
-        assert!(!html.contains("<h1"), "{html}");
+        let html = render(app, ());
+        assert!(
+            html.contains("dock-count-ghost") && !html.contains("<button"),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn the_sheet_is_titled_with_the_verb_and_name_and_waits_for_the_deck() {
+        fn app(loaded: bool) -> Element {
+            let open = use_signal(|| true);
+            let drawer = use_signal(move || loaded.then(|| super::tests::drawer(Vec::new())));
+            rsx! { DeckDrawerSheet { open, drawer } }
+        }
+        let html = render(app, true);
+        assert!(
+            html.contains(r#"aria-label="Remove from Ragavan 6""#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"aria-modal="true""#),
+            "dims at every width: {html}"
+        );
+        assert!(!html.contains("<h1"), "the page keeps its own h1: {html}");
+        assert_eq!(render(app, false), "", "nothing before the deck is in");
+    }
+
+    #[test]
+    fn the_ghost_holds_the_curve_and_the_color_bars_without_a_heading() {
+        fn ghost(_: ()) -> Element {
+            rsx! { DeckDrawerGhost {} }
+        }
+        let html = render(ghost, ());
+        assert!(html.contains("deck-drawer-curve-ghost"), "{html}");
+        assert!(html.contains("color-bars"), "{html}");
+        assert!(
+            !html.contains("<h1"),
+            "the loaded title is the page's one h1: {html}"
+        );
     }
 }

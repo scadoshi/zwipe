@@ -40,12 +40,12 @@ fn a_ghost_row_s_pips_are_ghost_boxes() {
 }
 
 #[test]
-fn a_pressable_count_is_a_dock_button_lit_while_its_drawer_is_open() {
+fn a_count_alone_is_plain_text_after_a_divider() {
     let html = render(|| {
         let fill = DeckFill::new(Some(Format::Commander), 47).unwrap();
-        rsx! { DockCount { fill, open: true, on_press: |()| {} } }
+        rsx! { DockCount { fill } }
     });
-    assert!(html.contains("<button"), "{html}");
-    assert!(html.contains("action-dock-on"), "{html}");
-    assert!(html.contains(">47/100<"), "{html}");
+    assert!(html.contains("action-dock-divider"), "{html}");
+    assert!(html.contains(r#"<span class="dock-count""#), "{html}");
+    assert!(!html.contains("<button"), "{html}");
 }

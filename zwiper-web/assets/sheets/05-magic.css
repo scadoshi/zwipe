@@ -1318,14 +1318,15 @@ button.set-chip:focus-visible {
     margin-bottom: var(--space-4);
 }
 
-/* The drawer's header keeps the title clear of the ×: an inset on both
-   sides as wide as the button and its gap, so the title stays centered and
-   a long name wraps inside it, breaking a word only when it can't fit. */
-.card-details-drawer > .sheet-header {
+/* A drawer titled with a card's or a deck's name keeps the title clear of
+   the ×: an inset on both sides as wide as the button and its gap, so the
+   title stays centered and a long name wraps inside it, breaking a word
+   only when it can't fit. */
+:is(.card-details-drawer, .deck-drawer-sheet) > .sheet-header {
     padding-inline: 3.6rem;
 }
 
-.card-details-drawer > .sheet-header > .sheet-title {
+:is(.card-details-drawer, .deck-drawer-sheet) > .sheet-header > .sheet-title {
     min-width: 0;
     text-align: center;
     overflow-wrap: anywhere;

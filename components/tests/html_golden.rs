@@ -306,10 +306,10 @@ fn deck_charts_with_role_tags() {
     );
 }
 
-/// Seven roles: five show and two fold behind See more, in the role grid and
+/// Eight roles: six show and two fold behind See more, in the role grid and
 /// in the oracle tag grid under it.
 #[test]
-fn deck_charts_fold_past_five_rows() {
+fn deck_charts_fold_past_six_rows() {
     golden(
         "deck_charts_folded",
         &render(|| {
@@ -321,6 +321,7 @@ fn deck_charts_fold_past_five_rows() {
                 ("tutor", 3, 25),
                 ("recur", 2, 17),
                 ("stax", 1, 8),
+                ("hate", 1, 8),
             ];
             let tags = vec![
                 ("mana-rock".to_string(), 9, 100),
@@ -329,6 +330,7 @@ fn deck_charts_fold_past_five_rows() {
                 ("exile-creature".to_string(), 2, 22),
                 ("counterspell".to_string(), 2, 22),
                 ("wrath".to_string(), 1, 11),
+                ("bounce".to_string(), 1, 11),
             ];
             rsx! {
                 DeckCharts {
@@ -342,9 +344,9 @@ fn deck_charts_fold_past_five_rows() {
     );
 }
 
-/// Six buckets: the stepper, five rows, then the sixth behind See more.
+/// Seven buckets: the stepper, six rows, then the seventh behind See more.
 #[test]
-fn draw_odds_fold_past_five_rows() {
+fn draw_odds_fold_past_six_rows() {
     golden(
         "draw_odds_folded",
         &render(|| {
@@ -358,6 +360,7 @@ fn draw_odds_fold_past_five_rows() {
                         ("remov", 8),
                         ("wipe", 4),
                         ("tutor", 3),
+                        ("stax", 1),
                     ],
                 }
                 DrawOdds { deck_size: 60, buckets: vec![("Land", 24), ("ramp", 4)] }

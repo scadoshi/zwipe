@@ -207,7 +207,7 @@ pub use deck_cards_view::{
     DeckStackDrawer, DeckStacks, OnPrinting, StackDetails, deck_sections, use_stack_details,
     use_stack_details_sync,
 };
-pub use deck_drawer::{DeckDrawerBody, DeckDrawerGhost, DeckDrawerSheet};
+pub use deck_drawer::{DeckDrawerBody, DeckDrawerGhost, DeckDrawerSheet, DeckOpener};
 pub use deck_group::DeckGroupSection;
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
 pub use deck_list_ghost::DeckListGhost;

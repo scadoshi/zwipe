@@ -8,8 +8,8 @@ use std::collections::HashMap;
 
 use components::icons::{self, BoltIcon, EyeIcon};
 use components::{
-    DeckDrawerSheet, DockAction, DockCount, DockFilter, FromRow, LoadFailed, Mounted, ToastOptions,
-    Toasts, spawn_in_order, use_back_online, use_mounted, use_toast,
+    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, LoadFailed, Mounted,
+    ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -627,7 +627,7 @@ fn AddFor(deck_id: Uuid) -> Element {
     // drawer show it, and either's flip turns it, so the image and the details turn together.
     let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
     let mut printing_open = use_signal(|| false);
-    let mut deck_open = use_signal(|| false);
+    let deck_open = use_signal(|| false);
     let mut filters_overlay_open = use_signal(|| false);
     // Gesture start point for the end-of-stack skeleton, which accepts a
     // down-swipe to undo back into the pile (no card, so no SwipeStack).
@@ -731,6 +731,7 @@ fn AddFor(deck_id: Uuid) -> Element {
         driver.dispatch(committed.map_or(Action::Undo, Action::Swipe));
     };
 
+    let deck_drawer = use_memo(move || driver.model.read().drawer());
     let (
         source,
         pile,
@@ -744,8 +745,7 @@ fn AddFor(deck_id: Uuid) -> Element {
         shows_synergy,
         context,
         shows_dot,
-        fill,
-        deck_drawer,
+        deck_loading,
     ) = {
         let model = driver.model.read();
         (
@@ -761,8 +761,7 @@ fn AddFor(deck_id: Uuid) -> Element {
             model.shows_synergy(),
             model.context(),
             model.shows_dot(&filter_builder.read()),
-            model.fill(),
-            model.drawer(),
+            !model.is_deck_loaded(),
         )
     };
     // Only the server search needs intent: Maybeboard filters client-side
@@ -936,8 +935,10 @@ fn AddFor(deck_id: Uuid) -> Element {
                         },
                         EyeIcon {}
                     }
-                    if let Some(fill) = fill {
-                        DockCount { fill, open: deck_open(), on_press: move |()| deck_open.toggle() }
+                    DeckOpener {
+                        fill: deck_drawer.read().as_ref().and_then(|d| d.fill),
+                        loading: deck_loading,
+                        open: deck_open,
                     }
                 }
             }

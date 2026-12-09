@@ -11,13 +11,14 @@ use std::collections::HashMap;
 
 use components::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, CardStatsGhost, DeckDrawerBody,
-    DeckDrawerGhost, Panel, STATS_COLUMN_PX, StatsPlace, TOAST_NORMAL, share_face, use_min_width,
+    DeckDrawerGhost, STATS_COLUMN_PX, StatsPlace, TOAST_NORMAL, share_face, use_min_width,
     use_shared_face, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_ui::deck::drawer::DeckDrawer;
 use zwipe_ui::deck_signals::Level;
 use zwipe_ui::stack::NO_CARDS_LEFT;
 
@@ -87,24 +88,27 @@ impl OneLine {
     }
 }
 
-/// The Deck drawer at the left from [`STATS_COLUMN_PX`], where it fits beside the card and its
-/// details: the deck's targets, command zone and charts, or their ghost until the deck is in.
+/// The Deck drawer at the left, where it fits beside the card and its details: the deck's
+/// targets, command zone and charts on the page itself, or their ghost until the deck is in.
 #[component]
-fn SwipeDeckDrawer(drawer: Option<zwipe_ui::deck::drawer::DeckDrawer>) -> Element {
-    if !use_min_width(STATS_COLUMN_PX)() {
-        return rsx! {};
-    }
+fn SwipeDeckDrawer(drawer: ReadSignal<Option<DeckDrawer>>) -> Element {
     rsx! {
         div { class: "web-deck-drawer",
-            Panel { class: "deck-drawer-panel",
-                if let Some(drawer) = drawer {
-                    DeckDrawerBody { drawer }
-                } else {
-                    DeckDrawerGhost {}
-                }
+            if let Some(drawer) = drawer() {
+                DeckDrawerBody { drawer }
+            } else {
+                DeckDrawerGhost {}
             }
         }
     }
+}
+
+/// Whether the Deck drawer stands at the left as the page's column, from [`STATS_COLUMN_PX`],
+/// and the open state of the drawer the dock opens narrower.
+fn use_deck_drawer_place() -> (bool, Signal<bool>) {
+    let column = use_min_width(STATS_COLUMN_PX);
+    let open = use_signal(|| false);
+    (column(), open)
 }
 
 /// The top card's details beside it on a wide window, what the phone keeps

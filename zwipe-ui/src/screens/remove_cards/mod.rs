@@ -22,7 +22,7 @@ use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
 
 use crate::deck::drawer::{self, DeckDrawer, Verb};
-use crate::deck_signals::{self, Crossing, DeckFill, Level};
+use crate::deck_signals::{self, Crossing, Level};
 use crate::generation::{Generation, Ticket};
 use crate::stack::{CardStack, Direction, NO_CARDS_LEFT, RemoveAction, StackAction};
 use crate::stores::undo::{self, UndoAction};
@@ -1161,14 +1161,6 @@ impl State {
     /// The main board and command zone's total in the budget's currency.
     fn price(&self) -> f64 {
         deck_metrics::deck_price(&self.entries, &self.command_zone_cards, self.currency)
-    }
-
-    /// The deck's count against its format's fixed size, which the dock shows. `None` before
-    /// the deck is in or when its format has no fixed size.
-    #[must_use]
-    pub fn fill(&self) -> Option<DeckFill> {
-        let profile = self.profile.as_ref()?;
-        DeckFill::new(profile.format, drawer::card_count(profile, &self.entries))
     }
 
     /// What the Deck drawer shows; `None` before the deck is in.

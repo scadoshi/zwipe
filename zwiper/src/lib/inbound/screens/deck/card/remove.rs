@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use components::icons::{self, EyeIcon};
 use components::{
-    DeckDrawerSheet, DockAction, DockCount, DockFilter, FromRow, ToastOptions, Toasts, use_toast,
+    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, ToastOptions, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -448,7 +448,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     // drawer show it, and either's flip turns it, so the image and the details turn together.
     let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
     let mut printing_open = use_signal(|| false);
-    let mut deck_open = use_signal(|| false);
+    let deck_open = use_signal(|| false);
 
     // Incrementing this re-runs the filter. Readers only see that it moved,
     // so bumps wrap.
@@ -541,6 +541,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
         SWIPE_SPEED_PX_PER_MS,
     );
 
+    let deck_drawer = use_memo(move || driver.model.read().drawer());
     // Snapshot the model once per render.
     let state = driver.model.read();
     let stack_empty = state.is_empty();
@@ -550,8 +551,6 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     let current = state.current().cloned();
     let board_filter = state.board();
     let loading = state.status() == Status::Loading;
-    let fill = state.fill();
-    let deck_drawer = state.drawer();
     drop(state);
 
     let no_card = current.is_none();
@@ -657,8 +656,10 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                         },
                         EyeIcon {}
                     }
-                    if let Some(fill) = fill {
-                        DockCount { fill, open: deck_open(), on_press: move |()| deck_open.toggle() }
+                    DeckOpener {
+                        fill: deck_drawer.read().as_ref().and_then(|d| d.fill),
+                        loading,
+                        open: deck_open,
                     }
                 }
             }

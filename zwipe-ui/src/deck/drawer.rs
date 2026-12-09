@@ -18,6 +18,14 @@ pub enum Verb {
     RemoveFrom,
 }
 
+impl DeckDrawer {
+    /// The title: the verb, then the deck's name.
+    #[must_use]
+    pub fn title(&self) -> String {
+        format!("{} {}", self.verb.words(), self.name)
+    }
+}
+
 impl Verb {
     /// The words before the name.
     #[must_use]
@@ -122,6 +130,9 @@ pub struct DeckDrawer {
     pub name: String,
     /// The targets line.
     pub targets: Vec<String>,
+    /// The count against the format's fixed size, which the dock's opener shows; `None` when
+    /// the format has no fixed size.
+    pub fill: Option<DeckFill>,
     /// The command zone, in slot order.
     pub zone: Vec<ZoneCard>,
     /// The main board's charts.
@@ -149,9 +160,10 @@ pub fn of_deck(
     zone: &[Card],
 ) -> DeckDrawer {
     let currency = profile.price_target_currency.unwrap_or(PriceCurrency::Usd);
+    let cards = card_count(profile, entries);
     let totals = Totals {
         format: profile.format,
-        cards: card_count(profile, entries),
+        cards,
         lands: land_count(entries),
         land_target: profile.land_target,
         price: deck_price(entries, zone, currency),
@@ -162,6 +174,7 @@ pub fn of_deck(
         verb,
         name: profile.name.to_string(),
         targets: totals.line(),
+        fill: DeckFill::new(profile.format, cards),
         zone: zone_cards(profile, zone),
         metrics: DeckMetrics::from_entries_and_command_zone(entries, zone),
     }
@@ -233,6 +246,48 @@ mod tests {
             read,
             [("Wilson", "Commander"), ("Raised by Giants", "Background")]
         );
+    }
+
+    #[test]
+    fn partners_and_a_signature_spell_read_in_slot_order_and_a_missing_card_is_skipped() {
+        let (a, b, spell) = (card("Tymna"), card("Thrasios"), card("Opt"));
+        let mut profile = deck_profile("Pair");
+        profile.format = Some(Format::Commander);
+        profile.signature_spell_id = Some(spell.scryfall_data.id);
+        profile.partner_commander_id = Some(b.scryfall_data.id);
+        profile.commander_id = Some(a.scryfall_data.id);
+        let roles: Vec<String> = zone_cards(&profile, &[spell, b.clone(), a])
+            .into_iter()
+            .map(|z| z.card.scryfall_data.name)
+            .collect();
+        assert_eq!(roles, ["Tymna", "Thrasios", "Opt"]);
+        let mut none = deck_profile("Bare");
+        none.partner_commander_id = Some(b.scryfall_data.id);
+        assert!(zone_cards(&none, &[]).is_empty(), "no card fetched, no row");
+        assert!(
+            zone_cards(&deck_profile("Bare"), &[b]).is_empty(),
+            "no commander set"
+        );
+    }
+
+    #[test]
+    fn a_zero_budget_reads_as_no_budget() {
+        let zero = Totals {
+            budget: Some(0.0),
+            ..totals()
+        };
+        assert_eq!(zero.line()[2], "$117.96");
+    }
+
+    #[test]
+    fn the_title_is_the_verb_then_the_name_and_the_fill_needs_a_fixed_size() {
+        let mut profile = deck_profile("Bears");
+        let drawer = of_deck(Verb::RemoveFrom, &profile, &[], &[]);
+        assert_eq!(drawer.title(), "Remove from Bears");
+        assert_eq!(drawer.fill, None, "no format, no fixed size");
+        profile.format = Some(Format::Commander);
+        let fill = of_deck(Verb::AddTo, &profile, &[], &[]).fill;
+        assert_eq!(fill.map(|f| f.label()).as_deref(), Some("0/100"));
     }
 
     #[test]

@@ -520,7 +520,6 @@ body {
    lift (--web-dock-panel-reach). Any width with a mouse. */
 @media (hover: hover) {
     .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)),
-    .web-shell :is(.web-swipe-details, .web-examples-details) > .card-details-panel,
     .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold {
         transition:
             border-color 0.4s ease,
@@ -534,7 +533,6 @@ body {
     }
 
     .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *),
-    .web-shell :is(.web-swipe-details, .web-examples-details) > .card-details-panel:hover,
     .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold:hover {
         box-shadow: var(--shadow-md);
         border-color: var(--accent-primary);
@@ -543,7 +541,6 @@ body {
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *):not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, .heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group):hover)),
-    .web-shell :is(.web-swipe-details, .web-examples-details) > .card-details-panel:hover:not(:has(.deck-fold:hover)),
     .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold:hover {
         transform: translateY(-3px);
     }
@@ -1720,10 +1717,12 @@ body {
         flex-direction: column;
     }
 
-    /* The panel's border sits a pixel inside the scroll's clip edge, so a
-       content height on a fractional pixel never cuts it at any zoom. */
+    /* The details stand on the page itself, as the Deck drawer does: the
+       page's color over the tiles, no edge, no lift under the mouse. */
     :is(.web-swipe-details, .web-examples-details) > .card-details-panel {
-        margin: 1px;
+        border: 0;
+        background-color: var(--page-sink, var(--bg-sink));
+        box-shadow: none;
     }
 }
 
@@ -2176,10 +2175,11 @@ body {
 
 /* ---- The Deck drawer on a wide window ----
 
-   From 1280px, where it fits beside the card and the details, Add's Deck
-   drawer stands at the left as the details' mirror: the same inset under the
-   bar and from the edge, the same width, running to the window's foot (no
-   dock sits under it) and scrolling inside itself. */
+   From 1280px, where it fits beside the card and the details, Add and
+   Remove's Deck drawer stands at the left as the details' mirror: on the
+   page's color over the tiles, the same inset under the bar and from the
+   edge, the same width, running to the window's foot (no dock sits under it)
+   and scrolling inside itself. */
 @media (min-width: 1280px) {
     .web-deck-drawer {
         position: fixed;
@@ -2188,7 +2188,8 @@ body {
         z-index: 40;
         width: calc(var(--web-dock-panel-width) + 2 * var(--space-2));
         max-height: calc(100dvh - var(--web-dock-panel-top) - 1rem + var(--space-2));
-        padding: var(--space-2) var(--space-2) 0;
+        padding: var(--panel-pad);
+        background-color: var(--page-sink, var(--bg-sink));
         overflow-y: auto;
         overscroll-behavior: contain;
         box-sizing: border-box;
@@ -3058,7 +3059,6 @@ body {
    on to end runs for 1ms, so its animationend still comes. */
 @media (prefers-reduced-motion: reduce) {
     .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group:not(.deck-group)),
-    .web-shell :is(.web-swipe-details, .web-examples-details) > .card-details-panel,
     .web-shell :is(.web-card-stats, .card-details-stats) .deck-fold,
     .card-row.deck-row,
     .home-deck-tile-art > img,
