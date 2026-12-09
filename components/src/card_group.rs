@@ -100,9 +100,9 @@ pub fn CardGroup(
 }
 
 /// A [`CardGroup`]'s head while its group loads, in the live head's blocks: the arrow and a title
-/// `chars` wide as ghosts, then `tail`. A ghost's title has no words yet, so it is no heading.
+/// `chars` wide as ghosts. A ghost's title has no words yet, so it is no heading.
 #[component]
-pub fn GroupHeadGhost(chars: usize, #[props(default)] tail: Option<Element>) -> Element {
+pub fn GroupHeadGhost(chars: usize) -> Element {
     rsx! {
         div { class: "card-group-header group-head group-collapsible expanded", "aria-hidden": "true",
             div { class: "group-heading",
@@ -112,7 +112,6 @@ pub fn GroupHeadGhost(chars: usize, #[props(default)] tail: Option<Element>) -> 
                     span { "\u{200b}" }
                 }
             }
-            {tail}
         }
     }
 }

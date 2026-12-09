@@ -196,10 +196,9 @@ mod tests {
     fn a_shut_rates_ghost_is_its_head_alone() {
         let html =
             render(|| rsx! { ActivityRatesGhost { section: model::Section::Roles, shut: true } });
-        assert!(html.contains("card-group-header"), "{html}");
+        assert!(html.contains("deck-fold folded"), "{html}");
         assert!(!html.contains("activity-rate-chips"), "{html}");
         assert!(!html.contains("chart-track"), "{html}");
-        assert!(!html.contains("collapsible open"), "{html}");
     }
 
     #[test]
@@ -215,6 +214,6 @@ mod tests {
             TOTALS_GHOST_HEIGHTS.len(),
             "{html}"
         );
-        assert!(html.contains("collapsible open"), "{html}");
+        assert!(!html.contains("deck-fold folded"), "{html}");
     }
 }

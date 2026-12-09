@@ -198,7 +198,7 @@ body {
 
 /* A screen with a floating dock ends its content a dock's height above the
    footer, so at the page's end the dock rests between the two. */
-.web-scroll-screen:has(> .web-site-footer):has(.action-dock:not(:is(.swipe-bottom-row, .swipe-dock-pair, .web-list-console, .bottom-sheet, .screen .screen) *), .swipe-dock-pair:not(:is(.swipe-bottom-row, .screen .screen) *)) > .screen-content {
+.web-scroll-screen:has(> .web-site-footer):has(.action-dock:not(:is(.swipe-bottom-row, .swipe-dock-pair, .bottom-sheet, .screen .screen) *), .swipe-dock-pair:not(:is(.swipe-bottom-row, .screen .screen) *)) > .screen-content {
     padding-bottom: 5rem;
 }
 
@@ -215,7 +215,7 @@ body {
    column shrink from their foot by as much, so they keep ending above
    the docks. */
 @supports (animation-timeline: view()) {
-    .web-scroll-screen :is(.action-dock, .swipe-dock-pair, .swipe-bottom-row):not(:is(.swipe-bottom-row, .swipe-dock-pair, .web-list-console, .bottom-sheet, .screen .screen) *) {
+    .web-scroll-screen :is(.action-dock, .swipe-dock-pair, .swipe-bottom-row):not(:is(.swipe-bottom-row, .swipe-dock-pair, .bottom-sheet, .screen .screen) *) {
         animation: footer-rise linear both;
         animation-timeline: --site-footer;
         animation-range: entry 0px entry 100vh;
@@ -598,7 +598,7 @@ body {
    arrows, as the nav pills light: the accent on its text and border,
    nothing moved or resized. */
 @media (hover: hover) {
-    :is(.settings-list-header, .card-group-header) .btn-action:not(:disabled, .btn-action-danger):hover,
+    .settings-list-header .btn-action:not(:disabled, .btn-action-danger):hover,
     .cover-flow-step:not(:disabled):hover {
         color: var(--ink-accent-primary, var(--accent-primary));
         border-color: var(--accent-primary);
@@ -1805,26 +1805,6 @@ body {
 
 /* ---- Commanders: the Maybeboard and Suggested columns ---- */
 
-/* A list's console row: its first control (Quick add, or the Show row) on the
-   left and the list's own filter on the right, the dock in the page's flow as
-   the swipe screens' bottom row holds one. */
-.web-list-console {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-}
-
-.web-list-console > :first-child {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.web-list-console > .action-dock {
-    position: static;
-    flex: none;
-    margin: 0;
-}
-
 /* The Suggested console's Show row keeps a chip row's gap over the list, as
    the Maybeboard's rows beside it do. */
 .web-suggested > .deck-controls {
@@ -1874,44 +1854,11 @@ body {
     }
 
     :is(.web-maybeboard, .web-suggested) > .settings-list,
-    :is(.web-maybeboard, .web-suggested) > .card-group {
+    :is(.web-maybeboard, .web-suggested) > .card-list-fold {
         width: 100%;
         max-width: none;
         margin-left: 0;
         margin-right: 0;
-    }
-}
-
-/* The app's row cascade keyed on the row's wrapper, since each .card-row
-   is its .web-card-row's only child. The group header is child 1, and rows
-   past the eighth keep the app's 320ms tail delay. */
-@media (prefers-reduced-motion: no-preference) {
-    .maybeboard-list > .web-card-row:nth-child(2) > .card-row {
-        animation-delay: 0ms;
-    }
-
-    .maybeboard-list > .web-card-row:nth-child(3) > .card-row {
-        animation-delay: 45ms;
-    }
-
-    .maybeboard-list > .web-card-row:nth-child(4) > .card-row {
-        animation-delay: 90ms;
-    }
-
-    .maybeboard-list > .web-card-row:nth-child(5) > .card-row {
-        animation-delay: 135ms;
-    }
-
-    .maybeboard-list > .web-card-row:nth-child(6) > .card-row {
-        animation-delay: 180ms;
-    }
-
-    .maybeboard-list > .web-card-row:nth-child(7) > .card-row {
-        animation-delay: 225ms;
-    }
-
-    .maybeboard-list > .web-card-row:nth-child(8) > .card-row {
-        animation-delay: 270ms;
     }
 }
 

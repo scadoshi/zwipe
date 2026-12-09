@@ -424,12 +424,6 @@
     width: 60%;
 }
 
-/* A ghost title in a live .card-group-header, padded to the height of the
-   header's text line. */
-.card-group-header > .skeleton-bar {
-    margin: var(--space-1) 0;
-}
-
 /* A ghost that keeps its element's tint: pair it with the class that sets
    --tone (stat-chip-pN...) and drop the text. On a bare
    .skeleton-chip it paints the stat-chip's tinted fill and edge. */

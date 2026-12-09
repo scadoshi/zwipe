@@ -19,7 +19,7 @@ fn a_list_handed_a_shut_state_draws_shut() {
         rsx! { CardListFold { title: "Suggested", open, p { "row" } } }
     });
     assert!(
-        html.contains(r#"class="card-group row-enter collapsed maybeboard-list card-list-fold""#),
+        html.contains(r#"class="deck-fold folded row-enter maybeboard-list card-list-fold""#),
         "{html}"
     );
     assert!(html.contains(r#"aria-expanded="false""#), "{html}");

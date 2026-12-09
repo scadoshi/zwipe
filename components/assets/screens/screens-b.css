@@ -180,7 +180,7 @@
 /* A card list's Show more sits centered under its panel as a chip row sits
    over one: a chip row's gap between them, and the panel's own gap to what
    follows. Its one row lets it fold to nothing as it leaves. */
-.card-group:has(+ .card-list-more) {
+.card-list-fold:has(+ .card-list-more) {
     margin-bottom: var(--space-2);
 }
 
@@ -1242,41 +1242,43 @@
 
 /* Rows land softly when the fetch replaces the ghosts: each plays the shared
    row-enter ease with a short cascade down the list, counted among the rows
-   alone. Rows past the eighth land
-   together on the tail delay — they're below the fold anyway. Keyed rows
+   alone. Rows past the seventh land together on the tail delay, below the
+   fold anyway. Keyed rows
    persist across pip/filter narrowing, so the cascade doesn't replay there;
    a quick-added row mounts near the top and eases in the same way. */
 .maybeboard-list .card-row {
     animation: row-enter 0.3s ease-out both;
-    animation-delay: 320ms;
+    animation-delay: var(--row-delay, 320ms);
 }
 
-.maybeboard-list .card-row:nth-child(1 of .card-row) {
-    animation-delay: 0ms;
+/* A row's slot is the row, or on the web its .web-card-row wrapper; the slot
+   carries the delay down to its row. */
+.maybeboard-list .deck-fold-inner > :is(.card-row, .web-card-row):nth-child(1 of :is(.card-row, .web-card-row)) {
+    --row-delay: 0ms;
 }
 
-.maybeboard-list .card-row:nth-child(2 of .card-row) {
-    animation-delay: 45ms;
+.maybeboard-list .deck-fold-inner > :is(.card-row, .web-card-row):nth-child(2 of :is(.card-row, .web-card-row)) {
+    --row-delay: 45ms;
 }
 
-.maybeboard-list .card-row:nth-child(3 of .card-row) {
-    animation-delay: 90ms;
+.maybeboard-list .deck-fold-inner > :is(.card-row, .web-card-row):nth-child(3 of :is(.card-row, .web-card-row)) {
+    --row-delay: 90ms;
 }
 
-.maybeboard-list .card-row:nth-child(4 of .card-row) {
-    animation-delay: 135ms;
+.maybeboard-list .deck-fold-inner > :is(.card-row, .web-card-row):nth-child(4 of :is(.card-row, .web-card-row)) {
+    --row-delay: 135ms;
 }
 
-.maybeboard-list .card-row:nth-child(5 of .card-row) {
-    animation-delay: 180ms;
+.maybeboard-list .deck-fold-inner > :is(.card-row, .web-card-row):nth-child(5 of :is(.card-row, .web-card-row)) {
+    --row-delay: 180ms;
 }
 
-.maybeboard-list .card-row:nth-child(6 of .card-row) {
-    animation-delay: 225ms;
+.maybeboard-list .deck-fold-inner > :is(.card-row, .web-card-row):nth-child(6 of :is(.card-row, .web-card-row)) {
+    --row-delay: 225ms;
 }
 
-.maybeboard-list .card-row:nth-child(7 of .card-row) {
-    animation-delay: 270ms;
+.maybeboard-list .deck-fold-inner > :is(.card-row, .web-card-row):nth-child(7 of :is(.card-row, .web-card-row)) {
+    --row-delay: 270ms;
 }
 
 /* Show more's ghost rows, between the rows held before it and the rows its
@@ -1313,7 +1315,7 @@
     animation: card-list-ghosts-leave var(--enter-duration) var(--ease-enter) forwards;
 }
 
-.collapsible-inner:has(> .card-list-ghosts-leaving) {
+.deck-fold-inner:has(> .card-list-ghosts-leaving) {
     position: relative;
     z-index: 0;
 }

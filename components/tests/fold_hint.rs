@@ -24,7 +24,7 @@ fn the_hint_sits_after_the_title_and_before_the_actions() {
         }
     });
     let title = html.find(r#"<h2 class="group-heading">"#).unwrap();
-    let tail = html.find(r#"<div class="card-group-tail">"#).unwrap();
+    let tail = html.find(r#"<div class="deck-fold-accessory">"#).unwrap();
     let hint = html.find(r#"class="info-button""#).unwrap();
     let actions = html.find("Swipe").unwrap();
     assert!(title < tail && tail < hint && hint < actions, "{html}");
@@ -35,5 +35,5 @@ fn the_hint_sits_after_the_title_and_before_the_actions() {
 #[test]
 fn a_fold_with_no_hint_draws_no_hint_box() {
     let html = render(|| rsx! { CardListFold { title: "Maybeboard", p { "row" } } });
-    assert!(!html.contains("card-group-tail"), "{html}");
+    assert!(!html.contains("deck-fold-accessory"), "{html}");
 }

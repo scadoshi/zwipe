@@ -581,8 +581,7 @@ button {
     border-radius: var(--chip-radius);
 }
 
-.tag-definition,
-.tag-note {
+.tag-definition {
     margin: 0;
     font-size: 0.75rem;
     line-height: 1.45;

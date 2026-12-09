@@ -41,3 +41,50 @@ pub fn SortRow(sort: Sort, on_sort: EventHandler<Sort>) -> Element {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use zwipe_core::domain::card::search_card::card_filter::sort_direction::SortDirection;
+
+    use super::*;
+
+    fn render(app: fn() -> Element) -> String {
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn show_lights_art_only_while_art_is_on() {
+        let on = render(|| rsx! { ShowArtRow { art: true, on_toggle: |()| {} } });
+        let off = render(|| rsx! { ShowArtRow { art: false, on_toggle: |()| {} } });
+        assert!(
+            on.find(SHOW) < on.find(ART) && on.contains("chip selected"),
+            "{on}"
+        );
+        assert!(!off.contains("chip selected"), "{off}");
+    }
+
+    #[test]
+    fn sort_lights_its_key_alone_and_ends_on_the_direction() {
+        let html = render(|| {
+            let sort = Sort {
+                by: SortBy::Name,
+                direction: SortDirection::Descending,
+            };
+            rsx! { SortRow { sort, on_sort: |_| {} } }
+        });
+        let at = |label: &str| html.find(&format!(">{label}<")).unwrap_or(usize::MAX);
+        let mut order: Vec<usize> = SortBy::ALL.iter().map(|by| at(by.label())).collect();
+        order.push(at(&SortDirection::Descending.to_string()));
+        assert!(
+            order.is_sorted() && order[4] < usize::MAX,
+            "keys, then the direction: {html}"
+        );
+        assert_eq!(html.matches("chip selected").count(), 1, "{html}");
+        assert!(
+            html.contains(&format!("chip selected\">{}<", SortBy::Name.label())),
+            "{html}"
+        );
+    }
+}

@@ -248,7 +248,7 @@ pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
 pub use deck_list_ghost::DeckListGhost;
 pub use deck_page::{
     DeckBand, DeckControls, DeckFacts, DeckFold, DeckHead, DeckPage, DeckSection, FeaturedCard,
-    NO_CARDS, sections,
+    GroupFold, NO_CARDS, sections,
 };
 pub use deck_stats::{
     BudgetBody, CurrencyChips, DeckStats, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody,

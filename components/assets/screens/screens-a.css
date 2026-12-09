@@ -522,15 +522,6 @@ img.card-ghost {
     max-height: 38vh;
 }
 
-/* Card-rules sheet body: reuses the expanded card-row detail markup
-   (card-detail-* classes) so mana/oracle symbols and chips render identically.
-   Scrolling is owned by the enclosing .sheet-content (a single scroll
-   container); this stays a plain text-styling wrapper so the two don't nest. */
-.card-rules {
-    text-align: left;
-    font-size: 0.75rem;
-}
-
 /* ===================
   specific - dropdown
  ===================== */
@@ -704,41 +695,6 @@ img.card-ghost {
     to {
         overflow: hidden;
     }
-}
-
-/* An open deck page section spaces like a settings list: the rule 0.75rem
-   under the title, as a list header's border sits, and its rows stacked on
-   their own borders with no gap between them. A chart or a block that opens
-   the section or follows a row keeps 0.75rem of room. */
-.collapsible-section-rule {
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-    margin: var(--space-3) 0 0;
-}
-
-.collapsible-section-body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding-top: var(--space-3);
-}
-
-.collapsible-section-body:has(> .settings-row:first-child) {
-    padding-top: 0;
-}
-
-.collapsible-section-body > .settings-row + .settings-row {
-    margin-top: calc(-1 * var(--space-3));
-}
-
-/* A stat body spaces its own top, and the section's padding is most of its
-   foot. */
-.collapsible-section-body:has(> .deck-stat-body) {
-    padding-top: 0;
-}
-
-.collapsible-section-body > .deck-stat-body {
-    padding-bottom: var(--space-2);
 }
 
 /* ---- Reduced motion ----

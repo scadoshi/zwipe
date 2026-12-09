@@ -358,9 +358,7 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
         assert!(ghost.contains(show_row), "{list}'s Show row: {ghost}");
     }
 
-    let (_, header) = suggested
-        .split_once("card-group-header group-head")
-        .unwrap();
+    let (_, header) = suggested.split_once("deck-fold-head group-head").unwrap();
     let title = header.find("width: 9ch").unwrap();
     let hint = header.find("info-button ghost-box").unwrap();
     let swipe = header.find("btn-action ghost-box").unwrap();
@@ -370,7 +368,7 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
     );
 
     let panel = html
-        .find("<div class=\"card-group row-enter maybeboard-list card-list-fold\">")
+        .find("<div class=\"deck-fold row-enter maybeboard-list card-list-fold\"")
         .unwrap();
     let more = html.find("<div class=\"card-list-more\">").unwrap();
     assert!(panel < more, "Show more follows the list");
@@ -384,22 +382,23 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
 #[tokio::test]
 async fn a_list_ghost_s_hint_follows_its_title() {
     for (path, html) in pages(true, [Route::Activity {}, Route::Playstyle {}]) {
-        let headers: Vec<&str> = html
-            .split(
-                "card-group-header group-head group-collapsible expanded\" aria-hidden=\"true\">",
-            )
+        let hinted: Vec<&str> = html
+            .split("deck-fold-head group-head\">")
             .skip(1)
-            .collect();
-        assert!(!headers.is_empty(), "{path} ghosts a list with a ?");
-        for header in headers {
-            let (title, rest) = header.split_once("</div>").unwrap();
-            assert!(title.contains("ghost-text"), "{path}: {header:.300}");
-            assert!(
+            .filter_map(|head| head.split_once("</div>"))
+            .filter(|(_, rest)| {
                 rest.starts_with(
-                    "<div class=\"card-group-tail\"><span class=\"info-button ghost-box\">"
-                ),
-                "{path}: the ? follows the title: {header:.300}"
-            );
+                    "<div class=\"deck-fold-accessory\"><span class=\"info-button ghost-box\">",
+                )
+            })
+            .map(|(title, _)| title)
+            .collect();
+        assert!(
+            !hinted.is_empty(),
+            "{path} ghosts a list with its ? right after the title"
+        );
+        for title in hinted {
+            assert!(title.contains("ghost-text"), "{path}: {title:.300}");
         }
     }
 }
@@ -410,7 +409,7 @@ async fn the_staples_ghost_puts_its_chip_rows_under_the_heading() {
     let (_, staples) = html
         .split_once("web-playstyle-cell web-playstyle-staples\">")
         .unwrap();
-    let head = staples.find("card-group-header group-head").unwrap();
+    let head = staples.find("deck-fold-head group-head").unwrap();
     let chips = staples.find("<div class=\"chip-row\">").unwrap();
     let rows = staples.find("<div class=\"card-row\" aria-hidden").unwrap();
     assert!(

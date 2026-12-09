@@ -35,14 +35,6 @@ pub fn GhostWords(chars: u16) -> Element {
     }
 }
 
-/// The `?` beside a title or a column head.
-#[component]
-pub fn GhostHint() -> Element {
-    rsx! {
-        span { class: "info-button ghost-box", "?" }
-    }
-}
-
 /// A chip whose label is `chars` wide: the chip's own box, its label drawn
 /// invisible, in the selected chip's color when `selected`. `button` sets the
 /// line height of the kit's `Chip`, a button. It does nothing.
@@ -66,17 +58,6 @@ pub fn GhostChip(
 pub fn GhostIconButton() -> Element {
     rsx! {
         span { class: "btn-action btn-icon ghost-box" }
-    }
-}
-
-/// A list row: its label `label` wide, then a value `value` wide.
-#[component]
-pub fn GhostInfoRow(label: u16, value: u16) -> Element {
-    rsx! {
-        div { class: "settings-row",
-            span { class: "settings-row-label", GhostText { chars: label } }
-            span { class: "info-row-value", GhostText { chars: value } }
-        }
     }
 }
 

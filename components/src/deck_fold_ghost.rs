@@ -13,22 +13,34 @@ const BUDGET_ROWS: [(u16, u16); 2] = [(11, 9), (18, 6)];
 const PROFILE_ROWS: [(u16, u16); 4] = [(4, 12), (5, 2), (6, 9), (9, 16)];
 
 /// A [`crate::DeckFold`] while it loads: the arrow, a title `chars` wide and at the head's end
-/// `accessory`, else a `?` when `hint`, over the body, shut when `folded`. It does nothing.
+/// `accessory`, else a `?` when `hint`, over the body, shut when `folded`. `class` joins the
+/// panel's own classes. It does nothing.
 #[component]
 pub fn DeckFoldGhost(
-    chars: u16,
+    chars: usize,
+    #[props(default, into)] class: String,
     #[props(default = true)] hint: bool,
     #[props(default)] folded: bool,
     #[props(default)] accessory: Option<Element>,
     children: Element,
 ) -> Element {
+    let shape = if folded {
+        "deck-fold folded"
+    } else {
+        "deck-fold"
+    };
+    let classes = if class.is_empty() {
+        shape.to_owned()
+    } else {
+        format!("{shape} {class}")
+    };
     rsx! {
-        div { class: if folded { "deck-fold folded" } else { "deck-fold" }, "aria-hidden": "true",
+        div { class: classes, "aria-hidden": "true",
             div { class: "deck-fold-head group-head",
                 div { class: "group-heading",
                     span { class: "deck-fold-toggle",
                         span { class: "card-row-arrow ghost-box", "\u{25b8}" }
-                        GhostText { chars }
+                        span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
                         // Holds the title's text line.
                         span { "\u{200b}" }
                     }
@@ -99,7 +111,7 @@ pub fn DeckStatsGhost(budget_open: bool) -> Element {
                 }
             }
         }
-        for (i, chars) in [13u16, 4, 9].into_iter().enumerate() {
+        for (i, chars) in [13usize, 4, 9].into_iter().enumerate() {
             DeckFoldGhost { key: "{i}", chars, hint: i == 2, folded: true }
         }
     }

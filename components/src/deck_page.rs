@@ -527,31 +527,42 @@ pub fn DeckControls(
 
 /// A folding panel: a heading (`level`) holding the fold's toggle, with the disclosure arrow,
 /// the `pips` and the `title` with its count muted, then the host's `accessory` as separate
-/// blocks, over a body that eases shut. `folded` holds the keys of the shut panels. A `ghost`
-/// panel's title is a skeleton bar at the title's length, on the title's line.
+/// blocks, over a body that eases shut and is inert while shut. `open` is the host's state and
+/// `on_toggle` asks to flip it. `class` joins the panel's own classes. A `ghost` panel's title is
+/// a skeleton bar at the title's length, on the title's line.
 #[component]
-pub fn DeckFold(
-    fold_key: String,
+pub fn GroupFold(
     title: String,
+    open: bool,
+    on_toggle: EventHandler,
     #[props(default)] ghost: bool,
     #[props(default)] pips: Option<Vec<Color>>,
     #[props(default)] accessory: Option<Element>,
     #[props(default)] level: HeadingLevel,
-    folded: Signal<HashSet<String>>,
+    #[props(default, into)] class: String,
+    #[props(default)] fold_key: Option<String>,
     children: Element,
 ) -> Element {
-    let shut = folded().contains(&fold_key);
-    let key_for_keys = fold_key.clone();
+    let shape = if open {
+        "deck-fold"
+    } else {
+        "deck-fold folded"
+    };
+    let classes = if class.is_empty() {
+        shape.to_owned()
+    } else {
+        format!("{shape} {class}")
+    };
     let toggle = rsx! {
         span {
             class: "deck-fold-toggle",
             role: "button",
             tabindex: "0",
-            "aria-expanded": "{!shut}",
+            "aria-expanded": "{open}",
             onkeydown: move |evt: KeyboardEvent| {
                 if evt.key() == Key::Enter || evt.key() == Key::Character(" ".into()) {
                     evt.prevent_default();
-                    flip(folded, &key_for_keys);
+                    on_toggle(());
                 }
             },
             if ghost {
@@ -566,11 +577,11 @@ pub fn DeckFold(
     };
     rsx! {
         div {
-            class: if shut { "deck-fold folded" } else { "deck-fold" },
-            "data-fold": "{fold_key}",
+            class: classes,
+            "data-fold": fold_key,
             div {
                 class: if level == HeadingLevel::Sub { "deck-fold-head" } else { "deck-fold-head group-head" },
-                onclick: move |_| flip(folded, &fold_key),
+                onclick: move |_| on_toggle(()),
                 // A ghost's title has no words yet, so it is no heading.
                 if ghost {
                     div { class: "group-heading", {toggle} }
@@ -587,10 +598,39 @@ pub fn DeckFold(
                     }
                 }
             }
-            // A shut body is inert, so Tab and screen readers pass over it.
-            div { class: "deck-fold-body", inert: shut.then_some(true),
+            div { class: "deck-fold-body", inert: (!open).then_some(true),
                 div { class: "deck-fold-inner", {children} }
             }
+        }
+    }
+}
+
+/// A [`GroupFold`] that keeps its state in the page's `folded`, the keys of the shut panels, under
+/// `fold_key`.
+#[component]
+pub fn DeckFold(
+    fold_key: String,
+    title: String,
+    #[props(default)] ghost: bool,
+    #[props(default)] pips: Option<Vec<Color>>,
+    #[props(default)] accessory: Option<Element>,
+    #[props(default)] level: HeadingLevel,
+    folded: Signal<HashSet<String>>,
+    children: Element,
+) -> Element {
+    let open = !folded().contains(&fold_key);
+    let key = fold_key.clone();
+    rsx! {
+        GroupFold {
+            title,
+            open,
+            on_toggle: move |()| flip(folded, &key),
+            ghost,
+            pips,
+            accessory,
+            level,
+            fold_key,
+            {children}
         }
     }
 }

@@ -21,7 +21,7 @@ const LIST_ROWS: usize = 6;
 /// header's end when `hint`, shut when `folded`.
 #[component]
 fn GhostPanel(
-    chars: u16,
+    chars: usize,
     #[props(default = true)] hint: bool,
     #[props(default)] folded: bool,
     children: Element,

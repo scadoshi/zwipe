@@ -3878,9 +3878,7 @@ footer.site-footer .site-footer-note {
     pointer-events: none;
 }
 
-/* The keyboard's ring on a group header, drawn inside so the rounded clip
-   never cuts it, and on a fold's toggle, out in the header's padding. */
-.card-group-header:focus-visible,
+/* The keyboard's ring on a fold's toggle, out in the head's padding. */
 .card-group-toggle:focus-visible,
 .deck-fold-toggle:focus-visible {
     outline: 2px solid var(--accent-primary);
