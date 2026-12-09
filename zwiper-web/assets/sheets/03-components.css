@@ -49,8 +49,9 @@
 /* WebKit without corner-shape (iOS) masks the controls to a squircle
    instead: buttons and chips. A mask clips everything outside the box and
    cuts a border at the corners, so it leaves out what draws there: bordered
-   fields (their border, focus and error rings), dock buttons (their float
-   shadow), a focused button (its focus ring) and the floating containers.
+   fields (their border, focus and error rings), a field's clear (its red
+   outline, on square corners), dock buttons (their float shadow), a focused
+   button (its focus ring) and the floating containers.
    Those keep plain rounded corners. A round button stays round: the kit's
    gallery arrows, and any host button marked .round. A chip class ends in
    -chip; a row of chips (-chips) is a container. The mask is a 30px
@@ -59,7 +60,7 @@
    down with the radius on a short control. The mask draws the corner, so the
    box itself stays square under it. */
 @supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
-    :is(button, a.alert-dialog-cancel, .menu-rows > ul > li > a, .chip, .chip-unselected, .chip-xs, [class$="-chip"], [class*="-chip "]):not(.action-dock-btn, .gallery-nav, .round, :focus-visible) {
+    :is(button, a.alert-dialog-cancel, .menu-rows > ul > li > a, .chip, .chip-unselected, .chip-xs, [class$="-chip"], [class*="-chip "]):not(.action-dock-btn, .gallery-nav, .round, .input-clear-btn, :focus-visible) {
         border-radius: 0;
         -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M30.00 16.00 L29.94 21.06 L29.76 23.12 L29.46 24.66 L29.03 25.90 L28.47 26.92 L27.77 27.77 L26.92 28.47 L25.90 29.03 L24.66 29.46 L23.12 29.76 L21.06 29.94 L16.00 30.00 L14.00 30.00 L8.94 29.94 L6.88 29.76 L5.34 29.46 L4.10 29.03 L3.08 28.47 L2.23 27.77 L1.53 26.92 L0.97 25.90 L0.54 24.66 L0.24 23.12 L0.06 21.06 L0.00 16.00 L0.00 14.00 L0.06 8.94 L0.24 6.88 L0.54 5.34 L0.97 4.10 L1.53 3.08 L2.23 2.23 L3.08 1.53 L4.10 0.97 L5.34 0.54 L6.88 0.24 L8.94 0.06 L14.00 0.00 L16.00 0.00 L21.06 0.06 L23.12 0.24 L24.66 0.54 L25.90 0.97 L26.92 1.53 L27.77 2.23 L28.47 3.08 L29.03 4.10 L29.46 5.34 L29.76 6.88 L29.94 8.94 L30.00 14.00Z'/%3E%3C/svg%3E") 14 fill / var(--chip-radius) stretch;
     }
@@ -2720,18 +2721,19 @@ html:has(.bottom-sheet.show) body,
 }
 
 /* The button is the icon button's box, centered on the field, the × at
-   text size in it, in the clear red. */
+   text size in it, in the clear red, squared and outlined: the one outlined
+   button, so square corners, which the squircle mask leaves whole. */
 .input-clear-btn {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
+    position: relative;
     width: 0;
     height: 1.7rem;
     margin: 0;
     padding: 0;
-    overflow: hidden;
     opacity: 0;
     pointer-events: none;
     cursor: pointer;
@@ -2741,12 +2743,19 @@ html:has(.bottom-sheet.show) body,
     line-height: 1;
     color: var(--ink-color-error, var(--color-error));
     background-color: var(--bg-primary);
-    border: 1px solid var(--color-error);
-    border-radius: var(--chip-radius);
+    border: 1px solid var(--ink-color-error, var(--color-error));
+    border-radius: 0;
     transition:
         width 0.2s ease,
         margin-left 0.2s ease,
         opacity 0.2s ease;
+}
+
+/* Its hit area reaches 44px each way past the box, whatever the box's size. */
+.input-clear-btn::before {
+    content: "";
+    position: absolute;
+    inset: calc((100% - 2.75rem) / 2);
 }
 
 /* Under reduced motion the field gives up the button's width at once and

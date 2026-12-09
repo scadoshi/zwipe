@@ -60,24 +60,23 @@ pub fn Playstyle() -> Element {
         ..
     } = use_held();
     let deck_profiles = use_deck_profiles();
-    // The titles of the profile folds shut. A wide window opens them all on arrival; a narrow one
-    // only Colors, as the app does. The window's first report can land after a held profile
-    // draws, so the arrival follows it.
+    // The titles of the profile folds shut: a narrow window's, every one but Colors, as the
+    // app's. The window's first wide report opens them all, once, so the user's folds hold
+    // after that.
     let wide = use_wide();
-    let mut folded: Signal<HashSet<String>> = use_signal(HashSet::new);
+    let mut folded: Signal<HashSet<String>> = use_signal(|| {
+        Section::ALL
+            .into_iter()
+            .filter(|s| !s.opens_on_entry())
+            .map(|s| s.title().to_owned())
+            .collect()
+    });
+    let mut opened_wide = use_signal(|| false);
     use_effect(move || {
-        if is_loading() {
-            return;
+        if wide() && !*opened_wide.peek() {
+            opened_wide.set(true);
+            folded.write().clear();
         }
-        folded.set(if wide() {
-            HashSet::new()
-        } else {
-            Section::ALL
-                .into_iter()
-                .filter(|s| !s.opens_on_entry())
-                .map(|s| s.title().to_owned())
-                .collect()
-        });
     });
     use_row_faces();
     // Every card the screen lists, which the card keys act on.

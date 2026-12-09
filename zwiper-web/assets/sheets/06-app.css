@@ -148,6 +148,21 @@
     opacity: 1;
 }
 
+
+/* ---- The header that hides (HEADER_HIDE_JS) ----
+   A `.header-hides` header slides up as its screen scrolls down and back as
+   it scrolls up. Its children fade into its solid background as it goes, so
+   what slides into the status bar strip is the page color. A header holding
+   an open drawer holds still and unfaded: a transform would make it the
+   drawer's containing block, and a fade would fade the drawer. */
+.screen > .header-hides > * {
+    opacity: var(--header-fade, 1);
+}
+
+.screen > .header-hides:has(.bottom-sheet.show) {
+    transform: none !important;
+    --header-fade: 1 !important;
+}
 /* App shell styles, for the apps only (zwiper and cairn).
  *
  * Opt-in through the crate's APP_CSS constant, after COMPONENTS_CSS. The

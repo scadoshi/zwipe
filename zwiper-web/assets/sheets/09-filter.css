@@ -265,15 +265,17 @@
     color: var(--ink-color-error, var(--color-error));
     padding: var(--space-1) var(--space-2);
     margin-left: var(--space-1);
-    border-radius: var(--chip-radius);
+    border: 1px solid var(--color-error);
+    /* Opaque fill so the page grid doesn't show through the button. */
+    background-color: var(--bg-primary);
     transition: all 0.2s ease;
 }
 
-/* A field's clear × is filled in a tint of the clear red, with no outline
-   for the squircle mask to cut. */
-:is(.clear-btn, .input-clear-btn) {
-    border: 0;
-    background-color: color-mix(in srgb, var(--color-error) 14%, transparent);
+/* Squared as the kit's field clear, and out of the squircle mask, so the red
+   outline stays whole. */
+button.clear-btn:not(:focus-visible) {
+    border-radius: 0;
+    -webkit-mask-box-image: none;
 }
 
 /* The kit's keyboard ring, as on the chips' ×: `all: unset` dropped the
