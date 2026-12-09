@@ -74,13 +74,9 @@ body {
     overscroll-behavior: none;
 }
 
-/* The sink fills the whole page (including overscroll); the backdrop itself
-   is orangui's GridCells, a fixed layer mounted beside the router. */
+/* The page color fills the whole page, overscroll included. */
 body {
-    background-color: var(--bg-sink);
-    /* Own stacking context so that layer (z-index -1) paints above this
-       background while staying below all content. */
-    isolation: isolate;
+    background-color: var(--page-sink, var(--bg-sink));
 }
 
 /* Floating bubble — opaque panel lifted off the grid with a soft shadow. */
@@ -125,9 +121,9 @@ a:not([class]) {
 }
 
 /* Hover states that answer the cursor: links with a class (cards, the
-   brand, pills) brighten toward the text color, panels lift a few pixels
-   with a deeper shadow. An inline text link has no class and takes the
-   kit's hover instead, a slight brighten, as on app.zwipe.net.
+   brand, pills) brighten toward the text color, and panels take the accent
+   border. An inline text link has no class and takes the kit's hover
+   instead, a slight brighten, as on app.zwipe.net.
 
    The panel rules carry the body prefix on purpose: the crate's
    components.css is inlined in a <style> block AFTER this sheet's <link>, so
@@ -145,8 +141,7 @@ a:not([class]) {
     }
 
     /* Chip hover lives here rather than in the shared components.css so the
-       app never inherits it: WebView hover styles can stick after a tap.
-       Same lift vocabulary as the panels, scaled to chip size. */
+       app never inherits it: WebView hover styles can stick after a tap. */
     .chip:not(.disabled):not(.selected):hover,
     .card-search-chip:hover {
         border-color: var(--accent-primary);
@@ -162,8 +157,7 @@ a:not([class]) {
     }
 
     /* The hero is its own card (not the shared Panel), so it opts into the
-       same lift and the accent border the crate gives panels. Its resting
-       shadow is already --shadow-md, so only the border and lift move. */
+       accent border the crate gives panels. */
     .hero-card {
         transition: border-color 0.4s ease;
     }
@@ -174,14 +168,8 @@ a:not([class]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    @media (hover: hover) {
-        body .panel-card:hover,
-        .hero-card:hover,
-        .chip:hover,
-        .card-search-chip:hover,
-        a:hover .ext {
-            transform: none;
-        }
+    a:hover .ext {
+        transform: none;
     }
 }
 
@@ -535,13 +523,6 @@ code {
     font-size: 0.875rem;
 }
 
-.featured-flavor::before {
-    content: "";
-    display: block;
-    height: 1px;
-    margin: calc(-1 * var(--space-5)) calc(50% - 50vw) var(--space-5);
-    background: var(--border-secondary);
-}
 
 /* ── Featured flavor ──────────────────────────────────────────────────────
    The hour's shared flavor pick, same card the app home shows, flipping at
@@ -923,64 +904,6 @@ body[class$="-dark"] .chip-value {
     color: var(--text-primary);
 }
 
-/* Slow marquee: the viewport clips, the track slides. The review set renders
-   twice; each set carries its own gap plus a trailing pad, so translating the
-   track by exactly -50% (one set width) loops seamlessly. Soft fade masks at
-   the edges so cards enter and leave gently. */
-.testimonials-viewport {
-    overflow: hidden;
-    mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
-}
-
-.testimonials-track {
-    display: flex;
-    width: max-content;
-    animation: testimonials-scroll 70s linear infinite;
-}
-
-/* Reading speed wins: hovering anywhere over the reviews holds the track. */
-@media (hover: hover) {
-    .testimonials-viewport:hover .testimonials-track {
-        animation-play-state: paused;
-    }
-}
-
-.testimonials-set {
-    display: flex;
-    gap: var(--space-5);
-    padding-right: var(--space-5);
-}
-
-@keyframes testimonials-scroll {
-    from {
-        transform: translateX(0);
-    }
-    to {
-        transform: translateX(-50%);
-    }
-}
-
-/* Reduced motion: no marquee — the first set wraps as a static grid and the
-   aria-hidden duplicate disappears. */
-@media (prefers-reduced-motion: reduce) {
-    .testimonials-track {
-        animation: none;
-        width: auto;
-    }
-    .testimonials-set {
-        flex-wrap: wrap;
-        padding-right: 0;
-    }
-    .testimonials-set-dup {
-        display: none;
-    }
-    .testimonials-viewport {
-        mask-image: none;
-        -webkit-mask-image: none;
-    }
-}
-
 /* The feedback receipt: reviews that asked for a feature the app has since
    built carry the version it landed in. Success-tinted chip, same 12%/35%
    color-mix recipe as the rest of the chip family. */
@@ -1234,20 +1157,10 @@ nav .card-search-label.nav-icon svg {
 
 .about-header,
 .about-section {
+    padding-top: var(--space-5);
     padding-bottom: var(--space-5);
 }
 
-.about-section {
-    padding-top: var(--space-5);
-}
-
-.about-section::before {
-    content: "";
-    display: block;
-    height: 1px;
-    margin: calc(-1 * var(--space-5)) calc(50% - 50vw) var(--space-5);
-    background: var(--border-secondary);
-}
 
 /* A crate's or a row's small label above its name. */
 .about-kind {
@@ -1256,20 +1169,12 @@ nav .card-search-label.nav-icon svg {
     margin: 0 0 var(--space-1);
 }
 
-.about-chips,
-.about-tags,
 .about-links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     margin: 0 0 var(--space-3);
-}
-
-/* Privacy policy and Changelog: plain links, a gap apart. */
-.about-more {
-    display: flex;
-    gap: var(--space-2);
 }
 
 .about-bullets {
@@ -1316,13 +1221,6 @@ nav .card-search-label.nav-icon svg {
     font-size: 0.875rem;
 }
 
-.home-step ~ .home-step::before {
-    content: "";
-    display: block;
-    height: 1px;
-    margin: calc(-1 * var(--space-5)) calc(50% - 50vw) var(--space-5);
-    background: var(--border-secondary);
-}
 
 .home-step h2 {
     font-size: 1.125rem;
@@ -1397,16 +1295,6 @@ nav .card-search-label.nav-icon svg {
     padding-bottom: var(--space-5);
 }
 
-.page .guide-card::before,
-.page .changelog-panels > *::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: calc(50% - 50vw);
-    width: 100vw;
-    height: 1px;
-    background: var(--border-secondary);
-}
 
 .page .gallery-rule {
     margin-left: 0;
@@ -1429,16 +1317,6 @@ nav .card-search-label.nav-icon svg {
     padding-bottom: var(--space-5);
 }
 
-.page .release-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: calc(50% - 50vw);
-    width: 100vw;
-    height: 1px;
-    background: var(--border-secondary);
-}
-
 .page .guide-related-link {
     text-decoration: underline;
 }
@@ -1450,4 +1328,41 @@ nav .card-search-label.nav-icon svg {
     box-shadow: none;
     padding-left: 0;
     padding-right: 0;
+}
+
+/* The rule that sets one feed section off from the one above: a line the
+   width of the window, drawn at the section's top edge. */
+.home-step ~ .home-step,
+.featured-flavor,
+.about-section,
+.page .guide-card,
+.page .changelog-panels > *,
+.page .release-card {
+    position: relative;
+}
+
+.home-step ~ .home-step::before,
+.featured-flavor::before,
+.about-section::before,
+.page .guide-card::before,
+.page .changelog-panels > *::before,
+.page .release-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: 1px;
+    background: var(--border-secondary);
+}
+
+/* The About lede under a section title, and a crate's name. */
+.about-lede {
+    margin: 0 0 var(--space-3);
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.crate-name {
+    margin: 0 0 var(--space-2);
+    font-size: 1.125rem;
 }
