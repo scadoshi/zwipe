@@ -204,7 +204,7 @@
 /* Quick add keeps its field's width steady: the × keeps its room while the
    field is empty and only fades in, so the first letter moves nothing. */
 .input-clear-wrap:has(> #quick-add, > #commander-maybeboard-search) > .input-clear-btn {
-    width: 2.2rem;
+    width: var(--clear-size);
     margin-left: var(--space-2);
 }
 

@@ -3823,7 +3823,7 @@ html.keyboard-up .swipe-dock-pair {
 
 /* ---- Site footer (SiteFooter) ----
    zwipe.net's footer, which the web app draws too: the copyright and the
-   host's links as plain text in one centered row, with no rule above it, then the notes as one
+   host's links as plain text in one centered row under the header's full-bleed line, then the notes as one
    paragraph across the footer's width. The web loads the kit's app sheet,
    not its site sheet, so the bar is set here. zite loads the site sheet
    after this one, so these rules name the footer element to outrank its
@@ -3833,6 +3833,7 @@ footer.site-footer {
     margin-top: 0;
     padding: var(--space-4) var(--space-5);
     background-color: var(--bg-primary);
+    border-top: 1px solid var(--border-primary);
     text-align: center;
     color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.78rem;
@@ -4573,10 +4574,6 @@ h3.group-heading {
     margin-bottom: 0;
 }
 
-.card-search .input-clear-btn {
-    height: 2rem;
-}
-
 .card-search-results {
     display: flex;
     flex-wrap: wrap;
@@ -4814,14 +4811,13 @@ nav.card-search-covers:has(.card-search-nav:focus-within) .nav-links {
 }
 
 .card-search-header .input-clear-wrap,
-.card-search-header .card-search-input,
-.card-search-header .input-clear-btn {
+.card-search-header .card-search-input {
     height: 100%;
 }
 
 /* Open, the ✕ shows with or without text: it gives the header back. */
 .card-search-header .card-search-slot:focus-within .input-clear-btn {
-    width: 2.2rem;
+    width: var(--clear-size);
     margin-left: var(--space-2);
     opacity: 1;
     pointer-events: auto;

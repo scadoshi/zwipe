@@ -428,20 +428,8 @@
     color: color-mix(in srgb, var(--text-primary) 95%, var(--bg-primary));
 }
 
-/* A row whose value holds buttons keeps them on one line: where the
-   value does not fit beside the label it moves under it whole, at the
-   right, and its buttons share one height. */
-.settings-row:has(> .settings-row-value button) {
-    flex-wrap: wrap;
-}
-
-.settings-row-value:has(button) {
-    flex-wrap: nowrap;
-    margin-left: auto;
-}
-
+/* A button in a row's value keeps its label on one line. */
 .settings-row-value > button {
-    align-self: stretch;
     white-space: nowrap;
 }
 

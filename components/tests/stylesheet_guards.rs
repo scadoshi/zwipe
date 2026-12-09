@@ -37,8 +37,8 @@ const MAGIC_ROWS: &[Row] = &[
     (
         "",
         "footer.site-footer {",
-        Want::Lacks("border-top"),
-        "no rule between sections: the footer has none above it",
+        Want::Has("border-top: 1px solid var(--border-primary);"),
+        "the web, which loads the kit's app sheet and not its site sheet, draws the kit's line above the footer",
     ),
     (
         "",
@@ -531,7 +531,7 @@ const FILTER_ROWS: &[Row] = &[
     (
         "",
         ".input-clear-wrap:has(> #quick-add, > #commander-maybeboard-search) > .input-clear-btn",
-        Want::Has("width: 2.2rem;"),
+        Want::Has("width: var(--clear-size);"),
         "4f84a1c21: the x keeps its room, so Quick add holds its width when it appears",
     ),
     (

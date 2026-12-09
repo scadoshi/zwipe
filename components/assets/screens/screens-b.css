@@ -490,7 +490,6 @@
     max-height: min(var(--popout-room, 70vh), 28rem);
     overflow: hidden;
     background-color: var(--bg-primary);
-    border: none;
     border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);
     z-index: calc(var(--overlay-z, 240) + 1);

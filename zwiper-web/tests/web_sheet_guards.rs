@@ -34,12 +34,6 @@ const DOCK_GAP: &str = "calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-
 
 const WEB_ROWS: &[Row] = &[
     (
-        "",
-        ".web-app-nav .nav-wrapper {",
-        Want::Lacks("border-bottom"),
-        "no rule between sections: the bar has none under it",
-    ),
-    (
         NARROW,
         ".web-activity .activity-passes {",
         Want::Has("order: 1;"),

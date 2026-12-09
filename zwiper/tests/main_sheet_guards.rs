@@ -9,12 +9,6 @@ use sheet_rows::{Row, Want};
 const MAIN_ROWS: &[Row] = &[
     (
         "",
-        ".app-nav .nav-wrapper {",
-        Want::Lacks("border-bottom"),
-        "no rule between sections: the header has none under it",
-    ),
-    (
-        "",
         ".swipe-stack",
         Want::Has("touch-action: none;"),
         "893771805: Android never takes a vertical swipe as a pan and cancels it",
