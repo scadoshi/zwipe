@@ -10,8 +10,8 @@
 use std::collections::HashSet;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, CardRowGhost, Chip, ClearWrap,
-    DangerZoneAction, DialogAction, ListMore, MoreGhostRows, TOAST_LONG, TOAST_QUICK, spawn_write,
+    AlertDialog, Button, ButtonVariant, CardListFold, Chip, ClearWrap, DangerZoneAction,
+    DangerZoneGhost, DialogAction, ListMore, MoreGhostRows, TOAST_LONG, TOAST_QUICK, spawn_write,
     use_mounted,
 };
 use dioxus::prelude::*;
@@ -34,9 +34,7 @@ use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_row::{CardRow, ShowRowArt};
 use crate::inbound::cards::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::ghost::{
-    GhostActionRow, GhostButton, GhostChipRow, GhostList, GhostText,
-};
+use crate::inbound::chrome::ghost::{GhostChipRow, GhostText};
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
 use crate::outbound::maybeboard_sort_store::MaybeboardSortStore;
@@ -490,18 +488,8 @@ pub(super) fn MaybeboardPanel(
                         }
                         GhostChipRow { label: 4, chips: vec![3], selected: 0 }
                         GhostChipRow { label: 4, chips: vec![12, 4, 10, 5, 9], selected: 0 }
-                        div { class: "maybeboard-list card-group row-enter",
-                            div { class: "card-group-header card-group-header-with-hint",
-                                GhostText { chars: 10 }
-                                GhostButton { chars: 5 }
-                            }
-                            for i in 0..3 {
-                                CardRowGhost { key: "{i}" }
-                            }
-                        }
-                        GhostList { chars: 11, class: "danger-zone",
-                            GhostActionRow { label: 16, button: 5 }
-                        }
+                        components::CardListFoldGhost { chars: 10, action: "Swipe", rows: 3 }
+                        DangerZoneGhost { label: "Clear maybeboard", button: "Clear" }
                     } else {
                         // The console's first row: Quick add.
                         div { class: "web-list-console",

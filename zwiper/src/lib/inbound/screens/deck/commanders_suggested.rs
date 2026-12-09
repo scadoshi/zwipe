@@ -7,8 +7,8 @@
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldHeaderGhost, CardRowGhost, Chip,
-    DangerZoneGhost, DialogAction, ListMore, LoadFailed, MoreGhostRows, Toasts, use_toast,
+    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, Chip, DangerZoneGhost,
+    DialogAction, ListMore, LoadFailed, MoreGhostRows, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -217,12 +217,7 @@ pub(crate) fn SuggestedSection(
                     label: maybeboard_model::SHOW,
                     chips: vec![ChipGhost::words(maybeboard_model::ART, show_row_art())],
                 }
-                div { class: "maybeboard-list card-group row-enter",
-                    CardListFoldHeaderGhost { chars: model::LIST_TITLE.len(), action: maybeboard_model::SWIPE, hint: true }
-                    for i in 0..LIST_PAGE {
-                        CardRowGhost { key: "{i}" }
-                    }
-                }
+                CardListFoldGhost { chars: model::LIST_TITLE.len(), action: maybeboard_model::SWIPE, hint: true, rows: usize::try_from(LIST_PAGE).unwrap_or(10) }
                 div { class: "card-list-more",
                     span { class: "chip ghost-box", {SHOW_MORE} }
                 }

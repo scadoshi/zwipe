@@ -359,17 +359,19 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
     }
 
     let (_, header) = suggested
-        .split_once("card-group-header card-group-header-with-hint")
+        .split_once("card-group-header group-head")
         .unwrap();
     let title = header.find("width: 9ch").unwrap();
-    let hint = header.find("card-list-fold-hint").unwrap();
-    let swipe = header.find("card-group-header-actions").unwrap();
+    let hint = header.find("info-button ghost-box").unwrap();
+    let swipe = header.find("btn-action ghost-box").unwrap();
     assert!(
         title < hint && hint < swipe,
         "the title, its ?, then Swipe: {header:.600}"
     );
 
-    let panel = html.find("<div class=\"card-group\">").unwrap();
+    let panel = html
+        .find("<div class=\"card-group row-enter maybeboard-list card-list-fold\">")
+        .unwrap();
     let more = html.find("<div class=\"card-list-more\">").unwrap();
     assert!(panel < more, "Show more follows the list");
     assert_eq!(
@@ -383,15 +385,17 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
 async fn a_list_ghost_s_hint_follows_its_title() {
     for (path, html) in pages(true, [Route::Activity {}, Route::Playstyle {}]) {
         let headers: Vec<&str> = html
-            .split("card-group-header card-group-header-with-hint\">")
+            .split("card-group-header group-head group-collapsible expanded\">")
             .skip(1)
             .collect();
         assert!(!headers.is_empty(), "{path} ghosts a list with a ?");
         for header in headers {
-            let (title, rest) = header.split_once("</span></span>").unwrap();
+            let (title, rest) = header.split_once("</div>").unwrap();
             assert!(title.contains("ghost-text"), "{path}: {header:.300}");
             assert!(
-                rest.starts_with("<span class=\"card-list-fold-hint\">"),
+                rest.starts_with(
+                    "<div class=\"card-group-tail\"><span class=\"info-button ghost-box\">"
+                ),
                 "{path}: the ? follows the title: {header:.300}"
             );
         }

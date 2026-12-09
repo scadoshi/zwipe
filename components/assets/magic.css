@@ -3901,7 +3901,6 @@ footer.site-footer .site-footer-note {
 }
 
 .deck-fold-toggle:focus-visible,
-.card-list-fold-title:focus-visible,
 .web-section-title:focus-visible {
     outline-offset: 0.3rem;
 }
@@ -5309,7 +5308,7 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     width: 100%;
 }
 
-.deck-actions h2 {
+.deck-actions :is(h2, .deck-actions-head) {
     margin: 0 0 var(--space-2);
     color: var(--text-primary);
     font-size: 1.125rem;

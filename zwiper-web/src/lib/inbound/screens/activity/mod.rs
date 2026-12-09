@@ -11,7 +11,7 @@
 pub mod sections;
 
 use components::deck_cursor::use_card_list_cursor;
-use components::{CardRowGhost, HeatCellsGhost, HoverStackHost, use_hover_stack};
+use components::{HeatCellsGhost, HoverStackHost, use_hover_stack};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpActivity;
@@ -25,9 +25,7 @@ use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
 use crate::inbound::cards::row_keys::use_card_row_keys;
 use crate::inbound::cards::stack_view::use_row_faces;
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::ghost::{
-    GhostChipBars, GhostChipRow, GhostHint, GhostSection, GhostText,
-};
+use crate::inbound::chrome::ghost::{GhostChipBars, GhostChipRow, GhostSection, GhostText};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::home::hero::MyCountsPanel;
 use crate::inbound::shell::ScreenFrame;
@@ -83,15 +81,7 @@ fn ActivitySkeleton() -> Element {
         }
         div { class: "web-columns",
             div { class: "web-column",
-                div { class: "maybeboard-list card-group row-enter",
-                    div { class: "card-group-header card-group-header-with-hint",
-                        span { GhostText { chars: 12 } }
-                        span { class: "card-list-fold-hint", GhostHint {} }
-                    }
-                    for i in 0..10 {
-                        CardRowGhost { key: "{i}" }
-                    }
-                }
+                components::CardListFoldGhost { chars: 12, hint: true, rows: 10 }
             }
             div { class: "web-column",
                 div { class: "web-activity-rates",

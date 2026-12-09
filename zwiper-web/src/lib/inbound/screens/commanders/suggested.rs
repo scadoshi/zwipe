@@ -2,16 +2,14 @@
 //! Swipe and Clear skips, its Show row over the list at every width. The
 //! screen's one filter narrows it.
 
-use components::{CardRowGhost, Chip, DangerZoneAction, LoadFailed};
+use components::{Chip, DangerZoneAction, DangerZoneGhost, LoadFailed};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_ui::commander::deal::LIST_PAGE;
 use zwipe_ui::screens::suggested_commanders as suggested;
 
 use crate::inbound::cards::card_row::ShowRowArt;
-use crate::inbound::chrome::ghost::{
-    GhostActionRow, GhostButton, GhostChip, GhostChipRow, GhostHint, GhostList, GhostText,
-};
+use crate::inbound::chrome::ghost::{GhostChip, GhostChipRow};
 use crate::inbound::screens::playstyle::{SuggestedFold, Suggestions};
 
 /// The list's header.
@@ -44,20 +42,9 @@ pub(super) fn SuggestedPanel(list: Suggestions, expanded_card: Signal<Option<Uui
             div { class: "flex-col web-suggested",
                 if list.is_loading() {
                     GhostChipRow { label: 4, chips: vec![3], selected: 0 }
-                    div { class: "card-group",
-                        div { class: "card-group-header card-group-header-with-hint",
-                            GhostText { chars: 9 }
-                            span { class: "card-list-fold-hint", GhostHint {} }
-                            div { class: "card-group-header-actions", GhostButton { chars: 5 } }
-                        }
-                        for i in 0..LIST_PAGE {
-                            CardRowGhost { key: "{i}" }
-                        }
-                    }
+                    components::CardListFoldGhost { chars: 9, action: "Swipe", hint: true, rows: usize::try_from(LIST_PAGE).unwrap_or(10) }
                     div { class: "card-list-more", GhostChip { chars: 9, button: true } }
-                    GhostList { chars: 11, class: "danger-zone",
-                        GhostActionRow { label: 11, button: 5 }
-                    }
+                    DangerZoneGhost { label: suggested::CLEAR_SKIPS, button: "Clear" }
                 } else if list.load_failed() {
                     LoadFailed { message: suggested::LOAD_FAILED, on_retry: move |()| list.retry() }
                 } else {

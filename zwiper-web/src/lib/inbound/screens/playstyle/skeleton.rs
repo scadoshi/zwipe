@@ -2,13 +2,13 @@
 //! text a ghost bar in the element that holds it, so the swap to the real
 //! page moves nothing.
 
-use components::{CardRowGhost, DataBarGhost};
+use components::DataBarGhost;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 
 use crate::inbound::chrome::ghost::{
-    GhostButton, GhostChipBars, GhostChipRow, GhostFold, GhostHint, GhostPip, GhostSection,
-    GhostShowRow, GhostText,
+    GhostChipBars, GhostChipRow, GhostFold, GhostHint, GhostPip, GhostSection, GhostShowRow,
+    GhostText,
 };
 
 /// The Card roles chart's ghost chips, as wide as the roles' short labels.
@@ -128,27 +128,6 @@ fn table_ghost(chars: u16) -> Element {
     }
 }
 
-/// A card list: its header (the title, its `?` and Swipe's ghosts), then its rows.
-#[component]
-fn ListGhost(title: u16, swipe: bool) -> Element {
-    rsx! {
-        div { class: "maybeboard-list card-group",
-            div { class: "card-group-header card-group-header-with-hint",
-                span { GhostText { chars: title } }
-                span { class: "card-list-fold-hint", GhostHint {} }
-                if swipe {
-                    div { class: "card-group-header-actions",
-                        GhostButton { chars: 5 }
-                    }
-                }
-            }
-            for i in 0..LIST_ROWS {
-                CardRowGhost { key: "{i}" }
-            }
-        }
-    }
-}
-
 /// The page while it loads, in the loaded page's layout: on a wide window
 /// Summary beside Colors, Card roles beside Oracle tags, then Staples across
 /// the page with its chip rows above it; below the breakpoint the accordion
@@ -183,7 +162,7 @@ pub fn PlaystyleSkeleton(wide: bool) -> Element {
                 div { class: "web-playstyle-list",
                     div { class: "web-playstyle-cell web-playstyle-staples",
                         div { class: "deck-controls", {staples} }
-                        ListGhost { title: 7, swipe: false }
+                        components::CardListFoldGhost { chars: 7, hint: true, rows: LIST_ROWS }
                     }
                 }
             }

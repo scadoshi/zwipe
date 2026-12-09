@@ -16,9 +16,9 @@ use std::iter;
 
 use components::hint::HintButton;
 use components::{
-    Bar, BarChart, BarOrientation, CardListFold, CardListFoldHeaderGhost, CardRoleChips,
-    CardRowGhost, Chip, ColorBars, LoadFailed, RoleTags, ScreenTitle, StapleColorChips,
-    StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts, use_toast,
+    Bar, BarChart, BarOrientation, CardListFold, CardListFoldGhost, CardRoleChips, Chip, ColorBars,
+    LoadFailed, RoleTags, ScreenTitle, StapleColorChips, StapleDecksChip, StapleTypeChips,
+    SummaryRows, TagTable, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -118,12 +118,7 @@ fn StaplesGhost() -> Element {
                     .collect::<Vec<_>>(),
             }
         }
-        div { class: "maybeboard-list card-group row-enter",
-            CardListFoldHeaderGhost { chars: model::STAPLES_TITLE.len(), hint: true }
-            for i in 0..STAPLE_GHOST_ROWS {
-                CardRowGhost { key: "{i}" }
-            }
-        }
+        CardListFoldGhost { chars: model::STAPLES_TITLE.len(), hint: true, rows: STAPLE_GHOST_ROWS }
     }
 }
 

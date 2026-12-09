@@ -1,104 +1,84 @@
-//! A panel of card rows that folds, as every card group does: the header's
-//! disclosure arrow and title with its `?` after it, and the panel's own
-//! actions at its end, over the rows.
+//! A list of card rows that folds under a group head, as the deck page's groups do: the
+//! heading, then its `?` and actions, over the rows.
 
 use dioxus::prelude::*;
 
-use crate::is_press;
+use crate::{CardGroup, CardRowGhost};
 
-/// A card list panel (Suggested commanders, Staples, Most skipped, the
-/// Commander maybeboard): a header of the arrow, `title` and its `hint`, then
-/// `actions` at its end, over `children`, which ease shut and open with the
-/// `.collapsible` the card groups use. A click on the header folds it; a
-/// click on `hint` or among `actions` does not. Starts open, or holds its
-/// state in `open` when the parent hands one in, so what the parent draws
-/// outside the panel can follow the fold.
+/// A card list (Suggested commanders, Staples, Most skipped, the Commander maybeboard) as a
+/// [`CardGroup`]: an `h2` of `title`, then `hint` and `actions`, over `children`. Starts open,
+/// or holds its state in `open` when the parent hands one in, so what the parent draws outside
+/// the list can follow the fold.
 #[component]
 pub fn CardListFold(
     #[props(into)] title: String,
-    /// The title's `?`, right after it.
+    /// The title's `?`, after the heading.
     #[props(default)]
     hint: Option<Element>,
     /// The header's buttons (Swipe), at its end.
     #[props(default)]
     actions: Option<Element>,
-    /// Whether the panel is open, when the parent keeps it.
+    /// Whether the list is open, when the parent keeps it.
     #[props(default)]
     open: Option<Signal<bool>>,
     children: Element,
 ) -> Element {
     let own = use_signal(|| true);
     let mut open = open.unwrap_or(own);
+    let trailing = (hint.is_some() || actions.is_some()).then(|| {
+        rsx! {
+            div { class: "card-group-tail", {hint} {actions} }
+        }
+    });
     rsx! {
-        div { class: if open() { "maybeboard-list card-group row-enter" } else { "maybeboard-list card-group row-enter collapsed" },
-            div {
-                class: if open() { "card-group-header card-group-header-with-hint group-collapsible expanded" } else { "card-group-header card-group-header-with-hint group-collapsible" },
-                onclick: move |_| open.toggle(),
-                // The keyboard's toggle, beside the actions rather than
-                // around them, so their own buttons stay separate.
-                span {
-                    class: "card-list-fold-title",
-                    role: "button",
-                    tabindex: "0",
-                    "aria-expanded": "{open}",
-                    onkeydown: move |evt: KeyboardEvent| {
-                        if is_press(&evt) {
-                            open.toggle();
-                        }
-                    },
-                    span { class: "card-row-arrow", "\u{25b8}" }
-                    span { "{title}" }
-                }
-                if let Some(hint) = hint {
-                    span {
-                        class: "card-list-fold-hint",
-                        onclick: move |evt: MouseEvent| evt.stop_propagation(),
-                        {hint}
-                    }
-                }
-                if let Some(actions) = actions {
-                    div {
-                        class: "card-group-header-actions",
-                        onclick: move |evt: MouseEvent| evt.stop_propagation(),
-                        {actions}
-                    }
-                }
-            }
-            // A shut panel is inert, so Tab and screen readers pass over it.
-            div {
-                class: if open() { "collapsible open" } else { "collapsible" },
-                inert: (!open()).then_some(true),
-                div { class: "collapsible-inner", {children} }
-            }
+        CardGroup {
+            title,
+            expanded: open(),
+            ontoggle: move |()| open.toggle(),
+            trailing,
+            class: "maybeboard-list card-list-fold",
+            {children}
         }
     }
 }
 
-/// A [`CardListFold`]'s header while its list loads, open: the arrow, a title `chars` wide as a
-/// ghost bar in its own line, the `?` when `hint` and `action`, the header's button where it has
-/// one, in its own box, each drawn invisible, so the header lands at its size.
+/// A [`CardListFold`] while its list loads, open: the arrow and a title `chars` wide as ghost
+/// bars, the `?` when `hint` and the header's `action` button in their own boxes, drawn
+/// invisible, then `rows` ghost rows, so the list lands at its size.
 #[component]
-pub fn CardListFoldHeaderGhost(
+pub fn CardListFoldGhost(
     chars: usize,
     #[props(default)] action: Option<&'static str>,
     #[props(default)] hint: bool,
+    rows: usize,
 ) -> Element {
     rsx! {
-        div { class: "card-group-header card-group-header-with-hint group-collapsible expanded",
-            span { class: "card-list-fold-title",
-                span { class: "card-row-arrow ghost-box", "\u{25b8}" }
-                span {
-                    span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+        div { class: "card-group row-enter maybeboard-list card-list-fold",
+            div { class: "card-group-header group-head group-collapsible expanded",
+                // A ghost's title has no words yet, so it is no heading.
+                div { class: "group-heading",
+                    span { class: "card-group-toggle",
+                        span { class: "card-row-arrow ghost-box", "\u{25b8}" }
+                        span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                        span { "\u{200b}" }
+                    }
+                }
+                if hint || action.is_some() {
+                    div { class: "card-group-tail",
+                        if hint {
+                            span { class: "info-button ghost-box", "?" }
+                        }
+                        if let Some(action) = action {
+                            span { class: "btn-action ghost-box", {action} }
+                        }
+                    }
                 }
             }
-            if hint {
-                span { class: "card-list-fold-hint",
-                    span { class: "info-button ghost-box", "?" }
-                }
-            }
-            if let Some(action) = action {
-                div { class: "card-group-header-actions",
-                    span { class: "btn-action ghost-box", {action} }
+            div { class: "collapsible open",
+                div { class: "collapsible-inner",
+                    for i in 0..rows {
+                        CardRowGhost { key: "{i}" }
+                    }
                 }
             }
         }

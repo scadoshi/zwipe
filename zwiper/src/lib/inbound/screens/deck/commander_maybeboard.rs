@@ -16,9 +16,9 @@ use std::collections::HashSet;
 use std::iter;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldHeaderGhost, CardRowGhost, Chip,
-    ClearWrap, DangerZoneGhost, DialogAction, DockFilter, ListMore, MoreGhostRows, ScreenTitle,
-    Toasts, use_toast,
+    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, Chip, ClearWrap,
+    DangerZoneGhost, DialogAction, DockFilter, ListMore, MoreGhostRows, ScreenTitle, Toasts,
+    use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -429,12 +429,7 @@ pub fn CommanderMaybeboard() -> Element {
                                 .chain(iter::once(ChipGhost::Text(sort.direction.to_string())))
                                 .collect::<Vec<_>>(),
                         }
-                        div { class: "maybeboard-list card-group row-enter",
-                            CardListFoldHeaderGhost { chars: model::BOARD_TITLE.len(), action: model::SWIPE }
-                            for i in 0..MAYBEBOARD_GHOST_ROWS {
-                                CardRowGhost { key: "{i}" }
-                            }
-                        }
+                        CardListFoldGhost { chars: model::BOARD_TITLE.len(), action: model::SWIPE, rows: MAYBEBOARD_GHOST_ROWS }
                         DangerZoneGhost { label: model::CLEAR_MAYBEBOARD, button: model::CLEAR }
                     } else {
                         div {

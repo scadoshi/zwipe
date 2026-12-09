@@ -651,17 +651,6 @@ button {
 }
 
 /* ==================
-  list header actions
- ==================== */
-
-/* A card group header's trailing side: the list's own action beside its ?. */
-.card-group-header-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-/* ==================
   header and main menu
  ==================== */
 

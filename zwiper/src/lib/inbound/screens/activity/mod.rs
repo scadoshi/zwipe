@@ -9,7 +9,7 @@
 /// The screen's accordion sections and hard passes group.
 pub(crate) mod sections;
 
-use components::{CardListFoldHeaderGhost, CardRowGhost, HeatCellsGhost, ScreenTitle};
+use components::{CardListFoldGhost, HeatCellsGhost, ScreenTitle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -135,12 +135,7 @@ fn ActivitySkeleton() -> Element {
             for section in [Section::Roles, Section::Tags] {
                 SectionGhost { key: "{section.title()}", chars: ghost_chars(section.title()), open: false, hint: true }
             }
-            div { class: "maybeboard-list card-group row-enter",
-                CardListFoldHeaderGhost { chars: model::PASSES_TITLE.len(), hint: true }
-                for i in 0..10 {
-                    CardRowGhost { key: "{i}" }
-                }
-            }
+            CardListFoldGhost { chars: model::PASSES_TITLE.len(), hint: true, rows: 10 }
         }
     }
 }

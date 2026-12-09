@@ -186,6 +186,21 @@
     box-shadow: var(--shadow-sm);
 }
 
+/* A card list straight on the page under its group head, as the deck page's groups are. */
+.card-group.card-list-fold {
+    overflow: visible;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.card-list-fold > .card-group-header {
+    padding: 0;
+    border-bottom: 0;
+    letter-spacing: 0;
+}
+
 /* A card list's title in the panels' own title type (a settings list's:
    size, weight, letter spacing and inset), in its own color. */
 .card-group-header {
@@ -195,27 +210,6 @@
     color: var(--ink-accent-tertiary, var(--accent-tertiary));
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--border-secondary);
-}
-
-/* A group header with a "?" at its right end. The button's negative block
-   margin keeps the header the height of a plain one. */
-.card-group-header-with-hint {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-
-.card-group-header-with-hint .info-button,
-.card-group-header-with-hint .skeleton-info-button {
-    margin: calc(-1 * var(--space-1)) 0;
-}
-
-/* A card list's "?" right after its title, taking the free room after it so
-   the list's own actions keep the right end. */
-.card-group-header-with-hint .card-list-fold-hint {
-    display: flex;
-    margin-right: auto;
 }
 
 /* A card list's Show more sits centered under its panel as a chip row sits
@@ -303,14 +297,6 @@
 
 .chip-fold-arrow.expanded {
     transform: rotate(90deg);
-}
-
-/* A card list panel's arrow and title, held together at the header's
-   start so its actions keep the end. */
-.card-list-fold-title {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
 }
 
 /* Collapsed: the header's rule fades out in step with the closing body,
