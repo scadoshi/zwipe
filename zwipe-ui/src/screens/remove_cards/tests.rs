@@ -811,11 +811,22 @@ fn a_failed_undo_gives_its_entry_back() {
 }
 
 #[test]
-fn a_failed_undo_with_no_entry_records_nothing() {
-    let mut state = loaded(deck_of(&["Opt"]));
+fn a_failed_undo_with_no_entry_logs_the_row_it_would_have_put_back() {
+    let built = deck_of(&["Opt"]);
+    let opt = built.entries[0].clone();
+    let mut state = loaded(built);
     let _ = swipe_and_land(&mut state, Action::Remove);
     let ticket = ticket_of(&undo_with(&mut state, None));
-    assert_eq!(state.update(Action::Failed { ticket }), NOTHING);
+    assert_eq!(
+        state.update(Action::Failed { ticket }),
+        [Effect::RecordUndo {
+            deck_id: opt.deck_card.deck_id,
+            action: UndoAction::Removed {
+                entry: Box::new(opt),
+                baseline: 1
+            }
+        }]
+    );
 }
 
 #[test]
@@ -1562,4 +1573,233 @@ fn an_undone_remove_names_the_tally_to_take_back() {
         None,
         "a move has no removal tally"
     );
+}
+
+/// The orderings of one card's remove, its undo and a second remove while the first restore is
+/// out, each reply landing (L) or failing (F): R remove, D its delete, U undo, RS the restore.
+mod orderings {
+    use super::*;
+
+    /// Opt with `row` as its deck row, beside Shock, every board shown.
+    fn with_opt(row: impl FnOnce(&mut DeckCard)) -> (State, DeckEntry) {
+        let mut built = deck_of(&["Opt", "Shock"]);
+        row(&mut built.entries[0].deck_card);
+        let opt = built.entries[0].clone();
+        let mut state = loaded(built);
+        let _ = state.update(Action::PickBoard(BoardFilter::All));
+        assert_eq!(top(&state).as_deref(), Some("Opt"));
+        (state, opt)
+    }
+
+    /// Removes Opt and lands its delete, then undoes it: the restore's ticket and the log entry.
+    fn removed_and_undone(state: &mut State) -> (Ticket, UndoAction) {
+        let recorded = swipe_and_land(state, Action::Remove);
+        let restore = ticket_of(&undo_with(state, Some(recorded.clone())));
+        (restore, recorded)
+    }
+
+    /// The server's row for a restore of `opt`: what it sent, never the flag.
+    fn restored_row(opt: &DeckEntry) -> DeckCard {
+        let mut row = opt.deck_card.clone();
+        row.flagged = false;
+        row
+    }
+
+    fn restore_of(effects: &[Effect]) -> Option<(Board, i32)> {
+        effects.iter().find_map(|e| match e {
+            Effect::RestoreDeckCard {
+                board, quantity, ..
+            } => Some((*board, *quantity)),
+            Effect::OfferHint(_)
+            | Effect::FetchDeck { .. }
+            | Effect::DeleteDeckCard { .. }
+            | Effect::MoveDeckCard { .. }
+            | Effect::TakeUndo { .. }
+            | Effect::RestoreStar { .. }
+            | Effect::RestoreFlag { .. }
+            | Effect::RestoreBoard { .. }
+            | Effect::RecordUndo { .. }
+            | Effect::Enter(_)
+            | Effect::Navigate(_)
+            | Effect::Replace(_)
+            | Effect::Toast(_)
+            | Effect::Confirm(_) => None,
+        })
+    }
+
+    fn holds(state: &State, opt: &DeckEntry) -> bool {
+        state
+            .entries()
+            .iter()
+            .any(|e| e.card.scryfall_data.id == opt.card.scryfall_data.id)
+    }
+
+    fn on_stack(state: &State) -> bool {
+        names(state).iter().any(|n| n == "Opt")
+    }
+
+    #[test]
+    fn a_sideboard_row_of_three_flagged_keeps_its_board_copies_and_flag() {
+        let (mut state, opt) = with_opt(|row| {
+            row.board = Board::Sideboard;
+            row.quantity = Quantity::new(3).unwrap();
+            row.flagged = true;
+        });
+        let (restore, _) = removed_and_undone(&mut state);
+        let again = ticket_of(&state.update(Action::Remove));
+        let _ = state.update(Action::Restored {
+            ticket: restore,
+            deck_card: Box::new(restored_row(&opt)),
+        });
+        let logged = match state.update(Action::Landed { ticket: again }).as_slice() {
+            [Effect::RecordUndo { action, .. }] => action.clone(),
+            other => panic!("{other:?}"),
+        };
+        let UndoAction::Removed { entry, baseline } = &logged else {
+            panic!("{logged:?}");
+        };
+        assert_eq!(
+            (entry.deck_card.board, *baseline, entry.deck_card.flagged),
+            (Board::Sideboard, 3, true)
+        );
+        assert_eq!(
+            restore_of(&undo_with(&mut state, Some(logged))),
+            Some((Board::Sideboard, 3))
+        );
+    }
+
+    #[test]
+    fn rs_failed_then_d_failed_puts_the_old_entry_back_and_the_next_undo_restores() {
+        let (mut state, opt) = with_opt(|_| {});
+        let (restore, recorded) = removed_and_undone(&mut state);
+        let again = ticket_of(&state.update(Action::Remove));
+        assert_eq!(
+            state.update(Action::Failed { ticket: restore }),
+            [Effect::RecordUndo {
+                deck_id: opt.deck_card.deck_id,
+                action: recorded.clone()
+            }],
+            "the failed restore puts its log entry back"
+        );
+        assert_eq!(state.update(Action::Failed { ticket: again }), NOTHING);
+        assert!(
+            !holds(&state, &opt) && !on_stack(&state),
+            "the card stays out"
+        );
+        assert_eq!(
+            restore_of(&undo_with(&mut state, Some(recorded))),
+            Some((Board::Deck, 1))
+        );
+    }
+
+    #[test]
+    fn an_undo_held_on_a_delete_whose_restore_fails_logs_the_row_for_the_deck_page() {
+        let (mut state, opt) = with_opt(|_| {});
+        let delete = ticket_of(&state.update(Action::Remove));
+        let _ = state.update(Action::Undo);
+        let restore = ticket_of(&state.update(Action::Landed { ticket: delete }));
+        let again = ticket_of(&state.update(Action::Remove));
+        let effects = state.update(Action::Failed { ticket: restore });
+        let [Effect::RecordUndo { action, .. }] = effects.as_slice() else {
+            panic!("the deck page gets an undo entry: {effects:?}");
+        };
+        assert_eq!(
+            *action,
+            UndoAction::Removed {
+                entry: Box::new(opt.clone()),
+                baseline: 1
+            }
+        );
+        assert_eq!(state.update(Action::Failed { ticket: again }), NOTHING);
+        assert!(!holds(&state, &opt) && !on_stack(&state));
+    }
+
+    #[test]
+    fn an_undo_of_the_second_remove_ends_with_the_card_off_the_stack_when_the_restore_fails() {
+        let (mut state, opt) = with_opt(|_| {});
+        let (restore, _) = removed_and_undone(&mut state);
+        let again = ticket_of(&state.update(Action::Remove));
+        let _ = state.update(Action::Undo);
+        assert!(on_stack(&state), "the held undo brings it back at once");
+        let _ = state.update(Action::Failed { ticket: restore });
+        assert!(
+            !on_stack(&state),
+            "the card is not in the deck, so it leaves the stack"
+        );
+        let effects = state.update(Action::Failed { ticket: again });
+        assert!(toasts(&effects).is_empty(), "no Undid remove: {effects:?}");
+        assert!(!holds(&state, &opt) && !on_stack(&state));
+    }
+
+    #[test]
+    fn a_flagged_row_handed_back_by_a_failed_second_delete_writes_its_flag_again() {
+        let (mut state, opt) = with_opt(|row| row.flagged = true);
+        let (restore, _) = removed_and_undone(&mut state);
+        let again = ticket_of(&state.update(Action::Remove));
+        let _ = state.update(Action::Undo);
+        let _ = state.update(Action::Restored {
+            ticket: restore,
+            deck_card: Box::new(restored_row(&opt)),
+        });
+        let effects = state.update(Action::Failed { ticket: again });
+        assert!(
+            effects
+                .iter()
+                .any(|e| matches!(e, Effect::RestoreFlag { .. })),
+            "the server row is unflagged, so the flag is written: {effects:?}"
+        );
+        assert_eq!(
+            toasts(&effects),
+            [Toast::quick(ToastKind::Success, UNDID_REMOVE)]
+        );
+        assert!(holds(&state, &opt) && on_stack(&state));
+        assert!(state.entries().iter().any(|e| e.deck_card.flagged));
+    }
+
+    #[test]
+    fn a_second_remove_undone_after_its_restore_lands_restores_again_with_the_right_row() {
+        let (mut state, opt) = with_opt(|row| row.quantity = Quantity::new(2).unwrap());
+        let (restore, _) = removed_and_undone(&mut state);
+        let again = ticket_of(&state.update(Action::Remove));
+        let _ = state.update(Action::Restored {
+            ticket: restore,
+            deck_card: Box::new(restored_row(&opt)),
+        });
+        let _ = state.update(Action::Undo);
+        let effects = state.update(Action::Landed { ticket: again });
+        assert_eq!(restore_of(&effects), Some((Board::Deck, 2)), "{effects:?}");
+    }
+
+    #[test]
+    fn two_cards_undone_find_their_own_restores_with_one_removed_again() {
+        let built = deck_of(&["Opt", "Shock", "Bolt"]);
+        let (opt, shock) = (built.entries[0].clone(), built.entries[1].clone());
+        let mut state = loaded(built);
+        let opt_log = swipe_and_land(&mut state, Action::Remove);
+        let shock_log = swipe_and_land(&mut state, Action::Remove);
+        let shock_restore = ticket_of(&undo_with(&mut state, Some(shock_log)));
+        let opt_restore = ticket_of(&undo_with(&mut state, Some(opt_log)));
+        assert_eq!(top(&state).as_deref(), Some("Opt"));
+        let _ = state.update(Action::Restored {
+            ticket: opt_restore,
+            deck_card: Box::new(opt.deck_card.clone()),
+        });
+        // Opt goes again while Shock's restore is still out.
+        let again = ticket_of(&state.update(Action::Remove));
+        let _ = state.update(Action::Restored {
+            ticket: shock_restore,
+            deck_card: Box::new(shock.deck_card.clone()),
+        });
+        assert!(holds(&state, &shock) && !holds(&state, &opt));
+        assert_eq!(
+            state.update(Action::Landed { ticket: again }),
+            [Effect::RecordUndo {
+                deck_id: opt.deck_card.deck_id,
+                action: UndoAction::Removed {
+                    entry: Box::new(opt),
+                    baseline: 1
+                }
+            }]
+        );
+    }
 }

@@ -296,7 +296,9 @@ pub use printing_sheet::{
 pub use remount::Remount;
 pub use role_tags::{OtagDef, RoleTags};
 pub use root_model::RootModel;
-pub use screen_task::{Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted};
+pub use screen_task::{
+    Mounted, spawn_in_order, spawn_write, spawn_write_in_order, use_mounted, writes_settled,
+};
 pub use screen_title::{ScreenHint, ScreenHintButton, ScreenTitle};
 pub use send_to::{
     CREATE_DECK, CreateDeckButton, CreateDeckFrom, SEND_TO_ACTION, SendTo, SendToButton,

@@ -66,7 +66,6 @@ struct Driver {
     /// The model and its writes out, in the root, so a write that answers after the screen
     /// goes still lands.
     root: RootModel<State>,
-    model: Signal<State>,
     /// Whether the screen is still up; once it goes only the effects that settle a write run.
     mounted: Mounted,
     navigator: Navigator,
@@ -91,7 +90,7 @@ struct Driver {
 impl Driver {
     /// Applies `action` to the model and performs what it returns.
     fn dispatch(self, action: Action) {
-        let mut model = self.model;
+        let mut model = self.root.model;
         let effects = model.write().update(action);
         for effect in effects {
             if self.mounted.get() || effect.outlives_screen() {
@@ -192,7 +191,7 @@ impl Driver {
                 // An undo brought the card back: its swipe, and a remove's tally, leave the
                 // counts they made, if they haven't flushed yet.
                 self.usage_buffer.peek().take_back_swipe(side);
-                if let Some((deck_id, oracle_id)) = self.model.peek().undone_removal(side) {
+                if let Some((deck_id, oracle_id)) = self.root.model.peek().undone_removal(side) {
                     self.usage_buffer
                         .peek()
                         .take_back_removal(deck_id, oracle_id);
@@ -218,6 +217,8 @@ impl Driver {
             ..
         } = self;
         spawn(async move {
+            // The last visit's writes land first, so the deck read back holds them.
+            ::components::writes_settled().await;
             let deck = authed
                 .try_run("load_deck", |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
@@ -482,7 +483,6 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     let root = RootModel::use_new(State::new);
     let driver = Driver {
         root,
-        model: root.model,
         mounted: use_mounted(),
         navigator: use_navigator(),
         toast: use_toast(),
@@ -526,7 +526,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
         }
     });
     use_drop(move || {
-        if let Ok(model) = driver.model.try_peek() {
+        if let Ok(model) = driver.root.model.try_peek() {
             let mut place = model.parked();
             if let Some(place) = place.as_mut() {
                 place.last = said
@@ -566,9 +566,9 @@ fn RemoveFor(deck_id: Uuid) -> Element {
         SWIPE_SPEED_PX_PER_MS,
     );
 
-    let deck_drawer = use_memo(move || driver.model.read().drawer());
+    let deck_drawer = use_memo(move || driver.root.model.read().drawer());
     // Snapshot the model once per render.
-    let state = driver.model.read();
+    let state = driver.root.model.read();
     let stack_empty = state.is_empty();
     let can_undo = state.can_undo();
     let empty_note = state.empty_note();

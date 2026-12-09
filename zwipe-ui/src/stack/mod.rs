@@ -351,6 +351,21 @@ impl<A> CardStack<A> {
         }
     }
 
+    /// Drops the card `id` wherever it sits, the cursor staying on the card it was on, or on
+    /// the next when it was on this one.
+    pub fn drop_card(&mut self, id: Uuid) {
+        let Some(at) = self.cards.iter().position(|c| c.scryfall_data.id == id) else {
+            return;
+        };
+        self.cards.remove(at);
+        if at < self.index {
+            self.index = self.index.saturating_sub(1);
+        }
+        if self.index >= self.cards.len() {
+            self.index = 0;
+        }
+    }
+
     /// Puts a card back under the cursor, the undo of [`CardStack::remove_current_wrapping`].
     pub fn insert_current(&mut self, card: Card) {
         let at = self.index.min(self.cards.len());
@@ -586,6 +601,29 @@ mod tests {
         assert_eq!(name(stack.current_wrapping()), Some("A"));
         stack.replace_current(card("Z"));
         assert_eq!(name(stack.current_wrapping()), Some("Z"));
+    }
+
+    #[test]
+    fn dropping_a_card_by_id_keeps_the_cursor_on_its_card() {
+        let mut stack: CardStack<RemoveAction> = CardStack::default();
+        stack.replace(vec![card("A"), card("B"), card("C")]);
+        stack.advance_wrapping();
+        let a = stack.cards()[0].scryfall_data.id;
+        stack.drop_card(a);
+        assert_eq!(
+            name(stack.current_wrapping()),
+            Some("B"),
+            "a card before it"
+        );
+        let b = stack.cards()[0].scryfall_data.id;
+        stack.drop_card(b);
+        assert_eq!(
+            name(stack.current_wrapping()),
+            Some("C"),
+            "the card under it"
+        );
+        stack.drop_card(Uuid::nil());
+        assert_eq!(stack.len(), 1, "a card it doesn't hold");
     }
 
     #[test]

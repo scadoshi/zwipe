@@ -260,6 +260,8 @@ impl Driver {
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         let authed = self.authed;
         spawn(async move {
+            // The last visit's writes land first, so the deck read back holds them.
+            components::writes_settled().await;
             let deck = authed
                 .try_run("load_deck", |c, s| async move {
                     c.fetch_deck(deck_id, &s).await

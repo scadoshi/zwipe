@@ -17,7 +17,9 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::card::search_card::cards::Cards;
-use zwipe_core::domain::deck::{Board, Deck, DeckCard, DeckEntry, DeckProfile, deck_metrics};
+use zwipe_core::domain::deck::{
+    Board, Deck, DeckCard, DeckEntry, DeckProfile, Quantity, deck_metrics,
+};
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
 
@@ -515,6 +517,23 @@ impl HeldUndo {
             finish: self.finish,
         }
     }
+
+    /// The undo log entry for this card taken off `deck_id`: its row as the undo would have put
+    /// it back.
+    fn removed(&self, deck_id: Uuid) -> UndoAction {
+        let mut entry = crate::add::entry(deck_id, (*self.card).clone(), self.board);
+        let row = &mut entry.deck_card;
+        if let Ok(quantity) = Quantity::new(self.quantity) {
+            row.quantity = quantity;
+        }
+        row.mvp_at = self.mvp_at;
+        row.flagged = self.flagged;
+        row.finish = self.finish;
+        UndoAction::Removed {
+            baseline: self.quantity,
+            entry: Box::new(entry),
+        }
+    }
 }
 
 /// Remove cards for one visit. Starts loading with no card; send [`Action::Load`] with the deck.
@@ -681,31 +700,51 @@ impl State {
                 self.fetch = Fetch::Failed;
                 Vec::new()
             }
-            // The delete failed, so the card never left the deck: an undo held
-            // on it only puts the entry back.
+            // The delete failed, so the card never left the deck: an undo held on it puts its row
+            // back, its flag written again when it has one, since a row handed over by a restore
+            // may not carry it on the server yet. With no row the card is not in the deck, so it
+            // leaves the stack.
             Some(Pending::Remove {
+                card_id,
                 entry,
                 undo: Some(_),
-                ..
             }) => {
-                if let Some(entry) = entry {
-                    self.entries.push(*entry);
-                }
-                vec![Effect::Confirm(Toast::quick(
+                let Some(entry) = entry else {
+                    self.stack.drop_card(card_id);
+                    return Vec::new();
+                };
+                let flagged = entry.deck_card.flagged;
+                self.entries.push(*entry);
+                let flag = flagged.then(|| {
+                    let ticket = self.wait(Pending::Reflag { card_id });
+                    Effect::RestoreFlag {
+                        ticket,
+                        deck_id,
+                        card_id,
+                    }
+                });
+                std::iter::once(Effect::Confirm(Toast::quick(
                     ToastKind::Success,
                     UNDID_REMOVE,
-                ))]
+                )))
+                .chain(flag)
+                .collect()
             }
-            Some(
-                Pending::UndoRemove {
-                    taken: Some(action),
-                    ..
+            // The restore failed, so the card stays off the deck: its undo goes back on the log,
+            // built from the row it would have put back when none was taken, and a remove of it
+            // waiting with an undo held drops that undo and the card leaves the stack.
+            Some(Pending::UndoRemove { held, taken }) => {
+                let card_id = held.card.scryfall_data.id;
+                if self.take_held_undo(card_id).is_some() {
+                    self.stack.drop_card(card_id);
                 }
-                | Pending::UndoMove {
-                    taken: Some(action),
-                    ..
-                },
-            ) => vec![Effect::RecordUndo { deck_id, action }],
+                let action = taken.unwrap_or_else(|| held.removed(deck_id));
+                vec![Effect::RecordUndo { deck_id, action }]
+            }
+            Some(Pending::UndoMove {
+                taken: Some(action),
+                ..
+            }) => vec![Effect::RecordUndo { deck_id, action }],
             Some(Pending::Reflag { card_id }) => {
                 if let Some(entry) = self
                     .entries
