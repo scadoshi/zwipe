@@ -23,6 +23,20 @@ use crate::inbound::screens::account::verification::{PendingActions, Verificatio
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
+/// The three change drawers, open, as the rendered tests check their forms.
+#[cfg(test)]
+#[component]
+pub(crate) fn OpenChangeDrawers() -> Element {
+    let username = use_signal(|| true);
+    let email = use_signal(|| true);
+    let password = use_signal(|| true);
+    rsx! {
+        ChangeFieldSheet { sheet: Sheet::Username, open: username }
+        ChangeFieldSheet { sheet: Sheet::Email, open: email }
+        ChangePasswordSheet { open: password }
+    }
+}
+
 /// The account screen. Every visit fetches the user once with the session as
 /// it is, so the verification badge is current without logging in again; a
 /// failed fetch is only logged.

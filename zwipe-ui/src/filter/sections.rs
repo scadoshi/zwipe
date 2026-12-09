@@ -791,6 +791,35 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_sections_run_in_the_order_a_deckbuilder_reaches_for_them() {
+        let titles: Vec<&str> = Section::ALL.into_iter().map(Section::title).collect();
+        assert_eq!(
+            titles,
+            [
+                "Name",
+                "Types",
+                "Mana",
+                "Oracle text",
+                "Card roles",
+                "Oracle tags",
+                "Price",
+                "Combat",
+                "Set",
+                "Rarity",
+                "Format",
+                "Artist",
+                "Flavor text",
+                "Sort",
+                "Config",
+            ]
+        );
+        assert!(
+            !Section::shown(false).contains(&Section::Format),
+            "Format only where the host shows it"
+        );
+    }
+
+    #[test]
     fn a_default_builder_has_no_active_section() {
         let b = CardQueryBuilder::default();
         for section in Section::ALL {

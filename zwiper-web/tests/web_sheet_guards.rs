@@ -228,16 +228,16 @@ const BASE_ROWS: &[Row] = &[
 /// The kit's drawer sheet.
 const FILTER_ROWS: &[Row] = &[
     (
-        "",
-        ".sheet-form-drawer > .bottom-sheet.drawer-every-width",
-        Want::Has("+ var(--sheet-drawer-floor, 0px)), 1px);"),
-        "aeda394a4 (316): the narrow drawer rises with the footer in view",
+        "@media (max-width: 59.99rem) {",
+        ".sheet-form-drawer > .bottom-sheet.drawer-every-width .sheet-dock",
+        Want::Has("position: absolute;"),
+        "the narrow drawer's dock sits in its bottom right corner, under the content",
     ),
     (
         "",
-        ".sheet-form-drawer > .bottom-sheet.drawer-every-width",
-        Want::Has("max-height: calc(100dvh - var(--drawer-top) - var(--drawer-bottom));"),
-        "aeda394a4 (316): its height stops at the footer's top",
+        ".sheet-form-drawer > .bottom-sheet:not(.card-filter-sheet):has(> .sheet-dock) > .sheet-content::after",
+        Want::Has("height: calc(5rem"),
+        "a drawer's last row scrolls clear of its dock",
     ),
 ];
 

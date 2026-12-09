@@ -254,3 +254,61 @@ fn DictionarySkeleton() -> Element {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use dioxus::dioxus_core::NoOpMutations;
+
+    use super::*;
+
+    /// The `--overlay-z` on the first element whose class starts with `class`.
+    fn layer_of(html: &str, class: &str) -> Option<u32> {
+        let at = html.find(&format!("class=\"{class}"))?;
+        let tag = html.get(at..)?.split('>').next()?;
+        let z = tag.split("--overlay-z: ").nth(1)?;
+        z.split(';').next()?.trim().parse().ok()
+    }
+
+    #[test]
+    fn the_dictionary_opens_as_a_drawer_over_the_overlay_that_opened_it() {
+        fn app() -> Element {
+            let stack = crate::use_overlay_back_stack();
+            use_context_provider(|| stack);
+            // The filter drawer the dictionary opens from, open first.
+            let filter = use_signal(|| true);
+            let filter_layer = use_overlay_back(filter);
+            let open = use_signal(|| true);
+            let catalog = use_signal(Catalog::default);
+            rsx! {
+                div { class: "filter-stand-in", style: filter_layer().map(|z| format!("--overlay-z: {z};")) }
+                OracleTagDictionary {
+                    open,
+                    catalog,
+                    on_use: |_| {},
+                    on_examples: |_| {},
+                    on_open: |()| {},
+                    on_hint: |()| {},
+                    on_toast: |_| {},
+                }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        for _ in 0..4 {
+            dom.process_events();
+            dom.render_immediate(&mut NoOpMutations);
+        }
+        let html = dioxus_ssr::render(&dom);
+        assert!(
+            html.contains("bottom-sheet show sheet-pulls drawer-every-width dict-drawer"),
+            "the shared drawer, shown: {html}"
+        );
+        assert!(html.contains(r#"aria-modal="true""#), "{html}");
+        let filter = layer_of(&html, "filter-stand-in").expect("the filter's layer");
+        let dictionary = layer_of(&html, "bottom-sheet show").expect("the dictionary's layer");
+        assert!(
+            dictionary > filter,
+            "opened after the filter, it draws over it: {dictionary} over {filter}"
+        );
+    }
+}

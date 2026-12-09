@@ -19,14 +19,16 @@ use zwipe_ui::telemetry::SharedUsageBuffer;
 
 use super::Route;
 use crate::config::APP_VERSION;
+use crate::inbound::screens::account::OpenChangeDrawers;
 use crate::inbound::screens::auth::login::LoginPrefill;
 use crate::inbound::shell::{DeckOpener, MenuOpen, use_footer_lift};
 use crate::inbound::{caches, card_stores, catalog};
 use crate::test_fixtures;
 
-/// The app's root contexts and the router, opening at `/account`, with `session` as the session.
+/// The app's root contexts and the router, opening at `/account`, with `session` as the session,
+/// and with `drawers` the Account screen's three change drawers open over it.
 #[component]
-fn Root(session: Option<Session>) -> Element {
+fn Root(session: Option<Session>, drawers: bool) -> Element {
     let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path("/account"));
     use_hook(|| provide_context(history));
     use_context_provider(|| Signal::new(session));
@@ -50,13 +52,24 @@ fn Root(session: Option<Session>) -> Element {
     DeckOpener::use_provider();
     use_footer_lift();
     rsx! {
-        components::ToastStack { default_duration: components::TOAST_NORMAL, Router::<Route> {} }
+        components::ToastStack { default_duration: components::TOAST_NORMAL,
+            Router::<Route> {}
+            if drawers {
+                OpenChangeDrawers {}
+            }
+        }
     }
 }
 
 /// The app at `/account` with `session`, rendered.
 pub(super) fn app(session: Option<Session>) -> VirtualDom {
-    let mut dom = VirtualDom::new_with_props(Root, RootProps { session });
+    let mut dom = VirtualDom::new_with_props(
+        Root,
+        RootProps {
+            session,
+            drawers: false,
+        },
+    );
     dom.rebuild_in_place();
     dom
 }
@@ -84,6 +97,21 @@ fn pages(signed_in: bool, routes: impl IntoIterator<Item = Route>) -> Vec<(Strin
             (path, dioxus_ssr::render(&dom))
         })
         .collect()
+}
+
+/// The HTML the signed-in app draws at About, which holds no form, with the Account screen's
+/// three change drawers open over it.
+fn account_drawers() -> (String, String) {
+    let mut dom = VirtualDom::new_with_props(
+        Root,
+        RootProps {
+            session: Some(test_fixtures::session()),
+            drawers: true,
+        },
+    );
+    dom.rebuild_in_place();
+    go(&mut dom, Route::About {});
+    ("account drawers".to_owned(), dioxus_ssr::render(&dom))
 }
 
 /// The HTML the app draws at `route`, signed in as a made-up user or signed out.
@@ -120,7 +148,7 @@ fn depth_between(html: &str, from: usize, to: usize) -> i64 {
 
 // Off the browser, screens start their timers on tokio.
 #[tokio::test]
-async fn every_sign_in_field_shows_its_label_and_no_placeholder() {
+async fn every_sign_in_and_account_field_shows_its_label_and_no_placeholder() {
     let signed_out = pages(
         false,
         [
@@ -129,12 +157,22 @@ async fn every_sign_in_field_shows_its_label_and_no_placeholder() {
             Route::ForgotPassword {},
         ],
     );
-    let fields: [&[&str]; 3] = [
+    let drawers = [account_drawers()];
+    let fields: [&[&str]; 4] = [
         &["identity", "password"],
         &["username", "email", "password", "confirm_password"],
         &["email"],
+        &[
+            "new_username",
+            "username_password",
+            "new_email",
+            "email_password",
+            "current_password",
+            "new_password",
+            "confirm_password",
+        ],
     ];
-    for ((path, html), ids) in signed_out.iter().zip(fields) {
+    for ((path, html), ids) in signed_out.iter().chain(&drawers).zip(fields) {
         for id in ids {
             assert!(
                 html.contains(&format!("<label class=\"label\" for=\"{id}\">")),
@@ -166,8 +204,9 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
             Route::ImportDeck { deck_id: deck_id() },
         ],
     );
+    let drawers = [account_drawers()];
     let mut forms = 0_usize;
-    for (path, html) in signed_out.iter().chain(&signed_in) {
+    for (path, html) in signed_out.iter().chain(&signed_in).chain(&drawers) {
         let opened: Vec<&str> = html.split("<form ").skip(1).collect();
         assert!(!opened.is_empty(), "{path} draws a form");
         for form in &opened {
@@ -188,7 +227,10 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
         );
         forms = forms.saturating_add(opened.len());
     }
-    assert_eq!(forms, 5, "the sign-in screens, the deck form and Import");
+    assert_eq!(
+        forms, 8,
+        "the sign-in screens, the deck form, Import and the three account drawers"
+    );
 }
 
 /// The bar draws no Sets button of its own: Sets is a menu entry, and the drawer mounts its
