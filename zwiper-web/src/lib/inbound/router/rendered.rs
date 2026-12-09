@@ -188,10 +188,7 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
         );
         forms = forms.saturating_add(opened.len());
     }
-    assert_eq!(
-        forms, 5,
-        "the sign-in screens, the deck form and Import"
-    );
+    assert_eq!(forms, 5, "the sign-in screens, the deck form and Import");
 }
 
 /// The bar draws no Sets button of its own: Sets is a menu entry, and the drawer mounts its

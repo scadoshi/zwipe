@@ -449,9 +449,10 @@
     line-height: 1.5em;
 }
 
-/* A row under a mouse takes the expanded row's look. */
+/* A row under a mouse takes the expanded row's look; a set row keeps its
+   own fill and only deepens it. */
 @media (hover: hover) {
-    .card-row:not(.expanded):hover {
+    .card-row:not(.expanded, .set-row):hover {
         position: relative;
         z-index: 2;
         border-radius: var(--panel-radius);
@@ -872,7 +873,7 @@ button.set-chip:focus-visible {
 }
 
 /* ---- The Sets page: a section per year on the page color with a window-wide rule between
-   them (the kit's feed rule), each set a filled squircle row of muted facts. ---- */
+   them (the kit's feed rule), each set a filled squircle row of filled fact chips. ---- */
 
 .set-year {
     position: relative;
@@ -897,17 +898,66 @@ button.set-chip:focus-visible {
 }
 
 .set-year-all,
-.set-note,
-.set-row-chips {
+.set-note {
     color: var(--ink-text-muted, var(--text-muted));
 }
 
+/* The Year button and the picked years, one item of the search's row: the
+   whole group drops under the search when the line cannot hold both. */
 .set-controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    margin-bottom: var(--space-2);
+}
+
+/* The Year popout's layer takes no room in the row. */
+.set-year-layer {
+    display: contents;
+}
+
+.set-year-backdrop {
+    z-index: var(--overlay-z, 240);
+}
+
+/* The popout floats on the raised surface with no frame: the kit's float
+   shadow and container corner (.popout) carry it. Its head is the hint's,
+   title left in bold and a plain x right. */
+.popout.set-year-popout {
+    background-color: var(--bg-raised);
+    border-color: transparent;
+}
+
+.set-year-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.set-year-body > .hint-head {
+    flex: none;
+}
+
+/* Every year a separate filled button in a wrapping grid, All years across
+   the first row; the years scroll once the popout reaches its room. */
+.set-year-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+    gap: var(--space-2);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.set-year-choices > .chip {
+    font-family: inherit;
+}
+
+.set-year-choices > .chip:first-child {
+    grid-column: 1 / -1;
 }
 
 .set-rows {
@@ -920,6 +970,7 @@ button.set-chip:focus-visible {
     display: flex;
     align-items: center;
     gap: var(--space-3);
+    margin: 0;
     padding: var(--space-3) var(--space-4);
     border: 0;
     border-radius: var(--chip-radius);
@@ -927,12 +978,6 @@ button.set-chip:focus-visible {
     color: var(--text-primary);
     text-decoration: none;
     cursor: pointer;
-}
-
-@media (hover: hover) {
-    .set-row:hover {
-        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
-    }
 }
 
 .set-row-symbol {
@@ -953,22 +998,25 @@ button.set-chip:focus-visible {
     min-width: 0;
 }
 
+/* A set's name is an h3 on the type scale: 16px bold. */
 .set-row-text h3 {
     margin: 0;
     font-size: 1rem;
+    font-weight: 700;
 }
 
+/* The facts are filled read-only chips with no edge. They tint over the
+   page color, not the row's fill, so their inks read as made for. */
 .set-row-chips {
+    --tone-base: var(--bg-primary);
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
+    gap: var(--space-1);
     margin-top: var(--space-1);
-    font-size: 0.75rem;
 }
 
-.set-row-previews {
-    color: var(--ink-color-warning, var(--color-warning));
-    font-weight: 700;
+.set-row-chips > .stat-chip {
+    border-color: transparent;
 }
 
 /* On the set page the facts sit under the title on the content's left edge. */
@@ -983,16 +1031,7 @@ button.set-chip:focus-visible {
     height: 1rem;
 }
 
-.set-ghost-chip {
-    width: 3.5rem;
-    height: 0.75rem;
-}
-
 /* The search is the buttons' height, the glass inside it at its left. */
-.set-filter > .input-clear-wrap {
-    max-width: none;
-}
-
 .set-filter .guide-search-input {
     box-sizing: border-box;
     width: 100%;
@@ -3565,8 +3604,14 @@ html.keyboard-up .swipe-dock-pair {
     padding: 0;
 }
 
+/* A group's body sits 8px under its head while open and none once folded,
+   easing with the fold. */
 .deck-fold-head.group-head + .deck-fold-body {
     margin-top: 8px;
+}
+
+.deck-fold.folded > .deck-fold-head.group-head + .deck-fold-body {
+    margin-top: 0;
 }
 
 .deck-fold-head .card-row-arrow {
@@ -3591,7 +3636,9 @@ html.keyboard-up .swipe-dock-pair {
     opacity: 1;
     transition:
         grid-template-rows 0.25s ease,
-        opacity 0.25s ease;
+        opacity 0.25s ease,
+        margin 0.25s ease,
+        padding 0.25s ease;
 }
 
 .deck-fold.folded .deck-fold-body {
@@ -4236,20 +4283,20 @@ h3.group-heading {
 }
 
 /* The decks sit a panel gap under their chip and over the next one. The
-   padding opens and closes with the fold, so folded groups stack at the
-   chip row's own spacing instead of holding two gaps of empty space. */
+   padding eases shut with the fold, so folded groups stack at the chip
+   row's own spacing instead of holding two gaps of empty space. */
 .deck-group > .deck-fold-body > .deck-fold-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--panel-gap);
 }
 
-.deck-group:not(.folded) > .deck-fold-body {
+.deck-group > .deck-fold-body {
     padding-bottom: var(--panel-gap);
 }
 
-.deck-group.folded > .deck-fold-head + .deck-fold-body {
-    margin-top: 0;
+.deck-group.folded > .deck-fold-body {
+    padding-bottom: 0;
 }
 
 /* ---- Deck cards: the Stacks ghost ----
@@ -4972,12 +5019,6 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     display: inline-block;
     height: 0.8em;
     vertical-align: middle;
-}
-
-/* A loading panel's title: a skeleton bar on the title's line. */
-.deck-fold-toggle .deck-fold-ghost {
-    display: inline-block;
-    height: 0.8em;
 }
 
 /* Number columns share one width, so tables stacked on a page line their

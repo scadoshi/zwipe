@@ -643,21 +643,11 @@ button {
     transition: border-color 0.15s ease;
 }
 
-/* Back and the hamburger are the nav's icon squares at every width: 36px, a
-   6% fill that deepens to 14% under a mouse, no border. */
-.app-nav .nav-toggle {
-    width: 2.25rem;
-    height: 2.25rem;
-    opacity: 1;
-}
-
-.app-nav-back,
-.app-nav .nav-toggle {
+/* Back is the nav's icon square at every width, as the kit draws the
+   hamburger: 36px, a 6% fill that deepens to 14% under a mouse, no border. */
+.app-nav-back {
     background: color-mix(in srgb, var(--text-primary) 6%, transparent);
     border: none;
-}
-
-.app-nav-back {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -672,8 +662,7 @@ button {
 }
 
 @media (hover: hover) {
-    .app-nav-back:hover,
-    .app-nav .nav-toggle:hover {
+    .app-nav-back:hover {
         background: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
 }
@@ -2775,21 +2764,11 @@ img.card-ghost {
    The numbers below are only for a host with no stack, as on zwipe.net.
      base screen                              (default)
      modal backdrop / bottom sheet / filter   200–202
-     a sheet over a sheet (printings)         204–205
      swipe-select / oracle-tag-select         210
      dictionary overlay                       220
      examples overlay                         230
      toasts                                   (top, unchanged)
    ─────────────────────────────────────────────────────────────────────────── */
-
-/* With no stack, the printing sheet sits over the card details sheet. */
-.sheet-over > .sheet-backdrop {
-    z-index: var(--overlay-z, 204);
-}
-
-.sheet-over > .bottom-sheet {
-    z-index: calc(var(--overlay-z, 204) + 1);
-}
 
 /* Dictionary + examples are opaque `.screen` overlays. Fixed layers, no
    cross-fade: they mount on open and unmount on close. */
@@ -2904,19 +2883,19 @@ img.card-ghost {
 
 /* Mid-morph the body holds its full size, pinned to the corner the popout
    grows from, and the popout's box uncovers it. */
-.popout-morphing > .send-to-body {
+.popout-morphing > :is(.send-to-body, .set-year-body) {
     position: absolute;
     right: 0;
     top: 0;
     box-sizing: border-box;
 }
 
-.popout-morphing.popout-start > .send-to-body {
+.popout-morphing.popout-start > :is(.send-to-body, .set-year-body) {
     right: auto;
     left: 0;
 }
 
-.popout-morphing.popout-up > .send-to-body {
+.popout-morphing.popout-up > :is(.send-to-body, .set-year-body) {
     top: auto;
     bottom: 0;
 }
