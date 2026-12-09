@@ -1,44 +1,17 @@
-//! The deck view's panels: the Profile card with Edit, Clone and Share in
-//! its header, and the Budget (with its Buy row), Tags, Distributions,
-//! Mana, Draw odds and Warnings sections. Each section is a body the wide
-//! window's deck page folds in its own panel, and a `*Section` wrapper
-//! that draws the body in the phone's accordion.
+//! The deck page's Profile rows and its Warnings with their fixes.
 
-use components::hint::HintButton;
-use components::{
-    BudgetBody, Button, ButtonVariant, Chip, CurrencyChips, DistributionsBody, DrawOddsStepper,
-    InfoRow, ManaBody, TagsBody, charted,
-};
+use components::{Button, ButtonVariant, Chip, InfoRow};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::DeckWarning;
-use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck::profile::DeckInfo;
-use zwipe_ui::deck::view::StatsProfile;
 use zwipe_ui::deck::warning::{self, Fix};
 use zwipe_ui::screens::deck_view;
 
-use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
-use crate::inbound::chrome::hint_topic::HintTopic;
-use crate::inbound::chrome::section::CollapsibleSection;
 use crate::inbound::router::Route;
-
-/// The Profile card: [`ProfileRows`] under its title. The deck's own actions
-/// sit in the screen's dock.
-#[component]
-pub fn ProfileCard(info: DeckInfo) -> Element {
-    rsx! {
-        div { class: "settings-list",
-            div { class: "settings-list-header",
-                span { class: "settings-list-title", "Profile" }
-            }
-            ProfileRows { info }
-        }
-    }
-}
 
 /// The Profile's rows: name, card count, format, the command zone and power
 /// level, and who shares a shared deck.
@@ -70,73 +43,6 @@ pub fn ProfileRows(info: DeckInfo) -> Element {
         }
         if let Some(power) = info.power_level {
             InfoRow { label: "Power level", value: power.display_name() }
-        }
-    }
-}
-
-/// The Budget section of the phone's accordion: [`CurrencyChips`] in its
-/// header over [`BudgetBody`].
-#[component]
-pub fn BudgetSection(
-    stats: StatsProfile,
-    metrics: Option<DeckMetrics>,
-    currency: Signal<PriceCurrency>,
-    open_section: Signal<Option<String>>,
-) -> Element {
-    let accessory = metrics.is_some().then(|| {
-        rsx! {
-            CurrencyChips { currency }
-        }
-    });
-    rsx! {
-        CollapsibleSection { title: "Budget", open_section, header_accessory: accessory,
-            BudgetBody { profile: stats, metrics, currency }
-        }
-    }
-}
-
-/// The Tags section of the phone's accordion, over [`TagsBody`].
-#[component]
-pub fn TagsSection(stats: StatsProfile, open_section: Signal<Option<String>>) -> Element {
-    let count = stats.tag_count();
-    rsx! {
-        CollapsibleSection { title: "Tags", badge: count.to_string(), open_section,
-            TagsBody { profile: stats }
-        }
-    }
-}
-
-/// Distributions, Mana and Draw odds in the phone's accordion.
-/// Distributions and Draw odds need a mainboard card; Mana shows with one
-/// or with a land target.
-#[component]
-pub fn StatsSections(
-    metrics: Option<DeckMetrics>,
-    land_target: Option<i32>,
-    open_section: Signal<Option<String>>,
-) -> Element {
-    let charts = charted(metrics.as_ref());
-    let land_count = metrics.as_ref().map_or(0, |m| m.land_count);
-    let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
-    let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
-    rsx! {
-        if let Some(m) = charts.clone() {
-            CollapsibleSection { title: "Distributions", open_section,
-                DistributionsBody { metrics: m, describe_tag, on_examples }
-            }
-        }
-        if charts.is_some() || land_target.is_some() {
-            CollapsibleSection { title: "Mana", open_section,
-                ManaBody { charts: charts.clone(), land_count, land_target }
-            }
-        }
-        if let Some(m) = charts {
-            CollapsibleSection {
-                title: "Draw odds",
-                open_section,
-                header_accessory: rsx! { HintButton { topic: HintTopic::DrawOdds } },
-                DrawOddsStepper { metrics: m }
-            }
         }
     }
 }
@@ -182,22 +88,6 @@ pub struct UnpricedEntry {
 pub fn warnings_count(warnings: &[DeckWarning], unpriced: Option<&UnpricedEntry>) -> usize {
     let unpriced = unpriced.is_some_and(|u| !u.cards.is_empty());
     warnings.len().saturating_add(usize::from(unpriced))
-}
-
-/// The Warnings section: [`WarningsBody`] in the phone's accordion.
-#[component]
-pub fn WarningsSection(
-    warnings: Vec<DeckWarning>,
-    actions: Option<WarningActions>,
-    #[props(default)] unpriced: Option<UnpricedEntry>,
-    open_section: Signal<Option<String>>,
-) -> Element {
-    let count = warnings_count(&warnings, unpriced.as_ref());
-    rsx! {
-        CollapsibleSection { title: "Warnings", warn: true, badge: count.to_string(), open_section,
-            WarningsBody { warnings, actions, unpriced }
-        }
-    }
 }
 
 /// Warnings' body: the Unpriced entry first while the deck has an unpriced card, then each

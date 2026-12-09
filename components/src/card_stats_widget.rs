@@ -13,7 +13,7 @@ use zwipe_core::http::contracts::card::HttpCardStats;
 use zwipe_ui::screens::card_lookup::CardStats;
 use zwipe_ui::screens::card_lookup::stats::{self, AS_COMMANDER, Cell, DECKS, SWIPES, Widget};
 
-use crate::{DeckFold, LoadFailed};
+use crate::{DeckFold, HeadingLevel, LoadFailed};
 
 /// The host's card stats: each card's fetch by its Oracle id, and the callback that starts one,
 /// which writes [`CardStats::Loading`] and then its outcome into `results`. Components never call
@@ -186,7 +186,7 @@ pub fn CardStatsWidget(widget: Widget, folded: Signal<HashSet<String>>) -> Eleme
         }
     };
     rsx! {
-        DeckFold { fold_key: title, title, ghost: loading, folded,
+        DeckFold { fold_key: title, title, ghost: loading, level: HeadingLevel::Sub, folded,
             table { class: "data-table",
                 thead {
                     tr {

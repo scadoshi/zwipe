@@ -10,7 +10,7 @@ use zwipe_ui::deck_cards::stacks::CardsView;
 
 use crate::inbound::chrome::ghost::{
     GhostActionRow, GhostChip, GhostChipRow, GhostFold, GhostIconButton, GhostInfoRow, GhostList,
-    GhostSection, GhostText, GhostWords,
+    GhostText, GhostWords,
 };
 
 /// The phone head's name ghost, in characters: a typical deck name, which fits one line.
@@ -177,50 +177,6 @@ pub fn DeckFootGhost() -> Element {
     rsx! {
         div { class: "web-column", DataGhost {} }
         DangerGhost {}
-    }
-}
-
-/// The phone's stats while the deck's cards load: Distributions, Mana and
-/// Draw odds, shut.
-#[component]
-pub fn StatsSectionsGhost() -> Element {
-    rsx! {
-        for (i, chars) in [13u16, 4, 9].into_iter().enumerate() {
-            GhostSection { key: "{i}", chars, open: false, hint: false }
-        }
-    }
-}
-
-/// The phone's page while the deck loads: Profile with its four rows (name,
-/// cards, format, then a commander's two-line name), Budget open with its
-/// currency chips and Buy row, the shut stats, then Data and the Danger
-/// zone.
-#[component]
-pub fn DeckViewGhost() -> Element {
-    rsx! {
-        div { class: "content-enter web-deck-view",
-            GhostList { chars: 7,
-                GhostInfoRow { label: 4, value: 11 }
-                GhostInfoRow { label: 5, value: 2 }
-                GhostInfoRow { label: 6, value: 9 }
-                div { class: "settings-row",
-                    span { class: "settings-row-label", GhostText { chars: 9 } }
-                    span { class: "info-row-value", GhostWords { chars: 24 } }
-                }
-            }
-            GhostSection {
-                chars: 6,
-                open: true,
-                accessory: rsx! { CurrencyGhost {} },
-                div { style: "display:flex;flex-direction:column;",
-                    GhostInfoRow { label: 11, value: 7 }
-                    GhostInfoRow { label: 18, value: 6 }
-                }
-            }
-            StatsSectionsGhost {}
-            DataGhost {}
-            DangerGhost {}
-        }
     }
 }
 

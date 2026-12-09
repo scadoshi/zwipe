@@ -140,8 +140,6 @@ pub(crate) fn DeckPageBody(
     // On a phone, the Profile's dock before its Cards button, and the Cards layer's dock after
     // the filter.
     #[props(default)] profile_dock: Option<Element>,
-    // On a phone, the Profile in place of the page's head, stats and foot.
-    #[props(default)] phone_profile: Option<Element>,
     // The card dock's buttons after the filter: in the phone's Cards layer, and in the wide
     // page's card dock.
     #[props(default)] cards_dock_tail: Option<Element>,
@@ -394,17 +392,7 @@ pub(crate) fn DeckPageBody(
         }
     };
 
-    let phone_profile = phone_profile.filter(|_| phone);
     rsx! {
-        if let Some(profile) = phone_profile {
-            // The phone's Profile, gone while the Cards cover it and replayed on its return.
-            div {
-                class: if profile_covered { "deck-profile-page {UNDER_LAYER}" } else { "deck-profile-page" },
-                style: "display: contents;",
-                "inert": profile_covered.then_some(""),
-                {profile}
-            }
-        } else {
         // The dock floats outside the page's entrance, whose transform would otherwise pin it to
         // the page instead of the window.
         div {
@@ -499,7 +487,6 @@ pub(crate) fn DeckPageBody(
                 },
                 foot,
             }
-        }
         }
         if phone {
             if layer.shown() {

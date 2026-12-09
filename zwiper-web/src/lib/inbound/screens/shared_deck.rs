@@ -41,12 +41,11 @@ use zwipe_ui::{buy, filter};
 
 use crate::inbound::cards::card_row::{CardOverlays, use_card_overlays};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen, use_otag_reveals};
-use crate::inbound::chrome::media::use_wide;
 use crate::inbound::router::Route;
 use crate::inbound::screens::deck::view::body::DeckPageBody;
 use crate::inbound::screens::deck::view::cards_layer::use_cards_route;
 use crate::inbound::screens::deck::view::panels::DataPanel;
-use crate::inbound::screens::deck::view::profile::{DeckFoot, DeckProfilePhone};
+use crate::inbound::screens::deck::view::profile::DeckFoot;
 use crate::inbound::screens::deck::view::sections::UnpricedEntry;
 use crate::inbound::screens::not_found::DeadEnd;
 use crate::inbound::session::return_to;
@@ -190,7 +189,6 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
     // `?` opens the page's hint, whose keyboard button opens the shortcuts sheet on a computer.
     let mut hint_open = use_signal(|| false);
     let on_hint = use_callback(move |()| hint_open.set(true));
-    let wide = use_wide();
     let loaded = matches!(&*result.read(), Some(Ok(_)));
     let not_shared = matches!(&*result.read(), Some(Err(e)) if e.is_dead_end());
     let title = match &*result.read() {
@@ -211,7 +209,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
             on_back: not_shared.then_some(back_out),
             // The deck's head names it in its own h1 on a wide window and atop the Cards, and the
             // dead end in its card's.
-            titled: loaded && (wide() || cards_open) || not_shared,
+            titled: loaded || not_shared,
             div { class: "screen-content",
             match &*result.read() {
                 None => rsx! { SharedDeckView { deck: None, cards_open, on_cards, export, on_hint } },
@@ -431,17 +429,6 @@ fn SharedDeckView(
                 cards_open,
                 on_cards,
                 cards_hint: on_hint,
-                phone_profile: rsx! {
-                    DeckProfilePhone {
-                        info: None,
-                        stats: StatsProfile::default(),
-                        metrics: None,
-                        currency,
-                        warnings: Vec::new(),
-                        actions: None,
-                        data: rsx! {},
-                    }
-                },
             }
         };
     };
@@ -524,7 +511,7 @@ fn SharedDeckView(
     rsx! {
         DeckPageBody {
             loaded: true,
-            info: Some(info.clone()),
+            info: Some(info),
             name: Some(deck.name.clone()),
             byline: deck.owner.clone(),
             facts: Some(facts),
@@ -552,8 +539,8 @@ fn SharedDeckView(
             sources,
             row_currency: rows_currency(&deck),
             currency,
-            stats: Some(stats.clone()),
-            metrics: metrics.clone(),
+            stats: Some(stats),
+            metrics,
             land_target: deck.land_target,
             deck_buy,
             actions: None,
@@ -564,18 +551,6 @@ fn SharedDeckView(
             cards_open,
             on_cards,
             cards_hint: on_hint,
-            phone_profile: rsx! {
-                DeckProfilePhone {
-                    info,
-                    stats,
-                    metrics,
-                    currency,
-                    warnings: warnings.clone(),
-                    actions: None,
-                    unpriced: unpriced.clone(),
-                    data: data.clone(),
-                }
-            },
             foot: rsx! {
                 DeckFoot { loaded: true, warnings, actions: None, unpriced, data }
             },

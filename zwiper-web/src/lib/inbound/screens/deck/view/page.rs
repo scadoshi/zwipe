@@ -25,7 +25,7 @@ use zwipe_ui::{buy, deck_cards};
 use super::body::DeckPageBody;
 use super::dialogs::DeckDialogs;
 use super::panels::{DangerZonePanel, DataPanel};
-use super::profile::{DeckFoot, DeckProfilePhone};
+use super::profile::DeckFoot;
 use super::sections::{UnpricedEntry, WarningActions, WarningFixes};
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_row::use_kept_card_overlays;
@@ -241,28 +241,6 @@ pub fn DeckWidePage(
             .map(|c| c.scryfall_data.name.clone());
         DeckInfo::of_profile(p, cards, commander)
     });
-    let phone_profile = rsx! {
-        DeckProfilePhone {
-            info: info.clone(),
-            stats: stats.clone().unwrap_or_default(),
-            metrics: metrics.clone(),
-            metrics_loading: !loaded(),
-            currency,
-            warnings: warnings.clone(),
-            actions: Some(WarningActions { deck_id, fixes }),
-            unpriced: unpriced.clone(),
-            data: rsx! {
-                DataPanel {
-                    import: Some(Route::ImportDeck { deck_id }),
-                    export: Route::ExportDeck { deck_id },
-                    has_cards,
-                }
-            },
-            danger: rsx! {
-                DangerZonePanel { dialogs }
-            },
-        }
-    };
     let printing_copy =
         printing().and_then(|(card, _)| deck_cards::copy_finish(&ed.entries.peek(), &card));
 
@@ -313,7 +291,6 @@ pub fn DeckWidePage(
                 let mut hint_open = hint_open;
                 hint_open.set(true);
             }),
-            phone_profile,
             profile_dock,
             // The card dock's undo, after the filter. Undo puts a card back, so the page settles
             // around it.

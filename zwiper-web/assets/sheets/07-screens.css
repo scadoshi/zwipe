@@ -1150,34 +1150,16 @@ button {
     margin-bottom: var(--panel-gap);
 }
 
-/* The deck list: each group is a chip with the fold arrow, floating with the
-   Group by and Show chips, over its decks one under another. A deck is its
-   own panel, edge to edge: the command zone's art at the left, the name
-   beside it, then the pips and the chips wrapping under them. */
-/* Compound selectors so these outrank .card-group and the collapsible
-   header's own rules below. */
+/* The deck list: each group's head over its decks one under another. A deck
+   is its own panel, edge to edge: the command zone's art at the left, the
+   name beside it, then the pips and the chips wrapping under them. The
+   compound selector outranks .card-group's own rules. */
 .card-group.deck-group {
     margin: 0;
     overflow: visible;
     background: none;
     border: 0;
     box-shadow: none;
-}
-
-/* The kit's Chip, as the Tags fold chip above it: a control, not a label. */
-.deck-group > .card-group-header.group-collapsible {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-1) var(--space-2);
-    margin: var(--space-2) 0 0;
-    border: 1px solid var(--border-primary);
-    border-radius: var(--chip-radius);
-    background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
-    color: var(--text-primary);
-    font-size: 0.75rem;
-    font-weight: 400;
 }
 
 /* Every row on Decks sits one --deck-list-gap from the next: the chip rows

@@ -9,45 +9,86 @@ use zwipe_ui::deck_cards::keys::RowInfo;
 
 use crate::{CartButton, CopyFinishes, GroupBuy, IdentityPips, Pressable};
 
-/// A group's header with the card row's disclosure arrow (down while expanded, sideways while
-/// shut, on the same eased turn) over a body that opens and closes with the `.collapsible`
-/// grid-rows ease. The rows stay mounted while shut, and inert, so an open row survives the
-/// round trip.
+/// The level a group's heading takes in the page's outline.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum HeadingLevel {
+    /// A group of the page, an `h2`.
+    #[default]
+    Group,
+    /// A group inside one, such as a card's stats fold, an `h3`.
+    Sub,
+}
+
+/// `title` split into its name and the count in a trailing `" (N)"`, when it has one.
+#[must_use]
+pub fn split_count(title: &str) -> (&str, Option<&str>) {
+    title
+        .strip_suffix(')')
+        .and_then(|rest| rest.rsplit_once('('))
+        .filter(|(name, count)| {
+            (name.is_empty() || name.ends_with(' '))
+                && !count.is_empty()
+                && count.chars().all(|c| c.is_ascii_digit())
+        })
+        .map_or((title, None), |(name, count)| {
+            (name.trim_end(), Some(count))
+        })
+}
+
+/// A group header's words: the disclosure arrow, the `pips` for a color group, the name, then
+/// the count small and muted. The count is `count` when given, else the one `title` ends with.
+#[component]
+pub fn GroupTitle(
+    title: String,
+    #[props(default)] pips: Option<Vec<Color>>,
+    #[props(default)] count: Option<usize>,
+) -> Element {
+    let (name, counted) = split_count(&title);
+    let count = count
+        .map(|count| count.to_string())
+        .or_else(|| counted.map(str::to_owned));
+    rsx! {
+        span { class: "card-row-arrow", "\u{25b8}" }
+        if let Some(pips) = pips.filter(|p| !p.is_empty()) {
+            IdentityPips { colors: pips }
+        }
+        if !name.is_empty() {
+            span { class: "card-group-label", "{name}" }
+        }
+        if let Some(count) = count {
+            span { class: "group-count", "{count}" }
+        }
+    }
+}
+
+/// A group's header over a body that opens and closes with the `.collapsible` grid-rows ease.
+/// The rows stay mounted while shut, and inert, so an open row survives the round trip.
 ///
-/// `pips` lead the title for a color group. `trailing` (the group's [`group_tail`]) sits on the
-/// line under the title; with it, only the arrow and the title fold the group, in a
-/// `.card-group-toggle`, so a press on the cart never folds it.
+/// The header is a row of separate blocks: the `h2` holding the fold's toggle (arrow, `pips`,
+/// name and muted count), then `trailing` (the group's [`group_tail`]: price and cart), which
+/// never folds the group. `class` joins the group's own classes.
 #[component]
 pub fn CardGroup(
     title: String,
     #[props(default)] pips: Option<Vec<Color>>,
+    #[props(default)] count: Option<usize>,
     expanded: bool,
     ontoggle: EventHandler,
     #[props(default)] trailing: Option<Element>,
+    #[props(default)] class: &'static str,
     children: Element,
 ) -> Element {
-    let header_class = if expanded {
-        "card-group-header group-collapsible expanded"
-    } else {
-        "card-group-header group-collapsible"
-    };
-    let heading = rsx! {
-        span { class: "card-row-arrow", "\u{25b8}" }
-        if let Some(pips) = pips.as_ref().filter(|p| !p.is_empty()) {
-            IdentityPips { colors: pips.clone() }
-        }
-        "{title}"
-    };
     rsx! {
         div {
-            class: if expanded { "card-group row-enter" } else { "card-group row-enter collapsed" },
-            if let Some(trailing) = trailing {
-                div { class: "{header_class} card-group-header-tailed",
-                    Pressable { class: "card-group-toggle", expanded, onpress: move |()| ontoggle(()), {heading} }
-                    {trailing}
+            class: if expanded { "card-group row-enter {class}" } else { "card-group row-enter collapsed {class}" },
+            div {
+                class: if expanded { "card-group-header group-head group-collapsible expanded" } else { "card-group-header group-head group-collapsible" },
+                h2 { class: "group-heading",
+                    Pressable { class: "card-group-toggle", expanded, onpress: move |()| ontoggle(()),
+                        GroupTitle { title, pips, count }
+                    }
                 }
-            } else {
-                Pressable { class: header_class, expanded, onpress: move |()| ontoggle(()), {heading} }
+                {trailing}
             }
             div {
                 class: if expanded { "collapsible open" } else { "collapsible" },
@@ -140,36 +181,44 @@ mod tests {
     }
 
     #[test]
-    fn a_group_with_a_cart_folds_only_from_its_title() {
+    fn a_group_folds_only_from_its_heading() {
         let html = group_html(true);
         let (header, _) = html.split_once("collapsible open").unwrap();
-        let (_, toggle) = header.split_once(r#"class="card-group-toggle""#).unwrap();
-        let (toggle, rest) = toggle.split_once("</div>").unwrap();
+        let (_, heading) = header.split_once(r#"<h2 class="group-heading">"#).unwrap();
+        let (heading, rest) = heading.split_once("</h2>").unwrap();
         assert!(
-            toggle.contains("Creatures (2)"),
-            "the title folds: {toggle}"
+            heading.contains(r#"class="card-group-toggle""#),
+            "{heading}"
+        );
+        assert!(heading.contains(">Creatures<"), "the name: {heading}");
+        assert!(
+            heading.contains(r#"class="group-count">2<"#),
+            "the count muted: {heading}"
         );
         assert!(
-            !toggle.contains("cart-button"),
-            "the cart never folds: {toggle}"
+            !heading.contains("cart-button"),
+            "the cart never folds: {heading}"
         );
         assert!(
             rest.contains("cart-button"),
-            "the cart follows the title: {rest}"
+            "the cart follows the heading: {rest}"
         );
-        assert!(
-            header.matches(r#"role="button""#).count() == 1,
-            "only the title is the fold's button: {header}"
-        );
+        assert_eq!(header.matches(r#"role="button""#).count(), 1, "{header}");
     }
 
     #[test]
-    fn a_group_without_a_cart_folds_from_its_whole_header() {
+    fn a_group_without_a_cart_has_the_same_heading() {
         let html = group_html(false);
-        assert!(!html.contains("card-group-toggle"), "{html}");
-        assert!(
-            html.contains(r#"class="card-group-header group-collapsible expanded" role="button""#),
-            "{html}"
-        );
+        assert!(html.contains(r#"<h2 class="group-heading">"#), "{html}");
+        assert!(html.contains(r#"class="card-group-toggle""#), "{html}");
+    }
+
+    #[test]
+    fn a_trailing_count_splits_from_the_name() {
+        assert_eq!(split_count("Creatures (17)"), ("Creatures", Some("17")));
+        assert_eq!(split_count("(3)"), ("", Some("3")));
+        assert_eq!(split_count("Lands"), ("Lands", None));
+        assert_eq!(split_count("Ponder (Alt)"), ("Ponder (Alt)", None));
+        assert_eq!(split_count("Odd ()"), ("Odd ()", None));
     }
 }

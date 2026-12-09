@@ -121,34 +121,37 @@
 
 /* ---- CardRow (components::CardRow) ---- */
 
+/* A card row is a filled rectangle, square and unframed, 2px from the next.
+   A deck entry (.deck-row) keeps its own look. */
 .card-row {
+    margin-bottom: 2px;
     padding: var(--space-2) var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
-    transition:
-        background-color 0.15s ease,
-        box-shadow 0.12s ease;
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    transition: background-color 0.15s ease;
     overflow: hidden;
     min-width: 0;
 }
 
-.card-row:last-child {
-    border-bottom: none;
+@media (hover: hover) {
+    .card-row:not(.deck-row, .card-row-note, .expanded):hover {
+        background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    }
 }
 
 /* A row that only says why the list is empty, in the list's own panel:
    its words, muted and centered, at a row's height. */
 .card-row.card-row-note {
     padding: var(--space-3) var(--space-4);
+    background: none;
     color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.9rem;
     text-align: center;
 }
 
-/* Emphasis (shadow + tint) marks the expanded row; its own border drops so
-   the closing rule isn't doubled. It never scales: a scaled row puts its
-   pips' 1px rings on fractional pixels, which splits them. Its own layer
-   repaints whole as a reveal inside it eases open; Android's WebView 133
-   otherwise leaves stale tiles of the row behind. */
+/* The open row is one rectangle with its details, tinted. It never scales:
+   a scaled row puts its pips' 1px rings on fractional pixels, which splits
+   them. Its own layer repaints whole as a reveal inside it eases open;
+   Android's WebView 133 otherwise leaves stale tiles of the row behind. */
 .card-row.expanded {
     will-change: transform;
     /* The chips inside tint over the panel's own background, not this row's
@@ -156,10 +159,7 @@
     --tone-base: var(--bg-primary);
     position: relative;
     z-index: 2;
-    border-bottom: none;
-    border-radius: var(--panel-radius);
     background-color: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-primary));
-    box-shadow: var(--shadow-sm);
 }
 
 /* The row: the art at the left, then the name and its tags flowing beside
@@ -173,7 +173,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     cursor: pointer;
 }
 
@@ -226,15 +226,12 @@
     width: 4rem;
     height: 2.9rem;
     object-fit: cover;
-    border-radius: 0.5rem;
-    border: 1px solid var(--border-secondary);
-    box-shadow: var(--shadow-sm);
+    border-radius: 0;
     transition:
         width 0.25s ease,
         height 0.25s ease,
         opacity 0.25s ease,
-        margin-right 0.25s ease,
-        border-width 0.25s ease;
+        margin-right 0.25s ease;
 }
 
 .card-row-art.art-hidden {
@@ -242,7 +239,6 @@
     height: 0;
     opacity: 0;
     margin-right: calc(-1 * var(--space-2));
-    border-width: 0;
 }
 
 /* Disclosure chevron at the left of each row; rotates to point down when the
@@ -264,12 +260,11 @@
     transform: rotate(90deg);
 }
 
+/* A name wraps rather than cut, and the row grows to fit it. */
 .card-row-name {
     flex: 0 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     font-weight: 400;
 }
 
@@ -3571,32 +3566,25 @@ html.keyboard-up .swipe-dock-pair {
     color: var(--ink-text-muted, var(--text-muted));
 }
 
-/* A folding panel: the header's arrow points down while open and sideways
-   once folded, and the body eases shut on its grid row. */
-.deck-fold {
-    overflow: hidden;
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
-}
-
-/* A fold's title in the panels' own title type, the same as a card list's
-   (.card-group-header) and a settings list's: size, weight, letter spacing
-   and inset. */
+/* A folding panel, unframed: its heading's arrow points down while open and
+   sideways once folded, and the body eases shut on its grid row. A group's
+   head is a .group-head; a card's stats fold is a plain h3 line. */
 .deck-fold-head {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
-    font-size: 1rem;
-    font-weight: 400;
-    letter-spacing: 0.1em;
+    padding: var(--space-3) 0 var(--space-2);
+    color: var(--text-primary);
     cursor: pointer;
     user-select: none;
-    transition: border-color 0.25s ease;
+}
+
+.deck-fold-head.group-head {
+    padding: 0;
+}
+
+.deck-fold-head.group-head + .deck-fold-body {
+    margin-top: 8px;
 }
 
 .deck-fold-head .card-row-arrow {
@@ -3605,10 +3593,6 @@ html.keyboard-up .swipe-dock-pair {
 
 .deck-fold.folded .deck-fold-head .card-row-arrow {
     transform: none;
-}
-
-.deck-fold.folded .deck-fold-head {
-    border-bottom-color: transparent;
 }
 
 .deck-fold-accessory {
@@ -4178,56 +4162,113 @@ footer.site-footer .site-footer-note {
     gap: var(--space-2);
     cursor: pointer;
     user-select: none;
-    transition: border-color 0.25s ease;
+}
+
+/* A group's head: separate blocks 8px apart, the heading's fold toggle, then
+   its price and cart, each a filled squircle at the rows' fill so size
+   carries the heading. The blocks wrap under the heading in a narrow stack.
+   8px from the head to the group's first row. */
+.group-head {
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    cursor: default;
+}
+
+.group-heading {
+    display: flex;
+    flex: 1 1 8rem;
+    min-width: 0;
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: var(--text-primary);
+}
+
+h3.group-heading {
+    flex: 1 1 auto;
+    font-size: 1rem;
+}
+
+.group-head > .group-heading > :is(.card-group-toggle, .deck-fold-toggle) {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    min-height: 2.5rem;
+    min-width: 0;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.group-head :is(.card-group-tail, .deck-stack-tail, .deck-fold-accessory) {
+    display: flex;
+    flex: none;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0;
+}
+
+.group-head .stat-chip-money {
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--color-money) 12%, transparent);
+    color: var(--ink-color-money, var(--color-money));
+    font-size: 0.75rem;
+}
+
+.group-head .btn-icon {
+    width: 2.5rem;
+    height: auto;
+    min-height: 2.5rem;
+    margin: 0;
+    border: 0;
+    border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    box-shadow: none;
+    color: var(--text-primary);
+}
+
+@media (hover: hover) {
+    .group-head > .group-heading > :is(.card-group-toggle, .deck-fold-toggle):hover,
+    .group-head .btn-icon:hover {
+        background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    }
+}
+
+.group-heading .card-row-arrow {
+    width: 1em;
+    height: 1em;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75em;
+}
+
+.group-count {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.group-head + .collapsible.open > .collapsible-inner {
+    padding-top: 8px;
 }
 
 .card-group-header.group-collapsible.expanded .card-row-arrow {
     transform: rotate(90deg);
-}
-
-/* A List group header with its price and cart, as a stack's header has
-   them: the arrow and the title fold the group, and the price and the cart
-   sit at the right end of the title's line, where a tap on the cart never
-   folds the group. They wrap under the title only when the line can't hold
-   both, and keep to the right edge there. */
-.card-group-header.card-group-header-tailed {
-    flex-wrap: wrap;
-    row-gap: var(--space-1);
-    cursor: default;
-}
-
-.card-group-header-tailed > .card-group-toggle {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: baseline;
-    gap: var(--space-2);
-    min-width: 0;
-    cursor: pointer;
-}
-
-.card-group-header-tailed > .card-group-tail {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-2);
-    margin-left: auto;
-}
-
-.card-group-tail > .stat-chip {
-    flex: none;
-    font-size: 0.75rem;
-    letter-spacing: 0.02em;
-}
-
-.card-group-tail > .cart-button {
-    flex: none;
-}
-
-.deck-group > .card-group-header .card-row-arrow {
-    width: 1em;
-    height: 1em;
-    font-size: 1rem;
-    color: var(--text-primary);
 }
 
 /* The decks sit a panel gap under their chip and over the next one. The
@@ -4308,79 +4349,6 @@ footer.site-footer .site-footer-note {
 
 .deck-stacks.deck-stacks-touch .deck-stack > .card-group.deck-group {
     display: contents;
-}
-
-/* The header is the stack's width: the arrow in the left inset, the name
-   and count on one line cut short past the column, then the price tag and
-   the cart on the line under them. */
-.deck-stacks.deck-stacks-touch .deck-stack > .deck-group > .card-group-header.group-collapsible {
-    --stack-head-inset: var(--space-2);
-    /* The arrow's slot in the left inset, which the toggle reaches back over. */
-    --stack-arrow-room: 1.2rem;
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    align-content: flex-start;
-    align-self: stretch;
-    gap: var(--space-1) var(--space-2);
-    box-sizing: border-box;
-    width: 100%;
-    margin: 0 0 var(--space-2);
-    padding: var(--stack-head-inset) var(--stack-head-inset) var(--stack-head-inset) calc(var(--stack-head-inset) + var(--stack-arrow-room));
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    background-color: var(--bg-primary);
-    box-shadow: var(--shadow-sm);
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
-    font-size: 0.8125rem;
-    letter-spacing: 0.04em;
-    line-height: 1.5;
-    text-align: left;
-}
-
-.deck-stacks.deck-stacks-touch .deck-stack > .deck-group > .card-group-header .card-row-arrow {
-    flex: none;
-    color: inherit;
-}
-
-/* The header's first line, the arrow and the words, folds the stack; the
-   price and the cart on the line under it do not. The arrow sits inline
-   before the words, in the header's left inset (the toggle reaches back
-   over it), so the price line starts under the name, and on the words'
-   first line when they wrap. */
-.deck-stacks.deck-stacks-touch .deck-stack > .deck-group > .card-group-header > .card-group-toggle {
-    display: flex;
-    flex: 1 0 100%;
-    align-items: baseline;
-    gap: calc(var(--stack-arrow-room) - var(--space-4));
-    min-width: 0;
-    margin-left: calc(-1 * var(--stack-arrow-room));
-    cursor: pointer;
-}
-
-.deck-stacks.deck-stacks-touch .deck-stack > .deck-group > .card-group-header > .card-group-toggle > .card-group-label {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow-wrap: break-word;
-}
-
-.deck-stacks.deck-stacks-touch .deck-stack > .deck-group > .card-group-header > .deck-stack-tail {
-    display: flex;
-    flex: 1 0 100%;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.deck-stacks.deck-stacks-touch .deck-stack > .deck-group > .card-group-header > .deck-stack-tail > .stat-chip {
-    flex: none;
-    font-size: 0.75rem;
-    letter-spacing: 0.02em;
-    line-height: normal;
-}
-
-.deck-stacks.deck-stacks-touch .deck-stack > .deck-group > .card-group-header > .deck-stack-tail > .cart-button {
-    flex: none;
 }
 
 /* A tap shows no flash over the card it reveals. */

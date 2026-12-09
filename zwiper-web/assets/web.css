@@ -2412,19 +2412,6 @@ body {
 
 /* ---- Deck view ---- */
 
-/* Below the breakpoint the page is the app's one stack, its end clear of
-   the floating dock. */
-@media (max-width: 899px) {
-    .web-deck-view {
-        width: calc(100% - 2rem);
-        max-width: 40rem;
-        display: flex;
-        flex-direction: column;
-        gap: var(--panel-gap);
-        padding: var(--space-4) 0 6rem;
-    }
-}
-
 /* The deck page runs the window's width inside the page gutter, so the
    stacks fit as many columns as the window holds. */
 @media (min-width: 900px) {
@@ -2588,7 +2575,6 @@ body {
         padding-right: var(--space-5);
     }
 
-    .web-deck-view,
     .changelog-screen.web-about,
     .web-privacy .privacy-content {
         width: calc(100% - 3rem);

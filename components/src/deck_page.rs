@@ -22,7 +22,8 @@ use zwipe_ui::deck_cards::Display;
 use crate::card_face_buttons::use_label_flip;
 use crate::icons::{DockIcon, FOLD, UNFOLD};
 use crate::{
-    Button, ButtonVariant, Chip, FlipControls, FlippableCardImage, IdentityPips, ScreenHintButton,
+    Button, ButtonVariant, Chip, FlipControls, FlippableCardImage, GroupTitle, HeadingLevel,
+    ScreenHintButton,
 };
 
 /// The line under an empty card list.
@@ -480,10 +481,10 @@ pub fn DeckControls(
     }
 }
 
-/// A folding panel: a header with the disclosure arrow, the `pips` or the
-/// `title`, and the host's `accessory` at its right end, over a body that
-/// eases shut. `folded` holds the keys of the shut panels. A `ghost` panel's
-/// title is a skeleton bar at the title's length, on the title's line.
+/// A folding panel: a heading (`level`) holding the fold's toggle, with the disclosure arrow,
+/// the `pips` and the `title` with its count muted, then the host's `accessory` as separate
+/// blocks, over a body that eases shut. `folded` holds the keys of the shut panels. A `ghost`
+/// panel's title is a skeleton bar at the title's length, on the title's line.
 #[component]
 pub fn DeckFold(
     fold_key: String,
@@ -491,42 +492,45 @@ pub fn DeckFold(
     #[props(default)] ghost: bool,
     #[props(default)] pips: Option<Vec<Color>>,
     #[props(default)] accessory: Option<Element>,
+    #[props(default)] level: HeadingLevel,
     folded: Signal<HashSet<String>>,
     children: Element,
 ) -> Element {
     let shut = folded().contains(&fold_key);
     let key_for_keys = fold_key.clone();
+    let toggle = rsx! {
+        span {
+            class: "deck-fold-toggle",
+            role: "button",
+            tabindex: "0",
+            "aria-expanded": "{!shut}",
+            onkeydown: move |evt: KeyboardEvent| {
+                if evt.key() == Key::Enter || evt.key() == Key::Character(" ".into()) {
+                    evt.prevent_default();
+                    flip(folded, &key_for_keys);
+                }
+            },
+            if ghost {
+                span { class: "card-row-arrow", "\u{25b8}" }
+                span { class: "skeleton-bar deck-fold-ghost", style: "width: {title.chars().count()}ch;" }
+                // Holds the title's line height.
+                "\u{a0}"
+            } else {
+                GroupTitle { title, pips }
+            }
+        }
+    };
     rsx! {
         div {
             class: if shut { "deck-fold folded" } else { "deck-fold" },
-            "data-fold": "{key_for_keys}",
+            "data-fold": "{fold_key}",
             div {
-                class: "deck-fold-head",
+                class: if level == HeadingLevel::Sub { "deck-fold-head" } else { "deck-fold-head group-head" },
                 onclick: move |_| flip(folded, &fold_key),
-                // The keyboard's toggle, beside the accessory rather than
-                // around it, so the accessory's own controls stay separate.
-                span {
-                    class: "deck-fold-toggle",
-                    role: "button",
-                    tabindex: "0",
-                    "aria-expanded": "{!shut}",
-                    onkeydown: move |evt: KeyboardEvent| {
-                        if evt.key() == Key::Enter || evt.key() == Key::Character(" ".into()) {
-                            evt.prevent_default();
-                            flip(folded, &key_for_keys);
-                        }
-                    },
-                    span { class: "card-row-arrow", "\u{25b8}" }
-                    if let Some(pips) = pips.as_ref().filter(|p| !p.is_empty()) {
-                        IdentityPips { colors: pips.clone() }
-                    }
-                    if ghost {
-                        span { class: "skeleton-bar deck-fold-ghost", style: "width: {title.chars().count()}ch;" }
-                        // Holds the title's line height.
-                        "\u{a0}"
-                    } else {
-                        "{title}"
-                    }
+                if level == HeadingLevel::Sub {
+                    h3 { class: "group-heading", {toggle} }
+                } else {
+                    h2 { class: "group-heading", {toggle} }
                 }
                 if let Some(accessory) = accessory {
                     div {
