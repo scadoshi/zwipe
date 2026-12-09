@@ -146,13 +146,19 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_theme_loads_none() {
+    fn an_unknown_theme_loads_as_the_default_in_its_own_mode() {
         let store = ThemeStore::new(MemoryStorage::default());
         store.save(&ThemeConfig {
             name: "a-theme-from-a-newer-build".to_string(),
-            is_dark: true,
+            is_dark: false,
         });
-        assert_eq!(store.load(), None);
+        assert_eq!(
+            store.load(),
+            Some(ThemeConfig {
+                name: "gruvbox".to_string(),
+                is_dark: false
+            })
+        );
     }
 
     #[test]

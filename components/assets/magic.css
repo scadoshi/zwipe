@@ -3771,7 +3771,7 @@ html.keyboard-up .swipe-dock-pair {
 
 /* ---- Site footer (SiteFooter) ----
    zwipe.net's footer, which the web app draws too: the copyright and the
-   host's links as pills in one centered row, then the notes as one
+   host's links as plain text in one centered row, with no rule above it, then the notes as one
    paragraph across the footer's width. The web loads the kit's app sheet,
    not its site sheet, so the bar is set here. zite loads the site sheet
    after this one, so these rules name the footer element to outrank its
@@ -3781,7 +3781,6 @@ footer.site-footer {
     margin-top: 0;
     padding: var(--space-4) var(--space-5);
     background-color: var(--bg-primary);
-    border-top: 1px solid var(--accent-primary);
     text-align: center;
     color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.78rem;

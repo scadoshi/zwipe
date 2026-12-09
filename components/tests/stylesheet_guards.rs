@@ -36,6 +36,12 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
+        "footer.site-footer {",
+        Want::Lacks("border-top"),
+        "no rule between sections: the footer has none above it",
+    ),
+    (
+        "",
         ".card-search .card-search-input:focus {",
         Want::Lacks("background"),
         "a focused field changes only its border, no fill",

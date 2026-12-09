@@ -783,13 +783,6 @@ button {
     color: var(--text-primary);
 }
 
-/* The Themes sheet header's light and dark: two separate squares, 8px
-   apart. */
-.mode-switch {
-    display: flex;
-    gap: var(--space-2);
-}
-
 .menu-icons > .nav-trailing-row {
     flex: 1 1 auto;
     flex-wrap: wrap;
@@ -1438,7 +1431,7 @@ button {
 
 .skeleton-chip.skeleton-tinted {
     background-color: color-mix(in srgb, var(--tone) 12%, transparent);
-    border-color: color-mix(in srgb, var(--tone) 35%, transparent);
+    border-color: transparent;
     border-radius: var(--chip-radius);
 }
 

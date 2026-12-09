@@ -200,11 +200,24 @@
 .hint-bullets {
     margin: 0 0 var(--space-2) 0;
     padding-left: var(--space-4);
+    list-style: none;
     text-align: left;
 }
 
 .hint-bullets li {
+    position: relative;
     margin-bottom: var(--space-2);
+}
+
+/* A small square bullet in the muted text color (house rules, Lists). */
+.hint-bullets li::before {
+    content: "";
+    position: absolute;
+    left: calc(-1 * var(--space-4) + 0.25rem);
+    top: 0.6em;
+    width: 0.3rem;
+    height: 0.3rem;
+    background-color: var(--ink-text-muted, var(--text-muted));
 }
 
 /* A real chip shown as an example mid-sentence, inert since the hint points
@@ -240,10 +253,10 @@
     margin-bottom: var(--space-4);
 }
 
+/* Typing turns the edge the accent: no fill change and no ring (house
+   rules, Input focus). */
 .input:focus {
     outline: none;
-    background-color: var(--border-muted);
-    color: var(--text-primary);
     border-color: var(--accent-primary);
 }
 
@@ -348,7 +361,6 @@
 /* One boxed list: an optional header, then settings rows. */
 .settings-list {
     background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
     border-radius: var(--panel-radius);
     overflow: hidden;
     width: 100%;
@@ -468,18 +480,58 @@
     backdrop-filter: blur(6px);
 }
 
-/* The dim and the dialog fade in together and out together. Opacity only:
-   any transform left on the dialog by an animation would fight its
-   centering. */
-.alert-dialog-overlay[data-state="open"],
-.alert-dialog[data-state="open"] {
-    animation: alert-dialog-in 150ms ease-out forwards;
+/* The dialog fades in growing from 96% while the dim rides along with it,
+   240ms on the chip curve, and both leave in 180ms (house rules, Motion).
+   The growth is the scale property, apart from the transform that centers
+   the dialog. Reduced motion keeps the fade alone. */
+.alert-dialog-overlay[data-state="open"] {
+    animation: alert-dialog-in 240ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 }
 
-.alert-dialog-overlay[data-state="closed"],
-.alert-dialog[data-state="closed"] {
-    animation: alert-dialog-out 150ms ease-in forwards;
+.alert-dialog[data-state="open"] {
+    animation: alert-dialog-grow 240ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+.alert-dialog-overlay[data-state="closed"] {
+    animation: alert-dialog-out 180ms ease-in forwards;
     pointer-events: none;
+}
+
+.alert-dialog[data-state="closed"] {
+    animation: alert-dialog-shrink 180ms ease-in forwards;
+    pointer-events: none;
+}
+
+@keyframes alert-dialog-grow {
+    from {
+        opacity: 0;
+        scale: 0.96;
+    }
+    to {
+        opacity: 1;
+        scale: 1;
+    }
+}
+
+@keyframes alert-dialog-shrink {
+    from {
+        opacity: 1;
+        scale: 1;
+    }
+    to {
+        opacity: 0;
+        scale: 0.96;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .alert-dialog[data-state="open"] {
+        animation-name: alert-dialog-in;
+    }
+
+    .alert-dialog[data-state="closed"] {
+        animation-name: alert-dialog-out;
+    }
 }
 
 @keyframes alert-dialog-in {

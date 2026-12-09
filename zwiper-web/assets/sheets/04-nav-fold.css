@@ -199,6 +199,12 @@
 .nav-panel .nav-trailing-row {
     padding-bottom: 0;
 }
+
+/* In the folded menu the palette square sits in its band with no pull
+   toward the links. */
+.nav-panel .nav-trailing > .theme-picker:first-child {
+    margin-left: 0;
+}
 /* ThemePicker as the panel's trailing item. */
 .nav-panel .theme-picker {
     flex-direction: row;
@@ -207,8 +213,7 @@
     gap: var(--space-3);
     height: auto;
 }
-.nav-panel .nav-dropdown-trigger,
-.nav-panel .mode-toggle {
+.nav-panel .nav-dropdown-trigger {
     height: auto;
     font-size: 0.95rem;
     padding: var(--nav-trigger-pad) var(--space-4);

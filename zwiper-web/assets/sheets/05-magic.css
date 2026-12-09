@@ -3771,7 +3771,7 @@ html.keyboard-up .swipe-dock-pair {
 
 /* ---- Site footer (SiteFooter) ----
    zwipe.net's footer, which the web app draws too: the copyright and the
-   host's links as pills in one centered row, then the notes as one
+   host's links as plain text in one centered row, with no rule above it, then the notes as one
    paragraph across the footer's width. The web loads the kit's app sheet,
    not its site sheet, so the bar is set here. zite loads the site sheet
    after this one, so these rules name the footer element to outrank its
@@ -3781,7 +3781,6 @@ footer.site-footer {
     margin-top: 0;
     padding: var(--space-4) var(--space-5);
     background-color: var(--bg-primary);
-    border-top: 1px solid var(--accent-primary);
     text-align: center;
     color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.78rem;
@@ -4467,8 +4466,26 @@ h3.group-heading {
 
 .card-search .card-search-input:focus {
     outline: none;
-    background-color: var(--border-muted);
     border-color: var(--accent-primary);
+}
+
+/* The glass sits inside the box at its left edge (house rules, Search
+   glass), the text starting clear of it. */
+.card-search-field .card-search-input {
+    padding-left: var(--card-search-glass, 2.2rem);
+}
+
+.card-search-glass {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: calc((var(--card-search-glass, 2.2rem) - 1.25rem) / 2);
+    width: 1.25rem;
+    height: 1.25rem;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: var(--ink-text-muted, var(--text-muted));
+    pointer-events: none;
 }
 
 /* The wide nav's box rests with the nav buttons' border, so it sits quiet
@@ -4538,16 +4555,16 @@ h3.group-heading {
     }
 }
 
-/* The nav's search rests beside the logo as the glass's icon button, then the
-   box at 120px. The box gives up its width before the nav's links wrap,
-   down to the chip alone, and the field inside it grows on focus to the
-   width the nav measures for it (--card-search-grown) over the links,
-   without moving them. */
+/* The nav's search rests beside the logo as the box, the glass inside it. The
+   box gives up its width before the nav's links wrap, down to the glass
+   alone as a button, and the field inside it grows on focus to the width
+   the nav measures for it (--card-search-grown) over the links, without
+   moving them. */
 .card-search-nav {
     position: relative;
     z-index: 5;
     display: flex;
-    gap: var(--space-2);
+    container: card-search / inline-size;
     flex: 0 1000 calc(var(--card-search-glass, 2.2rem) + var(--space-2) + 120px);
     min-width: var(--card-search-glass, 2.2rem);
     height: 2rem;
@@ -4564,21 +4581,31 @@ nav:has(> .card-search-nav) > .nav-panel {
     flex: 1 1 auto;
 }
 
-/* The glass wears its neighbors' button classes (CardSearchBar), so it
-   takes their box and glyph; here it only centers on the box's line. A
-   host whose buttons are another width than a nav icon's sets
-   --card-search-glass to it. */
+/* The lone glass wears its neighbors' button classes (CardSearchBar), so it
+   takes their box and glyph; here it only centers on the box's line, over
+   the box's left end. It shows only where the box is too narrow for its
+   placeholder. A host whose buttons are another width than a nav icon's
+   sets --card-search-glass to it. */
 .card-search-label {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
     flex: none;
-    align-self: center;
     cursor: pointer;
+}
+
+@container card-search (min-width: 100px) {
+    .card-search-nav:not(.card-search-header) > .card-search-label {
+        display: none;
+    }
 }
 
 .card-search-slot {
     position: relative;
     flex: 1 1 0;
     min-width: 0;
-    container-type: inline-size;
 }
 
 /* Width is the one thing that animates: a scaled field would stretch its
@@ -4603,9 +4630,9 @@ nav:has(> .card-search-nav) > .nav-panel {
 }
 
 /* Where the nav leaves the box too little room for its placeholder, the
-   chip rests alone; the box stays in the page, out of sight, so the chip's
-   click and `/` still put the cursor in it. */
-@container (max-width: 99px) {
+   glass rests alone; the box stays in the page, out of sight, so the
+   glass's click and `/` still put the cursor in it. */
+@container card-search (max-width: 99px) {
     .card-search-slot:not(:focus-within) .card-search-field {
         opacity: 0;
     }
@@ -4691,21 +4718,28 @@ nav.card-search-covers:has(.card-search-nav:focus-within) .nav-links {
 
 .card-search-header .card-search-label {
     pointer-events: auto;
-    transition: transform 120ms ease-in;
+    transition:
+        transform 120ms ease-in,
+        opacity 120ms ease-in;
 }
 
+/* Open, the lone glass slides to the corner and hands over to the one
+   inside the box, which opens from that corner. */
 .card-search-header:focus-within .card-search-label {
-    transform: translateX(var(--card-search-open-shift, 0px));
-    transition: transform 180ms ease-out;
+    transform: translate(var(--card-search-open-shift, 0px), -50%);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        transform 180ms ease-out,
+        opacity 180ms ease-out;
 }
 
 .card-search-header .card-search-slot {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: calc(var(--card-search-glass, 2.2rem) + var(--space-2) + var(--card-search-open-shift, 0px));
+    left: var(--card-search-open-shift, 0px);
     right: 0;
-    container-type: normal;
 }
 
 .card-search-header .card-search-field {

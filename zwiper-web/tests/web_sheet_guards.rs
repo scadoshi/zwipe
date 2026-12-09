@@ -34,6 +34,12 @@ const DOCK_GAP: &str = "calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-
 
 const WEB_ROWS: &[Row] = &[
     (
+        "",
+        ".web-app-nav .nav-wrapper {",
+        Want::Lacks("border-bottom"),
+        "no rule between sections: the bar has none under it",
+    ),
+    (
         "@media (min-width: 1240px) {",
         ".web-app-nav .nav-links > li.nav-here,",
         Want::Has("display: none;"),
