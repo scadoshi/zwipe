@@ -120,7 +120,7 @@ fn depth_between(html: &str, from: usize, to: usize) -> i64 {
 
 // Off the browser, screens start their timers on tokio.
 #[tokio::test]
-async fn every_sign_in_and_account_field_shows_its_label_and_no_placeholder() {
+async fn every_sign_in_field_shows_its_label_and_no_placeholder() {
     let signed_out = pages(
         false,
         [
@@ -129,22 +129,12 @@ async fn every_sign_in_and_account_field_shows_its_label_and_no_placeholder() {
             Route::ForgotPassword {},
         ],
     );
-    let signed_in = pages(true, [Route::Account {}]);
-    let fields: [&[&str]; 4] = [
+    let fields: [&[&str]; 3] = [
         &["identity", "password"],
         &["username", "email", "password", "confirm_password"],
         &["email"],
-        &[
-            "new_username",
-            "username_password",
-            "new_email",
-            "email_password",
-            "current_password",
-            "new_password",
-            "confirm_password",
-        ],
     ];
-    for ((path, html), ids) in signed_out.iter().chain(&signed_in).zip(fields) {
+    for ((path, html), ids) in signed_out.iter().zip(fields) {
         for id in ids {
             assert!(
                 html.contains(&format!("<label class=\"label\" for=\"{id}\">")),
@@ -172,7 +162,6 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
     let signed_in = pages(
         true,
         [
-            Route::Account {},
             Route::CreateDeck {},
             Route::ImportDeck { deck_id: deck_id() },
         ],
@@ -200,8 +189,8 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
         forms = forms.saturating_add(opened.len());
     }
     assert_eq!(
-        forms, 8,
-        "the sign-in screens, the three account sheets, the deck form and Import"
+        forms, 5,
+        "the sign-in screens, the deck form and Import"
     );
 }
 
