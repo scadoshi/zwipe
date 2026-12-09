@@ -5,13 +5,12 @@
 //! [`OtagExamplesHost`]; every card row, chart and table under it reads the
 //! two contexts this provides.
 
+pub use components::{OtagDescribe, OtagExamplesOpen};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 
 use crate::inbound::catalog::CatalogCache;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
-
-pub use components::{OtagDescribe, OtagExamplesOpen};
 
 /// Which tag's examples are open over the screen.
 #[derive(Debug, Clone, Copy, PartialEq)]

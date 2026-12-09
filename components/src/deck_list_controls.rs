@@ -131,7 +131,10 @@ mod tests {
     use super::*;
 
     #[derive(Props, Clone, PartialEq)]
-    #[expect(clippy::struct_excessive_bools, reason = "one flag per prop the tests turn")]
+    #[expect(
+        clippy::struct_excessive_bools,
+        reason = "one flag per prop the tests turn"
+    )]
     struct Case {
         tags: bool,
         picked: bool,
@@ -141,7 +144,10 @@ mod tests {
     }
 
     #[expect(non_snake_case, reason = "a component")]
-    #[expect(clippy::needless_pass_by_value, reason = "a component takes its props by value")]
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "a component takes its props by value"
+    )]
     fn Controls(case: Case) -> Element {
         let tags = if case.tags {
             vec![

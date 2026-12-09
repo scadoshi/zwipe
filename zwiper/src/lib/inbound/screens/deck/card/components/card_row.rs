@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use components::{CardRow as SharedCardRow, PrintingsFace, share_face, use_shared_face};
+pub(crate) use components::{OtagDescribe, OtagExamplesOpen};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -8,8 +9,6 @@ use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::Board;
 use zwipe_ui::deck_cards::spot::Spot;
-
-pub(crate) use components::{OtagDescribe, OtagExamplesOpen};
 
 /// Context: whether compact rows show their art-crop thumbnail. Provided by
 /// the deck-cards view (its "Art" toggle chip); absent elsewhere, so other
