@@ -199,6 +199,8 @@ fn App() -> Element {
     // The menu's Themes sheet, raised from any screen's header and drawn
     // beside the router.
     use_context_provider(|| ThemeSheetOpen(Signal::new(false)));
+    // The deck page's stat panels open the hints from their `?`.
+    components::use_stat_hints();
     // Above the router too: the deck view's Back reads what Home or the deck
     // list recorded before it mounted.
     DeckOpener::use_provider();

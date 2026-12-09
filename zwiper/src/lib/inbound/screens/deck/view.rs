@@ -597,8 +597,16 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // The folds the user shut, kept for Back.
     let folded: Signal<HashSet<String>> =
         components::use_kept("deck folded", components::first_folded);
-    // The Budget chips' currency, handed on to the model as it changes.
+    // The Budget chips' currency, in step with the model both ways: the model's (seeded when the
+    // profile lands) comes in, and a pick goes out.
     let shown_currency = use_signal(|| driver.model.peek().currency());
+    use_effect(move || {
+        let mut shown_currency = shown_currency;
+        let model = driver.model.read().currency();
+        if *shown_currency.peek() != model {
+            shown_currency.set(model);
+        }
+    });
     use_effect(move || {
         let picked = shown_currency();
         if driver.model.peek().currency() != picked {
@@ -673,14 +681,18 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                         ProfileRows { info: DeckInfo::of_profile(&deck_profile, card_count, commander.map(|c| c.scryfall_data.name)) }
                                     }
                                 }
-                                DeckStats {
-                                    stats: Some(StatsProfile::from(&deck_profile)),
-                                    metrics,
-                                    land_target: deck_profile.land_target,
-                                    currency: shown_currency,
-                                    folded,
-                                    describe_tag,
-                                    on_examples: open_examples,
+                                // Keyed by deck, so the charts' tabs and the draw odds start over on
+                                // another deck.
+                                components::Remount { id: "{deck_id}",
+                                    DeckStats {
+                                        stats: Some(StatsProfile::from(&deck_profile)),
+                                        metrics,
+                                        land_target: deck_profile.land_target,
+                                        currency: shown_currency,
+                                        folded,
+                                        describe_tag,
+                                        on_examples: open_examples,
+                                    }
                                 }
                                 if stats_loading {
                                     DeckStatsSkeleton {}

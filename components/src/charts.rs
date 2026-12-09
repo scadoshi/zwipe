@@ -55,11 +55,19 @@ pub enum BarOrientation {
 /// How a [`BarChart`] cases its labels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LabelCase {
-    /// `text-transform:uppercase`, the deck charts' look.
+    /// Sentence case, every chart's look.
     #[default]
-    Upper,
+    Sentence,
     /// As given, for slugs.
     AsIs,
+}
+
+/// `label` as a chart shows it under `case`.
+fn shown_label(label: &str, case: LabelCase) -> String {
+    match case {
+        LabelCase::Sentence => zwipe_core::text::sentence_case(label),
+        LabelCase::AsIs => label.to_owned(),
+    }
 }
 
 /// Width of a horizontal chart's label column unless the host sets one.
@@ -184,10 +192,6 @@ pub fn BarChart(
     let mut shown: Signal<Option<String>> = use_signal(|| None);
     let shown_key = shown();
     let reveal_row = reveal_at(selected.as_deref(), shown_key.as_deref());
-    let upper = match label_case {
-        LabelCase::Upper => "text-transform:uppercase;",
-        LabelCase::AsIs => "",
-    };
     // A vertical chart's column: an equal share of at least
     // `VERTICAL_MIN_SLOTS` columns, its 0.25rem gaps taken out first.
     let slots = bars.len().max(VERTICAL_MIN_SLOTS);
@@ -195,12 +199,12 @@ pub fn BarChart(
     // The label's base style is the deck charts' exact string; a tappable
     // label adds the pointer, and the selected one the accent, after it.
     let horizontal_label = format!(
-        "width:{label_width};font-size:0.7rem;color:var(--text-primary);opacity:0.85;text-align:right;flex-shrink:0;{upper}"
+        "width:{label_width};font-size:0.7rem;color:var(--text-primary);opacity:0.85;text-align:right;flex-shrink:0;"
     );
     let label_style = |bar: &Bar| {
         let base = match orientation {
             BarOrientation::Vertical => format!(
-                "{column}text-align:center;font-size:0.65rem;color:var(--text-primary);opacity:0.85;{upper}"
+                "{column}text-align:center;font-size:0.65rem;color:var(--text-primary);opacity:0.85;"
             ),
             BarOrientation::Horizontal => horizontal_label.clone(),
         };
@@ -231,10 +235,7 @@ pub fn BarChart(
             }
         }
     };
-    let chip_label = |bar: &Bar| match label_case {
-        LabelCase::Upper => bar.label.to_uppercase(),
-        LabelCase::AsIs => bar.label.clone(),
-    };
+    let chip_label = |bar: &Bar| shown_label(&bar.label, label_case);
     let chip_class = |bar: &Bar| {
         if selected.as_deref() == Some(bar.key.as_str()) {
             "chip selected"
@@ -260,7 +261,7 @@ pub fn BarChart(
         rsx! {
             div { style: "display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) 0;",
                 span { style: label_style(bar), onclick: tap(bar.key.clone()),
-                    "{bar.label}"
+                    {shown_label(&bar.label, label_case)}
                 }
                 div { class: "chart-track",
                     div { class: "chart-fill chart-bar", style: "width:{bar.pct}%;{bar_delay(index)}" }
@@ -318,7 +319,7 @@ pub fn BarChart(
                     }
                     div { style: "display:flex;justify-content:center;gap:var(--space-1);",
                         for bar in bars.iter() {
-                            span { style: label_style(bar), onclick: tap(bar.key.clone()), "{bar.label}" }
+                            span { style: label_style(bar), onclick: tap(bar.key.clone()), {shown_label(&bar.label, label_case)} }
                         }
                     }
                 },
@@ -674,8 +675,8 @@ fn OddsRow(
     rsx! {
         div {
             style: "display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) 0;",
-            span { style: "width:{DRAW_ODDS_LABEL_WIDTH};font-size:0.7rem;color:var(--text-primary);opacity:0.85;text-align:right;flex-shrink:0;text-transform:uppercase;",
-                "{label}"
+            span { style: "width:{DRAW_ODDS_LABEL_WIDTH};font-size:0.7rem;color:var(--text-primary);opacity:0.85;text-align:right;flex-shrink:0;",
+                {zwipe_core::text::sentence_case(label)}
             }
             div { class: "chart-track",
                 div { class: "{class}", style: "width:{pct}%;{delay}" }

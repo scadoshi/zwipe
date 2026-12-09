@@ -43,6 +43,34 @@ pub enum StatTopic {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct StatHints(pub Callback<StatTopic, Element>);
 
+/// Provides the [`StatHints`] an app with the `?` hints uses: each topic's [`HintButton`](crate::hint::HintButton).
+pub fn use_stat_hints() {
+    use_context_provider(|| {
+        StatHints(Callback::new(|topic: StatTopic| {
+            rsx! { crate::hint::HintButton { topic: topic.hint() } }
+        }))
+    });
+}
+
+impl StatTopic {
+    /// The hint this topic's `?` opens.
+    #[must_use]
+    pub fn hint(self) -> zwipe_ui::hint::HintTopic {
+        use zwipe_ui::hint::HintTopic;
+        match self {
+            Self::DeckTags => HintTopic::DeckViewDeckTags,
+            Self::OracleTags => HintTopic::DeckViewOracleTags,
+            Self::TypeChart => HintTopic::TypeChart,
+            Self::RoleChart => HintTopic::RoleChart,
+            Self::OracleTagChart => HintTopic::OracleTagChart,
+            Self::ManaCurve => HintTopic::ManaCurve,
+            Self::ColorChart => HintTopic::ColorChart,
+            Self::ManaFulfillment => HintTopic::ManaFulfillment,
+            Self::DrawOdds => HintTopic::DrawOdds,
+        }
+    }
+}
+
 /// The `?` for `topic` from the [`StatHints`] in context; nothing without one.
 pub(crate) fn hint(topic: StatTopic) -> Element {
     try_use_context::<StatHints>().map_or_else(|| rsx! {}, |hints| hints.0.call(topic))

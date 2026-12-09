@@ -241,6 +241,7 @@ pub use deck_page::{
 pub use deck_stats::{
     BudgetBody, CurrencyChips, DeckStats, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody,
     ProfileRows, StatHints, StatTopic, TagsBody, charted, draw_odds_hint, first_folded,
+    use_stat_hints,
 };
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};
 pub use dock_count::{DockButtonGhost, DockCountGhost};

@@ -4,7 +4,6 @@
 
 use std::time::Duration;
 
-use components::hint::HintButton;
 use components::{
     DialogHostView, ThemeConfig, ToastStack, use_dialog_host, use_overlay_back_stack,
 };
@@ -110,12 +109,8 @@ pub fn App() -> Element {
         document::eval(DIALOG_FOCUS_JS);
         document::eval(FIND_KEYS_JS);
     });
-    // The deck page's stat panels open the web's hints from their `?`.
-    use_context_provider(|| {
-        components::StatHints(Callback::new(|topic: components::StatTopic| {
-            rsx! { HintButton { topic: stat_hint_topic(topic) } }
-        }))
-    });
+    // The deck page's stat panels open the hints from their `?`.
+    components::use_stat_hints();
     let dialogs = use_dialog_host();
     use_context_provider(|| dialogs);
     use_context_provider(|| LoginPrefill(Signal::new(None)));
@@ -439,21 +434,6 @@ fn ThemeShell(splash: bool, children: Element) -> Element {
             }
             {children}
         }
-    }
-}
-
-/// The web's hint for a stat panel's `?`.
-fn stat_hint_topic(topic: components::StatTopic) -> HintTopic {
-    match topic {
-        components::StatTopic::DeckTags => HintTopic::DeckViewDeckTags,
-        components::StatTopic::OracleTags => HintTopic::DeckViewOracleTags,
-        components::StatTopic::TypeChart => HintTopic::TypeChart,
-        components::StatTopic::RoleChart => HintTopic::RoleChart,
-        components::StatTopic::OracleTagChart => HintTopic::OracleTagChart,
-        components::StatTopic::ManaCurve => HintTopic::ManaCurve,
-        components::StatTopic::ColorChart => HintTopic::ColorChart,
-        components::StatTopic::ManaFulfillment => HintTopic::ManaFulfillment,
-        components::StatTopic::DrawOdds => HintTopic::DrawOdds,
     }
 }
 
