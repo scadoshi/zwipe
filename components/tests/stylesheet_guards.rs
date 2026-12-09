@@ -36,27 +36,17 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
-        "i.ms.ms-cost:is(.ms-w, .ms-wp, .ms-wu, .ms-wb, .ms-wup, .ms-wbp)",
-        Want::Has("--pip-fill: var(--mana-white-ink, var(--mana-white));"),
-        "a White pip takes the theme's stand-in where its white would vanish on the page",
+        "i.ms.ms-cost",
+        Want::Has(
+            "--pip-w: var(--mana-white-ink, var(--mana-white));\n    --pip-b: var(--mana-black-ink, var(--mana-black));",
+        ),
+        "White and Black pips and chips read the theme's stand-in, set on each reader and never on :root",
     ),
     (
         "",
-        "i.ms.ms-cost:is(.ms-b, .ms-bp, .ms-br, .ms-bg, .ms-brp, .ms-bgp)",
-        Want::Has("--pip-fill: var(--mana-black-ink, var(--mana-black));"),
-        "a Black pip takes the theme's stand-in where its black would vanish on the page",
-    ),
-    (
-        "",
-        ".chip:has(i.ms.ms-cost.ms-w)",
-        Want::Has("--pip-fill: var(--mana-white-ink, var(--mana-white));"),
-        "the White chip's ring, symbol and picked fill take the stand-in too",
-    ),
-    (
-        "",
-        ".chip:has(i.ms.ms-cost.ms-b)",
-        Want::Has("--pip-fill: var(--mana-black-ink, var(--mana-black));"),
-        "the Black chip's ring, symbol and picked fill take the stand-in too",
+        ".pips-classic {",
+        Want::Has("--mana-white-ink: initial;\n    --mana-black-ink: initial;"),
+        "classic pips keep their own white and black, not the theme's stand-ins",
     ),
     (
         "",
