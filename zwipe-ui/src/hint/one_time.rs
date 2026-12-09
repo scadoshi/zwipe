@@ -283,7 +283,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 ]),
                 line(vec![
                     key("From"),
-                    text(" picks which board you are trimming: Main, Maybe, Side or All"),
+                    text(" picks which board you are trimming: Main, Maybe or Side"),
                 ]),
             ],
         ),

@@ -367,7 +367,7 @@ pub fn CardRow(
                 // wrap under the head when the line is short (see the CSS).
                 div { class: "card-row-body",
                     div { class: "card-row-head",
-                        span { class: "card-row-arrow", "▸" }
+                        crate::FoldCaret {}
                         if qty_tags.is_empty() {
                             span { class: "card-row-qty", "{qty}" }
                         }

@@ -51,6 +51,22 @@ pub fn cards_label(count: i64) -> String {
     }
 }
 
+/// The count with the format's target for a deck's list entry: `98/100 cards` in Commander and
+/// Duel, `58/60 cards` in Oathbreaker and Brawl, else [`cards_label`].
+#[must_use]
+pub fn count_toward_target(profile: &DeckProfile, count: i64) -> String {
+    use zwipe_core::domain::deck::Format;
+    let target = match profile.format {
+        Some(Format::Commander | Format::Duel) => Some(100),
+        Some(Format::Oathbreaker | Format::Brawl | Format::StandardBrawl) => Some(60),
+        _ => None,
+    };
+    target.map_or_else(
+        || cards_label(count),
+        |target| format!("{count}/{target} cards"),
+    )
+}
+
 /// The deck's total price for its list row, in the deck's own currency (its price target's, USD when it has none), formatted as the deck page shows it: `$27.80`, `€9.10`, `3.25 TIX`. `None` when no card is priced in that currency.
 #[must_use]
 pub fn price_label(profile: &DeckProfile) -> Option<String> {

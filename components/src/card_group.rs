@@ -48,7 +48,7 @@ pub fn GroupTitle(
         .map(|count| count.to_string())
         .or_else(|| counted.map(str::to_owned));
     rsx! {
-        span { class: "card-row-arrow", "\u{25b8}" }
+        crate::FoldCaret {}
         if let Some(pips) = pips.filter(|p| !p.is_empty()) {
             IdentityPips { colors: pips }
         }

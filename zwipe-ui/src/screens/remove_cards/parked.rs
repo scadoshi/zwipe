@@ -189,7 +189,10 @@ mod tests {
         swiped.advance_wrapping();
         let mut parking = RemoveParking::default();
         let deck = Uuid::new_v4();
-        parking.park(deck, ParkedRemove::of(&swiped, BoardFilter::All, &filter));
+        parking.park(
+            deck,
+            ParkedRemove::of(&swiped, BoardFilter::Sideboard, &filter),
+        );
         parking.park(deck, ParkedRemove::of(&stack, BoardFilter::Deck, &filter));
         assert!(parking.take(deck, &filter).is_none());
     }

@@ -106,13 +106,11 @@ pub enum BoardFilter {
     Maybeboard,
     /// The sideboard.
     Sideboard,
-    /// Every board.
-    All,
 }
 
 impl BoardFilter {
     /// The chips in the order they draw.
-    pub const ALL: [Self; 4] = [Self::Deck, Self::Maybeboard, Self::Sideboard, Self::All];
+    pub const ALL: [Self; 3] = [Self::Deck, Self::Maybeboard, Self::Sideboard];
 
     /// The chip's words.
     #[must_use]
@@ -121,7 +119,6 @@ impl BoardFilter {
             Self::Deck => "Main",
             Self::Maybeboard => "Maybe",
             Self::Sideboard => "Side",
-            Self::All => "All",
         }
     }
 
@@ -132,7 +129,6 @@ impl BoardFilter {
             Self::Deck => board.is_active(),
             Self::Maybeboard => board.is_maybeboard(),
             Self::Sideboard => board.is_sideboard(),
-            Self::All => true,
         }
     }
 }

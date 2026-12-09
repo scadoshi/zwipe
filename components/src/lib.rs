@@ -181,7 +181,7 @@ pub use activity_parts::{
 };
 pub use architecture::ZwipeArchitecture;
 pub use auth_forms::{AuthPress, CheckEmail, ForgotForm, LoginForm, RegisterErrors, RegisterForm};
-pub use back_arrow::BackArrow;
+pub use back_arrow::{BackArrow, FoldCaret};
 pub use back_online::use_back_online;
 pub use badge_ease::BADGE_EASE_JS;
 pub use buy::{CART, CartButton, StoreDialog, store_actions};

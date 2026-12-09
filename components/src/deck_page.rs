@@ -567,7 +567,7 @@ pub fn GroupFold(
                 }
             },
             if ghost {
-                span { class: "card-row-arrow", "\u{25b8}" }
+                crate::FoldCaret {}
                 span { class: "skeleton-bar deck-fold-ghost", style: "width: {title.chars().count()}ch;" }
                 // Holds the title's line height.
                 "\u{a0}"

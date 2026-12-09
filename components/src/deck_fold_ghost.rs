@@ -39,7 +39,7 @@ pub fn DeckFoldGhost(
             div { class: "deck-fold-head group-head",
                 div { class: "group-heading",
                     span { class: "deck-fold-toggle",
-                        span { class: "card-row-arrow ghost-box", "\u{25b8}" }
+                        crate::FoldCaret { class: "ghost-box" }
                         span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
                         // Holds the title's text line.
                         span { "\u{200b}" }

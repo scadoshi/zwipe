@@ -112,7 +112,7 @@ pub fn CardRowGhost() -> Element {
                 div { class: "skeleton-bar card-row-art" }
                 div { class: "card-row-body",
                     div { class: "card-row-head",
-                        span { class: "card-row-arrow ghost-box", "\u{25b8}" }
+                        crate::FoldCaret { class: "ghost-box" }
                         span { class: "card-row-name",
                             span { class: "skeleton-bar ghost-text", style: "width: {CARD_ROW_GHOST_NAME}ch;" }
                         }

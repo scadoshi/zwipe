@@ -234,23 +234,25 @@
     margin-right: calc(-1 * var(--space-2));
 }
 
-/* Disclosure chevron at the left of each row; rotates to point down when the
-   row is expanded. */
+/* A fold's caret: the back chevron at its stroke, round caps and joins,
+   turned to point right while shut and down while open. */
 .card-row-arrow {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.2rem;
-    height: 1.2rem;
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     color: var(--ink-text-muted, var(--text-muted));
-    font-size: 1.2rem;
-    line-height: 1;
+    transform: rotate(180deg);
     transform-origin: center;
     transition: transform 0.2s ease;
 }
 
 .card-row.expanded .card-row-arrow {
-    transform: rotate(90deg);
+    transform: rotate(270deg);
 }
 
 /* A name wraps rather than cut, and the row grows to fit it. */
@@ -3561,11 +3563,11 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .deck-fold-head .card-row-arrow {
-    transform: rotate(90deg);
+    transform: rotate(270deg);
 }
 
 .deck-fold.folded .deck-fold-head .card-row-arrow {
-    transform: none;
+    transform: rotate(180deg);
 }
 
 .deck-fold-accessory {
@@ -4220,12 +4222,7 @@ h3.group-heading {
     }
 }
 
-.group-heading .card-row-arrow {
-    width: 1em;
-    height: 1em;
-    color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.75em;
-}
+
 
 .group-count {
     color: var(--ink-text-muted, var(--text-muted));

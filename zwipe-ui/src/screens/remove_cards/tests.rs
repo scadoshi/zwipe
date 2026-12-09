@@ -170,7 +170,7 @@ fn the_copy_matches_the_app() {
     assert_eq!([BACK, FILTER, REFRESH], ["Back", "Filter", "Refresh"]);
     assert_eq!(
         BoardFilter::ALL.map(BoardFilter::label),
-        ["Main", "Maybe", "Side", "All"]
+        ["Main", "Maybe", "Side"]
     );
     assert_eq!(
         [
@@ -286,7 +286,6 @@ fn the_board_chips_pick_what_shows() {
     for (board, want) in [
         (BoardFilter::Maybeboard, vec!["Shock"]),
         (BoardFilter::Sideboard, vec!["Duress"]),
-        (BoardFilter::All, vec!["Opt", "Shock", "Duress"]),
         (BoardFilter::Deck, vec!["Opt"]),
     ] {
         assert_eq!(state.update(Action::PickBoard(board)), NOTHING);
@@ -478,16 +477,16 @@ fn move_toggles_between_main_and_maybeboard() {
         .map(|e| e.card.scryfall_data.id)
         .collect();
     let mut state = loaded(built);
-    let _ = state.update(Action::PickBoard(BoardFilter::All));
 
     for (at, from, to, message) in [
-        (0, Board::Deck, Board::Maybeboard, MOVED_TO_MAYBEBOARD),
-        (1, Board::Maybeboard, Board::Deck, MOVED_TO_MAINBOARD),
         (2, Board::Sideboard, Board::Maybeboard, MOVED_TO_MAYBEBOARD),
+        (1, Board::Maybeboard, Board::Deck, MOVED_TO_MAINBOARD),
+        (0, Board::Deck, Board::Maybeboard, MOVED_TO_MAYBEBOARD),
     ] {
+        let _ = state.update(Action::PickBoard(filter_of(from)));
         let effects = state.update(Action::Move);
         let ticket = ticket_of(&effects);
-        // The last move empties the pile, whose toast stands in for its own.
+        // The Sideboard's one move empties its pile, whose toast stands in for its own.
         let said = if at == 2 {
             Effect::Toast(Toast::quick(ToastKind::Info, NO_CARDS_LEFT))
         } else {
@@ -524,8 +523,23 @@ fn move_toggles_between_main_and_maybeboard() {
         };
         assert_eq!((*card_id, *left), (ids[at], from));
     }
-    assert!(state.is_empty(), "each moved card left the stack");
-    assert_eq!(state.status(), Status::Empty);
+    let boards: Vec<Board> = state.entries().iter().map(|e| e.deck_card.board).collect();
+    assert_eq!(
+        boards,
+        [Board::Maybeboard, Board::Deck, Board::Maybeboard],
+        "each card moved once"
+    );
+}
+
+/// The pick that shows a card on `board`.
+fn filter_of(board: Board) -> BoardFilter {
+    if board.is_maybeboard() {
+        BoardFilter::Maybeboard
+    } else if board.is_sideboard() {
+        BoardFilter::Sideboard
+    } else {
+        BoardFilter::Deck
+    }
 }
 
 #[test]
@@ -1475,9 +1489,12 @@ fn another_filter_before_the_deck_lands_drops_the_parked_place() {
 /// The board picked rides along with the place.
 #[test]
 fn coming_back_keeps_the_board() {
-    let first = deck_of(&["a", "b"]);
+    let mut first = deck_of(&["a", "b"]);
+    for entry in &mut first.entries {
+        entry.deck_card.board = Board::Sideboard;
+    }
     let mut state = loaded(first.clone());
-    let _ = state.update(Action::PickBoard(BoardFilter::All));
+    let _ = state.update(Action::PickBoard(BoardFilter::Sideboard));
     let _ = state.update(Action::Keep);
     let parked = state.parked().expect("a swipe parks");
     let built = first;
@@ -1487,7 +1504,7 @@ fn coming_back_keeps_the_board() {
         ticket,
         deck: Box::new(built),
     });
-    assert_eq!(back.board(), BoardFilter::All);
+    assert_eq!(back.board(), BoardFilter::Sideboard);
     assert_eq!(top(&back), Some("b".into()));
 }
 
@@ -1638,13 +1655,15 @@ fn an_undone_remove_names_the_tally_to_take_back() {
 mod orderings {
     use super::*;
 
-    /// Opt with `row` as its deck row, beside Shock, every board shown.
+    /// Opt with `row` as its deck row, beside Shock on the same board, that board shown.
     fn with_opt(row: impl FnOnce(&mut DeckCard)) -> (State, DeckEntry) {
         let mut built = deck_of(&["Opt", "Shock"]);
         row(&mut built.entries[0].deck_card);
+        built.entries[1].deck_card.board = built.entries[0].deck_card.board;
         let opt = built.entries[0].clone();
+        let board = filter_of(opt.deck_card.board);
         let mut state = loaded(built);
-        let _ = state.update(Action::PickBoard(BoardFilter::All));
+        let _ = state.update(Action::PickBoard(board));
         assert_eq!(top(&state).as_deref(), Some("Opt"));
         (state, opt)
     }
@@ -2092,7 +2111,9 @@ mod random_orderings {
     fn once_every_request_is_answered_the_screen_holds_what_the_server_does() {
         for seed in 1..=2000_u64 {
             let mut built = deck_of(&["Opt", "Shock", "Ponder"]);
-            built.entries[0].deck_card.board = Board::Sideboard;
+            for entry in &mut built.entries {
+                entry.deck_card.board = Board::Sideboard;
+            }
             built.entries[0].deck_card.quantity = Quantity::new(3).unwrap();
             built.entries[0].deck_card.flagged = true;
             let mut world = World {
@@ -2103,7 +2124,7 @@ mod random_orderings {
                 seed: seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1,
             };
             let names_of = world.server.entries.clone();
-            world.send(Action::PickBoard(BoardFilter::All));
+            world.send(Action::PickBoard(BoardFilter::Sideboard));
             let mut steps = Vec::new();
             for _ in 0..40 {
                 let ready = world.ready();

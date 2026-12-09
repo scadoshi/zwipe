@@ -147,8 +147,8 @@ mod tests {
         );
         assert_eq!(pick(Source::Search, Source::Search), None);
         assert_eq!(
-            pick(BoardFilter::Deck, BoardFilter::All),
-            Some(BoardFilter::All)
+            pick(BoardFilter::Deck, BoardFilter::Sideboard),
+            Some(BoardFilter::Sideboard)
         );
     }
 }
