@@ -126,15 +126,6 @@ button {
     top: calc(50% + env(safe-area-inset-top, 0px) / 2);
 }
 
-/* Width wrapper for the shared changelog (screen-content centers full-width
-   children, so the content needs its own inset like the privacy screen). */
-.changelog-screen {
-    width: calc(100% - 2rem);
-    max-width: var(--reading-max);
-    padding-bottom: var(--space-4);
-    text-align: left;
-}
-
 /* The Credits section's body: two short paragraphs under its h2. Their links share the
    privacy policy's link rule. */
 .about-credits {

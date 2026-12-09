@@ -881,14 +881,20 @@
   privacy policy
  ==================== */
 
-/* A feed on the page color: each section under a window-wide rule (magic.css), no box. */
+/* The privacy policy and the shared changelog's wrapper read in the reading
+   column, inset from the edges (screen-content centers full-width children). */
+.changelog-screen,
 .privacy-content {
-    display: flex;
-    flex-direction: column;
     width: calc(100% - 2rem);
     max-width: var(--reading-max);
     padding-bottom: var(--space-4);
     text-align: left;
+}
+
+/* A feed on the page color: each section under a window-wide rule (magic.css), no box. */
+.privacy-content {
+    display: flex;
+    flex-direction: column;
     color: var(--text-primary);
     line-height: 1.6;
 }

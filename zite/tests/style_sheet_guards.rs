@@ -13,6 +13,18 @@ use sheet_rows::{Row, Want};
 const STYLE_ROWS: &[Row] = &[
     (
         "",
+        ".feed",
+        Want::Has("max-width: var(--reading-max);"),
+        "the feed pages read in the reading column",
+    ),
+    (
+        "",
+        ".page:has(.guide-index-head, .guide-content, .changelog)",
+        Want::Has("max-width: calc(var(--reading-max) + 2 * var(--space-5));"),
+        "the guides and the changelog read in the reading column",
+    ),
+    (
+        "",
         ".form-group input",
         Want::Has("border: 1px solid var(--ink-text-muted, var(--text-muted));"),
         "contrast: a field's edge, all that shows it on a panel of its fill, holds 4.5:1 on every \

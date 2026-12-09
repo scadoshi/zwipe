@@ -34,6 +34,12 @@ const DOCK_GAP: &str = "calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-
 
 const WEB_ROWS: &[Row] = &[
     (
+        WIDE,
+        ".web-guides",
+        Want::Has("max-width: calc(var(--reading-max) + 2 * var(--space-5));"),
+        "Privacy, About and the guides read in the reading column on the title's edge",
+    ),
+    (
         NARROW,
         ".web-activity .activity-passes {",
         Want::Has("order: 1;"),

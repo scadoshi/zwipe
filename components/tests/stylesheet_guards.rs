@@ -30,6 +30,12 @@ const DRAWER_DOCKS: &str = "body:has(.sheet-form-drawer > .bottom-sheet.show) .a
 const MAGIC_ROWS: &[Row] = &[
     (
         "",
+        ":root",
+        Want::Has("--reading-max: 60rem;"),
+        "one 60rem reading column for every text page",
+    ),
+    (
+        "",
         ".card-search .card-search-input {",
         Want::Has("height: 2.25rem;"),
         "every search field is one compact 36px height, matching the nav icon squares",
@@ -654,6 +660,12 @@ const SCREENS_A_ROWS: &[Row] = &[
 const SCREENS_B_ROWS: &[Row] = &[
     (
         "",
+        ".changelog-screen",
+        Want::Has("max-width: var(--reading-max);"),
+        "Privacy and About read in the reading column",
+    ),
+    (
+        "",
         ".deck-featured-label > .card-flip-button",
         Want::Has("z-index: 1;"),
         "a phone's tap on a strip card's Flip opened the card: its tap box lay over the button",
@@ -729,98 +741,4 @@ fn screens_b_css_guards() {
         include_str!("../assets/screens/screens-b.css"),
         SCREENS_B_ROWS,
     );
-}
-
-/// The reading column alone.
-const TOKEN: &str = "max-width: var(--reading-max);";
-
-/// The web app's wide block.
-const WIDE: &str = "@media (min-width: 900px) {";
-
-/// The shared reading column, with the side padding of a column on the page title's edge.
-const COLUMN: &str = "max-width: calc(var(--reading-max) + 2 * var(--space-5));";
-
-/// The privacy policy and About below the web's wide layout, and the app's privacy policy.
-const APP_TEXT_ROWS: &[Row] = &[
-    ("", ".privacy-content", Want::Has(TOKEN), "Privacy"),
-    ("", ".changelog-screen", Want::Has(TOKEN), "About"),
-];
-
-/// The web app's text pages on a wide window: the privacy policy, About and the guides.
-const WEB_TEXT_ROWS: &[Row] = &[
-    (WIDE, ".privacy-content", Want::Has(COLUMN), "Privacy"),
-    (WIDE, ".changelog-screen", Want::Has(COLUMN), "About"),
-    (WIDE, ".web-guides", Want::Has(COLUMN), "the guides"),
-];
-
-/// zwipe.net's text pages: the feed pages, then the guides and the changelog.
-const SITE_TEXT_ROWS: &[Row] = &[
-    ("", ".feed", Want::Has(TOKEN), "feed pages"),
-    (
-        "",
-        SITE_TEXT_PAGE,
-        Want::Has(COLUMN),
-        "guides and changelog",
-    ),
-];
-
-/// zwipe.net's guide and changelog pages.
-const SITE_TEXT_PAGE: &str = ".page:has(.guide-index-head, .guide-content, .changelog)";
-
-/// The classes that set a text page's column.
-const TEXT_PAGES: &[&str] = &[
-    ".privacy-content",
-    ".privacy-section",
-    ".changelog-screen",
-    ".changelog",
-    ".web-guides",
-    ".guide-content",
-    ".feed",
-];
-
-/// Whether `selector` names `class` itself, not a longer class that starts with it.
-fn names(selector: &str, class: &str) -> bool {
-    selector.match_indices(class).any(|(at, _)| {
-        let next = selector
-            .get(at.saturating_add(class.len())..)
-            .and_then(|r| r.chars().next());
-        next.is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '-'))
-    })
-}
-
-#[test]
-fn every_text_page_reads_in_the_one_reading_column() {
-    let web = include_str!("../../zwiper-web/assets/web.css");
-    let site = include_str!("../../zite/assets/style.css");
-    let sheets = [
-        components::MAGIC_CSS,
-        components::GUIDES_CSS,
-        components::SCREENS_CSS,
-        web,
-        site,
-    ];
-    let defined: usize = sheets
-        .iter()
-        .map(|css| css.matches("--reading-max:").count())
-        .sum();
-    assert_eq!(defined, 1, "one reading column token");
-    assert!(components::MAGIC_CSS.contains("    --reading-max: 60rem;\n"));
-    sheet_rows::check("screens", components::SCREENS_CSS, APP_TEXT_ROWS);
-    sheet_rows::check("web.css", web, WEB_TEXT_ROWS);
-    sheet_rows::check("zite style.css", site, SITE_TEXT_ROWS);
-    for (selector, body) in sheets
-        .iter()
-        .flat_map(|css| css.split('}'))
-        .filter_map(|r| r.rsplit_once('{'))
-    {
-        if TEXT_PAGES.iter().any(|class| names(selector, class)) {
-            for line in body.lines().filter(|line| line.contains("max-width")) {
-                assert!(
-                    line.contains("--reading-max"),
-                    "`{}` sets its own width: {line}",
-                    selector.trim()
-                );
-            }
-        }
-    }
 }

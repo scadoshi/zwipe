@@ -940,7 +940,7 @@ nav .card-search-label.nav-icon svg {
      home, as a feed
  ==================== */
 
-/* Home's sections share the About feed's column: a rule the width of the
+/* Home's sections: one centered 46rem column, a rule the width of the
    window between them. */
 .home-step {
     max-width: 46rem;
