@@ -3,64 +3,13 @@
 //! the foot; on the phone the Profile list, Budget, the shut sections and
 //! the foot. Nothing in them works.
 
-use components::featured_strip::FeaturedStrip;
 use dioxus::prelude::*;
-use zwipe_core::domain::card::Card;
 use zwipe_ui::deck_cards::stacks::CardsView;
 
-use crate::inbound::chrome::ghost::{GhostChipRow, GhostIconButton, GhostText, GhostWords};
-
-/// The phone head's name ghost, in characters: a typical deck name, which fits one line.
-const PHONE_TITLE_CHARS: u16 = 10;
+use crate::inbound::chrome::ghost::{GhostChipRow, GhostIconButton, GhostText};
 
 /// Ghost rows in each band, the Commander band's one then a full group.
 const BAND_ROWS: [usize; 2] = [1, 5];
-
-/// The featured cards' ghosts, each its name and role chips' widths: the commander and the MVP
-/// a commander deck shows, so on a phone they share the row at the size loaded cards take.
-const FEATURED_GHOSTS: [(u16, u16); 2] = [(15, 9), (13, 3)];
-
-/// The head: the deck name's words over the facts as tinted chips, the commander's at a
-/// commander name's width, then the featured cards with their name and role chips. The icons sit
-/// in the dock. On a `phone` the name is one line, as a typical deck name loads, and the featured
-/// cards are the strip's own ghost under the head, one card at the strip's height, which holds
-/// one row however many cards the deck features.
-#[component]
-pub fn DeckHeadGhost(phone: bool) -> Element {
-    let title_chars = if phone { PHONE_TITLE_CHARS } else { 24 };
-    rsx! {
-        div { class: "deck-head",
-            div { class: "deck-head-text",
-                div { class: "deck-head-title-row",
-                    div { class: "deck-head-title", GhostWords { chars: title_chars } }
-                }
-                div { class: "deck-head-meta",
-                    for (i, (tone, chars)) in [("p5", 8), ("p3", 9), ("p3", 24), ("money", 7)].into_iter().enumerate() {
-                        span { key: "{i}", class: "stat-chip stat-chip-{tone} ghost-box", GhostText { chars } }
-                    }
-                }
-            }
-            if !phone {
-                div { class: "deck-head-featured",
-                for (i, (name, role)) in FEATURED_GHOSTS.into_iter().enumerate() {
-                    div { key: "{i}", class: "deck-head-card",
-                        div { class: "deck-head-card-image",
-                            div { class: "skeleton-bar deck-head-card-ghost" }
-                        }
-                        div { class: "deck-head-card-chips",
-                            span { class: "stat-chip deck-head-card-name ghost-box", GhostText { chars: name } }
-                            span { class: "stat-chip deck-head-card-role-zone ghost-box", GhostText { chars: role } }
-                        }
-                    }
-                }
-                }
-            }
-        }
-        if phone {
-            FeaturedStrip { cards: Vec::new(), loaded: false, ghost: true, on_tap: move |_: Card| {} }
-        }
-    }
-}
 
 /// The controls: Quick add, View with `view` selected, Group by, Boards, then
 /// Show with the fold-all button.
@@ -128,48 +77,5 @@ pub fn DeckFootGhost() -> Element {
     rsx! {
         div { class: "web-column", DataGhost {} }
         DangerGhost {}
-    }
-}
-
-#[cfg(test)]
-mod head_tests {
-    use dioxus::dioxus_core::NoOpMutations;
-
-    use super::*;
-
-    /// Renders `app` once.
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dom.render_immediate(&mut NoOpMutations);
-        dioxus_ssr::render(&dom)
-    }
-
-    #[test]
-    fn the_phone_head_ghosts_one_name_line_and_the_strip_under_it() {
-        let html = render(|| rsx! { DeckHeadGhost { phone: true } });
-        assert!(
-            !html.contains("deck-head-featured"),
-            "no wide featured row: {html}"
-        );
-        let head_end = html.find(r#"<section class="deck-featured""#);
-        assert!(
-            head_end.is_some_and(|at| html
-                .get(..at)
-                .is_some_and(|head| head.contains("deck-head-meta"))),
-            "the strip's ghost follows the head, as the loaded strip does: {html}"
-        );
-        assert_eq!(
-            html.matches("deck-featured-card").count(),
-            1,
-            "one card at the strip's height: {html}"
-        );
-    }
-
-    #[test]
-    fn the_wide_head_ghosts_its_featured_row_inside_the_head() {
-        let html = render(|| rsx! { DeckHeadGhost { phone: false } });
-        assert!(html.contains("deck-head-featured"), "{html}");
-        assert!(!html.contains("deck-featured-row"), "{html}");
     }
 }

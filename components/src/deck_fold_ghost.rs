@@ -85,14 +85,14 @@ pub fn DeckProfileGhost(folded: bool) -> Element {
     }
 }
 
-/// The stats while the cards load: Budget with its currency chips over its two rows, open when
-/// `budget_open`, then Distributions, Mana and Draw odds with its `?`, shut.
+/// Budget while it loads: its head with the currency chips over its two rows, shut when
+/// `folded`.
 #[component]
-pub fn DeckStatsGhost(budget_open: bool) -> Element {
+pub(crate) fn BudgetGhost(folded: bool) -> Element {
     rsx! {
         DeckFoldGhost {
             chars: 6,
-            folded: !budget_open,
+            folded,
             accessory: rsx! {
                 div { class: "chip-row", style: "margin-bottom:0;",
                     for i in 0..3 {
@@ -111,27 +111,79 @@ pub fn DeckStatsGhost(budget_open: bool) -> Element {
                 }
             }
         }
-        for (i, chars) in [13usize, 4, 9].into_iter().enumerate() {
-            DeckFoldGhost { key: "{i}", chars, hint: i == 2, folded: true }
-        }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
+    use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
+
     use super::*;
+    use crate::{DeckStats, first_folded};
+
+    /// The stats while nothing has loaded, with `folded` shut.
+    fn loading(folded: HashSet<String>) -> String {
+        #[component]
+        fn Host(folded: HashSet<String>) -> Element {
+            let folded = use_signal(|| folded);
+            let currency = use_signal(PriceCurrency::default);
+            rsx! { DeckStats { stats: None, metrics: None, land_target: None, currency, folded, loading: true } }
+        }
+        let mut dom = VirtualDom::new_with_props(Host, HostProps { folded });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
 
     #[test]
-    fn the_stats_ghost_is_four_flat_heads_with_no_words() {
-        let mut dom = VirtualDom::new(|| rsx! { DeckStatsGhost { budget_open: true } });
-        dom.rebuild_in_place();
-        let html = dioxus_ssr::render(&dom);
+    fn the_loading_stats_are_four_flat_heads_with_budget_open_over_its_rows() {
+        let html = loading(first_folded());
         assert_eq!(
             html.matches(r#"class="deck-fold-head group-head""#).count(),
             4,
             "{html}"
         );
-        assert!(!html.contains("border"), "no box: {html}");
-        assert!(!html.contains("<h2"), "no heading words yet: {html}");
+        assert_eq!(
+            html.matches(r#"class="deck-fold folded""#).count(),
+            3,
+            "{html}"
+        );
+        assert!(
+            html.starts_with(r#"<div class="deck-fold" aria-hidden"#),
+            "Budget open: {html}"
+        );
+        assert_eq!(
+            html.matches(r#"class="settings-row""#).count(),
+            BUDGET_ROWS.len(),
+            "{html}"
+        );
+        assert_eq!(html.matches("chip selected ghost-box").count(), 1, "{html}");
+        let words: String = html
+            .split('<')
+            .filter_map(|tag| tag.split_once('>').map(|(_, text)| text))
+            .filter(|text| !matches!(*text, "?" | "\u{25b8}" | "\u{200b}"))
+            .collect();
+        assert!(words.trim().is_empty(), "no words: {words}");
+        assert!(!html.contains("<h2") && !html.contains("border"), "{html}");
+    }
+
+    #[test]
+    fn a_shut_budget_loads_shut_and_a_loaded_deck_draws_no_ghosts() {
+        let mut shut = first_folded();
+        shut.insert("Budget".to_owned());
+        let html = loading(shut);
+        assert_eq!(
+            html.matches(r#"class="deck-fold folded""#).count(),
+            4,
+            "{html}"
+        );
+        let mut dom = VirtualDom::new(|| {
+            let folded = use_signal(first_folded);
+            let currency = use_signal(PriceCurrency::default);
+            rsx! { DeckStats { stats: None, metrics: None, land_target: None, currency, folded } }
+        });
+        dom.rebuild_in_place();
+        assert!(!dioxus_ssr::render(&dom).contains("ghost"));
     }
 }

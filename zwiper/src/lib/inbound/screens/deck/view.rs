@@ -691,10 +691,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                         folded,
                                         describe_tag,
                                         on_examples: open_examples,
+                                        loading: stats_loading,
                                     }
-                                }
-                                if stats_loading {
-                                    components::DeckStatsGhost { budget_open: true }
                                 }
 
                                 if sections.contains(&Section::Warnings) {
@@ -735,8 +733,11 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                         None => rsx! {
                             div { class: "content-enter",
                                   style: "width: calc(100% - 2rem); display: flex; flex-direction: column; gap: var(--panel-gap); padding: 0 0 var(--space-4);",
-                                components::DeckProfileGhost { folded: false }
-                                components::DeckStatsGhost { budget_open: true }
+                                components::DeckHeadGhost { phone: true, featured: false }
+                                components::DeckProfileGhost { folded: folded.read().contains("Profile") }
+                                DeckStats { stats: None, metrics: None, land_target: None, currency: shown_currency, folded, loading: true }
+                                components::DeckActionsGhost { title: 4, rows: vec![(12, 6), (12, 6)] }
+                                components::DeckActionsGhost { title: 11, rows: vec![(11, 5), (11, 6)] }
                             }
                         }
                     }

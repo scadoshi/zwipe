@@ -38,7 +38,7 @@ use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::screens::deck_view::CARDS;
 
 use super::cards_layer::DeckCardsLayer;
-use super::ghost::{DeckBandsGhost, DeckControlsGhost, DeckHeadGhost};
+use super::ghost::{DeckBandsGhost, DeckControlsGhost};
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamples, OtagExamplesHost, OtagExamplesOpen};
@@ -332,7 +332,7 @@ pub(crate) fn DeckPageBody(
                 }
             }
         } else {
-            DeckHeadGhost { phone }
+            components::DeckHeadGhost { phone }
         }
     };
     // The page's controls, on the wide page or in the phone's Cards layer.
@@ -430,10 +430,7 @@ pub(crate) fn DeckPageBody(
                     } else {
                         components::DeckProfileGhost { folded: folded.read().contains("Profile") }
                     }
-                    if !loaded {
-                        components::DeckStatsGhost { budget_open: false }
-                    }
-                    DeckStats { stats, metrics, land_target, currency, folded, describe_tag, on_examples }
+                    DeckStats { stats, metrics, land_target, currency, folded, describe_tag, on_examples, loading: !loaded }
                 },
                 foot,
             }

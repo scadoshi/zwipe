@@ -4,36 +4,12 @@
 //! box as a `ghost-box`, pulsing with its content drawn invisible, so each
 //! keeps the element's size and place.
 
-pub use components::GhostText;
+pub use components::{GhostText, GhostWords};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 
 /// The line height of a button, which a ghost of one takes itself, being no control.
 const BUTTON_LINE: &str = "line-height: normal;";
-
-/// The word widths, in ch, a [`GhostWords`] cycles through.
-const GHOST_WORD_CHARS: [u16; 9] = [5, 3, 7, 4, 6, 2, 8, 4, 5];
-
-/// Running text about `chars` characters long, as word-sized bars that wrap
-/// where the text's words would.
-#[component]
-pub fn GhostWords(chars: u16) -> Element {
-    let mut words = Vec::new();
-    let mut total = 0u16;
-    for width in GHOST_WORD_CHARS.iter().copied().cycle() {
-        if total >= chars {
-            break;
-        }
-        words.push(width);
-        total = total.saturating_add(width).saturating_add(1);
-    }
-    rsx! {
-        for (i, chars) in words.into_iter().enumerate() {
-            GhostText { key: "{i}", chars }
-            " "
-        }
-    }
-}
 
 /// A chip whose label is `chars` wide: the chip's own box, its label drawn
 /// invisible, in the selected chip's color when `selected`. `button` sets the
