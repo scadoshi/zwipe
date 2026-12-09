@@ -3900,8 +3900,7 @@ footer.site-footer .site-footer-note {
     border-radius: 0.5rem;
 }
 
-.deck-fold-toggle:focus-visible,
-.web-section-title:focus-visible {
+.deck-fold-toggle:focus-visible {
     outline-offset: 0.3rem;
 }
 

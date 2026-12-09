@@ -40,7 +40,6 @@ use zwipe_ui::screens::playstyle::{
     self as model, Action, Destination, Effect, Section, State, Status,
 };
 
-use super::components::collapsible_section::CollapsibleSection;
 use super::components::skeletons::{BuilderProfileSkeleton, ChipGhost, ChipRowGhost};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
@@ -205,12 +204,6 @@ pub(crate) fn BuilderProfileSections(
     role_tags: Callback<String, Vec<String>>,
 ) -> Element {
     let mut selected_role: Signal<Option<String>> = use_signal(|| None);
-    let open_section: Signal<Option<String>> = use_signal(|| {
-        Section::ALL
-            .into_iter()
-            .find(|section| section.opens_on_entry())
-            .map(|section| section.title().to_string())
-    });
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
     let role_reveal = use_callback(move |role: String| {
@@ -228,10 +221,9 @@ pub(crate) fn BuilderProfileSections(
     });
     rsx! {
         if sections.contains(&Section::Colors) {
-            CollapsibleSection {
+            CardListFold {
                 title: Section::Colors.title(),
-                open_section,
-                header_accessory: rsx! {
+                hint: rsx! {
                     HintButton { topic: HintTopic::Colors }
                 },
                 if let Some(counts) = color_counts {
@@ -242,15 +234,14 @@ pub(crate) fn BuilderProfileSections(
             }
         }
         if sections.contains(&Section::Summary) {
-            CollapsibleSection { title: Section::Summary.title(), open_section,
+            CardListFold { title: Section::Summary.title(),
                 SummaryRows { summary }
             }
         }
         if sections.contains(&Section::Roles) {
-            CollapsibleSection {
+            CardListFold {
                 title: Section::Roles.title(),
-                open_section,
-                header_accessory: rsx! {
+                hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionRoleChart }
                 },
                 BarChart {
@@ -263,10 +254,9 @@ pub(crate) fn BuilderProfileSections(
             }
         }
         if sections.contains(&Section::Tags) {
-            CollapsibleSection {
+            CardListFold {
                 title: Section::Tags.title(),
-                open_section,
-                header_accessory: rsx! {
+                hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionTagChart }
                 },
                 TagTable {

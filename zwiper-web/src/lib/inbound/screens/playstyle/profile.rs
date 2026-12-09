@@ -14,47 +14,36 @@ use zwipe_ui::playstyle::{profile_summary, role_bars, role_tags, tag_rows};
 
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 use crate::inbound::chrome::hint_topic::HintTopic;
-use crate::inbound::chrome::section::CollapsibleSection;
 
-/// The Colors section's title, the one open on entry.
-pub(crate) const COLORS_TITLE: &str = "Colors";
+const COLORS_TITLE: &str = "Colors";
 const SUMMARY_TITLE: &str = "Summary";
 const ROLES_TITLE: &str = "Card roles";
 const TAGS_TITLE: &str = "Oracle tags";
 
-/// One profile section: a [`DeckFold`] keyed by its title when `folds` is
-/// given (a wide window), else a section of the accordion over
-/// `open_section`. `accessory` sits at the header's right end.
+/// One profile section: a [`DeckFold`] under the deck page's group head, keyed by its title in
+/// `folded`. `accessory` sits at the header's end.
 #[component]
 fn ProfilePanel(
     title: &'static str,
-    open_section: Signal<Option<String>>,
-    folds: Option<Signal<HashSet<String>>>,
+    folded: Signal<HashSet<String>>,
     #[props(default)] accessory: Option<Element>,
     children: Element,
 ) -> Element {
-    if let Some(folded) = folds {
-        rsx! {
-            DeckFold { fold_key: title, title, folded, accessory,
-                div { class: "web-playstyle-fold-body", {children} }
-            }
-        }
-    } else {
-        rsx! {
-            CollapsibleSection { title, open_section, header_accessory: accessory, {children} }
+    rsx! {
+        DeckFold { fold_key: title, title, folded, accessory,
+            div { class: "web-playstyle-fold-body", {children} }
         }
     }
 }
 
 /// What the user builds: Colors, Summary, Card roles (a role chart whose
-/// roles reveal their tags) and Oracle tags (the [`TagTable`]). With `folds`
-/// (a wide window) each is a fold, all open on entry; without, they are one
-/// accordion with Colors open. The host draws Summary as its hero on a wide
-/// window, so this one hides there.
+/// roles reveal their tags) and Oracle tags (the [`TagTable`]), each a fold
+/// open on entry. The host draws Summary as its hero on a wide window, so
+/// this one hides there.
 #[component]
 pub fn BuilderProfileSections(
     profile: HttpBuilderProfile,
-    folds: Option<Signal<HashSet<String>>>,
+    folded: Signal<HashSet<String>>,
 ) -> Element {
     let summary = profile.clone();
     let mut selected_role: Signal<Option<String>> = use_signal(|| None);
@@ -64,7 +53,6 @@ pub fn BuilderProfileSections(
         .map(ColorCounts::from)
         .filter(ColorCounts::has_cards)
         .map(|counts| counts.bars());
-    let open_section: Signal<Option<String>> = use_signal(|| Some(COLORS_TITLE.to_string()));
     let roles = role_bars(&profile.roles, &profile.tags);
     let tags = tag_rows(&profile.tags, profile.deck_count);
     let profile_tags = profile.tags;
@@ -87,8 +75,7 @@ pub fn BuilderProfileSections(
         div { class: "web-playstyle-cell web-playstyle-colors",
             ProfilePanel {
                 title: COLORS_TITLE,
-                open_section,
-                folds,
+                folded,
                 accessory: rsx! { HintButton { topic: HintTopic::Colors } },
                 if let Some(bars) = colors {
                     ColorBars { bars }
@@ -98,14 +85,13 @@ pub fn BuilderProfileSections(
             }
         }
         div { class: "web-playstyle-summary-inline",
-            ProfileSummary { profile: summary, open_section, folds }
+            ProfileSummary { profile: summary, folded }
         }
         if !roles.is_empty() {
             div { class: "web-playstyle-cell web-playstyle-roles",
                 ProfilePanel {
                     title: ROLES_TITLE,
-                    open_section,
-                    folds,
+                    folded,
                     accessory: rsx! { HintButton { topic: HintTopic::SuggestionRoleChart } },
                     BarChart {
                         bars: roles,
@@ -121,8 +107,7 @@ pub fn BuilderProfileSections(
             div { class: "web-playstyle-cell web-playstyle-tags",
                 ProfilePanel {
                     title: TAGS_TITLE,
-                    open_section,
-                    folds,
+                    folded,
                     accessory: rsx! { HintButton { topic: HintTopic::SuggestionTagChart } },
                     TagTable {
                         rows: tags,
@@ -136,18 +121,13 @@ pub fn BuilderProfileSections(
 }
 
 /// The Summary section: the deck count, then the top color set and the top
-/// color with their deck counts. In the profile accordion below the
-/// breakpoint, and Playstyle's hero on a wide window, a fold there through
-/// `folds`.
+/// color with their deck counts, a fold in the profile below the breakpoint
+/// and Playstyle's hero on a wide window.
 #[component]
-pub fn ProfileSummary(
-    profile: HttpBuilderProfile,
-    open_section: Signal<Option<String>>,
-    folds: Option<Signal<HashSet<String>>>,
-) -> Element {
+pub fn ProfileSummary(profile: HttpBuilderProfile, folded: Signal<HashSet<String>>) -> Element {
     let summary = profile_summary(&profile);
     rsx! {
-        ProfilePanel { title: SUMMARY_TITLE, open_section, folds,
+        ProfilePanel { title: SUMMARY_TITLE, folded,
             SummaryRows { summary }
         }
     }

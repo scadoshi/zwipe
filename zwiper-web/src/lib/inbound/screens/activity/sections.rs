@@ -15,51 +15,36 @@ use zwipe_ui::activity::{self, NONE_REMOVED, PASSES_EMPTY, ROLES_EMPTY, RateKind
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 use crate::inbound::chrome::hint_topic::HintTopic;
-use crate::inbound::chrome::section::CollapsibleSection;
 
-/// The accordion title of the heatmap section, open on entry.
-pub const ACTIVITY_TITLE: &str = "Activity";
-/// The accordion title of the role rates section.
+/// The heatmap section's head.
+const ACTIVITY_TITLE: &str = "Activity";
+/// The role rates section's head.
 const ROLES_TITLE: &str = "Card roles";
-/// The accordion title of the tag rates section.
+/// The tag rates section's head.
 const TAGS_TITLE: &str = "Oracle tags";
 /// The hard passes group's header.
 const PASSES_TITLE: &str = "Most skipped";
 
-/// The Activity section: the year's heatmap over the Totals columns, left
-/// out with nothing to show. The heatmap mounts afresh each time the
-/// section opens, so its sweep plays in view. On a wide window it is open.
+/// The Activity section: the year's heatmap over the Totals columns, under the deck page's
+/// group head, left out with nothing to show.
 #[component]
-pub fn ActivityYear(activity: HttpActivity, open_section: Signal<Option<String>>) -> Element {
-    let open = open_section().as_deref() == Some(ACTIVITY_TITLE);
-    let mut opens = use_signal(|| 0u32);
-    use_effect(use_reactive!(|open| {
-        if open {
-            let next = opens.peek().wrapping_add(1);
-            opens.set(next);
-        }
-    }));
+pub fn ActivityYear(activity: HttpActivity) -> Element {
     let has_days = !activity.days.is_empty();
     let outcomes = activity.outcomes;
     let has_outcomes = activity::has_outcomes(&outcomes);
     rsx! {
         if has_days || has_outcomes {
             div { class: "web-activity-year",
-                CollapsibleSection {
+                CardListFold {
                     title: ACTIVITY_TITLE,
-                    open_when_wide: true,
-                    open_section,
-                    header_accessory: rsx! { HintButton { topic: HintTopic::Activity } },
+                    hint: rsx! { HintButton { topic: HintTopic::Activity } },
                     div { class: "web-activity-year-body",
                         if has_days {
                             div { class: "web-activity-heat",
-                                for run in [opens()] {
-                                    ActivityHeatmap {
-                                        key: "{run}",
-                                        layout: activity::heat_layout(activity.through, &activity.days),
-                                        rest: activity::year_tags(&activity.days).to_vec(),
-                                        label: activity::year_line(&activity.days),
-                                    }
+                                ActivityHeatmap {
+                                    layout: activity::heat_layout(activity.through, &activity.days),
+                                    rest: activity::year_tags(&activity.days).to_vec(),
+                                    label: activity::year_line(&activity.days),
                                 }
                             }
                         }
@@ -79,10 +64,10 @@ pub fn ActivityYear(activity: HttpActivity, open_section: Signal<Option<String>>
 }
 
 /// Card roles and Oracle tags: a rate chart each over one shared `Show`
-/// pick. Both stay with nothing to show, with a line saying what fills
-/// them. On a wide window both are open.
+/// pick, each under the deck page's group head. Both stay with nothing to
+/// show, with a line saying what fills them.
 #[component]
-pub fn ActivityRates(activity: HttpActivity, open_section: Signal<Option<String>>) -> Element {
+pub fn ActivityRates(activity: HttpActivity) -> Element {
     let mut kind = use_signal(RateKind::default);
     let swipe_tags = activity.tags.clone();
     let role_bars = activity::role_rate_bars(kind(), &activity.roles, &activity.tags);
@@ -113,11 +98,9 @@ pub fn ActivityRates(activity: HttpActivity, open_section: Signal<Option<String>
     });
     rsx! {
         div { class: "web-activity-rates",
-            CollapsibleSection {
+            CardListFold {
                 title: ROLES_TITLE,
-                open_when_wide: true,
-                open_section,
-                header_accessory: rsx! { HintButton { topic: HintTopic::RoleRates } },
+                hint: rsx! { HintButton { topic: HintTopic::RoleRates } },
                 if activity.roles.is_empty() {
                     div { class: "activity-total",
                         span { class: "chip-note", "{ROLES_EMPTY}" }
@@ -146,11 +129,9 @@ pub fn ActivityRates(activity: HttpActivity, open_section: Signal<Option<String>
                     }
                 }
             }
-            CollapsibleSection {
+            CardListFold {
                 title: TAGS_TITLE,
-                open_when_wide: true,
-                open_section,
-                header_accessory: rsx! { HintButton { topic: HintTopic::TagRates } },
+                hint: rsx! { HintButton { topic: HintTopic::TagRates } },
                 if activity.tags.is_empty() {
                     div { class: "activity-total",
                         span { class: "chip-note", "{TAGS_EMPTY}" }

@@ -61,40 +61,6 @@ pub fn GhostChip(
     }
 }
 
-/// A [`CollapsibleSection`](super::section::CollapsibleSection): the arrow,
-/// a title `chars` wide and at the header's end `accessory`, else a `?`
-/// when `hint`, over the body, open when `open`.
-#[component]
-pub fn GhostSection(
-    chars: u16,
-    open: bool,
-    #[props(default = true)] hint: bool,
-    #[props(default)] accessory: Option<Element>,
-    children: Element,
-) -> Element {
-    rsx! {
-        div { class: if open { "web-section open" } else { "web-section" },
-            div { class: "web-section-head",
-                div { class: "web-section-title",
-                    span { class: "card-row-arrow web-section-arrow ghost-box", "\u{25b8}" }
-                    span { class: "settings-list-title", GhostText { chars } }
-                }
-                if let Some(accessory) = accessory {
-                    div { class: "web-section-accessory", {accessory} }
-                } else if hint {
-                    div { class: "web-section-accessory", GhostHint {} }
-                }
-            }
-            div { class: if open { "collapsible open" } else { "collapsible" },
-                div { class: "collapsible-inner",
-                    hr { class: "web-section-rule" }
-                    div { class: "web-section-body", {children} }
-                }
-            }
-        }
-    }
-}
-
 /// A `DeckFold`: the arrow, a title `chars` wide and at the header's end
 /// `accessory`, else a `?` when `hint`, over the body, shut when `folded`.
 #[component]
@@ -131,29 +97,6 @@ pub fn GhostFold(
 }
 
 /// A bar chart whose rows lead with a chip (a card role, an oracle tag), in
-/// `BarChart`'s chip grid: per row an empty chip whose label is that row's
-/// `chips` wide, the track and the count, `suffixed` when the count carries
-/// a `%`.
-#[component]
-pub fn GhostChipBars(chips: Vec<u16>, #[props(default)] suffixed: bool) -> Element {
-    let count = if suffixed { "width:4ch;" } else { "width:3ch;" };
-    rsx! {
-        div { style: "display:flex;flex-direction:column;gap:var(--space-1);padding:0 var(--space-3);",
-            div { style: "display:grid;grid-template-columns:fit-content(50%) minmax(0,1fr) auto;column-gap:var(--space-2);align-items:center;",
-                for (i, chars) in chips.into_iter().enumerate() {
-                    div { key: "{i}", style: "padding:var(--space-1) 0;text-align:right;",
-                        GhostChip { chars, button: true }
-                    }
-                    div { class: "skeleton-bar chart-track" }
-                    span { style: "{count}font-size:0.7rem;text-align:right;",
-                        GhostText { chars: 2 }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /// A button whose label is `chars` wide, in the button's own box. It does
 /// nothing.
 #[component]

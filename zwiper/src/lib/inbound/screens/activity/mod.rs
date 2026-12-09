@@ -9,7 +9,7 @@
 /// The screen's accordion sections and hard passes group.
 pub(crate) mod sections;
 
-use components::{CardListFoldGhost, HeatCellsGhost, ScreenTitle};
+use components::{CardListFoldGhost, ChipBarsGhost, HeatCellsGhost, ScreenTitle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -18,6 +18,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::user::hints::OneTimeHint;
+use zwipe_ui::activity::RateKind;
 use zwipe_ui::screens::activity::{
     self as model, Action, Destination, Effect, Section, State, Status,
 };
@@ -35,7 +36,7 @@ use crate::inbound::screens::deck::card::components::card_row::{
 };
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
-use crate::inbound::screens::deck::components::skeletons::SectionGhost;
+use crate::inbound::screens::deck::components::skeletons::{ChipGhost, ChipRowGhost};
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 
 /// Activity's model with the handles that perform its effects. Copy, so
@@ -92,17 +93,17 @@ impl Driver {
     }
 }
 
-/// The screen while its first fetch is out, in the loaded sections' own boxes
-/// ([`SectionGhost`]): Activity open on the year's grid as empty cells
-/// ([`HeatCellsGhost`]), its three tags at a loaded year's widths, a rule, then
-/// Totals, its title chip in its tone over four bars and their labels' lines;
-/// Card roles and Oracle tags shut; then the Most skipped group as Playstyle's
-/// list ghosts it, its header the fold's own and its rows a thumb and a bar.
+/// The screen while its first fetch is out, each section under its group
+/// head's ghost ([`CardListFoldGhost`]): Activity on the year's grid as empty
+/// cells ([`HeatCellsGhost`]), its three tags at a loaded year's widths, a
+/// rule, then Totals, its title chip in its tone over four bars and their
+/// labels' lines; Card roles and Oracle tags, each its `Show` row and bars;
+/// then the Most skipped group, its rows a thumb and a bar.
 #[component]
 fn ActivitySkeleton() -> Element {
     rsx! {
         div { style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
-            SectionGhost { chars: ghost_chars(Section::Activity.title()), open: true, hint: true,
+            CardListFoldGhost { chars: Section::Activity.title().len(), hint: true,
                 HeatCellsGhost { columns: components::ACTIVITY_GHOST_COLUMNS }
                 div { class: "heat-readout",
                     div { class: "heat-readout-row",
@@ -133,21 +134,24 @@ fn ActivitySkeleton() -> Element {
                 }
             }
             for section in [Section::Roles, Section::Tags] {
-                SectionGhost { key: "{section.title()}", chars: ghost_chars(section.title()), open: false, hint: true }
+                CardListFoldGhost { key: "{section.title()}", chars: section.title().len(), hint: true,
+                    div { class: "activity-rates",
+                        ChipRowGhost {
+                            label: model::SHOW,
+                            chips: RateKind::ALL.map(|kind| ChipGhost::words(kind.label(), kind == RateKind::default())).to_vec(),
+                        }
+                        ChipBarsGhost { chips: vec![6, 9, 12, 8, 15, 7], suffixed: true }
+                    }
+                }
             }
             CardListFoldGhost { chars: model::PASSES_TITLE.len(), hint: true, rows: 10 }
         }
     }
 }
 
-/// A title's ghost width: its length in characters.
-fn ghost_chars(title: &str) -> u8 {
-    u8::try_from(title.chars().count()).unwrap_or(u8::MAX)
-}
-
-/// How the user picks: the Activity, Card roles and Oracle tags sections in
-/// one accordion with Activity open on entry, then their hard passes as card
-/// rows. A failed first fetch says so; an account with nothing swiped yet
+/// How the user picks: the Activity, Card roles and Oracle tags sections,
+/// each under the deck page's group head and open on entry, then their hard
+/// passes as card rows. A failed first fetch says so; an account with nothing swiped yet
 /// gets one line.
 #[component]
 pub fn Activity() -> Element {
@@ -189,13 +193,6 @@ pub fn Activity() -> Element {
     let mut printing_card: Signal<Option<Card>> = use_signal(|| None);
     let mut printing_open = use_signal(|| false);
 
-    let open_section: Signal<Option<String>> = use_signal(|| {
-        Section::ALL
-            .into_iter()
-            .find(|s| s.opens_on_entry())
-            .map(|s| s.title().to_owned())
-    });
-
     // Snapshot the model once per render.
     let state = driver.model.read();
     let status = state.status();
@@ -233,7 +230,6 @@ pub fn Activity() -> Element {
                             ActivitySections {
                                 model: driver.model,
                                 on_action: move |action| driver.dispatch(action),
-                                open_section,
                             }
                             HardPassesPanel {
                                 passes,

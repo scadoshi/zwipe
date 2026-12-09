@@ -72,6 +72,7 @@ mod card_tilt;
 mod change_fields;
 mod changelog;
 mod charts;
+mod chip_bars_ghost;
 mod chip_ghost;
 mod clone_name_input;
 mod color_bars;
@@ -217,6 +218,7 @@ pub use charts::{
     Bar, BarChart, BarOrientation, ChartLabel, ColorChart, DeckCharts, DrawOdds, LabelCase,
     ManaCurve, ManaFulfillment,
 };
+pub use chip_bars_ghost::ChipBarsGhost;
 pub use chip_ghost::ChipGhost;
 pub use clone_name_input::CloneNameInput;
 pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
@@ -311,7 +313,8 @@ pub use password_fields::PasswordFields;
 pub use picker_search::use_picker_search;
 pub use picker_sheet::{PICKER_DRAWER_PX, PickerChoice, PickerSearch, PickerSheet};
 pub use playstyle_parts::{
-    IdentityName, StapleColorChips, StapleTypeChips, SummaryRows, TagTable, identity_key,
+    IdentityName, StapleColorChips, StapleTypeChips, SummaryRows, TagTable, TagTableGhost,
+    identity_key,
 };
 pub use pressable::{Pressable, is_press};
 pub use printing_face::{

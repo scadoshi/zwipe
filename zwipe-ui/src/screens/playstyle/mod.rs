@@ -172,12 +172,6 @@ impl Section {
             Self::Tags => TAGS_TITLE,
         }
     }
-
-    /// Whether the section opens with the screen. Only Colors does.
-    #[must_use]
-    pub fn opens_on_entry(self) -> bool {
-        self == Self::Colors
-    }
 }
 
 /// Where the ranking stands, for the client to pick what it draws.

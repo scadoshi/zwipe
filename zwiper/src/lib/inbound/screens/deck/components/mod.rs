@@ -3,7 +3,6 @@
 /// Clone deck dialog with text input for the new deck name.
 pub(crate) mod clone_deck_dialog;
 /// Collapsible titled card wrapper for deck-view sections.
-pub(crate) mod collapsible_section;
 /// A one-action Danger zone panel for the foot of a list screen.
 pub(crate) mod danger_zone;
 /// The Create and Edit screen: the form's model, its effects and its overlays.

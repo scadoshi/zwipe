@@ -44,14 +44,14 @@ pub fn CardListFold(
 
 /// A [`CardListFold`] while its list loads, open: the arrow and a title `chars` wide as ghost
 /// bars, the `?` when `hint` and the header's `action` button in their own boxes, drawn
-/// invisible, then `children` (its controls' ghosts) and `rows` ghost rows, so the list lands at
-/// its size.
+/// invisible, then `children` (its controls' ghosts, or the whole ghost body) and `rows` ghost
+/// rows, so the list lands at its size.
 #[component]
 pub fn CardListFoldGhost(
     chars: usize,
     #[props(default)] action: Option<&'static str>,
     #[props(default)] hint: bool,
-    rows: usize,
+    #[props(default)] rows: usize,
     children: Element,
 ) -> Element {
     rsx! {

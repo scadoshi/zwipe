@@ -6,12 +6,12 @@ use zwipe_core::domain::card::scryfall_data::colors::{Color, identity_name};
 use zwipe_core::domain::card::search_card::card_type::CardType;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::playstyle::{
-    ProfileSummary, StapleColor, SummaryValue, TagBars, TagRow, identity_label,
+    ProfileSummary, StapleColor, SummaryValue, TAG_TABLE_ROWS, TagBars, TagRow, identity_label,
 };
 use zwipe_ui::screens::playstyle as model;
 
 use crate::hint::HintButton;
-use crate::{Chip, DataBar, OtagDef};
+use crate::{Chip, DataBar, DataBarGhost, OtagDef};
 
 /// A chip's stable key: the identity's codes, `C` for colorless.
 #[must_use]
@@ -236,6 +236,61 @@ pub fn StapleColorChips(
     }
 }
 
+/// The Oracle tags table ghost's tag widths, as wide as typical tag slugs.
+const TAG_GHOST_CHARS: [u16; 5] = [6, 9, 12, 8, 15];
+
+/// The Oracle tags table, all ghost: its four column names (three with their `?`), then a tag
+/// and three bars per row, each bar in its column's color, in the shared data table's rows and
+/// columns.
+#[component]
+pub fn TagTableGhost() -> Element {
+    rsx! {
+        table { class: "data-table tag-data-table",
+            thead {
+                tr {
+                    th { scope: "col", {table_ghost(3)} }
+                    for chars in [5, 5, 6] {
+                        th { scope: "col", class: "data-table-bar",
+                            {table_ghost(chars)}
+                            span { class: "info-button ghost-box", "?" }
+                        }
+                    }
+                }
+            }
+            tbody {
+                for (i, chars) in TAG_GHOST_CHARS.iter().copied().cycle().take(TAG_TABLE_ROWS).enumerate() {
+                    tr { key: "{i}",
+                        th { scope: "row", {table_ghost(chars)} }
+                        for (tone, percent) in ghost_bars(i) {
+                            td { class: "data-table-bar",
+                                DataBarGhost { percent, tone }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Row `i`'s three ghost bars, each in its column's color, shortening down the table as the
+/// loaded bars do.
+fn ghost_bars(i: usize) -> [(&'static str, u32); 3] {
+    let step = u32::try_from(i).unwrap_or(0).saturating_mul(7);
+    [
+        ("p3", 90_u32.saturating_sub(step).max(20)),
+        ("p5", 80_u32.saturating_sub(step).max(15)),
+        ("p2", 100_u32.saturating_sub(step).max(25)),
+    ]
+}
+
+/// A data table cell's ghost, `chars` characters wide.
+fn table_ghost(chars: u16) -> Element {
+    rsx! {
+        span { class: "skeleton-bar data-table-ghost", style: "width: {chars}ch;" }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -306,5 +361,25 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("stat-chip"), "{html}");
+    }
+
+    #[test]
+    fn the_tag_table_ghosts_every_bar_in_its_own_color_and_no_chips() {
+        let mut dom = VirtualDom::new(|| rsx! { TagTableGhost {} });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(
+            html.contains(r#"<table class="data-table tag-data-table">"#),
+            "{html}"
+        );
+        for tone in ["p3", "p5", "p2"] {
+            assert_eq!(
+                html.matches(&format!("data-bar data-bar-{tone} data-bar-ghost"))
+                    .count(),
+                TAG_TABLE_ROWS,
+                "a {tone} ghost bar in every row: {html}"
+            );
+        }
+        assert!(!html.contains("stat-chip"), "no chip ghosts: {html}");
     }
 }

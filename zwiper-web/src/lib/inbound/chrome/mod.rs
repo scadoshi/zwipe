@@ -11,7 +11,6 @@ pub mod leave_guard;
 pub mod media;
 pub mod one_time_hint;
 pub(crate) mod overlay_steps;
-pub mod section;
 pub mod shortcuts;
 pub mod shortcuts_sheet;
 pub mod splash;

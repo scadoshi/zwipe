@@ -1,10 +1,23 @@
 //! Loading skeletons for the deck screens.
 
-use components::ColorBarsGhost;
+use components::{CardListFoldGhost, ChipBarsGhost, ColorBarsGhost, TagTableGhost};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 
-use super::collapsible_section::{HEADER_STYLE, TITLE_GROUP_STYLE, card_style};
+/// A section ghost's card style around `border`.
+fn card_style(border: &str) -> String {
+    format!(
+        "width:100%;background:var(--bg-primary);box-shadow:var(--shadow-sm);border:1px solid {border};border-radius:var(--panel-radius);padding:var(--space-3) 0;display:flex;flex-direction:column;cursor:pointer;user-select:none;"
+    )
+}
+
+/// The header row's style: the title group, then the accessory.
+const HEADER_STYLE: &str =
+    "display:flex;align-items:center;gap:var(--space-2);padding:0 var(--space-4);";
+
+/// The title group's style: the arrow, the title and the badge.
+const TITLE_GROUP_STYLE: &str =
+    "display:flex;align-items:center;gap:var(--space-2);flex:1;min-width:0;";
 
 /// The label and value widths, in ch, of Budget's ghost rows: Total price and Average card
 /// price.
@@ -59,8 +72,7 @@ fn CurrencyChipsGhost() -> Element {
     }
 }
 
-/// A [`CollapsibleSection`](super::collapsible_section::CollapsibleSection)
-/// while its screen loads: the same card and header, the title a ghost bar
+/// A collapsible card section while its screen loads: the card and header, the title a ghost bar
 /// `chars` wide inside the title's own text line, the "?" a ghost of the
 /// button when `hint`, `accessory` at the header's end where the live
 /// section's controls sit, and `children` under the rule when `open`. Built
@@ -105,17 +117,31 @@ pub(crate) fn SectionGhost(
     }
 }
 
-/// The suggested commanders' profile sections while the first load is in
-/// flight: Colors open on its ghost bars, then Summary and the two chart
-/// sections closed, each the live section's box with its title and "?" as
-/// ghosts.
+/// Playstyle's profile sections while the first load is in flight, each under its group head's
+/// ghost and open, as the loaded ones are: Colors on its ghost bars, Summary on its rows, Card
+/// roles on its chip bars and Oracle tags on its table.
 #[component]
 pub(crate) fn BuilderProfileSkeleton() -> Element {
     rsx! {
-        SectionGhost { chars: 6, open: true, hint: true, ColorBarsGhost {} }
-        SectionGhost { chars: 7, open: false, hint: false }
-        SectionGhost { chars: 10, open: false, hint: true }
-        SectionGhost { chars: 11, open: false, hint: true }
+        CardListFoldGhost { chars: 6, hint: true, ColorBarsGhost {} }
+        CardListFoldGhost { chars: 7,
+            div { style: "display:flex;flex-direction:column;",
+                for (i , (label , value)) in [(5, 2), (10, 4), (9, 4)].into_iter().enumerate() {
+                    div { key: "{i}", class: "settings-row",
+                        span { class: "settings-row-label",
+                            span { class: "skeleton-bar ghost-text", style: "width: {label}ch;" }
+                        }
+                        span { class: "info-row-value",
+                            span { class: "skeleton-bar ghost-text", style: "width: {value}ch;" }
+                        }
+                    }
+                }
+            }
+        }
+        CardListFoldGhost { chars: 10, hint: true,
+            ChipBarsGhost { chips: vec![4, 4, 5, 5, 5, 5, 4, 5, 5, 5] }
+        }
+        CardListFoldGhost { chars: 11, hint: true, TagTableGhost {} }
     }
 }
 

@@ -2,11 +2,10 @@
 //! heatmap, what their swipes came to, their rates by card role and oracle
 //! tag, and the cards they keep passing on. Reached from Home's counters.
 //!
-//! On a wide window the counts are the hero at the top of zite's page, the
-//! Activity section spans the page under them so the year's heatmap reads
-//! at size, and under it Most skipped takes the left column, Card roles and
-//! Oracle tags the right, every section open. Below the
-//! breakpoint it is the app's accordion with Activity open.
+//! The counts are the hero at the top, the Activity section spans the page
+//! under them so the year's heatmap reads at size, and under it Most skipped
+//! takes the left column, Card roles and Oracle tags the right. Each section
+//! sits under the deck page's group head, open on entry.
 
 pub mod sections;
 
@@ -19,13 +18,13 @@ use zwipe_ui::activity::has_anything;
 use zwipe_ui::shortcuts::ListLayout;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
-use self::sections::{ACTIVITY_TITLE, ActivityRates, ActivityYear, HardPassesPanel};
+use self::sections::{ActivityRates, ActivityYear, HardPassesPanel};
 use crate::inbound::cards::card_row::{CardOverlaysHost, ShowRowArt, use_card_overlays};
 use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
 use crate::inbound::cards::row_keys::use_card_row_keys;
 use crate::inbound::cards::stack_view::use_row_faces;
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::ghost::{GhostChipBars, GhostChipRow, GhostSection, GhostText};
+use crate::inbound::chrome::ghost::{GhostChipRow, GhostText};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::home::hero::MyCountsPanel;
 use crate::inbound::shell::ScreenFrame;
@@ -39,14 +38,13 @@ const TAG_CHIPS: [u16; 6] = [6, 9, 12, 8, 15, 7];
 /// Activity while it loads, in the loaded screen's layout: the Activity
 /// section (the heatmap, its three tags, the Totals chart) at the page's
 /// width, then Most skipped beside Card roles and Oracle tags, each with
-/// its `Show` row and bars. On a wide window every section is open, below
-/// it only Activity.
+/// its `Show` row and bars, every section open.
 #[component]
 fn ActivitySkeleton() -> Element {
     telemetry::use_telemetry_screen(Screen::Activity);
     rsx! {
         div { class: "web-activity-year",
-            GhostSection { chars: 8, open: true,
+            components::CardListFoldGhost { chars: 8, hint: true,
                 div { class: "web-activity-year-body",
                     div { class: "web-activity-heat",
                         HeatCellsGhost { columns: components::ACTIVITY_GHOST_COLUMNS }
@@ -86,14 +84,14 @@ fn ActivitySkeleton() -> Element {
             div { class: "web-column",
                 div { class: "web-activity-rates",
                     for (i, (chars, chips)) in [(10, ROLE_CHIPS), (11, TAG_CHIPS)].into_iter().enumerate() {
-                        GhostSection { key: "{i}", chars, open: false,
+                        components::CardListFoldGhost { key: "{i}", chars, hint: true,
                             div { class: "activity-rates",
                                 GhostChipRow {
                                     label: 4,
                                     chips: vec![5, 7, 10, 7],
                                     class: "activity-rate-chips",
                                 }
-                                GhostChipBars { chips: chips.to_vec(), suffixed: true }
+                                components::ChipBarsGhost { chips: chips.to_vec(), suffixed: true }
                             }
                         }
                     }
@@ -133,7 +131,6 @@ pub fn Activity() -> Element {
             is_loading.set(false);
         });
     });
-    let open_section: Signal<Option<String>> = use_signal(|| Some(ACTIVITY_TITLE.to_string()));
     // Most skipped's cards, which the card keys act on.
     let pass_cards = use_memo(move || {
         activity.read().as_ref().map_or_default(|found| {
@@ -155,7 +152,7 @@ pub fn Activity() -> Element {
             div {
                 class: "screen-content",
                 onmousemove: move |e| hover_stack.track(e.client_coordinates().x),
-                div { class: "flex-col web-activity web-page web-sections-open",
+                div { class: "flex-col web-activity web-page",
                     div { class: "web-hero",
                         MyCountsPanel { ready: !is_loading() }
                     }
@@ -166,13 +163,13 @@ pub fn Activity() -> Element {
                             span { class: "chip-note", "Couldn't load your activity" }
                         }
                     } else if let Some(found) = activity().filter(has_anything) {
-                        ActivityYear { activity: found.clone(), open_section }
+                        ActivityYear { activity: found.clone() }
                         div { class: "web-columns",
                             div { class: "web-column",
                                 HardPassesPanel { passes: found.passes.clone(), expanded_card }
                             }
                             div { class: "web-column",
-                                ActivityRates { activity: found, open_section }
+                                ActivityRates { activity: found }
                             }
                         }
                     } else {

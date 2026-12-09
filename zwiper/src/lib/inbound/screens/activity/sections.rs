@@ -1,7 +1,7 @@
 //! The Activity screen's parts: a heatmap of the user's swipes and searches
 //! over the last year, what their swipes came to, their rates per card role
-//! and oracle tag, and the cards they keep passing on. The first three are
-//! sections in one accordion; the hard passes are a card group in Staples'
+//! and oracle tag, and the cards they keep passing on. Each sits under the
+//! deck page's group head, the hard passes as a card group in Staples'
 //! grammar. Every number and line comes from the screen's model and
 //! `zwipe_ui::activity`; this module draws them.
 
@@ -22,32 +22,18 @@ use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::screens::deck::card::components::card_row::{
     CardRow, OtagDescribe, OtagExamplesOpen,
 };
-use crate::inbound::screens::deck::components::collapsible_section::CollapsibleSection;
 
-/// The screen's three sections in one accordion: Activity, the year's
+/// The screen's three sections, each under the deck page's group head and
+/// open on entry: Activity, the year's
 /// heatmap with its totals under it and what the user's swipes came to as
 /// columns; Card roles, the picked share per role, its chips revealing
 /// the oracle tags swiped under each; and Oracle tags, the tags whose share
 /// stands out most from other players', each revealing its description. The
 /// last two share one [`RateChips`] pick of Added, Skipped, Maybeboard or
 /// Removed. Activity is left out when it has nothing to show; Card roles
-/// and Oracle tags stay, with a line saying what fills them. The
-/// heatmap mounts afresh each time its section opens, so its sweep plays in
-/// view.
+/// and Oracle tags stay, with a line saying what fills them.
 #[component]
-pub(crate) fn ActivitySections(
-    model: Signal<State>,
-    on_action: EventHandler<Action>,
-    open_section: Signal<Option<String>>,
-) -> Element {
-    let open = open_section().as_deref() == Some(Section::Activity.title());
-    let mut opens = use_signal(|| 0u32);
-    use_effect(use_reactive!(|open| {
-        if open {
-            let next = opens.peek().wrapping_add(1);
-            opens.set(next);
-        }
-    }));
+pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Action>) -> Element {
     let state = model.read();
     let shows_year = state.sections().contains(&Section::Activity);
     let heat = state.heat();
@@ -146,20 +132,16 @@ pub(crate) fn ActivitySections(
     };
     rsx! {
         if shows_year {
-            CollapsibleSection {
+            CardListFold {
                 title: Section::Activity.title(),
-                open_section,
-                header_accessory: rsx! {
+                hint: rsx! {
                     HintButton { topic: HintTopic::Activity }
                 },
                 if let Some(layout) = heat.clone() {
-                    for run in [opens()] {
-                        ActivityHeatmap {
-                            key: "{run}",
-                            layout: layout.clone(),
-                            rest: year_tags.clone(),
-                            label: year_line.clone(),
-                        }
+                    ActivityHeatmap {
+                        layout,
+                        rest: year_tags,
+                        label: year_line,
                     }
                 }
                 if shows_totals {
@@ -172,18 +154,16 @@ pub(crate) fn ActivitySections(
                 }
             }
         }
-        CollapsibleSection {
+        CardListFold {
             title: Section::Roles.title(),
-            open_section,
-            header_accessory: rsx! {
+            hint: rsx! {
                 HintButton { topic: HintTopic::RoleRates }
             },
             {roles_body}
         }
-        CollapsibleSection {
+        CardListFold {
             title: Section::Tags.title(),
-            open_section,
-            header_accessory: rsx! {
+            hint: rsx! {
                 HintButton { topic: HintTopic::TagRates }
             },
             {tags_body}
