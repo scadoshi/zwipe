@@ -53,7 +53,7 @@ impl Driver {
         }
     }
 
-    /// Performs one theme effect. The pair sends only theme actions, so the
+    /// Performs one theme effect. The button and the sheet send only theme actions, so the
     /// model never asks for a fetch, a hint, a pip change, the Exceptions
     /// sheet or a navigation here.
     fn perform(self, effect: Effect) {

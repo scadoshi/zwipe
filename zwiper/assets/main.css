@@ -226,9 +226,8 @@ body {
  ================= */
 
 /* The icon in the App icon sheet: the Z as text on its theme's dark
-   background, rounded the way iOS rounds the home screen icon, and bordered
-   in its own muted text like the theme sheet's swatches. The line height is
-   the app icon's, tighter than the logo's. */
+   background, rounded the way iOS rounds the home screen icon, with no
+   outline. The line height is the app icon's, tighter than the logo's. */
 .app-icon-tile {
     display: flex;
     align-items: center;
@@ -238,7 +237,6 @@ body {
     height: 2.75rem;
     border-radius: 22.37%;
     background: var(--bg-primary);
-    border: 1px solid var(--text-muted);
     overflow: hidden;
 }
 
