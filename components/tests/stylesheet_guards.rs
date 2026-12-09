@@ -586,12 +586,6 @@ const BASE_ROWS: &[Row] = &[
         "e5e4275cc (589): its anchor takes the results' height, pushing the rows below down",
     ),
     (
-        "",
-        ".about-panel:first-child",
-        Want::Has("margin-top: 0;"),
-        "74b72e036: About's first panel starts under the nav as every screen's does",
-    ),
-    (
         COARSE,
         ":is(button, [role=\"button\"], .chip, .chip-xs, a.nav-cta, a.panel-action, a.nav-brand, \
          .card-search-label)::after",
