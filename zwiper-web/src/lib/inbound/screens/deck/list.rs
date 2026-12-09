@@ -1,7 +1,7 @@
 //! Decks: every deck the user has, with Group by, Sort, the color row and its tags,
-//! collapsible groups (the rows alone under Group by None), and Create as the dock's `+` behind its gate. On a keyboard the arrows and
-//! `h` `j` `k` `l` walk the decks as laid out, across the groups, and Enter opens one (the shared
-//! row cursor).
+//! collapsible groups (the rows alone under Group by None), and Create as the dock's `+` behind
+//! its gate. On a keyboard the arrows and `h` `j` `k` `l` walk the decks as laid out, across the
+//! groups, and Enter opens one (the shared row cursor).
 //!
 //! The deck tags fold behind the `Tags` chip as in the app, at every width. On
 //! a wide window each group lays its rows out two to a line with larger art.

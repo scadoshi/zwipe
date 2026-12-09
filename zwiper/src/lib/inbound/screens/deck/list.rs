@@ -344,7 +344,7 @@ pub fn DeckList() -> Element {
                                 title: if group.pips.as_ref().is_some_and(|p| !p.is_empty()) { String::new() } else { group.header.clone() },
                                 pips: group.pips.clone(),
                                 count: group.decks.len(),
-                                class: "deck-group",
+                                class: "deck-group row-enter",
                                 open: expanded,
                                 on_toggle: {
                                     let group_key = group.key();
