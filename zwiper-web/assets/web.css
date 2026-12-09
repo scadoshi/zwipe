@@ -849,26 +849,6 @@ body {
     }
 }
 
-/* Two lists side by side on a wide window, at the page's width under its
-   head. */
-@media (min-width: 900px) {
-    .settings-sections.web-settings-pair {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--panel-gap);
-        align-items: start;
-        width: 100%;
-        max-width: var(--web-page-max);
-        margin: 0 auto;
-        padding: 0 var(--space-5) var(--space-5);
-        box-sizing: border-box;
-    }
-
-    .web-settings-pair > .settings-list {
-        max-width: none;
-    }
-}
-
 /* ---- Privacy policy ---- */
 
 .web-privacy {
@@ -2674,7 +2654,6 @@ body {
     }
 
     .web-deck-view,
-    .settings-sections.web-settings-pair,
     .changelog-screen.web-about,
     .web-privacy .privacy-content {
         width: calc(100% - 3rem);

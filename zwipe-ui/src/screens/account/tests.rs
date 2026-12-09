@@ -91,7 +91,7 @@ fn run_down(state: &mut State, wait: Ticket) -> usize {
 fn a_new_screen_has_no_user_and_nothing_out() {
     let state = State::new();
     assert_eq!(state.user(), None);
-    assert_eq!(state.rows(), none());
+    assert_eq!(state.user(), None);
     assert!(!state.is_sending() && !state.is_checking() && !state.is_deleting());
     assert!(state.can_resend());
     assert!(!state.can_delete(), "no dialog is open");
@@ -125,7 +125,7 @@ fn load_without_a_session_offers_the_hint_and_fetches_nothing() {
         state.update(Action::Load(None)),
         vec![Effect::OfferHint(OneTimeHint::Profile)]
     );
-    assert_eq!(state.rows(), none());
+    assert_eq!(state.user(), None);
 }
 
 #[test]
@@ -138,7 +138,6 @@ fn the_refreshed_user_replaces_the_session_s_copy() {
     });
     assert_eq!(effects, none(), "the open's refresh raises no toast");
     assert!(state.is_verified());
-    assert_eq!(state.badge(), VERIFIED);
 }
 
 #[test]
@@ -159,24 +158,6 @@ fn a_late_refresh_is_ignored() {
         user: Box::new(user(true)),
     });
     assert!(!state.is_verified(), "a reply to an earlier open landed");
-}
-
-#[test]
-fn rows_follow_verification_and_the_pending_address() {
-    let mut state = opened();
-    assert_eq!(
-        state.rows(),
-        vec![Row::Username, Row::Email, Row::Verification, Row::Password,]
-    );
-    assert_eq!(state.badge(), UNVERIFIED);
-
-    let mut pending = user(true);
-    pending.pending_email = Some(Email::new("new@zwipe.net").unwrap());
-    let _ = state.update(Action::Load(Some(Box::new(pending))));
-    assert_eq!(
-        state.rows(),
-        vec![Row::Username, Row::Email, Row::Pending, Row::Password,]
-    );
 }
 
 #[test]
@@ -242,7 +223,7 @@ fn a_check_toasts_what_it_found() {
         ))]
     );
     assert!(state.is_verified());
-    assert!(!state.rows().contains(&Row::Verification));
+    assert!(state.is_verified());
 }
 
 #[test]
@@ -476,16 +457,7 @@ fn a_username_change_stores_the_name_toasts_and_closes() {
         ticket,
         username: Username::new("newname").unwrap(),
     });
-    assert_eq!(
-        effects,
-        vec![
-            Effect::Toast(Toast::quick(
-                ToastKind::Success,
-                "Username changed to newname"
-            )),
-            Effect::CloseSheet(Sheet::Username),
-        ]
-    );
+    assert_eq!(effects, vec![Effect::CloseSheet(Sheet::Username)]);
     assert_eq!(
         state.user().map(|u| u.username.to_string()).as_deref(),
         Some("newname")
@@ -521,7 +493,7 @@ fn an_email_change_takes_the_whole_user_and_names_the_typed_address() {
             Effect::CloseSheet(Sheet::Email),
         ]
     );
-    assert!(state.rows().contains(&Row::Pending));
+    assert!(state.pending(Utc::now()).is_some());
 }
 
 #[test]
@@ -811,17 +783,12 @@ fn the_resend_and_delete_counts_run_side_by_side() {
 }
 
 #[test]
-fn navigation_and_logging_out() {
+fn back_goes_to_the_screen_before() {
     let mut state = opened();
     assert_eq!(
         state.update(Action::Back),
         vec![Effect::Navigate(Destination::Previous)]
     );
-    assert_eq!(
-        state.update(Action::LogOut),
-        vec![Effect::OpenDialog(Dialog::LogOut)]
-    );
-    assert_eq!(state.update(Action::ConfirmLogOut), vec![Effect::LogOut]);
 }
 
 #[test]
@@ -1045,7 +1012,7 @@ fn the_pending_check_says_whether_the_change_went_through() {
             Toast::normal(ToastKind::Success, "Email changed to new@zwipe.net").carried()
         )]
     );
-    assert!(!state.rows().contains(&Row::Pending));
+    assert!(state.pending(Utc::now()).is_none());
 }
 
 #[test]
@@ -1105,7 +1072,7 @@ fn a_confirmed_cancel_drops_the_pending_row() {
         ))]
     );
     assert!(!state.is_cancelling_change());
-    assert!(!state.rows().contains(&Row::Pending));
+    assert!(state.pending(Utc::now()).is_none());
     assert_eq!(state.pending(Utc::now()), None);
     assert_eq!(
         state.user().map(|u| u.email.to_string()),
@@ -1124,13 +1091,13 @@ fn a_failed_cancel_keeps_the_pending_row() {
     let ticket = ticket_of(&state.update(Action::ConfirmCancelChange));
     assert_eq!(state.update(Action::Failed { ticket }), none());
     assert!(!state.is_cancelling_change());
-    assert!(state.rows().contains(&Row::Pending));
+    assert!(state.pending(Utc::now()).is_some());
     assert_eq!(
         state.update(Action::ChangeCancelled { ticket }),
         none(),
         "a late reply to a failed cancel lands nowhere"
     );
-    assert!(state.rows().contains(&Row::Pending));
+    assert!(state.pending(Utc::now()).is_some());
 }
 
 #[test]

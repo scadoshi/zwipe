@@ -37,7 +37,6 @@ struct Runners {
 #[derive(Clone, Copy)]
 pub(crate) struct Overlays {
     pub(crate) hint: Signal<bool>,
-    pub(crate) log_out: Signal<bool>,
     pub(crate) delete: Signal<bool>,
     pub(crate) confirm_password: Signal<bool>,
     pub(crate) cancel_change: Signal<bool>,
@@ -111,7 +110,6 @@ pub(crate) fn use_driver() -> Driver {
         model: use_signal(State::new),
         overlays: Overlays {
             hint: use_signal(|| false),
-            log_out: use_signal(|| false),
             delete: use_signal(|| false),
             confirm_password: use_signal(|| false),
             cancel_change: use_signal(|| false),
@@ -266,7 +264,8 @@ impl Driver {
             Effect::OpenDialog(dialog) => {
                 let mut open = match dialog {
                     Dialog::ConfirmPassword => overlays.confirm_password,
-                    Dialog::LogOut => overlays.log_out,
+                    // The menu asks to log out, never Account.
+                    Dialog::LogOut => return,
                     Dialog::DeleteAccount => overlays.delete,
                     Dialog::CancelChange => overlays.cancel_change,
                 };

@@ -314,6 +314,55 @@ button {
     border-top: 1px solid var(--border-secondary);
 }
 
+/* A form of plain fields (sign in, the account's changes): labels on the
+   left in the text color, as in the deck form, half a rem over their input
+   and a rem under the field before. */
+.form-plain {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.form-plain > :is(.label, .label-hint) {
+    margin: 1rem 0 0.5rem;
+}
+
+.form-plain > :is(.label, .label-hint):first-child {
+    margin-top: 0;
+}
+
+.form-plain.dialog-field {
+    margin-top: var(--space-4);
+}
+
+.form-plain > .form-link {
+    margin-top: 0.5rem;
+}
+
+/* A form's secondary action: plain accent words, no fill and no outline,
+   on the form's left edge. */
+.form-link {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-accent-primary, var(--accent-primary));
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .form-link:hover:not(:disabled) {
+        opacity: 0.8;
+    }
+}
+
+.form-link:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
 /* The deck form: Profile, Tags and Budget as full-width sections, each a bold h2 over one
    column at a readable width, divided by full-bleed rules with none after the last. */
 .deck-form {
@@ -347,7 +396,7 @@ button {
     margin-top: 1rem;
 }
 
-.deck-form .label-hint {
+:is(.deck-form, .form-plain) .label-hint {
     justify-content: flex-start;
     margin-bottom: 0.5rem;
 }
@@ -361,7 +410,7 @@ button {
     margin-bottom: 0.5rem;
 }
 
-.deck-form .label {
+:is(.deck-form, .form-plain) .label {
     color: var(--text-primary);
     font-weight: 500;
     text-transform: none;

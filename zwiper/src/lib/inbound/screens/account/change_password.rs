@@ -1,16 +1,13 @@
 //! Change password bottom sheet.
 
-use components::hint::open_topic;
 use components::{
-    ActionDock, AlertDialog, BottomSheet, Button, ButtonVariant, DialogAction, DockAction,
-    DockPlace, TextInput, icons,
+    ActionDock, AlertDialog, BottomSheet, DialogAction, DockAction, DockPlace, PasswordFields,
+    icons,
 };
 use dioxus::prelude::*;
-use zwipe_ui::screens::account::{Action, CANCEL, Dialog, FORGOT_PASSWORD, Field, Sheet};
-use zwipe_ui::text::sentence_case;
+use zwipe_ui::screens::account::{Action, CANCEL, Dialog, Field, Sheet};
 
 use super::driver::{Driver, use_field_sync};
-use crate::inbound::components::hint_host::HintTopic;
 
 /// Bottom sheet for updating the user's password. The current password is
 /// never judged here, so one that predates the policy can still be changed.
@@ -36,46 +33,14 @@ pub fn ChangePasswordSheet(open: Signal<bool>) -> Element {
             open,
             title: sheet.title().to_string(),
             closable: true,
-            // The way out for a user who no longer knows the current password.
-            trailing: rsx! {
-                Button {
-                    variant: ButtonVariant::Action,
-                    class: "page-header-corner",
-                    disabled: is_loading,
-                    onclick: move |_| driver.dispatch(Action::ForgotPassword),
-                    {FORGOT_PASSWORD}
-                }
-            },
-
-            div { class: "flex-col text-center",
-
-                TextInput {
-                    value: driver.inputs.get(sheet, Field::CurrentPassword),
-                    id: "current_password",
-                    name: "current-password",
-                    autocomplete: "current-password",
-                    label: Field::CurrentPassword.label(),
-                    input_type: "password",
-                }
-
-                TextInput {
-                    value: driver.inputs.get(sheet, Field::NewPassword),
-                    id: "new_password",
-                    name: "new-password",
-                    autocomplete: "new-password",
-                    label: Field::NewPassword.label(),
-                    input_type: "password",
-                    error: password_error.as_deref().map(sentence_case),
-                    on_info: open_topic(HintTopic::Password),
-                }
-
-                TextInput {
-                    value: driver.inputs.get(sheet, Field::ConfirmPassword),
-                    id: "confirm_password",
-                    name: "confirm-password",
-                    autocomplete: "new-password",
-                    label: Field::ConfirmPassword.label(),
-                    input_type: "password",
+            div { class: "form-plain",
+                PasswordFields {
+                    current: driver.inputs.get(sheet, Field::CurrentPassword),
+                    new: driver.inputs.get(sheet, Field::NewPassword),
+                    confirm: driver.inputs.get(sheet, Field::ConfirmPassword),
+                    error: password_error,
+                    forgot_off: is_loading,
+                    on_forgot: move |()| driver.dispatch(Action::ForgotPassword),
                 }
             }
             // Save floats at the sheet's bottom right.

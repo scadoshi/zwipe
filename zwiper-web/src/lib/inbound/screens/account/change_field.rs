@@ -1,0 +1,152 @@
+//! The Change username and Change email sheets: one new value and the password, as a drawer on a
+//! wide window.
+
+use components::icons::{CHECK, DockIcon};
+use components::keys::{SHEET_ENTER, use_sheet_focus};
+use components::{BottomSheet, ChangeFields, SheetFrame, SheetWide, TOAST_NORMAL, change_focus};
+use dioxus::prelude::*;
+use dioxus_primitives::toast::{ToastOptions, use_toast};
+use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::http::contracts::auth::{HttpChangeEmail, HttpChangeUsername};
+use zwipe_ui::account;
+use zwipe_ui::screens::account::Sheet;
+use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
+
+use crate::inbound::chrome::authed::use_authed;
+use crate::inbound::chrome::enter_submit::EnterSubmit;
+use crate::inbound::telemetry;
+
+/// How `sheet`'s new value is judged: an email on Change email, else a username.
+fn value_error(sheet: Sheet) -> fn(&str) -> Option<String> {
+    if sheet == Sheet::Email {
+        account::email_error
+    } else {
+        account::username_error
+    }
+}
+
+/// The new value and the password for `sheet`. Every open starts empty; each field shows its error
+/// line once it has held text or after a submit attempt. Enter runs `Save changes`. A new email
+/// waits under `Pending` until its link is followed, and the answer is the same whether or not the
+/// address is free.
+#[component]
+pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element {
+    telemetry::use_telemetry_screen(Screen::Profile(if sheet == Sheet::Email {
+        ProfileScreen::ChangeEmail
+    } else {
+        ProfileScreen::ChangeUsername
+    }));
+    // The first field takes focus as the sheet opens, and the button that opened it gets it back.
+    use_sheet_focus(open.into(), change_focus(sheet));
+    let check = value_error(sheet);
+    let mut session: Signal<Option<Session>> = use_context();
+    let authed = use_authed();
+    let toast = use_toast();
+
+    let mut value = use_signal(String::new);
+    let mut password = use_signal(String::new);
+    let mut submit_attempted = use_signal(|| false);
+    let mut is_loading = use_signal(|| false);
+
+    use_effect(move || {
+        // Opening and closing both start the form over.
+        let _open = open();
+        value.set(String::new());
+        password.set(String::new());
+        submit_attempted.set(false);
+    });
+
+    let attempted = submit_attempted();
+    // A field is judged while it holds text, and every field once a submit was tried.
+    let error = (!value().is_empty() || attempted)
+        .then(|| check(&value()))
+        .flatten();
+    let password_error = (!password().is_empty() || attempted)
+        .then(|| account::password_required(&password()))
+        .flatten();
+
+    let mut attempt_submit = move || {
+        if *is_loading.peek() {
+            return;
+        }
+        submit_attempted.set(true);
+        let typed = value.peek().clone();
+        let typed_password = password.peek().clone();
+        if check(&typed).is_some() || account::password_required(&typed_password).is_some() {
+            return;
+        }
+        is_loading.set(true);
+        spawn(async move {
+            let saved = if sheet == Sheet::Email {
+                let request = HttpChangeEmail::new(&typed, &typed_password);
+                authed
+                    .run("change_email", |c, s| async move {
+                        c.change_email(request, &s).await
+                    })
+                    .await
+            } else {
+                let request = HttpChangeUsername::new(&typed, &typed_password);
+                authed
+                    .run("change_username", |c, s| async move {
+                        c.change_username(request, &s).await
+                    })
+                    .await
+            };
+            if let Some(user) = saved {
+                let latest = session.peek().clone();
+                if let Some(mut latest) = latest {
+                    latest.user = user;
+                    session.set(Some(latest));
+                }
+                // A new email waits on its link, which nothing on Account shows.
+                if sheet == Sheet::Email {
+                    toast.success(
+                        components::carry_title(&format!(
+                            "Check {typed} for a link to confirm the change"
+                        )),
+                        ToastOptions::default().duration(TOAST_NORMAL),
+                    );
+                }
+                open.set(false);
+            }
+            is_loading.set(false);
+        });
+    };
+
+    rsx! {
+        SheetFrame { wide: SheetWide::Drawer,
+            BottomSheet {
+                open,
+                title: sheet.title().to_string(),
+                closable: true,
+                form {
+                    class: "form-plain",
+                    novalidate: true,
+                    onsubmit: move |event| {
+                        event.prevent_default();
+                        attempt_submit();
+                    },
+                    EnterSubmit {}
+                    ChangeFields {
+                        sheet,
+                        value,
+                        password,
+                        value_error: error.clone(),
+                        password_error,
+                    }
+                }
+                // Save floats at the sheet's bottom right.
+                div { class: "action-dock action-dock-right sheet-dock",
+                    button {
+                        class: "action-dock-btn {SHEET_ENTER}",
+                        "aria-label": if is_loading() { "Saving…" } else { "Save changes" },
+                        // An error line showing holds Save; the password's never does.
+                        disabled: is_loading() || error.is_some(),
+                        onclick: move |_| attempt_submit(),
+                        DockIcon { path: CHECK }
+                    }
+                }
+            }
+        }
+    }
+}

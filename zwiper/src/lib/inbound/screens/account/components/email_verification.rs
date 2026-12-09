@@ -1,49 +1,10 @@
-//! The Account email row: the address, its verification badge and the resend actions.
+//! The Account email rows' buttons: verification's resend and check, and the pending change's.
 
-use components::{AlertDialog, Button, ButtonVariant, DialogAction, IconButton, icons};
+use components::{AlertDialog, Button, ButtonVariant, DialogAction};
 use dioxus::prelude::*;
 use zwipe_ui::screens::account::{self as model, Action, Dialog};
 
 use crate::inbound::screens::account::driver::Driver;
-
-/// Email display line: address, verified/unverified badge, and the Change
-/// button. Verification actions live in [`VerificationActions`], rendered as
-/// its own Account row only while the email is unverified.
-#[component]
-pub(crate) fn EmailVerification(
-    email: String,
-    is_verified: bool,
-    on_change: EventHandler,
-) -> Element {
-    rsx! {
-        span { "{email}" }
-        if is_verified {
-            span { class: "badge-verified", {model::VERIFIED} }
-        } else {
-            span { class: "badge-unverified", {model::UNVERIFIED} }
-        }
-        IconButton {
-            label: model::CHANGE_EMAIL,
-            path: icons::PENCIL,
-            onclick: move |_| on_change.call(()),
-        }
-    }
-}
-
-/// Pending row value: the address waiting on its confirmation link and, when
-/// the server says, how long that link has left. Servers older than
-/// `pending_email_expires_at` send only the address.
-#[component]
-pub(crate) fn PendingEmail(email: String, note: Option<String>) -> Element {
-    rsx! {
-        div { style: "display:flex;flex-direction:column;align-items:flex-end;gap:var(--space-1);",
-            span { "{email}" }
-            if let Some(note) = note {
-                span { class: "badge-expiry", "{note}" }
-            }
-        }
-    }
-}
 
 /// Verification-row actions: a resend button that grays out behind a 60s
 /// countdown after each send, and a refresh-icon button that re-fetches the

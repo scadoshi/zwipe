@@ -111,8 +111,8 @@ pub fn pending_check_toast(waited_for: &str, user: &User) -> Toast {
         Toast::normal(ToastKind::Info, CHANGE_LINK_EXPIRED)
     }
 }
-/// The Change password sheet's header chip, for a user who no longer knows the current one.
-pub const FORGOT_PASSWORD: &str = "Forgot?";
+/// The Change password sheet's link under the current password, for a user who no longer knows it.
+pub const FORGOT_PASSWORD: &str = "Forgot your password?";
 /// The toast once the reset link went out, before the address it went to.
 pub const RESET_LINK_SENT: &str = "Reset link sent to";
 
@@ -126,7 +126,7 @@ pub enum Destination {
     Previous,
 }
 
-/// A row on the screen, in the order [`State::rows`] lists them.
+/// A row on the screen, top to bottom.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Row {
     /// The username with its pencil.
@@ -341,10 +341,6 @@ pub enum Action {
     },
     /// Goes back to where the user came from.
     Back,
-    /// Asks to log out.
-    LogOut,
-    /// Logs out, from [`Dialog::LogOut`].
-    ConfirmLogOut,
     /// Presses a Danger zone action.
     More(MoreItem),
     /// The Delete account dialog closed without deleting. Its countdown stops.
@@ -630,14 +626,12 @@ impl State {
                 if self.take(ticket, |r| *r == Request::Username).is_none() {
                     return Vec::new();
                 }
-                let toast = Toast::quick(
-                    ToastKind::Success,
-                    format!("Username changed to {username}"),
-                );
                 if let Some(user) = self.user.as_mut() {
                     user.username = username;
                 }
-                self.changed(Sheet::Username, toast)
+                // The Username row shows the new name, which says it.
+                *self.forms.get_mut(Sheet::Username) = Form::default();
+                vec![Effect::CloseSheet(Sheet::Username)]
             }
             Action::EmailChanged { ticket, user } => {
                 let Some(Request::Email(typed)) =
@@ -660,8 +654,6 @@ impl State {
                 message,
             } => self.password_failed(ticket, answer, message),
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
-            Action::LogOut => vec![Effect::OpenDialog(Dialog::LogOut)],
-            Action::ConfirmLogOut => vec![Effect::LogOut],
             Action::More(MoreItem::DeleteAccount) => self.open_delete(),
             Action::CancelDelete => {
                 self.delete = None;
@@ -1021,33 +1013,6 @@ impl State {
         self.user
             .as_ref()
             .is_some_and(|u| u.email_verified_at.is_some())
-    }
-
-    /// The Email row's badge: [`VERIFIED`] or [`UNVERIFIED`].
-    #[must_use]
-    pub fn badge(&self) -> &'static str {
-        if self.is_verified() {
-            VERIFIED
-        } else {
-            UNVERIFIED
-        }
-    }
-
-    /// The rows that draw, top to bottom: Pending only while an address waits on its link, Verification only while the email is unverified. Empty with no user.
-    #[must_use]
-    pub fn rows(&self) -> Vec<Row> {
-        let Some(user) = self.user.as_ref() else {
-            return Vec::new();
-        };
-        let mut rows = vec![Row::Username, Row::Email];
-        if user.pending_email.is_some() {
-            rows.push(Row::Pending);
-        }
-        if user.email_verified_at.is_none() {
-            rows.push(Row::Verification);
-        }
-        rows.push(Row::Password);
-        rows
     }
 
     /// The Pending row as of `now`, while an address waits on its link. The note is [`account::pending_note`], left out when the server sent no expiry.

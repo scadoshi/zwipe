@@ -1,14 +1,9 @@
-//! The Account email rows: the address with its badge, the pending address
-//! with its link tag and its resend, check and cancel buttons, and the Verification
-//! row's resend and check buttons.
+//! The Account email rows' buttons: the pending change's resend, check and cancel, and the
+//! Verification row's resend and check.
 
 use std::time::Duration;
 
-use chrono::{DateTime, Utc};
-use components::{
-    AlertDialog, Button, ButtonVariant, DialogAction, IconButton, IconText, TOAST_LONG,
-    TOAST_NORMAL, icons,
-};
+use components::{AlertDialog, Button, ButtonVariant, DialogAction, TOAST_LONG, TOAST_NORMAL};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_client::{ClientError, ZwipeClient};
@@ -23,48 +18,12 @@ use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::telemetry;
 use crate::outbound::timer;
 
-/// The Email row's value: the address, `Verified` or `Unverified`, and
-/// `Change`.
-#[component]
-pub(super) fn EmailValue(email: String, is_verified: bool, on_change: EventHandler) -> Element {
-    rsx! {
-        span { "{email}" }
-        if is_verified {
-            span { class: "badge-verified", "Verified" }
-        } else {
-            span { class: "badge-unverified", "Unverified" }
-        }
-        IconButton {
-            label: account_screen::CHANGE_EMAIL,
-            path: icons::PENCIL,
-            onclick: move |_| on_change.call(()),
-        }
-    }
-}
-
-/// The Pending row's value: the address waiting on its link, a tag with how
-/// long the link has left when the server sends it, and the row's Resend and
-/// refresh.
-#[component]
-pub(super) fn PendingEmail(email: String, expires_at: Option<DateTime<Utc>>) -> Element {
-    let note = expires_at.map(|at| zwipe_ui::account::pending_note(at, Utc::now()));
-    rsx! {
-        div { style: "display:flex;flex-direction:column;align-items:flex-end;gap:var(--space-2);",
-            span { "{email}" }
-            if let Some(note) = note {
-                span { class: "badge-expiry", IconText { text: note } }
-            }
-            div { style: "display:flex;gap:var(--space-2);", PendingActions { email } }
-        }
-    }
-}
-
 /// The Pending row's `Resend`, which mails a fresh link for the change to
 /// `email` and goes gray behind its own 60 s countdown, its refresh, which
 /// fetches the user and says whether the change went through, and `Cancel`,
 /// which asks first and then drops the change, taking the row with it.
 #[component]
-fn PendingActions(email: String) -> Element {
+pub(super) fn PendingActions(email: String) -> Element {
     let mut session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
     let toast = use_toast();

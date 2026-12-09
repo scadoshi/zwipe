@@ -432,6 +432,33 @@
     margin-left: auto;
 }
 
+/* An address too long for its row takes a line of its own, whole, with its
+   badge and pencil under it. */
+.settings-row-value.account-email {
+    flex-wrap: wrap;
+}
+
+.account-email > span:first-child {
+    flex-shrink: 0;
+    max-width: 100%;
+}
+
+@media (max-width: 600px) {
+    .account-email > span:first-child {
+        flex-basis: 100%;
+        text-align: right;
+    }
+}
+
+/* A pending email change: the address, its link's time left and its
+   buttons, stacked at the row's right. */
+.account-pending {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-2);
+}
+
 /* Exceptions do nothing while Universes Beyond show: the row grays, and its
    ? still opens its hint. */
 .settings-row-muted > :is(.settings-row-label, .settings-row-chips) {

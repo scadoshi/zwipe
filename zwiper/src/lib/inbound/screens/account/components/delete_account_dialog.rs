@@ -41,11 +41,13 @@ pub(crate) fn DeleteAccountDialog(open: Signal<bool>) -> Element {
             title: dialog.title(),
             actions: vec![DialogAction::Dismiss(CANCEL.into()), delete.into()],
             {dialog.body()}
-            TextInput {
-                value: delete_password,
-                autocomplete: "current-password",
-                input_type: "password".to_string(),
-                placeholder: DELETE_PASSWORD.to_string(),
+            div { class: "form-plain dialog-field",
+                TextInput {
+                    value: delete_password,
+                    autocomplete: "current-password",
+                    input_type: "password".to_string(),
+                    label: DELETE_PASSWORD,
+                }
             }
         }
     }

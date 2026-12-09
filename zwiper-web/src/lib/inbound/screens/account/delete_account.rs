@@ -11,6 +11,7 @@ use zwipe_core::domain::auth::models::secret::Secret;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::auth::HttpDeleteUser;
 use zwipe_ui::account;
+use zwipe_ui::screens::account::{CANCEL, DELETE_PASSWORD, Dialog};
 use zwipe_ui::timing::DELETE_COUNTDOWN;
 
 use crate::inbound::chrome::authed::use_authed;
@@ -94,14 +95,16 @@ pub(super) fn DeleteAccountDialog(open: Signal<bool>) -> Element {
     rsx! {
         AlertDialog {
             open,
-            title: "Delete account",
-            actions: vec![DialogAction::Dismiss("Cancel".into()), delete.into()],
-            "This will permanently delete your account, all decks, and all card data. This can't be undone."
-            TextInput {
-                value: password,
-                input_type: "password".to_string(),
-                autocomplete: "current-password",
-                placeholder: "Password".to_string(),
+            title: Dialog::DeleteAccount.title(),
+            actions: vec![DialogAction::Dismiss(CANCEL.into()), delete.into()],
+            {Dialog::DeleteAccount.body()}
+            div { class: "form-plain dialog-field",
+                TextInput {
+                    value: password,
+                    input_type: "password".to_string(),
+                    autocomplete: "current-password",
+                    label: DELETE_PASSWORD,
+                }
             }
         }
     }

@@ -1,32 +1,25 @@
-//! Account: the `Account` list ending in Log out, the change sheets as
-//! centered modals, and a Danger zone panel at the bottom with Delete account. The
-//! version, website and privacy policy live on About.
+//! Account: the shared Account and Danger zone lists, the change sheets and the Delete account
+//! dialog. Log out lives in the nav; the version, website and privacy policy live on About.
 
-mod change_email;
+mod change_field;
 mod change_password;
-mod change_username;
 mod delete_account;
 mod verification;
 
-use components::hint::HintButton;
-use components::{Button, ButtonVariant, IconButton, icons};
+use chrono::Utc;
+use components::{AccountLists, AccountShown};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_ui::screens::account::{self as model, MoreItem};
+use zwipe_ui::account::pending_note;
+use zwipe_ui::screens::account::{Pending, Sheet};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
-use crate::inbound::chrome::hint_topic::HintTopic;
-use crate::inbound::chrome::logout_dialog::LogoutDialog;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
-use crate::inbound::screens::account::change_email::ChangeEmailSheet;
+use crate::inbound::screens::account::change_field::ChangeFieldSheet;
 use crate::inbound::screens::account::change_password::ChangePasswordSheet;
-use crate::inbound::screens::account::change_username::ChangeUsernameSheet;
 use crate::inbound::screens::account::delete_account::DeleteAccountDialog;
-use crate::inbound::screens::account::verification::{
-    EmailValue, PendingEmail, VerificationActions,
-};
-use crate::inbound::session::logout;
+use crate::inbound::screens::account::verification::{PendingActions, VerificationActions};
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
@@ -39,12 +32,10 @@ pub fn Account() -> Element {
     let mut session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
     let hint_open = use_one_time_hint(OneTimeHint::Profile);
-    let mut logout_open = use_signal(|| false);
     let mut delete_open = use_signal(|| false);
     let mut username_open = use_signal(|| false);
     let mut email_open = use_signal(|| false);
     let mut password_open = use_signal(|| false);
-    let log_out = use_callback(move |()| logout::logout(session, client));
 
     use_hook(move || {
         let Some(current) = session.peek().clone() else {
@@ -74,104 +65,34 @@ pub fn Account() -> Element {
             },
             div { class: "screen-content content-enter",
                 if let Some(s) = session().as_ref() {
-                    div { class: "settings-sections web-settings-pair",
-                        div { class: "settings-list",
-                            div { class: "settings-row",
-                                span { class: "settings-row-label", "Username" }
-                                div { class: "settings-row-value",
-                                    span { "{s.user.username}" }
-                                    IconButton {
-                                        label: model::CHANGE_USERNAME,
-                                        path: icons::PENCIL,
-                                        onclick: move |_| username_open.set(true),
-                                    }
-                                }
+                    AccountLists {
+                        shown: AccountShown {
+                            username: s.user.username.to_string(),
+                            email: s.user.email.to_string(),
+                            verified: s.user.email_verified_at.is_some(),
+                            pending: s.user.pending_email.as_ref().map(|email| Pending {
+                                email: email.to_string(),
+                                note: s.user.pending_email_expires_at.map(|at| pending_note(at, Utc::now())),
+                            }),
+                        },
+                        pending_actions: rsx! {
+                            if let Some(email) = s.user.pending_email.as_ref() {
+                                PendingActions { email: email.to_string() }
                             }
-                            div { class: "settings-row",
-                                RowLabel { label: "Email", topic: HintTopic::Email }
-                                div { class: "settings-row-value",
-                                    EmailValue {
-                                        email: s.user.email.to_string(),
-                                        is_verified: s.user.email_verified_at.is_some(),
-                                        on_change: move |()| email_open.set(true),
-                                    }
-                                }
-                            }
-                            if let Some(pending) = s.user.pending_email.as_ref() {
-                                div { class: "settings-row",
-                                    span { class: "settings-row-label", "Pending" }
-                                    div { class: "settings-row-value",
-                                        PendingEmail {
-                                            email: pending.to_string(),
-                                            expires_at: s.user.pending_email_expires_at,
-                                        }
-                                    }
-                                }
-                            }
-                            if s.user.email_verified_at.is_none() {
-                                div { class: "settings-row",
-                                    RowLabel { label: "Verification", topic: HintTopic::Verification }
-                                    div { class: "settings-row-value", VerificationActions {} }
-                                }
-                            }
-                            div { class: "settings-row",
-                                span { class: "settings-row-label", "Password" }
-                                div { class: "settings-row-value",
-                                    span { "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}" }
-                                    IconButton {
-                                        label: model::CHANGE_PASSWORD,
-                                        path: icons::PENCIL,
-                                        onclick: move |_| password_open.set(true),
-                                    }
-                                }
-                            }
-                            div { class: "settings-row",
-                                span { class: "settings-row-label", {model::LOG_OUT} }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        onclick: move |_| logout_open.set(true),
-                                        {model::LOG_OUT}
-                                    }
-                                }
-                            }
-                        }
-                        div { class: "settings-list danger-zone",
-                            div { class: "settings-list-header",
-                                span { class: "settings-list-title danger-zone-title", {model::DANGER_ZONE} }
-                            }
-                            div { class: "settings-row",
-                                span { class: "settings-row-label", {MoreItem::DeleteAccount.label()} }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        danger: true,
-                                        onclick: move |_| delete_open.set(true),
-                                        {model::DELETE}
-                                    }
-                                }
-                            }
-                        }
+                        },
+                        verification_actions: rsx! { VerificationActions {} },
+                        on_username: move |()| username_open.set(true),
+                        on_email: move |()| email_open.set(true),
+                        on_password: move |()| password_open.set(true),
+                        on_delete: move |()| delete_open.set(true),
                     }
                 }
             }
         }
         OneTimeHintDialog { hint: OneTimeHint::Profile, open: hint_open }
-        LogoutDialog { open: logout_open, on_confirm: log_out }
         DeleteAccountDialog { open: delete_open }
-        ChangeUsernameSheet { open: username_open }
-        ChangeEmailSheet { open: email_open }
+        ChangeFieldSheet { sheet: Sheet::Username, open: username_open }
+        ChangeFieldSheet { sheet: Sheet::Email, open: email_open }
         ChangePasswordSheet { open: password_open }
-    }
-}
-
-/// A row label with its `?`.
-#[component]
-fn RowLabel(label: String, topic: HintTopic) -> Element {
-    rsx! {
-        span { style: "display:flex;align-items:center;",
-            span { class: "settings-row-label", "{label}" }
-            HintButton { topic }
-        }
     }
 }

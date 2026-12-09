@@ -1,12 +1,11 @@
 //! The Change password sheet, a centered modal on a wide window, with its
 //! confirm dialog stacked on top.
 
-use components::hint::open_topic;
 use components::icons::{CHECK, DockIcon};
 use components::keys::{SHEET_ENTER, use_sheet_focus};
 use components::{
-    AlertDialog, BottomSheet, Button, ButtonVariant, DialogAction, SheetFrame, SheetWide,
-    TOAST_NORMAL, TOAST_QUICK, TextInput,
+    AlertDialog, BottomSheet, DialogAction, PasswordFields, SheetFrame, SheetWide, TOAST_NORMAL,
+    TOAST_QUICK,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -15,21 +14,19 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::auth::{HttpChangePassword, HttpRequestPasswordReset};
 use zwipe_core::http::messages;
 use zwipe_ui::account;
-use zwipe_ui::screens::account::{FORGOT_PASSWORD, RESET_LINK_SENT};
+use zwipe_ui::screens::account::RESET_LINK_SENT;
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
-use zwipe_ui::text::sentence_case;
 use zwipe_ui::write_repeat::{self, FormAnswer, FormRepeat};
 
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::enter_submit::EnterSubmit;
-use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::telemetry;
 
 /// Current, new and confirm. Only the new password is judged, once it or the
 /// confirmation has held text or after an attempt; the current one never
 /// is, so a password from before the policy can still be changed. `Save
 /// changes` (or Enter) opens the confirm dialog, whose `Confirm` checks again
-/// and sends. This device stays signed in. `Forgot password` in the header
+/// and sends. This device stays signed in. `Forgot your password?` under the current one
 /// emails the account a reset link, as the signed-out screen does, for a
 /// user who no longer knows the current one.
 #[component]
@@ -174,48 +171,21 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
                 open,
                 title: "Change password".to_string(),
                 closable: true,
-                trailing: rsx! {
-                    Button {
-                        variant: ButtonVariant::Action,
-                        class: "page-header-corner",
-                        disabled: sending_reset(),
-                        onclick: move |_| forgot.call(()),
-                        {FORGOT_PASSWORD}
-                    }
-                },
                 form {
-                    class: "flex-col text-center",
+                    class: "form-plain",
                     novalidate: true,
                     onsubmit: move |event| {
                         event.prevent_default();
                         ask_to_confirm();
                     },
                     EnterSubmit {}
-                    TextInput {
-                        value: current,
-                        id: "current_password",
-                        name: "current-password",
-                        autocomplete: "current-password",
-                        label: "Current password",
-                        input_type: "password",
-                    }
-                    TextInput {
-                        value: new_password,
-                        id: "new_password",
-                        name: "new-password",
-                        autocomplete: "new-password",
-                        label: "New password",
-                        input_type: "password",
-                        error: password_error.as_deref().map(sentence_case),
-                        on_info: open_topic(HintTopic::Password),
-                    }
-                    TextInput {
-                        value: confirm,
-                        id: "confirm_password",
-                        name: "confirm-password",
-                        autocomplete: "new-password",
-                        label: "Confirm password",
-                        input_type: "password",
+                    PasswordFields {
+                        current,
+                        new: new_password,
+                        confirm,
+                        error: password_error,
+                        forgot_off: sending_reset(),
+                        on_forgot: move |()| forgot.call(()),
                     }
                 }
                 // Save floats at the sheet's bottom right.
