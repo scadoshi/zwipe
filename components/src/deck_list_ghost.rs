@@ -111,7 +111,8 @@ mod tests {
     fn the_list_ghost_is_five_live_rows_with_every_chip_a_ghost_box_and_no_head() {
         let html = render(DeckListGhost);
         assert_eq!(
-            html.matches("class=\"card-row deck-row card-row-ghost\"").count(),
+            html.matches("class=\"card-row deck-row card-row-ghost\"")
+                .count(),
             NAMES.len(),
             "{html}"
         );
