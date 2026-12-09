@@ -167,7 +167,7 @@ a:not([class]) {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
     a:hover .ext {
         transform: none;
     }
