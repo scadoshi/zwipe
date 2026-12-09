@@ -141,7 +141,7 @@ fn RowView(
                     },
                     input {
                         class: "input input-compact",
-                        placeholder: field.placeholder(),
+                        "aria-label": field.placeholder(),
                         value,
                         r#type: "text",
                         autocapitalize: "none",
@@ -483,7 +483,7 @@ fn NumberBox(
     rsx! {
         input {
             class: "input input-compact input-narrow input-number-single",
-            placeholder: field.placeholder(),
+            "aria-label": field.placeholder(),
             value: text(),
             r#type: "text",
             inputmode: "decimal",
@@ -556,7 +556,7 @@ fn NumberPair(
         div { class: "flex-row gap-1 flex-center mb-1",
             input {
                 class: "input input-compact input-narrow",
-                placeholder: min.placeholder(),
+                "aria-label": min.placeholder(),
                 value: min_text(),
                 r#type: "text",
                 inputmode: "decimal",
@@ -577,7 +577,7 @@ fn NumberPair(
             span { class: "text-muted", "to" }
             input {
                 class: "input input-compact input-narrow",
-                placeholder: max.placeholder(),
+                "aria-label": max.placeholder(),
                 value: max_text(),
                 r#type: "text",
                 inputmode: "decimal",
@@ -658,7 +658,7 @@ fn Picker(
             input {
                 class: "input input-compact",
                 style: "flex: 1; margin-bottom: 0;",
-                placeholder: field.placeholder(),
+                "aria-label": field.placeholder(),
                 value: query(),
                 r#type: "text",
                 autocapitalize: "none",

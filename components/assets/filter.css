@@ -344,13 +344,6 @@
     margin: 0 auto;
 }
 
-/* A lone number box (Mana value) is as wide as its ten-character
-   placeholder, its padding and its border; a min and max pair keeps the
-   narrow width its Min and Max fit. */
-.input-narrow.input-number-single {
-    width: calc(10ch + 1rem + 2px);
-}
-
 @keyframes search-float-in {
     from {
         opacity: 0;
