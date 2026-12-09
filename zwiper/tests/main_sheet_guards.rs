@@ -2,10 +2,6 @@
 //! one test checks every row of it.
 
 #[path = "../../components/tests/support/sheet_rows.rs"]
-#[expect(
-    dead_code,
-    reason = "a shared test helper: this sheet has no Lacks rows"
-)]
 mod sheet_rows;
 
 use sheet_rows::{Row, Want};
@@ -40,6 +36,18 @@ const MAIN_ROWS: &[Row] = &[
         ".screen > .app-nav ~ .screen-content.card-page::before",
         Want::Has("margin-bottom: calc(-1 * var(--card-page-gap));"),
         "4cf564de3: the page's gap never opens under the header spacer",
+    ),
+    (
+        "",
+        ".card-page",
+        Want::Lacks("justify-content"),
+        "the card page starts at its title: a centered column taller than the screen hides it",
+    ),
+    (
+        "",
+        ".card-page-image",
+        Want::Has("margin-block: auto;"),
+        "the card centers in the room under the title",
     ),
 ];
 

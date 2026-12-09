@@ -50,7 +50,7 @@ use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::swipe_confirm::{self, Said, SwipeConfirmChip};
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::component;
-use crate::inbound::components::{held_open, hint_dialog, ui_toast};
+use crate::inbound::components::{hint_dialog, ui_toast};
 use crate::inbound::screens::deck::card::components::card_info::{
     CardDetailsSheet, CardSkeleton, use_describe_tag,
 };
@@ -442,7 +442,6 @@ pub(crate) fn SwipeSelect(
     // The screen stays mounted and fades via CSS (`.show`). The inner content is
     // unmounted whenever closed so a just-committed card can't snap back to
     // center mid-fade; the solid screen simply fades out, easing the form in.
-    let backdrop = held_open::use_held_open(open.into());
     let screen_class = if open() {
         "screen swipe-select-screen show"
     } else {
@@ -517,11 +516,6 @@ pub(crate) fn SwipeSelect(
 
     rsx! {
         div { class: "{screen_class}", style: layer().map(|z| format!("--overlay-z: {z};")),
-            // A screen over another paints its own backdrop, since .screen is
-            // clear and the one beneath would show through.
-            if backdrop {
-                ::components::GridCells { still: true }
-            }
             if open() {
                 ScreenHeader { back: move |()| driver.dispatch(Action::Back), search: false }
 

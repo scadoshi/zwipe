@@ -181,9 +181,6 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
         div {
             class: "screen examples-overlay",
             style: layer().map(|z| format!("--overlay-z: {z};")),
-            // An overlay screen paints its own backdrop, since .screen is clear
-            // and the screen beneath would show through.
-            ::components::GridCells { still: true }
             ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
             OneTimeHintDialog { open: examples_hint_open, hint: OneTimeHint::OtagExamples }

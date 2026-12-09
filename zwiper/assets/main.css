@@ -342,8 +342,7 @@ body {
 /* ---- Deck: the Cards layer ---- */
 
 /* A deck's Cards screen over its Profile while the route holds
-   ?view=cards, at its place on the overlay stack. Its own grid tiles hide
-   the Profile under it (the kit's `.screen:has(> .grid-cells)`). */
+   ?view=cards, at its place on the overlay stack. */
 .app-cards-layer > .screen {
     z-index: var(--overlay-z, 200);
 }
@@ -369,9 +368,6 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    /* Safe: a column taller than the screen starts at its title, never cut
-       off above the scroll's top. */
-    justify-content: safe center;
     gap: var(--card-page-gap);
     padding: var(--space-3) var(--space-4) calc(var(--space-4) + var(--space-7));
     box-sizing: border-box;
@@ -383,7 +379,11 @@ body {
     margin-bottom: calc(-1 * var(--card-page-gap));
 }
 
+/* The title keeps its row at the column's top; the card centers in the room
+   under it, and a card taller than that room runs on below, never over the
+   title. */
 .card-page-image {
+    margin-block: auto;
     width: 100%;
     max-width: min(100%, calc(var(--card-page-room) * 488 / 680));
 }

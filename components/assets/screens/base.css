@@ -92,7 +92,8 @@ button {
     display: flex;
     flex-direction: column;
     width: 100%;
-    /* No fill: orangui's GridCells layer under the screen is the backdrop. */
+    /* The page color, so a screen stacked over another hides it. */
+    background-color: var(--bg-primary);
     color: var(--text-primary);
 }
 

@@ -22,10 +22,10 @@ pub const BUTTON_LABEL: &str = "Help and feedback";
 pub const CLOSE: &str = "Close";
 
 /// The button that opens the problem report email from [`report_mailto`].
-pub const REPORT: &str = "Report a problem \u{2197}";
+pub const REPORT: &str = "Report a problem";
 
 /// The button that opens the Discord invite.
-pub const DISCORD: &str = "Join the Discord \u{2197}";
+pub const DISCORD: &str = "Join the Discord";
 
 /// The report email's subject.
 const SUBJECT: &str = "Zwipe problem report";
@@ -68,8 +68,8 @@ mod tests {
         assert_eq!(GLYPH, "!");
         assert_eq!(BUTTON_LABEL, "Help and feedback");
         assert_eq!(CLOSE, "Close");
-        assert_eq!(REPORT, "Report a problem ↗");
-        assert_eq!(DISCORD, "Join the Discord ↗");
+        assert_eq!(REPORT, "Report a problem");
+        assert_eq!(DISCORD, "Join the Discord");
     }
 
     #[test]

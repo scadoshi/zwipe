@@ -727,7 +727,6 @@ pub fn SwipeSelect(
         div {
             class: if open() { "screen swipe-select-screen web-swipe-select web-scroll-screen show" } else { "screen swipe-select-screen web-swipe-select web-scroll-screen" },
             style: layer().map(|z| format!("--overlay-z: {z};")),
-            components::GridCells { still: true }
             if open() {
                 SwipeSelectBody {
                     pile,

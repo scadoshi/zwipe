@@ -29,23 +29,6 @@ const KEYBOARD_CARDS: &str = concat!(
     ".web-deck-row, .deck-head-card-image, .deck-featured-card, .floatable) *",
 );
 
-/// The panel lift's shadow selector, which leaves a popout's card alone.
-const LIFT_SHADOW: &str = concat!(
-    ".web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list)",
-    ":hover:not(:is(.screen .screen, .bottom-sheet, ",
-    ".alert-dialog, .web-swipe-details, .web-examples-details, .popout) *)",
-);
-
-/// The panel lift's rise selector, which leaves a popout's card alone.
-const LIFT_RISE: &str = concat!(
-    ".web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list)",
-    ":hover:not(:is(.screen .screen, .bottom-sheet, ",
-    ".alert-dialog, .web-swipe-details, .web-examples-details, .popout) *)",
-    ":not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, ",
-    ".heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, ",
-    ".web-form-panel, .web-section, .settings-list, .deck-fold, .card-group):hover))",
-);
-
 /// The bottom gap the swipe screens' docks keep, alone or in the bottom row.
 const DOCK_GAP: &str = "calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-2));";
 
@@ -133,18 +116,6 @@ const WEB_ROWS: &[Row] = &[
         ".web-main::before",
         Want::Has("animation-timeline: --site-footer;"),
         "f5850d5ff: rising with the footer",
-    ),
-    (
-        "",
-        LIFT_SHADOW,
-        Want::Has("box-shadow: var(--shadow-md);"),
-        "c7a3d7d6a: a popout's card never lifts under hover out from under the popout's border",
-    ),
-    (
-        "",
-        LIFT_RISE,
-        Want::Has("transform: translateY(-3px);"),
-        "c7a3d7d6a: nor rises",
     ),
     (
         "@media (prefers-reduced-motion: reduce) {",

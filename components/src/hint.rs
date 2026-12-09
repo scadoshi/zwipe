@@ -7,7 +7,7 @@
 //! site's guides draw their `[[icon]]` tokens through [`KeyGlyph`] too, so an
 //! icon looks the same in the app's hint and on the web.
 //!
-//! [`guide_for_screen`], [`guide_for_one_time`] and [`guide_for_swipe_select`] are the "See guide ↗"
+//! [`guide_for_screen`], [`guide_for_one_time`] and [`guide_for_swipe_select`] are the "See guide"
 //! action a screen's main hint offers when a guide goes
 //! deeper: the one-time hint a screen opens with, or its header hint. A
 //! panel's or field's `?` answers its own quick question and offers no guide.
@@ -196,7 +196,7 @@ pub fn ContentHintDialog(
 }
 
 /// The guide action's label.
-pub(crate) const SEE_GUIDE: &str = "See guide \u{2197}";
+pub(crate) const SEE_GUIDE: &str = "See guide";
 
 /// The guide action for a screen's header hint, by the `?` topic that
 /// explains the same thing, empty when the topic has no guide.

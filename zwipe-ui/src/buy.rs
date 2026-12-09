@@ -11,10 +11,10 @@ use zwipe_core::http::contracts::deck::HttpSharedDeck;
 use crate::deck_cards::keys::{RowInfo, RowKind};
 
 /// The store dialog's link to `TCGplayer`.
-pub const TCGPLAYER: &str = "TCGplayer \u{2197}";
+pub const TCGPLAYER: &str = "TCGplayer";
 
 /// The store dialog's link to `Card Kingdom`.
-pub const CARD_KINGDOM: &str = "Card Kingdom \u{2197}";
+pub const CARD_KINGDOM: &str = "Card Kingdom";
 
 /// The store dialog's button that closes it, before the retailer links.
 pub const CLOSE: &str = "Close";

@@ -69,4 +69,13 @@ mod tests {
         }));
         assert_eq!(actions, expected);
     }
+
+    #[test]
+    fn a_store_link_leaves_its_arrow_to_the_dialog() {
+        for action in store_actions(buy::cards_links([(1, "Sol Ring", None)])) {
+            if let DialogAction::Link { label, .. } = action {
+                assert!(!label.contains('\u{2197}'), "{label}");
+            }
+        }
+    }
 }

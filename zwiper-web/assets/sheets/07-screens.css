@@ -92,7 +92,8 @@ button {
     display: flex;
     flex-direction: column;
     width: 100%;
-    /* No fill: orangui's GridCells layer under the screen is the backdrop. */
+    /* The page color, so a screen stacked over another hides it. */
+    background-color: var(--bg-primary);
     color: var(--text-primary);
 }
 
@@ -3775,20 +3776,6 @@ img.card-ghost {
     to {
         opacity: 0;
     }
-}
-
-/* The shell is its own stacking context, so orangui's GridCells layer (z-index -1)
-   stays under every screen, sheet and dialog in it, including mid-rain when
-   each cell carries a transform. */
-.app-shell {
-    isolation: isolate;
-}
-
-/* A screen stacked over another (the pickers, the dictionary) carries its
-   own GridCells; this is the floor under that, so a stacked screen without
-   one still hides what it covers. */
-.screen .screen {
-    background-color: var(--bg-sink);
 }
 
 /* =========================

@@ -16,7 +16,6 @@ use zwipe_core::domain::deck::format::Format;
 use zwipe_ui::deck::form;
 use zwipe_ui::deck::pickers::{self, Picker};
 
-use crate::inbound::components::held_open;
 use crate::inbound::components::screen_header::ScreenHeader;
 
 /// In-place format picker, up while `open`. A chip tap goes to `on_tap`, which picks the format or clears it when it is the one picked, with the command-zone knock-on clears. The dock's checkmark (`on_save`) stays off while `unchanged`; the header's back arrow and the OS back gesture go to `on_back`: the form puts the format and command zone back as they were when the picker opened, asking first (`asking`) when that throws a pick away.
@@ -48,7 +47,6 @@ pub(crate) fn FormatSelect(
     });
     let mut hint_open = use_signal(|| false);
 
-    let backdrop = held_open::use_held_open(open);
     let screen_class = if open() {
         "screen swipe-select-screen show"
     } else {
@@ -74,11 +72,6 @@ pub(crate) fn FormatSelect(
 
     rsx! {
         div { class: "{screen_class}", style: layer().map(|z| format!("--overlay-z: {z};")),
-            // A screen over another paints its own backdrop, since .screen is
-            // clear and the one beneath would show through.
-            if backdrop {
-                ::components::GridCells { still: true }
-            }
             if open() {
                 ScreenHeader { back: move |()| back.call(()), search: false }
 

@@ -40,10 +40,9 @@
     }
 }
 
-/* html wears the theme's page color, the footer's, so a rubber-band
-   overscroll past the footer shows the footer's color; body wears the sink
-   the grid's layer paints. The root copies both from the themed shell
-   (`--page-edge`, `--page-sink`). The page scrolls as one document. */
+/* html and body wear the theme's page color, so a rubber-band overscroll
+   shows it too. The root copies it from the themed shell (`--page-edge`).
+   The page scrolls as one document. */
 html {
     overflow: auto;
     background-color: var(--page-edge, var(--bg-primary));
@@ -72,7 +71,7 @@ html:has(.card-swipe) body,
 }
 
 body {
-    background-color: var(--page-sink, var(--bg-sink));
+    background-color: var(--page-edge, var(--bg-primary));
     color: var(--text-primary);
     font-family: "JetBrains Mono", monospace;
     font-weight: 400;
@@ -499,73 +498,6 @@ body {
         max-width: none;
         margin: 0;
         box-sizing: border-box;
-    }
-}
-
-/* ---- Panel lift ----
-
-   zwipe.net's: under a mouse a panel takes the medium shadow and the
-   accent border, and rises 3px; a fold and a card list's group hold still. The
-   .web-main prefix outranks the kit's `transition: border-color`, and an
-   entrance animation fills backwards only, so its end transform lets go
-   of the lift. A panel in a sheet, a dialog, a screen over the page, a
-   docked details panel or the Send to popup holds still. One holding card rows, a sheet, a
-   picker screen, a preview, a dock, a heatmap (its floating tip) or a grid
-   backdrop takes the shadow and border but does not rise: a transform
-   makes the panel the containing block of the fixed overlays inside it.
-   A panel whose inner panel is under the mouse keeps its shadow and
-   border but holds still, so only the inner one rises. Any width with a
-   mouse. */
-@media (hover: hover) {
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list) {
-        transition:
-            border-color 0.4s ease,
-            min-height 0.3s ease,
-            transform 0.4s ease,
-            box-shadow 0.4s ease;
-    }
-
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list):is(.content-enter, .content-enter-delayed, .row-enter) {
-        animation-fill-mode: backwards;
-    }
-
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *) {
-        box-shadow: var(--shadow-md);
-        border-color: var(--accent-primary);
-    }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .web-main :is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list):hover:not(:is(.screen .screen, .bottom-sheet, .alert-dialog, .web-swipe-details, .web-examples-details, .popout) *):not(:has(.card-row, .bottom-sheet, .screen, .image-preview-container, .action-dock, .heat-grid, .grid-cells, .swipe-bottom-row)):not(:has(:is(.panel-card, .home-flavor, .web-form-panel, .web-section, .settings-list, .deck-fold, .card-group):hover)) {
-        transform: translateY(-3px);
-    }
-}
-
-/* A deck on Decks is a card row, so the kit's row hover reaches it with a
-   scale. Under a mouse it keeps the panel corners it shares with that
-   hover and the row hover's tint, and lifts as a panel does: the
-   medium shadow, and a 3px rise where motion is welcome, at the panel
-   lift's timing. Its entrance fills backwards only, so its end transform
-   lets go of the hover. */
-@media (hover: hover) {
-    .card-row.deck-row {
-        animation-fill-mode: backwards;
-        transition:
-            background-color 0.15s ease,
-            transform 0.4s ease,
-            box-shadow 0.4s ease;
-    }
-
-    .card-row.deck-row:not(.expanded):hover {
-        border-radius: var(--panel-radius);
-        transform: none;
-        box-shadow: var(--shadow-md);
-    }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .card-row.deck-row:not(.expanded):hover {
-        transform: translateY(-3px);
     }
 }
 
@@ -1425,12 +1357,6 @@ body {
         animation: modal-enter var(--enter-duration) var(--ease-enter) backwards;
     }
 
-    /* The backdrop keeps its fill and drops the tiles: the grid lives only
-       on the app's own backdrop. */
-    .screen.web-large-modal > .grid-cells .grid-cells-canvas {
-        display: none;
-    }
-
     .web-examples-body {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1585,10 +1511,10 @@ body {
     }
 
     /* The details stand on the page itself, as the Deck drawer does: the
-       page's color over the tiles, no edge, no lift under the mouse. */
+       page's color, no edge. */
     :is(.web-swipe-details, .web-examples-details) > .card-details-panel {
         border: 0;
-        background-color: var(--page-sink, var(--bg-sink));
+        background-color: var(--page-edge, var(--bg-primary));
         box-shadow: none;
     }
 }
@@ -1818,8 +1744,7 @@ body {
 
 /* A deck's Cards on a phone (DeckCardsLayer): a full-screen layer over its
    Profile at its place on the overlay stack, under the nav, which takes its
-   title, `?` and back arrow, scrolling as a screen does. Its own grid tiles
-   hide the Profile (the kit's `.screen:has(> .grid-cells)`). */
+   title, `?` and back arrow, scrolling as a screen does. */
 .web-cards-layer {
     top: var(--web-nav-h, 4.7rem);
     z-index: var(--overlay-z, 200);
@@ -2061,7 +1986,7 @@ body {
         width: calc(var(--web-dock-panel-width) + 2 * var(--space-2));
         max-height: calc(100dvh - var(--web-dock-panel-top) - 1rem + var(--space-2));
         padding: var(--panel-pad);
-        background-color: var(--page-sink, var(--bg-sink));
+        background-color: var(--page-edge, var(--bg-primary));
         overflow-y: auto;
         overscroll-behavior: contain;
         box-sizing: border-box;
@@ -2096,8 +2021,7 @@ body {
 }
 
 @media (min-width: 900px) {
-    .screen.web-swipe-select,
-    .web-swipe-select > .grid-cells {
+    .screen.web-swipe-select {
         top: var(--web-nav-h, 4.7rem);
     }
 

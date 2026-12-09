@@ -226,7 +226,6 @@ pub fn OracleTagExamples(
         div {
             class: "screen examples-overlay web-examples web-large-modal",
             style: layer().map(|z| format!("--overlay-z: {z};")),
-            crate::GridCells { still: true }
             PageHeader {
                 title: "Examples",
                 leading: rsx! {

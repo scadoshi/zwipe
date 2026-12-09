@@ -1,4 +1,4 @@
-//! Which guide goes with each hint, for the "See guide ↗" link a hint dialog offers.
+//! Which guide goes with each hint, for the "See guide" link a hint dialog offers.
 //!
 //! A hint answers the quick question; its guide answers the long one. Every client links the same hint to the same guide through [`HintTopic::guide_slug`] and [`one_time_slug`], and builds the address with [`url`]: the web app to its own guide pages, the phone app to the web app's in the browser. A hint with no guide gets no link. Both matches are exhaustive, so a new hint has to say whether it has a guide.
 //!

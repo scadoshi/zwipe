@@ -16,7 +16,6 @@ use dioxus::prelude::*;
 use zwipe_core::domain::deck::{DeckTagView, MAX_DECK_TAGS};
 use zwipe_ui::deck::pickers::{self, Picker};
 
-use crate::inbound::components::held_open;
 use crate::inbound::components::screen_header::ScreenHeader;
 
 /// In-place tag picker, up while `open`, over the server-delivered `catalog` (`GET /api/deck/tags`), so a new deck tag is selectable without a client release. `selected` holds the deck's tag slugs; a chip tap goes to `on_toggle` and the × to `on_clear`. The dock's checkmark (`on_save`) stays off while `unchanged`; the header's back arrow and the OS back gesture go to `on_back`: the form puts back the tags it opened on, asking first (`asking`) when that throws a pick away.
@@ -50,7 +49,6 @@ pub(crate) fn TagSelect(
     let listening = use_memo(move || open() && !asking());
     let layer = use_overlay_back_action(listening.into(), back);
 
-    let backdrop = held_open::use_held_open(open);
     let screen_class = if open() {
         "screen swipe-select-screen show"
     } else {
@@ -82,11 +80,6 @@ pub(crate) fn TagSelect(
 
     rsx! {
         div { class: "{screen_class}", style: layer().map(|z| format!("--overlay-z: {z};")),
-            // A screen over another paints its own backdrop, since .screen is
-            // clear and the one beneath would show through.
-            if backdrop {
-                ::components::GridCells { still: true }
-            }
             if open() {
                 ScreenHeader { back: move |()| back.call(()), search: false }
 

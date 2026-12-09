@@ -947,8 +947,8 @@ fn the_copy_matches_the_app() {
             "Buy card",
             "Buy this card from a retailer.",
             "Close",
-            "TCGplayer \u{2197}",
-            "Card Kingdom \u{2197}"
+            "TCGplayer",
+            "Card Kingdom"
         ]
     );
 }

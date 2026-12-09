@@ -6,9 +6,7 @@ use dioxus::prelude::*;
 
 use crate::icons::CHECK;
 use crate::keys::{SHEET_ENTER_OR_CLOSE, focus_by_id, use_page_keys, use_sheet_focus};
-use crate::{
-    ActionDock, BackArrow, ClearWrap, DockAction, DrawerSheet, GridCells, PageHeader, use_min_width,
-};
+use crate::{ActionDock, BackArrow, ClearWrap, DockAction, DrawerSheet, PageHeader, use_min_width};
 
 /// The width, in pixels, from which a picker is a drawer beside the page; narrower it is a
 /// screen over it.
@@ -67,7 +65,6 @@ pub fn PickerSheet(
             div {
                 class: if shown { "screen swipe-select-screen picker-screen show" } else { "screen swipe-select-screen picker-screen" },
                 style: layer.map(|z| format!("--overlay-z: {z};")),
-                GridCells { still: true }
                 if shown {
                     PageHeader {
                         title,

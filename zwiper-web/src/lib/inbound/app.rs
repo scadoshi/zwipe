@@ -397,11 +397,11 @@ const FIND_KEYS_JS: &str = r#"window.addEventListener('keydown', (e) => {
 }, true);
 "#;
 
-/// Copies the shell's page color and sink onto html as `--page-edge` and
-/// `--page-sink`, which html and body paint: html sits above the themed
-/// shell, and themes.css's `:root` defaults outweigh a theme class there, so
-/// it reads the theme's colors from the shell.
-const ROOT_THEME_JS: &str = "(() => { const shell = document.querySelector('.app-shell'); if (!shell) return; const css = getComputedStyle(shell); const root = document.documentElement.style; root.setProperty('--page-edge', css.getPropertyValue('--bg-primary').trim()); root.setProperty('--page-sink', css.getPropertyValue('--bg-sink').trim()); })()";
+/// Copies the shell's page color onto html as `--page-edge`, which html and
+/// body paint: html sits above the themed shell, and themes.css's `:root`
+/// defaults outweigh a theme class there, so it reads the theme's color from
+/// the shell.
+const ROOT_THEME_JS: &str = "(() => { const shell = document.querySelector('.app-shell'); if (!shell) return; const css = getComputedStyle(shell); const root = document.documentElement.style; root.setProperty('--page-edge', css.getPropertyValue('--bg-primary').trim()); })()";
 
 /// The themed element every screen sits in. A theme change wipes over it.
 /// `splash` opens it on the splash.
@@ -430,7 +430,6 @@ fn ThemeShell(splash: bool, children: Element) -> Element {
     );
     rsx! {
         div { class: "app-shell {class} {pips} {foil}",
-            components::GridCells { still: true }
             // The opening: the field rains in under the mark, then fades to
             // the first screen while it mounts underneath.
             if splash {

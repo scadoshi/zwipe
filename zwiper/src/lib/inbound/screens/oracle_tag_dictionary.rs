@@ -136,9 +136,6 @@ pub fn OracleTagDictionary(open: Signal<bool>, on_use: EventHandler<String>) -> 
         div {
             class: "screen dict-overlay",
             style: layer().map(|z| format!("--overlay-z: {z};")),
-            // An overlay screen paints its own backdrop, since .screen is clear
-            // and the screen beneath would show through.
-            ::components::GridCells { still: true }
             ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
             div { class: "screen-content content-enter",

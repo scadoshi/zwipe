@@ -189,7 +189,6 @@ pub fn OracleTagDictionary(mut open: Signal<bool>, on_use: EventHandler<String>)
         div {
             class: "screen dict-overlay web-large-modal web-dictionary",
             style: layer().map(|z| format!("--overlay-z: {z};")),
-            components::GridCells { still: true }
             PageHeader {
                 title: "Oracle tags",
                 leading: rsx! {

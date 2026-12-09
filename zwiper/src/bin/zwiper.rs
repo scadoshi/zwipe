@@ -150,8 +150,6 @@ fn ThemeWrapper(children: Element) -> Element {
     );
     rsx! {
         div { class: "app-shell {class} {pips} {foil}",
-            // In place from the start; the splash is what rains.
-            components::GridCells { still: true }
             // The opening: the field rains in under the mark, then fades to
             // the first screen while it mounts underneath.
             components::Splash {
