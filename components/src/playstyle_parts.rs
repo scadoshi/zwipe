@@ -11,7 +11,7 @@ use zwipe_ui::playstyle::{
 use zwipe_ui::screens::playstyle as model;
 
 use crate::hint::HintButton;
-use crate::{Chip, DataBar, DataBarGhost, OtagDef};
+use crate::{Chip, ChipBarsGhost, ColorBarsGhost, DataBar, DataBarGhost, GhostText, OtagDef};
 
 /// A chip's stable key: the identity's codes, `C` for colorless.
 #[must_use]
@@ -79,6 +79,57 @@ pub fn SummaryRows(summary: ProfileSummary) -> Element {
             }
             if let Some(value) = summary.color {
                 SummaryIdentityRow { label: model::SUMMARY_TOP_COLOR, value }
+            }
+        }
+    }
+}
+
+/// The Card roles chart's ghost chips, as wide as the roles' short labels, one per row it
+/// typically holds.
+const ROLE_GHOST_CHIPS: [u16; 10] = [4, 4, 5, 5, 5, 5, 4, 5, 5, 5];
+
+/// A profile section's body while Playstyle loads: Colors' bars, Summary's rows, the Card roles
+/// chip chart or the Oracle tags table.
+#[component]
+pub fn ProfileSectionGhost(section: model::Section) -> Element {
+    match section {
+        model::Section::Colors => rsx! { ColorBarsGhost {} },
+        model::Section::Summary => rsx! { SummaryGhost {} },
+        model::Section::Roles => rsx! { ChipBarsGhost { chips: ROLE_GHOST_CHIPS.to_vec() } },
+        model::Section::Tags => rsx! { TagTableGhost {} },
+    }
+}
+
+/// How many characters wide `words` draw, for a ghost bar standing in for them.
+fn width(words: &str) -> u16 {
+    u16::try_from(words.chars().count()).unwrap_or(u16::MAX)
+}
+
+/// [`SummaryRows`] while Playstyle loads, each label above its value: the deck count, then a
+/// two-color top identity and a top color, their pips faint in their colors before the count.
+#[component]
+pub fn SummaryGhost() -> Element {
+    rsx! {
+        div { class: "flex-col", "aria-hidden": "true",
+            div { class: "settings-row info-row-stacked",
+                span { class: "settings-row-label", GhostText { chars: width(model::SUMMARY_DECKS) } }
+                span { class: "info-row-value", GhostText { chars: 2 } }
+            }
+            for (label, pips) in [
+                (model::SUMMARY_TOP_COLORS, &[Color::White, Color::Blue][..]),
+                (model::SUMMARY_TOP_COLOR, &[Color::White][..]),
+            ] {
+                div { key: "{label}", class: "settings-row info-row-stacked",
+                    span { class: "settings-row-label", GhostText { chars: width(label) } }
+                    span { class: "info-row-value identity-pips",
+                        for &color in pips {
+                            span { key: "{color:?}", class: "ghost-box",
+                                i { class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost" }
+                            }
+                        }
+                        GhostText { chars: 2 }
+                    }
+                }
             }
         }
     }
@@ -381,5 +432,38 @@ mod tests {
             );
         }
         assert!(!html.contains("stat-chip"), "no chip ghosts: {html}");
+    }
+
+    #[test]
+    fn the_summary_ghost_stacks_its_rows_as_the_loaded_summary_does() {
+        let mut dom = VirtualDom::new(|| rsx! { SummaryGhost {} });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert_eq!(
+            html.matches("settings-row info-row-stacked").count(),
+            3,
+            "{html}"
+        );
+        assert_eq!(html.matches("identity-pips").count(), 2, "{html}");
+        assert_eq!(html.matches("ms-cost").count(), 3, "{html}");
+        assert!(!html.contains(model::SUMMARY_DECKS), "no words: {html}");
+    }
+
+    #[test]
+    fn each_profile_section_ghosts_its_own_body() {
+        let render = |section: model::Section| {
+            let mut dom = VirtualDom::new_with_props(
+                ProfileSectionGhost,
+                ProfileSectionGhostProps { section },
+            );
+            dom.rebuild_in_place();
+            dioxus_ssr::render(&dom)
+        };
+        assert!(render(model::Section::Summary).contains("info-row-stacked"));
+        assert_eq!(
+            render(model::Section::Roles).matches("chart-track").count(),
+            ROLE_GHOST_CHIPS.len()
+        );
+        assert!(!render(model::Section::Colors).contains("info-row-stacked"));
     }
 }

@@ -6,10 +6,10 @@
 //! What the screen knows and does is `zwipe_ui::screens::activity`; this
 //! file draws its state and performs its effects.
 
-/// The screen's accordion sections and hard passes group.
+/// The screen's sections and hard passes group.
 pub(crate) mod sections;
 
-use components::{CardListFoldGhost, ChipBarsGhost, HeatCellsGhost, ScreenTitle};
+use components::{ActivityRatesGhost, ActivityYearGhost, CardListFoldGhost, ScreenTitle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -18,7 +18,6 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_ui::activity::RateKind;
 use zwipe_ui::screens::activity::{
     self as model, Action, Destination, Effect, Section, State, Status,
 };
@@ -36,7 +35,6 @@ use crate::inbound::screens::deck::card::components::card_row::{
 };
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
-use crate::inbound::screens::deck::components::skeletons::{ChipGhost, ChipRowGhost};
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 
 /// Activity's model with the handles that perform its effects. Copy, so
@@ -94,55 +92,16 @@ impl Driver {
 }
 
 /// The screen while its first fetch is out, each section under its group
-/// head's ghost ([`CardListFoldGhost`]): Activity on the year's grid as empty
-/// cells ([`HeatCellsGhost`]), its three tags at a loaded year's widths, a
-/// rule, then Totals, its title chip in its tone over four bars and their
-/// labels' lines; Card roles and Oracle tags, each its `Show` row and bars;
-/// then the Most skipped group, its rows a thumb and a bar.
+/// head's ghost as it arrives: Activity open ([`ActivityYearGhost`]), Card
+/// roles and Oracle tags shut ([`ActivityRatesGhost`]), then the Most
+/// skipped group, its rows a thumb and a bar.
 #[component]
 fn ActivitySkeleton() -> Element {
     rsx! {
         div { style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
-            CardListFoldGhost { chars: Section::Activity.title().len(), hint: true,
-                HeatCellsGhost { columns: components::ACTIVITY_GHOST_COLUMNS }
-                div { class: "heat-readout",
-                    div { class: "heat-readout-row",
-                        for words in model::READOUT_GHOST_TAGS {
-                            span { key: "{words}", class: "tag heat-readout-tag ghost-box", {words} }
-                        }
-                    }
-                }
-                hr { class: "card-row-rule card-row-rule-muted activity-rule" }
-                div { class: "activity-outcomes activity-ghost-chart",
-                    span { class: "chart-label",
-                        span { class: "stat-chip chart-label-chip ghost-box", {model::TOTALS} }
-                    }
-                    div { class: "activity-ghost-bars",
-                        for (i, pct) in [70, 100, 20, 35].into_iter().enumerate() {
-                            div { key: "{i}", class: "activity-ghost-column",
-                                div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;" }
-                            }
-                        }
-                    }
-                    div { class: "activity-ghost-labels",
-                        for (i, chars) in [5, 7, 10, 7].into_iter().enumerate() {
-                            span { key: "{i}", class: "activity-ghost-label",
-                                span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-                            }
-                        }
-                    }
-                }
-            }
+            ActivityYearGhost {}
             for section in [Section::Roles, Section::Tags] {
-                CardListFoldGhost { key: "{section.title()}", chars: section.title().len(), hint: true,
-                    div { class: "activity-rates",
-                        ChipRowGhost {
-                            label: model::SHOW,
-                            chips: RateKind::ALL.map(|kind| ChipGhost::words(kind.label(), kind == RateKind::default())).to_vec(),
-                        }
-                        ChipBarsGhost { chips: vec![6, 9, 12, 8, 15, 7], suffixed: true }
-                    }
-                }
+                ActivityRatesGhost { key: "{section.title()}", section, shut: !section.opens_on_entry() }
             }
             CardListFoldGhost { chars: model::PASSES_TITLE.len(), hint: true, rows: 10 }
         }
@@ -150,7 +109,7 @@ fn ActivitySkeleton() -> Element {
 }
 
 /// How the user picks: the Activity, Card roles and Oracle tags sections,
-/// each under the deck page's group head and open on entry, then their hard
+/// each under the deck page's group head, Activity alone open on arrival, then their hard
 /// passes as card rows. A failed first fetch says so; an account with nothing swiped yet
 /// gets one line.
 #[component]

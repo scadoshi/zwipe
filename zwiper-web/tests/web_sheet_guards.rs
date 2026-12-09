@@ -34,6 +34,12 @@ const DOCK_GAP: &str = "calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-
 
 const WEB_ROWS: &[Row] = &[
     (
+        NARROW,
+        ".web-activity .activity-passes {",
+        Want::Has("order: 1;"),
+        "below the breakpoint Most skipped alone moves after Card roles and Oracle tags",
+    ),
+    (
         "@media (max-width: 899px) {",
         ".web-card-page",
         Want::Lacks("justify-content"),

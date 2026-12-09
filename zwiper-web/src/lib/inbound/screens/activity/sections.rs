@@ -11,19 +11,11 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::{HttpActivity, HttpHardPass};
 use zwipe_ui::activity::{self, NONE_REMOVED, PASSES_EMPTY, ROLES_EMPTY, RateKind, TAGS_EMPTY};
+use zwipe_ui::screens::activity::{PASSES_TITLE, Section};
 
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 use crate::inbound::chrome::hint_topic::HintTopic;
-
-/// The heatmap section's head.
-const ACTIVITY_TITLE: &str = "Activity";
-/// The role rates section's head.
-const ROLES_TITLE: &str = "Card roles";
-/// The tag rates section's head.
-const TAGS_TITLE: &str = "Oracle tags";
-/// The hard passes group's header.
-const PASSES_TITLE: &str = "Most skipped";
 
 /// The Activity section: the year's heatmap over the Totals columns, under the deck page's
 /// group head, left out with nothing to show.
@@ -36,7 +28,7 @@ pub fn ActivityYear(activity: HttpActivity) -> Element {
         if has_days || has_outcomes {
             div { class: "web-activity-year",
                 CardListFold {
-                    title: ACTIVITY_TITLE,
+                    title: Section::Activity.title(),
                     hint: rsx! { HintButton { topic: HintTopic::Activity } },
                     div { class: "web-activity-year-body",
                         if has_days {
@@ -65,9 +57,10 @@ pub fn ActivityYear(activity: HttpActivity) -> Element {
 
 /// Card roles and Oracle tags: a rate chart each over one shared `Show`
 /// pick, each under the deck page's group head. Both stay with nothing to
-/// show, with a line saying what fills them.
+/// show, with a line saying what fills them. They open on arrival only on a
+/// `wide` window, as [`Section::opens_on_entry`] says for a narrow one.
 #[component]
-pub fn ActivityRates(activity: HttpActivity) -> Element {
+pub fn ActivityRates(activity: HttpActivity, wide: bool) -> Element {
     let mut kind = use_signal(RateKind::default);
     let swipe_tags = activity.tags.clone();
     let role_bars = activity::role_rate_bars(kind(), &activity.roles, &activity.tags);
@@ -99,7 +92,8 @@ pub fn ActivityRates(activity: HttpActivity) -> Element {
     rsx! {
         div { class: "web-activity-rates",
             CardListFold {
-                title: ROLES_TITLE,
+                title: Section::Roles.title(),
+                opens: wide || Section::Roles.opens_on_entry(),
                 hint: rsx! { HintButton { topic: HintTopic::RoleRates } },
                 if activity.roles.is_empty() {
                     div { class: "activity-total",
@@ -130,7 +124,8 @@ pub fn ActivityRates(activity: HttpActivity) -> Element {
                 }
             }
             CardListFold {
-                title: TAGS_TITLE,
+                title: Section::Tags.title(),
+                opens: wide || Section::Tags.opens_on_entry(),
                 hint: rsx! { HintButton { topic: HintTopic::TagRates } },
                 if activity.tags.is_empty() {
                     div { class: "activity-total",
@@ -204,6 +199,7 @@ pub fn HardPassesPanel(passes: Vec<HttpHardPass>, expanded_card: Signal<Option<U
     rsx! {
         CardListFold {
             title: PASSES_TITLE,
+            class: "activity-passes",
             hint: rsx! {
                 HintButton { topic: HintTopic::HardPasses }
             },

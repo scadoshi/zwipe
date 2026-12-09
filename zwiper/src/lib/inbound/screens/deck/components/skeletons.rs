@@ -1,34 +1,24 @@
 //! Loading skeletons for the deck screens.
 
-use components::{CardListFoldGhost, ChipBarsGhost, ColorBarsGhost, TagTableGhost};
+use components::{CardListFoldGhost, ProfileSectionGhost};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
+use zwipe_ui::screens::playstyle::Section;
 
 /// Playstyle's profile sections while the first load is in flight, each under its group head's
-/// ghost and open, as the loaded ones are: Colors on its ghost bars, Summary on its rows, Card
-/// roles on its chip bars and Oracle tags on its table.
+/// ghost, Colors open and the rest shut, as they arrive.
 #[component]
 pub(crate) fn BuilderProfileSkeleton() -> Element {
     rsx! {
-        CardListFoldGhost { chars: 6, hint: true, ColorBarsGhost {} }
-        CardListFoldGhost { chars: 7,
-            div { style: "display:flex;flex-direction:column;",
-                for (i , (label , value)) in [(5, 2), (10, 4), (9, 4)].into_iter().enumerate() {
-                    div { key: "{i}", class: "settings-row",
-                        span { class: "settings-row-label",
-                            span { class: "skeleton-bar ghost-text", style: "width: {label}ch;" }
-                        }
-                        span { class: "info-row-value",
-                            span { class: "skeleton-bar ghost-text", style: "width: {value}ch;" }
-                        }
-                    }
-                }
+        for section in Section::ALL {
+            CardListFoldGhost {
+                key: "{section.title()}",
+                chars: section.title().len(),
+                hint: section != Section::Summary,
+                shut: !section.opens_on_entry(),
+                ProfileSectionGhost { section }
             }
         }
-        CardListFoldGhost { chars: 10, hint: true,
-            ChipBarsGhost { chips: vec![4, 4, 5, 5, 5, 5, 4, 5, 5, 5] }
-        }
-        CardListFoldGhost { chars: 11, hint: true, TagTableGhost {} }
     }
 }
 

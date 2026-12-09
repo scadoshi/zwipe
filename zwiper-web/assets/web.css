@@ -1,5 +1,5 @@
 /* zwiper-web: the web's own rules over the shared sheets (the kit's and
- * components' SCREENS_CSS and ACCORDION_CSS). Loads after them. Wide is
+ * components' SCREENS_CSS). Loads after them. Wide is
  * 900px and up; below that the screens keep the phone layout in one
  * column. */
 
@@ -1278,9 +1278,9 @@ body {
     display: contents;
 }
 
-/* Below the breakpoint the sections are one accordion column, in the
-   app's order: Activity, Card roles, Oracle tags, then Most skipped, which
-   sits in the left column on a wide window. */
+/* Below the breakpoint the sections are one column, in the app's order:
+   Activity, Card roles, Oracle tags, then Most skipped, which sits in the
+   left column on a wide window. */
 @media (max-width: 899px) {
     .web-activity {
         max-width: 40rem;
@@ -1290,7 +1290,7 @@ body {
         box-sizing: border-box;
     }
 
-    .web-activity > .web-columns .maybeboard-list {
+    .web-activity .activity-passes {
         order: 1;
     }
 }
@@ -1328,9 +1328,9 @@ body {
     gap: var(--panel-gap);
 }
 
-/* The app's bounded column below the breakpoint: the profile accordion with
-   Summary in it, then the Show row, the suggestions and Staples, a panel gap
-   apart. */
+/* The app's bounded column below the breakpoint: the profile folds with
+   Summary among them, then the Show row, the suggestions and Staples, a
+   panel gap apart. */
 @media (max-width: 899px) {
     .web-playstyle {
         width: 100%;
@@ -1349,6 +1349,20 @@ body {
     .web-playstyle-summary-inline {
         display: contents;
     }
+}
+
+/* A profile fold's body at every width: its parts a little apart. */
+.web-playstyle-fold-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+}
+
+/* A fold of info rows (Summary) is spaced by the rows' own padding; a chart
+   or a table keeps the body's room. */
+.web-playstyle-fold-body:has(> .flex-col > .settings-row) {
+    padding: 0;
 }
 
 /* Staples takes its chip rows above the panel at every width, a panel gap
@@ -1383,20 +1397,6 @@ body {
 
     .web-playstyle-cell {
         min-width: 0;
-    }
-
-    /* A profile fold's body, at the accordion section's rhythm. */
-    .web-playstyle-fold-body {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3);
-        padding: var(--space-3) 0;
-    }
-
-    /* A fold of info rows (Summary) is spaced by the rows' own padding, as a
-       panel of rows is; a chart or a table keeps the body's room. */
-    .web-playstyle-fold-body:has(> .flex-col > .settings-row) {
-        padding: 0;
     }
 
     /* Colors runs as tall as Summary beside it, as Home's Colors runs as

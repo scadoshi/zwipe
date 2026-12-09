@@ -5,16 +5,20 @@
 //! The counts are the hero at the top, the Activity section spans the page
 //! under them so the year's heatmap reads at size, and under it Most skipped
 //! takes the left column, Card roles and Oracle tags the right. Each section
-//! sits under the deck page's group head, open on entry.
+//! sits under the deck page's group head. A wide window opens them all on
+//! arrival; a narrow one opens only Activity, as the app does.
 
 pub mod sections;
 
 use components::deck_cursor::use_card_list_cursor;
-use components::{HeatCellsGhost, HoverStackHost, use_hover_stack};
+use components::{
+    ActivityRatesGhost, ActivityYearGhost, CardListFoldGhost, HoverStackHost, use_hover_stack,
+};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpActivity;
 use zwipe_ui::activity::has_anything;
+use zwipe_ui::screens::activity::{PASSES_TITLE, Section};
 use zwipe_ui::shortcuts::ListLayout;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
@@ -24,76 +28,28 @@ use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
 use crate::inbound::cards::row_keys::use_card_row_keys;
 use crate::inbound::cards::stack_view::use_row_faces;
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::ghost::{GhostChipRow, GhostText};
+use crate::inbound::chrome::media::use_wide;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::home::hero::MyCountsPanel;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
-/// The Card roles chart's ghost chips, as wide as the roles' short labels.
-const ROLE_CHIPS: [u16; 6] = [4, 4, 5, 5, 5, 5];
-/// The Oracle tags chart's ghost chips, as wide as typical tag slugs.
-const TAG_CHIPS: [u16; 6] = [6, 9, 12, 8, 15, 7];
-
 /// Activity while it loads, in the loaded screen's layout: the Activity
-/// section (the heatmap, its three tags, the Totals chart) at the page's
-/// width, then Most skipped beside Card roles and Oracle tags, each with
-/// its `Show` row and bars, every section open.
+/// section at the page's width, then Most skipped beside Card roles and
+/// Oracle tags, those two shut on arrival unless the window is `wide`.
 #[component]
-fn ActivitySkeleton() -> Element {
+fn ActivitySkeleton(wide: bool) -> Element {
     telemetry::use_telemetry_screen(Screen::Activity);
     rsx! {
-        div { class: "web-activity-year",
-            components::CardListFoldGhost { chars: 8, hint: true,
-                div { class: "web-activity-year-body",
-                    div { class: "web-activity-heat",
-                        HeatCellsGhost { columns: components::ACTIVITY_GHOST_COLUMNS }
-                        div { class: "heat-readout",
-                            div { class: "heat-readout-row",
-                                for words in zwipe_ui::screens::activity::READOUT_GHOST_TAGS {
-                                    span { key: "{words}", class: "tag heat-readout-tag ghost-box", {words} }
-                                }
-                            }
-                        }
-                    }
-                    hr { class: "card-row-rule card-row-rule-muted activity-rule" }
-                    div { class: "activity-outcomes activity-ghost-chart",
-                        span { class: "chart-label",
-                            span { class: "stat-chip chart-label-chip ghost-box", {zwipe_ui::screens::activity::TOTALS} }
-                        }
-                        div { class: "activity-ghost-bars",
-                            for (i, pct) in [70, 100, 20, 35].into_iter().enumerate() {
-                                div { key: "{i}", class: "activity-ghost-column",
-                                    div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;" }
-                                }
-                            }
-                        }
-                        div { class: "activity-ghost-labels",
-                            for (i, chars) in [5, 7, 10, 7].into_iter().enumerate() {
-                                span { key: "{i}", class: "activity-ghost-label", GhostText { chars } }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        div { class: "web-activity-year", ActivityYearGhost {} }
         div { class: "web-columns",
             div { class: "web-column",
-                components::CardListFoldGhost { chars: zwipe_ui::screens::activity::PASSES_TITLE.len(), hint: true, rows: 10 }
+                CardListFoldGhost { chars: PASSES_TITLE.len(), hint: true, rows: 10, class: "activity-passes" }
             }
             div { class: "web-column",
                 div { class: "web-activity-rates",
-                    for (i, (chars, chips)) in [(10, ROLE_CHIPS), (11, TAG_CHIPS)].into_iter().enumerate() {
-                        components::CardListFoldGhost { key: "{i}", chars, hint: true,
-                            div { class: "activity-rates",
-                                GhostChipRow {
-                                    label: 4,
-                                    chips: vec![5, 7, 10, 7],
-                                    class: "activity-rate-chips",
-                                }
-                                components::ChipBarsGhost { chips: chips.to_vec(), suffixed: true }
-                            }
-                        }
+                    for section in [Section::Roles, Section::Tags] {
+                        ActivityRatesGhost { key: "{section.title()}", section, shut: !wide && !section.opens_on_entry() }
                     }
                 }
             }
@@ -106,6 +62,7 @@ fn ActivitySkeleton() -> Element {
 #[component]
 pub fn Activity() -> Element {
     let authed = use_authed();
+    let wide = use_wide();
     let hint_open = use_one_time_hint(OneTimeHint::Activity);
     let mut hint_again = hint_open;
     let show_row_art = use_signal(|| true);
@@ -157,7 +114,7 @@ pub fn Activity() -> Element {
                         MyCountsPanel { ready: !is_loading() }
                     }
                     if is_loading() {
-                        ActivitySkeleton {}
+                        ActivitySkeleton { wide: wide() }
                     } else if load_failed() {
                         div { class: "message-empty",
                             span { class: "chip-note", "Couldn't load your activity" }
@@ -169,7 +126,7 @@ pub fn Activity() -> Element {
                                 HardPassesPanel { passes: found.passes.clone(), expanded_card }
                             }
                             div { class: "web-column",
-                                ActivityRates { activity: found }
+                                ActivityRates { activity: found, wide: wide() }
                             }
                         }
                     } else {

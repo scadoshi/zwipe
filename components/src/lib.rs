@@ -173,7 +173,9 @@ mod toast_screen;
 mod two_sided;
 
 pub use account_lists::{AccountLists, AccountShown};
-pub use activity_parts::{ACTIVITY_GHOST_COLUMNS, ActivityHeatmap, RateChips};
+pub use activity_parts::{
+    ACTIVITY_GHOST_COLUMNS, ActivityHeatmap, ActivityRatesGhost, ActivityYearGhost, RateChips,
+};
 pub use architecture::ZwipeArchitecture;
 pub use auth_forms::{AuthPress, CheckEmail, ForgotForm, LoginForm, RegisterErrors, RegisterForm};
 pub use back_arrow::BackArrow;
@@ -319,8 +321,8 @@ pub use password_fields::PasswordFields;
 pub use picker_search::use_picker_search;
 pub use picker_sheet::{PICKER_DRAWER_PX, PickerChoice, PickerSearch, PickerSheet};
 pub use playstyle_parts::{
-    IdentityName, StapleColorChips, StapleTypeChips, SummaryRows, TagTable, TagTableGhost,
-    identity_key,
+    IdentityName, ProfileSectionGhost, StapleColorChips, StapleTypeChips, SummaryGhost,
+    SummaryRows, TagTable, TagTableGhost, identity_key,
 };
 pub use pressable::{Pressable, is_press};
 pub use printing_face::{

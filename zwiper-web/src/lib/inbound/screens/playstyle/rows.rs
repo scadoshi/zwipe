@@ -25,9 +25,6 @@ use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::router::Route;
 
-/// The Staples group's title.
-const STAPLES_TITLE: &str = "Staples";
-
 /// The "Why this commander?" block under a suggestion, folded under its chip
 /// in a list row and in the swipe's card details alike, closed on mount. It
 /// holds the shared oracle tags grouped by card role, or
@@ -188,7 +185,7 @@ pub fn StaplesPanel(
     rsx! {
         div { class: "web-playstyle-cell web-playstyle-staples", "data-cursor-list": "",
             CardListFold {
-                title: STAPLES_TITLE,
+                title: zwipe_ui::screens::playstyle::STAPLES_TITLE,
                 hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionStaples }
                 },

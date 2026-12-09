@@ -70,6 +70,12 @@ impl Section {
             Self::Tags => "Oracle tags",
         }
     }
+
+    /// Whether the section opens with the screen. Only Activity does, and only when it shows.
+    #[must_use]
+    pub fn opens_on_entry(self) -> bool {
+        self == Self::Activity
+    }
 }
 
 /// Where the activity fetch stands, for the client to pick what it draws.

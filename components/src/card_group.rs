@@ -75,7 +75,7 @@ pub fn CardGroup(
     expanded: bool,
     ontoggle: EventHandler,
     #[props(default)] trailing: Option<Element>,
-    #[props(default)] class: &'static str,
+    #[props(into, default)] class: String,
     children: Element,
 ) -> Element {
     rsx! {

@@ -646,6 +646,15 @@ fn the_sections_follow_the_profile() {
 }
 
 #[test]
+fn only_colors_opens_on_entry() {
+    let open: Vec<Section> = Section::ALL
+        .into_iter()
+        .filter(|s| s.opens_on_entry())
+        .collect();
+    assert_eq!(open, [Section::Colors]);
+}
+
+#[test]
 fn the_staple_rows_combine_and_reset_when_the_panel_goes() {
     let mut state = loaded(ranking(), full_profile());
     assert!(state.shows_staples());

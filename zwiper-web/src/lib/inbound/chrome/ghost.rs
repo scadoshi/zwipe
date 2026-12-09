@@ -1,5 +1,5 @@
 //! Pieces of a loading skeleton that stand in for the screens' own
-//! elements: a line of text, a `?`, a section of an accordion, a fold. A line
+//! elements: a line of text, a `?`, a chip, a row of chips. A line
 //! of text is a ghost bar in the element that holds it; a control is its own
 //! box as a `ghost-box`, pulsing with its content drawn invisible, so each
 //! keeps the element's size and place.
@@ -86,14 +86,6 @@ pub fn GhostInfoRow(label: u16, value: u16) -> Element {
 pub fn GhostPipChip(color: Color) -> Element {
     rsx! {
         div { class: "chip ghost-box", style: BUTTON_LINE, PipIcon { color } }
-    }
-}
-
-/// `color`'s mana pip in a box of its own, faint in its color.
-#[component]
-pub fn GhostPip(color: Color) -> Element {
-    rsx! {
-        span { class: "ghost-box", PipIcon { color } }
     }
 }
 

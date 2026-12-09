@@ -11,14 +11,10 @@ use dioxus::prelude::*;
 use zwipe_core::http::contracts::suggestions::HttpBuilderProfile;
 use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::playstyle::{profile_summary, role_bars, role_tags, tag_rows};
+use zwipe_ui::screens::playstyle::Section;
 
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 use crate::inbound::chrome::hint_topic::HintTopic;
-
-const COLORS_TITLE: &str = "Colors";
-const SUMMARY_TITLE: &str = "Summary";
-const ROLES_TITLE: &str = "Card roles";
-const TAGS_TITLE: &str = "Oracle tags";
 
 /// One profile section: a [`DeckFold`] under the deck page's group head, keyed by its title in
 /// `folded`. `accessory` sits at the header's end.
@@ -38,7 +34,7 @@ fn ProfilePanel(
 
 /// What the user builds: Colors, Summary, Card roles (a role chart whose
 /// roles reveal their tags) and Oracle tags (the [`TagTable`]), each a fold
-/// open on entry. The host draws Summary as its hero on a wide window, so
+/// shut while its title is in `folded`. The host draws Summary as its hero on a wide window, so
 /// this one hides there.
 #[component]
 pub fn BuilderProfileSections(
@@ -74,7 +70,7 @@ pub fn BuilderProfileSections(
     rsx! {
         div { class: "web-playstyle-cell web-playstyle-colors",
             ProfilePanel {
-                title: COLORS_TITLE,
+                title: Section::Colors.title(),
                 folded,
                 accessory: rsx! { HintButton { topic: HintTopic::Colors } },
                 if let Some(bars) = colors {
@@ -90,7 +86,7 @@ pub fn BuilderProfileSections(
         if !roles.is_empty() {
             div { class: "web-playstyle-cell web-playstyle-roles",
                 ProfilePanel {
-                    title: ROLES_TITLE,
+                    title: Section::Roles.title(),
                     folded,
                     accessory: rsx! { HintButton { topic: HintTopic::SuggestionRoleChart } },
                     BarChart {
@@ -106,7 +102,7 @@ pub fn BuilderProfileSections(
         if !tags.is_empty() {
             div { class: "web-playstyle-cell web-playstyle-tags",
                 ProfilePanel {
-                    title: TAGS_TITLE,
+                    title: Section::Tags.title(),
                     folded,
                     accessory: rsx! { HintButton { topic: HintTopic::SuggestionTagChart } },
                     TagTable {
@@ -127,7 +123,7 @@ pub fn BuilderProfileSections(
 pub fn ProfileSummary(profile: HttpBuilderProfile, folded: Signal<HashSet<String>>) -> Element {
     let summary = profile_summary(&profile);
     rsx! {
-        ProfilePanel { title: SUMMARY_TITLE, folded,
+        ProfilePanel { title: Section::Summary.title(), folded,
             SummaryRows { summary }
         }
     }

@@ -2,7 +2,7 @@
 //! any format. Sections in the deck profile's grammar sum it up: a bar per
 //! color of the cards, a Summary table (the deck count, the top colors and the
 //! top single color), a chart of the card roles and a table of the Oracle tags
-//! across the decks, sharing one accordion with Colors open on entry. Below
+//! across the decks, each a fold, Colors alone open on arrival. Below
 //! them, the staples (up to 100 cards in the most decks) show as the shared
 //! card rows in the list grammar, the first 10 that match their own Type and
 //! Color chip rows. With no deck that has cards to read from, the screen shows
@@ -188,8 +188,8 @@ fn StaplesPanel(
 /// What the user builds, as sections over the suggestions list in the deck
 /// profile's grammar: Home's [`ColorBars`], then a
 /// Summary table (the deck count, the most common color set and color) in
-/// the Budget section's rows, a chart and a table. The four share one
-/// accordion with Colors open on entry. Colors are a bar per color, or
+/// the Budget section's rows, a chart and a table. Each folds on its own,
+/// Colors alone open on arrival. Colors are a bar per color, or
 /// Home's empty line when no deck has a card; card roles are rows like the deck
 /// profile's role chart with chip labels, a tapped role revealing its oracle
 /// tags (from `role_tags`) under its row; oracle tags are a [`TagTable`].
@@ -223,6 +223,7 @@ pub(crate) fn BuilderProfileSections(
         if sections.contains(&Section::Colors) {
             CardListFold {
                 title: Section::Colors.title(),
+                opens: Section::Colors.opens_on_entry(),
                 hint: rsx! {
                     HintButton { topic: HintTopic::Colors }
                 },
@@ -234,13 +235,14 @@ pub(crate) fn BuilderProfileSections(
             }
         }
         if sections.contains(&Section::Summary) {
-            CardListFold { title: Section::Summary.title(),
+            CardListFold { title: Section::Summary.title(), opens: Section::Summary.opens_on_entry(),
                 SummaryRows { summary }
             }
         }
         if sections.contains(&Section::Roles) {
             CardListFold {
                 title: Section::Roles.title(),
+                opens: Section::Roles.opens_on_entry(),
                 hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionRoleChart }
                 },
@@ -256,6 +258,7 @@ pub(crate) fn BuilderProfileSections(
         if sections.contains(&Section::Tags) {
             CardListFold {
                 title: Section::Tags.title(),
+                opens: Section::Tags.opens_on_entry(),
                 hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionTagChart }
                 },

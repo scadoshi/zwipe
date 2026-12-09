@@ -1,8 +1,8 @@
 //! Playstyle: what the user builds, read from every deck they own, and their
 //! staples. The suggested commanders live on the Commanders screen.
 //!
-//! Every profile section is a fold under the deck page's group head, each
-//! open on entry. On a wide window the profile's Summary is the hero at the
+//! Every profile section is a fold under the deck page's group head. A wide
+//! window opens them all on arrival, a narrow one only Colors. On a wide window the profile's Summary is the hero at the
 //! top of zite's page, with Staples beside the folds; below the breakpoint
 //! it is one column. Staples' chip rows sit above its panel at every width.
 
@@ -19,6 +19,7 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpStaple;
 use zwipe_ui::playstyle::StapleDeck;
+use zwipe_ui::screens::playstyle::Section;
 use zwipe_ui::shortcuts::ListLayout;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
@@ -34,6 +35,7 @@ use crate::inbound::cards::card_row::{CardOverlaysHost, ShowRowArt, use_card_ove
 use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
 use crate::inbound::cards::row_keys::use_card_row_keys;
 use crate::inbound::cards::stack_view::use_row_faces;
+use crate::inbound::chrome::media::use_wide;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -58,8 +60,25 @@ pub fn Playstyle() -> Element {
         ..
     } = use_held();
     let deck_profiles = use_deck_profiles();
-    // The titles of the profile folds shut; all start open.
-    let folded: Signal<HashSet<String>> = use_signal(HashSet::new);
+    // The titles of the profile folds shut. A wide window opens them all on arrival; a narrow one
+    // only Colors, as the app does. The window's first report can land after a held profile
+    // draws, so the arrival follows it.
+    let wide = use_wide();
+    let mut folded: Signal<HashSet<String>> = use_signal(HashSet::new);
+    use_effect(move || {
+        if is_loading() {
+            return;
+        }
+        folded.set(if wide() {
+            HashSet::new()
+        } else {
+            Section::ALL
+                .into_iter()
+                .filter(|s| !s.opens_on_entry())
+                .map(|s| s.title().to_owned())
+                .collect()
+        });
+    });
     use_row_faces();
     // Every card the screen lists, which the card keys act on.
     let listed_cards = use_memo(move || {
@@ -94,7 +113,7 @@ pub fn Playstyle() -> Element {
                 class: "screen-content",
                 onmousemove: move |e| hover_stack.track(e.client_coordinates().x),
                 if is_loading() {
-                    PlaystyleSkeleton {}
+                    PlaystyleSkeleton { wide: wide() }
                 } else if load_failed() {
                     div { class: "message-empty",
                         span { class: "chip-note", "Couldn't load your playstyle" }

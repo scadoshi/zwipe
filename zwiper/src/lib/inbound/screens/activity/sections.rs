@@ -23,8 +23,8 @@ use crate::inbound::screens::deck::card::components::card_row::{
     CardRow, OtagDescribe, OtagExamplesOpen,
 };
 
-/// The screen's three sections, each under the deck page's group head and
-/// open on entry: Activity, the year's
+/// The screen's three sections, each under the deck page's group head,
+/// Activity alone open on arrival: Activity, the year's
 /// heatmap with its totals under it and what the user's swipes came to as
 /// columns; Card roles, the picked share per role, its chips revealing
 /// the oracle tags swiped under each; and Oracle tags, the tags whose share
@@ -134,6 +134,7 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
         if shows_year {
             CardListFold {
                 title: Section::Activity.title(),
+                opens: Section::Activity.opens_on_entry(),
                 hint: rsx! {
                     HintButton { topic: HintTopic::Activity }
                 },
@@ -156,6 +157,7 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
         }
         CardListFold {
             title: Section::Roles.title(),
+            opens: Section::Roles.opens_on_entry(),
             hint: rsx! {
                 HintButton { topic: HintTopic::RoleRates }
             },
@@ -163,6 +165,7 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
         }
         CardListFold {
             title: Section::Tags.title(),
+            opens: Section::Tags.opens_on_entry(),
             hint: rsx! {
                 HintButton { topic: HintTopic::TagRates }
             },
