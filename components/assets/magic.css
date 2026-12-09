@@ -859,13 +859,8 @@ button.set-chip:focus-visible {
     mask: var(--set-icon) center / contain no-repeat;
 }
 
-/* ---- The Sets page: years as sections on the page color with a window-wide rule between them,
-   each set a filled squircle row, its chips plain text, so the page reads as a feed. ---- */
-
-.set-list {
-    display: flex;
-    flex-direction: column;
-}
+/* ---- The Sets page: a section per year on the page color with a window-wide rule between
+   them (the kit's feed rule), each set a filled squircle row of muted facts. ---- */
 
 .set-year {
     position: relative;
@@ -884,14 +879,12 @@ button.set-chip:focus-visible {
     clip-path: inset(0 -100vmax);
 }
 
-/* The header is the year, its count muted and a small caret, with no box. */
 .set-year-head {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     margin-bottom: var(--space-2);
     cursor: pointer;
-    user-select: none;
 }
 
 .set-year-head.expanded .card-row-arrow {
@@ -903,7 +896,10 @@ button.set-chip:focus-visible {
     font-size: 1.125rem;
 }
 
-.set-year-count {
+.set-year-count,
+.set-year-all,
+.set-note,
+.set-row-chips {
     color: var(--ink-text-muted, var(--text-muted));
 }
 
@@ -936,6 +932,7 @@ button.set-chip:focus-visible {
     width: 2.25rem;
     height: 2.25rem;
     color: var(--ink-text, var(--text-primary));
+    border-radius: var(--chip-radius);
 }
 
 .set-row-symbol > .set-symbol {
@@ -952,38 +949,17 @@ button.set-chip:focus-visible {
     font-size: 1rem;
 }
 
-/* The row's chips share its line as muted words, under the name, wrapping as one line. */
 .set-row-chips {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
     margin-top: var(--space-1);
-    color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.75rem;
-}
-
-/* The glass sits inside the field at its left, so the text starts past it; the field is the
-   buttons' height. */
-.set-filter .guide-search-input {
-    box-sizing: border-box;
-    width: 100%;
-    height: 2.25rem;
-    padding-left: 2.1rem;
-}
-
-.set-year-all {
-    color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.8125rem;
 }
 
 .set-row-previews {
     color: var(--ink-color-warning, var(--color-warning));
     font-weight: 700;
-}
-
-.set-ghost-head {
-    width: 6rem;
-    height: 1.75rem;
 }
 
 .set-ghost-name {
@@ -997,24 +973,17 @@ button.set-chip:focus-visible {
     height: 0.75rem;
 }
 
-.set-row > .set-row-symbol.skeleton-bar {
-    border-radius: var(--chip-radius);
+/* The search is the buttons' height, the glass inside it at its left. */
+.set-filter .guide-search-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 2.25rem;
+    padding-left: 2.1rem;
 }
 
-.set-ghost-field {
+.set-filter .tag-chip {
     height: 2.25rem;
-}
-
-.set-ghost-year {
-    width: 5rem;
-    height: 2.25rem;
-    border-radius: var(--chip-radius);
-}
-
-.set-ghost-pick {
-    width: 3.5rem;
-    height: 2.25rem;
-    border-radius: var(--chip-radius);
+    gap: 0.35em;
 }
 
 /* ---- Filter row: Guides' search and tags, and the Sets page's search and
@@ -1087,30 +1056,6 @@ button.set-chip:focus-visible {
    on the chip's, with a click-away layer under it. Its layer takes no room in the chip row. */
 .set-year-layer {
     display: contents;
-}
-
-/* The Year button and each picked year are squircles in the neutral fill, the picks in the
-   accent fill, the Filter button's funnel before the word. */
-.set-year-open,
-.set-year-pick {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35em;
-    height: 2.25rem;
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: var(--chip-radius);
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--text-primary);
-    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
-    cursor: pointer;
-}
-
-.set-year-pick {
-    background: var(--accent-secondary);
-    color: var(--bg-primary);
 }
 
 .set-year-open > .action-dock-icon {

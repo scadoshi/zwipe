@@ -37,7 +37,7 @@ pub fn SetList(
                     LoadFailed { message: line, on_retry: move |()| on_action.call(Action::Retry) }
                 },
                 Body::Empty(line) => rsx! {
-                    div { class: "message-empty", span { class: "chip-note", {line} } }
+                    div { class: "message-empty", span { class: "set-note", {line} } }
                 },
                 Body::Years(Listing { years, picked, choices, searching }) => rsx! {
                     PickerSearch {
@@ -49,7 +49,7 @@ pub fn SetList(
                         YearControls { open: years_open, picked, choices, on_action }
                     }
                     if searching && years.is_empty() {
-                        div { class: "message-empty", span { class: "chip-note", {set_list::NO_MATCH} } }
+                        div { class: "message-empty", span { class: "set-note", {set_list::NO_MATCH} } }
                     }
                     for year in years {
                         SetYear {
@@ -92,7 +92,7 @@ fn YearControls(
     rsx! {
             button {
                 r#type: "button",
-                class: "set-year-open",
+                class: "tag-chip set-year-open",
                 "data-action": YEARS_POPOUT.action,
                 "aria-expanded": if open() { "true" } else { "false" },
                 onclick: move |_| open.toggle(),
@@ -139,7 +139,7 @@ fn YearControls(
 fn PickedYear(heading: String, on_action: EventHandler<Action>) -> Element {
     let year = heading.clone();
     rsx! {
-        div { class: "set-year-pick",
+        div { class: "tag-chip picked",
             "{heading}"
             button {
                 r#type: "button",
@@ -230,11 +230,11 @@ fn ControlsGhost() -> Element {
     rsx! {
         div { class: FILTER_ROW, "aria-hidden": "true",
             div { class: "input-clear-wrap",
-                div { class: "{FILTER_FIELD} skeleton-bar set-ghost-field" }
+                div { class: "{FILTER_FIELD} skeleton-bar dict-skeleton-search" }
             }
-            span { class: "skeleton-bar set-ghost-year" }
-            span { class: "skeleton-bar set-ghost-pick" }
-            span { class: "skeleton-bar set-ghost-pick" }
+            span { class: "skeleton-bar tag-chip-ghost" }
+            span { class: "skeleton-bar tag-chip-ghost" }
+            span { class: "skeleton-bar tag-chip-ghost" }
         }
     }
 }
@@ -248,7 +248,7 @@ const GHOST_ROWS: usize = 6;
 fn SetListGhost() -> Element {
     rsx! {
         section { class: "set-year", "aria-hidden": "true",
-            div { class: "set-year-head skeleton-bar set-ghost-head" }
+            div { class: "skeleton-bar tag-chip-ghost" }
             div { class: "set-rows",
                 for i in 0..GHOST_ROWS {
                     div { key: "{i}", class: "set-row",

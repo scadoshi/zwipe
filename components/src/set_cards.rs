@@ -51,7 +51,7 @@ pub fn SetCardsGrid(
         },
         Status::Unknown | Status::Empty => rsx! {
             p { class: message_class,
-                span { class: "chip-note", {message.unwrap_or(set_cards::EMPTY)} }
+                span { class: "set-note", {message.unwrap_or(set_cards::EMPTY)} }
             }
         },
     }
@@ -118,7 +118,7 @@ pub fn SwipePile(
         },
         Pile::Empty => rsx! {
             div { class: "dict-empty",
-                span { class: "chip-note", {message} }
+                span { class: "set-note", {message} }
             }
         },
     }

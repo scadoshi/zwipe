@@ -87,7 +87,7 @@ fn the_year_chip_opens_the_popout_out_of_itself() {
     let html = render(|| listing(&["2026"], false));
     assert!(html.contains(r#"data-action="set-year""#), "{html}");
     assert!(
-        html.contains(r#"<button type="button" class="set-year-open""#),
+        html.contains(r#"<button type="button" class="tag-chip set-year-open""#),
         "the Year button: {html}"
     );
     assert!(
@@ -138,9 +138,9 @@ fn the_ghost_draws_the_controls_and_one_year_as_shapes_with_no_words() {
         html.contains(r#"class="guide-filter set-filter""#),
         "{html}"
     );
-    assert_eq!(html.matches("set-ghost-pick").count(), 2, "{html}");
+    assert_eq!(html.matches("tag-chip-ghost").count(), 4, "{html}");
     assert_eq!(html.matches(r#"class="set-row""#).count(), 6, "{html}");
-    assert!(ahead(&html, "set-filter", "set-ghost-head"), "{html}");
+    assert!(ahead(&html, "set-filter", "tag-chip-ghost"), "{html}");
     let text = html
         .split('>')
         .filter_map(|part| part.split('<').next())
