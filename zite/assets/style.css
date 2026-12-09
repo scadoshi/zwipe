@@ -874,58 +874,6 @@ body[class$="-dark"] .chip-value {
     }
 }
 
-/* ====================
-   Splash (orangui::Splash)
-   ==================== */
-
-/* orangui's app.css rules, which the site doesn't load, shown only while
-   index.html has left the document `js` and not `splash-skip`. Without
-   script, or on any load but a session's first landing on the home page,
-   the prerendered overlay never covers the page. */
-.splash {
-    display: none;
-}
-
-html.js:not(.splash-skip) .splash {
-    position: fixed;
-    inset: 0;
-    z-index: 400;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 1;
-    transition: opacity 0.3s ease;
-}
-
-html.js:not(.splash-skip) .splash-out {
-    opacity: 0;
-}
-
-/* The prerendered opening, run by orangui's splash.js through classes on the
-   root: the mark stays hidden until the script has blanked it, so its whole
-   text never paints first, and the overlay fades and goes on the script's
-   timeline. */
-.splash[data-prerendered] .splash-mark {
-    visibility: hidden;
-}
-
-html.splash-running .splash[data-prerendered] .splash-mark {
-    visibility: visible;
-}
-
-html.js:not(.splash-skip).splash-fading .splash {
-    opacity: 0;
-}
-
-html.js:not(.splash-skip).splash-over .splash {
-    display: none;
-}
-
-.splash-mark {
-    display: flex;
-    justify-content: center;
-}
-
 /* ---- Touch targets ----
 
    On a touch screen every control answers a tap 44px across, however

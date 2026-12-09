@@ -1,17 +1,13 @@
 use components::{
-    Banner, CardLift, Decode, LinkButton, Replay, Splash, SplashGate, use_card_lift,
-    use_overlay_back_action,
+    Banner, CardLift, Decode, LinkButton, Replay, use_card_lift, use_overlay_back_action,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
-use crate::components::{FeaturedFlavor, PageMeta, StatsStrip, dismiss_flavor_overlay, sleep_ms};
-use crate::{APP_BASE, Footer, Nav, Route, STORES, SiteSplash};
+use crate::components::{FeaturedFlavor, PageMeta, StatsStrip, dismiss_flavor_overlay};
+use crate::{APP_BASE, Footer, Nav, Route, STORES};
 
 const LOGO_ASCII: &str = zwipe_core::domain::logo::ZWIPE;
-
-/// The splash's fade out, the `.splash` opacity transition in `assets/style.css`.
-const SPLASH_FADE_MS: u32 = 300;
 
 /// Newest shipped version, for the release banner. Reads `RELEASES`, never
 /// `UPCOMING`: an unreleased version must not be announced as shipped. Falls
@@ -134,19 +130,6 @@ pub fn Home() -> Element {
         use_callback(move |()| dismiss_flavor_overlay(flavor_overlay, flavor_overlay_dismissing)),
     );
 
-    // The opening. Once it has faded (the gate opens as the fade starts) it is
-    // done for this load.
-    let mut splash = use_context::<SiteSplash>().0;
-    let gate = use_context::<SplashGate>().0;
-    use_effect(move || {
-        if gate() && splash() {
-            spawn(async move {
-                sleep_ms(SPLASH_FADE_MS).await;
-                splash.set(false);
-            });
-        }
-    });
-
     rsx! {
         PageMeta {
             title: "Magic: The Gathering Deck Builder for Phone and Web",
@@ -154,13 +137,6 @@ pub fn Home() -> Element {
             path: "/",
         }
         HomeJsonLd {}
-        // At the page's top level, outside the `content-enter` tree, so its
-        // `position: fixed` covers the viewport (see the flavor overlay).
-        if splash() {
-            Splash { pace: 67, prerendered: true,
-                div { class: "logo", "aria-hidden": "true", Decode { text: LOGO_ASCII } }
-            }
-        }
         Nav {}
         main { id: "content", class: "site-main",
             div { class: "banner-stack",
