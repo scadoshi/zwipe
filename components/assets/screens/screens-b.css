@@ -139,17 +139,17 @@
     margin-bottom: var(--space-2);
 }
 
-/* The row's label at its head as a palette-1 tag (the kit's tinted chip,
-   plainly not a control), so the row is one console and no bare text sits on
-   the backdrop. No colon. */
+/* The row's label at its head, no colon. */
 .chip-row-label {
     font-weight: 700;
     white-space: nowrap;
 }
 
-/* A label that is not a chip names its row in plain muted text. */
+/* A label that is not a chip names its row in plain muted text at the
+   chips' own size. */
 .chip-row-label:not(.stat-chip) {
     color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
     font-weight: 400;
 }
 
