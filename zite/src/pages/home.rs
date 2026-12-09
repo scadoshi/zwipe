@@ -1,5 +1,6 @@
 use components::{
-    Banner, CardLift, Decode, Replay, Splash, SplashGate, use_card_lift, use_overlay_back_action,
+    Banner, CardLift, Decode, LinkButton, Replay, Splash, SplashGate, use_card_lift,
+    use_overlay_back_action,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
@@ -193,21 +194,11 @@ pub fn Home() -> Element {
                     div { class: "hero-chips",
                         span { class: "hero-chip chip-value", "Free" }
                         span { class: "hero-chip chip-value", "No ads" }
-                        a { class: "panel-action", href: "{APP_BASE}",
-                            "Web app"
-                            span { class: "ext", "\u{2197}" }
-                        }
-                        a {
-                            class: "panel-action",
-                            href: "https://apps.apple.com/us/app/zwipe-tcg/id6761341603",
-                            "iOS"
-                            span { class: "ext", "\u{2197}" }
-                        }
-                        a {
-                            class: "panel-action",
+                        LinkButton { href: "{APP_BASE}", "Web app" }
+                        LinkButton { href: "https://apps.apple.com/us/app/zwipe-tcg/id6761341603", "iOS" }
+                        LinkButton {
                             href: "https://play.google.com/store/apps/details?id=com.scadoshi.zwipe",
                             "Android"
-                            span { class: "ext", "\u{2197}" }
                         }
                     }
                 }

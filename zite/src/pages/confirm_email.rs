@@ -1,10 +1,10 @@
-use components::{HintKey, Panel, icons};
+use components::{HintKey, LinkButton, Panel, Skeleton, SkeletonBar, icons};
 use dioxus::prelude::*;
 use zwipe_client::ClientError;
 use zwipe_ui::write_repeat;
 
 use crate::components::PageMeta;
-use crate::{Nav, api};
+use crate::{APP_BASE, Nav, api};
 
 /// Why a confirmation didn't go through, and what the page says about it.
 #[derive(Clone, PartialEq)]
@@ -61,15 +61,19 @@ pub fn ConfirmEmail(token: String) -> Element {
         main { id: "content", class: "form-page content-enter",
             match &*result.read() {
                 None => rsx! {
-                    Panel { title: "Confirming", title_h1: true, centered: true,
-                        div { class: "spinner-row",
-                            div { class: "spinner" }
-                        }
+                    Panel {
+                        title_h1: true,
+                        centered: true,
+                        title_bar: rsx! {
+                            SkeletonBar { class: "outcome-ghost-title" }
+                        },
+                        Skeleton { label: "Confirming", SkeletonBar { class: "outcome-ghost-line" } }
                     }
                 },
                 Some(Ok(())) => rsx! {
                     div { class: "outcome-success",
                     Panel { title: "Email changed", title_h1: true, centered: true,
+                        actions: rsx! { LinkButton { href: "{APP_BASE}", "Open the app" } },
                         p { class: "card-summary", "Your account uses this address now. You can close this page and go back to the app." }
                     }
                     }
@@ -77,6 +81,7 @@ pub fn ConfirmEmail(token: String) -> Element {
                 Some(Err(Failure::DeadLink)) => rsx! {
                     div { class: "outcome-error",
                     Panel { title: "Link already used or expired", title_h1: true, centered: true,
+                        actions: rsx! { LinkButton { href: "{APP_BASE}", "Open the app" } },
                         p { class: "card-summary", "If you already confirmed, your new email is active. " HintKey { "Account" } " in the app shows which email your account uses." }
                     }
                     }
@@ -84,6 +89,7 @@ pub fn ConfirmEmail(token: String) -> Element {
                 Some(Err(Failure::Taken)) => rsx! {
                     div { class: "outcome-error",
                     Panel { title: "Email not changed", title_h1: true, centered: true,
+                        actions: rsx! { LinkButton { href: "{APP_BASE}", "Open the app" } },
                         p { class: "card-summary", "Another account started using this address after you asked for it. Your email is the same as before." }
                     }
                     }
@@ -91,6 +97,7 @@ pub fn ConfirmEmail(token: String) -> Element {
                 Some(Err(Failure::Lost)) => rsx! {
                     div { class: "outcome-error",
                     Panel { title: write_repeat::LINK_UNCONFIRMED_TITLE, title_h1: true, centered: true,
+                        actions: rsx! { LinkButton { href: "{APP_BASE}", "Open the app" } },
                         p { class: "card-summary", {write_repeat::CONFIRM_EMAIL_LOST} }
                     }
                     }
@@ -98,8 +105,9 @@ pub fn ConfirmEmail(token: String) -> Element {
                 Some(Err(Failure::Other(e))) => rsx! {
                     div { class: "outcome-error",
                     Panel { title: "Email not changed", title_h1: true, centered: true,
+                        actions: rsx! { LinkButton { href: "{APP_BASE}", "Open the app" } },
                         p { class: "card-summary", "{e}" }
-                        p { class: "card-summary", "To try again, tap " HintKey { icons::DockIcon { path: icons::PENCIL } } " next to your email on " HintKey { "Account" } " in the app." }
+                        p { class: "card-summary", "To try again, use " HintKey { icons::DockIcon { path: icons::PENCIL } } " next to your email on " HintKey { "Account" } " in the app." }
                     }
                     }
                 },

@@ -1,10 +1,10 @@
-use components::{HintKey, Panel};
+use components::{HintKey, LinkButton, Panel, Skeleton, SkeletonBar};
 use dioxus::prelude::*;
 use zwipe_client::ClientError;
 use zwipe_ui::write_repeat;
 
 use crate::components::PageMeta;
-use crate::{Nav, api};
+use crate::{APP_BASE, Nav, api};
 
 /// Why a verification didn't go through, and what the page says about it.
 #[derive(Clone, PartialEq)]
@@ -50,15 +50,19 @@ pub fn Verify(token: String) -> Element {
         main { id: "content", class: "form-page content-enter",
             match &*result.read() {
                 None => rsx! {
-                    Panel { title: "Verifying", title_h1: true, centered: true,
-                        div { class: "spinner-row",
-                            div { class: "spinner" }
-                        }
+                    Panel {
+                        title_h1: true,
+                        centered: true,
+                        title_bar: rsx! {
+                            SkeletonBar { class: "outcome-ghost-title" }
+                        },
+                        Skeleton { label: "Verifying", SkeletonBar { class: "outcome-ghost-line" } }
                     }
                 },
                 Some(Ok(())) => rsx! {
                     div { class: "outcome-success",
                     Panel { title: "Email verified", title_h1: true, centered: true,
+                        actions: rsx! { LinkButton { href: "{APP_BASE}", "Open the app" } },
                         p { class: "card-summary", "You can close this page and go back to the app." }
                     }
                     }
@@ -68,23 +72,26 @@ pub fn Verify(token: String) -> Element {
                 Some(Err(Failure::DeadLink)) => rsx! {
                     div { class: "outcome-error",
                     Panel { title: "Link already used or expired", title_h1: true, centered: true,
-                        p { class: "card-summary", "If you already verified, you're all set. If not, tap " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
+                        actions: rsx! { LinkButton { href: "{APP_BASE}", "Open the app" } },
+                        p { class: "card-summary", "If you already verified, you're all set. If not, use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
                     }
                     }
                 },
                 Some(Err(Failure::Lost)) => rsx! {
                     div { class: "outcome-error",
                     Panel { title: write_repeat::LINK_UNCONFIRMED_TITLE, title_h1: true, centered: true,
+                        actions: rsx! { LinkButton { href: "{APP_BASE}", "Open the app" } },
                         p { class: "card-summary", {write_repeat::VERIFY_LOST} }
-                        p { class: "card-summary", "If not, tap " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
+                        p { class: "card-summary", "If not, use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
                     }
                     }
                 },
                 Some(Err(Failure::Other(e))) => rsx! {
                     div { class: "outcome-error",
                     Panel { title: "Verification failed", title_h1: true, centered: true,
+                        actions: rsx! { LinkButton { href: "{APP_BASE}", "Open the app" } },
                         p { class: "card-summary", "{e}" }
-                        p { class: "card-summary", "Tap " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
+                        p { class: "card-summary", "Use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
                     }
                     }
                 },

@@ -110,16 +110,6 @@ a:not([class]) {
     color: var(--text-primary);
 }
 
-/* Trailing external-link arrows (the \u{2197} glyphs, wrapped in .ext spans)
-   nudge along their own diagonal on hover. inline-block because transforms
-   don't apply to inline boxes; the 1ch gap lives here because the pills are
-   flex containers and a trailing space in a flex item collapses. */
-.ext {
-    display: inline-block;
-    margin-left: 1ch;
-    transition: transform 0.25s ease;
-}
-
 /* Hover states that answer the cursor: links with a class (cards, the
    brand, pills) brighten toward the text color, and panels take the accent
    border. An inline text link has no class and takes the kit's hover
@@ -134,10 +124,6 @@ a:not([class]) {
     /* Tags keep their own color on hover. */
     a[class]:not(.tag):hover {
         color: color-mix(in srgb, var(--palette-1) 30%, var(--text-primary));
-    }
-
-    a:hover .ext {
-        transform: translate(0.12em, -0.12em);
     }
 
     /* Chip hover lives here rather than in the shared components.css so the
@@ -156,12 +142,6 @@ a:not([class]) {
         border-color: var(--accent-primary);
     }
 
-}
-
-@media (hover: hover) and (prefers-reduced-motion: reduce) {
-    a:hover .ext {
-        transform: none;
-    }
 }
 
 html:has(> body[class*="theme-"][class*="-light"]) {
@@ -269,7 +249,7 @@ body .arch-figure .diagram {
 }
 
 h1 {
-    font-size: 2rem;
+    font-size: 1.3125rem;
     /* 400, deliberately: only the 400/700 mono faces are loaded, so lighter
        weights silently fall back here anyway. */
     font-weight: 400;
@@ -278,16 +258,16 @@ h1 {
 }
 
 h2 {
-    font-size: 1.2rem;
-    font-weight: 400;
+    font-size: 1.125rem;
+    font-weight: 700;
     letter-spacing: 0.06em;
     margin-bottom: var(--space-4);
     color: var(--ink-accent-primary, var(--accent-primary));
 }
 
 h3 {
-    font-size: 0.95rem;
-    font-weight: 400;
+    font-size: 1rem;
+    font-weight: 700;
     letter-spacing: 0.05em;
     margin-bottom: var(--space-3);
     color: var(--ink-accent-primary, var(--accent-primary));
@@ -345,29 +325,19 @@ code {
    between and the entrance runs as one once the app is up. Without script
    neither class lands and the prerendered page shows settled. */
 
-/* ==================
-        spinner
- ==================== */
-
-.spinner-row {
-    display: flex;
-    justify-content: center;
-    margin-top: var(--space-5);
+/* The loading outcome pages' ghost of the title and its one line. */
+.outcome-ghost-title {
+    display: block;
+    width: 11rem;
+    height: 1.3125rem;
+    margin-inline: auto;
 }
 
-.spinner {
-    width: 1.25rem;
-    height: 1.25rem;
-    border: 2px solid var(--border-secondary);
-    border-top-color: var(--accent-primary);
-    border-radius: 50%;
-    animation: spin 0.5s linear infinite;
-}
-
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
+.outcome-ghost-line {
+    display: block;
+    width: min(100%, 22rem);
+    height: 0.875rem;
+    margin-inline: auto;
 }
 
 /* ==================
@@ -549,13 +519,11 @@ code {
 .ff-name {
     color: var(--ink-palette-1, var(--palette-1));
     background-color: color-mix(in srgb, var(--palette-1) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--palette-1) 35%, transparent);
 }
 
 .ff-price {
     color: var(--ink-color-money, var(--color-money));
     background-color: color-mix(in srgb, var(--color-money) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-money) 35%, transparent);
     font-variant-numeric: tabular-nums;
 }
 
@@ -694,22 +662,6 @@ h2.panel-title {
     }
 }
 
-/* A hint shown as a centered panel over the backdrop. */
-.hint-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 202;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-5);
-}
-
-.hint-dialog {
-    width: 100%;
-    max-width: 25rem;
-}
-
 .form-group input {
     width: 100%;
     background-color: var(--bg-primary);
@@ -733,18 +685,14 @@ h2.panel-title {
 
 .status-message {
     margin-top: var(--space-5);
-    padding: var(--panel-pad);
-    border-radius: var(--panel-radius);
     font-size: 0.85rem;
 }
 
 .status-message.success {
-    border: 1px solid var(--border-success);
     color: var(--ink-color-success, var(--color-success));
 }
 
 .status-message.error {
-    border: 1px solid var(--border-error);
     color: var(--ink-color-error, var(--color-error));
 }
 
@@ -814,7 +762,7 @@ h2.panel-title {
 }
 
 /* Home hero spec labels (Free / No ads); the store links beside them are
-   panel-action buttons. Renamed from `.chip`
+   link buttons. Renamed from `.chip`
    so the interactive `.chip` in the shared components.css doesn't collide. */
 .hero-chip {
     /* Stretched to the store buttons' height, with its text centered as
@@ -825,7 +773,6 @@ h2.panel-title {
     border-radius: var(--chip-radius);
     font-family: "JetBrains Mono", monospace;
     font-size: 0.8rem;
-    border: 1px solid;
 }
 
 .chip-value {
@@ -835,7 +782,6 @@ h2.panel-title {
         var(--palette-5) 12%,
         transparent
     );
-    border-color: color-mix(in srgb, var(--palette-5) 40%, transparent);
 }
 
 /* A light theme's palette-5 is too pale to read on its own tint: the text
@@ -863,7 +809,6 @@ body[class$="-dark"] .chip-value {
     text-decoration: none;
     color: var(--ink-palette-5, var(--palette-5));
     background-color: color-mix(in srgb, var(--palette-5) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--palette-5) 35%, transparent);
     border-radius: var(--chip-radius);
     transition: all 0.2s ease;
 }
@@ -890,22 +835,13 @@ body[class$="-dark"] .chip-value {
     font-size: 0.7rem;
     color: var(--ink-color-success, var(--color-success));
     background-color: color-mix(in srgb, var(--color-success) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-success) 35%, transparent);
     border-radius: var(--chip-radius);
     white-space: nowrap;
 }
 
-.sd-image-overlay-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: var(--bg-overlay, rgba(0, 0, 0, 0.78));
-    z-index: 200;
-}
-
 /* The dead-end page (404) is the shared Panel: the card, its
    rule, and the body come from the component, so only the narrow width and
-   the alert voice live here — title red, uppercase, centered and pulsing
+   the alert voice live here — title red, centered and pulsing
    rather than the usual left-aligned accent heading. */
 .dead-end {
     max-width: 25rem;
@@ -927,7 +863,6 @@ body[class$="-dark"] .chip-value {
 
 .dead-end .panel-title {
     color: var(--ink-color-error, var(--color-error));
-    text-transform: uppercase;
     text-align: center;
     animation: sd-alert-pulse 1.6s ease-in-out infinite;
 }

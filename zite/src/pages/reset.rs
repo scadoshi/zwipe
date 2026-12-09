@@ -1,4 +1,4 @@
-use components::{HintKey, InfoButton, Panel, PasswordInput};
+use components::{HintBullet, HintBullets, HintDialog, HintKey, InfoButton, Panel, PasswordInput};
 use dioxus::prelude::*;
 use zwipe_client::ClientError;
 use zwipe_core::domain::auth::models::secret::Secret;
@@ -176,29 +176,12 @@ pub fn Reset(token: String) -> Element {
             path: "/reset",
         }
         Nav {}
-        // The password policy, from the same list the app's hint shows. A tap
-        // on the backdrop or Got it closes it.
-        if rules_open() {
-            div { class: "sd-image-overlay-backdrop" }
-            div { class: "hint-overlay", onclick: move |_| rules_open.set(false),
-                div { class: "hint-dialog", onclick: move |e| e.stop_propagation(),
-                    Panel {
-                        title: "Password rules",
-                        centered: true,
-                        actions: rsx! {
-                            button {
-                                class: "panel-action",
-                                r#type: "button",
-                                onclick: move |_| rules_open.set(false),
-                                "Got it"
-                            }
-                        },
-                        ul { class: "card-bullets",
-                            for line in zwipe_core::domain::auth::password::requirements() {
-                                li { "{line}" }
-                            }
-                        }
-                    }
+        // The password policy, from the same list the app's hint shows. Its x, Esc
+        // or a click outside closes it.
+        HintDialog { open: rules_open, title: "Password rules",
+            HintBullets {
+                for line in zwipe_core::domain::auth::password::requirements() {
+                    HintBullet { "{line}" }
                 }
             }
         }
@@ -214,7 +197,7 @@ pub fn Reset(token: String) -> Element {
                 ResetState::DeadLink => rsx! {
                     div { class: "outcome-error",
                     Panel { title: "Link already used or expired", title_h1: true, centered: true,
-                        p { class: "card-summary", "If you already reset your password, log in with the new one. If not, tap " HintKey { "Forgot password" } " on " HintKey { "Log in" } " in the app for a new link." }
+                        p { class: "card-summary", "If you already reset your password, log in with the new one. If not, use " HintKey { "Forgot password" } " on " HintKey { "Log in" } " in the app for a new link." }
                     }
                     }
                 },
@@ -243,7 +226,6 @@ pub fn Reset(token: String) -> Element {
                                 id: "reset-password",
                                 name: "new-password",
                                 autocomplete: "new-password",
-                                placeholder: "New password",
                                 disabled: current_state == ResetState::Loading,
                             }
                         }
@@ -254,7 +236,6 @@ pub fn Reset(token: String) -> Element {
                                 id: "reset-confirm",
                                 name: "confirm-password",
                                 autocomplete: "new-password",
-                                placeholder: "Confirm password",
                                 disabled: current_state == ResetState::Loading,
                             }
                         }
