@@ -1,11 +1,11 @@
-//! The Change password sheet, a centered modal on a wide window, with its
+//! The Change password drawer, along the right edge at every width, with its
 //! confirm dialog stacked on top.
 
 use components::icons::{CHECK, DockIcon};
 use components::keys::{SHEET_ENTER, use_sheet_focus};
 use components::{
-    AlertDialog, BottomSheet, DialogAction, PasswordFields, SheetFrame, SheetWide, TOAST_NORMAL,
-    TOAST_QUICK,
+    AlertDialog, DialogAction, DrawerSheet, PasswordFields, TOAST_NORMAL, TOAST_QUICK,
+    use_overlay_back,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -165,38 +165,40 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
         });
     });
 
+    let layer = use_overlay_back(open);
+
     rsx! {
-        SheetFrame { wide: SheetWide::Drawer,
-            BottomSheet {
-                open,
-                title: "Change password".to_string(),
-                closable: true,
-                form {
-                    class: "form-plain",
-                    novalidate: true,
-                    onsubmit: move |event| {
-                        event.prevent_default();
-                        ask_to_confirm();
-                    },
-                    EnterSubmit {}
-                    PasswordFields {
-                        current,
-                        new: new_password,
-                        confirm,
-                        error: password_error,
-                        forgot_off: sending_reset(),
-                        on_forgot: move |()| forgot.call(()),
-                    }
+        DrawerSheet {
+            layer: layer(),
+            open,
+            title: "Change password",
+            on_close: move |()| open.set(false),
+            every_width: true,
+            // Save, at the drawer's bottom right.
+            dock: rsx! {
+                button {
+                    class: "action-dock-btn {SHEET_ENTER}",
+                    "aria-label": if is_loading() { "Saving…" } else { "Save changes" },
+                    disabled: is_loading() || held,
+                    onclick: move |_| ask_to_confirm(),
+                    DockIcon { path: CHECK }
                 }
-                // Save floats at the sheet's bottom right.
-                div { class: "action-dock action-dock-right sheet-dock",
-                    button {
-                        class: "action-dock-btn {SHEET_ENTER}",
-                        "aria-label": if is_loading() { "Saving…" } else { "Save changes" },
-                        disabled: is_loading() || held,
-                        onclick: move |_| ask_to_confirm(),
-                        DockIcon { path: CHECK }
-                    }
+            },
+            form {
+                class: "form-plain",
+                novalidate: true,
+                onsubmit: move |event| {
+                    event.prevent_default();
+                    ask_to_confirm();
+                },
+                EnterSubmit {}
+                PasswordFields {
+                    current,
+                    new: new_password,
+                    confirm,
+                    error: password_error,
+                    forgot_off: sending_reset(),
+                    on_forgot: move |()| forgot.call(()),
                 }
             }
         }

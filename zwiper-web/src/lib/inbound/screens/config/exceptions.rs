@@ -1,10 +1,9 @@
-//! The Exceptions sheet, a side sheet on a wide window as the pickers are, and
-//! a bottom sheet below it: the franchises that still show while Universes
-//! Beyond is hidden.
+//! The Exceptions drawer, along the right edge at every width: the franchises
+//! that still show while Universes Beyond is hidden.
 
 use components::icons::{CHECK, DockIcon};
 use components::keys::SHEET_ENTER_OR_CLOSE;
-use components::{BottomSheet, Chip, SheetFrame, SheetWide, TOAST_QUICK};
+use components::{Chip, DrawerSheet, TOAST_QUICK, use_overlay_back_action};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_client::ZwipeClient;
@@ -19,7 +18,7 @@ use crate::inbound::chrome::one_time_hint::{self, OneTimeHint};
 
 /// Edits a draft of `exceptions`, the saved list, copied in on each open.
 /// The dock's checkmark closes at once and writes the draft; the saved list
-/// changes only when the server answers. The ×, a click outside, a drag down
+/// changes only when the server answers. The ×, a click outside, a drag right
 /// and Esc discard the draft, saying `Exceptions unchanged` when it differed. The first open in a visit
 /// to Config fires the one-time hint; `hint_open` is Config's, so the row's
 /// `?` and the sheet's open the same dialog.
@@ -62,6 +61,7 @@ pub(super) fn ExceptionsSheet(
         }
         open.set(false);
     });
+    let layer = use_overlay_back_action(open.into(), discard);
 
     let save = move |_| {
         let request = HttpUpdateSettings::from(SettingChange::Exceptions(draft()));
@@ -84,47 +84,48 @@ pub(super) fn ExceptionsSheet(
     let offered = franchises.0.read().loaded().cloned().unwrap_or_default();
 
     rsx! {
-        SheetFrame { wide: SheetWide::Drawer,
-            BottomSheet {
-                open,
-                title: "Exceptions".to_string(),
-                hint: hint_open,
-                on_dismiss: move |()| discard.call(()),
-                closable: true,
-                div { class: if draft().is_empty() { "collapsible" } else { "collapsible open" },
-                    div { class: "collapsible-inner",
-                        div { class: "label-row",
-                            label { class: "label-xs", "{draft().len()} selected" }
-                            button {
-                                class: "clear-btn",
-                                onclick: move |_| draft.set(Vec::new()),
-                                "\u{00d7}"
-                            }
+        DrawerSheet {
+            layer: layer(),
+            open,
+            title: "Exceptions",
+            on_close: move |()| discard.call(()),
+            on_hint: move |()| {
+                let mut hint_open = hint_open;
+                hint_open.set(true);
+            },
+            every_width: true,
+            // Save, off while nothing differs from the saved list.
+            dock: rsx! {
+                button {
+                    class: "action-dock-btn {SHEET_ENTER_OR_CLOSE}",
+                    "aria-label": "Save",
+                    disabled: unchanged,
+                    onclick: save,
+                    DockIcon { path: CHECK }
+                }
+            },
+            div { class: if draft().is_empty() { "collapsible" } else { "collapsible open" },
+                div { class: "collapsible-inner",
+                    div { class: "label-row",
+                        label { class: "label-xs", "{draft().len()} selected" }
+                        button {
+                            class: "clear-btn",
+                            onclick: move |_| draft.set(Vec::new()),
+                            "\u{00d7}"
                         }
                     }
                 }
-                div { class: "flex flex-wrap gap-1 flex-center",
-                    for franchise in offered {
-                        Chip {
-                            key: "{franchise.slug}",
-                            selected: draft().contains(&franchise.slug),
-                            onclick: move |_| {
-                                let next = fields::toggled(draft.peek().clone(), &franchise.slug);
-                                draft.set(next);
-                            },
-                            "{franchise.name}"
-                        }
-                    }
-                }
-                // Save floats at the sheet's bottom right, off while nothing
-                // differs from the saved list.
-                div { class: "action-dock action-dock-right sheet-dock",
-                    button {
-                        class: "action-dock-btn {SHEET_ENTER_OR_CLOSE}",
-                        "aria-label": "Save",
-                        disabled: unchanged,
-                        onclick: save,
-                        DockIcon { path: CHECK }
+            }
+            div { class: "flex flex-wrap gap-1 flex-center",
+                for franchise in offered {
+                    Chip {
+                        key: "{franchise.slug}",
+                        selected: draft().contains(&franchise.slug),
+                        onclick: move |_| {
+                            let next = fields::toggled(draft.peek().clone(), &franchise.slug);
+                            draft.set(next);
+                        },
+                        "{franchise.name}"
                     }
                 }
             }

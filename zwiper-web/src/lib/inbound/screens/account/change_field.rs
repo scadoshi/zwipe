@@ -1,9 +1,9 @@
-//! The Change username and Change email sheets: one new value and the password, as a drawer on a
-//! wide window.
+//! The Change username and Change email drawers: one new value and the password, along the right
+//! edge at every width.
 
 use components::icons::{CHECK, DockIcon};
 use components::keys::{SHEET_ENTER, use_sheet_focus};
-use components::{BottomSheet, ChangeFields, SheetFrame, SheetWide, TOAST_NORMAL, change_focus};
+use components::{ChangeFields, DrawerSheet, TOAST_NORMAL, change_focus, use_overlay_back};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_core::domain::auth::models::session::Session;
@@ -113,38 +113,40 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
         });
     };
 
+    let layer = use_overlay_back(open);
+
     rsx! {
-        SheetFrame { wide: SheetWide::Drawer,
-            BottomSheet {
-                open,
-                title: sheet.title().to_string(),
-                closable: true,
-                form {
-                    class: "form-plain",
-                    novalidate: true,
-                    onsubmit: move |event| {
-                        event.prevent_default();
-                        attempt_submit();
-                    },
-                    EnterSubmit {}
-                    ChangeFields {
-                        sheet,
-                        value,
-                        password,
-                        value_error: error.clone(),
-                        password_error,
-                    }
+        DrawerSheet {
+            layer: layer(),
+            open,
+            title: sheet.title(),
+            on_close: move |()| open.set(false),
+            every_width: true,
+            // Save, at the drawer's bottom right.
+            dock: rsx! {
+                button {
+                    class: "action-dock-btn {SHEET_ENTER}",
+                    "aria-label": if is_loading() { "Saving…" } else { "Save changes" },
+                    // An error line showing holds Save; the password's never does.
+                    disabled: is_loading() || error.is_some(),
+                    onclick: move |_| attempt_submit(),
+                    DockIcon { path: CHECK }
                 }
-                // Save floats at the sheet's bottom right.
-                div { class: "action-dock action-dock-right sheet-dock",
-                    button {
-                        class: "action-dock-btn {SHEET_ENTER}",
-                        "aria-label": if is_loading() { "Saving…" } else { "Save changes" },
-                        // An error line showing holds Save; the password's never does.
-                        disabled: is_loading() || error.is_some(),
-                        onclick: move |_| attempt_submit(),
-                        DockIcon { path: CHECK }
-                    }
+            },
+            form {
+                class: "form-plain",
+                novalidate: true,
+                onsubmit: move |event| {
+                    event.prevent_default();
+                    attempt_submit();
+                },
+                EnterSubmit {}
+                ChangeFields {
+                    sheet,
+                    value,
+                    password,
+                    value_error: error,
+                    password_error,
                 }
             }
         }
