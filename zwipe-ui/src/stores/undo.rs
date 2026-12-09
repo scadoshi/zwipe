@@ -153,6 +153,24 @@ fn take_newest_in(
     Some(log.remove(at))
 }
 
+/// Drops from `log` the removals of cards `in_deck` holds again, which the server's rows say
+/// never happened or were undone, and every removal of a card but its newest, which a restore
+/// in between undid.
+pub fn drop_removals_of(log: &mut Vec<UndoAction>, in_deck: &[Uuid]) {
+    let mut seen = Vec::new();
+    log.reverse();
+    log.retain(|action| {
+        let UndoAction::Removed { entry, .. } = action else {
+            return true;
+        };
+        let id = entry.card.scryfall_data.id;
+        let keep = !in_deck.contains(&id) && !seen.contains(&id);
+        seen.push(id);
+        keep
+    });
+    log.reverse();
+}
+
 /// Every deck's undo log.
 #[derive(Debug, Default)]
 pub struct UndoStore {
@@ -188,6 +206,13 @@ impl UndoStore {
         matches: impl Fn(&UndoAction) -> bool,
     ) -> Option<UndoAction> {
         take_newest_in(self.entries.get_mut(&deck_id)?, matches)
+    }
+
+    /// Drops the deck's removals of cards `in_deck` holds again.
+    pub fn drop_removals_of(&mut self, deck_id: Uuid, in_deck: &[Uuid]) {
+        if let Some(log) = self.entries.get_mut(&deck_id) {
+            drop_removals_of(log, in_deck);
+        }
     }
 
     /// Drops the deck's whole log, as an import does.

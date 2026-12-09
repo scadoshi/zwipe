@@ -254,6 +254,8 @@ pub enum Action {
     Refresh,
     /// Goes back to where the user came from.
     Back,
+    /// The connection is back: a resync that failed goes out again.
+    Online,
 }
 
 /// What an action asks the client to do, in the order it should do it.
@@ -343,6 +345,14 @@ pub enum Effect {
         /// The board it left.
         board: Board,
     },
+    /// Drops the removals on the deck's undo log whose card is back in the deck, as the rows
+    /// a resync brought say.
+    PruneUndo {
+        /// The deck whose log to prune.
+        deck_id: Uuid,
+        /// The cards in the deck.
+        in_deck: Vec<Uuid>,
+    },
     /// Pushes `action` onto the deck's undo log.
     RecordUndo {
         /// The deck whose log it joins.
@@ -379,6 +389,7 @@ fn toast_line(effect: &Effect) -> Option<Line<'_>> {
         | Effect::RestoreFlag { .. }
         | Effect::RestoreBoard { .. }
         | Effect::RecordUndo { .. }
+        | Effect::PruneUndo { .. }
         | Effect::Enter(_)
         | Effect::Navigate(_)
         | Effect::Replace(_) => None,
@@ -398,7 +409,8 @@ impl Effect {
             | Self::RestoreStar { .. }
             | Self::RestoreFlag { .. }
             | Self::RecordUndo { .. } => true,
-            Self::OfferHint(_)
+            Self::PruneUndo { .. }
+            | Self::OfferHint(_)
             | Self::FetchDeck { .. }
             | Self::DeleteDeckCard { .. }
             | Self::MoveDeckCard { .. }
@@ -458,8 +470,9 @@ enum Fetch {
 enum Pending {
     /// The deck's fetch.
     Load,
-    /// The deck's fetch again after a failed write, to rebuild the screen from the server.
-    Resync,
+    /// The deck's fetch again after a failed write, to rebuild the screen from the server, sent
+    /// when `sent` writes had been answered.
+    Resync { sent: u64 },
     /// A remove of `card_id`. The entry, when the deck held it, goes on the undo log once it lands. `undo` holds an undo asked for while the request was out: the card's restore goes out once the remove lands, so it never races the delete.
     Remove {
         card_id: Uuid,
@@ -584,6 +597,11 @@ pub struct State {
     waiting: Vec<(Ticket, Pending)>,
     generation: Generation,
     hint: HintOffer,
+    /// How many writes have been answered, so a resync read before the latest answer is
+    /// known stale.
+    answered: u64,
+    /// Whether a resync failed and the next connection owes one.
+    owed: bool,
 }
 
 impl State {
@@ -620,14 +638,16 @@ impl State {
     fn apply(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::Load { deck_id, filter } => self.load(deck_id, filter),
-            Action::Loaded { ticket, deck } => {
-                match self.take(ticket) {
-                    Some(Pending::Load) => self.land_deck(*deck),
-                    Some(Pending::Resync) => self.resync_deck(*deck),
-                    _ => {}
+            Action::Loaded { ticket, deck } => match self.take(ticket) {
+                Some(Pending::Load) => {
+                    self.land_deck(*deck);
+                    Vec::new()
                 }
-                Vec::new()
-            }
+                // A write answered since the fetch went out may be missing from what it read.
+                Some(Pending::Resync { sent }) if sent != self.answered => self.resync(),
+                Some(Pending::Resync { .. }) => self.resync_deck(*deck),
+                _ => Vec::new(),
+            },
             Action::Failed { ticket } => self.failed(ticket),
             Action::Gone { ticket } => self.gone(ticket),
             Action::Filter(filter) => {
@@ -676,6 +696,11 @@ impl State {
                 ))]
             }
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
+            Action::Online if self.owed => {
+                self.owed = false;
+                self.resync()
+            }
+            Action::Online => Vec::new(),
         }
     }
 
@@ -720,9 +745,37 @@ impl State {
     /// writes still out applied over them; the stack holding the cards on the picked board that
     /// match, less those gone from the deck, plus any whose swipe failed, which come up next; the
     /// swipes the rows contradict dropped from the history; the cursor kept on its card.
-    fn resync_deck(&mut self, deck: Deck) {
+    /// The removals on the undo log whose card the rows hold again are dropped.
+    fn resync_deck(&mut self, deck: Deck) -> Vec<Effect> {
         self.take_deck(deck);
         self.reconcile();
+        let Some(deck_id) = self.deck_id else {
+            return Vec::new();
+        };
+        let in_deck = self
+            .entries
+            .iter()
+            .map(|e| e.card.scryfall_data.id)
+            .collect();
+        vec![Effect::PruneUndo { deck_id, in_deck }]
+    }
+
+    /// Fetches the deck to rebuild from, unless a fetch for it is already out.
+    fn resync(&mut self) -> Vec<Effect> {
+        let Some(deck_id) = self.deck_id else {
+            return Vec::new();
+        };
+        if self
+            .waiting
+            .iter()
+            .any(|(_, p)| matches!(p, Pending::Resync { .. }))
+        {
+            return Vec::new();
+        }
+        let ticket = self.wait(Pending::Resync {
+            sent: self.answered,
+        });
+        vec![Effect::FetchDeck { ticket, deck_id }]
     }
 
     /// Brings the stack and its history in line with the rows, the writes still out applied
@@ -814,9 +867,11 @@ impl State {
         };
         let mut effects = match self.take(ticket) {
             None | Some(Pending::Claim(_)) => return Vec::new(),
-            // With no answer from the server, the rows the screen holds are the best word.
-            Some(Pending::Resync) => {
+            // With no answer from the server, the rows the screen holds are the best word until
+            // the connection is back.
+            Some(Pending::Resync { .. }) => {
                 self.reconcile();
+                self.owed = true;
                 return Vec::new();
             }
             Some(Pending::Load) => {
@@ -876,10 +931,7 @@ impl State {
             Some(Pending::Move { .. } | Pending::Restar { .. }) => Vec::new(),
         };
         self.reconcile();
-        if !self.waiting.iter().any(|(_, p)| *p == Pending::Resync) {
-            let ticket = self.wait(Pending::Resync);
-            effects.push(Effect::FetchDeck { ticket, deck_id });
-        }
+        effects.extend(self.resync());
         effects
     }
 
@@ -1312,7 +1364,14 @@ impl State {
             *unsaved_flag = reflag;
             return Vec::new();
         }
-        self.entries.push(entry);
+        match self
+            .entries
+            .iter_mut()
+            .find(|e| e.card.scryfall_data.id == card_id)
+        {
+            Some(row) => *row = entry,
+            None => self.entries.push(entry),
+        }
         let flag = reflag.then(|| {
             let ticket = self.wait(Pending::Reflag { card_id });
             Effect::RestoreFlag {
@@ -1389,7 +1448,7 @@ impl State {
                     ..
                 } if *id == card_id => Some(undo),
                 Pending::Load
-                | Pending::Resync
+                | Pending::Resync { .. }
                 | Pending::Remove { .. }
                 | Pending::Move { .. }
                 | Pending::Claim(_)
@@ -1447,7 +1506,7 @@ impl State {
                     ..
                 } if *id == card_id => undo.take(),
                 Pending::Load
-                | Pending::Resync
+                | Pending::Resync { .. }
                 | Pending::Remove { .. }
                 | Pending::Move { .. }
                 | Pending::Claim(_)
@@ -1461,7 +1520,14 @@ impl State {
     /// Takes the request holding `ticket` off the waiting list, if it is there.
     fn take(&mut self, ticket: Ticket) -> Option<Pending> {
         let at = self.waiting.iter().position(|(t, _)| *t == ticket)?;
-        Some(self.waiting.remove(at).1)
+        let pending = self.waiting.remove(at).1;
+        if !matches!(
+            pending,
+            Pending::Load | Pending::Resync { .. } | Pending::Claim(_)
+        ) {
+            self.answered = self.answered.wrapping_add(1);
+        }
+        Some(pending)
     }
 
     /// Where the screen stands.

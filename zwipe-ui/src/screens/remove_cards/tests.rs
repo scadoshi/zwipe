@@ -123,10 +123,16 @@ fn resync(state: &mut State, effects: &[Effect], server: Deck) -> Vec<Effect> {
             }
         })
         .unwrap_or_else(|| panic!("no fetch in {effects:?}"));
-    state.update(Action::Loaded {
+    let mut effects = state.update(Action::Loaded {
         ticket,
         deck: Box::new(server),
-    })
+    });
+    let prune = effects
+        .iter()
+        .position(|e| matches!(e, Effect::PruneUndo { .. }))
+        .unwrap_or_else(|| panic!("a resync prunes the undo log: {effects:?}"));
+    effects.remove(prune);
+    effects
 }
 
 /// `effects` from a failed write, less the deck's fetch again that ends them.
@@ -1671,6 +1677,7 @@ mod orderings {
             | Effect::RestoreFlag { .. }
             | Effect::RestoreBoard { .. }
             | Effect::RecordUndo { .. }
+            | Effect::PruneUndo { .. }
             | Effect::Enter(_)
             | Effect::Navigate(_)
             | Effect::Replace(_)
@@ -1875,10 +1882,11 @@ mod orderings {
 mod random_orderings {
     use super::*;
 
-    /// A request out to the fake server.
+    /// A request out to the fake server. A fetch holds the deck once the server has read it,
+    /// which may be well before its reply arrives.
     #[derive(Debug, Clone)]
     enum Request {
-        Fetch,
+        Fetch(Option<Box<Deck>>),
         Delete(Uuid),
         Restore(Box<DeckEntry>),
         Flag(Uuid),
@@ -1894,7 +1902,7 @@ mod random_orderings {
                     .map_or_else(String::new, |e| e.card.scryfall_data.name.clone())
             };
             match self {
-                Self::Fetch => "Fetch".to_owned(),
+                Self::Fetch(_) => "Fetch".to_owned(),
                 Self::Delete(id) => format!("Delete {}", name(*id)),
                 Self::Flag(id) => format!("Flag {}", name(*id)),
                 Self::Restore(entry) => format!("Restore {}", entry.card.scryfall_data.name),
@@ -1904,11 +1912,19 @@ mod random_orderings {
         /// The card whose writes reach the server in order, as the clients key them.
         fn card(&self) -> Option<Uuid> {
             match self {
-                Self::Fetch => None,
+                Self::Fetch(_) => None,
                 Self::Delete(id) | Self::Flag(id) => Some(*id),
                 Self::Restore(entry) => Some(entry.card.scryfall_data.id),
             }
         }
+    }
+
+    /// How the server answers a request.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum Reply {
+        Lands,
+        Fail,
+        Lost,
     }
 
     struct World {
@@ -1940,7 +1956,7 @@ mod random_orderings {
 
         fn perform(&mut self, effect: Effect) {
             match effect {
-                Effect::FetchDeck { ticket, .. } => self.out.push((ticket, Request::Fetch)),
+                Effect::FetchDeck { ticket, .. } => self.out.push((ticket, Request::Fetch(None))),
                 Effect::DeleteDeckCard {
                     ticket, card_id, ..
                 } => self.out.push((ticket, Request::Delete(card_id))),
@@ -1971,6 +1987,9 @@ mod random_orderings {
                     self.send(Action::Taken { ticket, taken });
                 }
                 Effect::RecordUndo { action, .. } => self.log.push(action),
+                Effect::PruneUndo { in_deck, .. } => {
+                    crate::stores::undo::drop_removals_of(&mut self.log, &in_deck);
+                }
                 Effect::OfferHint(_)
                 | Effect::MoveDeckCard { .. }
                 | Effect::RestoreStar { .. }
@@ -1983,11 +2002,12 @@ mod random_orderings {
             }
         }
 
-        /// Answers the request at `at`, which goes through unless `fail`. A card's writes are
-        /// answered in the order they went out.
-        fn answer(&mut self, at: usize, fail: bool) {
+        /// Answers the request at `at` as the server would: a create of a row that exists and a
+        /// write to a row that is gone fail. `Fail` leaves the server alone; `Lost` applies the
+        /// write and still tells the client it failed.
+        fn answer(&mut self, at: usize, reply: Reply) {
             let (ticket, request) = self.out.remove(at);
-            if fail {
+            if reply == Reply::Fail {
                 return self.send(Action::Failed { ticket });
             }
             let rows = &mut self.server.entries;
@@ -1995,31 +2015,48 @@ mod random_orderings {
                 rows.iter().position(|e| e.card.scryfall_data.id == id)
             };
             let action = match request {
-                Request::Fetch => Action::Loaded {
+                Request::Fetch(read) => Action::Loaded {
                     ticket,
-                    deck: Box::new(self.server.clone()),
+                    deck: read.unwrap_or_else(|| Box::new(self.server.clone())),
                 },
-                Request::Delete(id) => {
-                    rows.retain(|e| e.card.scryfall_data.id != id);
-                    Action::Landed { ticket }
-                }
-                Request::Flag(id) => {
-                    if let Some(row) = at_row(rows, id) {
-                        rows[row].deck_card.flagged = true;
+                Request::Delete(id) => match at_row(rows, id) {
+                    Some(row) => {
+                        rows.remove(row);
+                        Action::Landed { ticket }
                     }
-                    Action::Landed { ticket }
-                }
+                    None => Action::Failed { ticket },
+                },
+                Request::Flag(id) => match at_row(rows, id) {
+                    Some(row) => {
+                        rows[row].deck_card.flagged = true;
+                        Action::Landed { ticket }
+                    }
+                    None => Action::Failed { ticket },
+                },
                 Request::Restore(entry) => {
-                    let id = entry.card.scryfall_data.id;
-                    rows.retain(|e| e.card.scryfall_data.id != id);
-                    rows.push((*entry).clone());
-                    Action::Restored {
-                        ticket,
-                        deck_card: Box::new(entry.deck_card),
+                    if at_row(rows, entry.card.scryfall_data.id).is_some() {
+                        Action::Failed { ticket }
+                    } else {
+                        rows.push((*entry).clone());
+                        Action::Restored {
+                            ticket,
+                            deck_card: Box::new(entry.deck_card),
+                        }
                     }
                 }
             };
-            self.send(action);
+            self.send(if reply == Reply::Lost {
+                Action::Failed { ticket }
+            } else {
+                action
+            });
+        }
+
+        /// The server reads the unread fetch at `at` now; its reply comes later.
+        fn read(&mut self, at: usize) {
+            if let Request::Fetch(read @ None) = &mut self.out[at].1 {
+                *read = Some(Box::new(self.server.clone()));
+            }
         }
 
         /// The requests that may be answered now: each card's oldest write, and any fetch.
@@ -2054,7 +2091,7 @@ mod random_orderings {
     #[test]
     fn once_every_request_is_answered_the_screen_holds_what_the_server_does() {
         for seed in 1..=2000_u64 {
-            let mut built = deck_of(&["Opt", "Shock"]);
+            let mut built = deck_of(&["Opt", "Shock", "Ponder"]);
             built.entries[0].deck_card.board = Board::Sideboard;
             built.entries[0].deck_card.quantity = Quantity::new(3).unwrap();
             built.entries[0].deck_card.flagged = true;
@@ -2070,7 +2107,7 @@ mod random_orderings {
             let mut steps = Vec::new();
             for _ in 0..40 {
                 let ready = world.ready();
-                match world.roll(5) {
+                match world.roll(7) {
                     0 => {
                         steps.push("R".to_owned());
                         world.send(Action::Remove);
@@ -2083,21 +2120,27 @@ mod random_orderings {
                         steps.push("K".to_owned());
                         world.send(Action::Keep);
                     }
-                    pick if !ready.is_empty() => {
+                    6 if !world.out.is_empty() => {
+                        let at = world.roll(world.out.len());
+                        steps.push(format!("read {}", world.out[at].1.label(&names_of)));
+                        world.read(at);
+                    }
+                    pick if !ready.is_empty() && pick < 6 => {
                         let at = ready[world.roll(ready.len())];
-                        let fail = pick == 4;
-                        steps.push(format!(
-                            "{} {}",
-                            if fail { "F" } else { "L" },
-                            world.out[at].1.label(&names_of)
-                        ));
-                        world.answer(at, fail);
+                        let reply = match pick {
+                            4 => Reply::Fail,
+                            5 => Reply::Lost,
+                            _ => Reply::Lands,
+                        };
+                        steps.push(format!("{reply:?} {}", world.out[at].1.label(&names_of)));
+                        world.answer(at, reply);
                     }
                     _ => {}
                 }
             }
+            world.send(Action::Online);
             while let Some(&at) = world.ready().first() {
-                world.answer(at, false);
+                world.answer(at, Reply::Lands);
             }
             assert_eq!(
                 rows(world.state.entries()),
@@ -2113,6 +2156,29 @@ mod random_orderings {
             assert_eq!(
                 stacked, held,
                 "seed {seed}: the stack holds the deck: {steps:?}"
+            );
+            let mut removed: Vec<String> = world
+                .log
+                .iter()
+                .filter_map(|a| {
+                    if let UndoAction::Removed { entry, .. } = a {
+                        Some(entry.card.scryfall_data.name.clone())
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            assert!(
+                removed.iter().all(|name| !held.contains(name)),
+                "seed {seed}: the log removes no card the deck holds: {removed:?} {steps:?}"
+            );
+            let logged = removed.len();
+            removed.sort();
+            removed.dedup();
+            assert_eq!(
+                removed.len(),
+                logged,
+                "seed {seed}: one removal per card: {steps:?}"
             );
         }
     }

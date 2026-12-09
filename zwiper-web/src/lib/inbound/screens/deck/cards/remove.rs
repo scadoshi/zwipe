@@ -16,7 +16,7 @@ use components::swipe_stack::{
 };
 use components::{
     CardGhost, DeckDrawerSheet, DeckOpener, DockEye, DockFilter, FromRow, Mounted, RootModel,
-    SheetFrame, SheetWide, use_details_eye, use_mounted,
+    SheetFrame, SheetWide, use_back_online, use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -183,6 +183,9 @@ impl Driver {
                 None,
             ),
             Effect::RecordUndo { deck_id, action } => undo.write().push(deck_id, action),
+            Effect::PruneUndo { deck_id, in_deck } => {
+                undo.write().drop_removals_of(deck_id, &in_deck);
+            }
             Effect::Enter(side) => {
                 // An undo brought the card back: its swipe, and a remove's tally, leave the
                 // counts they made, if they haven't flushed yet.
@@ -391,6 +394,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
         entering: use_signal(|| None),
         hint_open: use_signal(|| false),
     };
+    use_back_online(Callback::new(move |()| driver.dispatch(Action::Online)));
     let model = driver.root.model;
     let confirm = driver.confirm;
     // Loads the deck and comes back to the place this deck's Remove was left under the same

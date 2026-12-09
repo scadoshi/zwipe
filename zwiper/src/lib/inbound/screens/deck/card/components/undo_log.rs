@@ -120,6 +120,13 @@ impl UndoStore {
         take_newest_in(self.entries.write().get_mut(&deck_id)?, matches)
     }
 
+    /// Drops the deck's removals of cards `in_deck` holds again.
+    pub(crate) fn drop_removals_of(&mut self, deck_id: Uuid, in_deck: &[Uuid]) {
+        if let Some(log) = self.entries.write().get_mut(&deck_id) {
+            zwipe_ui::stores::undo::drop_removals_of(log, in_deck);
+        }
+    }
+
     /// Drops the deck's whole stack: import overwrites the deck, so every
     /// entry recorded before it is semantically void (the import screen's
     /// hint says so).

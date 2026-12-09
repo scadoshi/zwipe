@@ -11,7 +11,7 @@ use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
     DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, Mounted, REMOVE_LABELS,
-    RootModel, ScreenTitle, ToastOptions, Toasts, use_mounted, use_toast,
+    RootModel, ScreenTitle, ToastOptions, Toasts, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -187,6 +187,9 @@ impl Driver {
             }
             Effect::RecordUndo { deck_id, action } => {
                 undo_store.push(deck_id, action);
+            }
+            Effect::PruneUndo { deck_id, in_deck } => {
+                undo_store.drop_removals_of(deck_id, &in_deck);
             }
             Effect::Enter(side) => {
                 // An undo brought the card back: its swipe, and a remove's tally, leave the
@@ -508,6 +511,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
         filter_reset_counter,
         said: components::use_kept("remove said", || None),
     };
+    use_back_online(Callback::new(move |()| driver.dispatch(Action::Online)));
     let mut swipe_hint_open = driver.hint_open;
     let usage_buffer = driver.usage_buffer;
     let mut entering = driver.entering;
