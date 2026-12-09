@@ -5,7 +5,7 @@
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 
-use crate::inbound::chrome::ghost::{GhostChipRow, GhostFold, GhostPip, GhostShowRow, GhostText};
+use crate::inbound::chrome::ghost::{GhostChipRow, GhostPip, GhostShowRow, GhostText};
 
 /// The Card roles chart's ghost chips, as wide as the roles' short labels.
 const ROLE_CHIPS: [u16; 10] = [4, 4, 5, 5, 5, 5, 4, 5, 5, 5];
@@ -24,7 +24,7 @@ const LIST_ROWS: usize = 6;
 #[component]
 fn GhostPanel(chars: u16, #[props(default = true)] hint: bool, children: Element) -> Element {
     rsx! {
-        GhostFold { chars, hint,
+        components::DeckFoldGhost { chars, hint,
             div { class: "web-playstyle-fold-body", {children} }
         }
     }

@@ -6,8 +6,9 @@ use components::{DangerZoneAction, DangerZoneGhost, LoadFailed};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_ui::commander::deal::LIST_PAGE_ROWS;
-use zwipe_ui::screens::commander_maybeboard as maybeboard_model;
-use zwipe_ui::screens::suggested_commanders as suggested;
+use zwipe_ui::screens::{
+    commander_maybeboard as maybeboard_model, suggested_commanders as suggested,
+};
 
 use crate::inbound::cards::card_row::ShowRowArt;
 use crate::inbound::chrome::ghost::{GhostChip, GhostChipRow};

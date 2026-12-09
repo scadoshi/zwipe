@@ -87,6 +87,7 @@ mod deck_actions;
 mod deck_cards_view;
 pub mod deck_cursor;
 mod deck_drawer;
+mod deck_fold_ghost;
 mod deck_form;
 mod deck_group;
 mod deck_hover_keys;
@@ -238,6 +239,7 @@ pub use deck_cards_view::{
     use_stack_details_sync,
 };
 pub use deck_drawer::{DeckDrawerBody, DeckDrawerGhost, DeckDrawerSheet, DeckOpener};
+pub use deck_fold_ghost::{DeckFoldGhost, DeckProfileGhost, DeckStatsGhost};
 pub use deck_form::{DeckFields, DeckFormPickers, DeckFormSkeleton};
 pub use deck_group::DeckGroupSection;
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};

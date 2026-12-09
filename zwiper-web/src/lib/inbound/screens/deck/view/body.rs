@@ -38,9 +38,7 @@ use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::screens::deck_view::CARDS;
 
 use super::cards_layer::DeckCardsLayer;
-use super::ghost::{
-    DeckBandsGhost, DeckControlsGhost, DeckHeadGhost, DeckProfileGhost, DeckStatsGhost,
-};
+use super::ghost::{DeckBandsGhost, DeckControlsGhost, DeckHeadGhost};
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamples, OtagExamplesHost, OtagExamplesOpen};
@@ -430,10 +428,10 @@ pub(crate) fn DeckPageBody(
                             }
                         }
                     } else {
-                        DeckProfileGhost { folded: folded.read().contains("Profile") }
+                        components::DeckProfileGhost { folded: folded.read().contains("Profile") }
                     }
                     if !loaded {
-                        DeckStatsGhost {}
+                        components::DeckStatsGhost { budget_open: false }
                     }
                     DeckStats { stats, metrics, land_target, currency, folded, describe_tag, on_examples }
                 },

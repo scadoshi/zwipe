@@ -36,7 +36,6 @@ use super::card::components::undo_log::UndoStore;
 use super::components::clone_deck_dialog::CloneDeckDialog;
 use super::components::deck_warnings::DeckWarnings;
 use super::components::more_buttons::{DeckDialogs, MoreButtons, use_deck_dialogs};
-use super::components::skeletons::{DeckProfileSkeleton, DeckStatsSkeleton};
 use super::missing_deck;
 use crate::inbound::components::auth::authed::{Authed, answer_of, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
@@ -695,7 +694,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     }
                                 }
                                 if stats_loading {
-                                    DeckStatsSkeleton {}
+                                    components::DeckStatsGhost { budget_open: true }
                                 }
 
                                 if sections.contains(&Section::Warnings) {
@@ -736,8 +735,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                         None => rsx! {
                             div { class: "content-enter",
                                   style: "width: calc(100% - 2rem); display: flex; flex-direction: column; gap: var(--panel-gap); padding: 0 0 var(--space-4);",
-                                DeckProfileSkeleton {}
-                                DeckStatsSkeleton {}
+                                components::DeckProfileGhost { folded: false }
+                                components::DeckStatsGhost { budget_open: true }
                             }
                         }
                     }

@@ -61,41 +61,6 @@ pub fn GhostChip(
     }
 }
 
-/// A `DeckFold`: the arrow, a title `chars` wide and at the header's end
-/// `accessory`, else a `?` when `hint`, over the body, shut when `folded`.
-#[component]
-pub fn GhostFold(
-    chars: u16,
-    #[props(default = true)] hint: bool,
-    #[props(default)] folded: bool,
-    #[props(default)] accessory: Option<Element>,
-    children: Element,
-) -> Element {
-    rsx! {
-        div { class: if folded { "deck-fold folded" } else { "deck-fold" },
-            // The real fold's blocks, so the head lands at the same height.
-            div { class: "deck-fold-head group-head",
-                div { class: "group-heading",
-                    span { class: "deck-fold-toggle",
-                        span { class: "card-row-arrow ghost-box", "\u{25b8}" }
-                        GhostText { chars }
-                        // A zero-width space holds the title's text line.
-                        span { "\u{200b}" }
-                    }
-                }
-                if let Some(accessory) = accessory {
-                    div { class: "deck-fold-accessory", {accessory} }
-                } else if hint {
-                    div { class: "deck-fold-accessory", GhostHint {} }
-                }
-            }
-            div { class: "deck-fold-body",
-                div { class: "deck-fold-inner", {children} }
-            }
-        }
-    }
-}
-
 /// An icon button, in the button's own box. It does nothing.
 #[component]
 pub fn GhostIconButton() -> Element {

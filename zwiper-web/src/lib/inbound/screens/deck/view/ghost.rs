@@ -8,9 +8,7 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::deck_cards::stacks::CardsView;
 
-use crate::inbound::chrome::ghost::{
-    GhostChip, GhostChipRow, GhostFold, GhostIconButton, GhostInfoRow, GhostText, GhostWords,
-};
+use crate::inbound::chrome::ghost::{GhostChipRow, GhostIconButton, GhostText, GhostWords};
 
 /// The phone head's name ghost, in characters: a typical deck name, which fits one line.
 const PHONE_TITLE_CHARS: u16 = 10;
@@ -94,7 +92,7 @@ pub fn DeckControlsGhost(view: CardsView) -> Element {
 pub fn DeckBandsGhost() -> Element {
     rsx! {
         for (i, rows) in BAND_ROWS.into_iter().enumerate() {
-            GhostFold { key: "{i}", chars: 12, hint: false,
+            components::DeckFoldGhost { key: "{i}", chars: 12, hint: false,
                 div { class: "deck-band-rows",
                     for r in 0..rows {
                         div { key: "{r}", class: "skeleton-card-row skeleton-card-row-art",
@@ -103,46 +101,6 @@ pub fn DeckBandsGhost() -> Element {
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-/// The currency chips in Budget's header.
-#[component]
-fn CurrencyGhost() -> Element {
-    rsx! {
-        div { class: "chip-row", style: "margin-bottom:0;",
-            for i in 0..3 {
-                GhostChip { key: "{i}", chars: 3, selected: i == 0 }
-            }
-        }
-    }
-}
-
-/// The stats, shut: Budget with its currency chips, Distributions, Mana
-/// and Draw odds with its `?`.
-#[component]
-pub fn DeckStatsGhost() -> Element {
-    rsx! {
-        GhostFold { chars: 6, folded: true, accessory: rsx! { CurrencyGhost {} } }
-        for (i, chars) in [13u16, 4, 9].into_iter().enumerate() {
-            GhostFold { key: "{i}", chars, hint: i == 2, folded: true }
-        }
-    }
-}
-
-/// The wide page's Profile while the deck loads: its title, then Name, Cards, Format and
-/// Commander as ghost rows, a Commander deck's four, open or shut as the loaded Profile is.
-#[component]
-pub fn DeckProfileGhost(folded: bool) -> Element {
-    rsx! {
-        GhostFold { chars: 7, hint: false, folded,
-            div { class: "deck-stat-body",
-                GhostInfoRow { label: 4, value: 12 }
-                GhostInfoRow { label: 5, value: 2 }
-                GhostInfoRow { label: 6, value: 9 }
-                GhostInfoRow { label: 9, value: 16 }
             }
         }
     }
