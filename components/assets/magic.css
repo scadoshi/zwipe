@@ -939,13 +939,7 @@ button.set-chip:focus-visible {
     z-index: var(--overlay-z, 240);
 }
 
-/* The popout floats on the raised surface with no frame: the kit's float
-   shadow and container corner (.popout) carry it. Its head is the hint's,
-   title left in bold and a plain x right. */
-.popout.set-year-popout {
-    background-color: var(--bg-raised);
-}
-
+/* Its head is the hint's: title left in bold and a plain x right. */
 .set-year-body {
     display: flex;
     flex-direction: column;
