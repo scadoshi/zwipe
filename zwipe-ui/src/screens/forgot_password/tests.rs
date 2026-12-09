@@ -76,12 +76,12 @@ fn a_request_that_goes_in_prefills_login_and_shows_check_your_email() {
     );
     assert_eq!(
         state.update(Action::Sent { ticket }),
-        leaves_for_login("c@d.co"),
-        "the email as it stands, since Send does not hold the field"
+        leaves_for_login("a@b.co"),
+        "the address sent, not the one typed since"
     );
     assert!(state.sent_line().is_some());
     assert!(!state.is_loading());
-    assert_eq!(state.sent_line(), Some(SentLine::reset("c@d.co")));
+    assert_eq!(state.sent_line(), Some(SentLine::reset("a@b.co")));
     assert_eq!(state.update(Action::Submit), [], "the form is gone");
     assert_eq!(
         state.update(Action::Back),
@@ -91,7 +91,7 @@ fn a_request_that_goes_in_prefills_login_and_shows_check_your_email() {
 }
 
 #[test]
-fn a_failed_request_stops_the_spinner_and_keeps_the_form() {
+fn a_failed_request_frees_the_send_and_keeps_the_form() {
     let mut state = typed("a@b.co");
     let ticket = send(&mut state);
     assert_eq!(state.update(Action::Failed { ticket }), []);

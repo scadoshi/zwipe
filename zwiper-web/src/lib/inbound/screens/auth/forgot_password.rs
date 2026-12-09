@@ -120,16 +120,19 @@ pub fn ForgotPassword() -> Element {
                     CheckEmail { line, on: move |_| driver.dispatch(Action::Back) }
                 } else {
                     ForgotForm {
-                    email_value: driver.email,
-                    error: email_error,
-                    off: is_loading || submit_held,
-                    on: move |press| {
-                        driver.dispatch(match press {
-                            AuthPress::Submit => Action::Submit,
-                            AuthPress::CreateAccount => Action::CreateProfile,
-                            AuthPress::ForgotPassword | AuthPress::Back => Action::Back,
-                        });
-                    },
+                        email_value: driver.email,
+                        error: email_error,
+                        off: is_loading || submit_held,
+                        on: move |press| {
+                            driver
+                                .dispatch(
+                                    match press {
+                                        AuthPress::Submit => Action::Submit,
+                                        AuthPress::CreateAccount => Action::CreateProfile,
+                                        AuthPress::ForgotPassword | AuthPress::Back => Action::Back,
+                                    },
+                                );
+                        },
                     }
                 }
             }

@@ -121,6 +121,9 @@ pub enum Effect {
     },
     /// Hands this username to Login to fill in.
     Prefill(String),
+    /// Empties the password and confirmation fields, once the account went in: no password stays
+    /// on screen or in the client behind Check your email.
+    ClearPasswords,
     /// Goes to this screen.
     Navigate(Destination),
     /// Raises this toast.
@@ -201,8 +204,10 @@ impl State {
                 };
                 let username = sent.username.clone();
                 self.registered = Some(sent.email.clone());
+                self.password = Password::default();
+                self.confirm = Password::default();
                 let _ = self.repeat.settle(sent, FormAnswer::Done);
-                vec![Effect::Prefill(username)]
+                vec![Effect::Prefill(username), Effect::ClearPasswords]
             }
             Action::Failed {
                 ticket,

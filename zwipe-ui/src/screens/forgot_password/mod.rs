@@ -76,16 +76,16 @@ pub enum Effect {
 
 /// Forgot password for one visit: the field empty, nothing judged, nothing out.
 ///
-/// Every request takes a fresh [`Ticket`] from one [`Generation`] and waits in a list, so each reply finds its own request and an unknown or repeated ticket changes nothing.
+/// Every request takes a fresh [`Ticket`] from one [`Generation`] and keeps the address it sent, so its reply finds it and an unknown or repeated ticket changes nothing.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct State {
     email: String,
     /// Whether Send reset link was pressed, after which the email shows its line even empty.
     attempted: bool,
-    /// The request out, until its reply.
-    out: Option<Ticket>,
-    /// Whether a request went in, after which Check your email shows.
-    sent: bool,
+    /// The request out and the address it sent, until its reply.
+    out: Option<(Ticket, String)>,
+    /// The address a request that went in sent, after which Check your email shows.
+    sent: Option<String>,
     tickets: Generation,
 }
 
@@ -108,17 +108,17 @@ impl State {
             }
             Action::Submit => self.submit(),
             Action::Sent { ticket } => {
-                if !self.settle(ticket) || self.sent {
+                let Some(email) = self.settle(ticket) else {
                     return Vec::new();
-                }
-                self.sent = true;
-                vec![Effect::Prefill(self.email.clone())]
+                };
+                self.sent = Some(email.clone());
+                vec![Effect::Prefill(email)]
             }
             Action::Failed { ticket } => {
                 self.settle(ticket);
                 Vec::new()
             }
-            Action::Back if self.sent => vec![Effect::Navigate(Destination::Login)],
+            Action::Back if self.sent.is_some() => vec![Effect::Navigate(Destination::Login)],
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
             Action::CreateProfile => vec![Effect::Navigate(Destination::Register)],
         }
@@ -149,11 +149,11 @@ impl State {
     /// while the form shows.
     #[must_use]
     pub fn sent_line(&self) -> Option<SentLine> {
-        self.sent.then(|| SentLine::reset(&self.email))
+        self.sent.as_deref().map(SentLine::reset)
     }
 
     fn submit(&mut self) -> Vec<Effect> {
-        if self.sent || self.out.is_some() {
+        if self.sent.is_some() || self.out.is_some() {
             return Vec::new();
         }
         self.attempted = true;
@@ -161,19 +161,18 @@ impl State {
             return Vec::new();
         }
         let ticket = self.tickets.next_ticket();
-        self.out = Some(ticket);
+        self.out = Some((ticket, self.email.clone()));
         vec![Effect::RequestReset {
             ticket,
             email: self.email.clone(),
         }]
     }
 
-    /// Ends the request holding `ticket`, and returns whether it was the one out.
-    fn settle(&mut self, ticket: Ticket) -> bool {
-        let settled = self.out == Some(ticket);
-        if settled {
-            self.out = None;
+    /// Ends the request holding `ticket`, and returns the address it sent if it was the one out.
+    fn settle(&mut self, ticket: Ticket) -> Option<String> {
+        if self.out.as_ref().is_none_or(|(out, _)| *out != ticket) {
+            return None;
         }
-        settled
+        self.out.take().map(|(_, email)| email)
     }
 }

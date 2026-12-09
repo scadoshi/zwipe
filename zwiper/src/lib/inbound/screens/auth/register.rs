@@ -87,6 +87,11 @@ impl Driver {
                     self.dispatch(reply);
                 });
             }
+            Effect::ClearPasswords => {
+                let (mut password, mut confirm) = (self.password, self.confirm_password);
+                password.set(String::new());
+                confirm.set(String::new());
+            }
             Effect::Prefill(username) => {
                 let mut login_prefill = self.login_prefill;
                 login_prefill.set(Some(username));

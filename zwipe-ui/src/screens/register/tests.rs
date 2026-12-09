@@ -200,8 +200,12 @@ fn a_registration_that_goes_through_prefills_login_and_shows_check_your_email() 
     type_in(&mut state, Field::Email, "changed@example.com");
     assert_eq!(
         state.update(Action::Registered { ticket }),
-        vec![Effect::Prefill("newbie".to_owned())],
+        vec![Effect::Prefill("newbie".to_owned()), Effect::ClearPasswords],
         "the username sent, not the one typed since"
+    );
+    assert!(
+        state.password.read().is_empty() && state.confirm.read().is_empty(),
+        "no password stays behind Check your email"
     );
     assert!(!state.is_loading());
     assert_eq!(
@@ -257,7 +261,7 @@ fn a_late_reply_is_ignored() {
         "an earlier registration's reply lands over the newer one"
     );
     assert!(state.is_loading(), "the newer registration is still out");
-    assert_eq!(state.update(Action::Registered { ticket: second }).len(), 1);
+    assert_eq!(state.update(Action::Registered { ticket: second }).len(), 2);
     assert_eq!(
         state.update(Action::Registered { ticket: second }),
         [],

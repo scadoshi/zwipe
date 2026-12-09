@@ -89,6 +89,11 @@ impl Driver {
                     self.dispatch(reply);
                 });
             }
+            Effect::ClearPasswords => {
+                let (mut password, mut confirm) = (self.password, self.confirm_password);
+                password.set(String::new());
+                confirm.set(String::new());
+            }
             Effect::Prefill(username) => {
                 let mut login_prefill = self.login_prefill;
                 login_prefill.set(Some(username));
@@ -171,20 +176,23 @@ pub fn Register() -> Element {
                     CheckEmail { line, on: move |_| driver.dispatch(Action::Back) }
                 } else {
                     RegisterForm {
-                    username_value: driver.username,
-                    email_value: driver.email,
-                    password: driver.password,
-                    confirm: driver.confirm_password,
-                    errors: RegisterErrors {
-                        username: username_error,
-                        email: email_error,
-                        password: password_error,
-                    },
-                    off: is_loading || submit_held,
-                    submit_label,
-                    on: move |press| {
-                        driver.dispatch(if press == AuthPress::Submit { Action::Submit } else { Action::Back });
-                    },
+                        username_value: driver.username,
+                        email_value: driver.email,
+                        password: driver.password,
+                        confirm: driver.confirm_password,
+                        errors: RegisterErrors {
+                            username: username_error,
+                            email: email_error,
+                            password: password_error,
+                        },
+                        off: is_loading || submit_held,
+                        submit_label,
+                        on: move |press| {
+                            driver
+                                .dispatch(
+                                    if press == AuthPress::Submit { Action::Submit } else { Action::Back },
+                                );
+                        },
                     }
                 }
             }
