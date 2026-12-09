@@ -763,6 +763,23 @@ body {
     filter: blur(6px);
 }
 
+/* The band that rises with the footer (the rule and fill drawn under the page's end) belongs to
+   the footer: held back with it, it shows no rule or strip on the blank page. */
+@supports (animation-timeline: view()) {
+    .opening .web-main::before {
+        transition: opacity 0.7s ease;
+    }
+
+    .opening[data-pace="quick"] .web-main::before {
+        transition: none;
+    }
+
+    .opening[data-header="hold"] .web-main::before {
+        visibility: hidden;
+        opacity: 0;
+    }
+}
+
 /* ---- Privacy policy ---- */
 
 .web-privacy {
