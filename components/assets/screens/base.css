@@ -780,8 +780,22 @@ button {
     flex-wrap: wrap;
 }
 
+/* Log out sits beside filled icon squares in the bar and in the drawer, so
+   it takes their fill and their height. */
 .menu-icons .app-nav-logout {
     height: 36px;
+}
+
+.app-nav-logout {
+    padding-inline: var(--space-3);
+    border-radius: var(--panel-radius);
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+@media (hover: hover) {
+    .app-nav-logout:hover {
+        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    }
 }
 
 /* ==================
