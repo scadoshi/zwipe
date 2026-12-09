@@ -100,18 +100,26 @@ fn pages(signed_in: bool, routes: impl IntoIterator<Item = Route>) -> Vec<(Strin
 }
 
 /// The HTML the signed-in app draws at About, which holds no form, with the Account screen's
-/// three change drawers open over it.
+/// three change drawers open over it. It draws on a thread of its own in the test's runtime, as
+/// the leave guard holds one signed-in app per thread.
 fn account_drawers() -> (String, String) {
-    let mut dom = VirtualDom::new_with_props(
-        Root,
-        RootProps {
-            session: Some(test_fixtures::session()),
-            drawers: true,
-        },
-    );
-    dom.rebuild_in_place();
-    go(&mut dom, Route::About {});
-    ("account drawers".to_owned(), dioxus_ssr::render(&dom))
+    let runtime = tokio::runtime::Handle::current();
+    let html = std::thread::spawn(move || {
+        let _runtime = runtime.enter();
+        let mut dom = VirtualDom::new_with_props(
+            Root,
+            RootProps {
+                session: Some(test_fixtures::session()),
+                drawers: true,
+            },
+        );
+        dom.rebuild_in_place();
+        go(&mut dom, Route::About {});
+        dioxus_ssr::render(&dom)
+    })
+    .join()
+    .unwrap();
+    ("account drawers".to_owned(), html)
 }
 
 /// The HTML the app draws at `route`, signed in as a made-up user or signed out.
