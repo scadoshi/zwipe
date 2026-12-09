@@ -67,6 +67,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1c1210;
     --on-color-error: #ffffff;
+    --on-color-success: #1c1210;
+    --on-color-warning: #1c1210;
 }
 .theme-rustbox-light {
     --bg-primary: #f0dac5;
@@ -130,6 +132,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #f0dac5;
+    --on-color-success: #ffffff;
+    --on-color-warning: #ffffff;
 }
 
 .theme-gruvbox-dark {
@@ -194,6 +198,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #282828;
     --on-color-error: #000000;
+    --on-color-success: #282828;
+    --on-color-warning: #282828;
 }
 .theme-gruvbox-light {
     --bg-primary: #fbf1c7;
@@ -257,6 +263,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #fbf1c7;
     --on-color-error: #fbf1c7;
+    --on-color-success: #ffffff;
+    --on-color-warning: #000000;
 }
 
 .theme-dracula-dark {
@@ -321,6 +329,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #282a36;
     --on-color-error: #282a36;
+    --on-color-success: #282a36;
+    --on-color-warning: #282a36;
 }
 .theme-dracula-light {
     --bg-primary: #f8f8f2;
@@ -384,6 +394,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f8f8f2;
     --on-color-error: #f8f8f2;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 
 .theme-everforest-dark {
@@ -448,6 +460,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #272e33;
     --on-color-error: #272e33;
+    --on-color-success: #272e33;
+    --on-color-warning: #272e33;
 }
 .theme-everforest-light {
     --bg-primary: #f3ead3;
@@ -511,6 +525,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #2a322d;
 }
 
 .theme-catppuccin-dark {
@@ -575,6 +591,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1e1e2e;
     --on-color-error: #1e1e2e;
+    --on-color-success: #1e1e2e;
+    --on-color-warning: #1e1e2e;
 }
 .theme-catppuccin-light {
     --bg-primary: #eff1f5;
@@ -638,6 +656,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #eff1f5;
     --on-color-error: #eff1f5;
+    --on-color-success: #000000;
+    --on-color-warning: #313344;
 }
 .theme-darcula-dark {
     --bg-primary: #2b2b2b;
@@ -701,6 +721,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #2b2b2b;
+    --on-color-success: #000000;
+    --on-color-warning: #2b2b2b;
 }
 .theme-darcula-light {
     --bg-primary: #ffffff;
@@ -764,6 +786,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
+    --on-color-success: #ffffff;
+    --on-color-warning: #080808;
 }
 
 .theme-tokyo-night-dark {
@@ -828,6 +852,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1a1b26;
     --on-color-error: #1a1b26;
+    --on-color-success: #1a1b26;
+    --on-color-warning: #1a1b26;
 }
 .theme-tokyo-night-light {
     --bg-primary: #d5d6db;
@@ -891,6 +917,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #000000;
+    --on-color-success: #ffffff;
+    --on-color-warning: #ffffff;
 }
 
 .theme-nord-dark {
@@ -955,6 +983,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #2e3440;
     --on-color-error: #000000;
+    --on-color-success: #2e3440;
+    --on-color-warning: #2e3440;
 }
 .theme-nord-light {
     --bg-primary: #eceff4;
@@ -1018,6 +1048,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #2e3440;
+    --on-color-warning: #2e3440;
 }
 
 .theme-rose-pine-dark {
@@ -1082,6 +1114,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #191724;
     --on-color-error: #191724;
+    --on-color-success: #191724;
+    --on-color-warning: #191724;
 }
 .theme-rose-pine-light {
     --bg-primary: #faf4ed;
@@ -1145,6 +1179,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 
 .theme-monokai-dark {
@@ -1209,6 +1245,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #272822;
+    --on-color-warning: #272822;
 }
 .theme-monokai-light {
     --bg-primary: #fdf9f3;
@@ -1272,6 +1310,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #fdf9f3;
     --on-color-error: #fdf9f3;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-monokai-pro-dark {
     --bg-primary: #2d2a2e;
@@ -1335,6 +1375,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #2d2a2e;
     --on-color-error: #2d2a2e;
+    --on-color-success: #2d2a2e;
+    --on-color-warning: #2d2a2e;
 }
 .theme-monokai-pro-light {
     --bg-primary: #faf4f2;
@@ -1398,6 +1440,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #29242a;
 }
 .theme-monokai-pro-machine-dark {
     --bg-primary: #273136;
@@ -1461,6 +1505,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #273136;
     --on-color-error: #273136;
+    --on-color-success: #273136;
+    --on-color-warning: #273136;
 }
 .theme-monokai-pro-machine-light {
     --bg-primary: #eaf2f5;
@@ -1524,6 +1570,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-monokai-pro-octagon-dark {
     --bg-primary: #282a3a;
@@ -1587,6 +1635,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #282a3a;
     --on-color-error: #282a3a;
+    --on-color-success: #282a3a;
+    --on-color-warning: #282a3a;
 }
 .theme-monokai-pro-octagon-light {
     --bg-primary: #eff0f6;
@@ -1650,6 +1700,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-monokai-pro-ristretto-dark {
     --bg-primary: #2c2525;
@@ -1713,6 +1765,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #2c2525;
     --on-color-error: #2c2525;
+    --on-color-success: #2c2525;
+    --on-color-warning: #2c2525;
 }
 .theme-monokai-pro-ristretto-light {
     --bg-primary: #f5ece9;
@@ -1776,6 +1830,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-monokai-pro-spectrum-dark {
     --bg-primary: #222222;
@@ -1839,6 +1895,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #222222;
     --on-color-error: #222222;
+    --on-color-success: #222222;
+    --on-color-warning: #222222;
 }
 .theme-monokai-pro-spectrum-light {
     --bg-primary: #f0f0f0;
@@ -1902,6 +1960,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-neovim-dark {
     --bg-primary: #14161b;
@@ -1965,6 +2025,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #14161b;
     --on-color-error: #14161b;
+    --on-color-success: #14161b;
+    --on-color-warning: #14161b;
 }
 .theme-neovim-light {
     --bg-primary: #e0e2ea;
@@ -2028,6 +2090,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #e0e2ea;
     --on-color-error: #e0e2ea;
+    --on-color-success: #e0e2ea;
+    --on-color-warning: #e0e2ea;
 }
 
 .theme-one-dark-dark {
@@ -2092,6 +2156,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #282c34;
     --on-color-error: #000000;
+    --on-color-success: #282c34;
+    --on-color-warning: #282c34;
 }
 .theme-one-dark-light {
     --bg-primary: #fafafa;
@@ -2155,6 +2221,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #fafafa;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-poimandres-dark {
     --bg-primary: #1b1e28;
@@ -2218,6 +2286,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1b1e28;
     --on-color-error: #1b1e28;
+    --on-color-success: #1b1e28;
+    --on-color-warning: #1b1e28;
 }
 .theme-poimandres-light {
     --bg-primary: #eef2f9;
@@ -2281,6 +2351,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #eef2f9;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 
 .theme-solarized-dark {
@@ -2345,6 +2417,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
+    --on-color-success: #002b36;
+    --on-color-warning: #002b36;
 }
 .theme-solarized-light {
     --bg-primary: #fdf6e3;
@@ -2408,6 +2482,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 
 /* ==================
@@ -2476,6 +2552,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #0f1419;
     --on-color-error: #0f1419;
+    --on-color-success: #0f1419;
+    --on-color-warning: #0f1419;
 }
 .theme-ayu-light {
     --bg-primary: #fcfcfc;
@@ -2539,6 +2617,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-bluloco-dark {
     --bg-primary: #282c34;
@@ -2602,6 +2682,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #282c34;
+    --on-color-warning: #000000;
 }
 .theme-bluloco-light {
     --bg-primary: #f9f9f9;
@@ -2665,6 +2747,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #383a42;
 }
 
 .theme-github-dark {
@@ -2729,6 +2813,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #0d1117;
     --on-color-error: #0d1117;
+    --on-color-success: #0d1117;
+    --on-color-warning: #0d1117;
 }
 .theme-github-light {
     --bg-primary: #ffffff;
@@ -2792,6 +2878,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
+    --on-color-success: #ffffff;
+    --on-color-warning: #ffffff;
 }
 .theme-github-high-contrast-dark {
     --bg-primary: #0a0c10;
@@ -2855,6 +2943,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #0a0c10;
     --on-color-error: #0a0c10;
+    --on-color-success: #0a0c10;
+    --on-color-warning: #0a0c10;
 }
 .theme-github-high-contrast-light {
     --bg-primary: #ffffff;
@@ -2918,6 +3008,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
+    --on-color-success: #ffffff;
+    --on-color-warning: #ffffff;
 }
 
 .theme-kanagawa-dark {
@@ -2982,6 +3074,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1f1f28;
     --on-color-error: #000000;
+    --on-color-success: #1f1f28;
+    --on-color-warning: #1f1f28;
 }
 .theme-kanagawa-light {
     --bg-primary: #f2ecbc;
@@ -3045,6 +3139,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f2ecbc;
     --on-color-error: #ffffff;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-kanagawa-dragon-dark {
     --bg-primary: #181616;
@@ -3108,6 +3204,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #181616;
     --on-color-error: #000000;
+    --on-color-success: #181616;
+    --on-color-warning: #181616;
 }
 .theme-kanagawa-dragon-light {
     --bg-primary: #f2ecbc;
@@ -3171,6 +3269,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f2ecbc;
     --on-color-error: #ffffff;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-material-dark {
     --bg-primary: #212121;
@@ -3234,6 +3334,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #212121;
     --on-color-error: #212121;
+    --on-color-success: #212121;
+    --on-color-warning: #212121;
 }
 .theme-material-light {
     --bg-primary: #fafafa;
@@ -3297,6 +3399,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 
 .theme-night-owl-dark {
@@ -3361,6 +3465,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #011627;
     --on-color-error: #011627;
+    --on-color-success: #011627;
+    --on-color-warning: #011627;
 }
 .theme-night-owl-light {
     --bg-primary: #fbfbfb;
@@ -3424,6 +3530,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #fbfbfb;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #403f53;
 }
 .theme-nightfox-dark {
     --bg-primary: #192330;
@@ -3487,6 +3595,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #192330;
     --on-color-error: #000000;
+    --on-color-success: #192330;
+    --on-color-warning: #192330;
 }
 .theme-nightfox-light {
     --bg-primary: #f6f2ee;
@@ -3550,6 +3660,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f6f2ee;
     --on-color-error: #f6f2ee;
+    --on-color-success: #f6f2ee;
+    --on-color-warning: #f6f2ee;
 }
 
 .theme-vantablack-dark {
@@ -3614,6 +3726,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-vantablack-light {
     --bg-primary: #ffffff;
@@ -3677,6 +3791,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
+    --on-color-success: #ffffff;
+    --on-color-warning: #ffffff;
 }
 .theme-flexoki-dark {
     --bg-primary: #100f0f;
@@ -3740,6 +3856,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #100f0f;
     --on-color-error: #000000;
+    --on-color-success: #100f0f;
+    --on-color-warning: #100f0f;
 }
 .theme-flexoki-light {
     --bg-primary: #fffcf0;
@@ -3803,6 +3921,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #fffcf0;
     --on-color-error: #fffcf0;
+    --on-color-success: #000000;
+    --on-color-warning: #fffcf0;
 }
 
 .theme-vscode-dark {
@@ -3867,6 +3987,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1e1e1e;
     --on-color-error: #1e1e1e;
+    --on-color-success: #1e1e1e;
+    --on-color-warning: #1e1e1e;
 }
 .theme-vscode-light {
     --bg-primary: #ffffff;
@@ -3930,6 +4052,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
+    --on-color-success: #ffffff;
+    --on-color-warning: #1e1e1e;
 }
 .theme-xcode-dark {
     --bg-primary: #1f1f24;
@@ -3993,6 +4117,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1f1f24;
     --on-color-error: #1f1f24;
+    --on-color-success: #1f1f24;
+    --on-color-warning: #1f1f24;
 }
 .theme-xcode-light {
     --bg-primary: #ffffff;
@@ -4056,6 +4182,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
+    --on-color-success: #ffffff;
+    --on-color-warning: #ffffff;
 }
 
 .theme-zenburn-dark {
@@ -4120,6 +4248,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #3f3f3f;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #3f3f3f;
 }
 .theme-zenburn-light {
     --bg-primary: #e8e6d8;
@@ -4183,6 +4313,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #ffffff;
+    --on-color-success: #ffffff;
+    --on-color-warning: #000000;
 }
 
 /* ==================
@@ -4251,6 +4383,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1b1d29;
     --on-color-error: #1b1d29;
+    --on-color-success: #1b1d29;
+    --on-color-warning: #1b1d29;
 }
 .theme-ethereal-light {
     --bg-primary: #f4f5fb;
@@ -4314,6 +4448,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 
 .theme-hackerman-dark {
@@ -4378,6 +4514,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #050805;
     --on-color-error: #050805;
+    --on-color-success: #050805;
+    --on-color-warning: #050805;
 }
 .theme-hackerman-light {
     --bg-primary: #e6f2e6;
@@ -4441,6 +4579,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #e6f2e6;
+    --on-color-success: #e6f2e6;
+    --on-color-warning: #000000;
 }
 
 .theme-matte-black-dark {
@@ -4505,6 +4645,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #121212;
     --on-color-error: #ffffff;
+    --on-color-success: #121212;
+    --on-color-warning: #121212;
 }
 .theme-matte-black-light {
     --bg-primary: #efefef;
@@ -4568,6 +4710,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #161616;
     --on-color-error: #efefef;
+    --on-color-success: #efefef;
+    --on-color-warning: #000000;
 }
 .theme-melange-dark {
     --bg-primary: #292522;
@@ -4631,6 +4775,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #292522;
     --on-color-error: #292522;
+    --on-color-success: #292522;
+    --on-color-warning: #292522;
 }
 .theme-melange-light {
     --bg-primary: #f1f1f1;
@@ -4694,6 +4840,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #f1f1f1;
+    --on-color-warning: #000000;
 }
 
 .theme-miasma-dark {
@@ -4758,6 +4906,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #222222;
+    --on-color-success: #000000;
+    --on-color-warning: #222222;
 }
 .theme-miasma-light {
     --bg-primary: #e6e2d4;
@@ -4821,6 +4971,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #ffffff;
+    --on-color-success: #e6e2d4;
+    --on-color-warning: #ffffff;
 }
 .theme-modus-dark {
     --bg-primary: #000000;
@@ -4884,6 +5036,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-modus-light {
     --bg-primary: #ffffff;
@@ -4947,6 +5101,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
+    --on-color-success: #ffffff;
+    --on-color-warning: #ffffff;
 }
 
 .theme-osaka-jade-dark {
@@ -5011,6 +5167,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #111c18;
     --on-color-error: #000000;
+    --on-color-success: #111c18;
+    --on-color-warning: #111c18;
 }
 .theme-osaka-jade-light {
     --bg-primary: #e8efe8;
@@ -5074,6 +5232,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #e8efe8;
+    --on-color-success: #ffffff;
+    --on-color-warning: #ffffff;
 }
 .theme-oxocarbon-dark {
     --bg-primary: #161616;
@@ -5137,6 +5297,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #161616;
     --on-color-error: #161616;
+    --on-color-success: #161616;
+    --on-color-warning: #161616;
 }
 .theme-oxocarbon-light {
     --bg-primary: #ffffff;
@@ -5200,6 +5362,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #161616;
+    --on-color-success: #ffffff;
+    --on-color-warning: #ffffff;
 }
 
 
@@ -5265,6 +5429,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #262335;
     --on-color-error: #000000;
+    --on-color-success: #262335;
+    --on-color-warning: #262335;
 }
 .theme-synthwave-84-light {
     --bg-primary: #f5eefb;
@@ -5328,6 +5494,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f5eefb;
     --on-color-error: #f5eefb;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 .theme-terafox-dark {
     --bg-primary: #152528;
@@ -5391,6 +5559,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #152528;
     --on-color-error: #000000;
+    --on-color-success: #152528;
+    --on-color-warning: #152528;
 }
 .theme-terafox-light {
     --bg-primary: #f6f2ee;
@@ -5454,6 +5624,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f6f2ee;
     --on-color-error: #f6f2ee;
+    --on-color-success: #f6f2ee;
+    --on-color-warning: #f6f2ee;
 }
 
 .theme-powershell-dark {
@@ -5518,6 +5690,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #012456;
     --on-color-error: #012456;
+    --on-color-success: #012456;
+    --on-color-warning: #012456;
 }
 .theme-powershell-light {
     --bg-primary: #f2f4f8;
@@ -5581,6 +5755,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f2f4f8;
     --on-color-error: #f2f4f8;
+    --on-color-success: #000000;
+    --on-color-warning: #000000;
 }
 
 .theme-docs-rs-dark {
@@ -5647,6 +5823,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #353535;
+    --on-color-warning: #353535;
 }
 .theme-docs-rs-light {
     --bg-primary: #f9f7ec;
@@ -5712,6 +5890,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f9f7ec;
     --on-color-error: #f9f7ec;
+    --on-color-success: #ffffff;
+    --on-color-warning: #000000;
 }
 .theme-eclipse-dark {
     --bg-primary: #1e1f22;
@@ -5775,6 +5955,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
+    --on-color-success: #1e1f22;
+    --on-color-warning: #1e1f22;
 }
 .theme-eclipse-light {
     --bg-primary: #ffffff;
@@ -5838,6 +6020,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #000000;
+    --on-color-success: #ffffff;
+    --on-color-warning: #000000;
 }
 
 /* ==================
@@ -5906,6 +6090,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1e1e22;
     --on-color-error: #1e1e22;
+    --on-color-success: #1e1e22;
+    --on-color-warning: #1e1e22;
 }
 .theme-protanopia-light {
     --bg-primary: #f2f0ed;
@@ -5969,6 +6155,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #f2f0ed;
+    --on-color-success: #ffffff;
+    --on-color-warning: #000000;
 }
 
 .theme-deuteranopia-dark {
@@ -6033,6 +6221,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1e1f24;
     --on-color-error: #1e1f24;
+    --on-color-success: #1e1f24;
+    --on-color-warning: #1e1f24;
 }
 .theme-deuteranopia-light {
     --bg-primary: #f0f0f4;
@@ -6096,6 +6286,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f0f0f4;
     --on-color-error: #f0f0f4;
+    --on-color-success: #f0f0f4;
+    --on-color-warning: #000000;
 }
 
 .theme-tritanopia-dark {
@@ -6160,6 +6352,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #22201e;
     --on-color-error: #000000;
+    --on-color-success: #22201e;
+    --on-color-warning: #22201e;
 }
 .theme-tritanopia-light {
     --bg-primary: #f2efe8;
@@ -6223,6 +6417,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f2efe8;
     --on-color-error: #f2efe8;
+    --on-color-success: #f2efe8;
+    --on-color-warning: #ffffff;
 }
 
 .theme-achromatopsia-dark {
@@ -6287,6 +6483,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1a1a1a;
     --on-color-error: #1a1a1a;
+    --on-color-success: #1a1a1a;
+    --on-color-warning: #1a1a1a;
 }
 .theme-achromatopsia-light {
     --bg-primary: #f2f2f2;
@@ -6350,6 +6548,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f2f2f2;
     --on-color-error: #f2f2f2;
+    --on-color-success: #ffffff;
+    --on-color-warning: #f2f2f2;
 }
 
 /* ==================
@@ -6410,6 +6610,8 @@
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #282828;
     --on-color-error: #000000;
+    --on-color-success: #282828;
+    --on-color-warning: #282828;
 }
 
 /* ==================

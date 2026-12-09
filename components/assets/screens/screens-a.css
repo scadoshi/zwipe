@@ -365,12 +365,6 @@ img.card-ghost {
     padding-bottom: var(--space-4);
 }
 
-@media (hover: hover) {
-    .home-hero .panel-card:hover {
-        border-color: var(--border-secondary);
-    }
-}
-
 /* The Activity screen's counters: Home's hero strip at the Activity
    column's full width, which pads itself. */
 .home-hero.activity-counts {

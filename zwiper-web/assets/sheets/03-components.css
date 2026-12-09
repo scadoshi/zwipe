@@ -869,6 +869,13 @@ a.nav-dropdown-item.active:visited {
     color: var(--ink-accent-secondary, var(--accent-secondary));
 }
 
+/* A host's own thumbnail in place of the swatches, in the theme's class. */
+.theme-thumb {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
 /* A miniature of the theme: its background as the chip, its muted text as the
    border, and the six palette slots inside. */
 .theme-swatches {
@@ -1558,6 +1565,32 @@ html:has(.bottom-sheet.show) body,
     -webkit-user-select: none;
 }
 
+/* The header's "?" is filled like every other "?", at full strength, and
+   lit in the accent while its hint is open (.hint-lit). */
+.bottom-sheet .sheet-header > .page-header-corner {
+    opacity: 1;
+    padding: 0;
+    border: none;
+}
+
+.bottom-sheet .sheet-header > .page-header-corner:not(.hint-lit) {
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    color: var(--text-primary);
+}
+
+@media (hover: hover) {
+    .bottom-sheet .sheet-header > .page-header-corner:not(.hint-lit):hover {
+        background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    }
+}
+
+/* Soft: its size and radius. */
+:where(.bottom-sheet .sheet-header > .page-header-corner) {
+    min-width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--chip-radius);
+}
+
 /* The closable sheet's × in the header's left corner, as gentle as the
    nav's hamburger: a small faded box at full strength while pressed. */
 /* Soft: the box's inset, size, radius, font size and resting fade. */
@@ -2196,13 +2229,6 @@ html:has(.bottom-sheet.show) body,
     border-radius: var(--panel-radius);
     padding: var(--panel-pad);
     gap: var(--space-4);
-    transition: border-color 0.2s;
-}
-
-@media (hover: hover) {
-    .panel-card:hover {
-        border-color: var(--accent-primary);
-    }
 }
 
 .panel-eyebrow-row {
@@ -2688,7 +2714,8 @@ html:has(.bottom-sheet.show) body,
     font-size: 9px;
 }
 
-/* GitHub's five shades, in the primary accent: an empty day is a faint box,
+/* GitHub's five shades, in --heat-color (the primary accent unless a host
+   sets it): an empty day is a faint box,
    the rest rise to the full color. The cells sweep in a column at a time on
    the delay each carries, with a brightening band on the leading edge.
    `backwards` holds the start state through the delay and lets the resting
@@ -2702,31 +2729,31 @@ html:has(.bottom-sheet.show) body,
 }
 
 .heat-1 {
-    fill: color-mix(in srgb, var(--accent-primary) 30%, var(--bg-primary));
+    fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 30%, var(--bg-primary));
 }
 
 .heat-2 {
-    fill: color-mix(in srgb, var(--accent-primary) 55%, var(--bg-primary));
+    fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 55%, var(--bg-primary));
 }
 
 .heat-3 {
-    fill: color-mix(in srgb, var(--accent-primary) 80%, var(--bg-primary));
+    fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 80%, var(--bg-primary));
 }
 
 .heat-4 {
-    fill: var(--accent-primary);
+    fill: var(--heat-color, var(--accent-primary));
 }
 
-/* The year's outlier days: a lit edge in a lighter shade of the accent, and a
-   soft square of the accent behind the cell, drawn as a shape so every
+/* The year's outlier days: a lit edge in a lighter shade of the heat color, and a
+   soft square of it behind the cell, drawn as a shape so every
    browser shows it. The halo sweeps in with its cell. */
 .heat-peak {
-    stroke: color-mix(in srgb, var(--accent-primary) 60%, #fff);
+    stroke: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 60%, #fff);
     stroke-width: 1;
 }
 
 .heat-halo {
-    fill: color-mix(in srgb, var(--accent-primary) 45%, transparent);
+    fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 45%, transparent);
     transform-box: fill-box;
     transform-origin: center;
     animation: heat-sweep 0.4s ease-out backwards;
@@ -2761,9 +2788,13 @@ html:has(.bottom-sheet.show) body,
    and opens on the newest weeks. The weekdays stay pinned at its left, on the
    surface's color, while the weeks scroll under them: the mask is opaque to
    the gutter, the left padding plus the 24px strip, then the weeks fade in
-   past it by --fade-left and out at the right edge by --fade-right. */
+   past it by --fade-left and out at the right edge by --fade-right.
+   A host sets --heat-pitch, unitless, to the px from one day's cell to the
+   next (13 by default, with the cell 11 of it), and the grid, its labels and
+   the gutter scale to it. */
 .heat-scroll {
-    --heat-gutter: calc(var(--space-3) + 24px);
+    --heat-scale: calc(var(--heat-pitch, 13) / 13);
+    --heat-gutter: calc(var(--space-3) + 24px * var(--heat-scale));
     scrollbar-width: none;
     -webkit-mask-image: linear-gradient(to right, #000 var(--heat-gutter), transparent var(--heat-gutter), #000 calc(var(--heat-gutter) + var(--fade-left, 0px)), #000 calc(100% - var(--fade-right, 0px)), transparent);
     mask-image: linear-gradient(to right, #000 var(--heat-gutter), transparent var(--heat-gutter), #000 calc(var(--heat-gutter) + var(--fade-left, 0px)), #000 calc(100% - var(--fade-right, 0px)), transparent);
@@ -3383,9 +3414,12 @@ html[data-wipe="left"]::view-transition-new(root) {
     background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
 }
 
+/* The text fill hides its letters too, since a host's color rule for the
+   control may load after this one and win over `color`. */
 .ghost-box {
     pointer-events: none;
     color: transparent;
+    -webkit-text-fill-color: transparent;
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 

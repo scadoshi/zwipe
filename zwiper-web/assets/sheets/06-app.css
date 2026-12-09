@@ -545,16 +545,27 @@
 /* The body scrolls on its own when it is tall, so the title and the actions
    stay pinned. It scrolls edge to edge: it reaches out through the side
    padding and the gaps around it, and takes them back as its own padding.
-   Its text eases toward the fill, a step softer than the title. */
+   Its text is the full text color, which reads at 4.5:1 on the raised fill
+   in every theme. */
 .alert-dialog-description {
     margin: calc(-1 * var(--space-3)) calc(-1 * var(--dialog-pad-x));
     padding: var(--space-3) var(--dialog-pad-x);
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    color: color-mix(in srgb, var(--text-primary) 85%, var(--bg-primary));
+    color: var(--text-primary);
     font-size: inherit;
     font-weight: 400;
+}
+
+/* Paragraphs in a dialog's body sit a small gap apart. A class in the
+   selector outranks a host's element reset such as `* { margin: 0 }`. */
+.alert-dialog-description > p {
+    margin: 0;
+}
+
+.alert-dialog-description > p + p {
+    margin-top: var(--space-2);
 }
 
 /* A field in a dialog's body sits a line below the text above it. */
