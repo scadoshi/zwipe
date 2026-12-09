@@ -761,15 +761,12 @@
     overflow-x: hidden;
     width: 100%;
     max-width: 40rem;
-    /* The entries fade in under the rail and run out under the dock to the
-       list's foot, fading there too, the trailing padding scrolling the
-       last one clear of the fade. */
+    /* The entries run to the drawer's bottom edge and clip there with no
+       fade; the trailing padding scrolls the last one clear of the edge. */
     padding: var(--space-3) var(--space-4) calc(var(--content-pad-bottom, 0px) + env(safe-area-inset-bottom, 0px) + var(--space-4));
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
-    mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
 }
 
 /* The dictionary's drawer (components::OracleTagDictionary): the Search
@@ -780,6 +777,12 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+}
+
+/* The list, not the drawer, keeps the room at the foot, so entries clip at
+   the drawer edge itself. */
+.bottom-sheet.dict-drawer.drawer-every-width > .sheet-content {
+    padding-bottom: 0;
 }
 
 .dict-browse {
