@@ -1,6 +1,6 @@
-//! The Sets page's controls on Guides' filter row: the search, then the Year chip that opens the
-//! Year popout, a chip with an × per picked year (or All years with none picked), and the
-//! popout's year chips. Its ghost draws the same row from the live classes.
+//! The Sets page's controls: the search on its line, then the Year button that opens the Year
+//! drawer and a chip with an × per picked year (or All years with none picked), the drawer's
+//! year chips, and the set rows. Its ghost draws the same shapes with no words.
 
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -47,7 +47,7 @@ fn ahead(html: &str, first: &str, then: &str) -> bool {
 }
 
 #[test]
-fn the_year_chips_follow_the_search_on_guides_filter_row() {
+fn the_year_chips_follow_the_search() {
     let html = render(|| listing(&["2026"], false));
     let row = html
         .split_once(r#"<div class="guide-filter set-filter">"#)
@@ -83,9 +83,8 @@ fn nothing_picked_reads_all_years() {
 }
 
 #[test]
-fn the_year_chip_opens_the_popout_out_of_itself() {
+fn the_year_button_opens_the_drawer_of_every_year() {
     let html = render(|| listing(&["2026"], false));
-    assert!(html.contains(r#"data-action="set-year""#), "{html}");
     assert!(
         html.contains(r#"<button type="button" class="tag-chip set-year-open""#),
         "the Year button: {html}"
@@ -95,17 +94,33 @@ fn the_year_chip_opens_the_popout_out_of_itself() {
         "the Filter button's funnel sits in it: {html}"
     );
     assert!(html.contains(r#"aria-expanded="false""#), "{html}");
-    // The popout stays mounted while closed, so it can run back into the chip.
-    assert!(html.contains(r#"id="set-year-popout""#), "{html}");
-    assert!(html.contains(r#"aria-hidden="true""#), "{html}");
-    assert!(!html.contains("set-year-backdrop"), "{html}");
+    assert!(
+        !html.contains("set-year-choices"),
+        "a closed drawer mounts nothing: {html}"
+    );
+    assert!(!html.contains("popout"), "no popout: {html}");
 }
 
 #[test]
-fn the_open_popout_holds_all_years_then_every_year_picked_or_not() {
+fn the_search_has_its_line_and_the_year_controls_the_next() {
+    let html = render(|| listing(&["2026"], false));
+    assert!(
+        ahead(&html, r#"id="set-search""#, r#"class="set-controls""#),
+        "{html}"
+    );
+    let controls = html
+        .split_once(r#"class="set-controls""#)
+        .map_or("", |(_, rest)| rest);
+    assert!(
+        ahead(controls, "set-year-open", "Remove 2026"),
+        "{controls}"
+    );
+}
+
+#[test]
+fn the_open_drawer_holds_all_years_then_every_year_picked_or_not() {
     let html = render(|| listing(&["2026"], true));
     assert!(html.contains(r#"aria-expanded="true""#), "{html}");
-    assert!(html.contains("set-year-backdrop"), "{html}");
     let choices = html
         .split_once("set-year-choices")
         .map_or("", |(_, rest)| rest);
@@ -189,4 +204,50 @@ fn a_year_is_a_section_of_filled_rows_with_no_deck_row_classes() {
     for gone in ["deck-row", "deck-list-stack", "card-group", "stat-chip"] {
         assert!(!html.contains(gone), "{gone} is gone: {html}");
     }
+}
+
+#[test]
+fn with_an_href_a_row_is_a_link_to_its_set_and_without_one_a_button() {
+    fn rows(linked: bool) -> Element {
+        let years_open = use_signal(|| false);
+        let search = use_signal(String::new);
+        let body = Body::Years(Listing {
+            years: vec![Year {
+                heading: "2026".to_owned(),
+                expanded: true,
+                rows: vec![Row {
+                    code: "dft".to_owned(),
+                    name: "Aetherdrift".to_owned(),
+                    code_label: "DFT".to_owned(),
+                    date: None,
+                    count: "276 cards".to_owned(),
+                    icon_svg_uri: String::new(),
+                    previewing: true,
+                }],
+            }],
+            picked: Vec::new(),
+            choices: Vec::new(),
+            searching: false,
+        });
+        let href = linked.then(|| Callback::new(|code: String| format!("/sets/{code}")));
+        rsx! {
+            components::SetList { body, class: "", years_open, search, on_action: |_| {}, href }
+        }
+    }
+    let linked = render(|| rows(true));
+    assert!(
+        linked.contains(r#"<a class="card-row set-row" href="/sets/dft""#),
+        "{linked}"
+    );
+    assert!(
+        !linked.contains(r#"<div class="card-row set-row""#),
+        "{linked}"
+    );
+    assert!(ahead(&linked, ">Previews<", ">DFT<"), "{linked}");
+    let plain = render(|| rows(false));
+    assert!(
+        plain.contains(r#"<div class="card-row set-row""#),
+        "{plain}"
+    );
+    assert!(!plain.contains("href="), "{plain}");
 }

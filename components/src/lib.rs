@@ -329,7 +329,7 @@ pub use send_to::{
 };
 pub use set_cards::{PileEnd, SetCardsGrid, SwipePile};
 pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetSymbol, SetsGlyph};
-pub use set_list::SetList;
+pub use set_list::{SetFacts, SetList};
 pub use settings_lists::{Loaded, SettingRow, SettingsLists, Shown};
 pub use settle::use_settle;
 pub use share_url::{ShareUrl, shared_link_actions};

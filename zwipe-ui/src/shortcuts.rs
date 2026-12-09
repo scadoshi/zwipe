@@ -269,11 +269,11 @@ pub fn card_page_groups() -> Vec<SheetGroup> {
     })
 }
 
-/// `f` on the Sets page: it opens the Year popout, as it opens the filter on the card screens.
+/// `f` on the Sets page: it opens the Year drawer, as it opens the filter on the card screens.
 pub const SETS_YEARS_ROW: SheetRow = (&["f"], "Pick years");
 
 /// The Sets page's groups: the cursor's moves over the sets and Enter under Navigation, `f` for
-/// the Year popout and `/` for the card search under Page. The cursor keeps `j` and `k`.
+/// the Year drawer and `/` for the card search under Page. The cursor keeps `j` and `k`.
 #[must_use]
 pub fn sets_groups() -> Vec<SheetGroup> {
     sheet_groups(ScreenKeys {

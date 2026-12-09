@@ -4,7 +4,7 @@
 
 use components::results_place::{self, use_results_scroll};
 use components::{
-    DockFilter, ScreenTitle, SendTo, SetCardsGrid, SetList, Toasts, use_kept, use_toast,
+    DockFilter, ScreenTitle, SendTo, SetCardsGrid, SetFacts, SetList, Toasts, use_kept, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -187,6 +187,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
 
     let state = driver.model.read();
     let title = state.title();
+    let facts = state.facts();
     let status = state.status();
     let cards = state.cards().to_vec();
     let has_more = state.has_more();
@@ -231,6 +232,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         rsx! {
             div { class: "screen-content content-enter card-page-list",
                 ScreenTitle { title }
+                if let Some(row) = facts {
+                    SetFacts { row }
+                }
                 {grid}
             }
             div { class: "action-dock action-dock-right",

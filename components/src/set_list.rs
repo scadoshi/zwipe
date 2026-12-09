@@ -4,8 +4,9 @@ use dioxus::prelude::*;
 use zwipe_ui::screens::set_list::{self, Action, Body, Listing, Row, Year, YearChoice};
 
 use crate::icons::{DockIcon, FUNNEL};
-use crate::popout::{Align, Popout, use_popout};
-use crate::{Chip, LoadFailed, Panel, PickerSearch, Pressable, SetSymbol, use_overlay_back_action};
+use crate::{
+    Chip, DrawerSheet, LoadFailed, PickerSearch, Pressable, SetSymbol, use_overlay_back_action,
+};
 
 /// The page's search field.
 const SEARCH_ID: &str = "set-search";
@@ -17,7 +18,7 @@ const FILTER_ROW: &str = "guide-filter set-filter";
 /// The search field's class, Guides' own.
 const FILTER_FIELD: &str = "guide-search-input";
 
-/// The Sets page below its header, for `body`: the ghost, the failure with Retry, the empty line, or the search and the Year row over the years, the Year popout out while `years_open`, the search's text in `search`. Every tap goes to `on_action`. `class` is the client's column class.
+/// The Sets page below its header, for `body`: the ghost, the failure with Retry, the empty line, or the search and the Year row over the years, the Year drawer open while `years_open`, the search's text in `search`. Every tap goes to `on_action`. `class` is the client's column class.
 #[component]
 pub fn SetList(
     body: Body,
@@ -25,6 +26,7 @@ pub fn SetList(
     years_open: Signal<bool>,
     search: Signal<String>,
     on_action: EventHandler<Action>,
+    #[props(default)] href: Option<Callback<String, String>>,
 ) -> Element {
     rsx! {
         div { class: "set-list {class}", "data-cursor-grid": "",
@@ -46,6 +48,8 @@ pub fn SetList(
                         query: search,
                         row: FILTER_ROW,
                         field: FILTER_FIELD,
+                    }
+                    div { class: "set-controls",
                         YearControls { open: years_open, picked, choices, on_action }
                     }
                     if searching && years.is_empty() {
@@ -57,6 +61,7 @@ pub fn SetList(
                             year,
                             ontoggle: move |heading| on_action.call(Action::Toggle(heading)),
                             onopen: move |code| on_action.call(Action::Open(code)),
+                            href,
                         }
                     }
                 },
@@ -65,18 +70,7 @@ pub fn SetList(
     }
 }
 
-/// The Year popout, as the popout shell runs it: it opens out of the Year chip, lined up on its
-/// left edge. Only the click-away layer closes it at a tap, so years toggle with it open.
-const YEARS_POPOUT: Popout = Popout {
-    id: "set-year-popout",
-    action: "set-year",
-    dock: "",
-    body: ".send-to-body",
-    closers: ".set-year-backdrop",
-    align: Align::Start,
-};
-
-/// The year controls after the search on its row: the Year chip, which opens the popout of every year out of itself, then a chip per picked year whose × takes it off, or [`set_list::ALL_YEARS`] when none is. The popout stays mounted while closed, so it can run back into the chip.
+/// The year controls under the search: the Year button, which opens the drawer of every year, then a chip per picked year whose × takes it off, or [`set_list::ALL_YEARS`] when none is.
 #[component]
 fn YearControls(
     open: Signal<bool>,
@@ -86,68 +80,54 @@ fn YearControls(
 ) -> Element {
     let close = use_callback(move |()| open.set(false));
     let layer = use_overlay_back_action(open.into(), close);
-    use_popout(YEARS_POPOUT, open.into(), "");
-    let z = layer().map(|z| format!("--overlay-z: {z};"));
     let all_picked = picked.is_empty();
     rsx! {
-            button {
-                r#type: "button",
-                class: "tag-chip set-year-open",
-                "data-action": YEARS_POPOUT.action,
-                "aria-expanded": if open() { "true" } else { "false" },
-                onclick: move |_| open.toggle(),
-                DockIcon { path: FUNNEL }
-                {set_list::YEARS_TITLE}
-            }
-            if all_picked {
-                span { class: "set-year-all", {set_list::ALL_YEARS} }
-            }
-            for heading in picked {
-                PickedYear { key: "{heading}", heading, on_action }
-            }
-            div { class: if open() { "set-year-layer nav-dropdown-open" } else { "set-year-layer" }, style: z,
-                if open() {
-                    div { class: "nav-dropdown-backdrop set-year-backdrop", onclick: move |_| close.call(()) }
+        button {
+            r#type: "button",
+            class: "tag-chip set-year-open",
+            "aria-expanded": if open() { "true" } else { "false" },
+            onclick: move |_| open.toggle(),
+            DockIcon { path: FUNNEL }
+            {set_list::YEARS_TITLE}
+        }
+        if all_picked {
+            span { class: "set-year-all", {set_list::ALL_YEARS} }
+        }
+        for heading in picked {
+            PickedYear { key: "{heading}", heading, on_action }
+        }
+        DrawerSheet {
+            open,
+            layer: layer(),
+            title: set_list::YEARS_TITLE,
+            on_close: move |()| close.call(()),
+            every_width: true,
+            div { class: "set-year-choices",
+                Chip {
+                    selected: all_picked,
+                    onclick: move |_| on_action.call(Action::AllYears),
+                    {set_list::ALL_YEARS}
                 }
-                div {
-                    id: YEARS_POPOUT.id,
-                    class: "popout set-year-popout",
-                    role: "dialog",
-                    "aria-label": set_list::YEARS_TITLE,
-                    "aria-hidden": if open() { "false" } else { "true" },
-                    Panel {
-                        class: "send-to-body",
-                        title: set_list::YEARS_TITLE.to_owned(),
-                        div { class: "send-to-list set-year-choices",
-                            Chip {
-                                selected: all_picked,
-                                onclick: move |_| on_action.call(Action::AllYears),
-                                {set_list::ALL_YEARS}
-                            }
-                            for choice in choices {
-                                YearChip { key: "{choice.heading}", choice, on_action }
-                            }
-                        }
-                    }
+                for choice in choices {
+                    YearChip { key: "{choice.heading}", choice, on_action }
                 }
             }
+        }
     }
 }
 
-/// A picked year's chip on the page, its × taking the year off.
+/// A picked year's chip on the page: a button that takes the year off.
 #[component]
 fn PickedYear(heading: String, on_action: EventHandler<Action>) -> Element {
     let year = heading.clone();
     rsx! {
-        div { class: "tag-chip picked",
+        button {
+            r#type: "button",
+            class: "tag-chip picked",
+            "aria-label": "Remove {heading}",
+            onclick: move |_| on_action.call(Action::PickYear(year.clone())),
             "{heading}"
-            button {
-                r#type: "button",
-                class: "chip-remove",
-                "aria-label": "Remove {heading}",
-                onclick: move |_| on_action.call(Action::PickYear(year.clone())),
-                "\u{00d7}"
-            }
+            span { class: "set-year-x", "aria-hidden": "true", "\u{00d7}" }
         }
     }
 }
@@ -167,7 +147,12 @@ fn YearChip(choice: YearChoice, on_action: EventHandler<Action>) -> Element {
 
 /// One release year's group: the header with the year and how many sets it holds, folding the rows under it.
 #[component]
-fn SetYear(year: Year, ontoggle: EventHandler<String>, onopen: EventHandler<String>) -> Element {
+fn SetYear(
+    year: Year,
+    ontoggle: EventHandler<String>,
+    onopen: EventHandler<String>,
+    href: Option<Callback<String, String>>,
+) -> Element {
     let expanded = year.expanded;
     let count = year.rows.len();
     let heading = year.heading.clone();
@@ -186,7 +171,7 @@ fn SetYear(year: Year, ontoggle: EventHandler<String>, onopen: EventHandler<Stri
                 inert: (!expanded).then_some(true),
                 div { class: "collapsible-inner set-rows",
                     for row in year.rows {
-                        SetRow { key: "{row.code}", row, onopen }
+                        SetRow { key: "{row.code}", row, onopen, href }
                     }
                 }
             }
@@ -194,37 +179,71 @@ fn SetYear(year: Year, ontoggle: EventHandler<String>, onopen: EventHandler<Stri
     }
 }
 
-/// One set's row; a tap calls `onopen` with its code.
+/// One set's row; opening it calls `onopen` with its code. With `href` it is a link to the set's
+/// page, so it opens in a new tab and answers Enter; a plain click still goes through `onopen`.
 #[component]
-fn SetRow(row: Row, onopen: EventHandler<String>) -> Element {
+fn SetRow(
+    row: Row,
+    onopen: EventHandler<String>,
+    href: Option<Callback<String, String>>,
+) -> Element {
     let code = row.code.clone();
+    let id = set_list::stop_id(&row.code).map(|id| id.to_string());
+    let body = rsx! {
+        span { class: "set-row-symbol",
+            SetSymbol { icon: row.icon_svg_uri.clone() }
+        }
+        div { class: "set-row-text",
+            h3 { "{row.name}" }
+            SetFacts { row }
+        }
+    };
+    match href {
+        Some(href) => rsx! {
+            a {
+                class: "card-row set-row",
+                href: href.call(code.clone()),
+                "data-row": id,
+                onclick: move |evt| {
+                    let modifiers = evt.modifiers();
+                    if !modifiers.intersects(Modifiers::CONTROL | Modifiers::META | Modifiers::SHIFT | Modifiers::ALT) {
+                        evt.prevent_default();
+                        onopen.call(code.clone());
+                    }
+                },
+                {body}
+            }
+        },
+        None => rsx! {
+            Pressable {
+                class: "card-row set-row",
+                row: id,
+                onpress: move |()| onopen.call(code.clone()),
+                {body}
+            }
+        },
+    }
+}
+
+/// A set's facts as one muted line: the Previews mark, the code, the release date and the card count.
+#[component]
+pub fn SetFacts(row: Row) -> Element {
     rsx! {
-        Pressable {
-            class: "card-row set-row",
-            row: set_list::stop_id(&row.code).map(|id| id.to_string()),
-            onpress: move |()| onopen.call(code.clone()),
-            span { class: "set-row-symbol",
-                SetSymbol { icon: row.icon_svg_uri }
+        div { class: "set-row-chips",
+            if row.previewing {
+                span { class: "set-row-previews", {set_list::PREVIEWS} }
             }
-            div { class: "set-row-text",
-                h3 { "{row.name}" }
-                div { class: "set-row-chips",
-                    if row.previewing {
-                        span { class: "set-row-previews", {set_list::PREVIEWS} }
-                    }
-                    span { "{row.code_label}" }
-                    if let Some(date) = row.date {
-                        span { "{date}" }
-                    }
-                    span { "{row.count}" }
-                }
+            span { "{row.code_label}" }
+            if let Some(date) = row.date {
+                span { "{date}" }
             }
+            span { "{row.count}" }
         }
     }
 }
 
-/// The search row while the catalog loads: the field's box, the Year button and the two picked
-/// year chips the page opens on, as shapes.
+/// The controls while the catalog loads: the search on its line, then the Year button and the two
+/// picked year chips the page opens on, as shapes.
 #[component]
 fn ControlsGhost() -> Element {
     rsx! {
@@ -232,6 +251,8 @@ fn ControlsGhost() -> Element {
             div { class: "input-clear-wrap",
                 div { class: "{FILTER_FIELD} skeleton-bar dict-skeleton-search" }
             }
+        }
+        div { class: "set-controls", "aria-hidden": "true",
             span { class: "skeleton-bar tag-chip-ghost" }
             span { class: "skeleton-bar tag-chip-ghost" }
             span { class: "skeleton-bar tag-chip-ghost" }

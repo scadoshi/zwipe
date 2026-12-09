@@ -15,6 +15,7 @@ use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 
 use crate::generation::{Generation, Ticket};
+use crate::screens::set_list;
 pub use crate::stack::browse::{AT_FIRST, BACK_ONE, END, NEXT, Pile};
 use crate::stack::browse::{BackOne, BrowsePile};
 use crate::stack::{self, Direction};
@@ -379,6 +380,12 @@ impl State {
         self.set
             .as_ref()
             .map_or_else(|| self.code.to_uppercase(), |set| set.name.clone())
+    }
+
+    /// The set's facts as its row on the Sets page shows them, once the catalog has the set.
+    #[must_use]
+    pub fn facts(&self) -> Option<set_list::Row> {
+        self.set.as_ref().map(set_list::row)
     }
 
     /// What the page shows.

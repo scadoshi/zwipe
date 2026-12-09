@@ -95,7 +95,7 @@ pub enum ShortcutsScreen {
     /// The card search's results: the cursor over the grid, the keys that read the cursor's card
     /// and `/` for the card search.
     SearchResults,
-    /// The Sets page: the cursor over the sets, `f` for the Year popout and `/` for the card
+    /// The Sets page: the cursor over the sets, `f` for the Year drawer and `/` for the card
     /// search.
     Sets,
     /// The deck list: the cursor over the decks.

@@ -1,12 +1,12 @@
 //! The popout shell: a small box set loose in the window that grows out of the button that opened
-//! it and runs back into it as it closes. Send to and the Sets page's Year popout use it. A popout
+//! it and runs back into it as it closes. Send to uses it. A popout
 //! is an element with the `popout` class and an id, holding a body (a kit [`crate::Panel`]) that
 //! it uncovers as it grows. [`use_popout`] installs the script once per page, registers the popout
 //! and runs it with its `open` signal.
 //!
 //! The script finds its source by the button's `data-action`: the one last pressed, else the last
 //! on screen. A source inside a dock (Send to's action dock) opens the whole dock. The popout lines
-//! up with the source's right edge ([`Align::End`]) or its left ([`Align::Start`]), opens downward
+//! up with the source's right edge ([`Align::End`]), opens downward
 //! unless only the room above fits it, and follows the source through scrolls and resizes. An
 //! ancestor that holds fixed boxes (a transform) is measured out, so the popout lands on its source
 //! wherever it is mounted. Reduced motion skips the growth.
@@ -16,8 +16,6 @@ use dioxus::prelude::*;
 /// Which edge of its source the popout lines up with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Align {
-    /// The source's left edge; the popout grows rightward.
-    Start,
     /// The source's right edge; the popout grows leftward.
     End,
 }
@@ -25,7 +23,6 @@ pub(crate) enum Align {
 impl Align {
     fn js(self) -> &'static str {
         match self {
-            Self::Start => "start",
             Self::End => "end",
         }
     }
@@ -359,20 +356,20 @@ mod tests {
     #[test]
     fn a_registration_quotes_every_value() {
         let popout = Popout {
-            id: "set-year-popout",
-            action: "set-year",
+            id: "demo-popout",
+            action: "demo",
             dock: "",
-            body: ".send-to-body",
-            closers: ".set-year-backdrop, [data-x=\"y\"]",
-            align: Align::Start,
+            body: ".demo-body",
+            closers: ".demo-backdrop, [data-x=\"y\"]",
+            align: Align::End,
         };
         assert_eq!(
             popout.register_js(),
-            r#"window.__zwipePopout.add({ id: "set-year-popout", action: "set-year", dock: "", body: ".send-to-body", closers: ".set-year-backdrop, [data-x=\"y\"]", align: "start" });"#
+            r#"window.__zwipePopout.add({ id: "demo-popout", action: "demo", dock: "", body: ".demo-body", closers: ".demo-backdrop, [data-x=\"y\"]", align: "end" });"#
         );
         assert_eq!(
             popout.call_js("open"),
-            r#"window.__zwipePopout && window.__zwipePopout.open("set-year-popout");"#
+            r#"window.__zwipePopout && window.__zwipePopout.open("demo-popout");"#
         );
     }
 }

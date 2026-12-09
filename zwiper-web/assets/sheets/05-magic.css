@@ -854,14 +854,11 @@ button.set-chip:focus-visible {
     mask: var(--set-icon) center / contain no-repeat;
 }
 
-/* ---- The Sets page: a section per year on the page color with a window-wide rule between
-   them (the kit's feed rule), each set a filled squircle row of muted facts. ---- */
-
-.set-year {
-    position: relative;
-    padding-block: var(--space-4);
-}
-
+/* The rule over each guide row after the first, over the related guides and between the
+   Sets page's years: a line the width of the window, as the kit's feed draws one. A shadow adds
+   no scrollable overflow, where a 100vw box would. */
+.guide-card + .guide-card::before,
+.guide-related::before,
 .set-year + .set-year::before {
     content: "";
     position: absolute;
@@ -872,6 +869,14 @@ button.set-chip:focus-visible {
     background: var(--border-secondary);
     box-shadow: 0 0 0 100vmax var(--border-secondary);
     clip-path: inset(0 -100vmax);
+}
+
+/* ---- The Sets page: a section per year on the page color with a window-wide rule between
+   them (the kit's feed rule), each set a filled squircle row of muted facts. ---- */
+
+.set-year {
+    position: relative;
+    padding-block: var(--space-4);
 }
 
 .set-year-head {
@@ -886,6 +891,10 @@ button.set-chip:focus-visible {
     transform: rotate(90deg);
 }
 
+.set-year-x {
+    margin-left: 0.375rem;
+}
+
 .set-year-head h2 {
     margin: 0;
     font-size: 1.125rem;
@@ -896,6 +905,14 @@ button.set-chip:focus-visible {
 .set-note,
 .set-row-chips {
     color: var(--ink-text-muted, var(--text-muted));
+}
+
+.set-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
 }
 
 .set-rows {
@@ -912,6 +929,8 @@ button.set-chip:focus-visible {
     border: 0;
     border-radius: var(--chip-radius);
     background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    color: var(--text-primary);
+    text-decoration: none;
     cursor: pointer;
 }
 
@@ -957,6 +976,12 @@ button.set-chip:focus-visible {
     font-weight: 700;
 }
 
+/* On the set page the facts sit under the title on the content's left edge. */
+.screen-content > .set-row-chips {
+    align-self: flex-start;
+    margin: 0 0 var(--space-3);
+}
+
 .set-ghost-name {
     display: block;
     width: 10rem;
@@ -969,6 +994,10 @@ button.set-chip:focus-visible {
 }
 
 /* The search is the buttons' height, the glass inside it at its left. */
+.set-filter > .input-clear-wrap {
+    max-width: none;
+}
+
 .set-filter .guide-search-input {
     box-sizing: border-box;
     width: 100%;
@@ -1044,23 +1073,13 @@ button.set-chip:focus-visible {
 /* On the Sets page the row sits the deck list's gap over the years, as its
    chip rows do. */
 .set-filter {
-    margin-bottom: var(--deck-list-gap);
-}
-
-/* The Year popout is a popout (screens-b.css) that opens out of the Year chip, its top left
-   on the chip's, with a click-away layer under it. Its layer takes no room in the chip row. */
-.set-year-layer {
-    display: contents;
+    margin-bottom: var(--space-3);
 }
 
 .set-year-open > .action-dock-icon {
     flex: none;
     width: 1.1em;
     height: 1.1em;
-}
-
-.set-year-backdrop {
-    z-index: var(--overlay-z, 240);
 }
 
 /* A printing's artist under Printings: the Image icon at the chip's text size, then the name. */

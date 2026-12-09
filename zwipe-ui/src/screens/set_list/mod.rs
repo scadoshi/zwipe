@@ -86,7 +86,7 @@ pub enum Body {
     Years(Listing),
 }
 
-/// The loaded page: the years it shows and what its Year popout offers.
+/// The loaded page: the years it shows and what its Year drawer offers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Listing {
     /// The years drawn, newest first: the picked ones, or with a search every year holding a match. Empty only when a search matches nothing.
@@ -332,7 +332,8 @@ fn years(sets: &[CatalogSet], folded: &BTreeSet<String>) -> Vec<Year> {
 }
 
 /// One set's row.
-fn row(set: &CatalogSet) -> Row {
+/// The row the Sets page draws for `set`, which the set page shows its facts from.
+pub(crate) fn row(set: &CatalogSet) -> Row {
     Row {
         code: set.code.clone(),
         code_label: set.code.to_uppercase(),

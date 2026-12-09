@@ -5,7 +5,7 @@
 use components::deck_cursor::use_row_list_cursor;
 use components::keys::use_page_keys;
 use components::results_place::{self, use_results_scroll};
-use components::{DockFilter, SendTo, SetCardsGrid, SetList, use_kept};
+use components::{DockFilter, SendTo, SetCardsGrid, SetFacts, SetList, use_kept};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -42,7 +42,7 @@ pub fn Sets() -> Element {
     let model = use_kept("set-list model", set_list::State::new);
     let years_open = use_signal(|| false);
     let search = use_kept("set-list search", String::new);
-    // `f` opens the Year popout, as it opens the filter on the card screens; Shift+H lists it.
+    // `f` opens the Year drawer, as it opens the filter on the card screens; Shift+H lists it.
     use_offer_shortcuts(ShortcutsScreen::Sets);
     use_row_list_cursor("sets");
     use_page_keys(Callback::new(move |key: String| {
@@ -71,7 +71,16 @@ pub fn Sets() -> Element {
     rsx! {
         ScreenFrame { title: set_list::TITLE.to_owned(),
             div { class: "screen-content content-enter",
-                SetList { body, class: "web-deck-list", years_open, search, on_action: dispatch }
+                SetList {
+                    body,
+                    class: "web-deck-list",
+                    years_open,
+                    search,
+                    on_action: dispatch,
+                    href: Callback::new(|code: String| {
+                        Route::SetCards { code, swipe: None }.to_string().trim_end_matches('?').to_owned()
+                    }),
+                }
             }
         }
     }
@@ -261,6 +270,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
 
     let state = driver.model.read();
     let title = state.title();
+    let facts = state.facts();
     let status = state.status();
     let cards = state.cards().to_vec();
     let has_more = state.has_more();
@@ -308,7 +318,12 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             }
         };
         rsx! {
-            div { class: "screen-content content-enter web-card-list", {shown} }
+            div { class: "screen-content content-enter web-card-list",
+                if let Some(row) = facts {
+                    SetFacts { row }
+                }
+                {shown}
+            }
             CardGridKeys {
                 grid,
                 screen: ShortcutsScreen::SetCards,
