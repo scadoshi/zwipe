@@ -890,7 +890,7 @@ pub struct HttpPublicMetrics {
 }
 
 /// Per-user lifetime metric totals returned by `GET /api/user/metrics`.
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct HttpLifetimeCounters {
     /// Owning user id.
     pub user_id: Uuid,

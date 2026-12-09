@@ -41,6 +41,7 @@ use crate::domain::deck::models::deck::commander_suggestions::{
 use crate::domain::deck::models::deck::create_deck_profile::CreateDeckProfileError;
 use crate::domain::deck::models::deck::delete_deck::DeleteDeckError;
 use crate::domain::deck::models::deck::get_deck_profile::GetDeckProfileError;
+use crate::domain::deck::models::deck::home::{self, DaySwipes, HomeCounts};
 use crate::domain::deck::models::deck::share_deck::ShareDeckError;
 use crate::domain::deck::models::deck::skip_deck_card::SkipDeckCardError;
 use crate::domain::deck::models::deck::update_deck_profile::UpdateDeckProfileError;
@@ -1014,6 +1015,95 @@ impl DeckRepository for Postgres {
                 type_line: row.type_line,
             })
             .collect())
+    }
+
+    async fn fetch_home_counts(
+        &self,
+        user_id: uuid::Uuid,
+    ) -> Result<HomeCounts, CommanderSuggestionsError> {
+        let db = |e: sqlx::Error| CommanderSuggestionsError::Database(e.into());
+        let mut tx = self.pool.begin().await.map_err(db)?;
+        let through = query_scalar!(r#"SELECT (now() AT TIME ZONE 'UTC')::date AS "through!""#)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(db)?;
+        let from = home::week_start(through);
+        // Right adds, up saves and left skips; down is an undo.
+        let days = query!(
+            r#"SELECT day, swipes_right AS "added!", swipes_up AS "maybed!",
+                      swipes_left AS "skipped!"
+               FROM user_daily_activity
+               WHERE user_id = $1 AND day BETWEEN $2 AND $2 + 13"#,
+            user_id,
+            from,
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(db)?
+        .into_iter()
+        .map(|row| DaySwipes {
+            day: row.day,
+            added: saturating_u32(row.added),
+            maybed: saturating_u32(row.maybed),
+            skipped: saturating_u32(row.skipped),
+        })
+        .collect();
+        // The user's deck ids first, so each deck's cards come off the
+        // (deck_id, oracle_id) index instead of a scan of every deck's cards.
+        // Only the most played few are ranked, then the first non-basic kept.
+        let pet = query!(
+            r#"WITH counts AS (
+                   SELECT x.oracle_id, COUNT(*) AS decks
+                   FROM deck_cards x
+                   WHERE x.deck_id = ANY (ARRAY(SELECT id FROM decks WHERE user_id = $1))
+                     AND x.board = 'deck'
+                   GROUP BY x.oracle_id
+                   ORDER BY COUNT(*) DESC, x.oracle_id
+                   LIMIT $2)
+               SELECT c.oracle_id, c.decks AS "decks!"
+               FROM counts c
+               JOIN latest_cards lc ON lc.oracle_id = c.oracle_id
+               WHERE lc.type_line NOT LIKE 'Basic Land%'
+               ORDER BY c.decks DESC, c.oracle_id
+               LIMIT 1"#,
+            user_id,
+            home::PET_CANDIDATES,
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(db)?
+        .map(|row| (row.oracle_id, saturating_u32(row.decks)));
+        let last_added = query!(
+            r#"SELECT x.oracle_id, x.deck_id
+               FROM deck_cards x
+               WHERE x.deck_id = ANY (ARRAY(SELECT id FROM decks WHERE user_id = $1))
+                 AND x.board = 'deck'
+               ORDER BY x.created_at DESC, x.oracle_id
+               LIMIT 1"#,
+            user_id,
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(db)?
+        .map(|row| (row.oracle_id, row.deck_id));
+        let maybeboard_newest = query_scalar!(
+            r#"SELECT oracle_id FROM commander_maybeboard
+               WHERE user_id = $1
+               ORDER BY created_at DESC, oracle_id
+               LIMIT 1"#,
+            user_id,
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(db)?;
+        tx.commit().await.map_err(db)?;
+        Ok(HomeCounts {
+            through,
+            days,
+            pet,
+            last_added,
+            maybeboard_newest,
+        })
     }
 
     #[expect(

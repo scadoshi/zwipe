@@ -66,6 +66,9 @@ pub const GET_MY_METRICS_ROUTE: &str = "/api/user/metrics";
 /// The user's swiping and searching over the last year, and what they add,
 /// skip, save and remove.
 pub const ACTIVITY_ROUTE: &str = "/api/user/activity";
+/// Everything personal Home draws in one call: the counters, the play style,
+/// this week's swipes and the hand's cards.
+pub const HOME_ROUTE: &str = "/api/user/home";
 
 /// Base for the commander maybeboard; the per-card routes hang off it.
 pub const COMMANDER_MAYBEBOARD_ROUTE: &str = "/api/user/commander-maybeboard";
@@ -336,6 +339,7 @@ pub const FIXED_ROUTES: &[(Method, &str, bool)] = &[
     (Method::Get, MIN_CLIENT_VERSION_ROUTE, false),
     (Method::Get, PLAYSTYLE_ROUTE, true),
     (Method::Get, ACTIVITY_ROUTE, true),
+    (Method::Get, HOME_ROUTE, true),
     (Method::Get, SETTINGS_ROUTE, true),
     (Method::Patch, SETTINGS_ROUTE, true),
     (Method::Get, PUBLIC_METRICS_ROUTE, false),

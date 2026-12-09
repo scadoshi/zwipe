@@ -18,6 +18,7 @@ use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::slug::CardSlug;
 use zwipe_core::http::contracts::card::HttpCardLookup;
 
+use crate::domain::card::models::newest_set::NewestSetPick;
 use crate::domain::card::models::printing_removal::{
     Printing, References, RemovalCounts, RemovalMode, RemovalPlan, RemovalReport, Survivors,
 };
@@ -313,6 +314,12 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
     fn fetch_set_catalog(
         &self,
     ) -> impl Future<Output = Result<Vec<CatalogSet>, CatalogReadError>> + Send;
+
+    /// The newest main set and the card Home shows for it; see
+    /// [`NewestSetPick`]. `None` on a catalog with no such set.
+    fn fetch_newest_set_pick(
+        &self,
+    ) -> impl Future<Output = Result<Option<NewestSetPick>, CatalogReadError>> + Send;
 
     /// Upserts `sets` from Scryfall's set list, deletes sets the list no longer names, and
     /// recounts every set's cards from `scryfall_data`, in one transaction.

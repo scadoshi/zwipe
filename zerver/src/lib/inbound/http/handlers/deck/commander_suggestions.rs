@@ -1,16 +1,19 @@
-//! Suggested commanders handlers: the ranked list and its dismissals.
+//! Suggested commanders handlers: the ranked list and its dismissals, and
+//! the play style, Activity and Home reads built from the same decks.
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde::Deserialize;
+use zwipe_core::http::contracts::metrics::HttpLifetimeCounters;
 use zwipe_core::http::contracts::suggestions::{
     DEFAULT_SUGGESTION_LIMIT, HttpActivity, HttpActivityDay, HttpBuilderProfile,
     HttpClearedDismissals, HttpColorAffinity, HttpColorCards, HttpColorIdentityCount, HttpColorMap,
     HttpColorPair, HttpCommanderDeal, HttpCommanderDealPage, HttpCommanderSuggestion,
-    HttpCommanderSuggestions, HttpDismissCommander, HttpHardPass, HttpPlayStyleSummary,
-    HttpProfileRole, HttpProfileTag, HttpRoleRates, HttpSharedTag, HttpStaple,
-    HttpSuggestionReasons, HttpSwipeOutcomes, HttpTagRates, MAX_SUGGESTION_LIMIT,
+    HttpCommanderSuggestions, HttpDismissCommander, HttpHardPass, HttpHome, HttpHomeHand,
+    HttpLastAdded, HttpNewestSet, HttpPetCard, HttpPlayStyleSummary, HttpProfileRole,
+    HttpProfileTag, HttpRoleRates, HttpSharedTag, HttpStaple, HttpSuggestionReasons,
+    HttpSwipeOutcomes, HttpTagRates, MAX_SUGGESTION_LIMIT,
 };
 
 use crate::domain::deck::models::deck::activity::{
@@ -22,7 +25,9 @@ use crate::domain::deck::models::deck::commander_suggestions::{
     CommanderSuggestion, CommanderSuggestions, CommanderSuggestionsError,
     InvalidCommanderDismissal, PlayStyleSummary,
 };
+use crate::domain::deck::models::deck::home::HomeHand;
 use crate::domain::deck::ports::DeckService;
+use crate::domain::metrics::ports::MetricsService;
 use crate::inbound::http::middleware::AuthenticatedUser;
 use crate::inbound::http::{ApiError, AppState, To500};
 
@@ -149,6 +154,27 @@ impl From<HardPass> for HttpHardPass {
             card: value.card,
             skipped: value.skipped,
             commanders: value.commanders,
+        }
+    }
+}
+
+impl From<HomeHand> for HttpHomeHand {
+    fn from(value: HomeHand) -> Self {
+        Self {
+            pet: value.pet.map(|pet| HttpPetCard {
+                card: pet.card,
+                decks: pet.decks,
+            }),
+            last_added: value.last_added.map(|last| HttpLastAdded {
+                card: last.card,
+                deck_id: last.deck_id,
+            }),
+            maybeboard_newest: value.maybeboard_newest,
+            newest_set: value.newest_set.map(|set| HttpNewestSet {
+                code: set.code,
+                name: set.name,
+                card: set.card,
+            }),
         }
     }
 }
@@ -335,6 +361,44 @@ pub async fn get_activity(
         .await
         .map_err(ApiError::from)
         .map(|activity| (StatusCode::OK, Json(activity.into())))
+}
+
+/// Returns everything personal Home draws for the authenticated user: the
+/// lifetime counters (zeros with no counters row), the play style, this
+/// week's swipes and the hand's cards.
+///
+/// # Errors
+///
+/// Returns 500 on a database failure.
+pub async fn get_home(
+    user: AuthenticatedUser,
+    State(state): State<AppState>,
+) -> Result<(StatusCode, Json<HttpHome>), ApiError> {
+    let (counts, home) = tokio::try_join!(
+        async {
+            state
+                .metrics_service
+                .lifetime_counters(user.id)
+                .await
+                .map_err(ApiError::from)
+        },
+        async {
+            state
+                .deck_service
+                .home(user.id)
+                .await
+                .map_err(ApiError::from)
+        },
+    )?;
+    Ok((
+        StatusCode::OK,
+        Json(HttpHome {
+            counts: HttpLifetimeCounters::from(counts),
+            play_style: HttpPlayStyleSummary::from(home.play_style),
+            week: home.week,
+            hand: HttpHomeHand::from(home.hand),
+        }),
+    ))
 }
 
 /// Hides a commander from the authenticated user's suggestions for a week.

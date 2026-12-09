@@ -6,13 +6,13 @@ use uuid::Uuid;
 
 use crate::http::contracts::suggestions::{
     HttpActivity, HttpClearedDismissals, HttpCommanderDeal, HttpCommanderDealPage,
-    HttpCommanderSuggestions, HttpDismissCommander, HttpPlayStyleSummary,
+    HttpCommanderSuggestions, HttpDismissCommander, HttpHome, HttpPlayStyleSummary,
 };
 use crate::http::endpoint::{Endpoint, Method};
 use crate::http::paths;
 use crate::http::paths::{
     ACTIVITY_ROUTE, COMMANDER_DEAL_ROUTE, COMMANDER_DISMISSALS_ROUTE, COMMANDER_SUGGESTIONS_ROUTE,
-    PLAYSTYLE_ROUTE,
+    HOME_ROUTE, PLAYSTYLE_ROUTE,
 };
 
 /// The user's deck count and color map, for Home's play
@@ -38,6 +38,19 @@ impl Endpoint for GetActivity {
     type Response = HttpActivity;
     fn path(&self) -> Cow<'static, str> {
         Cow::Borrowed(ACTIVITY_ROUTE)
+    }
+}
+
+/// Everything personal Home draws: the counters, the play style, this week's
+/// swipes and the hand's cards.
+#[derive(Debug)]
+pub struct GetHome;
+impl Endpoint for GetHome {
+    const METHOD: Method = Method::Get;
+    type Request = ();
+    type Response = HttpHome;
+    fn path(&self) -> Cow<'static, str> {
+        Cow::Borrowed(HOME_ROUTE)
     }
 }
 
@@ -149,5 +162,11 @@ mod tests {
     #[test]
     fn activity_reads_under_the_user_route() {
         assert_eq!(GetActivity.path(), "/api/user/activity");
+    }
+
+    #[test]
+    fn home_reads_under_the_user_route() {
+        assert_eq!(GetHome.path(), "/api/user/home");
+        assert_eq!(GetHome.query(), None);
     }
 }

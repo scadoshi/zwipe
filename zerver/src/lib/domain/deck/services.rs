@@ -1,5 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
+use std::sync::Arc;
+use std::time::Instant;
 
 use chrono::Utc;
 use uuid::Uuid;
@@ -26,6 +28,7 @@ use zwipe_core::domain::deck::requests::update_deck_profile::UpdateDeckProfile;
 use zwipe_core::domain::deck::{Board, Deck, DeckCard, DeckEntry, ImportMode, Quantity};
 use zwipe_core::http::contracts::suggestions::{RankedBy, STAPLE_MIN_DECKS};
 
+use crate::domain::card::models::newest_set::NewestSetPick;
 use crate::domain::card::models::synergy::SynergyPayload;
 use crate::domain::card::ports::{CardRepository, DeckServeContext};
 use crate::domain::card::requests::get_scryfall_data::ScryfallDataIds;
@@ -46,6 +49,9 @@ use crate::domain::deck::models::deck::delete_deck::DeleteDeckError;
 use crate::domain::deck::models::deck::get_deck::GetDeckError;
 use crate::domain::deck::models::deck::get_deck_profile::GetDeckProfileError;
 use crate::domain::deck::models::deck::get_deck_tokens::GetDeckTokensError;
+use crate::domain::deck::models::deck::home::{
+    self, Home, HomeHand, LastAdded, NewestSet, NewestSetCache, PetCard,
+};
 use crate::domain::deck::models::deck::import_archidekt::{
     ArchidektDeck, OpenSlots, ProfileFill, ResolvedCommander,
 };
@@ -87,6 +93,7 @@ const PROFILE_SYNERGY_CARDS: usize = 15;
 pub struct Service<DR, CR> {
     deck_repo: DR,
     card_repo: CR,
+    newest_set: Arc<NewestSetCache>,
 }
 
 impl<DR, CR> Service<DR, CR>
@@ -99,7 +106,22 @@ where
         Self {
             deck_repo,
             card_repo,
+            newest_set: Arc::default(),
         }
+    }
+
+    /// The newest set, from the cache while it is fresh.
+    async fn newest_set_pick(&self) -> Result<Option<NewestSetPick>, CommanderSuggestionsError> {
+        if let Some(pick) = self.newest_set.fresh(Instant::now())? {
+            return Ok(pick);
+        }
+        let pick = self
+            .card_repo
+            .fetch_newest_set_pick()
+            .await
+            .map_err(|e| CommanderSuggestionsError::Database(e.into()))?;
+        self.newest_set.store(Instant::now(), pick.clone())?;
+        Ok(pick)
     }
 
     /// The printings the import's lines name with `(SET) number`, for the
@@ -906,6 +928,63 @@ where
             roles: activity::rank_roles(counts.roles),
             tags: activity::rank_tags(counts.tags),
             passes,
+        })
+    }
+
+    async fn home(&self, user_id: Uuid) -> Result<Home, CommanderSuggestionsError> {
+        let (counts, play_style, newest_set) = tokio::try_join!(
+            self.deck_repo.fetch_home_counts(user_id),
+            self.play_style_summary(user_id),
+            self.newest_set_pick(),
+        )?;
+        let oracle_ids: Vec<Uuid> = [
+            counts.pet.map(|(oracle_id, _)| oracle_id),
+            counts.last_added.map(|(oracle_id, _)| oracle_id),
+            counts.maybeboard_newest,
+            newest_set.as_ref().map(|pick| pick.oracle_id),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        let cards: HashMap<Uuid, Card> = if oracle_ids.is_empty() {
+            HashMap::new()
+        } else {
+            self.card_repo
+                .fetch_latest_cards_by_oracle_ids(&oracle_ids)
+                .await
+                .map_err(|e| CommanderSuggestionsError::Database(e.into()))?
+                .into_iter()
+                .filter_map(|card| Some((card.scryfall_data.oracle_id?, card)))
+                .collect()
+        };
+        // Two slots can name the same card, so each takes its own copy.
+        let card = |oracle_id: Uuid| cards.get(&oracle_id).cloned();
+        let hand = HomeHand {
+            pet: counts.pet.and_then(|(oracle_id, decks)| {
+                Some(PetCard {
+                    card: card(oracle_id)?,
+                    decks,
+                })
+            }),
+            last_added: counts.last_added.and_then(|(oracle_id, deck_id)| {
+                Some(LastAdded {
+                    card: card(oracle_id)?,
+                    deck_id,
+                })
+            }),
+            maybeboard_newest: counts.maybeboard_newest.and_then(card),
+            newest_set: newest_set.and_then(|pick| {
+                Some(NewestSet {
+                    card: card(pick.oracle_id)?,
+                    code: pick.code,
+                    name: pick.name,
+                })
+            }),
+        };
+        Ok(Home {
+            play_style,
+            week: home::week(counts.through, &counts.days),
+            hand,
         })
     }
 

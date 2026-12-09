@@ -484,6 +484,7 @@ pub fn private_routes(jwt_secret: JwtSecret, limits: &RateLimits) -> Router<AppS
                         .route("/hint", patch(user::mark_hint_shown))
                         .route("/metrics", get(metrics::get_my_metrics))
                         .route("/activity", get(deck::get_activity))
+                        .route("/home", get(deck::get_home))
                         .route(
                             "/commander-maybeboard",
                             get(user::get_commander_maybeboard)

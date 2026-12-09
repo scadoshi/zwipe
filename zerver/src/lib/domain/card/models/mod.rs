@@ -1,5 +1,7 @@
 /// Helper traits and utilities for card operations.
 pub mod helpers;
+/// The newest main set and the card Home shows for it.
+pub mod newest_set;
 /// Removing the printings Scryfall deleted: the pure plan zervice applies.
 pub mod printing_removal;
 /// The checks a Scryfall pull passes before zervice writes any of it.

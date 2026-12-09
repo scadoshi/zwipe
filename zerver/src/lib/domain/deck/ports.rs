@@ -39,6 +39,7 @@ use crate::domain::deck::models::deck::delete_deck::DeleteDeckError;
 use crate::domain::deck::models::deck::get_deck::GetDeckError;
 use crate::domain::deck::models::deck::get_deck_profile::GetDeckProfileError;
 use crate::domain::deck::models::deck::get_deck_tokens::GetDeckTokensError;
+use crate::domain::deck::models::deck::home::{Home, HomeCounts};
 use crate::domain::deck::models::deck::import_archidekt::ArchidektDeck;
 use crate::domain::deck::models::deck::search_deck_cards::{DeckCardServe, SearchDeckCardsError};
 use crate::domain::deck::models::deck::share_deck::{
@@ -242,6 +243,16 @@ pub trait DeckRepository: Clone + Send + Sync + 'static {
         &self,
         user_id: uuid::Uuid,
     ) -> impl Future<Output = Result<ActivityCounts, CommanderSuggestionsError>> + Send;
+
+    /// What Home reads for the user in one transaction: the database's UTC
+    /// date, their swipes from last week's Monday through this week's Sunday,
+    /// the pet card among the [`PET_CANDIDATES`](crate::domain::deck::models::deck::home::PET_CANDIDATES) cards on the most
+    /// mainboards, the card most recently put on a mainboard with its deck,
+    /// and the commander most recently saved to the commander maybeboard.
+    fn fetch_home_counts(
+        &self,
+        user_id: uuid::Uuid,
+    ) -> impl Future<Output = Result<HomeCounts, CommanderSuggestionsError>> + Send;
 
     /// Records a dismissal, restarting its clock when one exists.
     fn dismiss_commander(
@@ -473,6 +484,16 @@ pub trait DeckService: Clone + Send + Sync + 'static {
         &self,
         user_id: uuid::Uuid,
     ) -> impl Future<Output = Result<Activity, CommanderSuggestionsError>> + Send;
+
+    /// Home's personal data: the play style, this week against last, and the
+    /// hand's cards, each the most recent normal printing of its oracle. The
+    /// newest set is read once for every user and kept for
+    /// [`NEWEST_SET_TTL`](crate::domain::deck::models::deck::home::NEWEST_SET_TTL). A hand card whose printing the fetch misses
+    /// reads as `None`.
+    fn home(
+        &self,
+        user_id: uuid::Uuid,
+    ) -> impl Future<Output = Result<Home, CommanderSuggestionsError>> + Send;
 
     /// Hides a commander from the user's suggestions for a week.
     fn dismiss_commander(

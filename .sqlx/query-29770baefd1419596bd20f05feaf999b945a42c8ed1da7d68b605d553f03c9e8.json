@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT day, swipes_right AS \"added!\", swipes_up AS \"maybed!\",\n                      swipes_left AS \"skipped!\"\n               FROM user_daily_activity\n               WHERE user_id = $1 AND day BETWEEN $2 AND $2 + 13",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "day",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "user_daily_activity",
+            "name": "day"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "added!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_daily_activity",
+            "name": "swipes_right"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "maybed!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_daily_activity",
+            "name": "swipes_up"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "skipped!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_daily_activity",
+            "name": "swipes_left"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "29770baefd1419596bd20f05feaf999b945a42c8ed1da7d68b605d553f03c9e8"
+}

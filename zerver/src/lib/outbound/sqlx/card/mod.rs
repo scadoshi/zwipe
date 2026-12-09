@@ -34,6 +34,7 @@ use zwipe_core::domain::deck::requests::import_deck_cards;
 use zwipe_core::domain::deck::tag_profile::{PROFILE_EXCLUDED_TAG_PREFIX, PROFILE_TAG_LIMIT};
 
 use crate::domain::card::models::helpers::SleeveCardProfile;
+use crate::domain::card::models::newest_set::NewestSetPick;
 use crate::domain::card::models::printing_removal::{
     Printing, References, RemovalCounts, RemovalPlan, Survivors,
 };
@@ -2552,6 +2553,32 @@ impl CardRepository for MyPostgres {
                 previewing: row.previewing,
             })
             .collect())
+    }
+
+    async fn fetch_newest_set_pick(&self) -> Result<Option<NewestSetPick>, CatalogReadError> {
+        let pick = query!(
+            r#"SELECT s.code, s.name, d.oracle_id AS "oracle_id!"
+               FROM (SELECT code, name FROM sets
+                     WHERE set_type IN ('expansion', 'core')
+                       AND released_at <= CURRENT_DATE
+                       AND card_count > 0
+                     ORDER BY released_at DESC, code
+                     LIMIT 1) s
+               CROSS JOIN LATERAL (
+                   SELECT oracle_id FROM scryfall_data d
+                   WHERE d.set = s.code AND d.lang = 'en' AND NOT d.promo AND NOT d.digital
+                     AND d.oracle_id IS NOT NULL
+                   ORDER BY (d.prices->>'usd')::numeric DESC NULLS LAST, d.collector_number
+                   LIMIT 1) d"#
+        )
+        .fetch_optional(&self.pool)
+        .await?
+        .map(|row| NewestSetPick {
+            code: row.code,
+            name: row.name,
+            oracle_id: row.oracle_id,
+        });
+        Ok(pick)
     }
 
     async fn sync_sets(&self, sets: &[ScryfallSet]) -> anyhow::Result<SetSyncCounts> {

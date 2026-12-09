@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.code, s.name, d.oracle_id AS \"oracle_id!\"\n               FROM (SELECT code, name FROM sets\n                     WHERE set_type IN ('expansion', 'core')\n                       AND released_at <= CURRENT_DATE\n                       AND card_count > 0\n                     ORDER BY released_at DESC, code\n                     LIMIT 1) s\n               CROSS JOIN LATERAL (\n                   SELECT oracle_id FROM scryfall_data d\n                   WHERE d.set = s.code AND d.lang = 'en' AND NOT d.promo AND NOT d.digital\n                     AND d.oracle_id IS NOT NULL\n                   ORDER BY (d.prices->>'usd')::numeric DESC NULLS LAST, d.collector_number\n                   LIMIT 1) d",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sets",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sets",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "oracle_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "scryfall_data",
+            "name": "oracle_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "64b080efe0e38498261ae11b13d41b9c7327405d55f8cc0823ca54f1cb7e1a64"
+}

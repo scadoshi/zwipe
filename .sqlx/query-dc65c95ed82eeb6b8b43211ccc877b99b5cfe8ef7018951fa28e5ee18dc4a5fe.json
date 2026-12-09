@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT x.oracle_id, x.deck_id\n               FROM deck_cards x\n               WHERE x.deck_id = ANY (ARRAY(SELECT id FROM decks WHERE user_id = $1))\n                 AND x.board = 'deck'\n               ORDER BY x.created_at DESC, x.oracle_id\n               LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oracle_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "deck_cards",
+            "name": "oracle_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "deck_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "deck_cards",
+            "name": "deck_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "dc65c95ed82eeb6b8b43211ccc877b99b5cfe8ef7018951fa28e5ee18dc4a5fe"
+}
