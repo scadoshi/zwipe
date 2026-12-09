@@ -449,45 +449,65 @@
   margin-inline: 0;
 }
 
-/* A lone toggle or a small field shares its label's row, right after the
-   label: Mana value's box, a power or toughness stepper, Sort order's chip,
-   Price's min and max. Every other row
-   takes the full width. */
-.card-filter-accordion .accordion-content .flex-col {
-  flex-direction: row;
+/* A label and the rows it names are one group. A small control or a text
+   field shares the label's line, right after it, when it fits: Mana value's
+   box, a stepper, a lone chip, a min and max, a search field. Chip groups
+   take a line of their own under the label. */
+.filter-group {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
 }
 
-.card-filter-accordion .accordion-content .flex-col > * {
+.filter-group > * {
   flex: 0 0 100%;
   min-width: 0;
+  margin: 0;
 }
 
-.card-filter-accordion .label-row:has(+ .input-number-single),
-.card-filter-accordion .label-row:has(+ .stepper),
-.card-filter-accordion .label-row:has(+ .flex-row.flex-center),
-.card-filter-accordion .label-row:has(+ .flex-center > .card-filter-chip:only-child) {
+.filter-group > .label-row,
+.filter-group > .label-row.mt-2 {
   flex: 0 0 auto;
   width: auto;
-  margin-block: 0;
+  margin: 0;
 }
 
-/* The control takes the rest of the row, at least 35% of it, so the next
-   label never joins this row. */
-.card-filter-accordion .label-row + .stepper,
-.card-filter-accordion .label-row + .flex-row.flex-center,
-.card-filter-accordion .label-row + .flex-center:has(> .card-filter-chip:only-child) {
-  flex: 1 0 auto;
-  min-width: 35%;
-  justify-content: flex-start;
-  margin-block: 0;
-  margin-left: var(--space-3);
+.filter-group > .label-row .label-xs {
+  margin-bottom: 0;
 }
 
-.card-filter-accordion .label-row + .input-number-single {
+.filter-group > .stepper,
+.filter-group > .flex-row.flex-center,
+.filter-group > .input-number-single,
+.filter-group > .flex-center:has(> .card-filter-chip:only-child) {
   flex: 0 0 auto;
-  margin: 0 auto 0 var(--space-3);
+  justify-content: flex-start;
+}
+
+/* Word chips flow on from their label and wrap under it, as a page's Sort
+   chips do. Mana pips stay together: on the label's line when the whole
+   row of them fits, else on the next. */
+.filter-group > .flex-wrap:not(:has(.ms)) {
+  display: contents;
+}
+
+/* Price's three currencies stay together too. */
+.filter-group > .flex-wrap:has(.ms),
+.filter-group > .chip-row {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+}
+
+.filter-group .card-filter-chip > .chip {
+  margin: 0;
+}
+
+/* A text field takes the rest of the label's line, or the next line whole
+   when under 9rem is left. */
+.filter-group > .input-clear-wrap {
+  flex: 1 1 9rem;
 }
 
 .accordion-content {

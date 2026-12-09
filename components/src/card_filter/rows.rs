@@ -46,9 +46,16 @@ pub(super) fn SectionRows(
         sections::rows(section, &d.draft, &d.modes, show_format)
     };
     let generation = epoch();
-    let mut out: Vec<Element> = Vec::new();
+    // Each label opens a group that holds it and the rows it names, so a
+    // short control can share the label's line without the next label
+    // joining it.
+    let mut groups: Vec<Vec<Element>> = Vec::new();
     let mut i = 0usize;
     while let Some(mut row) = rows.get(i).copied() {
+        if matches!(row, Row::Label { .. }) || groups.is_empty() {
+            groups.push(Vec::new());
+        }
+        let Some(out) = groups.last_mut() else { break };
         let next = rows.get(i.saturating_add(1)).copied();
         // A text box clears from the × beside it, as the app's do; its label
         // keeps no × of its own.
@@ -94,8 +101,12 @@ pub(super) fn SectionRows(
     }
     rsx! {
         div { class: "flex-col gap-half",
-            for row in out {
-                {row}
+            for (g, group) in groups.into_iter().enumerate() {
+                div { key: "group-{g}", class: "filter-group",
+                    for row in group {
+                        {row}
+                    }
+                }
             }
         }
     }
