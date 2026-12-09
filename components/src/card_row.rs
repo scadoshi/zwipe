@@ -411,7 +411,6 @@ pub fn CardRow(
             // A shut detail is inert, so Tab and screen readers pass over it.
             div { class: "{collapse_class}", inert: (!is_expanded).then_some(true),
                 div { class: "card-row-collapse-inner",
-                hr { class: "card-row-rule" }
                 CardDetails {
                     card: card.clone(),
                     show_classification,
@@ -468,7 +467,6 @@ pub fn CardRow(
                         }
                     },
                 }
-                hr { class: "card-row-rule card-row-rule-bottom" }
                 }
             }
         }

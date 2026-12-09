@@ -6,7 +6,7 @@
 //!
 //! [`CardDetails`] is an expanded [`CardRow`]'s body, on every client: no
 //! title (the row's head names the card), the kind with the cost, the rules
-//! text, the tag rows, then the facts, with an action bar under a rule.
+//! text, the facts, then the tag rows, with an action bar under them.
 //! [`CardDetailsPanel`] is the same card as a pane of its own, the swipe
 //! surfaces' beside the card and in their details drawer: a kit panel titled
 //! with the name and cost, the kind, the rules text, the facts, then the tag
@@ -275,10 +275,10 @@ fn TagRows(
 /// grammar without a title (the row's head names the card).
 ///
 /// The body is a chip row of the shown face's mana cost, type line and the
-/// card's rarity, the face's rules text, the Keywords and Card roles rows
-/// (roles when `show_classification`), a chip row of the prices and the
-/// face's stats, then the host's `footer` in its own section. Under a rule,
-/// the action bar holds Flip for a multi-faced card, Meld for a meld half when
+/// card's rarity, the face's rules text, a chip row of the prices and the
+/// face's stats, the Keywords and Card roles rows (roles when
+/// `show_classification`), then the host's `footer` in its own section. Under
+/// them, the action bar holds Flip for a multi-faced card, Meld for a meld half when
 /// the host provides a [`MeldSource`](crate::MeldSource), Image when
 /// `on_image` is given (a card with no art lifts as its text), the set's button opening its page, then the host's `actions`, all in
 /// one `card-action-group`, then the host's `action_end`, then the host's
@@ -363,13 +363,12 @@ pub fn CardDetails(
                     OracleText { text: face.oracle, class: "card-detail-oracle card-details-oracle".to_string() }
                 }
             }
-            TagRows { card, show_classification, describe_tag, on_examples }
             FactsChips { set_name: None, prices, stats }
+            TagRows { card, show_classification, describe_tag, on_examples }
             if footer.is_some() {
                 div { class: "card-details-host", {footer} }
             }
         }
-        hr { class: "card-row-rule card-row-rule-muted" }
         div { class: "card-row-actions",
             div { class: "card-action-row card-action-split",
                 span { class: "card-action-group",

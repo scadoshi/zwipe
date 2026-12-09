@@ -407,32 +407,12 @@
     min-width: 0;
 }
 
-/* Dividers framing the expanded detail. Span the full row width — the collapse
-   wrapper already reaches the row edges, so no negative margin needed here. */
-.card-row-rule {
-    border: none;
-    border-top: 1px solid var(--border-secondary);
-    margin: var(--space-2) 0 0 0;
+/* The expanded detail sits a step under the row's name line, set off by space alone. */
+.card-row-collapse-inner > .card-row-detail {
+    margin-top: var(--space-2);
 }
 
-/* The footer rule sits inside the padded detail; pull it out by that padding
-   so it spans the row edge to edge like the rules around it. */
-.card-row-detail > .card-row-rule {
-    margin-left: calc(-1 * var(--card-row-detail-pad-x));
-    margin-right: calc(-1 * var(--card-row-detail-pad-x));
-}
-
-/* Emphasis marks the expanded row, so the bottom rule is redundant. */
-.card-row-rule-bottom {
-    display: none;
-}
-
-/* Plain separator between the detail and the action buttons. */
-.card-row-rule-muted {
-    border-top-color: var(--border-secondary);
-}
-
-/* Action buttons below the second divider in an expanded card row. */
+/* Action buttons under the expanded card's details. */
 .card-row-actions {
     padding: var(--space-2) var(--space-4) var(--space-1);
 }
@@ -3738,10 +3718,6 @@ html.keyboard-up .swipe-dock-pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-}
-
-.deck-band-rows > .card-row {
-    border-bottom: 1px solid var(--border-secondary);
 }
 
 .deck-band-rows > .card-row.expanded {
