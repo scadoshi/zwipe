@@ -539,6 +539,12 @@ const FILTER_ROWS: &[Row] = &[
         "4f84a1c21: the x keeps its room, so Quick add holds its width when it appears",
     ),
     (
+        "",
+        ":not(.tag-chip) > .input-clear-btn.clear-x",
+        Want::Has("--chip-radius: calc(var(--clear-size) * 14 / 36);"),
+        "Control corners: a 28px clear scales the 14px corner",
+    ),
+    (
         "@media (max-width: 59.99rem) {",
         ".sheet-form-drawer > .bottom-sheet.drawer-every-width *",
         Want::Has("touch-action: pan-y;"),

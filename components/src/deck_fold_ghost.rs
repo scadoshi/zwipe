@@ -68,7 +68,7 @@ fn InfoRowGhost(label: u16, value: u16) -> Element {
     rsx! {
         div { class: "settings-row",
             span { class: "settings-row-label", GhostText { chars: label } }
-            span { class: "info-row-value", GhostText { chars: value } }
+            span { class: "settings-row-value", GhostText { chars: value } }
         }
     }
 }

@@ -209,14 +209,17 @@
 }
 
 /* A clear with no field beside it (`ClearX`) is the kit's field clear, shown:
-   a plain × in a filled squircle, at the kit's size, as tall as a field. A
-   tag chip's own × keeps to the chip's line. */
+   a plain × in a filled squircle. Beside a label it is a square as tall as
+   the label's `?` (28px), its corner scaled to 14/36 of that as every
+   control under 36px is. A tag chip's own × keeps to the chip's line. */
 .input-clear-btn.clear-x {
     opacity: 1;
     pointer-events: auto;
 }
 
 :not(.tag-chip) > .input-clear-btn.clear-x {
+    --clear-size: 1.75rem;
+    --chip-radius: calc(var(--clear-size) * 14 / 36);
     width: var(--clear-size);
     height: var(--clear-size);
     align-self: center;

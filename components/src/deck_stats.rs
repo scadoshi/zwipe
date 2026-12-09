@@ -76,13 +76,14 @@ pub(crate) fn hint(topic: StatTopic) -> Element {
     try_use_context::<StatHints>().map_or_else(|| rsx! {}, |hints| hints.0.call(topic))
 }
 
-/// A label and its value on one row.
+/// A label and its value on one row; a value too wide for the line wraps whole onto the next,
+/// on the right edge, as every settings row's value does (the kit's `settings-row-value`).
 #[component]
 pub fn InfoRow(label: String, value: String) -> Element {
     rsx! {
         div { class: "settings-row",
             span { class: "settings-row-label", "{label}" }
-            span { class: "info-row-value", "{value}" }
+            span { class: "settings-row-value", "{value}" }
         }
     }
 }
@@ -252,7 +253,7 @@ pub fn DistributionsBody(
             if let Some(value) = average_pt {
                 div { class: "settings-row",
                     span { class: "settings-row-label", "Average P/T" }
-                    span { class: "info-row-value", style: "white-space:nowrap;", "{value}" }
+                    span { class: "settings-row-value", style: "white-space:nowrap;", "{value}" }
                 }
             }
             DeckCharts {
@@ -422,6 +423,20 @@ mod tests {
             ["Tags", "Distributions", "Mana", "Draw odds"]
                 .iter()
                 .all(|k| shut.contains(*k))
+        );
+    }
+
+    /// The value is the kit's settings value, so a wrapped one keeps to the right edge.
+    #[test]
+    fn an_info_row_value_is_a_settings_value() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! { InfoRow { label: "Average card price".to_owned(), value: "$4.75".to_owned() } }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(
+            html.contains(r#"<span class="settings-row-value">$4.75</span>"#),
+            "{html}"
         );
     }
 }
