@@ -840,6 +840,15 @@ body {
     padding: var(--space-4) 0;
 }
 
+/* Settings' column starts on the page column's edge, under the title. */
+@media (min-width: 900px) {
+    .settings-feed {
+        max-width: calc(44rem + 2 * var(--space-5));
+        margin-left: max(0px, calc((100% - var(--web-page-max)) / 2));
+        padding-inline: var(--space-5);
+    }
+}
+
 /* Two lists side by side on a wide window, at the page's width under its
    head. */
 @media (min-width: 900px) {

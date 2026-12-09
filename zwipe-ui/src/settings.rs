@@ -1,7 +1,7 @@
 //! Config's rules: the changes a client sends, the sparse update request
 //! each one makes, the optimistic toggles that ignore stale replies and roll
-//! back on failure, the Universes Beyond exception chips, and every toast
-//! Config raises, in the app's words, kinds and bands.
+//! back on failure, the Universes Beyond exception chips, and the toast
+//! when Exceptions closes on a draft it drops.
 //!
 //! Six Config buttons are optimistic toggles: Dark/Light, pips, foil effect,
 //! swipe style, swipe confirmations and Universes Beyond. Each shows its new value at once and sends it. Every
@@ -116,52 +116,6 @@ impl SettingChange {
             Self::HideUniversesBeyond(_) => Some(Toggle::UniversesBeyond),
             Self::Theme { .. } | Self::Exceptions(_) => None,
         }
-    }
-
-    /// The words the app says once the server takes the change, read from
-    /// `saved`, the settings it answered with. A theme pick and the dark
-    /// mode toggle say nothing: the screen repaints, which says it.
-    #[must_use]
-    pub fn saved_message(&self, saved: &UserSettings) -> Option<&'static str> {
-        match self {
-            Self::Theme { .. } | Self::DarkMode { .. } => None,
-            Self::Pips(_) => Some(match saved.pip_style {
-                PipStyle::Themed => "Pips in themed colors",
-                PipStyle::Classic => "Pips in classic colors",
-            }),
-            Self::SwipeConfirmations(_) => Some(match saved.swipe_confirmations {
-                SwipeConfirmations::Chip => "Swipes confirmed in a chip",
-                SwipeConfirmations::Toasts => "Swipes confirmed in toasts",
-                SwipeConfirmations::Off => "Swipe confirmations off",
-            }),
-            Self::FoilEffect(_) => Some(match saved.foil_effect {
-                FoilEffect::On => "Foil effect on",
-                FoilEffect::Off => "Foil effect off",
-            }),
-            Self::SwipeStyle(_) => Some(match saved.swipe_style {
-                SwipeStyle::Dynamic => "Dynamic swipes",
-                SwipeStyle::Classic => "Classic swipes",
-            }),
-            Self::HideUniversesBeyond(_) if saved.exclude_universes_beyond => {
-                Some("Universes Beyond hidden")
-            }
-            Self::HideUniversesBeyond(_) => Some("Universes Beyond shown"),
-            Self::Exceptions(_) => Some("Exceptions saved"),
-        }
-    }
-
-    /// The toast once the server takes the change, when it says anything
-    /// (see [`saved_message`](Self::saved_message)): success. A sheet's save
-    /// is up for [`QUICK`](crate::toast::QUICK); a toggle's is up for
-    /// [`NORMAL`](crate::toast::NORMAL), since it changes something Config
-    /// cannot show.
-    #[must_use]
-    pub fn saved_toast(&self, saved: &UserSettings) -> Option<Toast> {
-        let message = self.saved_message(saved)?;
-        Some(match self.toggle() {
-            Some(_) => Toast::normal(ToastKind::Success, message),
-            None => Toast::quick(ToastKind::Success, message),
-        })
     }
 }
 
@@ -294,10 +248,9 @@ pub fn exceptions_unchanged() -> Toast {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
 
     use super::*;
-    use crate::toast::{NORMAL, QUICK};
+    use crate::toast::QUICK;
 
     fn settings() -> UserSettings {
         UserSettings {
@@ -402,59 +355,6 @@ mod tests {
                 Some(Toggle::UniversesBeyond),
                 None,
             ]
-        );
-    }
-
-    #[test]
-    fn each_saved_toast_has_the_apps_words_kind_and_band() {
-        let mut on = settings();
-        on.dark_mode = true;
-        on.pip_style = PipStyle::Themed;
-        on.exclude_universes_beyond = true;
-        let mut off = settings();
-        off.dark_mode = false;
-        off.pip_style = PipStyle::Classic;
-        off.exclude_universes_beyond = false;
-
-        let theme = SettingChange::Theme {
-            theme: "dracula".to_owned(),
-            dark_mode: true,
-        };
-        let dark = SettingChange::DarkMode {
-            theme: "gruvbox".to_owned(),
-            dark_mode: true,
-        };
-        let pips = SettingChange::Pips(PipStyle::Themed);
-        let universes = SettingChange::HideUniversesBeyond(true);
-        let exceptions = SettingChange::Exceptions(Vec::new());
-        for (change, saved) in [(&theme, &on), (&dark, &on), (&dark, &off)] {
-            assert_eq!(change.saved_toast(saved), None, "{change:?}");
-        }
-        let cases: [(&SettingChange, &UserSettings, &str, Duration); 6] = [
-            (&pips, &on, "Pips in themed colors", NORMAL),
-            (&pips, &off, "Pips in classic colors", NORMAL),
-            (&universes, &on, "Universes Beyond hidden", NORMAL),
-            (&universes, &off, "Universes Beyond shown", NORMAL),
-            (&exceptions, &on, "Exceptions saved", QUICK),
-            (&exceptions, &off, "Exceptions saved", QUICK),
-        ];
-        for (change, saved, words, band) in cases {
-            assert_eq!(
-                change.saved_toast(saved),
-                Some(Toast::new(ToastKind::Success, words, band)),
-                "{change:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn the_saved_words_follow_the_reply_not_the_request() {
-        let mut saved = settings();
-        saved.exclude_universes_beyond = false;
-        let asked_to_hide = SettingChange::HideUniversesBeyond(true);
-        assert_eq!(
-            asked_to_hide.saved_message(&saved),
-            Some("Universes Beyond shown")
         );
     }
 

@@ -1,5 +1,5 @@
 use super::*;
-use crate::toast::{NORMAL, QUICK, ToastKind};
+use crate::toast::{QUICK, ToastKind};
 
 fn slugs(items: &[&str]) -> Vec<String> {
     items.iter().map(ToString::to_string).collect()
@@ -23,6 +23,21 @@ fn account() -> UserSettings {
         swipe_confirmations: SwipeConfirmations::Chip,
         foil_effect: FoilEffect::On,
         swipe_style: zwipe_core::domain::user::settings::SwipeStyle::Dynamic,
+    }
+}
+
+/// Picks the other Universes Beyond value from what `state` shows.
+fn flip_universes_beyond(state: &State) -> Action {
+    Action::Pick(SettingChange::HideUniversesBeyond(
+        !state.hides_universes_beyond(),
+    ))
+}
+
+/// Picks the other pip style from `shown`.
+fn flip_pips(shown: PipStyle) -> Action {
+    Action::PickPips {
+        shown,
+        picked: shown.toggled(),
     }
 }
 
@@ -148,7 +163,7 @@ fn a_failed_load_keeps_universes_beyond_off_and_says_nothing() {
     assert_eq!(state.update(Action::Failed { ticket }), []);
     assert_eq!(state.status(), Status::Failed);
     assert!(!state.universes_beyond_enabled());
-    assert_eq!(state.update(Action::ToggleUniversesBeyond), []);
+    assert_eq!(state.update(flip_universes_beyond(&state)), []);
     assert_eq!(state.update(Action::OpenExceptions), []);
 }
 
@@ -254,9 +269,7 @@ fn a_dark_mode_reply_overtaken_by_a_newer_tap_is_ignored() {
 #[test]
 fn pips_show_at_once_and_save_the_other_style() {
     let mut state = State::new();
-    let effects = state.update(Action::TogglePips {
-        shown: PipStyle::Themed,
-    });
+    let effects = state.update(flip_pips(PipStyle::Themed));
     assert_eq!(effects.first(), Some(&Effect::ShowPips(PipStyle::Classic)));
     let (ticket, change) = save_in(&effects);
     assert_eq!(change, SettingChange::Pips(PipStyle::Classic));
@@ -264,23 +277,14 @@ fn pips_show_at_once_and_save_the_other_style() {
     reply.pip_style = PipStyle::Classic;
     assert_eq!(
         saved(&mut state, ticket, reply),
-        [
-            Effect::PipsSaved(PipStyle::Classic),
-            Effect::Toast(Toast::new(
-                ToastKind::Success,
-                "Pips in classic colors",
-                NORMAL
-            )),
-        ]
+        [Effect::PipsSaved(PipStyle::Classic)]
     );
 }
 
 #[test]
 fn a_failed_pips_save_puts_back_the_style_before_the_tap() {
     let mut state = State::new();
-    let (ticket, _) = save_in(&state.update(Action::TogglePips {
-        shown: PipStyle::Classic,
-    }));
+    let (ticket, _) = save_in(&state.update(flip_pips(PipStyle::Classic)));
     assert_eq!(
         state.update(Action::SaveFailed { ticket }),
         [Effect::ShowPips(PipStyle::Classic)]
@@ -290,58 +294,40 @@ fn a_failed_pips_save_puts_back_the_style_before_the_tap() {
 #[test]
 fn a_pips_reply_overtaken_by_a_newer_tap_is_ignored() {
     let mut state = State::new();
-    let (first, _) = save_in(&state.update(Action::TogglePips {
-        shown: PipStyle::Themed,
-    }));
-    let _ = state.update(Action::TogglePips {
-        shown: PipStyle::Classic,
-    });
+    let (first, _) = save_in(&state.update(flip_pips(PipStyle::Themed)));
+    let _ = state.update(flip_pips(PipStyle::Classic));
     assert_eq!(state.update(Action::SaveFailed { ticket: first }), []);
 }
 
 #[test]
-fn universes_beyond_flips_at_once_and_toasts_the_reply() {
+fn universes_beyond_flips_at_once_and_lands_quietly() {
     let mut settings = account();
     settings.exclude_universes_beyond = false;
     let mut state = loaded(settings);
-    let effects = state.update(Action::ToggleUniversesBeyond);
+    let effects = state.update(flip_universes_beyond(&state));
     assert!(state.hides_universes_beyond());
     assert!(state.exceptions_enabled());
     let (ticket, change) = save_in(&effects);
     assert_eq!(change, SettingChange::HideUniversesBeyond(true));
-    assert_eq!(
-        saved(&mut state, ticket, account()),
-        [Effect::Toast(Toast::new(
-            ToastKind::Success,
-            "Universes Beyond hidden",
-            NORMAL
-        ))]
-    );
+    assert_eq!(saved(&mut state, ticket, account()), []);
     assert!(state.hides_universes_beyond());
 }
 
 #[test]
 fn universes_beyond_shows_what_the_server_answered() {
     let mut state = loaded(account());
-    let (ticket, _) = save_in(&state.update(Action::ToggleUniversesBeyond));
+    let (ticket, _) = save_in(&state.update(flip_universes_beyond(&state)));
     assert!(!state.hides_universes_beyond());
     let effects = saved(&mut state, ticket, account());
     assert!(state.hides_universes_beyond(), "the reply still hides them");
-    assert_eq!(
-        effects,
-        [Effect::Toast(Toast::new(
-            ToastKind::Success,
-            "Universes Beyond hidden",
-            NORMAL
-        ))]
-    );
+    assert_eq!(effects, []);
 }
 
 #[test]
 fn a_failed_universes_beyond_save_puts_back_the_value_before_the_tap() {
     let mut state = loaded(account());
-    let (_, _) = save_in(&state.update(Action::ToggleUniversesBeyond));
-    let (second, _) = save_in(&state.update(Action::ToggleUniversesBeyond));
+    let (_, _) = save_in(&state.update(flip_universes_beyond(&state)));
+    let (second, _) = save_in(&state.update(flip_universes_beyond(&state)));
     assert!(state.hides_universes_beyond());
     assert_eq!(state.update(Action::SaveFailed { ticket: second }), []);
     assert!(
@@ -353,8 +339,8 @@ fn a_failed_universes_beyond_save_puts_back_the_value_before_the_tap() {
 #[test]
 fn a_universes_beyond_reply_overtaken_by_a_newer_tap_is_ignored() {
     let mut state = loaded(account());
-    let (first, _) = save_in(&state.update(Action::ToggleUniversesBeyond));
-    let _ = state.update(Action::ToggleUniversesBeyond);
+    let (first, _) = save_in(&state.update(flip_universes_beyond(&state)));
+    let _ = state.update(flip_universes_beyond(&state));
     let mut reply = account();
     reply.exclude_universes_beyond = false;
     assert_eq!(saved(&mut state, first, reply), []);
@@ -364,10 +350,8 @@ fn a_universes_beyond_reply_overtaken_by_a_newer_tap_is_ignored() {
 #[test]
 fn a_tap_on_one_toggle_leaves_anothers_reply_current() {
     let mut state = loaded(account());
-    let (pips, _) = save_in(&state.update(Action::TogglePips {
-        shown: PipStyle::Themed,
-    }));
-    let _ = state.update(Action::ToggleUniversesBeyond);
+    let (pips, _) = save_in(&state.update(flip_pips(PipStyle::Themed)));
+    let _ = state.update(flip_universes_beyond(&state));
     let _ = state.update(Action::ToggleDarkMode {
         shown: gruvbox(true),
     });
@@ -380,9 +364,7 @@ fn a_tap_on_one_toggle_leaves_anothers_reply_current() {
 #[test]
 fn a_reply_lands_once() {
     let mut state = State::new();
-    let (ticket, _) = save_in(&state.update(Action::TogglePips {
-        shown: PipStyle::Themed,
-    }));
+    let (ticket, _) = save_in(&state.update(flip_pips(PipStyle::Themed)));
     let _ = state.update(Action::SaveFailed { ticket });
     assert_eq!(saved(&mut state, ticket, account()), []);
 }
@@ -542,14 +524,7 @@ fn saved_exceptions_close_the_sheet_then_land_on_the_reply() {
     assert_eq!(state.exceptions(), slugs(&["a"]), "waits for the server");
     let mut reply = account();
     reply.universes_beyond_exceptions = slugs(&["b", "a"]);
-    assert_eq!(
-        saved(&mut state, ticket, reply),
-        [Effect::Toast(Toast::new(
-            ToastKind::Success,
-            "Exceptions saved",
-            QUICK
-        ))]
-    );
+    assert_eq!(saved(&mut state, ticket, reply), []);
     assert_eq!(state.exceptions(), slugs(&["b", "a"]));
 }
 
@@ -602,17 +577,21 @@ fn the_copy_matches_the_app() {
 }
 
 #[test]
-fn swipe_confirmations_cycle_save_and_keep_the_saved_value() {
+fn a_swipe_confirmations_pick_saves_and_keeps_the_saved_value() {
     let (mut idle, _) = loading();
     assert_eq!(
-        idle.update(Action::CycleSwipeConfirmations),
+        idle.update(Action::Pick(SettingChange::SwipeConfirmations(
+            SwipeConfirmations::Toasts
+        ))),
         [],
-        "nothing to cycle before the settings load"
+        "nothing to pick before the settings load"
     );
 
     let mut state = loaded(account());
     assert_eq!(state.swipe_confirmations(), SwipeConfirmations::Chip);
-    let effects = state.update(Action::CycleSwipeConfirmations);
+    let effects = state.update(Action::Pick(SettingChange::SwipeConfirmations(
+        SwipeConfirmations::Toasts,
+    )));
     let (ticket, change) = save_in(&effects);
     assert_eq!(
         change,
@@ -633,7 +612,11 @@ fn swipe_confirmations_cycle_save_and_keep_the_saved_value() {
 #[test]
 fn a_failed_swipe_confirmations_save_puts_the_value_back() {
     let mut state = loaded(account());
-    let (ticket, _) = save_in(&state.update(Action::CycleSwipeConfirmations));
+    let (ticket, _) = save_in(
+        &state.update(Action::Pick(SettingChange::SwipeConfirmations(
+            SwipeConfirmations::Toasts,
+        ))),
+    );
     let _ = state.update(Action::SaveFailed { ticket });
     assert_eq!(state.swipe_confirmations(), SwipeConfirmations::Chip);
 }
@@ -644,17 +627,18 @@ fn config_label(state: &State) -> &'static str {
 }
 
 #[test]
-fn foil_effect_toggles_saves_and_keeps_the_saved_value() {
+fn a_foil_effect_pick_saves_and_keeps_the_saved_value() {
     let (mut idle, _) = loading();
     assert_eq!(
-        idle.update(Action::ToggleFoilEffect),
+        idle.update(Action::Pick(SettingChange::FoilEffect(FoilEffect::Off))),
         [],
-        "nothing to toggle before the settings load"
+        "nothing to pick before the settings load"
     );
 
     let mut state = loaded(account());
     assert_eq!(state.foil_effect(), FoilEffect::On);
-    let (ticket, change) = save_in(&state.update(Action::ToggleFoilEffect));
+    let (ticket, change) =
+        save_in(&state.update(Action::Pick(SettingChange::FoilEffect(FoilEffect::Off))));
     assert_eq!(change, SettingChange::FoilEffect(FoilEffect::Off));
     assert_eq!(foil_effect_label(state.foil_effect()), "Off");
 
@@ -665,35 +649,33 @@ fn foil_effect_toggles_saves_and_keeps_the_saved_value() {
         settings: Box::new(saved),
     });
     assert!(effects.contains(&Effect::FoilEffectSaved(FoilEffect::Off)));
-    assert!(
-        effects
-            .iter()
-            .any(|e| matches!(e, Effect::Toast(toast) if toast.text == "Foil effect off"))
-    );
+    assert!(!effects.iter().any(|e| matches!(e, Effect::Toast(_))));
 }
 
 #[test]
 fn a_failed_foil_effect_save_puts_the_value_back() {
     let mut state = loaded(account());
-    let (ticket, _) = save_in(&state.update(Action::ToggleFoilEffect));
+    let (ticket, _) =
+        save_in(&state.update(Action::Pick(SettingChange::FoilEffect(FoilEffect::Off))));
     let _ = state.update(Action::SaveFailed { ticket });
     assert_eq!(state.foil_effect(), FoilEffect::On);
 }
 
 #[test]
-fn swipe_style_toggles_saves_and_keeps_the_saved_value() {
+fn a_swipe_style_pick_saves_and_keeps_the_saved_value() {
     use zwipe_core::domain::user::settings::SwipeStyle;
 
     let (mut idle, _) = loading();
     assert_eq!(
-        idle.update(Action::ToggleSwipeStyle),
+        idle.update(Action::Pick(SettingChange::SwipeStyle(SwipeStyle::Classic))),
         [],
-        "nothing to toggle before the settings load"
+        "nothing to pick before the settings load"
     );
 
     let mut state = loaded(account());
     assert_eq!(state.swipe_style(), SwipeStyle::Dynamic);
-    let (ticket, change) = save_in(&state.update(Action::ToggleSwipeStyle));
+    let (ticket, change) =
+        save_in(&state.update(Action::Pick(SettingChange::SwipeStyle(SwipeStyle::Classic))));
     assert_eq!(change, SettingChange::SwipeStyle(SwipeStyle::Classic));
     assert_eq!(swipe_style_label(state.swipe_style()), "Classic");
 
@@ -704,20 +686,40 @@ fn swipe_style_toggles_saves_and_keeps_the_saved_value() {
         settings: Box::new(saved),
     });
     assert!(effects.contains(&Effect::SwipeStyleSaved(SwipeStyle::Classic)));
-    assert!(
-        effects
-            .iter()
-            .any(|e| matches!(e, Effect::Toast(toast) if toast.text == "Classic swipes"))
-    );
+    assert!(!effects.iter().any(|e| matches!(e, Effect::Toast(_))));
 }
 
 #[test]
 fn a_failed_swipe_style_save_puts_the_value_back() {
+    use zwipe_core::domain::user::settings::SwipeStyle;
+
     let mut state = loaded(account());
-    let (ticket, _) = save_in(&state.update(Action::ToggleSwipeStyle));
+    let (ticket, _) =
+        save_in(&state.update(Action::Pick(SettingChange::SwipeStyle(SwipeStyle::Classic))));
     let _ = state.update(Action::SaveFailed { ticket });
     assert_eq!(
         state.swipe_style(),
         zwipe_core::domain::user::settings::SwipeStyle::Dynamic
+    );
+}
+
+#[test]
+fn picking_the_value_already_shown_sends_nothing() {
+    let mut state = loaded(account());
+    assert_eq!(
+        state.update(Action::Pick(SettingChange::FoilEffect(FoilEffect::On))),
+        []
+    );
+    assert_eq!(
+        state.update(Action::PickPips {
+            shown: PipStyle::Themed,
+            picked: PipStyle::Themed,
+        }),
+        []
+    );
+    assert_eq!(
+        state.update(Action::Pick(SettingChange::Exceptions(Vec::new()))),
+        [],
+        "the sheet saves exceptions, not a pick"
     );
 }

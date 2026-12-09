@@ -1,26 +1,20 @@
-//! Settings (the `config` screen): the `Appearance` and `Cards` lists side
-//! by side on a wide window,
-//! Themes as a side panel and Exceptions as a modal. The app's `App icon`
-//! row is left out, since a browser has no app icon.
+//! Settings (the `config` screen): the shared `Appearance` and `Cards` lists in one column, and
+//! the Exceptions sheet. The theme is set from the nav's palette, whose Themes sheet lives here.
+//! The app's `App icon` row is left out, since a browser has no app icon.
 
 mod exceptions;
 mod themes;
 
-use components::hint::HintButton;
-use components::{
-    Button, ButtonVariant, DarkModeButton, IconButton, LoadFailed, TOAST_NORMAL, ThemeConfig, icons,
-};
+use components::{LoadFailed, Loaded, SettingsLists, Shown};
 use dioxus::prelude::*;
-use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::user::models::settings::{self as user_settings, PipStyle, UserSettings};
+use zwipe_core::domain::user::models::settings::{PipStyle, UserSettings};
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::screens::config;
 use zwipe_ui::settings::{self, SettingChange, Toggles};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::chrome::hint_topic::HintTopic;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::config::exceptions::ExceptionsSheet;
 pub(crate) use crate::inbound::screens::config::themes::{ThemesSheet, use_toggle_dark_mode};
@@ -38,20 +32,19 @@ enum Mirror {
     Nowhere,
 }
 
-/// What every Config toggle shares: the account to save through, the session to mirror into, each
-/// toggle's taps, and the toast that says what a save did.
+/// What every Config toggle shares: the account to save through, the session to mirror into, and
+/// each toggle's taps.
 #[derive(Clone, Copy)]
 struct Toggler {
     authed: Authed,
     session: Signal<Option<Session>>,
     toggles: Signal<Toggles>,
-    said: Callback<&'static str>,
 }
 
 impl Toggler {
     /// Shows `next` in `shown` at once and saves it as `change(next)`. The server's answer, read
     /// with `read`, settles the toggle; a failure puts back the value from before the tap, and a
-    /// reply a newer tap overtook changes nothing. A save says what it did.
+    /// reply a newer tap overtook changes nothing.
     fn flip<T: Copy + 'static>(
         self,
         mut shown: Signal<T>,
@@ -64,7 +57,6 @@ impl Toggler {
             authed,
             mut session,
             mut toggles,
-            said,
         } = self;
         let sent = change(next);
         let Some(toggle) = sent.toggle() else {
@@ -73,7 +65,7 @@ impl Toggler {
         let prev = *shown.peek();
         shown.set(next);
         let ticket = toggles.write().next_ticket(toggle);
-        let request = HttpUpdateSettings::from(sent.clone());
+        let request = HttpUpdateSettings::from(sent);
         spawn(async move {
             let reply = authed
                 .try_run("update_preferences", |c, s| async move {
@@ -87,10 +79,7 @@ impl Toggler {
                 return;
             };
             shown.set(value);
-            let Some(reply) = reply else {
-                return;
-            };
-            if mirror == Mirror::Session {
+            if reply.is_some() && mirror == Mirror::Session {
                 let latest = session.peek().clone();
                 if let Some(mut latest) = latest {
                     change(value).apply(&mut latest.settings);
@@ -98,59 +87,38 @@ impl Toggler {
                     session.set(Some(latest));
                 }
             }
-            if let Some(message) = sent.saved_message(&reply) {
-                said.call(message);
-            }
         });
     }
 }
 
-/// The Settings screen. Ghosts stand in while the account's settings load. If
-/// the load fails, the rows show what this browser has under the failure and a
-/// Retry, with the Universes Beyond controls disabled until a load lands. Every toggle flips at
-/// once, saves, and says what it did; a failure puts back the value from
-/// before that click, and a reply overtaken by a newer click is ignored.
+/// What the stored session holds for one setting, or its default signed out.
+fn from_session<T: Default>(session: Signal<Option<Session>>, read: fn(&UserSettings) -> T) -> T {
+    session
+        .peek()
+        .as_ref()
+        .map_or_default(|s| read(&s.settings))
+}
+
+/// The Settings screen. The lists' chips are ghosts while the account's settings load. If the
+/// load fails, the rows show what this browser has under the failure and a Retry, with the
+/// account's own settings off until a load lands. A chip saves at once; a failure puts back the
+/// value from before that click, and a reply overtaken by a newer click is ignored.
 #[component]
 pub fn Config() -> Element {
     telemetry::use_telemetry_screen(Screen::Profile(ProfileScreen::Settings));
-    let theme: Signal<ThemeConfig> = use_context();
     let mut pip_style: Signal<PipStyle> = use_context();
     let session: Signal<Option<Session>> = use_context();
     let authed = use_authed();
-    let toast = use_toast();
     let hint_open = use_one_time_hint(OneTimeHint::Config);
 
-    let said = use_callback(move |what: &'static str| {
-        toast.success(
-            what.to_string(),
-            ToastOptions::default().duration(TOAST_NORMAL),
-        );
-    });
-
-    let mut themes_open = use_signal(|| false);
     let mut exceptions_open = use_signal(|| false);
     let mut ub_hint_open = use_signal(|| false);
     let mut ub_hide = use_signal(|| false);
     let mut ub_exceptions: Signal<Vec<String>> = use_signal(Vec::new);
     let mut fetch = use_signal(|| config::Status::Loading);
-    let mut swipe_confirmations = use_signal(|| {
-        session
-            .peek()
-            .as_ref()
-            .map_or_default(|s| s.settings.swipe_confirmations)
-    });
-    let mut foil_effect = use_signal(|| {
-        session
-            .peek()
-            .as_ref()
-            .map_or_default(|s| s.settings.foil_effect)
-    });
-    let mut swipe_style = use_signal(|| {
-        session
-            .peek()
-            .as_ref()
-            .map_or_default(|s| s.settings.swipe_style)
-    });
+    let mut swipe_confirmations = use_signal(|| from_session(session, |s| s.swipe_confirmations));
+    let mut foil_effect = use_signal(|| from_session(session, |s| s.foil_effect));
+    let mut swipe_style = use_signal(|| from_session(session, |s| s.swipe_style));
 
     let load = use_callback(move |()| {
         fetch.set(config::Status::Loading);
@@ -174,68 +142,68 @@ pub fn Config() -> Element {
         });
     });
     use_hook(move || load.call(()));
-    let ub_loaded = move || fetch() == config::Status::Loaded;
-
-    let toggle_dark_mode = use_toggle_dark_mode();
 
     let toggler = Toggler {
         authed,
         session,
         toggles: use_signal(Toggles::default),
-        said,
     };
-    let toggle_pips = move |_| {
-        let next = pip_style.peek().toggled();
-        toggler.flip(
-            pip_style,
-            next,
-            SettingChange::Pips,
-            |s| s.pip_style,
-            Mirror::Session,
-        );
-    };
-    let toggle_foil_effect = move |_| {
-        let next = foil_effect.peek().toggled();
-        toggler.flip(
+    let pick = move |change: SettingChange| match change {
+        SettingChange::Pips(next) => {
+            toggler.flip(
+                pip_style,
+                next,
+                SettingChange::Pips,
+                |s| s.pip_style,
+                Mirror::Session,
+            );
+        }
+        SettingChange::FoilEffect(next) => toggler.flip(
             foil_effect,
             next,
             SettingChange::FoilEffect,
             |s| s.foil_effect,
             Mirror::Session,
-        );
-    };
-    let toggle_swipe_style = move |_| {
-        let next = swipe_style.peek().toggled();
-        toggler.flip(
+        ),
+        SettingChange::SwipeStyle(next) => toggler.flip(
             swipe_style,
             next,
             SettingChange::SwipeStyle,
             |s| s.swipe_style,
             Mirror::Session,
-        );
-    };
-    let toggle_universes_beyond = move |_| {
-        let next = !*ub_hide.peek();
-        toggler.flip(
-            ub_hide,
-            next,
-            SettingChange::HideUniversesBeyond,
-            |s| s.exclude_universes_beyond,
-            Mirror::Nowhere,
-        );
-    };
-    let cycle_swipe_confirmations = move |_| {
-        let next = swipe_confirmations.peek().next();
-        toggler.flip(
+        ),
+        SettingChange::SwipeConfirmations(next) => toggler.flip(
             swipe_confirmations,
             next,
             SettingChange::SwipeConfirmations,
             |s| s.swipe_confirmations,
             Mirror::Session,
-        );
+        ),
+        SettingChange::HideUniversesBeyond(next) => toggler.flip(
+            ub_hide,
+            next,
+            SettingChange::HideUniversesBeyond,
+            |s| s.exclude_universes_beyond,
+            Mirror::Nowhere,
+        ),
+        SettingChange::Theme { .. }
+        | SettingChange::DarkMode { .. }
+        | SettingChange::Exceptions(_) => {}
     };
 
-    let names = settings::exception_names(&ub_exceptions());
+    let shown = Shown {
+        pips: pip_style(),
+        foil: foil_effect(),
+        swipe_style: swipe_style(),
+        confirmations: swipe_confirmations(),
+        hide_universes_beyond: ub_hide(),
+        exceptions: settings::exception_names(&ub_exceptions()),
+    };
+    let loaded = match fetch() {
+        config::Status::Loading => Loaded::Waiting,
+        config::Status::Failed => Loaded::Failed,
+        config::Status::Loaded => Loaded::Yes,
+    };
 
     rsx! {
         ScreenFrame {
@@ -245,151 +213,28 @@ pub fn Config() -> Element {
                 hint_open.set(true);
             },
             div { class: "screen-content content-enter",
-                if fetch() == config::Status::Loading {
-                    components::SettingsGhost { class: "web-settings-pair" }
-                } else {
-                    if fetch() == config::Status::Failed {
-                        LoadFailed {
-                            message: config::LOAD_FAILED,
-                            on_retry: move |()| load.call(()),
-                            class: "settings-load-failed",
-                        }
+                if loaded == Loaded::Failed {
+                    LoadFailed {
+                        message: config::LOAD_FAILED,
+                        on_retry: move |()| load.call(()),
+                        class: "settings-load-failed",
                     }
-                    div { class: "settings-sections web-settings-pair",
-                        div { class: "settings-list",
-                            div { class: "settings-list-header",
-                                span { class: "settings-list-title", "Appearance" }
-                            }
-                            div { class: "settings-row",
-                                RowLabel { label: "Theme", topic: HintTopic::Theme }
-                                div { class: "settings-row-value",
-                                    span { {user_settings::display_theme_name(&theme().name)} }
-                                    DarkModeButton { is_dark: theme().is_dark, onclick: move |_| toggle_dark_mode.call(()) }
-                                    IconButton {
-                                        label: config::CHANGE_THEME,
-                                        path: icons::PENCIL,
-                                        onclick: move |_| themes_open.set(true),
-                                    }
-                                }
-                            }
-                            div { class: "settings-row",
-                                RowLabel { label: "Pips", topic: HintTopic::Pips }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        onclick: toggle_pips,
-                                        match pip_style() {
-                                            PipStyle::Themed => "Themed",
-                                            PipStyle::Classic => "Classic",
-                                        }
-                                    }
-                                }
-                            }
-                            div { class: "settings-row",
-                                RowLabel { label: config::FOIL_EFFECT, topic: HintTopic::FoilEffect }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        onclick: toggle_foil_effect,
-                                        {config::foil_effect_label(foil_effect())}
-                                    }
-                                }
-                            }
-                        }
-                        div { class: "settings-list",
-                            div { class: "settings-list-header",
-                                span { class: "settings-list-title", "Cards" }
-                            }
-                            div { class: "settings-row",
-                                RowLabel { label: config::SWIPE_STYLE, topic: HintTopic::SwipeStyle }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        onclick: toggle_swipe_style,
-                                        {config::swipe_style_label(swipe_style())}
-                                    }
-                                }
-                            }
-                            div { class: "settings-row",
-                                RowLabel { label: config::SWIPE_CONFIRMATIONS, topic: HintTopic::SwipeConfirmations }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        onclick: cycle_swipe_confirmations,
-                                        {config::swipe_confirmations_label(swipe_confirmations())}
-                                    }
-                                }
-                            }
-                            div { class: "settings-row",
-                                RowLabel { label: "Universes Beyond", topic: HintTopic::UniversesBeyond }
-                                div { class: "settings-row-value",
-                                    Button {
-                                        variant: ButtonVariant::Action,
-                                        disabled: !ub_loaded(),
-                                        onclick: toggle_universes_beyond,
-                                        if ub_hide() { "Hide" } else { "Show" }
-                                    }
-                                }
-                            }
-                            div {
-                                class: if ub_hide() { "settings-row ub-exceptions-row" } else { "settings-row ub-exceptions-row ub-chips-disabled" },
-                                span { style: "display:flex;align-items:center;",
-                                    span { class: "settings-row-label", "Exceptions" }
-                                    button {
-                                        class: "info-button",
-                                        r#type: "button",
-                                        "aria-label": "What is this?",
-                                        onclick: move |event| {
-                                            event.stop_propagation();
-                                            ub_hint_open.set(true);
-                                        },
-                                        "?"
-                                    }
-                                }
-                                div { class: "settings-row-value",
-                                    IconButton {
-                                        label: config::CHANGE_EXCEPTIONS,
-                                        path: icons::PENCIL,
-                                        disabled: !ub_loaded() || !ub_hide(),
-                                        onclick: move |_| exceptions_open.set(true),
-                                    }
-                                }
-                                if !names.is_empty() {
-                                    div { class: "ub-exception-chips",
-                                        for (i , name) in names.into_iter().enumerate() {
-                                            span {
-                                                key: "{name}",
-                                                class: "stat-chip stat-chip-muted ub-exception-chip chip-in",
-                                                style: "animation-delay: {i.saturating_mul(45)}ms",
-                                                "{name}"
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                }
+                SettingsLists {
+                    shown,
+                    loaded,
+                    on_pick: pick,
+                    on_exceptions: move |()| exceptions_open.set(true),
+                    on_exceptions_hint: move |()| ub_hint_open.set(true),
                 }
             }
         }
         OneTimeHintDialog { hint: OneTimeHint::Config, open: hint_open }
         OneTimeHintDialog { hint: OneTimeHint::UniversesBeyondExceptions, open: ub_hint_open }
-        ThemesSheet { open: themes_open }
         ExceptionsSheet {
             open: exceptions_open,
             exceptions: ub_exceptions,
             hint_open: ub_hint_open,
-        }
-    }
-}
-
-/// A row label with its `?`.
-#[component]
-fn RowLabel(label: String, topic: HintTopic) -> Element {
-    rsx! {
-        span { style: "display:flex;align-items:center;",
-            span { class: "settings-row-label", "{label}" }
-            HintButton { topic }
         }
     }
 }

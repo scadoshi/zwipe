@@ -4,8 +4,8 @@
 
 use components::icons::CHECK;
 use components::{
-    ActionDock, BottomSheet, DockAction, DockPlace, THEME_GROUPS, TOAST_NORMAL, TOAST_QUICK,
-    ThemeConfig, ToastOptions, use_toast,
+    ActionDock, BottomSheet, DockAction, DockPlace, THEME_GROUPS, TOAST_QUICK, ThemeConfig,
+    ToastOptions, use_toast,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::logo::Z;
@@ -83,15 +83,12 @@ pub fn AppIconSheet(
 
     let mut save = move |()| {
         let picked = draft();
-        let (next, message) = match &picked {
-            None => (app_theme(), "App icon matches your theme".to_string()),
-            Some(name) => (
-                ThemeConfig {
-                    name: name.clone(),
-                    is_dark: icon.peek().is_dark,
-                },
-                format!("App icon: {}", settings::display_theme_name(name)),
-            ),
+        let next = match &picked {
+            None => app_theme(),
+            Some(name) => ThemeConfig {
+                name: name.clone(),
+                is_dark: icon.peek().is_dark,
+            },
         };
         let switched = app_icon::set_follows_theme(picked.is_none()).and_then(|()| {
             if app_icon::current() == next {
@@ -102,7 +99,6 @@ pub fn AppIconSheet(
         });
         match switched {
             Ok(()) => {
-                toast.success(message, ToastOptions::default().duration(TOAST_NORMAL));
                 icon.set(next);
                 follows.set(picked.is_none());
             }

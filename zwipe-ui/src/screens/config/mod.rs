@@ -193,19 +193,15 @@ pub enum Action {
     OpenThemes,
     /// Saves a theme picked in the Themes sheet, which stays open and keeps drawing in the pick.
     KeepTheme(Theme),
-    /// Presses the Pips button.
-    TogglePips {
+    /// Picks a pip style.
+    PickPips {
         /// The pip style the client draws in now.
         shown: PipStyle,
+        /// The style picked.
+        picked: PipStyle,
     },
-    /// Presses the Swipe confirmations button: Chip, then Toasts, then Off. Does nothing until the settings load.
-    CycleSwipeConfirmations,
-    /// Presses the Foil effect button: On, then Off. Does nothing until the settings load.
-    ToggleFoilEffect,
-    /// Presses the Swipe style button: Dynamic, then Classic. Does nothing until the settings load.
-    ToggleSwipeStyle,
-    /// Presses the Universes Beyond button. Does nothing until the settings load.
-    ToggleUniversesBeyond,
+    /// Picks a value of Swipe confirmations, Foil effect, Swipe style or Universes Beyond. Does nothing until the settings load, or for the value already shown.
+    Pick(SettingChange),
     /// Presses the Exceptions row's Change, seeding the draft from the saved list. Does nothing unless the settings loaded and Universes Beyond is hidden.
     OpenExceptions,
     /// Picks or unpicks the franchise with this slug in the draft.
@@ -347,21 +343,16 @@ impl State {
                 };
                 vec![self.send(Slot::Themes, change.clone(), change)]
             }
-            Action::TogglePips { shown } => {
-                let next = shown.toggled();
-                vec![
-                    Effect::ShowPips(next),
-                    self.send(
-                        Slot::Toggle(Toggle::Pips),
-                        SettingChange::Pips(next),
-                        SettingChange::Pips(shown),
-                    ),
-                ]
-            }
-            Action::CycleSwipeConfirmations => self.cycle_swipe_confirmations(),
-            Action::ToggleFoilEffect => self.toggle_foil_effect(),
-            Action::ToggleSwipeStyle => self.toggle_swipe_style(),
-            Action::ToggleUniversesBeyond => self.toggle_universes_beyond(),
+            Action::PickPips { shown, picked } if picked != shown => vec![
+                Effect::ShowPips(picked),
+                self.send(
+                    Slot::Toggle(Toggle::Pips),
+                    SettingChange::Pips(picked),
+                    SettingChange::Pips(shown),
+                ),
+            ],
+            Action::PickPips { .. } => Vec::new(),
+            Action::Pick(change) => self.pick(change),
             Action::OpenExceptions => self.open_exceptions(),
             Action::ToggleException(slug) => {
                 if self.editing_exceptions {
@@ -553,61 +544,30 @@ impl State {
         ]
     }
 
-    /// Moves Swipe confirmations to the next value at once and saves it, once
-    /// the settings loaded.
-    fn cycle_swipe_confirmations(&mut self) -> Vec<Effect> {
+    /// Shows the picked value of one of the model's own settings at once and saves it, once the settings loaded.
+    fn pick(&mut self, change: SettingChange) -> Vec<Effect> {
         if self.load != Load::Loaded {
             return Vec::new();
         }
-        let shown = self.swipe_confirmations;
-        self.swipe_confirmations = shown.next();
-        vec![self.send(
-            Slot::Toggle(Toggle::SwipeConfirmations),
-            SettingChange::SwipeConfirmations(shown.next()),
-            SettingChange::SwipeConfirmations(shown),
-        )]
-    }
-
-    /// Flips Foil effect at once and saves it, once the settings loaded.
-    fn toggle_foil_effect(&mut self) -> Vec<Effect> {
-        if self.load != Load::Loaded {
+        let shown = match change {
+            SettingChange::SwipeConfirmations(_) => {
+                SettingChange::SwipeConfirmations(self.swipe_confirmations)
+            }
+            SettingChange::FoilEffect(_) => SettingChange::FoilEffect(self.foil_effect),
+            SettingChange::SwipeStyle(_) => SettingChange::SwipeStyle(self.swipe_style),
+            SettingChange::HideUniversesBeyond(_) => {
+                SettingChange::HideUniversesBeyond(self.hide_universes_beyond)
+            }
+            SettingChange::Theme { .. }
+            | SettingChange::DarkMode { .. }
+            | SettingChange::Pips(_)
+            | SettingChange::Exceptions(_) => return Vec::new(),
+        };
+        let Some(toggle) = change.toggle().filter(|_| change != shown) else {
             return Vec::new();
-        }
-        let shown = self.foil_effect;
-        self.foil_effect = shown.toggled();
-        vec![self.send(
-            Slot::Toggle(Toggle::FoilEffect),
-            SettingChange::FoilEffect(shown.toggled()),
-            SettingChange::FoilEffect(shown),
-        )]
-    }
-
-    /// Flips Swipe style at once and saves it, once the settings loaded.
-    fn toggle_swipe_style(&mut self) -> Vec<Effect> {
-        if self.load != Load::Loaded {
-            return Vec::new();
-        }
-        let shown = self.swipe_style;
-        self.swipe_style = shown.toggled();
-        vec![self.send(
-            Slot::Toggle(Toggle::SwipeStyle),
-            SettingChange::SwipeStyle(shown.toggled()),
-            SettingChange::SwipeStyle(shown),
-        )]
-    }
-
-    /// Flips Universes Beyond at once and saves it, once the settings loaded.
-    fn toggle_universes_beyond(&mut self) -> Vec<Effect> {
-        if !self.universes_beyond_enabled() {
-            return Vec::new();
-        }
-        let shown = self.hide_universes_beyond;
-        self.hide_universes_beyond = !shown;
-        vec![self.send(
-            Slot::Toggle(Toggle::UniversesBeyond),
-            SettingChange::HideUniversesBeyond(!shown),
-            SettingChange::HideUniversesBeyond(shown),
-        )]
+        };
+        let _ = self.show(change.clone(), /* saved */ false);
+        vec![self.send(Slot::Toggle(toggle), change, shown)]
     }
 
     /// Closes the open Exceptions sheet and sends its draft.
@@ -687,14 +647,9 @@ impl State {
         let Some(shown) = shown else {
             return Vec::new();
         };
-        let mut effects: Vec<Effect> = self
-            .show(shown, /* saved */ saved.is_some())
+        self.show(shown, /* saved */ saved.is_some())
             .into_iter()
-            .collect();
-        if let Some(toast) = saved.and_then(|settings| waiting.change.saved_toast(settings)) {
-            effects.push(Effect::Toast(toast));
-        }
-        effects
+            .collect()
     }
 
     /// Puts `change` on screen: the model's own settings change here, the client's come back as an effect. `saved` says the server holds it.

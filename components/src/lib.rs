@@ -143,7 +143,7 @@ mod send_to;
 mod set_cards;
 mod set_chip;
 mod set_list;
-mod settings_ghost;
+mod settings_lists;
 pub mod settle;
 mod share_url;
 mod site_footer;
@@ -314,7 +314,7 @@ pub use send_to::{
 pub use set_cards::{PileEnd, SetCardsGrid, SwipePile};
 pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetSymbol, SetsGlyph};
 pub use set_list::SetList;
-pub use settings_ghost::SettingsGhost;
+pub use settings_lists::{Loaded, SettingRow, SettingsLists, Shown};
 pub use settle::use_settle;
 pub use share_url::{ShareUrl, shared_link_actions};
 pub use site_footer::SiteFooter;

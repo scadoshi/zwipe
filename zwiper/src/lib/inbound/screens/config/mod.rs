@@ -1,5 +1,6 @@
-//! Config screen and its sheets: how the app looks (theme, pips, app icon)
-//! and which cards it serves (Universes Beyond and its exceptions).
+//! Config screen and its sheets: how the app looks (pips, app icon) and
+//! which cards it serves (Universes Beyond and its exceptions). The theme is
+//! set from the menu's palette.
 
 /// App icon bottom sheet.
 pub mod app_icon_sheet;
@@ -7,9 +8,8 @@ pub mod app_icon_sheet;
 pub mod universes_beyond;
 
 use app_icon_sheet::AppIconSheet;
-use components::hint::HintButton;
 use components::{
-    Button, ButtonVariant, DarkModeButton, IconButton, ScreenTitle, TOAST_NORMAL, ThemeConfig,
+    DarkModeButton, IconButton, Loaded, ScreenTitle, SettingRow, SettingsLists, Shown, ThemeConfig,
     ToastOptions, Toasts, icons, use_toast,
 };
 use dioxus::prelude::*;
@@ -21,14 +21,14 @@ use zwipe_core::domain::user;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::domain::user::settings::{PipStyle, UserSettings};
 use zwipe_ui::screens::config::{self as model, Action, Destination, Effect, Sheet, State, Status};
+use zwipe_ui::settings::SettingChange;
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::hint_host::HintTopic;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{ProfileScreen, Screen};
-use crate::inbound::components::theme_save::{self, ThemeSaveSheet, theme_config_of, theme_of};
-use crate::inbound::components::{hint_dialog, ui_toast};
+use crate::inbound::components::{hint_dialog, theme_save, ui_toast};
 use crate::outbound::app_icon;
 use crate::outbound::session::Persist;
 
@@ -45,12 +45,9 @@ struct Driver {
     authed: Authed,
     session: Signal<Option<Session>>,
     client: Signal<ZwipeClient>,
-    theme_config: Signal<ThemeConfig>,
     pip_style: Signal<PipStyle>,
-    app_icon_theme: Signal<ThemeConfig>,
     config_hint_open: Signal<bool>,
     ub_hint_open: Signal<bool>,
-    settings_open: Signal<bool>,
     ub_exceptions_open: Signal<bool>,
 }
 
@@ -72,9 +69,7 @@ impl Driver {
             authed,
             session,
             client,
-            mut theme_config,
             mut pip_style,
-            mut app_icon_theme,
             ..
         } = self;
         match effect {
@@ -127,12 +122,9 @@ impl Driver {
                     self.dispatch(action);
                 });
             }
-            Effect::ShowTheme(theme) => theme_config.set(theme_config_of(theme)),
+            // Config sends no theme change: the menu's palette owns the theme.
+            Effect::ShowTheme(_) | Effect::ThemeSaved(_) => {}
             Effect::ShowPips(style) => pip_style.set(style),
-            Effect::ThemeSaved(theme) => {
-                theme_save::saved(theme_config, theme);
-                app_icon_theme.set(app_icon::current());
-            }
             Effect::PipsSaved(style) => {
                 pip_style.set(style);
                 // The stored session keeps the saved style so the next launch opens with it.
@@ -152,14 +144,10 @@ impl Driver {
         }
     }
 
-    /// Opens or closes `sheet`. The theme sheet closes itself before it hands
-    /// on a pick, so a close that is already done writes nothing.
+    /// Opens or closes `sheet`; a close that is already done writes nothing.
     fn show_sheet(self, sheet: Sheet, open: bool) {
-        let mut signal = match sheet {
-            Sheet::Themes => self.settings_open,
-            Sheet::Exceptions => self.ub_exceptions_open,
-        };
-        if *signal.peek() != open {
+        let mut signal = self.ub_exceptions_open;
+        if sheet == Sheet::Exceptions && *signal.peek() != open {
             signal.set(open);
         }
     }
@@ -175,16 +163,14 @@ fn keep_in_session(mut session: Signal<Option<Session>>, write: impl FnOnce(&mut
     }
 }
 
-/// Config screen: the account's appearance and card settings. Theme, pips
-/// and Universes Beyond save through the settings API; the app icon is a
-/// device setting and only shows where the platform supports it.
+/// Config screen: the account's appearance and card settings. Pips and
+/// Universes Beyond save through the settings API; the app icon is a device
+/// setting and only shows where the platform supports it.
 ///
 /// What the screen knows and does is `zwipe_ui::screens::config`; this file
-/// draws its state and performs its effects. The app icon row is the app's
-/// own.
+/// performs its effects. The app icon row is the app's own.
 #[component]
 pub fn Config() -> Element {
-    let theme_config: Signal<ThemeConfig> = use_context();
     let pip_style: Signal<PipStyle> = use_context();
     let toast = use_toast();
 
@@ -199,16 +185,13 @@ pub fn Config() -> Element {
         authed: use_authed(Screen::Profile(ProfileScreen::Settings)),
         session: use_context(),
         client: use_context(),
-        theme_config,
         pip_style,
-        app_icon_theme,
-        // Config explainer: auto-opens on this user's first visit, the grayed
-        // "?" in the header reopens it on demand.
+        // Config explainer: auto-opens on this user's first visit, the "?" by
+        // the title reopens it.
         config_hint_open: use_signal(|| false),
         // Exceptions explainer, shared with the sheet: the row's "?" and the
         // sheet's header "?" both open it.
         ub_hint_open: use_signal(|| false),
-        settings_open: use_signal(|| false),
         ub_exceptions_open: use_signal(|| false),
     };
     let mut config_hint_open = driver.config_hint_open;
@@ -223,13 +206,7 @@ pub fn Config() -> Element {
             is_dark: !prev.is_dark,
         };
         match app_icon::set(&next) {
-            Ok(()) => {
-                toast.success(
-                    format!("App icon {}", app_icon::mode(next.is_dark)),
-                    ToastOptions::default().duration(TOAST_NORMAL),
-                );
-                app_icon_theme.set(next);
-            }
+            Ok(()) => app_icon_theme.set(next),
             Err(e) => {
                 tracing::error!("failed to set app icon: {e}");
                 toast.error(
@@ -240,232 +217,73 @@ pub fn Config() -> Element {
         }
     };
 
-    // Snapshot the model once per render.
     let state = driver.model.read();
-    let swipe_enabled = state.swipe_confirmations_enabled();
-    let swipe_value = state.swipe_confirmations();
-    let foil_enabled = state.foil_effect_enabled();
-    let foil_value = state.foil_effect();
-    let swipe_style_enabled = state.swipe_style_enabled();
-    let swipe_style_value = state.swipe_style();
-    let ub_enabled = state.universes_beyond_enabled();
-    let ub_label = state.universes_beyond_label();
-    let exceptions_enabled = state.exceptions_enabled();
-    let exceptions_muted = state.exceptions_muted();
-    let shows_chips = state.shows_exception_chips();
-    let names = state.exception_names();
+    let shown = Shown {
+        pips: pip_style(),
+        foil: state.foil_effect(),
+        swipe_style: state.swipe_style(),
+        confirmations: state.swipe_confirmations(),
+        hide_universes_beyond: state.hides_universes_beyond(),
+        exceptions: state.exception_names(),
+    };
+    let loaded = match state.status() {
+        Status::Loading => Loaded::Waiting,
+        Status::Failed => Loaded::Failed,
+        Status::Loaded => Loaded::Yes,
+    };
     let draft = state.draft().to_vec();
     let draft_unchanged = state.draft_unchanged();
-    let loading = state.status() == Status::Loading;
     drop(state);
 
-    rsx! {
-            div { class: "screen",
-                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
-
-                OneTimeHintDialog { open: config_hint_open, hint: OneTimeHint::Config }
-
-                div { class: "screen-content content-enter",
-                    ScreenTitle { title: model::TITLE, on_hint: move |()| config_hint_open.set(true) }
-                    if loading {
-                        components::SettingsGhost { app_icon: app_icon::SUPPORTED }
+    let app_icon_row = app_icon::SUPPORTED.then(|| {
+        rsx! {
+            SettingRow { label: "App icon", topic: HintTopic::AppIcon,
+                div { class: "settings-row-value",
+                    if app_icon_follows() {
+                        span { "Matches theme" }
                     } else {
-                        div { class: "settings-sections",
-
-                            div { class: "settings-list",
-
-                                div { class: "settings-list-header",
-                                    span { class: "settings-list-title", {model::APPEARANCE} }
-                                }
-
-                                div {
-                                    class: "settings-row",
-                                    span { style: "display:flex;align-items:center;",
-                                        span { class: "settings-row-label", {model::THEME} }
-                                        HintButton { topic: HintTopic::Theme }
-                                    }
-                                    div { class: "settings-row-value",
-                                        span { { user::settings::display_theme_name(&theme_config().name) } }
-                                        DarkModeButton {
-                                            is_dark: theme_config().is_dark,
-                                            onclick: move |_| {
-                                                let shown = theme_of(theme_config.peek().clone());
-                                                driver.dispatch(Action::ToggleDarkMode { shown });
-                                            },
-                                        }
-                                        IconButton {
-                                            label: model::CHANGE_THEME,
-                                            path: icons::PENCIL,
-                                            onclick: move |_| driver.dispatch(Action::OpenThemes),
-                                        }
-                                    }
-                                }
-
-                                div {
-                                    class: "settings-row",
-                                    span { style: "display:flex;align-items:center;",
-                                        span { class: "settings-row-label", {model::PIPS} }
-                                        HintButton { topic: HintTopic::Pips }
-                                    }
-                                    div { class: "settings-row-value",
-                                        Button {
-                                            variant: ButtonVariant::Action,
-                                            onclick: move |_| {
-                                                let shown = *pip_style.peek();
-                                                driver.dispatch(Action::TogglePips { shown });
-                                            },
-                                            {model::pips_label(pip_style())}
-                                        }
-                                    }
-                                }
-
-                                div {
-                                    class: "settings-row",
-                                    span { style: "display:flex;align-items:center;",
-                                        span { class: "settings-row-label", {model::FOIL_EFFECT} }
-                                        HintButton { topic: HintTopic::FoilEffect }
-                                    }
-                                    div { class: "settings-row-value",
-                                        Button {
-                                            variant: ButtonVariant::Action,
-                                            disabled: !foil_enabled,
-                                            onclick: move |_| driver.dispatch(Action::ToggleFoilEffect),
-                                            {model::foil_effect_label(foil_value)}
-                                        }
-                                    }
-                                }
-
-                                if app_icon::SUPPORTED {
-                                    div {
-                                        class: "settings-row",
-                                        span { style: "display:flex;align-items:center;",
-                                            span { class: "settings-row-label", "App icon" }
-                                            HintButton { topic: HintTopic::AppIcon }
-                                        }
-                                        div { class: "settings-row-value",
-                                            if app_icon_follows() {
-                                                span { "Matches theme" }
-                                            } else {
-                                                span { { user::settings::display_theme_name(&app_icon_theme().name) } }
-                                                DarkModeButton {
-                                                    is_dark: app_icon_theme().is_dark,
-                                                    onclick: toggle_app_icon_dark,
-                                                }
-                                            }
-                                            IconButton {
-                                                label: model::CHANGE_APP_ICON,
-                                                path: icons::PENCIL,
-                                                onclick: move |_| app_icon_open.set(true),
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            div { class: "settings-list",
-
-                                div { class: "settings-list-header",
-                                    span { class: "settings-list-title", {model::CARDS} }
-                                }
-
-                                div {
-                                    class: "settings-row",
-                                    span { style: "display:flex;align-items:center;",
-                                        span { class: "settings-row-label", {model::SWIPE_STYLE} }
-                                        HintButton { topic: HintTopic::SwipeStyle }
-                                    }
-                                    div { class: "settings-row-value",
-                                        Button {
-                                            variant: ButtonVariant::Action,
-                                            disabled: !swipe_style_enabled,
-                                            onclick: move |_| driver.dispatch(Action::ToggleSwipeStyle),
-                                            {model::swipe_style_label(swipe_style_value)}
-                                        }
-                                    }
-                                }
-
-                                div {
-                                    class: "settings-row",
-                                    span { style: "display:flex;align-items:center;",
-                                        span { class: "settings-row-label", {model::SWIPE_CONFIRMATIONS} }
-                                        HintButton { topic: HintTopic::SwipeConfirmations }
-                                    }
-                                    div { class: "settings-row-value",
-                                        Button {
-                                            variant: ButtonVariant::Action,
-                                            disabled: !swipe_enabled,
-                                            onclick: move |_| driver.dispatch(Action::CycleSwipeConfirmations),
-                                            {model::swipe_confirmations_label(swipe_value)}
-                                        }
-                                    }
-                                }
-
-                                div {
-                                    class: "settings-row",
-                                    span { style: "display:flex;align-items:center;",
-                                        span { class: "settings-row-label", {model::UNIVERSES_BEYOND} }
-                                        HintButton { topic: HintTopic::UniversesBeyond }
-                                    }
-                                    div { class: "settings-row-value",
-                                        Button {
-                                            variant: ButtonVariant::Action,
-                                            disabled: !ub_enabled,
-                                            onclick: move |_| driver.dispatch(Action::ToggleUniversesBeyond),
-                                            {ub_label}
-                                        }
-                                    }
-                                }
-
-                                div {
-                                    class: if exceptions_muted { "settings-row ub-exceptions-row ub-chips-disabled" } else { "settings-row ub-exceptions-row" },
-                                    span { style: "display:flex;align-items:center;",
-                                        span { class: "settings-row-label", {model::EXCEPTIONS} }
-                                        components::InfoButton { onclick: move |_| ub_hint_open.set(true) }
-                                    }
-                                    div { class: "settings-row-value",
-                                        IconButton {
-                                            label: model::CHANGE_EXCEPTIONS,
-                                            path: icons::PENCIL,
-                                            disabled: !exceptions_enabled,
-                                            onclick: move |_| driver.dispatch(Action::OpenExceptions),
-                                        }
-                                    }
-                                    if shows_chips {
-                                        div { class: "ub-exception-chips",
-                                            // Each chip eases in a beat after the one before it.
-                                            for (i, name) in names.into_iter().enumerate() {
-                                                span {
-                                                    key: "{name}",
-                                                    class: "stat-chip stat-chip-muted ub-exception-chip chip-in",
-                                                    style: "animation-delay: {i * 45}ms",
-                                                    { name }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        span { { user::settings::display_theme_name(&app_icon_theme().name) } }
+                        DarkModeButton { is_dark: app_icon_theme().is_dark, onclick: toggle_app_icon_dark }
+                    }
+                    IconButton {
+                        label: model::CHANGE_APP_ICON,
+                        path: icons::PENCIL,
+                        onclick: move |_| app_icon_open.set(true),
                     }
                 }
+            }
+        }
+    });
 
-
-                ThemeSaveSheet {
-                    open: driver.settings_open,
-                    on: move |action| driver.dispatch(action),
-                }
-                AppIconSheet {
-                    open: app_icon_open,
-                    icon: app_icon_theme,
-                    follows: app_icon_follows,
-                }
-                UniversesBeyondExceptionsSheet {
-                    open: driver.ub_exceptions_open,
-                    hint_open: ub_hint_open,
-                    draft,
-                    unchanged: draft_unchanged,
-                    on: move |action| driver.dispatch(action),
+    rsx! {
+        div { class: "screen",
+            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+            OneTimeHintDialog { open: config_hint_open, hint: OneTimeHint::Config }
+            div { class: "screen-content content-enter",
+                ScreenTitle { title: model::TITLE, on_hint: move |()| config_hint_open.set(true) }
+                SettingsLists {
+                    shown,
+                    loaded,
+                    on_pick: move |change| {
+                        driver.dispatch(if let SettingChange::Pips(picked) = change {
+                            Action::PickPips { shown: *pip_style.peek(), picked }
+                        } else {
+                            Action::Pick(change)
+                        });
+                    },
+                    on_exceptions: move |()| driver.dispatch(Action::OpenExceptions),
+                    on_exceptions_hint: move |()| ub_hint_open.set(true),
+                    app_icon: app_icon_row,
                 }
             }
+            AppIconSheet { open: app_icon_open, icon: app_icon_theme, follows: app_icon_follows }
+            UniversesBeyondExceptionsSheet {
+                open: driver.ub_exceptions_open,
+                hint_open: ub_hint_open,
+                draft,
+                unchanged: draft_unchanged,
+                on: move |action| driver.dispatch(action),
+            }
+        }
     }
 }

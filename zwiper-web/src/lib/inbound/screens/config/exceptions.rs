@@ -11,6 +11,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::filter::fields;
+use zwipe_ui::settings::SettingChange;
 
 use crate::inbound::caches::UbFranchises;
 use crate::inbound::chrome::authed::use_authed;
@@ -63,16 +64,7 @@ pub(super) fn ExceptionsSheet(
     });
 
     let save = move |_| {
-        let request = HttpUpdateSettings {
-            theme: None,
-            dark_mode: None,
-            exclude_universes_beyond: None,
-            universes_beyond_exceptions: Some(draft()),
-            pip_style: None,
-            swipe_confirmations: None,
-            foil_effect: None,
-            swipe_style: None,
-        };
+        let request = HttpUpdateSettings::from(SettingChange::Exceptions(draft()));
         open.set(false);
         spawn(async move {
             if let Some(saved) = authed
@@ -82,10 +74,6 @@ pub(super) fn ExceptionsSheet(
                 .await
             {
                 exceptions.set(saved.universes_beyond_exceptions);
-                toast.success(
-                    "Exceptions saved".to_string(),
-                    ToastOptions::default().duration(TOAST_QUICK),
-                );
             }
         });
     };

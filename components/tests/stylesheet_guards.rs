@@ -656,8 +656,8 @@ const SCREENS_B_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".ub-chips-disabled .info-button",
-        Want::Has("pointer-events: auto;"),
+        ".settings-row-muted > :is(.settings-row-label, .settings-row-chips)",
+        Want::Lacks("pointer-events"),
         "710f1eb65: a grayed row's ? still opens its hint",
     ),
     (
