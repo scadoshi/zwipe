@@ -99,7 +99,7 @@ const STAPLE_GHOST_PIPS: usize = 3;
 #[component]
 fn StaplesGhost() -> Element {
     rsx! {
-        div {
+        CardListFoldGhost { chars: model::STAPLES_TITLE.len(), hint: true, rows: STAPLE_GHOST_ROWS,
             ChipRowGhost {
                 label: model::TYPE,
                 // The types most staples lists hold, so the row wraps where the loaded row does.
@@ -118,7 +118,6 @@ fn StaplesGhost() -> Element {
                     .collect::<Vec<_>>(),
             }
         }
-        CardListFoldGhost { chars: model::STAPLES_TITLE.len(), hint: true, rows: STAPLE_GHOST_ROWS }
     }
 }
 
@@ -141,26 +140,25 @@ fn StaplesPanel(
     on_printing: EventHandler<Card>,
     on_action: EventHandler<Action>,
 ) -> Element {
-    rsx! {
-        // One block, so the two rows stack at the chip rows' own spacing
-        // instead of the screen column's panel gap.
-        div {
-            StapleTypeChips {
-                picked: active_type,
-                types,
-                on_pick: move |picked: Option<CardType>| {
-                    on_action.call(picked.map_or(Action::TypeAll, Action::ToggleType));
-                },
-            }
-            StapleColorChips {
-                picked: active_color,
-                colors,
-                on_pick: move |picked: Option<StapleColor>| {
-                    on_action.call(picked.map_or(Action::ColorAll, Action::ToggleColor));
-                },
-            }
+    let filters = rsx! {
+        StapleTypeChips {
+            picked: active_type,
+            types,
+            on_pick: move |picked: Option<CardType>| {
+                on_action.call(picked.map_or(Action::TypeAll, Action::ToggleType));
+            },
         }
+        StapleColorChips {
+            picked: active_color,
+            colors,
+            on_pick: move |picked: Option<StapleColor>| {
+                on_action.call(picked.map_or(Action::ColorAll, Action::ToggleColor));
+            },
+        }
+    };
+    rsx! {
         if let Some(message) = message {
+            div { {filters} }
             div { class: "message-empty",
                 span { class: "chip-note", {message} }
             }
@@ -170,6 +168,7 @@ fn StaplesPanel(
                 hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionStaples }
                 },
+                {filters}
                 for staple in rows {
                     StapleRow {
                         key: "{staple.card.scryfall_data.id}",

@@ -187,12 +187,12 @@ pub fn StaplesPanel(
     };
     rsx! {
         div { class: "web-playstyle-cell web-playstyle-staples", "data-cursor-list": "",
-            div { class: "deck-controls", {filters} }
             CardListFold {
                 title: STAPLES_TITLE,
                 hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionStaples }
                 },
+                {filters}
                 if rows.is_empty() {
                     div { class: "activity-total activity-total-group",
                         span { class: "chip-note", "No staples match" }

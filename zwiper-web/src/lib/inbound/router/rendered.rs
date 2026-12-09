@@ -403,18 +403,17 @@ async fn a_list_ghost_s_hint_follows_its_title() {
 }
 
 #[tokio::test]
-async fn the_staples_ghost_puts_its_chip_rows_above_the_panel() {
+async fn the_staples_ghost_puts_its_chip_rows_under_the_heading() {
     let html = page(true, Route::Playstyle {});
     let (_, staples) = html
         .split_once("web-playstyle-cell web-playstyle-staples\">")
         .unwrap();
+    let head = staples.find("card-group-header group-head").unwrap();
+    let chips = staples.find("<div class=\"chip-row\">").unwrap();
+    let rows = staples.find("<div class=\"card-row\" aria-hidden").unwrap();
     assert!(
-        staples.starts_with("<div class=\"deck-controls\"><div class=\"chip-row\">"),
-        "the Type and Color rows open the cell, over the panel: {staples:.300}"
-    );
-    assert!(
-        !html.contains("web-card-group-filters"),
-        "never inside the panel"
+        head < chips && chips < rows,
+        "the Type and Color rows sit under the heading, over the rows: {staples:.600}"
     );
 }
 

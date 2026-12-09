@@ -16,7 +16,7 @@ use std::collections::HashSet;
 use std::iter;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, Chip, ClearWrap,
+    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, ClearWrap,
     DangerZoneGhost, DialogAction, DockFilter, ListMore, MoreGhostRows, ScreenTitle, Toasts,
     use_toast,
 };
@@ -30,7 +30,7 @@ use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::deck::format::Format;
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_ui::commander::maybeboard::{Sort, SortBy};
+use zwipe_ui::commander::maybeboard::SortBy;
 use zwipe_ui::commander::more_page::{MoreItem, MorePage};
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Ticket;
@@ -417,19 +417,20 @@ pub fn CommanderMaybeboard() -> Element {
                     // rows as their shapes, the list with its header title as a bar.
                     if is_loading {
                         QuickAddSkeleton { label: model::QUICK_ADD }
-                        ChipRowGhost {
-                            label: model::SHOW,
-                            chips: vec![ChipGhost::words(model::ART, show_row_art())],
+                        CardListFoldGhost { chars: model::BOARD_TITLE.len(), action: model::SWIPE, rows: MAYBEBOARD_GHOST_ROWS,
+                            ChipRowGhost {
+                                label: model::SHOW,
+                                chips: vec![ChipGhost::words(model::ART, show_row_art())],
+                            }
+                            ChipRowGhost {
+                                label: deck_list::SORT,
+                                chips: SortBy::ALL
+                                    .into_iter()
+                                    .map(|by| ChipGhost::words(by.label(), sort.by == by))
+                                    .chain(iter::once(ChipGhost::Text(sort.direction.to_string())))
+                                    .collect::<Vec<_>>(),
+                            }
                         }
-                        ChipRowGhost {
-                            label: deck_list::SORT,
-                            chips: SortBy::ALL
-                                .into_iter()
-                                .map(|by| ChipGhost::words(by.label(), sort.by == by))
-                                .chain(iter::once(ChipGhost::Text(sort.direction.to_string())))
-                                .collect::<Vec<_>>(),
-                        }
-                        CardListFoldGhost { chars: model::BOARD_TITLE.len(), action: model::SWIPE, rows: MAYBEBOARD_GHOST_ROWS }
                         DangerZoneGhost { label: model::CLEAR_MAYBEBOARD, button: model::CLEAR }
                     } else {
                         div {
@@ -486,34 +487,6 @@ pub fn CommanderMaybeboard() -> Element {
                             }
                         }
                         }
-                        div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", {model::SHOW} }
-                            // Art alone: colors come from the screen's filter.
-                            Chip {
-                                selected: show_row_art(),
-                                onclick: move |_| show_row_art.set(!show_row_art()),
-                                {model::ART}
-                            }
-                        }
-                        // The key chips pick, the last chip turns the order
-                        // around, as on Decks.
-                        div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", {deck_list::SORT} }
-                            for by in SortBy::ALL {
-                                Chip {
-                                    key: "{by.label()}",
-                                    selected: sort.by == by,
-                                    onclick: move |_| driver.dispatch(Action::Sort(Sort { by, ..sort })),
-                                    "{by.label()}"
-                                }
-                            }
-                            Chip {
-                                selected: false,
-                                onclick: move |_| driver.dispatch(Action::Sort(Sort { direction: sort.direction.flipped(), ..sort })),
-                                "{sort.direction}"
-                            }
-                        }
-
                         // Same bordered container the deck cards list wraps
                         // its rows in, there whether or not anything is saved.
                         // Swipe sits in the list's header, so it says what gets
@@ -528,6 +501,8 @@ pub fn CommanderMaybeboard() -> Element {
                                     {model::SWIPE}
                                 }
                             },
+                            components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.set(!show_row_art()) }
+                            components::SortRow { sort, on_sort: move |next| driver.dispatch(Action::Sort(next)) }
                             if let Some(message) = message {
                                 div { class: "card-row card-row-note", {message} }
                             }

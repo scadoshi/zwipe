@@ -3753,8 +3753,8 @@ img.card-ghost {
 }
 
 /* Rows land softly when the fetch replaces the ghosts: each plays the shared
-   row-enter ease with a short cascade down the list (the group header is
-   child 1, so the first row is nth-child(2)). Rows past the eighth land
+   row-enter ease with a short cascade down the list, counted among the rows
+   alone. Rows past the eighth land
    together on the tail delay — they're below the fold anyway. Keyed rows
    persist across pip/filter narrowing, so the cascade doesn't replay there;
    a quick-added row mounts near the top and eases in the same way. */
@@ -3763,31 +3763,31 @@ img.card-ghost {
     animation-delay: 320ms;
 }
 
-.maybeboard-list .card-row:nth-child(2) {
+.maybeboard-list .card-row:nth-child(1 of .card-row) {
     animation-delay: 0ms;
 }
 
-.maybeboard-list .card-row:nth-child(3) {
+.maybeboard-list .card-row:nth-child(2 of .card-row) {
     animation-delay: 45ms;
 }
 
-.maybeboard-list .card-row:nth-child(4) {
+.maybeboard-list .card-row:nth-child(3 of .card-row) {
     animation-delay: 90ms;
 }
 
-.maybeboard-list .card-row:nth-child(5) {
+.maybeboard-list .card-row:nth-child(4 of .card-row) {
     animation-delay: 135ms;
 }
 
-.maybeboard-list .card-row:nth-child(6) {
+.maybeboard-list .card-row:nth-child(5 of .card-row) {
     animation-delay: 180ms;
 }
 
-.maybeboard-list .card-row:nth-child(7) {
+.maybeboard-list .card-row:nth-child(6 of .card-row) {
     animation-delay: 225ms;
 }
 
-.maybeboard-list .card-row:nth-child(8) {
+.maybeboard-list .card-row:nth-child(7 of .card-row) {
     animation-delay: 270ms;
 }
 

@@ -161,8 +161,7 @@ pub fn PlaystyleSkeleton(wide: bool) -> Element {
                 }
                 div { class: "web-playstyle-list",
                     div { class: "web-playstyle-cell web-playstyle-staples",
-                        div { class: "deck-controls", {staples} }
-                        components::CardListFoldGhost { chars: 7, hint: true, rows: LIST_ROWS }
+                        components::CardListFoldGhost { chars: 7, hint: true, rows: LIST_ROWS, {staples} }
                     }
                 }
             }

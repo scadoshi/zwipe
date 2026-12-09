@@ -123,6 +123,7 @@ pub mod list_end;
 mod list_more;
 mod load_failed;
 mod logout_dialog;
+mod maybeboard_controls;
 mod media;
 mod media_frame;
 mod meld;
@@ -271,6 +272,7 @@ pub use leave_prompt::{LeaveCopy, LeavePrompt};
 pub use list_more::{ListMore, ends_list_more_leave};
 pub use load_failed::LoadFailed;
 pub use logout_dialog::LogoutDialog;
+pub use maybeboard_controls::{ShowArtRow, SortRow};
 pub use media::{
     COMPUTER_QUERY, KIT_MODAL_PX, POINTER_QUERY, STATS_COLUMN_PX, WIDE_PX, use_computer,
     use_min_width, use_pointer, use_wide, use_wide_crossing,

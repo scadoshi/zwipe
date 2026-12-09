@@ -10,9 +10,8 @@
 use std::collections::HashSet;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, Chip, ClearWrap, DangerZoneAction,
-    DangerZoneGhost, DialogAction, ListMore, MoreGhostRows, TOAST_LONG, TOAST_QUICK, spawn_write,
-    use_mounted,
+    AlertDialog, Button, ButtonVariant, CardListFold, ClearWrap, DangerZoneAction, DangerZoneGhost,
+    DialogAction, ListMore, MoreGhostRows, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -22,10 +21,9 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::cards::Cards;
 use zwipe_core::domain::deck::format::Format;
-use zwipe_ui::commander::maybeboard::{self, Sort, SortBy, Step};
+use zwipe_ui::commander::maybeboard::{self, Sort, Step};
 use zwipe_ui::commander::more_page::{MoreItem, MorePage};
 use zwipe_ui::generation::{Generation, Ticket};
-use zwipe_ui::screens::deck_list;
 use zwipe_ui::timing::{QUICK_ADD_DEBOUNCE, QUICK_ADD_MIN_CHARS};
 
 use crate::domain::commander_maybeboard;
@@ -486,9 +484,10 @@ pub(super) fn MaybeboardPanel(
                                 }
                             }
                         }
-                        GhostChipRow { label: 4, chips: vec![3], selected: 0 }
-                        GhostChipRow { label: 4, chips: vec![12, 4, 10, 5, 9], selected: 0 }
-                        components::CardListFoldGhost { chars: 10, action: "Swipe", rows: 3 }
+                        components::CardListFoldGhost { chars: 10, action: "Swipe", rows: 3,
+                            GhostChipRow { label: 4, chips: vec![3], selected: 0 }
+                            GhostChipRow { label: 4, chips: vec![12, 4, 10, 5, 9], selected: 0 }
+                        }
                         DangerZoneGhost { label: "Clear maybeboard", button: "Clear" }
                     } else {
                         // The console's first row: Quick add.
@@ -558,42 +557,6 @@ pub(super) fn MaybeboardPanel(
                         }
                         }
                         }
-                        div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", "Show" }
-                            // Art alone: colors come from the screen's filter.
-                            Chip {
-                                selected: show_row_art(),
-                                onclick: move |_| show_row_art.toggle(),
-                                "Art"
-                            }
-                        }
-                        // The key chips pick, the last chip turns the order
-                        // around, as on Decks.
-                        div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label", {deck_list::SORT} }
-                            for by in SortBy::ALL {
-                                Chip {
-                                    key: "{by.label()}",
-                                    selected: sort().by == by,
-                                    onclick: move |_| {
-                                        let next = Sort { by, ..sort() };
-                                        sort.set(next);
-                                        MaybeboardSortStore::browser().save(next);
-                                    },
-                                    "{by.label()}"
-                                }
-                            }
-                            Chip {
-                                selected: false,
-                                onclick: move |_| {
-                                    let mut next = sort();
-                                    next.direction = next.direction.flipped();
-                                    sort.set(next);
-                                    MaybeboardSortStore::browser().save(next);
-                                },
-                                "{sort().direction}"
-                            }
-                        }
                         // Swipe sits in the list's header, so it says
                         // what gets swiped. The panel is there whether or
                         // not anything is saved; with nothing to list, one
@@ -608,6 +571,14 @@ pub(super) fn MaybeboardPanel(
                                     "Swipe"
                                 }
                             },
+                            components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.toggle() }
+                            components::SortRow {
+                                sort: sort(),
+                                on_sort: move |next: Sort| {
+                                    sort.set(next);
+                                    MaybeboardSortStore::browser().save(next);
+                                },
+                            }
                             if load_failed() {
                                 div { class: "card-row card-row-note", "Couldn't load your maybeboard" }
                             } else if !has_entries {

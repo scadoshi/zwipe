@@ -364,12 +364,13 @@ pub(crate) fn use_suggestions(filter: Signal<CardQueryBuilder>) -> Suggestions {
 
 /// The list's fold, titled `title`: Swipe and the list's `?` in its header, the empty lines and
 /// the rows, each expanding into `expanded_card`. Show more's ghost rows sit between the rows held
-/// before it and the rows its page dealt. Its controls sit above it, in the screen's console.
+/// before it and the rows its page dealt. `controls` sit first under its heading.
 #[component]
 pub(crate) fn SuggestedFold(
     list: Suggestions,
     title: &'static str,
     expanded_card: Signal<Option<Uuid>>,
+    controls: Element,
 ) -> Element {
     let Suggestions {
         model,
@@ -410,6 +411,7 @@ pub(crate) fn SuggestedFold(
                     "Swipe"
                 }
             },
+            {controls}
             if let Some(line) = line {
                 div { class: "activity-total activity-total-group",
                     span { class: "chip-note", {line} }

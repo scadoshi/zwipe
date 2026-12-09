@@ -44,13 +44,15 @@ pub fn CardListFold(
 
 /// A [`CardListFold`] while its list loads, open: the arrow and a title `chars` wide as ghost
 /// bars, the `?` when `hint` and the header's `action` button in their own boxes, drawn
-/// invisible, then `rows` ghost rows, so the list lands at its size.
+/// invisible, then `children` (its controls' ghosts) and `rows` ghost rows, so the list lands at
+/// its size.
 #[component]
 pub fn CardListFoldGhost(
     chars: usize,
     #[props(default)] action: Option<&'static str>,
     #[props(default)] hint: bool,
     rows: usize,
+    children: Element,
 ) -> Element {
     rsx! {
         div { class: "card-group row-enter maybeboard-list card-list-fold",
@@ -76,6 +78,7 @@ pub fn CardListFoldGhost(
             }
             div { class: "collapsible open",
                 div { class: "collapsible-inner",
+                    {children}
                     for i in 0..rows {
                         CardRowGhost { key: "{i}" }
                     }

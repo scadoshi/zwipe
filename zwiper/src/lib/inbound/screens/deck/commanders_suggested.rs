@@ -7,7 +7,7 @@
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, Chip, DangerZoneGhost,
+    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, DangerZoneGhost,
     DialogAction, ListMore, LoadFailed, MoreGhostRows, Toasts, use_toast,
 };
 use dioxus::prelude::*;
@@ -213,11 +213,12 @@ pub(crate) fn SuggestedSection(
         // Its own column, a panel gap under the Maybeboard's Danger zone.
         div { class: "flex-col commanders-suggested",
             if is_loading {
-                ChipRowGhost {
-                    label: maybeboard_model::SHOW,
-                    chips: vec![ChipGhost::words(maybeboard_model::ART, show_row_art())],
+                CardListFoldGhost { chars: model::LIST_TITLE.len(), action: maybeboard_model::SWIPE, hint: true, rows: usize::try_from(LIST_PAGE).unwrap_or(10),
+                    ChipRowGhost {
+                        label: maybeboard_model::SHOW,
+                        chips: vec![ChipGhost::words(maybeboard_model::ART, show_row_art())],
+                    }
                 }
-                CardListFoldGhost { chars: model::LIST_TITLE.len(), action: maybeboard_model::SWIPE, hint: true, rows: usize::try_from(LIST_PAGE).unwrap_or(10) }
                 div { class: "card-list-more",
                     span { class: "chip ghost-box", {SHOW_MORE} }
                 }
@@ -225,15 +226,6 @@ pub(crate) fn SuggestedSection(
             } else if load_failed {
                 LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Redeal) }
             } else {
-                // The console's Show row, Art alone: colors come from the screen's filter.
-                div { class: "chip-row",
-                    span { class: "stat-chip stat-chip-p1 chip-row-label", {maybeboard_model::SHOW} }
-                    Chip {
-                        selected: show_row_art(),
-                        onclick: move |_| show_row_art.set(!show_row_art()),
-                        {maybeboard_model::ART}
-                    }
-                }
                 // Swipe sits in the list's header, so it says what gets swiped.
                 CardListFold {
                     title: model::LIST_TITLE,
@@ -248,6 +240,7 @@ pub(crate) fn SuggestedSection(
                             {maybeboard_model::SWIPE}
                         }
                     },
+                    components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.set(!show_row_art()) }
                     if let Some(line) = line {
                         div { class: "card-row card-row-note", {line} }
                     }
