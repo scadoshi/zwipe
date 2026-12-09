@@ -147,14 +147,8 @@ fn ThemeWrapper(children: Element) -> Element {
             .unwrap_or_default(),
     );
     rsx! {
-        div { class: "app-shell {class} {pips} {foil}",
-            // The opening: the mark, then a fade to the first screen while it
-            // mounts underneath.
-            components::Splash {
-                div { class: "logo", components::Decode { text: logo::ZWIPE } }
-            }
-            {children}
-        }
+        // No cover over the first screen: it builds as its parts arrive.
+        div { class: "app-shell {class} {pips} {foil}", {children} }
     }
 }
 
@@ -189,8 +183,6 @@ fn App() -> Element {
     let screen = use_signal(String::new);
     // The session's writes whose answer was lost, for every screen's run_write.
     use_context_provider(|| Signal::new(zwipe_ui::write_repeat::Unconfirmed::default()));
-    // Closed until the splash starts to fade; the entrances wait on it.
-    use_context_provider(|| components::SplashGate(Signal::new(false)));
     // The main menu's open state, above the router so it carries across
     // screens.
     use_context_provider(|| MenuOpen(Signal::new(false)));
@@ -254,5 +246,28 @@ fn App() -> Element {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The shell with the root's theme and pip contexts around a stand-in screen.
+    fn shell() -> Element {
+        use_context_provider(|| Signal::new(ThemeConfig::default()));
+        use_context_provider(|| Signal::new(PipStyle::default()));
+        rsx! {
+            ThemeWrapper { p { "screen" } }
+        }
+    }
+
+    #[test]
+    fn the_app_root_mounts_no_splash_over_the_first_screen() {
+        let mut dom = VirtualDom::new(shell);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains("<p>screen</p>"), "{html}");
+        assert!(!html.contains("splash"), "{html}");
     }
 }
