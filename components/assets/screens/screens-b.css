@@ -1438,13 +1438,6 @@
     padding: 0 var(--space-3);
 }
 
-/* The title chip, a plain ghost chip like the tags'. */
-.activity-ghost-title {
-    align-self: center;
-    width: 4.5rem;
-    height: 1.45rem;
-}
-
 .activity-ghost-bars {
     display: flex;
     align-items: flex-end;
