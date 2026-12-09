@@ -207,8 +207,7 @@
     gap: var(--space-3);
     height: auto;
 }
-.nav-panel .nav-dropdown-trigger,
-.nav-panel .mode-toggle {
+.nav-panel .nav-dropdown-trigger {
     height: auto;
     font-size: 0.95rem;
     padding: var(--nav-trigger-pad) var(--space-4);
@@ -352,12 +351,10 @@
 
 .nav-persistent {
     display: flex;
-    gap: var(--space-1);
+    gap: 2px;
 }
 
 .nav-persistent .nav-cta {
-    /* The toggle's height, so the pills and the toggle line up. */
-    height: 1.7rem;
     padding: 0 var(--space-2);
     font-size: 0.7rem;
 }
@@ -366,10 +363,9 @@
     display: none;
 }
 
-/* padding repeated: .nav-persistent .nav-cta sets the text pill's
+/* padding repeated: .nav-persistent .nav-cta sets the text link's
    padding at higher specificity. */
 .nav-persistent .nav-cta-icon {
-    width: 1.7rem;
     padding: 0;
 }
 

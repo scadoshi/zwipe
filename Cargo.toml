@@ -164,3 +164,7 @@ codegen-units = 1
 # running mid-scroll. ZWIPE.md on the branch says when to drop this.
 [patch.crates-io]
 tao = { git = "https://github.com/scadoshi/tao", branch = "zwipe-0.37" }
+
+[patch."https://github.com/scadoshi/orangui"]
+orangui = { path = "/Users/scottyfermo/Developer/orangui-halo" }
+orangui-core = { path = "/Users/scottyfermo/Developer/orangui-halo/orangui-core" }

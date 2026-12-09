@@ -131,6 +131,7 @@
     align-items: center;
     justify-content: center;
     height: 1.7rem;
+    --control-h: 1.7rem;
     opacity: var(--fade-corner);
     padding: var(--space-1) var(--space-2);
 }
@@ -148,6 +149,21 @@
     opacity: 1;
 }
 
+
+/* ---- The header that hides (HEADER_HIDE_JS) ----
+   A `.header-hides` header slides up as its screen scrolls down and back as
+   it scrolls up. Its children fade into its solid background as it goes, so
+   what slides into the status bar strip is the page color. A header holding
+   an open drawer holds still and unfaded: a transform would make it the
+   drawer's containing block, and a fade would fade the drawer. */
+.screen > .header-hides > * {
+    opacity: var(--header-fade, 1);
+}
+
+.screen > .header-hides:has(.bottom-sheet.show) {
+    transform: none !important;
+    --header-fade: 1 !important;
+}
 /* App shell styles, for the apps only (zwiper and cairn).
  *
  * Opt-in through the crate's APP_CSS constant, after COMPONENTS_CSS. The
@@ -224,10 +240,10 @@
     margin-bottom: var(--space-4);
 }
 
+/* Typing turns the edge the accent: no fill change and no ring (house
+   rules, Input focus). */
 .input:focus {
     outline: none;
-    background-color: var(--border-muted);
-    color: var(--text-primary);
     border-color: var(--accent-primary);
 }
 
@@ -332,7 +348,6 @@
 /* One boxed list: an optional header, then settings rows. */
 .settings-list {
     background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
     border-radius: var(--panel-radius);
     overflow: hidden;
     width: 100%;
@@ -505,8 +520,9 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    width: calc(100% - var(--space-7));
-    max-width: 24rem;
+    width: max-content;
+    min-width: min(24rem, 100% - var(--space-7));
+    max-width: calc(100% - var(--space-7));
     max-height: calc(
         100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16rem
     );
@@ -525,10 +541,12 @@
 
 /* A long unbroken word in a title or body wraps rather than running out
    through the side. break-word splits only a word too long for a line of its
-   own. */
+   own. Neither sets the dialog's width: it is 24rem, or wider where its
+   action row needs more, and the text wraps inside that. */
 .alert-dialog-title,
 .alert-dialog-description {
     overflow-wrap: break-word;
+    contain: inline-size;
 }
 
 /* The title's color and type are soft defaults. */
@@ -588,23 +606,31 @@
 }
 
 /* The text buttons split the row in equal widths, in the host's order:
-   Cancel, then the confirm. An icon action keeps its own square width. */
+   Cancel, then the confirm, each at least as wide as its one-line label, so
+   a row that needs more widens the dialog. At phone width a row of three or
+   more stacks, each button full width. An icon action keeps its own square
+   width. */
 .alert-dialog-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     margin-top: var(--space-2);
 }
 
 .alert-dialog-actions > * {
     flex: 1 1 0;
-    min-width: 0;
+}
+
+@media (max-width: 30rem) {
+    .alert-dialog-actions:has(> :nth-child(3)) {
+        flex-direction: column;
+    }
 }
 
 /* Every button is a filled squircle. Cancel and a neutral choice are gray,
    the one affirmative confirm takes the accent and a destructive one the
    error color, each with its theme's ink on it. A link takes the same
-   classes, so the text rules are set here too. A long label wraps and the
-   button grows. */
+   classes, so the text rules are set here too. A label stays on one line. */
 .alert-dialog-cancel,
 .alert-dialog-action,
 .alert-dialog-action-neutral,
@@ -626,6 +652,7 @@
     line-height: 1.25;
     text-align: center;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
     transition: background-color 0.2s ease;
 }
