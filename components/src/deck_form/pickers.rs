@@ -259,7 +259,7 @@ fn PickerDrawer(
                             r#type: "button",
                             class: "tag-chip",
                             onclick: move |_| on_dictionary.call(()),
-                            "Dictionary"
+                            "Browse"
                         }
                     }
                     if let Some(cap) = cap {

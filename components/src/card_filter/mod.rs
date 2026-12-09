@@ -101,7 +101,7 @@ pub struct DictionarySlot {
 /// show without it), `on_hint` puts a `?` in the title bar,
 /// `on_first_open` runs the first time a section opens, `oracle_tags_info`
 /// sits in the Roles and tags trigger, `hint` is drawn after the sheet, and
-/// `dictionary` draws the oracle tag dictionary the `Dictionary` chips open
+/// `dictionary` draws the oracle tag dictionary the `Browse` chips open
 /// (no chip shows without it).
 #[component]
 pub fn CardFilterPanel(

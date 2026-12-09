@@ -367,7 +367,7 @@ impl HintTopic {
                     text(" of your picks are left out"),
                 ]),
                 bullet(vec![
-                    key("Dictionary"),
+                    key("Browse"),
                     text(" lists every tag and what it means"),
                 ]),
             ],

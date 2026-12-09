@@ -231,7 +231,7 @@ fn mode_chip_class(mode: Option<ModeChip>, pick_chip: Option<ModeChip>) -> &'sta
     }
 }
 
-/// A label with its mode chip, the Oracle tags `Dictionary` chip (when the
+/// A label with its mode chip, the Oracle tags `Browse` chip (when the
 /// host has a dictionary) and its `×`. A chip that comes with a pick stays in
 /// the row folded while nothing is picked, so the centered label eases over
 /// as it opens and folds.
@@ -265,7 +265,7 @@ fn LabelRow(
                             handler.call(field);
                         }
                     },
-                    "Dictionary"
+                    "Browse"
                 }
             }
             if let (Some(chip), Some(label)) = (chip, mode_label) {

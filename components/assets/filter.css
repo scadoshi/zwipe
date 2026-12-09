@@ -539,6 +539,16 @@
   flex: 1 1 5rem;
 }
 
+/* A row's label, field and chip center on one line: the field gives up its
+   bottom margin, and a folded chip gives back the whole gap beside it. */
+.card-filter-accordion .filter-group > .input-clear-wrap {
+  margin: 0;
+}
+
+.filter-group .label-chip-folded {
+  margin-left: calc(-1 * var(--space-2));
+}
+
 /* A picker's picked chips and its results sit left under its field. */
 .filter-group > .card-filter-results {
   justify-content: flex-start;
