@@ -110,12 +110,14 @@
 
 /* On the wide layout the deck page's card details drawer, opened from a
    stack, a featured card or a row, leaves the page live: its backdrop
-   neither dims nor catches a click, so a click on another card swaps that
+   neither dims, blurs nor catches a click, so a click on another card swaps that
    card in. Escape and the drawer's × close it. On a phone it dims as every
    sheet does, and a tap on the dim only closes it. */
 @media (min-width: 900px) {
     .sheet-form-drawer:has(> .deck-stack-details) > .sheet-backdrop {
         background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
         pointer-events: none;
     }
 }
