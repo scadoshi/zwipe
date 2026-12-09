@@ -76,6 +76,7 @@ mod chip_bars_ghost;
 mod chip_ghost;
 mod clone_name_input;
 mod color_bars;
+mod commander_quick_add;
 mod confirm_words;
 mod copy_room;
 mod cover_flow;
@@ -186,7 +187,9 @@ pub use card_details::{
 };
 pub use card_details_sheet::CardDetailsSheet;
 pub use card_filter::{CardFilterPanel, DictionarySlot, OPEN_SECTION_SCROLL_JS, open_at_name};
-pub use card_group::{CardGroup, GroupTitle, HeadingLevel, TailPlace, group_tail, split_count};
+pub use card_group::{
+    CardGroup, GroupHeadGhost, GroupTitle, HeadingLevel, TailPlace, group_tail, split_count,
+};
 pub use card_icon_button::{
     CardIconButton, FLAG, FLAG_LABEL, FlagButton, FlagMark, IMAGE_ICON, IMAGE_LABEL, ImageButton,
     MELD, STAR, StarButton, StarMark, UNFLAG_LABEL, USER_PLUS,
@@ -222,12 +225,13 @@ pub use chip_bars_ghost::ChipBarsGhost;
 pub use chip_ghost::ChipGhost;
 pub use clone_name_input::CloneNameInput;
 pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
+pub use commander_quick_add::{CommanderQuickAdd, CommanderQuickAddGhost};
 pub use confirm_words::ConfirmWords;
 pub use copy_room::{CopyRoom, can_add_copy};
 pub use cover_flow::CoverFlow;
 pub use danger_zone::{DangerZoneAction, DangerZoneGhost};
 pub use data_bar::{DataBar, DataBarGhost};
-pub use deck_actions::DeckActions;
+pub use deck_actions::{DeckActions, DeckActionsGhost};
 pub use deck_cards_view::{
     CardsViewSwitch, DRAWER_CLASSES, DeckCardsView, DeckEditActions, DeckRow, DeckRowHost,
     DeckStackDrawer, DeckStacks, OnPrinting, StackDetails, deck_sections, use_stack_details,

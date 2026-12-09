@@ -85,9 +85,7 @@ fn ghost_stack(key: usize, cards: usize, chars: u8) -> Element {
     rsx! {
         div { key: "{key}", class: "deck-stack",
             div { class: "card-group deck-group",
-                div { class: "card-group-header group-collapsible",
-                    span { class: "skeleton-bar deck-stacks-ghost-name", style: "width: {chars}ch;" }
-                }
+                crate::GroupHeadGhost { chars: usize::from(chars) }
                 div { class: "card-stack",
                     for (c , tucked) in stacks::tucked(cards).into_iter().enumerate() {
                         div {

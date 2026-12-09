@@ -385,7 +385,9 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
 async fn a_list_ghost_s_hint_follows_its_title() {
     for (path, html) in pages(true, [Route::Activity {}, Route::Playstyle {}]) {
         let headers: Vec<&str> = html
-            .split("card-group-header group-head group-collapsible expanded\">")
+            .split(
+                "card-group-header group-head group-collapsible expanded\" aria-hidden=\"true\">",
+            )
             .skip(1)
             .collect();
         assert!(!headers.is_empty(), "{path} ghosts a list with a ?");

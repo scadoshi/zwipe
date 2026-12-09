@@ -79,7 +79,7 @@ fn ActivitySkeleton() -> Element {
         }
         div { class: "web-columns",
             div { class: "web-column",
-                components::CardListFoldGhost { chars: 12, hint: true, rows: 10 }
+                components::CardListFoldGhost { chars: zwipe_ui::screens::activity::PASSES_TITLE.len(), hint: true, rows: 10 }
             }
             div { class: "web-column",
                 div { class: "web-activity-rates",

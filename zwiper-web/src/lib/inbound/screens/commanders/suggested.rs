@@ -5,7 +5,8 @@
 use components::{DangerZoneAction, DangerZoneGhost, LoadFailed};
 use dioxus::prelude::*;
 use uuid::Uuid;
-use zwipe_ui::commander::deal::LIST_PAGE;
+use zwipe_ui::commander::deal::LIST_PAGE_ROWS;
+use zwipe_ui::screens::commander_maybeboard as maybeboard_model;
 use zwipe_ui::screens::suggested_commanders as suggested;
 
 use crate::inbound::cards::card_row::ShowRowArt;
@@ -28,11 +29,11 @@ pub(super) fn SuggestedPanel(list: Suggestions, expanded_card: Signal<Option<Uui
             "data-cursor-list": "",
             div { class: "flex-col web-suggested",
                 if list.is_loading() {
-                    components::CardListFoldGhost { chars: 9, action: "Swipe", hint: true, rows: usize::try_from(LIST_PAGE).unwrap_or(10),
+                    components::CardListFoldGhost { chars: suggested::LIST_TITLE.len(), action: maybeboard_model::SWIPE, hint: true, rows: LIST_PAGE_ROWS,
                         GhostChipRow { label: 4, chips: vec![3], selected: 0 }
                     }
                     div { class: "card-list-more", GhostChip { chars: 9, button: true } }
-                    DangerZoneGhost { label: suggested::CLEAR_SKIPS, button: "Clear" }
+                    DangerZoneGhost { label: suggested::CLEAR_SKIPS, button: maybeboard_model::CLEAR }
                 } else if list.load_failed() {
                     LoadFailed { message: suggested::LOAD_FAILED, on_retry: move |()| list.retry() }
                 } else {
@@ -46,7 +47,7 @@ pub(super) fn SuggestedPanel(list: Suggestions, expanded_card: Signal<Option<Uui
                     }
                     DangerZoneAction {
                         label: suggested::CLEAR_SKIPS,
-                        button: "Clear",
+                        button: maybeboard_model::CLEAR,
                         onclick: move |()| list.ask_clear(),
                     }
                 }

@@ -489,14 +489,9 @@
 
 /* Deck list skeleton (deck list screen) */
 /* The deck list skeleton borrows the live list's own classes (.card-group,
-   .deck-group, .card-group-header, .collapsible, .card-row, .deck-row,
-   .deck-list-row), so the group chip, the tile grid and the tile panels all
-   come from one place. Only the ghosted bars below are skeleton-specific.
-
-   The header is inert while loading: nothing to fold until the decks land. */
-.skeleton-deck-list-header {
-    cursor: default;
-}
+   .deck-group, the group head, .collapsible, .card-row, .deck-row,
+   .deck-list-row), so the head, the tile grid and the tile panels all come
+   from one place. Only the ghosted bars below are skeleton-specific. */
 
 /* Stands in for the command zone art (matches .deck-row-art-img). */
 .skeleton-deck-list-art {

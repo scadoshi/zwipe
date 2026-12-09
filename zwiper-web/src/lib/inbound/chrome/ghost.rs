@@ -96,16 +96,6 @@ pub fn GhostFold(
     }
 }
 
-/// A bar chart whose rows lead with a chip (a card role, an oracle tag), in
-/// A button whose label is `chars` wide, in the button's own box. It does
-/// nothing.
-#[component]
-pub fn GhostButton(chars: u16) -> Element {
-    rsx! {
-        span { class: "btn-action ghost-box", style: BUTTON_LINE, GhostText { chars } }
-    }
-}
-
 /// An icon button, in the button's own box. It does nothing.
 #[component]
 pub fn GhostIconButton() -> Element {
@@ -121,42 +111,6 @@ pub fn GhostInfoRow(label: u16, value: u16) -> Element {
         div { class: "settings-row",
             span { class: "settings-row-label", GhostText { chars: label } }
             span { class: "info-row-value", GhostText { chars: value } }
-        }
-    }
-}
-
-/// A list row ending in a button: its label `label` wide, the button's
-/// `button`.
-#[component]
-pub fn GhostActionRow(label: u16, button: u16) -> Element {
-    rsx! {
-        div { class: "settings-row",
-            span { class: "settings-row-label", GhostText { chars: label } }
-            div { class: "settings-row-value", GhostButton { chars: button } }
-        }
-    }
-}
-
-/// A list panel: its title `chars` wide, `header` at the title's end, over
-/// its rows.
-#[component]
-pub fn GhostList(
-    chars: u16,
-    #[props(default)] class: Option<String>,
-    #[props(default)] header: Option<Element>,
-    children: Element,
-) -> Element {
-    let class = class.map_or_else(
-        || "settings-list".to_owned(),
-        |c| format!("settings-list {c}"),
-    );
-    rsx! {
-        div { class,
-            div { class: "settings-list-header",
-                span { class: "settings-list-title", GhostText { chars } }
-                {header}
-            }
-            {children}
         }
     }
 }

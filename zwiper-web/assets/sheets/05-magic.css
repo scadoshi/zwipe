@@ -3184,18 +3184,6 @@ html.keyboard-up .swipe-dock-pair {
 
 /* ---- DangerZone (components::DangerZone) ---- */
 
-/* The Danger zone panels, Account's and the deck view's, under a title in
-   the danger color. Compound selector so it outranks orangui's title color. */
-.settings-list-title.danger-zone-title {
-    color: var(--ink-color-error, var(--color-error));
-}
-
-/* Under an empty list's note, the Danger zone keeps the panel gap a list
-   would leave above it. */
-.message-empty + .danger-zone {
-    margin-top: var(--panel-gap);
-}
-
 /* ---- Note chip (.chip-note) ----
    Every empty or error line, on every client: a gray chip that does not
    act, centered by whatever holds it (.message-empty, .deck-empty,
@@ -4253,8 +4241,8 @@ h3.group-heading {
     font-size: 0.75rem;
 }
 
-.group-head .btn-icon {
-    width: 2.5rem;
+/* The head's buttons (a list's ? and Swipe, a group's cart) are the same filled squircles. */
+.group-head :is(.btn-icon, .btn-action, .info-button) {
     height: auto;
     min-height: 2.5rem;
     margin: 0;
@@ -4265,9 +4253,17 @@ h3.group-heading {
     color: var(--text-primary);
 }
 
+.group-head :is(.btn-icon, .info-button) {
+    width: 2.5rem;
+}
+
+.group-head .btn-action {
+    padding: 0 0.75rem;
+}
+
 @media (hover: hover) {
     .group-head > .group-heading > :is(.card-group-toggle, .deck-fold-toggle):hover,
-    .group-head .btn-icon:hover {
+    .group-head :is(.btn-icon, .btn-action, .info-button):hover {
         background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
 }
@@ -4316,12 +4312,6 @@ h3.group-heading {
     height: auto;
     border-radius: 4.75% / 3.4%;
     box-shadow: 0 0 0 1px var(--bg-primary);
-}
-
-.skeleton-bar.deck-stacks-ghost-name {
-    display: inline-block;
-    height: 0.7rem;
-    max-width: 100%;
 }
 
 /* ---- Deck cards: touch Stacks ----

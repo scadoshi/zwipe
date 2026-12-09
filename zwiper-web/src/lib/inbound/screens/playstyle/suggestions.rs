@@ -380,7 +380,7 @@ pub(crate) fn SuggestedFold(
         create_with,
         ..
     } = list;
-    // The fold's state, so Show more under the panel hides while it is shut.
+    // The fold's state, so Show more under the list hides while it is shut.
     let open = use_signal(|| true);
     let state = model.read();
     let items = state
@@ -447,7 +447,7 @@ pub(crate) fn SuggestedFold(
                 }
             }
         }
-        // Show more sits under the panel and deals one page, once per deal, so it leaves on its
+        // Show more sits under the list and deals one page, once per deal, so it leaves on its
         // exit while the page loads.
         ListMore {
             offers,

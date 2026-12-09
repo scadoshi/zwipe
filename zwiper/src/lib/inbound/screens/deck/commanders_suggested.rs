@@ -1,6 +1,6 @@
 //! The Commanders screen's Suggested list, under the Maybeboard: the merged commander ranking dealt
 //! ten at a time under the screen's one filter, with its Show row, Swipe, the list's `?`, Show
-//! more once under the panel, and Clear skips in its Danger zone.
+//! more once under the list, and Clear skips in its Danger zone.
 //!
 //! What the list knows and does is `zwipe_ui::screens::suggested_commanders`, which the web's
 //! Commanders screen runs on too; this file draws its state and performs its effects.
@@ -15,7 +15,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
-use zwipe_ui::commander::deal::LIST_PAGE;
+use zwipe_ui::commander::deal::LIST_PAGE_ROWS;
 use zwipe_ui::commander::more_ghosts::MoreItem;
 use zwipe_ui::commander::more_page::SHOW_MORE;
 use zwipe_ui::screens::commander_maybeboard as maybeboard_model;
@@ -210,10 +210,10 @@ pub(crate) fn SuggestedSection(
     drop(state);
 
     rsx! {
-        // Its own column, a panel gap under the Maybeboard's Danger zone.
+        // Its own column, under the Maybeboard's Danger zone.
         div { class: "flex-col commanders-suggested",
             if is_loading {
-                CardListFoldGhost { chars: model::LIST_TITLE.len(), action: maybeboard_model::SWIPE, hint: true, rows: usize::try_from(LIST_PAGE).unwrap_or(10),
+                CardListFoldGhost { chars: model::LIST_TITLE.len(), action: maybeboard_model::SWIPE, hint: true, rows: LIST_PAGE_ROWS,
                     ChipRowGhost {
                         label: maybeboard_model::SHOW,
                         chips: vec![ChipGhost::words(maybeboard_model::ART, show_row_art())],
@@ -275,7 +275,7 @@ pub(crate) fn SuggestedSection(
                         }
                     }
                 }
-                // Show more sits under the panel, as a chip row sits over one, and deals one page.
+                // Show more sits under the list and deals one page.
                 // Once per deal, so it leaves on its exit while the page loads.
                 ListMore {
                     offers,

@@ -16,9 +16,8 @@ use std::collections::HashSet;
 use std::iter;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, ClearWrap,
-    DangerZoneGhost, DialogAction, DockFilter, ListMore, MoreGhostRows, ScreenTitle, Toasts,
-    use_toast,
+    AlertDialog, Button, ButtonVariant, CardListFold, CardListFoldGhost, DangerZoneGhost,
+    DialogAction, DockFilter, ListMore, MoreGhostRows, ScreenTitle, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -35,13 +34,13 @@ use zwipe_ui::commander::more_page::{MoreItem, MorePage};
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::commander_maybeboard::{
-    self as model, Action, Destination, Effect, QuickAddResults, State, Status,
+    self as model, Action, Destination, Effect, State, Status,
 };
 use zwipe_ui::screens::{deck_list, suggested_commanders};
 
 use super::commanders_suggested::SuggestedSection;
 use super::components::danger_zone::DangerZoneAction;
-use super::components::skeletons::{ChipGhost, ChipRowGhost, QuickAddSkeleton};
+use super::components::skeletons::{ChipGhost, ChipRowGhost};
 use super::components::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::card_filter::CardFilterPanel;
@@ -413,11 +412,11 @@ pub fn CommanderMaybeboard() -> Element {
                 div {
                     class: "flex-col",
                     style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
-                    // The whole page ghosts on the first load: the Quick add and Show
-                    // rows as their shapes, the list with its header title as a bar.
+                    // The whole page ghosts on the first load: the list with its header title as a bar,
+                    // its Quick add, Show and Sort rows as their shapes.
                     if is_loading {
-                        QuickAddSkeleton { label: model::QUICK_ADD }
                         CardListFoldGhost { chars: model::BOARD_TITLE.len(), action: model::SWIPE, rows: MAYBEBOARD_GHOST_ROWS,
+                            components::CommanderQuickAddGhost {}
                             ChipRowGhost {
                                 label: model::SHOW,
                                 chips: vec![ChipGhost::words(model::ART, show_row_art())],
@@ -433,64 +432,9 @@ pub fn CommanderMaybeboard() -> Element {
                         }
                         DangerZoneGhost { label: model::CLEAR_MAYBEBOARD, button: model::CLEAR }
                     } else {
-                        div {
-                        div { class: "chip-row",
-                            label {
-                                class: "stat-chip stat-chip-p1 chip-row-label",
-                                r#for: "commander-maybeboard-search",
-                                {model::QUICK_ADD}
-                            }
-                            ClearWrap {
-                                filled: !query.is_empty(),
-                                on_clear: move |()| driver.dispatch(Action::Type(String::new())),
-                                label: "Clear the search".to_string(),
-                                input {
-                                    class: "input input-compact",
-                                    id: "commander-maybeboard-search",
-                                    r#type: "text",
-                                    placeholder: model::QUICK_ADD_PLACEHOLDER,
-                                    value: "{query}",
-                                    autocapitalize: "none",
-                                    autocorrect: "off",
-                                    spellcheck: "false",
-                                    oninput: move |event| driver.dispatch(Action::Type(event.value())),
-                                }
-                            }
-                        }
-                        // The results sit under the bar in the page's flow, as the deck page's Quick
-                        // add does, so the rows below move down rather than hide under them.
-                        if let Some(results) = quick_add {
-                            div { class: "card-filter-results quick-add-results",
-                                match results {
-                                    QuickAddResults::Searching => rsx! {
-                                        div { class: "chip-unselected card-filter-result", {model::SEARCHING} }
-                                    },
-                                    QuickAddResults::Empty => rsx! {
-                                        div { class: "chip-unselected card-filter-result", {model::NO_RESULTS} }
-                                    },
-                                    QuickAddResults::Found(found) => rsx! {
-                                        for (i, card) in found.into_iter().enumerate() {
-                                            button {
-                                                r#type: "button",
-                                                class: "chip-unselected card-filter-result",
-                                                style: "animation-delay: {i.saturating_mul(40)}ms;",
-                                                onclick: move |_| {
-                                                    if let Some(oracle_id) = card.scryfall_data.oracle_id {
-                                                        driver.dispatch(Action::Add(oracle_id));
-                                                    }
-                                                },
-                                                "{card.scryfall_data.name}"
-                                            }
-                                        }
-                                    },
-                                }
-                            }
-                        }
-                        }
-                        // Same bordered container the deck cards list wraps
-                        // its rows in, there whether or not anything is saved.
-                        // Swipe sits in the list's header, so it says what gets
-                        // swiped; with nothing to list, one row says why.
+                        // The list is there whether or not anything is saved. Swipe sits in
+                        // its head, so it says what gets swiped; with nothing to list, one
+                        // row says why.
                         CardListFold {
                             title: model::BOARD_TITLE,
                             open: list_open,
@@ -501,6 +445,17 @@ pub fn CommanderMaybeboard() -> Element {
                                     {model::SWIPE}
                                 }
                             },
+                            components::CommanderQuickAdd {
+                                id: "commander-maybeboard-search",
+                                query,
+                                on_type: move |text| driver.dispatch(Action::Type(text)),
+                                results: quick_add,
+                                on_add: move |card: Card| {
+                                    if let Some(oracle_id) = card.scryfall_data.oracle_id {
+                                        driver.dispatch(Action::Add(oracle_id));
+                                    }
+                                },
+                            }
                             components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.set(!show_row_art()) }
                             components::SortRow { sort, on_sort: move |next| driver.dispatch(Action::Sort(next)) }
                             if let Some(message) = message {
@@ -534,7 +489,7 @@ pub fn CommanderMaybeboard() -> Element {
                                 }
                             }
                         }
-                        // Show more sits under the panel and shows ten more rows; the press that
+                        // Show more sits under the list and shows ten more rows; the press that
                         // shows the last of them sends it away on its exit.
                         ListMore {
                             offers: offers_more,

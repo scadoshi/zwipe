@@ -99,6 +99,24 @@ pub fn CardGroup(
     }
 }
 
+/// A [`CardGroup`]'s head while its group loads, in the live head's blocks: the arrow and a title
+/// `chars` wide as ghosts, then `tail`. A ghost's title has no words yet, so it is no heading.
+#[component]
+pub fn GroupHeadGhost(chars: usize, #[props(default)] tail: Option<Element>) -> Element {
+    rsx! {
+        div { class: "card-group-header group-head group-collapsible expanded", "aria-hidden": "true",
+            div { class: "group-heading",
+                span { class: "card-group-toggle",
+                    span { class: "card-row-arrow ghost-box", "\u{25b8}" }
+                    span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                    span { "\u{200b}" }
+                }
+            }
+            {tail}
+        }
+    }
+}
+
 /// Where a [`group_tail`] sits, which sets its class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TailPlace {

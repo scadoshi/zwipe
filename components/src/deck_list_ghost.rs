@@ -30,10 +30,7 @@ const NAMES: [&[u8]; 5] = [
 pub fn DeckListGhost() -> Element {
     rsx! {
         div { class: "card-group deck-group", "aria-hidden": "true",
-            div { class: "card-group-header group-collapsible expanded skeleton-deck-list-header ghost-box",
-                span { class: "card-row-arrow", "\u{25b8}" }
-                span { "All (0)" }
-            }
+            crate::GroupHeadGhost { chars: 7 }
             div { class: "collapsible open",
                 div { class: "collapsible-inner",
                     for (i, words) in NAMES.into_iter().enumerate() {

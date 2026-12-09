@@ -36,3 +36,26 @@ pub fn DeckActions(
         }
     }
 }
+
+/// [`DeckActions`] while the deck loads: its title `title` characters wide, then a row per entry
+/// of `rows` (its label's and button's widths in characters) as ghosts.
+#[component]
+pub fn DeckActionsGhost(title: usize, rows: Vec<(usize, usize)>) -> Element {
+    rsx! {
+        section { class: "deck-actions", "aria-hidden": "true",
+            div { class: "deck-actions-head",
+                span { class: "skeleton-bar ghost-text", style: "width: {title}ch;" }
+            }
+            for (i, (label, button)) in rows.into_iter().enumerate() {
+                div { key: "{i}", class: "settings-row",
+                    span { class: "settings-row-label",
+                        span { class: "skeleton-bar ghost-text", style: "width: {label}ch;" }
+                    }
+                    div { class: "settings-row-value",
+                        span { class: "btn-action ghost-box", style: "width: {button}ch;", "\u{a0}" }
+                    }
+                }
+            }
+        }
+    }
+}

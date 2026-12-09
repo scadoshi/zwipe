@@ -5,12 +5,12 @@
 //! `q` focuses Quick add, `/` opens the screen's filter at its name, and ↑
 //! and ↓ move through Quick add's result chips with Enter adding the
 //! highlighted one. Swipe sits in the list's header and Clear maybeboard is
-//! the Danger zone panel under the list.
+//! the Danger zone under the list.
 
 use std::collections::HashSet;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, ClearWrap, DangerZoneAction, DangerZoneGhost,
+    AlertDialog, Button, ButtonVariant, CardListFold, DangerZoneAction, DangerZoneGhost,
     DialogAction, ListMore, MoreGhostRows, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
 };
 use dioxus::prelude::*;
@@ -24,6 +24,7 @@ use zwipe_core::domain::deck::format::Format;
 use zwipe_ui::commander::maybeboard::{self, Sort, Step};
 use zwipe_ui::commander::more_page::{MoreItem, MorePage};
 use zwipe_ui::generation::{Generation, Ticket};
+use zwipe_ui::screens::commander_maybeboard::{self as maybeboard_model, QuickAddResults};
 use zwipe_ui::timing::{QUICK_ADD_DEBOUNCE, QUICK_ADD_MIN_CHARS};
 
 use crate::domain::commander_maybeboard;
@@ -32,7 +33,7 @@ use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_row::{CardRow, ShowRowArt};
 use crate::inbound::cards::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::ghost::{GhostChipRow, GhostText};
+use crate::inbound::chrome::ghost::GhostChipRow;
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
 use crate::outbound::maybeboard_sort_store::MaybeboardSortStore;
@@ -462,9 +463,18 @@ pub(super) fn MaybeboardPanel(
     let ghosts = page.ghosts().clone();
     let offers_more = page.offers_more(filtered.len());
     let has_entries = !entries().is_empty();
-    let searching_catalog = query().trim().len() >= QUICK_ADD_MIN_CHARS;
-    let results = shown_results();
     let lit = highlight();
+    // The results while a search runs: Searching, nothing found, or the chips.
+    let quick_results = (query().trim().len() >= QUICK_ADD_MIN_CHARS).then(|| {
+        let results = shown_results();
+        if is_searching() {
+            QuickAddResults::Searching
+        } else if results.is_empty() {
+            QuickAddResults::Empty
+        } else {
+            QuickAddResults::Found(results)
+        }
+    });
 
     rsx! {
             div {
@@ -473,93 +483,15 @@ pub(super) fn MaybeboardPanel(
                 "data-cursor-list": "",
                 div { class: "flex-col web-maybeboard",
                     if is_loading() {
-                        div { class: "chip-row",
-                            span { class: "stat-chip stat-chip-p1 chip-row-label ghost-box", GhostText { chars: 9 } }
-                            // An empty field ghosts empty; the space keeps a typed field's height.
-                            div { class: "input-clear-wrap quick-add-ghost",
-                                div {
-                                    class: "input input-compact input-placeholder",
-                                    style: "line-height: normal;",
-                                    "\u{a0}"
-                                }
-                            }
-                        }
-                        components::CardListFoldGhost { chars: 10, action: "Swipe", rows: 3,
+                        components::CardListFoldGhost { chars: maybeboard_model::BOARD_TITLE.len(), action: maybeboard_model::SWIPE, rows: 3,
+                            components::CommanderQuickAddGhost {}
                             GhostChipRow { label: 4, chips: vec![3], selected: 0 }
                             GhostChipRow { label: 4, chips: vec![12, 4, 10, 5, 9], selected: 0 }
                         }
-                        DangerZoneGhost { label: "Clear maybeboard", button: "Clear" }
+                        DangerZoneGhost { label: maybeboard_model::CLEAR_MAYBEBOARD, button: maybeboard_model::CLEAR }
                     } else {
-                        // The console's first row: Quick add.
-                        div { class: "web-list-console",
-                        div { class: "quick-add",
-                        div { class: "chip-row",
-                            label { class: "stat-chip stat-chip-p1 chip-row-label", r#for: QUICK_ADD_ID, "Quick add" }
-                            ClearWrap {
-                                filled: !query().is_empty(),
-                                on_clear: move |()| query.set(String::new()),
-                                label: "Clear the search".to_string(),
-                                input {
-                                    class: "input input-compact",
-                                    id: QUICK_ADD_ID,
-                                    r#type: "text",
-                                    placeholder: "Search a commander to add",
-                                    value: "{query}",
-                                    autocapitalize: "none",
-                                    autocorrect: "off",
-                                    spellcheck: "false",
-                                    oninput: move |event| query.set(event.value()),
-                                    onkeydown: move |event: Event<KeyboardData>| {
-                                        let count = shown_results.peek().len();
-                                        match event.key() {
-                                            Key::ArrowDown => {
-                                                event.prevent_default();
-                                                highlight.set(maybeboard::step_highlight(highlight(), count, Step::Down));
-                                            }
-                                            Key::ArrowUp => {
-                                                event.prevent_default();
-                                                highlight.set(maybeboard::step_highlight(highlight(), count, Step::Up));
-                                            }
-                                            Key::Enter => {
-                                                let picked = highlight()
-                                                    .and_then(|at| shown_results.peek().get(at).cloned());
-                                                if let Some(card) = picked {
-                                                    add_from_search.call(card);
-                                                }
-                                            }
-                                            _ => {}
-                                        }
-                                    },
-                                }
-                            }
-                        }
-                        // The results sit under the bar in the page's flow, as the deck page's Quick
-                        // add does, so the rows below move down rather than hide under them.
-                        if searching_catalog {
-                            div { class: "card-filter-results quick-add-results",
-                                if is_searching() {
-                                    div { class: "chip-unselected", "Searching…" }
-                                } else if results.is_empty() {
-                                    div { class: "chip-unselected", "No results" }
-                                } else {
-                                    for (i, card) in results.into_iter().enumerate() {
-                                        button {
-                                            r#type: "button",
-                                            class: if lit == Some(i) { "chip-unselected card-filter-result card-filter-highlight" } else { "chip-unselected card-filter-result" },
-                                            style: "animation-delay: {i.saturating_mul(40)}ms;",
-                                            onmousedown: move |e| e.prevent_default(),
-                                            onclick: move |_| add_from_search.call(card.clone()),
-                                            "{card.scryfall_data.name}"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        }
-                        }
-                        // Swipe sits in the list's header, so it says
-                        // what gets swiped. The panel is there whether or
-                        // not anything is saved; with nothing to list, one
+                        // The list is there whether or not anything is saved. Swipe sits in
+                        // its head, so it says what gets swiped; with nothing to list, one
                         // row says why.
                         CardListFold {
                             title: LIST_TITLE,
@@ -571,6 +503,34 @@ pub(super) fn MaybeboardPanel(
                                     "Swipe"
                                 }
                             },
+                            components::CommanderQuickAdd {
+                                id: QUICK_ADD_ID,
+                                query: query(),
+                                on_type: move |text| query.set(text),
+                                results: quick_results,
+                                on_add: add_from_search,
+                                lit,
+                                on_key: move |event: KeyboardEvent| {
+                                    let count = shown_results.peek().len();
+                                    match event.key() {
+                                        Key::ArrowDown => {
+                                            event.prevent_default();
+                                            highlight.set(maybeboard::step_highlight(highlight(), count, Step::Down));
+                                        }
+                                        Key::ArrowUp => {
+                                            event.prevent_default();
+                                            highlight.set(maybeboard::step_highlight(highlight(), count, Step::Up));
+                                        }
+                                        Key::Enter => {
+                                            let picked = highlight().and_then(|at| shown_results.peek().get(at).cloned());
+                                            if let Some(card) = picked {
+                                                add_from_search.call(card);
+                                            }
+                                        }
+                                        _ => {}
+                                    }
+                                },
+                            }
                             components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.toggle() }
                             components::SortRow {
                                 sort: sort(),
@@ -610,7 +570,7 @@ pub(super) fn MaybeboardPanel(
                                 }
                             }
                         }
-                        // Show more sits under the panel and shows ten more rows; the press that
+                        // Show more sits under the list and shows ten more rows; the press that
                         // shows the last of them sends it away on its exit.
                         ListMore {
                             offers: offers_more,
@@ -623,8 +583,8 @@ pub(super) fn MaybeboardPanel(
                             },
                         }
                         DangerZoneAction {
-                            label: "Clear maybeboard",
-                            button: "Clear",
+                            label: maybeboard_model::CLEAR_MAYBEBOARD,
+                            button: maybeboard_model::CLEAR,
                             disabled: !has_entries,
                             onclick: move |()| show_clear_dialog.set(true),
                         }

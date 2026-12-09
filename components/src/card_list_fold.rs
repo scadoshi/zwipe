@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use crate::{CardGroup, CardRowGhost};
+use crate::{CardGroup, CardRowGhost, GroupHeadGhost};
 
 /// A card list (Suggested commanders, Staples, Most skipped, the Commander maybeboard) as a
 /// [`CardGroup`]: an `h2` of `title`, then `hint` and `actions`, over `children`. Starts open,
@@ -56,16 +56,9 @@ pub fn CardListFoldGhost(
 ) -> Element {
     rsx! {
         div { class: "card-group row-enter maybeboard-list card-list-fold",
-            div { class: "card-group-header group-head group-collapsible expanded",
-                // A ghost's title has no words yet, so it is no heading.
-                div { class: "group-heading",
-                    span { class: "card-group-toggle",
-                        span { class: "card-row-arrow ghost-box", "\u{25b8}" }
-                        span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-                        span { "\u{200b}" }
-                    }
-                }
-                if hint || action.is_some() {
+            GroupHeadGhost {
+                chars,
+                tail: (hint || action.is_some()).then(|| rsx! {
                     div { class: "card-group-tail",
                         if hint {
                             span { class: "info-button ghost-box", "?" }
@@ -74,7 +67,7 @@ pub fn CardListFoldGhost(
                             span { class: "btn-action ghost-box", {action} }
                         }
                     }
-                }
+                }),
             }
             div { class: "collapsible open",
                 div { class: "collapsible-inner",

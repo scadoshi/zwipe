@@ -1,5 +1,5 @@
-//! A card list panel (`CardListFold`) can take its open state from its parent, so what sits
-//! outside the panel (a Show more under it) can follow the fold.
+//! A card list (`CardListFold`) can take its open state from its parent, so what sits outside
+//! the list (a Show more under it) can follow the fold.
 
 use components::CardListFold;
 use dioxus::dioxus_core::NoOpMutations;
@@ -13,7 +13,7 @@ fn render(app: fn() -> Element) -> String {
 }
 
 #[test]
-fn a_panel_handed_a_shut_state_draws_shut() {
+fn a_list_handed_a_shut_state_draws_shut() {
     let html = render(|| {
         let open = use_signal(|| false);
         rsx! { CardListFold { title: "Suggested", open, p { "row" } } }
@@ -26,7 +26,7 @@ fn a_panel_handed_a_shut_state_draws_shut() {
 }
 
 #[test]
-fn a_panel_left_to_itself_starts_open() {
+fn a_list_left_to_itself_starts_open() {
     let html = render(|| rsx! { CardListFold { title: "Suggested", p { "row" } } });
     assert!(html.contains(r#"aria-expanded="true""#), "{html}");
 }

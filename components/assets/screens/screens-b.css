@@ -177,41 +177,6 @@
     margin-bottom: var(--space-1);
 }
 
-.card-group {
-    margin-bottom: var(--panel-gap);
-    overflow: hidden;
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
-}
-
-/* A card list straight on the page under its group head, as the deck page's groups are. */
-.card-group.card-list-fold {
-    overflow: visible;
-    background: none;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-}
-
-.card-list-fold > .card-group-header {
-    padding: 0;
-    border-bottom: 0;
-    letter-spacing: 0;
-}
-
-/* A card list's title in the panels' own title type (a settings list's:
-   size, weight, letter spacing and inset), in its own color. */
-.card-group-header {
-    font-size: 1rem;
-    font-weight: 400;
-    letter-spacing: 0.1em;
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
-}
-
 /* A card list's Show more sits centered under its panel as a chip row sits
    over one: a chip row's gap between them, and the panel's own gap to what
    follows. Its one row lets it fold to nothing as it leaves. */
@@ -297,13 +262,6 @@
 
 .chip-fold-arrow.expanded {
     transform: rotate(90deg);
-}
-
-/* Collapsed: the header's rule fades out in step with the closing body,
-   since nothing sits under it once shut. A deck group's header is a chip
-   and keeps its whole border. */
-.card-group.collapsed:not(.deck-group) .card-group-header {
-    border-bottom-color: transparent;
 }
 
 /* =========================

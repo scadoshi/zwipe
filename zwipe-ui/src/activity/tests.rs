@@ -515,3 +515,20 @@ fn a_bar_reveals_unless_opted_out() {
         "only the reveal changes"
     );
 }
+
+#[test]
+fn the_totals_columns_light_in_their_action_colors() {
+    let tones: Vec<(String, Option<Tone>)> = outcome_bars(&outcomes(1, 2, 3, 4))
+        .into_iter()
+        .map(|b| (b.label, b.tone))
+        .collect();
+    assert_eq!(
+        tones,
+        [
+            ("Added".to_owned(), Some(Tone::Add)),
+            ("Skipped".to_owned(), Some(Tone::Pass)),
+            ("Maybeboard".to_owned(), Some(Tone::SetAside)),
+            ("Removed".to_owned(), Some(Tone::Remove)),
+        ]
+    );
+}

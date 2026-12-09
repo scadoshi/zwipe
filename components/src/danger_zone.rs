@@ -54,3 +54,30 @@ pub fn DangerZoneGhost(label: &'static str, button: &'static str) -> Element {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_danger_zone_is_a_heading_over_one_row_with_its_button() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! { DangerZoneAction { label: "Clear skips", button: "Clear", onclick: |()| {}, disabled: true } }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let head = html
+            .find(r#"<h2 class="danger-zone-title">Danger zone</h2>"#)
+            .unwrap_or(usize::MAX);
+        let label = html.find("Clear skips").unwrap_or(usize::MAX);
+        let button = html.find("disabled").unwrap_or(usize::MAX);
+        assert!(
+            head < label && label < button && button < usize::MAX,
+            "{html}"
+        );
+        assert!(
+            html.starts_with(r#"<section class="deck-actions">"#),
+            "no box: {html}"
+        );
+    }
+}

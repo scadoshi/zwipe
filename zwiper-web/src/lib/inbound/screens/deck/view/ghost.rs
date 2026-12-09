@@ -9,8 +9,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_ui::deck_cards::stacks::CardsView;
 
 use crate::inbound::chrome::ghost::{
-    GhostActionRow, GhostChip, GhostChipRow, GhostFold, GhostIconButton, GhostInfoRow, GhostList,
-    GhostText, GhostWords,
+    GhostChip, GhostChipRow, GhostFold, GhostIconButton, GhostInfoRow, GhostText, GhostWords,
 };
 
 /// The phone head's name ghost, in characters: a typical deck name, which fits one line.
@@ -153,10 +152,7 @@ pub fn DeckProfileGhost(folded: bool) -> Element {
 #[component]
 fn DataGhost() -> Element {
     rsx! {
-        GhostList { chars: 4,
-            GhostActionRow { label: 12, button: 6 }
-            GhostActionRow { label: 12, button: 6 }
-        }
+        components::DeckActionsGhost { title: 4, rows: vec![(12, 6), (12, 6)] }
     }
 }
 
@@ -164,10 +160,7 @@ fn DataGhost() -> Element {
 #[component]
 fn DangerGhost() -> Element {
     rsx! {
-        GhostList { chars: 11, class: "danger-zone",
-            GhostActionRow { label: 11, button: 5 }
-            GhostActionRow { label: 11, button: 6 }
-        }
+        components::DeckActionsGhost { title: 11, rows: vec![(11, 5), (11, 6)] }
     }
 }
 

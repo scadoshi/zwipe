@@ -88,7 +88,7 @@ pub fn PlaystyleSkeleton() -> Element {
                 }
                 div { class: "web-playstyle-list",
                     div { class: "web-playstyle-cell web-playstyle-staples",
-                        components::CardListFoldGhost { chars: 7, hint: true, rows: LIST_ROWS, {staples} }
+                        components::CardListFoldGhost { chars: zwipe_ui::screens::playstyle::STAPLES_TITLE.len(), hint: true, rows: LIST_ROWS, {staples} }
                     }
                 }
             }

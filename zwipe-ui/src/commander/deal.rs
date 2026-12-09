@@ -32,6 +32,9 @@ pub const POPULAR_REASON: &str = "Popular commander";
 /// How many commanders a page of Commanders' Suggested list holds.
 pub const LIST_PAGE: u32 = 10;
 
+/// [`LIST_PAGE`] as a count of rows, for a list's ghost.
+pub const LIST_PAGE_ROWS: usize = 10;
+
 /// Where a deal comes from, which decides whether the commander maybeboard stays in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Door {
@@ -235,6 +238,11 @@ mod tests {
     use zwipe_core::domain::card::models::scryfall_data::rarity::Rarity;
 
     use super::*;
+
+    #[test]
+    fn the_ghost_holds_a_page_of_rows() {
+        assert_eq!(u32::try_from(LIST_PAGE_ROWS).ok(), Some(LIST_PAGE));
+    }
 
     fn ids(n: usize) -> Vec<Uuid> {
         (0..n).map(|_| Uuid::new_v4()).collect()
