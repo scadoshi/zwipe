@@ -129,7 +129,6 @@ fn is_open(route: &Route) -> bool {
         Route::PrivacyPolicy {}
         | Route::About {}
         | Route::SharedDeck { .. }
-        | Route::SharedDeckExport { .. }
         | Route::CardNamed { .. }
         | Route::CardPrinting { .. }
         | Route::Search { .. }
@@ -152,8 +151,6 @@ fn is_open(route: &Route) -> bool {
         | Route::CreateDeck {}
         | Route::EditDeck { .. }
         | Route::ViewDeck { .. }
-        | Route::ImportDeck { .. }
-        | Route::ExportDeck { .. }
         | Route::AddDeckCard { .. }
         | Route::RemoveDeckCard { .. } => false,
     }
@@ -276,11 +273,6 @@ mod tests {
                 token: "token".to_owned(),
                 view: None,
             },
-            Route::SharedDeckExport {
-                owner: "owner".to_owned(),
-                slug: "deck".to_owned(),
-                token: "token".to_owned(),
-            },
             Route::CardNamed {
                 slug: "sol-ring".to_owned(),
                 open: None,
@@ -321,8 +313,6 @@ mod tests {
                 deck_id: id,
                 view: None,
             },
-            Route::ImportDeck { deck_id: id },
-            Route::ExportDeck { deck_id: id },
             Route::AddDeckCard { deck_id: id },
             Route::RemoveDeckCard { deck_id: id },
         ];

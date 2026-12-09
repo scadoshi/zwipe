@@ -30,8 +30,6 @@ use crate::inbound::screens::deck::card::remove::Remove as RemoveDeckCard;
 use crate::inbound::screens::deck::commander_maybeboard::CommanderMaybeboard;
 use crate::inbound::screens::deck::create::CreateDeck;
 use crate::inbound::screens::deck::edit::EditDeck;
-use crate::inbound::screens::deck::export::ExportDeck;
-use crate::inbound::screens::deck::import::ImportDeck;
 use crate::inbound::screens::deck::list::DeckList;
 use crate::inbound::screens::deck::suggested_commanders::SuggestedCommanders;
 use crate::inbound::screens::deck::view::ViewDeck;
@@ -133,13 +131,6 @@ pub enum Router {
     /// With `?view=cards`, the deck's cards as a layer over it.
     #[route("/deck/get/:deck_id?:view")]
     ViewDeck { deck_id: Uuid, view: Option<DeckView> },
-
-    /// Import cards from a plain-text decklist into the deck.
-    #[route("/deck/card/import/:deck_id")]
-    ImportDeck { deck_id: Uuid },
-    /// Export the deck as a plain-text decklist for sharing.
-    #[route("/deck/card/export/:deck_id")]
-    ExportDeck { deck_id: Uuid },
 
     /// Swipe-based card search: swipe right to add cards to the deck.
     #[route("/deck/card/add/:deck_id")]

@@ -1,185 +1,144 @@
-//! Export: the deck as a decklist that round-trips through Import, with the
-//! boards to include and `Copy`.
-//!
-//! The owner's deck and a shared deck export the same way. A screen at every width: the `Export` chips over the decklist. Copy is
-//! the icon in the dock at the bottom right.
+//! Export's drawer over the deck page: the owner's deck through the shared model, a shared deck
+//! from the page's own copy, both drawn by [`ExportDrawer`].
 
-use components::icons::{COPY, DockIcon};
-use components::{Chip, TOAST_QUICK};
+use components::ExportDrawer;
 use dioxus::prelude::*;
-use dioxus_primitives::toast::{ToastOptions, use_toast};
+use dioxus::router::Navigator;
 use uuid::Uuid;
-use zwipe_client::{ClientError, ZwipeClient};
-use zwipe_core::domain::deck::Deck;
+use zwipe_client::ZwipeClient;
+use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::deck::HttpSharedDeck;
 use zwipe_ui::deck::export::{self, Boards};
+use zwipe_ui::screens::deck_export::{Action, Board, Effect, State, Status};
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 
-use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::ghost::{GhostChipRow, GhostText};
-use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
-use crate::inbound::screens::not_found::DeadEnd;
-use crate::inbound::screens::shared_deck::{
-    FetchError, NOT_SHARED_LINE, NOT_SHARED_TITLE, fetch_shared,
-};
-use crate::inbound::shell::ScreenFrame;
+use crate::inbound::chrome::authed::{Authed, use_authed};
+use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
+use crate::inbound::router::Route;
 use crate::inbound::telemetry;
 use crate::outbound::browser;
 
-/// The Export screen for `deck_id`.
-#[component]
-pub fn ExportDeck(deck_id: Uuid) -> Element {
-    telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::Export));
-    let authed = use_authed();
-    let boards = use_signal(Boards::default);
-    let deck: Resource<Result<Deck, ClientError>> = use_resource(move || async move {
-        authed
-            .try_run("load_deck", |c, s| async move {
-                c.fetch_deck(deck_id, &s).await
-            })
-            .await
-    });
-    let text = use_memo(move || {
-        let held = deck.read();
-        let loaded = held.as_ref()?.as_ref().ok()?;
-        Some(export::text(loaded, boards()))
-    });
-    let loading = deck.read().is_none();
-    let failed = matches!(&*deck.read(), Some(Err(_)));
-    rsx! {
-        ExportView { text: text(), loading, failed, boards }
-    }
+/// Export's model with the handles that perform its effects. Copy, so every handler and task
+/// holds its own.
+#[derive(Clone, Copy)]
+struct Driver {
+    model: Signal<State>,
+    open: Signal<bool>,
+    hint_open: Signal<bool>,
+    authed: Authed,
+    session: Signal<Option<Session>>,
+    client: Signal<ZwipeClient>,
+    navigator: Navigator,
 }
 
-/// The Export screen for the shared deck `token` names, read only, as the owner's. A link that
-/// opens no deck ends on the shared deck's dead end.
-#[component]
-pub fn SharedDeckExport(owner: String, slug: String, token: String) -> Element {
-    telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::Export));
-    let client: Signal<ZwipeClient> = use_context();
-    let boards = use_signal(Boards::default);
-    let deck: Resource<Result<HttpSharedDeck, FetchError>> =
-        use_resource(use_reactive!(|token| async move {
-            fetch_shared(client, &token).await
-        }));
-    let text = use_memo(move || {
-        let held = deck.read();
-        let loaded = held.as_ref()?.as_ref().ok()?;
-        Some(export::shared_text(loaded, boards()))
-    });
-    let loading = deck.read().is_none();
-    let failed = matches!(&*deck.read(), Some(Err(_)));
-    if matches!(&*deck.read(), Some(Err(e)) if e.is_dead_end()) {
-        return rsx! {
-            ScreenFrame { title: "Export", titled: true,
-                div { class: "screen-content",
-                    DeadEnd { title: NOT_SHARED_TITLE, line: NOT_SHARED_LINE }
-                }
+impl Driver {
+    /// Applies `action` to the model and performs what it returns.
+    fn dispatch(self, action: Action) {
+        let mut model = self.model;
+        let effects = model.write().update(action);
+        for effect in effects {
+            self.perform(effect);
+        }
+    }
+
+    /// Performs one effect, feeding any reply back through [`Self::dispatch`].
+    fn perform(self, effect: Effect) {
+        let Self {
+            mut open, authed, ..
+        } = self;
+        match effect {
+            Effect::OfferHint(hint) => {
+                open_and_record_hint(hint, self.session, self.client, self.hint_open);
             }
-        };
-    }
-    rsx! {
-        ExportView { text: text(), loading, failed, boards }
+            Effect::FetchDeck { ticket, deck_id } => {
+                spawn(async move {
+                    let reply = authed
+                        .try_run("load_deck", |c, s| async move {
+                            c.fetch_deck(deck_id, &s).await
+                        })
+                        .await;
+                    self.dispatch(match reply {
+                        Ok(deck) => Action::Loaded {
+                            ticket,
+                            deck: Box::new(deck),
+                        },
+                        Err(e) if e.is_deck_gone() => Action::Gone { ticket },
+                        Err(_) => Action::Failed { ticket },
+                    });
+                });
+            }
+            Effect::Copy(text) => browser::copy_to_clipboard(&text),
+            Effect::DeckGone => {
+                open.set(false);
+                self.navigator.replace(Route::DeckList {});
+            }
+        }
     }
 }
 
-/// The Export screen's body for a decklist `text`, `None` while the deck loads (`loading`) or
-/// once it failed (`failed`), with the `boards` chips and Copy in the dock.
+/// Export's drawer for the owner's `deck_id`, shown while `open`. Each open fetches the deck, so
+/// the list is the deck as it is now. Its failures report under Export.
 #[component]
-fn ExportView(
-    text: Option<String>,
-    loading: bool,
-    failed: bool,
-    mut boards: Signal<Boards>,
-) -> Element {
-    let toast = use_toast();
-    let hint_open = use_one_time_hint(OneTimeHint::Export);
-    let on = boards();
-    let held = text.clone();
-    let copy = use_callback(move |()| {
-        if let Some(list) = held.clone() {
-            browser::copy_to_clipboard(&list);
-            toast.info(
-                components::carry_title("Copied to clipboard"),
-                ToastOptions::default().duration(TOAST_QUICK),
-            );
+pub fn ExportDeckDrawer(deck_id: Uuid, open: Signal<bool>) -> Element {
+    telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::Export));
+    let driver = Driver {
+        model: use_signal(State::new),
+        open,
+        hint_open: use_signal(|| false),
+        authed: use_authed(),
+        session: use_context(),
+        client: use_context(),
+        navigator: use_navigator(),
+    };
+    use_effect(move || {
+        if open() {
+            driver.dispatch(Action::Load(deck_id));
         }
     });
-    let on_hint = use_callback(move |()| {
-        let mut hint_open = hint_open;
-        hint_open.set(true);
-    });
+    let model = driver.model.read();
+    let status = model.status();
+    let text = model.text();
+    let on = Board::ALL.map(|board| (board, model.is_on(board)));
+    drop(model);
+    let mut hint_open = driver.hint_open;
     rsx! {
-        ScreenFrame {
-            title: "Export",
-            on_hint,
-            div { class: "screen-content content-enter web-export",
-                div { class: "import-controls",
-                    if loading {
-                        GhostChipRow { label: 6, chips: vec![4, 5, 4], selected: 0 }
-                    } else {
-                        div { class: "chip-row",
-                            span { class: "chip-row-label", "Export" }
-                            Chip {
-                                selected: on.deck,
-                                onclick: move |_| boards.write().toggle_deck(),
-                                "Deck"
-                            }
-                            Chip {
-                                selected: on.maybe,
-                                onclick: move |_| boards.write().toggle_maybe(),
-                                "Maybe"
-                            }
-                            Chip {
-                                selected: on.side,
-                                onclick: move |_| boards.write().toggle_side(),
-                                "Side"
-                            }
-                        }
-                    }
+        ExportDrawer {
+            open,
+            status,
+            text,
+            on,
+            on_toggle: move |board| driver.dispatch(Action::Toggle(board)),
+            on_copy: move |()| driver.dispatch(Action::Copy),
+            on_hint: move |()| hint_open.set(true),
+        }
+        OneTimeHintDialog { hint: OneTimeHint::Export, open: hint_open }
+    }
+}
+
+/// Export's drawer for a shared `deck` the page has already loaded, shown while `open`.
+#[component]
+pub fn SharedExportDrawer(deck: HttpSharedDeck, open: Signal<bool>) -> Element {
+    let mut boards = use_signal(Boards::default);
+    let mut hint_open = use_signal(|| false);
+    let on = boards();
+    let text = export::shared_text(&deck, on);
+    let held = text.clone();
+    rsx! {
+        ExportDrawer {
+            open,
+            status: Status::Loaded,
+            text: Some(text),
+            on: [(Board::Deck, on.deck), (Board::Maybe, on.maybe), (Board::Side, on.side)],
+            on_toggle: move |board| {
+                let mut on = boards.write();
+                match board {
+                    Board::Deck => on.toggle_deck(),
+                    Board::Maybe => on.toggle_maybe(),
+                    Board::Side => on.toggle_side(),
                 }
-                div { class: "import-scroll",
-                    div { class: "container-sm web-export-body",
-                        if let Some(list) = text.clone() {
-                            div { class: "web-form-panel",
-                                div { class: "settings-list-header web-form-head",
-                                    span { class: "settings-list-title", "Decklist" }
-                                }
-                                div { class: "web-form-fields",
-                                    textarea {
-                                        id: "export-text",
-                                        class: "input",
-                                        "aria-label": "Decklist",
-                                        style: "width:100%;min-height:16rem;resize:vertical;",
-                                        readonly: true,
-                                        value: "{list}",
-                                    }
-                                }
-                            }
-                        } else if failed {
-                            p { class: "text-muted", "Couldn't load deck" }
-                        } else {
-                            div { class: "web-form-panel",
-                                div { class: "settings-list-header web-form-head",
-                                    span { class: "settings-list-title", GhostText { chars: 8 } }
-                                }
-                                div { class: "web-form-fields",
-                                    div { class: "skeleton-export-textarea" }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            div { class: "action-dock action-dock-right",
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": "Copy",
-                    disabled: text.is_none(),
-                    onclick: move |_| copy.call(()),
-                    DockIcon { path: COPY }
-                }
-            }
+            },
+            on_copy: move |()| browser::copy_to_clipboard(&held),
+            on_hint: move |()| hint_open.set(true),
         }
         OneTimeHintDialog { hint: OneTimeHint::Export, open: hint_open }
     }

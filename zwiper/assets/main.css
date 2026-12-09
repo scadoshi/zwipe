@@ -47,43 +47,6 @@ body {
 }
 
 /* ==================
-  action dock
- ==================== */
-
-/* A form panel: the kit's settings-list look holding a form's fields under
-   a header with the panel's name centered on it. The fields keep the
-   panel's padding; the chips to the other sign-in screens are a bar along
-   the panel's foot under a rule, wrapping if they must. */
-.form-panel {
-    width: 100%;
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
-}
-
-.form-panel > .settings-list-header {
-    justify-content: center;
-}
-
-.form-panel > form,
-.form-panel-fields {
-    display: flex;
-    flex-direction: column;
-    padding: var(--space-4);
-}
-
-/* A field's label sits as far above its box as a label row's does, the deck
-   name's included. */
-.form-panel-fields .label-hint {
-    margin-bottom: var(--space-2);
-}
-
-.form-panel + .form-panel {
-    margin-top: var(--panel-gap);
-}
-
-/* ==================
   header and main menu
  ==================== */
 
@@ -144,55 +107,6 @@ body {
 
 .absolute {
     position: absolute;
-}
-
-/* ===========================
-  specific - skeleton
- ============================= */
-
-/* Import's and Export's panels: the box and the results, a panel gap
-   apart, at the screen's width with the page gutter, scrolling under the
-   pinned chips past the screen's foot with the fade at the top only, clear
-   of the dock at the end. */
-.import-panels.container-sm {
-    display: flex;
-    flex-direction: column;
-    gap: var(--panel-gap);
-    width: calc(100% - 2rem);
-    max-width: 40rem;
-    padding: var(--space-3) 0 6rem;
-}
-
-.import-panels .form-panel + .form-panel {
-    margin-top: 0;
-}
-
-.import-panels .form-panel-fields > .input {
-    margin-bottom: 0;
-}
-
-.import-cards > :last-child {
-    margin-bottom: 0;
-}
-
-.screen-content:has(> .import-scroll > .import-panels) {
-    padding-bottom: 0;
-}
-
-.import-scroll:has(> .import-panels) {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1rem);
-    mask-image: linear-gradient(to bottom, transparent 0, #000 1rem);
-}
-
-/* The form panels' ghosts: the panel's outline with a centered title bar,
-   the fields at the panel's padding. */
-.form-panel > .skeleton-card-header {
-    display: flex;
-    justify-content: center;
-}
-
-.form-panel > .skeleton-card-header > .skeleton-section-label {
-    margin-bottom: 0;
 }
 
 /* ===========================

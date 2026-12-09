@@ -159,13 +159,7 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
             Route::ForgotPassword {},
         ],
     );
-    let signed_in = pages(
-        true,
-        [
-            Route::CreateDeck {},
-            Route::ImportDeck { deck_id: deck_id() },
-        ],
-    );
+    let signed_in = pages(true, [Route::CreateDeck {}]);
     let mut forms = 0_usize;
     for (path, html) in signed_out.iter().chain(&signed_in) {
         let opened: Vec<&str> = html.split("<form ").skip(1).collect();
@@ -188,7 +182,7 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
         );
         forms = forms.saturating_add(opened.len());
     }
-    assert_eq!(forms, 5, "the sign-in screens, the deck form and Import");
+    assert_eq!(forms, 4, "the sign-in screens and the deck form");
 }
 
 /// The bar draws no Sets button of its own: Sets is a menu entry, and the drawer mounts its

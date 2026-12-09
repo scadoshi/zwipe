@@ -426,7 +426,7 @@ fn settle(mut keystrokes: Signal<u32>, pending: PendingNumber, commit: impl FnOn
     keystrokes.set(count);
     pending.hold(keystrokes, count, Box::new(commit));
     spawn(async move {
-        super::sleep_ms(NUMBER_SETTLE_MS).await;
+        crate::sleep::sleep_ms(NUMBER_SETTLE_MS).await;
         pending.run_if_current(keystrokes, count);
     });
 }

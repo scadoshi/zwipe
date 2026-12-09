@@ -59,8 +59,6 @@ pub const fn section_of(route: &Router) -> Option<Section> {
         | Router::CreateDeck
         | Router::EditDeck { .. }
         | Router::ViewDeck { .. }
-        | Router::ImportDeck { .. }
-        | Router::ExportDeck { .. }
         | Router::AddDeckCard { .. }
         | Router::RemoveDeckCard { .. } => Some(Section::Decks),
         Router::SuggestedCommanders {} => Some(Section::Playstyle),
@@ -213,8 +211,6 @@ mod tests {
                 deck_id,
                 view: None,
             },
-            Router::ImportDeck { deck_id },
-            Router::ExportDeck { deck_id },
             Router::AddDeckCard { deck_id },
             Router::RemoveDeckCard { deck_id },
         ] {

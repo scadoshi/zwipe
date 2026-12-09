@@ -28,7 +28,7 @@ use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_view::{
-    self, Action, Destination, Dialog, DockItem, Effect, MoreItem, Section, State,
+    self, Action, Destination, Dialog, DockItem, Drawer, Effect, MoreItem, Section, State,
 };
 use zwipe_ui::write_repeat::{Unconfirmed, Verdict, WriteKey};
 
@@ -36,6 +36,8 @@ use super::card::components::undo_log::UndoStore;
 use super::components::clone_deck_dialog::CloneDeckDialog;
 use super::components::deck_warnings::DeckWarnings;
 use super::components::more_buttons::{DeckDialogs, MoreButtons, use_deck_dialogs};
+use super::export::ExportDeckDrawer;
+use super::import::ImportDeckDrawer;
 use super::missing_deck;
 use crate::inbound::components::auth::authed::{Authed, answer_of, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
@@ -65,6 +67,10 @@ pub(crate) struct Driver {
     client: Signal<ZwipeClient>,
     hint_open: Signal<bool>,
     dialogs: DeckDialogs,
+    /// Whether Import's drawer is up.
+    import_open: Signal<bool>,
+    /// Whether Export's drawer is up.
+    export_open: Signal<bool>,
     opener: DeckOpener,
     /// The per-deck undo stacks the deck cards screen walks.
     undo_store: UndoStore,
@@ -131,9 +137,10 @@ impl Driver {
         // A taken name shows on the dialog's name field instead of as a toast.
         let reply = self
             .authed
-            .try_run_name_field_at(
+            .try_run_field_at(
                 component::CLONE_DECK_DIALOG,
                 "clone_deck",
+                ClientError::is_deck_name_taken,
                 |c, s| async move { c.clone_deck(deck_id, &body, &s).await },
             )
             .await;
@@ -203,6 +210,13 @@ impl Driver {
                 ui_toast::raise(self.toast, done);
             }
             Effect::OpenDialog(dialog) => self.dialogs.open(dialog),
+            Effect::OpenDrawer(drawer) => {
+                let mut open = match drawer {
+                    Drawer::Import => self.import_open,
+                    Drawer::Export => self.export_open,
+                };
+                open.set(true);
+            }
             Effect::OpenUrl(url) => open_url::open(&url),
             Effect::Navigate(Destination::Back) => {
                 let back = self
@@ -490,8 +504,6 @@ fn route(destination: Destination) -> Router {
             view: Some(DeckView::Cards),
         },
         Destination::AddCards(deck_id) => Router::AddDeckCard { deck_id },
-        Destination::ImportDeck(deck_id) => Router::ImportDeck { deck_id },
-        Destination::ExportDeck(deck_id) => Router::ExportDeck { deck_id },
         Destination::Deck(deck_id) => Router::ViewDeck {
             deck_id,
             view: None,
@@ -522,6 +534,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         client,
         hint_open: use_signal(|| false),
         dialogs: use_deck_dialogs(),
+        import_open: use_signal(|| false),
+        export_open: use_signal(|| false),
         opener: use_context(),
         undo_store: use_context(),
     };
@@ -844,6 +858,13 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
 
             OneTimeHintDialog { open: first_deck_hint_open, hint: OneTimeHint::FirstDeck }
 
+            ImportDeckDrawer {
+                deck_id,
+                open: driver.import_open,
+                on_imported: move |()| driver.dispatch(Action::Load(deck_id)),
+            }
+            ExportDeckDrawer { deck_id, open: driver.export_open }
+
             if cards_layer.shown() {
                 CardsLayer {
                     deck_id,
@@ -878,14 +899,6 @@ mod tests {
         assert_eq!(
             route(Destination::AddCards(deck_id)),
             Router::AddDeckCard { deck_id }
-        );
-        assert_eq!(
-            route(Destination::ImportDeck(deck_id)),
-            Router::ImportDeck { deck_id }
-        );
-        assert_eq!(
-            route(Destination::ExportDeck(deck_id)),
-            Router::ExportDeck { deck_id }
         );
         assert_eq!(
             route(Destination::Deck(deck_id)),
