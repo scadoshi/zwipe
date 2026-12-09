@@ -328,20 +328,6 @@
     padding: var(--space-2) 0;
 }
 
-.skeleton-card-group {
-    margin-bottom: var(--panel-gap);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
-    overflow: hidden;
-}
-
-.skeleton-card-group-header {
-    padding: var(--space-2) var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
-}
-
 .skeleton-card-row {
     display: flex;
     align-items: center;
@@ -356,14 +342,6 @@
 
 .skeleton-card-row:last-child {
     border-bottom: none;
-}
-
-.skeleton-card-bar-header {
-    width: 35%;
-}
-
-.skeleton-card-bar-header-wide {
-    width: 50%;
 }
 
 .skeleton-card-bar-row {
