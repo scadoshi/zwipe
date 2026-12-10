@@ -301,8 +301,8 @@
 /* Settings (SettingsLists): two sections straight on the page, each a bold
    heading over even rows. A row's label and ? sit on the left, its control
    at the right, in a column narrow enough to read across; where a control
-   doesn't fit beside its label it drops under it, at the right. A row takes
-   a faint fill under the pointer. */
+   doesn't fit beside its label it drops under it, at the right. Only its
+   buttons answer the pointer; the row itself does not. */
 .settings-feed {
     display: flex;
     flex-direction: column;
@@ -333,12 +333,6 @@
     margin: 0 calc(-1 * var(--space-3));
     padding: var(--space-2) var(--space-3);
     border-radius: var(--chip-radius);
-}
-
-@media (hover: hover) {
-    .settings-feed .settings-row:hover {
-        background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-    }
 }
 
 .settings-feed .settings-row-label {
@@ -455,11 +449,6 @@
     flex-direction: column;
     align-items: flex-end;
     gap: var(--space-2);
-}
-
-/* A grayed row does not light under the pointer. */
-.settings-feed .settings-row.settings-row-muted:hover {
-    background: none;
 }
 
 /* Exceptions do nothing while Universes Beyond show: the row's name and
