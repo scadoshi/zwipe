@@ -1841,7 +1841,7 @@ body {
    top. */
 @media (min-width: 1200px) and (max-width: 1239px) {
     .deck-side {
-        --deck-side-top: calc(var(--app-nav-h) + var(--space-4));
+        --deck-side-top: var(--app-nav-h);
     }
 }
 
