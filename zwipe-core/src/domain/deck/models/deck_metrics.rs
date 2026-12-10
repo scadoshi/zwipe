@@ -10,7 +10,7 @@ use crate::domain::card::Card;
 use crate::domain::card::card_finish::CardFinish;
 use crate::domain::card::card_role::{self, CardRole};
 use crate::domain::card::scryfall_data::ScryfallData;
-use crate::domain::card::scryfall_data::colors::Color;
+use crate::domain::card::scryfall_data::colors::{self, Color};
 use crate::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use crate::domain::card::search_card::group_cards::classify_cmc;
 use crate::domain::deck::deck::DeckEntry;
@@ -18,8 +18,8 @@ use crate::domain::deck::deck::DeckEntry;
 /// One chart-ready per-color mana cost fulfillment row (see
 /// [`DeckMetrics::mana_balance_rows`]).
 ///
-/// Both shares are taken over only the colors the deck's spells consume, so
-/// a land that makes every color counts toward the deck's colors alone.
+/// Both shares are taken over only the deck's colors (see [`mana_shares`]),
+/// so a land that makes every color counts toward those colors alone.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManaBalanceRow {
     /// The color of this row.
@@ -54,18 +54,22 @@ pub struct ManaShare {
 /// the costs, so 34% of the pips against a third of the sources passes.
 pub const KEEPS_UP_TOLERANCE_PCT: f64 = 5.0;
 
-/// Each consumed color's shares of pips and sources, in WUBRG order, from
-/// `(consumed_pips, produced)` pairs in WUBRG order.
+/// The shares of pips and sources for each of the deck's colors, in WUBRG
+/// order, from `(consumed_pips, produced)` pairs in WUBRG order.
 ///
-/// A color the spells never consume is left out of both totals, since lands
-/// such as Command Tower list every color they could make. A deck that
-/// consumes no colored pips gets no shares.
+/// The deck's colors are those its spells consume, narrowed to `identity`,
+/// the commander's color identity, when the deck has one. Every other color
+/// is left out of both totals, since lands such as Command Tower list every
+/// color they could make and one off-color spell would otherwise claim them.
+/// A deck that consumes none of its colors gets no shares.
 #[must_use]
-pub fn mana_shares(balance: &[(usize, usize); 5]) -> Vec<ManaShare> {
+pub fn mana_shares(balance: &[(usize, usize); 5], identity: Option<&[Color]>) -> Vec<ManaShare> {
     let counted: Vec<(Color, f64, f64)> = Color::all()
         .into_iter()
         .zip(balance.iter())
-        .filter(|(_, (consumed, _))| *consumed > 0)
+        .filter(|(color, (consumed, _))| {
+            *consumed > 0 && identity.is_none_or(|identity| identity.contains(color))
+        })
         .map(|(color, (consumed, produced))| (color, as_f64(*consumed), as_f64(*produced)))
         .collect();
     let consumed_total: f64 = counted.iter().map(|(_, consumed, _)| consumed).sum();
@@ -135,6 +139,9 @@ pub struct DeckMetrics {
     /// colored pips the deck's costs need and the copies of sources that can
     /// make the color. Index 0=White 1=Blue 2=Black 3=Red 4=Green.
     pub mana_balance: [(usize, usize); 5],
+    /// The command zone's combined color identity in WUBRG order, `None`
+    /// when the deck has no command zone. Empty is colorless.
+    pub commander_identity: Option<Vec<Color>>,
     /// Total deck price in USD (nonfoil preferred, foil/etched fallback). `None` if no cards priced.
     pub total_price_usd: Option<f64>,
     /// Average card price in USD. `None` if no cards priced.
@@ -281,12 +288,12 @@ impl DeckMetrics {
     }
 
     /// Chart-ready per-color mana cost fulfillment, one row per color the
-    /// deck's spells consume (see [`mana_shares`]). The bar fills to the
-    /// color's share of sources with the same 4% nonzero sliver floor as the
-    /// other charts.
+    /// deck's spells consume within the commander's color identity (see
+    /// [`mana_shares`]). The bar fills to the color's share of sources with
+    /// the same 4% nonzero sliver floor as the other charts.
     #[must_use]
     pub fn mana_balance_rows(&self) -> Vec<ManaBalanceRow> {
-        mana_shares(&self.mana_balance)
+        mana_shares(&self.mana_balance, self.commander_identity.as_deref())
             .into_iter()
             .map(|share| {
                 let sources_pct = whole_percent(share.sources_pct);
@@ -562,6 +569,13 @@ impl DeckMetrics {
             );
         }
         let [unpriced_usd, unpriced_eur, unpriced_tix] = unpriced;
+        let commander_identity = (!command_zone.is_empty()).then(|| {
+            let zone_colors: Vec<Color> = command_zone
+                .iter()
+                .flat_map(|card| card.scryfall_data.color_identity.iter().copied())
+                .collect();
+            colors::identity_of(&zone_colors)
+        });
 
         let type_counts: Vec<(&'static str, usize)> = TYPE_LABELS
             .iter()
@@ -642,6 +656,7 @@ impl DeckMetrics {
             type_counts,
             color_counts,
             mana_balance,
+            commander_identity,
             total_price_usd,
             avg_price_usd,
             total_price_eur,
@@ -1310,7 +1325,7 @@ mod tests {
 
     /// Each share's color and whether it keeps up.
     fn verdicts(balance: &[(usize, usize); 5]) -> Vec<(Color, bool)> {
-        mana_shares(balance)
+        mana_shares(balance, None)
             .into_iter()
             .map(|share| (share.color, keeps_up(share.sources_pct, share.spells_pct)))
             .collect()
@@ -1355,7 +1370,7 @@ mod tests {
 
     #[test]
     fn sources_of_an_unconsumed_color_are_ignored() {
-        let shares = mana_shares(&[(10, 5), (0, 20), (0, 0), (0, 0), (0, 0)]);
+        let shares = mana_shares(&[(10, 5), (0, 20), (0, 0), (0, 0), (0, 0)], None);
         assert_eq!(
             shares,
             vec![ManaShare {
@@ -1368,7 +1383,7 @@ mod tests {
 
     #[test]
     fn no_production_reads_zero_without_dividing_by_zero() {
-        let shares = mana_shares(&[(10, 0), (5, 0), (0, 0), (0, 0), (0, 0)]);
+        let shares = mana_shares(&[(10, 0), (5, 0), (0, 0), (0, 0), (0, 0)], None);
         assert!(
             shares.iter().all(|share| share.sources_pct == 0.0),
             "{shares:?}"
@@ -1382,8 +1397,106 @@ mod tests {
 
     #[test]
     fn no_colored_pips_reads_no_rows() {
-        let shares = mana_shares(&[(0, 4), (0, 0), (0, 0), (0, 0), (0, 2)]);
+        let shares = mana_shares(&[(0, 4), (0, 0), (0, 0), (0, 0), (0, 2)], None);
         assert!(shares.is_empty(), "{shares:?}");
+    }
+
+    /// A copy of `name` with mana cost `cost`, an instant.
+    fn spell(name: &str, cost: &str) -> DeckEntry {
+        let mut entry = make_entry(name, 1);
+        entry.card.scryfall_data.mana_cost = Some(cost.to_string());
+        entry.card.scryfall_data.type_line = Some("Instant".to_string());
+        entry
+    }
+
+    /// `copies` of a land named `name` that makes every color.
+    fn five_color_land(name: &str, copies: i32) -> DeckEntry {
+        let mut entry = make_entry(name, copies);
+        entry.card.scryfall_data.type_line = Some("Land".to_string());
+        entry.card.scryfall_data.produced_mana = Some(
+            ["W", "U", "B", "R", "G"]
+                .iter()
+                .map(|symbol| (*symbol).to_string())
+                .collect(),
+        );
+        entry
+    }
+
+    /// A commander named `name` with color identity `identity`.
+    fn commander(name: &str, identity: &[Color]) -> Card {
+        let mut card = make_entry(name, 1).card;
+        card.scryfall_data.color_identity = identity.iter().copied().collect();
+        card
+    }
+
+    #[test]
+    fn an_off_color_pip_does_not_claim_any_color_lands() {
+        let entries = [
+            spell("Swords to Plowshares", "{W}"),
+            spell("Path to Exile", "{W}"),
+            spell("Lightning Bolt", "{R}"),
+            five_color_land("Command Tower", 5),
+        ];
+        let metrics = DeckMetrics::from_entries_and_command_zone(
+            &entries,
+            &[commander("Heliod", &[Color::White])],
+        );
+        assert_eq!(
+            metrics.mana_balance_rows(),
+            vec![ManaBalanceRow {
+                color: Color::White,
+                sources_pct: 100,
+                spells_pct: 100,
+                fill_pct: 100,
+                keeps_up: true,
+            }]
+        );
+    }
+
+    #[test]
+    fn partner_identities_union() {
+        let entries = [
+            spell("Swords to Plowshares", "{W}"),
+            spell("Counterspell", "{U}{U}"),
+            spell("Lightning Bolt", "{R}"),
+            five_color_land("Command Tower", 4),
+        ];
+        let zone = [
+            commander("Thrasios", &[Color::White]),
+            commander("Tymna", &[Color::Blue]),
+        ];
+        let rows = DeckMetrics::from_entries_and_command_zone(&entries, &zone).mana_balance_rows();
+        let colors: Vec<Color> = rows.iter().map(|row| row.color).collect();
+        assert_eq!(colors, vec![Color::White, Color::Blue], "{rows:?}");
+        assert!(rows.iter().all(|row| row.sources_pct == 50), "{rows:?}");
+    }
+
+    #[test]
+    fn no_commander_counts_every_consumed_color() {
+        let entries = [
+            spell("Swords to Plowshares", "{W}"),
+            spell("Lightning Bolt", "{R}"),
+            five_color_land("Command Tower", 4),
+        ];
+        let rows = DeckMetrics::from_entries(&entries).mana_balance_rows();
+        let colors: Vec<Color> = rows.iter().map(|row| row.color).collect();
+        assert_eq!(colors, vec![Color::White, Color::Red], "{rows:?}");
+    }
+
+    #[test]
+    fn an_identity_without_the_consumed_colors_reads_no_rows() {
+        let entries = [
+            spell("Lightning Bolt", "{R}"),
+            five_color_land("Command Tower", 4),
+        ];
+        let off_color = DeckMetrics::from_entries_and_command_zone(
+            &entries,
+            &[commander("Heliod", &[Color::White])],
+        );
+        assert_eq!(off_color.mana_balance_rows(), Vec::new());
+        let colorless =
+            DeckMetrics::from_entries_and_command_zone(&entries, &[commander("Kozilek", &[])]);
+        assert_eq!(colorless.mana_balance_rows(), Vec::new());
     }
 
     #[test]
