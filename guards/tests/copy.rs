@@ -89,15 +89,6 @@ fn american_spelling() -> Result<(), Box<dyn Error>> {
 
 #[test]
 fn no_spinners() -> Result<(), Box<dyn Error>> {
-    const KNOWN: &[&str] = &[
-        "components/assets/screens/screens-a.css",
-        "zite/assets/style.css",
-        "zite/src/pages/confirm_email.rs",
-        "zite/src/pages/verify.rs",
-        "zwiper-web/assets/sheets/07-screens.css",
-        "zwiper-web/src/lib/inbound/screens/auth/forgot_password.rs",
-        "zwiper/src/lib/inbound/screens/auth/forgot_password.rs",
-    ];
     let class = Regex::new(r#"class:\s*"spinner"#)?;
     let mut hits = Vec::new();
     for dir in COPY_DIRS.iter().filter(|dir| !dir.starts_with("zwipe-")) {
@@ -120,10 +111,9 @@ fn no_spinners() -> Result<(), Box<dyn Error>> {
         });
         hits.extend(matches(&rule, &path, &blanked));
     }
-    known(
+    clean(
         "No spinners: a loading state is a skeleton of the content it waits for, or a disabled control with its label:",
         hits,
-        KNOWN,
     )?;
     Ok(())
 }
