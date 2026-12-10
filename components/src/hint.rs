@@ -144,6 +144,7 @@ pub fn KeyGlyph(icon: KeyIcon) -> Element {
         KeyIcon::Sets => return rsx! { crate::SetsGlyph {} },
         KeyIcon::Layers => orangui::icons::LAYERS,
         KeyIcon::UserPlus => crate::USER_PLUS,
+        KeyIcon::More => crate::MORE_DOTS,
     };
     rsx! { DockIcon { path } }
 }

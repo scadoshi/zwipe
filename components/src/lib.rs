@@ -143,6 +143,7 @@ mod menu_foot;
 mod menu_section;
 mod mode_switch;
 mod more_ghost_rows;
+mod more_menu;
 mod opening;
 mod oracle_tag_dictionary;
 mod oracle_tag_examples;
@@ -212,7 +213,7 @@ pub use card_icon_button::{
     MELD, STAR, StarButton, StarMark, UNFLAG_LABEL, USER_PLUS,
 };
 pub use card_lift::{CARD_LIFT_MS, CardLift, LiftReopen, use_card_lift, use_lift_reopen};
-pub use card_list_fold::{CardListFold, CardListFoldGhost, FoldClear};
+pub use card_list_fold::{CardListFold, CardListFoldGhost};
 pub use card_motion::{MOTION_JS, use_card_motion};
 pub use card_proxy::{CardProxy, FIT_JS as CARD_PROXY_FIT_JS, ProxyFace, use_card_proxy_fit};
 pub use card_results_grid::{CardResultsGrid, CardResultsGridGhost};
@@ -316,6 +317,7 @@ pub use menu_foot::MenuFoot;
 pub use menu_section::MenuSection;
 pub use mode_switch::ModeSwitch;
 pub use more_ghost_rows::MoreGhostRows;
+pub use more_menu::{MORE_DOTS, MORE_OPTIONS, MoreMenu, MoreMenuGhost, MoreMenuItem};
 pub use opening::{
     Input as OpeningInput, Motion as OpeningMotion, Opening, OpeningContext, OpeningState,
     Phase as OpeningPhase, use_opening,

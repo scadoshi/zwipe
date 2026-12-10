@@ -1,14 +1,14 @@
 //! The Commanders screen's Suggested list, under the Maybeboard: the merged commander ranking dealt
 //! ten at a time under the screen's one filter, with its Show row, Swipe, the list's `?`, Show
-//! more once under the list, and Clear skips at its header's far end.
+//! more once under the list, and Clear skips in its header's more options menu.
 //!
 //! What the list knows and does is `zwipe_ui::screens::suggested_commanders`, which the web's
 //! Commanders screen runs on too; this file draws its state and performs its effects.
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, FoldClear, ListMore,
-    LoadFailed, MoreGhostRows, Toasts, use_toast,
+    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, ListMore, LoadFailed,
+    MoreGhostRows, MoreMenu, MoreMenuItem, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -189,6 +189,7 @@ pub(crate) fn SuggestedSection(
     });
 
     let clear_skips = use_callback(move |()| driver.dispatch(Action::ClearSkips));
+    let ask_clear = use_callback(move |()| clear_open.set(true));
     let on_maybe = move |oracle_id: Uuid| driver.dispatch(Action::Maybeboard(oracle_id));
     let on_dismiss = move |oracle_id: Uuid| driver.dispatch(Action::Dismiss(oracle_id));
 
@@ -214,7 +215,7 @@ pub(crate) fn SuggestedSection(
                 LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Redeal) }
             } else {
                 // Swipe sits in the list's header, so it says what gets swiped, and the clear
-                // at the header's far end names what it clears.
+                // waits in the more options menu beside it.
                 CardListFold {
                     title: model::LIST_TITLE,
                     open: fold_open,
@@ -228,8 +229,11 @@ pub(crate) fn SuggestedSection(
                             {maybeboard_model::SWIPE}
                         }
                     },
-                    end: rsx! {
-                        FoldClear { label: model::CLEAR_SKIPS, onclick: move |()| clear_open.set(true) }
+                    menu: rsx! {
+                        MoreMenu {
+                            id: "suggested-more",
+                            items: vec![MoreMenuItem::danger(model::CLEAR_SKIPS, ask_clear)],
+                        }
                     },
                     components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.set(!show_row_art()) }
                     if let Some(line) = line {

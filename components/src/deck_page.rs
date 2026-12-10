@@ -69,8 +69,8 @@ impl DeckFacts {
             PriceCurrency::Tix => m.total_price_tix,
             PriceCurrency::Usd => m.total_price_usd,
         });
-        let cards = i64::try_from(zwipe_ui::deck::profile::card_count(p, metrics))
-            .unwrap_or(p.card_count);
+        let cards =
+            i64::try_from(zwipe_ui::deck::profile::card_count(p, metrics)).unwrap_or(p.card_count);
         Self {
             cards,
             off_size: !zwipe_ui::deck::count_fits(p, cards),
@@ -239,9 +239,10 @@ pub fn DeckPage(
     }
 }
 
-/// The head: the `name`, then `byline` as a `by <byline>` chip beside it when
-/// given, over the facts as chips, with the host's `actions` at the name's
-/// right end, then
+/// The head: the `name`, its `?` and the owner's `menu` (a
+/// [`crate::MoreMenu`]) right after it, then `byline` as a `by <byline>` chip
+/// beside it when given, over the facts as chips, with the host's `actions` at
+/// the name's right end, then
 /// the featured cards (`children`,
 /// [`FeaturedCard`]s) in a centered row under them. Without a name or
 /// actions the head opens on the chips, for a host that names the deck and
@@ -252,6 +253,7 @@ pub fn DeckHead(
     #[props(default)] name: Option<String>,
     #[props(default)] byline: Option<String>,
     facts: DeckFacts,
+    #[props(default)] menu: Option<Element>,
     #[props(default)] actions: Option<Element>,
     #[props(default)] featured_class: Option<String>,
     #[props(default)] has_featured: bool,
@@ -270,6 +272,7 @@ pub fn DeckHead(
                             if let Some(name) = name {
                                 h1 { class: "deck-head-title", "{name}" }
                                 ScreenHintButton {}
+                                {menu}
                             }
                             if let Some(owner) = byline {
                                 span { class: "stat-chip stat-chip-muted deck-head-byline", "by {owner}" }

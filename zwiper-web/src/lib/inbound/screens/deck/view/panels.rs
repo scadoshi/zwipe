@@ -1,5 +1,5 @@
 //! The two sections at the foot of the deck view: Data opens Import (the owner's) and Export,
-//! Danger zone holds Clear skips and Delete, titled and buttoned in red.
+//! Danger zone holds Clear skips, titled and buttoned in red.
 
 use components::DeckActions;
 use dioxus::prelude::*;
@@ -33,27 +33,17 @@ pub fn DataPanel(
     }
 }
 
-/// Danger zone: Clear skips and Delete, each opening its dialog.
+/// Danger zone: Clear skips, opening its dialog.
 #[component]
 pub fn DangerZonePanel(dialogs: DeckDialogs) -> Element {
-    let DeckDialogs {
-        mut clear,
-        mut delete,
-        ..
-    } = dialogs;
+    let DeckDialogs { mut clear, .. } = dialogs;
     rsx! {
         DeckActions {
             title: DANGER_ZONE,
             danger: true,
-            items: vec![(MoreItem::ClearSkips, true), (MoreItem::DeleteDeck, true)],
+            items: vec![(MoreItem::ClearSkips, true)],
             settle_key: "danger",
-            on_pick: move |item| {
-                if item == MoreItem::DeleteDeck {
-                    delete.set(true);
-                } else {
-                    clear.set(true);
-                }
-            },
+            on_pick: move |_| clear.set(true),
         }
     }
 }

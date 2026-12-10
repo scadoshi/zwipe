@@ -68,6 +68,8 @@ pub(crate) fn DeckPageBody(
     name: Option<String>,
     // Who shares the deck, beside its name; the owner's own page leaves it out.
     #[props(default)] byline: Option<String>,
+    // The owner's more options menu, after the name's `?`.
+    #[props(default)] head_menu: Option<Element>,
     // The head's facts; the head is a ghost without them.
     facts: Option<DeckFacts>,
     // The featured cards with their roles.
@@ -303,7 +305,7 @@ pub(crate) fn DeckPageBody(
     let head: Element = rsx! {
         if let Some(facts) = facts {
             if phone {
-                DeckHead { name, byline, facts, has_featured: false }
+                DeckHead { name, byline, facts, menu: head_menu, has_featured: false }
                 FeaturedStrip {
                     cards: strip,
                     loaded,
@@ -316,6 +318,7 @@ pub(crate) fn DeckPageBody(
                     name,
                     byline,
                     facts,
+                    menu: head_menu,
                     has_featured: !featured.is_empty(),
                     featured_class: featured_class.to_string(),
                     for (card, role) in featured.iter().cloned() {

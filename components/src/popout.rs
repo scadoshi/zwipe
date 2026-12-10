@@ -1,7 +1,7 @@
 //! The popout shell: a small box set loose in the window that grows out of the button that opened
-//! it and runs back into it as it closes. Send to and the Sets page's Year popout use it. A popout
-//! is an element with the `popout` class and an id, holding a body (Send to's kit [`crate::Panel`]) that
-//! it uncovers as it grows. [`use_popout`] installs the script once per page, registers the popout
+//! it and runs back into it as it closes. Send to, the Sets page's Year popout and the more options
+//! menu use it. A popout is an element with the `popout` class and an id, holding a body (Send to's
+//! kit [`crate::Panel`]) that it uncovers as it grows. [`use_popout`] installs the script once per page, registers the popout
 //! and runs it with its `open` signal.
 //!
 //! The script finds its source by the button's `data-action`: the one last pressed, else the last
@@ -11,9 +11,9 @@
 //! ancestor that holds fixed boxes (a transform) is measured out, so the popout lands on its source
 //! wherever it is mounted. Reduced motion skips the growth.
 //!
-//! A dropping popout ([`Popout::drop`], the Year popout) leaves its source shown: it opens just
-//! under it (or over it, when only the room above fits), fading and growing from that edge, and
-//! runs back the same way. It takes the focus on opening and hands it back to the source as it
+//! A dropping popout ([`Popout::drop`], the Year popout and the more options menu) leaves its
+//! source shown: it opens just under it (or over it, when only the room above fits), fading and
+//! growing from that edge, and runs back the same way. It takes the focus on opening and hands it back to the source as it
 //! closes.
 
 use dioxus::prelude::*;

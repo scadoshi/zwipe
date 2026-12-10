@@ -67,10 +67,10 @@ pub fn DataGhost() -> Element {
     }
 }
 
-/// The Danger zone while the deck loads: Clear skips and Delete deck, a button each.
+/// The Danger zone while the deck loads: Clear skips and its button.
 #[component]
 pub fn DangerGhost() -> Element {
     rsx! {
-        DeckActionsGhost { title: 11, rows: vec![(11, 5), (11, 6)] }
+        DeckActionsGhost { title: 11, rows: vec![(11, 5)] }
     }
 }

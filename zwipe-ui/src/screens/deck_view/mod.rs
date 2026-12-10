@@ -65,7 +65,7 @@ pub fn dock(buy: bool) -> Vec<DockItem> {
 /// The title of the panel near the foot of the page that holds Import and Export.
 pub const DATA: &str = "Data";
 
-/// The title of the last panel, which holds Clear skips and Delete.
+/// The title of the last panel, which holds Clear skips.
 pub const DANGER_ZONE: &str = "Danger zone";
 
 /// The button that closes the Share dialog.

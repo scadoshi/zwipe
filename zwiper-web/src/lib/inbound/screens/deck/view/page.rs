@@ -8,7 +8,7 @@
 //! remove, the filter and undo, then Edit, Clone and Share.
 
 use components::icons::{CloneIcon, DockIcon, EditIcon, MINUS, PLUS, ShareIcon, UNDO};
-use components::{DeckFacts, DeckRowHost, PickedCopy, use_stack_details};
+use components::{DeckFacts, DeckRowHost, MoreMenu, MoreMenuItem, PickedCopy, use_stack_details};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -65,8 +65,10 @@ pub fn DeckWidePage(
     let DeckDialogs {
         mut clone,
         mut share,
+        mut delete,
         ..
     } = dialogs;
+    let ask_delete = use_callback(move |()| delete.set(true));
     // Quiet: the deck view's own profile fetch raises the one toast.
     // Before the editor, whose `i` opens the image preview.
     let overlays = use_kept_card_overlays("deck view printing");
@@ -231,6 +233,12 @@ pub fn DeckWidePage(
             loaded: loaded(),
             info,
             name,
+            head_menu: rsx! {
+                MoreMenu {
+                    id: "deck-more",
+                    items: vec![MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete)],
+                }
+            },
             facts,
             featured,
             format,

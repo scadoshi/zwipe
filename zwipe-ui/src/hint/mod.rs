@@ -123,11 +123,13 @@ pub enum KeyIcon {
     Layers,
     /// The Create deck button's person with a plus.
     UserPlus,
+    /// The more options button's three dots.
+    More,
 }
 
 impl KeyIcon {
     /// Every icon, in [`KeyIcon::name`] order.
-    pub const ALL: [Self; 32] = [
+    pub const ALL: [Self; 33] = [
         Self::Plus,
         Self::Minus,
         Self::Funnel,
@@ -160,6 +162,7 @@ impl KeyIcon {
         Self::Sets,
         Self::Layers,
         Self::UserPlus,
+        Self::More,
     ];
 
     /// The icon whose [`KeyIcon::name`] is `name`, or `None` for a name no
@@ -206,6 +209,7 @@ impl KeyIcon {
             Self::Sets => "sets",
             Self::Layers => "layers",
             Self::UserPlus => "user-plus",
+            Self::More => "more",
         }
     }
 }

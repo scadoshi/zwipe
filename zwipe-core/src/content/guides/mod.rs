@@ -764,7 +764,7 @@ pub static GUIDES: &[Guide] = &[
                 &[
                     Block::H2("The Commanders screen"),
                     Block::P(
-                        "Open Commanders from the menu. It holds two lists, one under the other: Maybeboard, the commanders you save, then Suggested, the ones that fit your decks. Each list has its own Show row, Swipe and Danger zone. The [[funnel]] at the bottom right narrows both lists at once.",
+                        "Open Commanders from the menu. It holds two lists, one under the other: Maybeboard, the commanders you save, then Suggested, the ones that fit your decks. Each list has its own Show row and Swipe, and a [[more]] beside Swipe that holds its clear. The [[funnel]] at the bottom right narrows both lists at once.",
                     ),
                 ],
             ),
@@ -798,7 +798,7 @@ pub static GUIDES: &[Guide] = &[
                 ("down", "undo your last swipe"),
             ]),
             Block::Note(
-                "`Clear maybeboard` empties the saved list; it asks first and there's no undo. Suggested, the other list, has its own guide: Suggested commanders.",
+                "`Clear maybeboard`, under the [[more]] beside Swipe, empties the saved list; it asks first and there's no undo. Suggested, the other list, has its own guide: Suggested commanders.",
             ),
         ],
     },
@@ -906,7 +906,7 @@ pub static GUIDES: &[Guide] = &[
                 ("down", "undo your last swipe"),
             ]),
             Block::P(
-                "Skipped commanders come back after seven days, or sooner with `Clear` beside Clear skips in the Danger zone under Suggested.",
+                "Skipped commanders come back after seven days, or sooner with `Clear skips`, under the [[more]] beside Suggested's Swipe.",
             ),
         ],
     },

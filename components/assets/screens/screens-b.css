@@ -558,7 +558,8 @@
     z-index: var(--overlay-z, 240);
 }
 
-/* ---- Popouts (components::popout): Send to and the Sets page's Year ----
+/* ---- Popouts (components::popout): Send to, the Sets page's Year and the
+   more options menu ----
    A popout is a kit panel's box (the raised surface, corner and float
    shadow, with no outline) set loose in the window,
    its script placing it and sizing it both ways. It shows from when the
@@ -1615,7 +1616,7 @@
    the app's header and the status bar strip. While an overlay is open the
    block's finished entrance stops holding (its end state is the block's
    own), so the overlay's backdrop covers the whole window. */
-:is(.content-enter, .content-enter-delayed, .chip-in, .row-enter):has(.image-preview-container, .sheet-backdrop.show, .alert-dialog-overlay) {
+:is(.content-enter, .content-enter-delayed, .chip-in, .row-enter):has(.image-preview-container, .sheet-backdrop.show, .alert-dialog-overlay, .more-menu.nav-dropdown-open) {
     animation-fill-mode: backwards;
 }
 

@@ -9,8 +9,9 @@ use ::components::screen_return::{ScreenReturns, replay_entrances, use_screen_re
 use components::icons::{CloneIcon, DockIcon, EditIcon, ShareIcon};
 use components::{
     Button, ButtonVariant, CART, DeckActions, DeckFacts, DeckFold, DeckHead, DeckStats,
-    HeldConfirmDialog, LoadFailed, ProfileRows, ScreenHint, ScreenTitle, StoreDialog, TOAST_NORMAL,
-    ToastOptions, Toasts, use_back_online, use_layer_presence, use_overlay_back_action, use_toast,
+    HeldConfirmDialog, LoadFailed, MoreMenu, MoreMenuItem, ProfileRows, ScreenHint, ScreenTitle,
+    StoreDialog, TOAST_NORMAL, ToastOptions, Toasts, use_back_online, use_layer_presence,
+    use_overlay_back_action, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -637,6 +638,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     );
     use_context_provider(|| components::KeptChips(deck_view::KEPT_CHIPS));
     let attempt_delete = use_callback(move |()| driver.dispatch(Action::Delete));
+    let ask_delete = use_callback(move |()| driver.dispatch(Action::More(MoreItem::DeleteDeck)));
 
     // Snapshot the model once per render.
     let state = driver.model.read();
@@ -687,6 +689,15 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                 DeckHead {
                                     name: deck_profile.name.to_string(),
                                     facts: DeckFacts::of_profile(&deck_profile, metrics.as_ref(), currency),
+                                    menu: rsx! {
+                                        MoreMenu {
+                                            id: "deck-more",
+                                            items: vec![
+                                                MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete)
+                                                    .disabled(!more_enabled.contains(&MoreItem::DeleteDeck)),
+                                            ],
+                                        }
+                                    },
                                 }
                                 DeckFold { fold_key: "Profile", title: "Profile", folded,
                                     div { class: "deck-stat-body",
@@ -733,7 +744,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                 DeckActions {
                                     title: deck_view::DANGER_ZONE,
                                     danger: true,
-                                    items: vec![MoreItem::ClearSkips, MoreItem::DeleteDeck].into_iter().map(|item| (item, more_enabled.contains(&item))).collect::<Vec<_>>(),
+                                    items: vec![(MoreItem::ClearSkips, more_enabled.contains(&MoreItem::ClearSkips))],
                                     on_pick: move |item| driver.dispatch(Action::More(item)),
                                 }
 

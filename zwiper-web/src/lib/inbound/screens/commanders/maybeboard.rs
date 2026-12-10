@@ -4,14 +4,14 @@
 //!
 //! `q` focuses Quick add, `/` opens the screen's filter at its name, and ↑
 //! and ↓ move through Quick add's result chips with Enter adding the
-//! highlighted one. Swipe sits in the list's header by its title and Clear
-//! maybeboard at the header's far end.
+//! highlighted one. Swipe sits in the list's header by its title, and the
+//! more options menu beside it holds Clear maybeboard.
 
 use std::collections::HashSet;
 
 use components::{
-    Button, ButtonVariant, CardListFold, FoldClear, HeldConfirmDialog, ListMore, MoreGhostRows,
-    TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
+    Button, ButtonVariant, CardListFold, HeldConfirmDialog, ListMore, MoreGhostRows, MoreMenu,
+    MoreMenuItem, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -40,6 +40,9 @@ use crate::outbound::timer;
 
 /// The saved commanders' header.
 const LIST_TITLE: &str = "Maybeboard";
+
+/// The list's more options menu.
+const MORE_MENU_ID: &str = "maybeboard-more";
 
 /// The Quick add input's id, for `q`.
 const QUICK_ADD_ID: &str = "commander-maybeboard-search";
@@ -340,6 +343,7 @@ pub(super) fn MaybeboardPanel(
 
     // Each edit takes a ticket; past the debounce the search goes out, and only the newest
     // edit's reply lands.
+    let ask_clear = use_callback(move |()| show_clear_dialog.set(true));
     let on_type = use_callback(move |text: String| {
         let ticket = quick_tickets.write().next_ticket();
         if !quick.write().type_query(text, ticket) {
@@ -465,9 +469,9 @@ pub(super) fn MaybeboardPanel(
                         components::MaybeboardGhost { art: show_row_art(), sort: sort() }
                     } else {
                         // The list is there whether or not anything is saved. Swipe sits in
-                        // its head, so it says what gets swiped, and the clear at the head's
-                        // far end names the list it empties; with nothing to list, one row
-                        // says why.
+                        // its head, so it says what gets swiped, and the clear waits in the
+                        // more options menu beside it; with nothing to list, one row says
+                        // why.
                         CardListFold {
                             title: LIST_TITLE,
                             open: list_open,
@@ -478,11 +482,13 @@ pub(super) fn MaybeboardPanel(
                                     "Swipe"
                                 }
                             },
-                            end: rsx! {
-                                FoldClear {
-                                    label: maybeboard_model::CLEAR_MAYBEBOARD,
-                                    disabled: !has_entries,
-                                    onclick: move |()| show_clear_dialog.set(true),
+                            menu: rsx! {
+                                MoreMenu {
+                                    id: MORE_MENU_ID,
+                                    items: vec![
+                                        MoreMenuItem::danger(maybeboard_model::CLEAR_MAYBEBOARD, ask_clear)
+                                            .disabled(!has_entries),
+                                    ],
                                 }
                             },
                             components::CommanderQuickAdd {

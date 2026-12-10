@@ -15,8 +15,8 @@
 use std::collections::HashSet;
 
 use components::{
-    Button, ButtonVariant, CardListFold, DockFilter, FoldClear, HeldConfirmDialog, ListMore,
-    MoreGhostRows, ScreenTitle, Toasts, use_toast,
+    Button, ButtonVariant, CardListFold, DockFilter, HeldConfirmDialog, ListMore, MoreGhostRows,
+    MoreMenu, MoreMenuItem, ScreenTitle, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -345,6 +345,7 @@ pub fn CommanderMaybeboard() -> Element {
 
     let on_create = move |card: Card| driver.create(card);
 
+    let ask_clear = use_callback(move |()| show_clear_dialog.set(true));
     let clear_maybeboard = use_callback(move |()| {
         driver.dispatch(Action::Clear);
     });
@@ -412,9 +413,9 @@ pub fn CommanderMaybeboard() -> Element {
                         components::MaybeboardGhost { art: show_row_art(), sort }
                     } else {
                         // The list is there whether or not anything is saved. Swipe sits in
-                        // its head, so it says what gets swiped, and the clear at the head's
-                        // far end names the list it empties; with nothing to list, one row
-                        // says why.
+                        // its head, so it says what gets swiped, and the clear waits in the
+                        // more options menu beside it; with nothing to list, one row says
+                        // why.
                         CardListFold {
                             title: model::BOARD_TITLE,
                             open: list_open,
@@ -425,11 +426,13 @@ pub fn CommanderMaybeboard() -> Element {
                                     {model::SWIPE}
                                 }
                             },
-                            end: rsx! {
-                                FoldClear {
-                                    label: model::CLEAR_MAYBEBOARD,
-                                    disabled: nothing_saved,
-                                    onclick: move |()| show_clear_dialog.set(true),
+                            menu: rsx! {
+                                MoreMenu {
+                                    id: "maybeboard-more",
+                                    items: vec![
+                                        MoreMenuItem::danger(model::CLEAR_MAYBEBOARD, ask_clear)
+                                            .disabled(nothing_saved),
+                                    ],
                                 }
                             },
                             components::CommanderQuickAdd {

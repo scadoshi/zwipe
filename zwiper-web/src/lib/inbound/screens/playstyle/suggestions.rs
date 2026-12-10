@@ -8,8 +8,8 @@
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, FoldClear, ListMore,
-    MoreGhostRows, Mounted, TOAST_LONG, spawn_write, use_mounted,
+    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, ListMore, MoreGhostRows,
+    MoreMenu, MoreMenuItem, Mounted, TOAST_LONG, spawn_write, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
@@ -37,6 +37,9 @@ use crate::inbound::router::Route;
 /// What [`use_held`] asks the suggestions route for: no list, only the profile and deck count,
 /// since the list deals from the merged ranking.
 const HELD_LIMIT: u32 = 0;
+
+/// The list's more options menu.
+const MORE_MENU_ID: &str = "suggested-more";
 
 /// The suggested commanders list: its [`State`] and what its rows, Swipe and Clear skips do.
 /// Cheap to copy; every field is a signal or a callback.
@@ -363,7 +366,7 @@ pub(crate) fn use_suggestions(filter: Signal<CardQueryBuilder>) -> Suggestions {
 }
 
 /// The list's fold, titled `title`: Swipe and the list's `?` in its header by the title and
-/// Clear skips at the header's far end, the empty lines and the rows, each expanding into `expanded_card`. Show more's ghost rows sit between the rows held
+/// Clear skips in the more options menu beside them, the empty lines and the rows, each expanding into `expanded_card`. Show more's ghost rows sit between the rows held
 /// before it and the rows its page dealt. `controls` sit first under its heading.
 #[component]
 pub(crate) fn SuggestedFold(
@@ -395,9 +398,10 @@ pub(crate) fn SuggestedFold(
     let on_maybe =
         use_callback(move |oracle_id: Uuid| dispatch.call(Action::Maybeboard(oracle_id)));
     let on_dismiss = use_callback(move |oracle_id: Uuid| dispatch.call(Action::Dismiss(oracle_id)));
+    let ask_clear = use_callback(move |()| list.ask_clear());
     rsx! {
-        // Swipe sits in the list's header, so it says what gets swiped, and the clear at the
-        // header's far end names what it clears.
+        // Swipe sits in the list's header, so it says what gets swiped, and the clear waits in
+        // the more options menu beside it.
         CardListFold {
             title,
             open,
@@ -411,8 +415,11 @@ pub(crate) fn SuggestedFold(
                     "Swipe"
                 }
             },
-            end: rsx! {
-                FoldClear { label: suggested::CLEAR_SKIPS, onclick: move |()| list.ask_clear() }
+            menu: rsx! {
+                MoreMenu {
+                    id: MORE_MENU_ID,
+                    items: vec![MoreMenuItem::danger(suggested::CLEAR_SKIPS, ask_clear)],
+                }
             },
             {controls}
             if let Some(line) = line {
