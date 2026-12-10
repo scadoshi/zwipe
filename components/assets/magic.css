@@ -5811,3 +5811,25 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 .action-dock {
     gap: 2px;
 }
+
+/* A deck's two views are two screens, so their switch reads as tabs: two
+   equal halves across the page at a button's height, the same distance from
+   the head above and the cards below on both views. */
+.chip-row.deck-page-switch {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+}
+
+.deck-page-split > .chip-row.deck-page-switch {
+    margin-bottom: 0;
+}
+
+.chip-row.deck-page-switch > * {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    min-height: var(--button-h, 2.25rem);
+    text-align: center;
+}
