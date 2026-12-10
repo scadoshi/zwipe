@@ -125,40 +125,48 @@ fn GuideGallery(shots: Vec<Shot>) -> Element {
     }
 }
 
-/// The filter row above the guides, in the app's chip-row anatomy: the
-/// "Filter" label chip, the search box with the shared clear button, then a
-/// chip per tag. Search and tag narrow the same list.
+/// The two filter rows above the guides, in the app's chip-row anatomy: the
+/// "Search" label and the search box with the shared clear button, then the
+/// "Tag" label and a chip per tag. Search and tag narrow the same list.
 #[component]
 fn GuideFilter(query: Signal<String>, selected: Signal<Option<&'static str>>) -> Element {
     rsx! {
         // A tag or a search settles the guides into place (`crate::settle`).
-        div { class: "guide-filter", "data-settle": "",
-            CompactField {
-                id: "guide-search",
-                label: "Filter",
-                aria_label: "Search guides",
-                class: "guide-search-input",
-                value: query(),
-                clear_label: "Clear search",
-                on_input: move |typed| query.set(typed),
-                on_clear: move |()| query.set(String::new()),
+        div { class: "guide-filter guide-filter-rows", "data-settle": "",
+            div { class: "chip-row",
+                CompactField {
+                    id: "guide-search",
+                    label: "Search",
+                    aria_label: "Search guides",
+                    class: "guide-search-input",
+                    value: query(),
+                    clear_label: "Clear search",
+                    on_input: move |typed| query.set(typed),
+                    on_clear: move |()| query.set(String::new()),
+                }
             }
-            button {
-                class: if selected().is_none() { "chip selected" } else { "chip" },
-                onclick: move |_| selected.set(None),
-                "All"
-            }
-            for tag in guides::TAGS.iter().copied() {
-                button {
-                    class: if selected() == Some(tag) { "chip selected" } else { "chip" },
-                    onclick: move |_| {
-                        if selected() == Some(tag) {
-                            selected.set(None);
-                        } else {
-                            selected.set(Some(tag));
+            // The chips wrap in their own box, so a second line starts under the first chip.
+            div { class: "chip-row guide-filter-tags",
+                span { class: "chip-row-label", "Tag" }
+                div { class: "guide-filter-chips",
+                    button {
+                        class: if selected().is_none() { "chip selected" } else { "chip" },
+                        onclick: move |_| selected.set(None),
+                        "All"
+                    }
+                    for tag in guides::TAGS.iter().copied() {
+                        button {
+                            class: if selected() == Some(tag) { "chip selected" } else { "chip" },
+                            onclick: move |_| {
+                                if selected() == Some(tag) {
+                                    selected.set(None);
+                                } else {
+                                    selected.set(Some(tag));
+                                }
+                            },
+                            "{tag}"
                         }
-                    },
-                    "{tag}"
+                    }
                 }
             }
         }
@@ -383,7 +391,7 @@ mod tests {
     fn the_filter_labels_in_plain_text_and_clears_through_the_shared_wrap() {
         let empty = filter_html("");
         assert!(
-            empty.contains(r#"<label class="chip-row-label" for="guide-search">Filter<"#),
+            empty.contains(r#"<label class="chip-row-label" for="guide-search">Search<"#),
             "{empty}"
         );
         assert!(empty.contains(r#"class="input-clear-wrap""#), "{empty}");

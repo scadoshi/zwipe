@@ -402,3 +402,86 @@
         animation: none;
     }
 }
+
+/* ---- The index as two filter rows over a grid of guide boxes ---- */
+
+/* Search on one row and the tags on the next, each under its own label, as
+   the Decks page stacks Group over Sort. */
+.guide-filter.guide-filter-rows {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.guide-filter-rows > .chip-row {
+    margin-bottom: 0;
+}
+
+/* The search runs the width of one guide box: the whole row on a phone, and
+   on a wide screen it ends where the first column ends. */
+.guide-filter-rows .input-clear-wrap {
+    flex: 1 1 12rem;
+    width: auto;
+    max-width: none;
+    margin-bottom: 0;
+}
+
+@media (min-width: 60rem) {
+    .guide-filter-rows > .chip-row:first-child {
+        max-width: calc((100% - var(--space-2)) / 2);
+    }
+}
+
+/* The label stays at the head while the chips wrap beside it, so a second
+   line of chips starts under the first chip and not under the label. */
+.guide-filter-tags {
+    flex-wrap: nowrap;
+    align-items: baseline;
+}
+
+.guide-filter-tags > .chip-row-label {
+    flex: none;
+}
+
+.guide-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+/* Each guide is a box like a deck's row, two to a line on a wide screen and
+   the pair as tall as each other. The box is the separator, so the rule over
+   a row is gone. */
+.guide-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+@media (min-width: 60rem) {
+    .guide-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.guide-list > .guide-card {
+    padding: var(--space-4);
+    border-radius: var(--panel-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.guide-list > .guide-card + .guide-card::before {
+    content: none;
+}
+
+@media (hover: hover) {
+    .guide-list > .guide-card:hover {
+        background-color: color-mix(in srgb, var(--text-primary) 11%, var(--bg-primary));
+    }
+
+    .guide-list > .guide-card:hover h2 {
+        color: var(--text-primary);
+    }
+}

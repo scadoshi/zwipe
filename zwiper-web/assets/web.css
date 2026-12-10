@@ -2025,6 +2025,12 @@ body {
         padding: 0 var(--space-5) var(--space-4);
         box-sizing: border-box;
     }
+
+    /* The guides index is a grid of boxes, not a text page, so it takes the
+       page width a list page does. A guide itself keeps the reading column. */
+    .web-guides:has(> .guide-list) {
+        max-width: var(--web-page-max);
+    }
 }
 
 /* ---- New version notice ----
