@@ -5308,7 +5308,7 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 
 /* A colored action's tint trades the button's gray for its color as the drag
    goes, ending at the cap over the page color. */
-.swipe-dock-btn:is([data-tone="success"], [data-tone="warning"], [data-tone="error"]) {
+.swipe-dock-btn:is([data-tone="success"], [data-tone="maybe"], [data-tone="error"]) {
     --swipe-cap: 10%;
     --swipe-gray: calc((1 - var(--sw-d, 1)) * 12%);
 }
@@ -5318,9 +5318,9 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     --swipe-flash-ink: var(--on-color-success);
 }
 
-.swipe-dock-btn[data-tone="warning"] {
-    --swipe-tone: var(--color-warning);
-    --swipe-flash-ink: var(--on-color-warning);
+.swipe-dock-btn[data-tone="maybe"] {
+    --swipe-tone: var(--color-maybe);
+    --swipe-flash-ink: var(--on-color-maybe);
 }
 
 .swipe-dock-btn[data-tone="error"] {
@@ -5328,7 +5328,7 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     --swipe-flash-ink: var(--on-color-error);
 }
 
-.swipe-dock-btn:is([data-tone="success"], [data-tone="warning"], [data-tone="error"]) {
+.swipe-dock-btn:is([data-tone="success"], [data-tone="maybe"], [data-tone="error"]) {
     --swipe-flash-bg: var(--swipe-tone);
 }
 

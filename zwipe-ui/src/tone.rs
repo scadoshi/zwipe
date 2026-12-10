@@ -8,7 +8,7 @@ pub enum Tone {
     Add,
     /// Removing: red.
     Remove,
-    /// Setting aside: yellow.
+    /// Setting aside: the maybe color, blue where the theme has one.
     SetAside,
     /// Passing over or undoing: gray.
     Pass,
@@ -21,7 +21,7 @@ impl Tone {
         match self {
             Self::Add => "success",
             Self::Remove => "error",
-            Self::SetAside => "warning",
+            Self::SetAside => "maybe",
             Self::Pass => "muted",
         }
     }

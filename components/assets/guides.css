@@ -151,7 +151,7 @@
 }
 
 .swipe-maybe {
-    color: var(--ink-color-warning, var(--color-warning));
+    color: var(--color-maybe);
     font-weight: 700;
 }
 

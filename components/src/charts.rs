@@ -768,7 +768,7 @@ mod tests {
     fn a_column_fills_in_its_action_color_and_a_skip_stays_gray() {
         for (tone, color) in [
             (Tone::Add, "success"),
-            (Tone::SetAside, "warning"),
+            (Tone::SetAside, "maybe"),
             (Tone::Remove, "error"),
         ] {
             assert_eq!(
