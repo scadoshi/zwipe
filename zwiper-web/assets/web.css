@@ -618,11 +618,23 @@ body {
 
 /* ---- Drawers over the footer ----
 
-   Every side drawer, the kit's and the narrow one, ends the same gap above
-   the footer while it is in view, its dock with it (`--web-footer-lift`,
-   which footer_lift.rs keeps on the root). */
+   A drawer that leaves the page in use ends the same gap above the footer
+   while it is in view, its dock with it (`--web-footer-lift`, which
+   footer_lift.rs keeps on the root). One that dims the page covers the
+   footer with the rest of it, so it keeps the window's foot as its floor:
+   every drawer that always dims, and on a phone the ones that dim there. */
 :root {
     --sheet-drawer-floor: var(--web-footer-lift, 0px);
+}
+
+.sheet-form-drawer:has(> .sheet-backdrop:not(.sheet-dim-phone)) {
+    --sheet-drawer-floor: 0px;
+}
+
+@media (max-width: 59.99rem) {
+    .sheet-form-drawer {
+        --sheet-drawer-floor: 0px;
+    }
 }
 
 /* ---- Settings lists (Account, Config) ---- */
