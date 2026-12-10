@@ -3473,6 +3473,18 @@ html.keyboard-up .swipe-dock-pair {
     .deck-side {
         --chart-label-w: 7.5rem;
         --chart-count-w: 3.5rem;
+        --chart-count-align: left;
+    }
+
+    /* A count starts right after its bar, so a short one never floats at
+       the far edge of the shared column. */
+    .deck-side .color-bar-count {
+        text-align: left;
+    }
+
+    .deck-side .color-bar-row > .color-bar-count,
+    .deck-side .color-bar-row > .fulfillment-count {
+        justify-self: stretch;
     }
 
     /* A word or chip label wraps inside the shared column, and a chip hugs
@@ -3494,8 +3506,7 @@ html.keyboard-up .swipe-dock-pair {
         grid-template-columns: var(--chart-label-w) minmax(0, 1fr) var(--chart-count-w);
     }
 
-    .deck-side .color-bar-row > :first-child,
-    .deck-side .color-bar-row > :last-child {
+    .deck-side .color-bar-row > :first-child {
         justify-self: end;
     }
 

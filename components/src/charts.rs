@@ -85,10 +85,10 @@ const VERTICAL_MIN_SLOTS: usize = 4;
 
 /// A horizontal row's count cell. Its `chart-row-count` class sets the width,
 /// a host's `--chart-count-w` or else the `--chart-own-count-w` given here.
-const COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:3ch;text-align:right;flex-shrink:0;";
+const COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:3ch;text-align:var(--chart-count-align,right);flex-shrink:0;";
 
 /// [`COUNT_CELL_STYLE`] a character wider, for a count with a suffix.
-const SUFFIXED_COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:4ch;text-align:right;flex-shrink:0;";
+const SUFFIXED_COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:4ch;text-align:var(--chart-count-align,right);flex-shrink:0;";
 
 /// How a [`BarChart`] lays its bars and labels out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -698,7 +698,7 @@ fn OddsRow(
             }
             span {
                 class: "chart-row-count",
-                style: "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:4ch;text-align:right;flex-shrink:0;",
+                style: "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:4ch;text-align:var(--chart-count-align,right);flex-shrink:0;",
                 "{pct}%"
             }
         }
@@ -761,7 +761,7 @@ pub fn ManaFulfillment(rows: Vec<ManaBalanceRow>, hint: Option<Element>) -> Elem
                     }
                     span {
                         class: "fulfillment-count",
-                        style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;white-space:nowrap;text-align:right;flex-shrink:0;",
+                        style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;white-space:nowrap;text-align:var(--chart-count-align,right);flex-shrink:0;",
                         "{produced}/{consumed}"
                     }
                 }
