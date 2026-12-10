@@ -94,12 +94,11 @@
 
 .chip-xs {
     display: inline-block;
-    padding: 0.15rem var(--space-2);
+    padding: 0 var(--space-2);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     /* A button element, so the host's face has to be named. */
     font-family: inherit;
-    font-size: 0.7rem;
     color: var(--text-primary);
     cursor: pointer;
     transition: all 0.2s ease;

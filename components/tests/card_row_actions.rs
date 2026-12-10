@@ -284,8 +284,8 @@ fn a_touch_screen_spaces_the_buttons_8px_apart_as_a_mouse_does() {
     }
     let phone = phone_block();
     let row = rule(phone, ".card-action-row");
-    assert!(row.contains("gap: var(--space-2);"), "{row}");
-    assert!(row.contains("margin-top: var(--space-2);"), "{row}");
+    assert!(row.contains("gap: var(--space-4) var(--space-2);"), "{row}");
+    assert!(row.contains("margin-top: var(--space-4);"), "{row}");
 }
 
 #[test]
@@ -312,12 +312,12 @@ fn on_a_phone_each_button_reaches_half_the_gap_so_neighbors_meet_at_its_middle()
     let phone = phone_block();
     let reach = rule(phone, ".card-action-btn::before");
     assert!(
-        reach.contains("inset: calc(-1 * var(--space-1) - 1px);"),
-        "4px past the border, half the 8px gap: {reach}"
+        reach.contains("inset: calc(-1 * var(--space-2) - 1px) calc(-1 * var(--space-1) - 1px);"),
+        "past the border, half the 16px gap between lines and half the 8px gap on a line: {reach}"
     );
     let last = rule(phone, ".card-action-row:last-child");
     assert!(
-        last.contains("margin-bottom: var(--space-1);"),
+        last.contains("margin-bottom: var(--space-2);"),
         "the bottom row's reach stays inside the row: {last}"
     );
 }

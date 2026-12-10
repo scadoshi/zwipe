@@ -164,7 +164,6 @@ button {
 /* A text Button floating in a dock (the deck view's Cards, the maybeboard's
    action): the bar is its chrome. */
 .action-dock > .btn-action {
-    min-height: 2.4rem;
     margin: var(--dock-inset) 0;
     border-radius: max(0.15rem, calc(var(--dock-radius) - 1px - var(--dock-inset)));
     border: none;
@@ -209,7 +208,6 @@ button {
 
 .swipe-source-chips > .chip,
 .swipe-confirm-pair > .chip {
-    padding: var(--space-1) var(--space-2);
     white-space: nowrap;
 }
 
@@ -277,10 +275,9 @@ button {
 }
 
 /* A sign-in form's submit: the kit's full-width button under the last
-   field, with the field's corners and padding. */
+   field, with the field's corners. */
 .form-submit > .btn {
     margin: 0;
-    padding: var(--space-3) var(--space-4);
     border-radius: var(--chip-radius);
 }
 
@@ -494,15 +491,12 @@ button {
 }
 
 .tag-chip {
-    height: 30px;
     padding: 0 0.75rem;
     display: inline-flex;
     align-items: center;
-    box-sizing: border-box;
     border: 0;
     border-radius: var(--chip-radius);
-    font: inherit;
-    font-size: 0.8125rem;
+    font-family: inherit;
     font-weight: 500;
     white-space: nowrap;
     color: var(--text-primary);
@@ -560,7 +554,7 @@ button {
 
 .tag-chip-ghost {
     width: 5rem;
-    height: 30px;
+    height: var(--chip-h);
     border-radius: var(--chip-radius);
 }
 
@@ -611,10 +605,6 @@ button {
     border: 1px solid var(--ink-text-muted, var(--text-muted));
     border-radius: var(--chip-radius);
     cursor: pointer;
-}
-
-.tag-field .tag-chip {
-    height: 26px;
 }
 
 /* The skeleton's shapes: a section's heading bar, and a field's box, empty and pulsing. */
@@ -777,8 +767,8 @@ button {
 .app-nav-logout {
     display: inline-flex;
     align-items: center;
-    height: 1.7rem;
-    padding: var(--space-1);
+    height: var(--button-h);
+    padding: 0;
     border: none;
     background: none;
     color: var(--text-primary);
@@ -807,11 +797,7 @@ button {
 }
 
 /* Log out sits beside filled icon squares in the bar and in the drawer, so
-   it takes their fill and their height. */
-.menu-icons .app-nav-logout {
-    height: 36px;
-}
-
+   it takes their fill. */
 .app-nav-logout {
     padding-inline: var(--space-3);
     border-radius: var(--panel-radius);

@@ -11,6 +11,16 @@
     --reading-max: 60rem;
 }
 
+/* The app's own chips stand a chip tall at the chip's text size, as the
+   kit's do, the label centered, so none sets a vertical padding. */
+:is(.detail-chip, .chip-note, .chip-xs, .tag-chip, .card-row-price, .card-row-stat, .card-action-btn, .card-flip-button, .badge-verified, .badge-unverified, .badge-expiry) {
+    box-sizing: border-box;
+    min-height: var(--chip-h);
+    align-content: center;
+    align-items: center;
+    font-size: 0.75rem;
+}
+
 /* ---- Chip (orangui::Chip): the mana glyph inside a chip ---- */
 
 .chip .ms {
@@ -350,10 +360,9 @@
 .card-row-price,
 .card-row-stat {
     flex: 0 0 auto;
-    padding: 0.1rem var(--space-2);
+    padding: 0 var(--space-2);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
-    font-size: 0.7rem;
     white-space: nowrap;
 }
 
@@ -832,10 +841,9 @@ i.ms.ms-cost.ms-gp {
    outline. */
 .detail-chip {
     display: inline-block;
-    padding: 0.15rem var(--space-2);
+    padding: 0 var(--space-2);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
-    font-size: 0.75rem;
     color: var(--ink-text-muted, var(--text-muted));
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
@@ -1055,9 +1063,15 @@ button.set-chip:focus-visible {
     height: 1rem;
 }
 
-.set-filter .tag-chip,
-.set-controls .tag-chip-ghost {
-    height: 2.25rem;
+/* Year is a button, so it and its ghost, the first, stand a button tall,
+   in a button's text size. */
+.set-year-open,
+.set-controls .tag-chip-ghost:first-child {
+    min-height: var(--button-h);
+    font-size: 0.8125rem;
+}
+
+.set-filter .tag-chip {
     gap: 0.35em;
 }
 
@@ -1267,9 +1281,8 @@ button.set-chip:focus-visible {
 }
 
 .card-action-btn {
-    padding: var(--space-1) var(--space-2);
+    padding: 0 var(--space-2);
     font-family: inherit;
-    font-size: 0.85rem;
     border-radius: var(--chip-radius);
     /* The kit's gray fill, no outline: the squircle mask cuts a border. The
        clear edge keeps the button's height. */
@@ -1284,14 +1297,12 @@ button.set-chip:focus-visible {
 }
 
 /* A card's icon buttons (CardIconButton: Image, Flip, Meld, the Star
-   toggle): a text button's box around the icon. The icon draws a fifth
-   larger than the text, and the padding gives that room back, so the button
-   stands exactly as high as Printings beside it. */
+   toggle): a text button's box around the icon, which draws a fifth larger
+   than the text. */
 .card-action-btn.card-action-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: calc(var(--space-1) - 0.1em) var(--space-2);
 }
 
 .card-action-icon > .action-dock-icon {
@@ -1327,14 +1338,11 @@ button.set-chip:focus-visible {
 }
 
 @media (max-width: 899px) {
-    /* A card's actions on a phone stand 2rem high, 8px apart as with a
-       mouse, and each reaches 4px past its edges, half the gap, so
-       neighboring reaches meet at the gap's middle without overlapping. */
+    /* A card's actions on a phone sit 8px apart on a line as with a mouse
+       and 16px apart between lines, and each reaches half of each gap past
+       its edges, so its tap box is 42px tall and neighboring boxes meet at
+       the gap's middle without overlapping. */
     .card-action-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 2rem;
         position: relative;
     }
 
@@ -1342,24 +1350,24 @@ button.set-chip:focus-visible {
     .card-action-btn::before {
         content: "";
         position: absolute;
-        inset: calc(-1 * var(--space-1) - 1px);
+        inset: calc(-1 * var(--space-2) - 1px) calc(-1 * var(--space-1) - 1px);
     }
 
     .card-action-row {
-        gap: var(--space-2);
-        margin-top: var(--space-2);
+        gap: var(--space-4) var(--space-2);
+        margin-top: var(--space-4);
     }
 
     /* The bottom row keeps its reach inside a row that clips as it eases
        open. */
     .card-action-row:last-child {
-        margin-bottom: var(--space-1);
+        margin-bottom: var(--space-2);
     }
 }
 
 /* On a touch screen the kit gives every button a tap box at least 44px
    each way, which would overlap a neighbor 8px away. A card action's box
-   takes the phone reach instead, 4px past its edges, half the gap, so
+   takes a reach instead, 4px past its edges, half the gap, so
    neighboring boxes meet at the gap's middle. The row in the selector
    outweighs the kit's rule. */
 @media (pointer: coarse) {
@@ -1654,13 +1662,12 @@ button.set-chip:focus-visible {
    then the wider Printings. */
 .card-details-ghost .card-details-ghost-button {
     display: inline-block;
-    width: 3.325rem;
-    height: 1.375rem;
+    width: 2.925rem;
     border-radius: var(--chip-radius);
 }
 
 .card-details-ghost .card-details-ghost-button-wide {
-    width: 5.825rem;
+    width: 5.175rem;
 }
 
 /* ---- CardDetails footer ----
@@ -2063,6 +2070,8 @@ button.set-chip:focus-visible {
 .card-proxy .stat-chip,
 .card-proxy .chip,
 .card-proxy .card-row-price {
+    /* A stock card's chips scale with its text, so they keep no fixed height. */
+    min-height: 0;
     padding: 0.15em 0.5em;
     border-radius: 0.4em;
     font-size: 0.8em;
@@ -2258,14 +2267,13 @@ button.set-chip:focus-visible {
 }
 
 .card-flip-button {
-    padding: var(--space-1) var(--space-3);
+    padding: 0 var(--space-3);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     /* The kit's gray, made opaque over the card's image. */
     background: color-mix(in srgb, var(--text-primary) var(--gray-rest), var(--bg-primary));
     color: var(--text-primary);
     font-family: var(--font-ui, "JetBrains Mono", monospace);
-    font-size: 0.75rem;
     font-weight: 400;
     letter-spacing: 0.05em;
     line-height: 1;
@@ -2951,7 +2959,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .skeleton-chip {
     width: 3rem;
-    height: 1.7rem;
+    height: var(--chip-h);
     border-radius: var(--chip-radius);
     background-color: var(--bg-primary);
     border: 1px solid var(--border-secondary);
@@ -3055,14 +3063,10 @@ html.keyboard-up .swipe-dock-pair {
     height: auto;
 }
 
-.home-deck-tile-chips > .home-deck-skeleton-chip {
-    height: 1.525rem;
-}
-
 .home-deck-tile-chips:has(> .home-deck-skeleton-chip)::after {
     content: "";
     width: 55%;
-    height: 1.525rem;
+    height: var(--chip-h);
     box-sizing: border-box;
     border: 1px solid var(--border-secondary);
     border-radius: var(--chip-radius);
@@ -3095,7 +3099,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .home-colors > .settings-list-header .btn-action {
-    padding: var(--space-1) var(--space-2);
+    padding-inline: var(--space-2);
 }
 
 /* The panel's one line while it has no counts to draw. */
@@ -3175,7 +3179,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .home-decks > .settings-list-header .btn-action {
-    padding: var(--space-1) var(--space-2);
+    padding-inline: var(--space-2);
 }
 
 /* The panel's one line while it has no deck to draw or the fetch failed. */
@@ -3267,7 +3271,6 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-deck-skeleton-chip {
     width: 70%;
-    height: 1.35rem;
 }
 
 /* ---- DangerZone (components::DangerZone) ---- */
@@ -3279,11 +3282,10 @@ html.keyboard-up .swipe-dock-pair {
    pointer. */
 .chip-note {
     display: inline-block;
-    padding: var(--space-1) var(--space-2);
+    padding: 0 var(--space-2);
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
-    font-size: 0.75rem;
     color: var(--ink-text-muted, var(--text-muted));
 }
 
@@ -4299,7 +4301,7 @@ h3.group-heading {
 .group-head :is(.card-group-tail, .deck-stack-tail, .deck-fold-accessory) {
     display: flex;
     flex: none;
-    align-items: stretch;
+    align-items: center;
     gap: 8px;
     margin: 0;
 }
@@ -4317,8 +4319,7 @@ h3.group-heading {
 
 /* The head's buttons (a list's ? and Swipe, a group's cart) are the same filled squircles. */
 .group-head :is(.btn-icon, .btn-action, .info-button) {
-    height: auto;
-    min-height: 2.5rem;
+    height: var(--button-h);
     margin: 0;
     border: 0;
     border-radius: var(--chip-radius);
@@ -4328,7 +4329,7 @@ h3.group-heading {
 }
 
 .group-head :is(.btn-icon, .info-button) {
-    width: 2.5rem;
+    width: var(--button-h);
 }
 
 .group-head .btn-action {

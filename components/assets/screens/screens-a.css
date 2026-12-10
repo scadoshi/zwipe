@@ -416,12 +416,7 @@ img.card-ghost {
     margin-top: 0;
 }
 
-/* Home's buttons take the row's height, level with the Live tag, and the
-   scope button eases to its new label's width on a switch. */
-.home-hero .stats-source > .card-action-btn {
-    align-self: stretch;
-}
-
+/* The scope button eases to its new label's width on a switch. */
 .home-hero .stats-source > .hero-scope {
     transition:
         width 0.25s ease,

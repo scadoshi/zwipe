@@ -1,5 +1,6 @@
-//! A phone's card actions stand 8px apart as a wide window's do, each reaching half the gap
-//! past its edges, so neighboring reaches meet at the gap's middle without overlapping.
+//! A phone's card actions stand a chip tall, 8px apart on a line as a wide window's do and 16px
+//! apart between lines, each reaching half of each gap past its edges, so neighboring reaches
+//! meet at the gap's middle without overlapping and a tap box is at least 40px tall.
 
 const MAGIC: &str = include_str!("../assets/magic.css");
 
@@ -26,6 +27,7 @@ fn px(length: &str) -> Option<f64> {
             match term {
                 "var(--space-1)" => return Some(4.0),
                 "var(--space-2)" => return Some(8.0),
+                "var(--space-4)" => return Some(16.0),
                 _ => {}
             }
             match term.strip_suffix("rem") {
@@ -42,8 +44,11 @@ fn value<'css>(body: &'css str, property: &str) -> Option<&'css str> {
     rest.split(';').next()
 }
 
+/// The kit's `--chip-h`, 1.625rem, in px.
+const CHIP_H: f64 = 26.0;
+
 #[test]
-fn a_phone_s_card_action_reaches_half_the_gap_past_its_border() {
+fn a_phone_s_card_action_reaches_half_of_each_gap_past_its_border() {
     // An absolute reach is placed from the padding box, inside the border.
     let media = MAGIC
         .find("@media (max-width: 899px) {\n    /* A card's actions on a phone")
@@ -52,22 +57,32 @@ fn a_phone_s_card_action_reaches_half_the_gap_past_its_border() {
     let border = value(base, "border")
         .and_then(|border| px(border.split(' ').next()?))
         .expect("the border's width");
+    let chips = rule(MAGIC, 0, ":is(.detail-chip, ").expect("the chips' shared rule");
+    assert!(chips.contains(".card-action-btn"), "{chips}");
+    assert_eq!(value(chips, "min-height"), Some("var(--chip-h)"), "{chips}");
     let button = rule(MAGIC, media, ".card-action-btn {").expect("the button rule");
-    let height = value(button, "min-height")
-        .and_then(px)
-        .expect("the phone height");
+    assert!(!button.contains("height"), "a chip tall on a phone too: {button}");
     let reach = rule(MAGIC, media, ".card-action-btn::before {").expect("the reach rule");
-    let inset = value(reach, "inset").and_then(px).expect("the reach");
+    let (up, across) = value(reach, "inset")
+        .and_then(|inset| inset.split_once(") "))
+        .and_then(|(up, across)| Some((px(&format!("{up})"))?, px(across)?)))
+        .expect("the reach, up and down then across");
     let row = rule(MAGIC, media, ".card-action-row {").expect("the row rule");
-    let gap = value(row, "gap").and_then(px).expect("the row's gap");
-    let past_edge = inset - border;
+    let (lines, buttons) = value(row, "gap")
+        .and_then(|gap| gap.split_once(' '))
+        .and_then(|(lines, buttons)| Some((px(lines)?, px(buttons)?)))
+        .expect("the gaps, between lines then between buttons");
     assert!(
-        (2.0 * past_edge - gap).abs() < 0.01,
-        "{past_edge}px past each edge, {gap}px gap"
+        (2.0 * (across - border) - buttons).abs() < 0.01,
+        "{across}px across, {buttons}px between buttons"
     );
-    let reached = height - 2.0 * border + 2.0 * inset;
     assert!(
-        (reached - 40.0).abs() < 0.01,
-        "{height}px tall, {border}px border, {inset}px reach: {reached}px"
+        (2.0 * (up - border) - lines).abs() < 0.01,
+        "{up}px up and down, {lines}px between lines"
+    );
+    let reached = CHIP_H - 2.0 * border + 2.0 * up;
+    assert!(
+        reached >= 40.0,
+        "{CHIP_H}px tall, {border}px border, {up}px reach: {reached}px"
     );
 }

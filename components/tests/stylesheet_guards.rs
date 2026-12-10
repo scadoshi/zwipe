@@ -240,10 +240,16 @@ const MAGIC_ROWS: &[Row] = &[
         "966dbd852: only a word too long for the cell breaks, so the table never overflows",
     ),
     (
+        "",
+        ":is(.detail-chip, .chip-note, .chip-xs, .tag-chip, .card-row-price, .card-row-stat, .card-action-btn, .card-flip-button, .badge-verified, .badge-unverified, .badge-expiry)",
+        Want::Has("min-height: var(--chip-h);"),
+        "every chip of the app's own stands the kit's chip height",
+    ),
+    (
         PHONE_CARD_ACTIONS,
         ".card-action-btn",
-        Want::Has("min-height: 2rem;"),
-        "tap target: a phone's card action stands 2rem high",
+        Want::Lacks("height"),
+        "a phone's card action stands a chip tall, as with a mouse; its reach is the tap target",
     ),
     (
         PHONE_CARD_ACTIONS,
@@ -254,19 +260,19 @@ const MAGIC_ROWS: &[Row] = &[
     (
         PHONE_CARD_ACTIONS,
         ".card-action-btn::before",
-        Want::Has("inset: calc(-1 * var(--space-1) - 1px);"),
-        "tap target: each action reaches half the gap past its edges",
+        Want::Has("inset: calc(-1 * var(--space-2) - 1px) calc(-1 * var(--space-1) - 1px);"),
+        "tap target: each action reaches half of each gap past its edges",
     ),
     (
         PHONE_CARD_ACTIONS,
         ".card-action-row",
-        Want::Has("gap: var(--space-2);"),
-        "tap target: two 4px reaches meet in an 8px gap",
+        Want::Has("gap: var(--space-4) var(--space-2);"),
+        "tap target: two reaches meet in the 8px gap on a line and the 16px gap between lines",
     ),
     (
         PHONE_CARD_ACTIONS,
         ".card-action-row:last-child",
-        Want::Has("margin-bottom: var(--space-1);"),
+        Want::Has("margin-bottom: var(--space-2);"),
         "tap target: the bottom row's reach stays inside a clipping row",
     ),
     (
