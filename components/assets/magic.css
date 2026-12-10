@@ -292,7 +292,7 @@
     stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
-    color: var(--ink-text-muted, var(--text-muted));
+    color: var(--text-primary);
     transform: rotate(180deg);
     transform-origin: center;
     transition: transform 0.2s ease;
@@ -967,12 +967,10 @@ button.set-chip:focus-visible {
     mask: var(--set-icon) center / contain no-repeat;
 }
 
-/* The rule over each guide row after the first, over the related guides, between the
-   Sets page's years, between releases and between the privacy policy's sections: a line the width of the window, as the kit's feed draws one. A shadow adds
+/* The rule over each guide row after the first, over the related guides, between releases and between the privacy policy's sections: a line the width of the window, as the kit's feed draws one. A shadow adds
    no scrollable overflow, where a 100vw box would. */
 .guide-card + .guide-card::before,
 .guide-related::before,
-.set-year + .set-year::before,
 .changelog-release + .changelog-release::before,
 .privacy-section + .privacy-section::before {
     content: "";
@@ -986,8 +984,7 @@ button.set-chip:focus-visible {
     clip-path: inset(0 -100vmax);
 }
 
-/* ---- The Sets page: a section per year on the page color with a window-wide rule between
-   them (the kit's feed rule), each set a filled squircle row of filled fact chips. ---- */
+/* ---- The Sets page: a section per year on the page color, set apart by its heading and spacing, each set a filled squircle row of filled fact chips. ---- */
 
 .set-year {
     position: relative;

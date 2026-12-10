@@ -258,14 +258,14 @@ fn SetRow(
 /// The class of a set's read-only fact chip.
 const FACT: &str = "stat-chip stat-chip-muted";
 
-/// A set's facts as filled read-only chips: the Previews mark in the warning tint, then the code,
+/// A set's facts as filled read-only chips: the Previews mark as an info chip, then the code,
 /// the release date and the card count in the muted one.
 #[component]
 pub fn SetFacts(row: Row) -> Element {
     rsx! {
         div { class: "set-row-chips",
             if row.previewing {
-                span { class: "stat-chip stat-chip-warning", {set_list::PREVIEWS} }
+                span { class: "stat-chip", {set_list::PREVIEWS} }
             }
             span { class: FACT, "{row.code_label}" }
             if let Some(date) = row.date {
