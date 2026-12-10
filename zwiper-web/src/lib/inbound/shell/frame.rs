@@ -9,7 +9,9 @@ use zwipe_core::domain::auth::models::session::Session;
 use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::shortcuts_sheet::use_global_keys;
 use crate::inbound::router::Route;
-use crate::inbound::shell::top_nav::{OverlayTitles, PageTitle, PublicNav, Shell};
+use crate::inbound::shell::top_nav::{
+    OverlayTitles, PageTitle, PublicNav, Shell, use_screen_hint, use_shown_title,
+};
 
 /// zwipe.net's Community page, which the footer links out to.
 const COMMUNITY_URL: &str = "https://zwipe.net/community";
@@ -33,8 +35,10 @@ pub fn AuthFrame() -> Element {
 pub fn PublicFrame() -> Element {
     // Provided here, over both the nav and the screen, so the nav's back and
     // a titled screen's `?` follow the screen and the overlays over it.
-    use_context_provider(|| Signal::new(None::<PageTitle>));
+    let own = use_context_provider(|| Signal::new(None::<PageTitle>));
     use_context_provider(|| OverlayTitles(Signal::new(Vec::new())));
+    let page = use_shown_title(own);
+    use_screen_hint(page);
     rsx! {
         div { class: "web-shell web-public",
             PublicNav {}

@@ -94,7 +94,7 @@ fn shown_title<'a, T>(overlays: &'a [T], page: Option<&'a T>) -> Option<&'a T> {
 }
 
 /// The screen's `?` and the back override: [`shown_title`] of the overlays over the page.
-fn use_shown_title(page: Signal<Option<PageTitle>>) -> Memo<Option<PageTitle>> {
+pub(super) fn use_shown_title(page: Signal<Option<PageTitle>>) -> Memo<Option<PageTitle>> {
     let overlays = try_use_context::<OverlayTitles>();
     use_memo(move || {
         let held = overlays.map_or_default(|OverlayTitles(t)| t.read().clone());
@@ -104,8 +104,9 @@ fn use_shown_title(page: Signal<Option<PageTitle>>) -> Memo<Option<PageTitle>> {
 }
 
 /// Provides the `?` of what is on view, the newest overlay's or the page's,
-/// as [`ScreenHint`], for a screen that draws its own `h1`.
-fn use_screen_hint(page: Memo<Option<PageTitle>>) {
+/// as [`ScreenHint`], for a screen that draws its own `h1`. Called above the
+/// screen's outlet, since a context reaches only the caller's descendants.
+pub(super) fn use_screen_hint(page: Memo<Option<PageTitle>>) {
     let hint = use_memo(move || page.read().as_ref().and_then(|p| p.on_hint));
     use_context_provider(|| ScreenHint(hint.into()));
 }
@@ -194,7 +195,6 @@ pub fn PublicNav() -> Element {
     let themes = use_context_provider(|| ThemeSheetOpen(Signal::new(false))).0;
     let own: Signal<Option<PageTitle>> = use_context();
     let page = use_shown_title(own);
-    use_screen_hint(page);
     // Each link with whether it is lit: its own page, a guide under Guides,
     // a set under Sets.
     let links = public_links().map(|(to, label)| {
