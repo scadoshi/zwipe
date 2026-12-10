@@ -3325,6 +3325,8 @@ html.keyboard-up .swipe-dock-pair {
     --chip-inset: 3cqi;
     --chip-lifted: calc(50cqi - 50%) calc(-100% - 0.5rem);
     --chip-rest: var(--chip-inset) var(--chip-inset);
+    --tone: var(--text-primary);
+    --tone-ink: var(--text-primary);
     --tone-base: var(--bg-primary);
     position: absolute;
     top: 0;
@@ -3580,6 +3582,13 @@ html.keyboard-up .swipe-dock-pair {
     border-radius: calc(1.125rem * 14 / 36);
     background-color: var(--fill);
     font-size: 0.75rem;
+}
+
+/* The pip is its symbol alone on the segment's own color, with no disc
+   of its own behind it. */
+.home-colors-fill > i.ms.ms-cost {
+    background: none;
+    box-shadow: none;
 }
 
 .home-colors-pct {

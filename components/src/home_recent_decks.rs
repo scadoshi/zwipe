@@ -26,15 +26,6 @@ pub fn HomeRecentDecks(
                 if loading {
                     span { class: "btn-action ghost-box", "aria-hidden": "true", {home::NEW_DECK} }
                 } else {
-                    a {
-                        class: "home-section-link",
-                        href: href.call(Destination::Decks),
-                        onclick: move |e: MouseEvent| {
-                            e.prevent_default();
-                            on_go.call(Destination::Decks);
-                        },
-                        {home::ALL_DECKS}
-                    }
                     Button {
                         variant: ButtonVariant::Action,
                         onclick: move |_| on_go.call(Destination::CreateDeck),
