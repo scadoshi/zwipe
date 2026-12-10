@@ -100,14 +100,14 @@ pub const OTHER_TAGS: &str = "Other tags";
 pub const NOT_SET: &str = "Not set";
 
 /// The land target stepper's value: the user's own target, else the format's usual count marked
-/// `(default)`, since that is the count the deck's warnings use; empty with no format or a
+/// `(default)`, since that is the count the deck's warnings use; a hyphen with no format or a
 /// format without one.
 #[must_use]
 pub fn land_target_label(target: Option<i32>, format: Option<Format>) -> String {
     match (target, format.and_then(|f| f.default_land_target())) {
         (Some(target), _) => target.to_string(),
         (None, Some(default)) => format!("{default} (default)"),
-        (None, None) => String::new(),
+        (None, None) => "-".to_owned(),
     }
 }
 

@@ -418,6 +418,49 @@ button {
     gap: 8px;
 }
 
+/* The price box and its currencies share a line. */
+.deck-form .price-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.deck-form .price-row > .input-clear-wrap {
+    flex: 1 1 auto;
+    width: auto;
+    margin: 0;
+}
+
+/* On a wide screen a field's label sits beside it in one column down the
+   form's left, so the form is short; a phone keeps labels on top. */
+@media (min-width: 900px) {
+    .deck-form .form-field {
+        display: grid;
+        grid-template-columns: minmax(13rem, max-content) minmax(0, 1fr);
+        column-gap: 1rem;
+        align-items: center;
+    }
+
+    .deck-form .form-field > * {
+        grid-column: 2;
+    }
+
+    .deck-form .form-field > :is(.label-row, .label-hint) {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: start;
+        min-height: 2.875rem;
+        margin: 0;
+        /* A label and its count stay on one line; the box gives up the room. */
+        flex-wrap: nowrap;
+        white-space: nowrap;
+    }
+
+    .deck-form .form-field > .input-clear-wrap {
+        margin-bottom: 0;
+    }
+}
+
 /* A picker box with nothing picked is empty, and keeps a text box's height. */
 .deck-form .input-tappable {
     min-height: 2.875rem;

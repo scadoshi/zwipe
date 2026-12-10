@@ -131,14 +131,16 @@ pub fn DeckFields(
             button { r#type: "submit", hidden: true }
             section { class: "form-section",
                 h2 { {model::PROFILE} }
-                TextInput {
-                    label: model::DECK_NAME,
-                    on_info: open_topic(HintTopic::DeckName),
-                    value: name,
-                    id: "deck_name",
-                    maxlength: deck_name::MAX_LENGTH,
-                    error: name_error,
-                    on_clear: |()| {},
+                div { class: "form-field",
+                    TextInput {
+                        label: model::DECK_NAME,
+                        on_info: open_topic(HintTopic::DeckName),
+                        value: name,
+                        id: "deck_name",
+                        maxlength: deck_name::MAX_LENGTH,
+                        error: name_error,
+                        on_clear: |()| {},
+                    }
                 }
                 div { class: "form-field",
                     LabelRow { text: model::FORMAT, topic: HintTopic::Format }
@@ -220,20 +222,12 @@ pub fn DeckFields(
                     }
                 }
                 div { class: "form-field",
-                    LabelRow { text: model::PRICE_TARGET, topic: HintTopic::PriceTarget,
-                        for currency in PriceCurrency::all().iter().copied() {
-                            OptionButton {
-                                key: "{currency.label()}",
-                                on: values.currency == currency,
-                                onclick: move |()| on_action.call(Action::PickCurrency(currency)),
-                                "{currency.label()}"
-                            }
-                        }
-                    }
-                    ClearWrap {
-                        filled: !values.price_text.is_empty(),
-                        on_clear: move |()| on_action.call(Action::ClearPrice),
-                        input { class: "input",
+                    LabelRow { text: model::PRICE_TARGET, topic: HintTopic::PriceTarget }
+                    div { class: "price-row",
+                        ClearWrap {
+                            filled: !values.price_text.is_empty(),
+                            on_clear: move |()| on_action.call(Action::ClearPrice),
+                            input { class: "input",
                             id: "price_target",
                             r#type: "text",
                             inputmode: "decimal",
@@ -242,6 +236,15 @@ pub fn DeckFields(
                             autocorrect: "off",
                             spellcheck: "false",
                             oninput: move |event| on_action.call(Action::TypePrice(event.value())),
+                        }
+                        }
+                        for currency in PriceCurrency::all().iter().copied() {
+                            OptionButton {
+                                key: "{currency.label()}",
+                                on: values.currency == currency,
+                                onclick: move |()| on_action.call(Action::PickCurrency(currency)),
+                                "{currency.label()}"
+                            }
                         }
                     }
                 }
