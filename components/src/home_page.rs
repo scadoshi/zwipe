@@ -1,7 +1,7 @@
 //! Home's page, which the app and the web draw alike: one header line holding the screen's title,
-//! the counts with their You | All pair and the Playstyle colors bar, then the hand, then Recent
-//! decks with Explore beside it (under it on a phone). Sections are a heading and space, never
-//! boxes. The layout is the `.home-page` rules in `magic.css`.
+//! the counts under their Activity heading with its You | All pair and the Playstyle colors bar,
+//! then the hand, then Recent decks with Explore beside it (under it on a phone). Sections are a
+//! heading and space, never boxes. The layout is the `.home-page` rules in `magic.css`.
 
 use dioxus::prelude::*;
 use zwipe_ui::home::{Figures, Scope};
@@ -35,7 +35,7 @@ pub fn HomePage(
         div { class: "home-page",
             div { class: "home-head",
                 ScreenTitle { title: home::TITLE, on_hint: move |()| on_hint.call(()) }
-                HomeCounts { figures, scope, on_scope }
+                HomeCounts { figures, scope, href, on_go, on_scope }
                 HomeColors {
                     play_style,
                     href,

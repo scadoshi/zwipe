@@ -2,8 +2,9 @@
 //! link, its "?" and a line naming the top two colors), then one slim bar split into a segment per
 //! color the user's decks hold, each segment's pip centered in it and its share under it. A
 //! segment too narrow for its pip and share shows them under a mouse. Every state fills the same
-//! height, so the header line keeps its height when the summary arrives. The look is the
-//! `.home-colors*` rules in `magic.css`.
+//! height, so the header line keeps its height when the summary arrives. The heading row shares
+//! its look with the counts' through `.home-group-head`; the rest is the `.home-colors*` rules in
+//! `magic.css`.
 
 use dioxus::prelude::*;
 use orangui::InfoButton;
@@ -33,7 +34,7 @@ pub fn HomeColors(
     let loading = play_style == PlayStyle::Loading;
     rsx! {
         section { class: "home-colors",
-            div { class: "home-colors-head",
+            div { class: "home-group-head",
                 h2 {
                     a {
                         class: "home-section-title-link",

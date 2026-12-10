@@ -1,9 +1,10 @@
 //! Home's hand: real cards fanned in an arc across the page, one per area, each a link into it.
 //!
-//! Each card wears a small label chip naming its area on its top-left corner. Under a mouse or
-//! keyboard focus a card lifts out of the hand and straightens, leans toward the pointer with the
-//! shared hover tilt, and its chip moves to center above it, saying more where there is more to
-//! say (the deck's name, the set's name, "Featured card"). A click or Enter goes there. On a
+//! Each card wears a small label chip naming its area, straddling the card's top edge at its left,
+//! drawn over the neighboring cards so its words always show. Under a mouse or keyboard focus a
+//! card lifts out of the hand and straightens, leans toward the pointer with the shared hover
+//! tilt, and its chip moves to center above it, saying more where there is more to say (the
+//! deck's name, the set's name, "Featured card"). A click or Enter goes there. On a
 //! touch screen the first tap lifts a card and the second goes. A hand of more than
 //! [`NARROW_HAND`] cards shows only its first [`NARROW_HAND`] on a phone. A user with no deck
 //! finds a card back at the hand's end holding Create deck. The look is the `.home-hand*` rules
@@ -156,10 +157,11 @@ pub fn HomeHand(
     }
 }
 
-/// One card in the hand: a list item holding a link named for its area and card, its label chip
-/// in both wordings (the short one while it rests, the full one while lifted), its image (the
-/// card's name in the card's shape when the image fails), and the featured card's countdown
-/// under it. `onpress` says what pressed it; `ongo` is a click or
+/// One card in the hand: a list item holding a link named for its area and card, with its image
+/// (the card's name in the card's shape when the image fails) and the featured card's countdown
+/// under it, and beside the link its label chip in both wordings (the short one while it rests,
+/// the full one while lifted). The chips sit outside the link so they can stack over the next
+/// card's face. `onpress` says what pressed it; `ongo` is a click or
 /// Enter. `on_flavor_expired` fires once when the countdown reaches zero.
 #[component]
 fn HandLink(
@@ -192,17 +194,6 @@ fn HandLink(
                     e.prevent_default();
                     ongo.call(destination.clone());
                 },
-                // Both wordings are drawn, so the lift crossfades them without a relayout.
-                span {
-                    class: "stat-chip home-hand-chip home-hand-chip-short",
-                    "aria-hidden": "true",
-                    {card.area.short_label()}
-                }
-                span {
-                    class: "stat-chip home-hand-chip home-hand-chip-full",
-                    "aria-hidden": "true",
-                    {card.area.label()}
-                }
                 span { class: "home-hand-face",
                     match card.image.filter(|_| !failed()) {
                         Some(url) => rsx! {
@@ -227,6 +218,19 @@ fn HandLink(
                 // Keyed by the expiry, so a new featured card counts down afresh.
                 for expires_at in expires_at {
                     Countdown { key: "{expires_at}", expires_at, on_expired: on_flavor_expired }
+                }
+            }
+            // Both wordings are drawn, so the lift crossfades them without a relayout.
+            span { class: "home-hand-labels",
+                span {
+                    class: "stat-chip home-hand-chip home-hand-chip-short",
+                    "aria-hidden": "true",
+                    {card.area.short_label()}
+                }
+                span {
+                    class: "stat-chip home-hand-chip home-hand-chip-full",
+                    "aria-hidden": "true",
+                    {card.area.label()}
                 }
             }
         }
@@ -316,6 +320,12 @@ mod tests {
         );
         assert_eq!(html.matches("<a ").count(), 2, "{html}");
         assert_eq!(html.matches("<li ").count(), 2, "{html}");
+        let link_end = html.find("</a>").expect("a card's link closes");
+        let labels = html.find("home-hand-labels").expect("a card has its chips");
+        assert!(
+            link_end < labels,
+            "the chips sit beside the link, outside it: {html}"
+        );
         assert!(!html.contains("home-hand-back"), "{html}");
     }
 

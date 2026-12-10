@@ -1,4 +1,4 @@
-//! Home: one header line holding the title, the counts and their You | All scope and the Playstyle colors bar, then the hand of cards, Recent decks beside Explore, the greeting and the first-login hint.
+//! Home: one header line holding the title, the counts under their Activity heading with its You | All scope and the Playstyle colors bar, then the hand of cards, Recent decks beside Explore, the greeting and the first-login hint.
 //!
 //! Home's data outlives a visit: the client keeps the counters, the playstyle summary, the featured card, the decks, the hand's cards and the scope above its screens, so a return to Home draws them at once. The client hands what it holds to [`Action::Load`] as [`Cached`], the model asks for what is missing or old, and the client writes each reply to its own copy as well as handing it back. The figures come from [`crate::home`] and the colors bar's shares from [`crate::colors`].
 //!
@@ -35,9 +35,6 @@ pub const LIVE: &str = "Live";
 /// Recent decks' heading.
 pub const RECENT_DECKS: &str = "Recent decks";
 
-/// Recent decks' link to the deck list.
-pub const ALL_DECKS: &str = "All decks";
-
 /// Recent decks' button that opens Create deck, and the first-deck card back's.
 pub const NEW_DECK: &str = "Create deck";
 
@@ -58,6 +55,9 @@ pub const GUIDE: &str = "Guide";
 
 /// The Explore entry's label over the newest release.
 pub const WHATS_NEW: &str = "What's new";
+
+/// The counts' heading, which opens Activity.
+pub const ACTIVITY: &str = crate::screens::activity::TITLE;
 
 /// The colors bar's heading, which opens Playstyle.
 pub const PLAYSTYLE: &str = "Playstyle";
@@ -107,8 +107,6 @@ const FAN_DROP_REM: f64 = 0.16;
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Destination {
-    /// The deck list, from Recent decks' All decks.
-    Decks,
     /// This deck, from its row in Recent decks or the last deck's card.
     Deck(Uuid),
     /// Create deck, from Recent decks or the first-deck card back.
@@ -119,6 +117,8 @@ pub enum Destination {
     CommanderMaybeboard,
     /// Playstyle, from the colors bar.
     Playstyle,
+    /// Activity, from the counts' heading.
+    Activity,
     /// A card's page, from the featured card.
     Card {
         /// The card's name as its page's path holds it.

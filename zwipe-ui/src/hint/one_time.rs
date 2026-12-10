@@ -639,12 +639,12 @@ fn welcome(ask_to_verify: bool) -> HintContent {
     ]);
     let mut blocks = vec![
         bullet(vec![
-            key("Decks"),
-            text(" shows your latest. "),
+            key(crate::screens::home::RECENT_DECKS),
+            text(" shows your latest four. "),
             key(crate::screens::home::NEW_DECK),
-            text(" starts one; "),
-            key("All decks"),
-            text(" opens the full list"),
+            text(" starts one; the "),
+            key("Decks"),
+            text(" page in the nav has the full list"),
         ]),
         suggestions,
         bullet(vec![
@@ -740,7 +740,7 @@ mod tests {
         assert_eq!(
             lines,
             [
-                "Decks shows your latest. Create deck starts one; All decks opens the full list",
+                "Recent decks shows your latest four. Create deck starts one; the Decks page in the nav has the full list",
                 "Colors counts your decks' cards by color. Commanders suggests ones that fit your decks",
                 "person Account has your email, password and Log out, and cog Settings sets your theme and which cards show",
                 "Verify your email in Account to lift the deck and card limits",

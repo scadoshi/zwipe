@@ -799,12 +799,12 @@ fn a_failed_user_refresh_greets_from_the_session_but_never_nudges() {
 fn every_link_navigates() {
     let mut state = State::new();
     for to in [
-        Destination::Decks,
         Destination::Deck(Uuid::from_u128(9)),
         Destination::CreateDeck,
         Destination::Commanders,
         Destination::CommanderMaybeboard,
         Destination::Playstyle,
+        Destination::Activity,
         Destination::Set("dsk".to_owned()),
         Destination::Changelog,
         Destination::Guide("swiping"),
@@ -816,14 +816,14 @@ fn every_link_navigates() {
 #[test]
 fn the_copy_reads_as_designed() {
     assert_eq!(
-        [TITLE, RECENT_DECKS, ALL_DECKS, NEW_DECK, EXPLORE, WHATS_NEW],
+        [TITLE, RECENT_DECKS, NEW_DECK, EXPLORE, WHATS_NEW, ACTIVITY],
         [
             "Home",
             "Recent decks",
-            "All decks",
             "Create deck",
             "Explore",
-            "What's new"
+            "What's new",
+            "Activity"
         ]
     );
     assert_eq!(

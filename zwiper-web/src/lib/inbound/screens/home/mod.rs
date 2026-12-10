@@ -477,7 +477,6 @@ impl Driver {
 /// and the maybeboard share the Commanders page.
 fn route(destination: Destination) -> Route {
     match destination {
-        Destination::Decks => Route::DeckList {},
         Destination::Deck(deck_id) => Route::ViewDeck {
             deck_id,
             view: None,
@@ -485,6 +484,7 @@ fn route(destination: Destination) -> Route {
         Destination::CreateDeck => Route::CreateDeck {},
         Destination::Commanders | Destination::CommanderMaybeboard => Route::CommanderMaybeboard {},
         Destination::Playstyle => Route::Playstyle {},
+        Destination::Activity => Route::Activity {},
         Destination::Card { slug, id } => Route::CardPrinting {
             slug,
             id,
@@ -619,7 +619,6 @@ mod tests {
     fn every_destination_has_the_web_route() {
         let deck_id = Uuid::nil();
         for (destination, want) in [
-            (Destination::Decks, Route::DeckList {}),
             (
                 Destination::Deck(deck_id),
                 Route::ViewDeck {
@@ -634,6 +633,7 @@ mod tests {
                 Route::CommanderMaybeboard {},
             ),
             (Destination::Playstyle, Route::Playstyle {}),
+            (Destination::Activity, Route::Activity {}),
             (
                 Destination::Card {
                     slug: "sol-ring".to_owned(),

@@ -496,7 +496,6 @@ impl Driver {
 /// The app has no guide pages, so its Explore offers none.
 fn route(destination: Destination) -> Option<Router> {
     let to = match destination {
-        Destination::Decks => Router::DeckList {},
         Destination::Deck(deck_id) => Router::ViewDeck {
             deck_id,
             view: None,
@@ -504,6 +503,7 @@ fn route(destination: Destination) -> Option<Router> {
         Destination::CreateDeck => Router::CreateDeck,
         Destination::Commanders | Destination::Playstyle => Router::SuggestedCommanders {},
         Destination::CommanderMaybeboard => Router::CommanderMaybeboard {},
+        Destination::Activity => Router::Activity {},
         Destination::Card { slug, id } => Router::CardPrinting { slug, id },
         Destination::Set(code) => Router::SetCards { code, swipe: None },
         Destination::Changelog => Router::About {},
@@ -644,7 +644,6 @@ mod tests {
     fn every_destination_has_the_app_route() {
         let deck_id = Uuid::nil();
         for (destination, want) in [
-            (Destination::Decks, Some(Router::DeckList {})),
             (
                 Destination::Deck(deck_id),
                 Some(Router::ViewDeck {
@@ -662,6 +661,7 @@ mod tests {
                 Some(Router::CommanderMaybeboard {}),
             ),
             (Destination::Playstyle, Some(Router::SuggestedCommanders {})),
+            (Destination::Activity, Some(Router::Activity {})),
             (
                 Destination::Card {
                     slug: "sol-ring".to_owned(),

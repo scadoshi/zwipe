@@ -3079,27 +3079,54 @@ html.keyboard-up .swipe-dock-pair {
     text-align: left;
 }
 
-/* The header line: the title and its ?, the counts and their You | All
-   pair, then the Playstyle colors bar taking the rest of the width. It
-   wraps in that order; under 600px the title takes its own line and the
-   bar, once it no longer fits beside the counts, a full line. */
+/* The header line: the title and its ?, the counts group, then the
+   Playstyle group taking the rest of the width. The two groups sit top to
+   top, so their heading rows and the rows under them line up; the title
+   stays centered on the line. It wraps in that order; under 600px the
+   title, the counts group and the Playstyle group each take a line. */
 .home-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--space-3) var(--space-6);
 }
 
 .home-head > .screen-title {
     flex: none;
+    align-self: center;
     margin: 0;
     padding: 0;
 }
 
 @media (max-width: 599px) {
-    .home-head > .screen-title {
+    .home-head > .screen-title,
+    .home-head > .home-colors {
         flex-basis: 100%;
     }
+}
+
+/* A header group's heading row: its title link, then what goes with it
+   (the counts' You | All pair; the colors' ? and "Mostly" line). Both rows
+   hold the ? button's height, so the rows under them start level. */
+.home-group-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: 1.75rem;
+    margin-bottom: var(--space-1);
+}
+
+.home-group-head > h2 {
+    flex: none;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.home-group-head > .info-button {
+    flex: none;
+    margin-left: 0;
 }
 
 /* A section's heading row: the title, then its links and buttons at the
@@ -3118,12 +3145,10 @@ html.keyboard-up .swipe-dock-pair {
     font-weight: 700;
 }
 
-.home-section-link,
 .home-section-head > .ghost-box {
     margin-left: auto;
 }
 
-.home-section-link,
 .home-section-title-link {
     color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;
@@ -3131,7 +3156,6 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 @media (hover: hover) {
-    .home-section-link:hover,
     .home-section-title-link:hover {
         opacity: 0.8;
     }
@@ -3143,8 +3167,9 @@ html.keyboard-up .swipe-dock-pair {
     padding: var(--space-2) 0;
 }
 
-/* The counts: the three figures, unboxed, number over label, in a row,
-   then the You | All pair right after them. */
+/* The counts group: the Activity heading row with the You | All pair
+   right beside its link, then the three figures, unboxed, number over
+   label, in a row. */
 .home-counts {
     flex: none;
     max-width: 100%;
@@ -3179,13 +3204,15 @@ html.keyboard-up .swipe-dock-pair {
     text-align: left;
 }
 
-.home-counts .stats-source {
-    margin: 0;
-}
-
 .home-scope {
     display: flex;
     gap: var(--space-2);
+}
+
+.home-scope .chip {
+    min-height: 1.5rem;
+    padding: 0 var(--space-2);
+    font-size: 0.75rem;
 }
 
 /* The hand: the cards side by side, each overlapping the one before by two
@@ -3193,9 +3220,11 @@ html.keyboard-up .swipe-dock-pair {
    wider than a card at 15rem. A card stands on its bottom center, turned
    and dropped along the arc by its own --turn and --drop. Room above holds
    a lifted card and its chip, room below the arc's drop, and the sides clip
-   only the outer cards' turned corners, so nothing scrolls sideways. */
+   only the outer cards' turned corners, so nothing scrolls sideways. The
+   hand is its own stacking context, so its raised chips stay inside it. */
 .home-hand {
     --hand-w: min(15rem, calc(100% / (0.6 * var(--hand-count) + 0.4)));
+    isolation: isolate;
     display: flex;
     justify-content: center;
     margin: 0;
@@ -3205,6 +3234,9 @@ html.keyboard-up .swipe-dock-pair {
     overflow-y: visible;
 }
 
+/* The card's li holds its place in the row, unturned, so it is no stacking
+   context of its own: the chips in it can stack over later cards. The
+   pose goes on what it holds (the link, the chips' layer, a bare face). */
 .home-hand-card {
     --pose-turn: var(--turn);
     --pose-drop: var(--drop);
@@ -3212,19 +3244,18 @@ html.keyboard-up .swipe-dock-pair {
     flex: none;
     width: var(--hand-w);
     margin: 0 0 0 calc(var(--hand-w) * -0.4);
-    transform-origin: 50% 100%;
-    transform: translateY(var(--pose-drop)) rotate(var(--pose-turn));
 }
 
 .home-hand-card:first-child {
     margin-left: 0;
 }
 
-/* Lifted: out of the hand, upright and over its neighbors, under a mouse,
-   with keyboard focus, or after a first tap. The card's li keeps its pose,
-   so the spot under the pointer stays the card's while it lifts; what lifts
-   is the link inside (the card back's face), which undoes the pose and rises.
-   The label chips and the countdown ride inside the link. */
+/* Lifted: out of the hand, upright and over its neighbors and their chips,
+   under a mouse, with keyboard focus, or after a first tap. The card's li
+   stays put, so the spot under the pointer stays the card's while it lifts;
+   what lifts is what it holds (the link, the chips' layer, the card back's
+   face), which undoes the pose and rises. The countdown rides inside the
+   link. */
 .home-hand-card.lifted,
 .home-hand-card:focus-within {
     z-index: 2;
@@ -3241,9 +3272,10 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .home-hand-link,
-.home-hand-back > .home-hand-face {
+.home-hand-labels,
+.home-hand-card > .home-hand-face {
     transform-origin: 50% 100%;
-    transform: var(--lift, none);
+    transform: translateY(var(--pose-drop)) rotate(var(--pose-turn)) var(--lift,);
     transition:
         transform 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
         rotate 200ms ease-out;
@@ -3307,24 +3339,26 @@ html.keyboard-up .swipe-dock-pair {
     border-radius: inherit;
 }
 
-/* The label chips. The short one names the card's area on its top-left
-   corner, inset over the border and the name bar, never wider than the
-   strip the next card leaves showing; the next card overlaps from the
-   right, so the corner stays in view. The full one rests under it, unseen.
-   A lifted card moves both to center above it and crossfades to the full
-   one, which says more where there is more to say. Every length is in the
-   card's own width (cqi) or the chip's (%), so the move is a translate.
-   The hand's class picks where the short chip rests: on the corner (no
-   class), straddling the top edge (.home-hand--labels-edge), or hidden
-   until a lift (.home-hand--labels-lift). */
-.home-hand-link {
+/* The label chips, in a layer the card's size posed as the card is. The
+   short one names the card's area, straddling the card's top edge at its
+   left, as wide as its words up to the card's width. The layer stacks over
+   every resting card's face, so a later card never hides a chip's words;
+   a lifted card still rises over them all. The full one rests under the
+   short one, unseen. A lifted card moves both to center above it and
+   crossfades to the full one, which says more where there is more to say.
+   Every length is in the card's own width (cqi) or the chip's (%), so the
+   move is a translate. */
+.home-hand-labels {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
     container-type: inline-size;
+    pointer-events: none;
 }
 
 .home-hand-chip {
     --chip-inset: 3cqi;
     --chip-lifted: calc(50cqi - 50%) calc(-100% - 0.5rem);
-    --chip-rest: var(--chip-inset) var(--chip-inset);
     --tone: var(--text-primary);
     --tone-ink: var(--text-primary);
     --tone-base: var(--bg-primary);
@@ -3333,12 +3367,12 @@ html.keyboard-up .swipe-dock-pair {
     left: 0;
     z-index: 1;
     box-sizing: border-box;
-    max-width: calc(60cqi - 2 * var(--chip-inset));
+    max-width: calc(100cqi - 2 * var(--chip-inset));
     overflow: hidden;
     line-height: 1.4;
     text-overflow: ellipsis;
     white-space: nowrap;
-    translate: var(--chip-rest);
+    translate: var(--chip-inset) -50%;
     pointer-events: none;
     transition:
         translate 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
@@ -3347,24 +3381,6 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-chip-full {
     max-width: 14rem;
-    opacity: 0;
-}
-
-/* The hand's last card has no neighbor over it: its chip may run the
-   card's width. */
-.home-hand-card:last-child .home-hand-chip-short {
-    max-width: calc(100cqi - 2 * var(--chip-inset));
-}
-
-.home-hand--labels-edge .home-hand-chip {
-    --chip-rest: var(--chip-inset) -50%;
-}
-
-.home-hand--labels-lift .home-hand-chip {
-    --chip-rest: var(--chip-lifted);
-}
-
-.home-hand--labels-lift .home-hand-chip-short {
     opacity: 0;
 }
 
@@ -3456,15 +3472,10 @@ html.keyboard-up .swipe-dock-pair {
         display: none;
     }
 
-    /* A phone's strip is a few words wide: the chips at their smallest. */
+    /* A phone's card is narrow: the chips at their smallest. */
     .home-hand-chip {
         padding: 0 var(--space-1);
         font-size: 0.625rem;
-    }
-
-    /* The last card a phone shows has no neighbor over it. */
-    .home-hand-card:has(+ .home-hand-extra) .home-hand-chip-short {
-        max-width: calc(100cqi - 2 * var(--chip-inset));
     }
 }
 
@@ -3523,26 +3534,6 @@ html.keyboard-up .swipe-dock-pair {
     --home-colors-pct-h: 1rem;
     flex: 1 1 18rem;
     min-width: min(100%, 18rem);
-}
-
-.home-colors-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    margin-bottom: var(--space-1);
-}
-
-.home-colors-head > h2 {
-    flex: none;
-    margin: 0;
-    font-size: 0.875rem;
-    font-weight: 700;
-}
-
-.home-colors-head > .info-button {
-    flex: none;
-    margin-left: 0;
 }
 
 .home-colors-mostly {
