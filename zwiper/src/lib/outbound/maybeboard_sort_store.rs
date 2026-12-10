@@ -17,7 +17,7 @@ pub fn infallible_save(sort: Sort) {
     }
 }
 
-/// The saved sort, or the default (Newest saved) when none is saved or it
+/// The saved sort, or the default (Latest) when none is saved or it
 /// cannot be read.
 pub fn restored() -> Sort {
     match device_store::load(KEY) {

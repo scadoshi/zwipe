@@ -27,7 +27,7 @@ impl<S: Storage> MaybeboardSortStore<S> {
         Self { storage }
     }
 
-    /// The sort last saved, or the default (Newest saved) when none was or
+    /// The sort last saved, or the default (Latest) when none was or
     /// the value is unreadable.
     pub fn load(&self) -> Sort {
         self.storage

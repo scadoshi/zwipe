@@ -57,7 +57,7 @@ impl SortBy {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Newest => "Newest saved",
+            Self::Newest => "Latest",
             Self::Name => "Name",
             Self::ManaValue => "Mana value",
             Self::Color => "Color",
