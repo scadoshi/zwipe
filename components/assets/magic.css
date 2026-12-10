@@ -2474,7 +2474,8 @@ h2.changelog-version {
     font-size: 0.75rem;
 }
 
-/* Read-only tags: filled, no outline. Shipped is green, Upcoming amber. */
+/* Read-only tags: filled, no outline. Shipped is the success green; Upcoming
+   is an info chip, since a release that is not out yet is not a warning. */
 .changelog-tag {
     padding: 0.125rem var(--space-2);
     border-radius: var(--chip-radius);
@@ -2484,8 +2485,8 @@ h2.changelog-version {
 }
 
 .changelog-tag.upcoming {
-    color: var(--ink-color-warning, var(--color-warning));
-    background-color: color-mix(in srgb, var(--color-warning) 14%, transparent);
+    color: var(--ink-accent-primary, var(--accent-primary));
+    background-color: color-mix(in srgb, var(--accent-primary) 12%, transparent);
 }
 
 /* The notes: a real list, small square bullets in the muted color. */
