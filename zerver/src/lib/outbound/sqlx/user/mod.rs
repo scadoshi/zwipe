@@ -14,6 +14,7 @@ use zwipe_core::domain::user::settings::{
     ParseSwipeConfirmationsError, ParseSwipeStyleError, SwipeConfirmations, SwipeStyle,
     UpdateSettings, UserSettings,
 };
+use zwipe_core::domain::user::theme::{ChosenTheme, ThemeChange};
 
 use crate::domain::auth::models::account_lock::AccountLock;
 use crate::domain::user::models::account_summary::{
@@ -66,8 +67,7 @@ impl TryFrom<DatabaseUserSettings> for UserSettings {
 
     fn try_from(db: DatabaseUserSettings) -> Result<Self, Self::Error> {
         Ok(Self {
-            theme: db.theme,
-            dark_mode: db.dark_mode,
+            theme: ChosenTheme::from_fields(&db.theme, db.dark_mode),
             exclude_universes_beyond: db.exclude_universes_beyond,
             universes_beyond_exceptions: db.universes_beyond_exceptions,
             game_colors: db.pip_style.parse()?,
@@ -211,6 +211,24 @@ impl UserRepository for Postgres {
             .await
             .map_err(|e: sqlx::Error| UpdateSettingsError::Database(e.into()))?;
 
+        // A change to the family or the mode alone ends where the stored
+        // theme says, so the row is made if missing and read under a lock
+        // that holds until the write below commits.
+        let theme = match &request.theme {
+            None => None,
+            Some(ThemeChange::Whole(theme)) => Some(theme.clone()),
+            Some(change @ (ThemeChange::Family(_) | ThemeChange::Mode(_))) => {
+                let stored = query!(
+                    "INSERT INTO user_settings (user_id, theme) VALUES ($1, 'zwipe') ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id RETURNING theme, dark_mode",
+                    request.user_id
+                )
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(|e: sqlx::Error| UpdateSettingsError::Database(e.into()))?;
+                Some(ChosenTheme::from_fields(&stored.theme, stored.dark_mode).changed(change))
+            }
+        };
+
         let result = query_as!(
             DatabaseUserSettings,
             r#"INSERT INTO user_settings
@@ -239,8 +257,8 @@ impl UserRepository for Postgres {
                          universes_beyond_exceptions, pip_style, swipe_confirmations,
                          foil_effect, swipe_style"#,
             request.user_id,
-            request.theme,
-            request.dark_mode,
+            theme.as_ref().map(ChosenTheme::family),
+            theme.as_ref().map(ChosenTheme::is_dark),
             request.exclude_universes_beyond,
             request.universes_beyond_exceptions.as_deref(),
             request.game_colors.map(GameColors::as_str),

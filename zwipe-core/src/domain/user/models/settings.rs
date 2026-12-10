@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
+use super::theme::{ChosenTheme, ThemeChange};
+
 /// Allowed theme identifiers. Validated on update.
 pub const ALLOWED_THEMES: &[&str] = &[
     "achromatopsia",
@@ -72,6 +74,32 @@ pub const RENAMED_THEMES: &[(&str, &str)] = &[
     ("ristretto", "monokai-pro-ristretto"),
     ("visual-studio", "vscode"),
 ];
+
+/// The theme families with no light mode, alphabetical. A
+/// [`ChosenTheme`] of one of these is always dark.
+pub const DARK_ONLY_THEMES: &[&str] = &[
+    "matte-black",
+    "miasma",
+    "monokai-pro-ristretto",
+    "nord",
+    "vantablack",
+];
+
+/// Whether the theme `slug` stands for has no light mode. A slug in
+/// [`RENAMED_THEMES`] answers for the theme it maps to.
+#[must_use]
+pub fn is_dark_only(slug: &str) -> bool {
+    DARK_ONLY_THEMES.contains(&current_slug(slug))
+}
+
+/// `slug` as it is listed today: the theme a [`RENAMED_THEMES`] slug maps
+/// to, and any other slug as it is.
+fn current_slug(slug: &str) -> &str {
+    RENAMED_THEMES
+        .iter()
+        .find(|(from, _)| *from == slug)
+        .map_or(slug, |(_, to)| to)
+}
 
 /// The themes with palettes adjusted for color-vision deficiency. Every theme
 /// picker groups these in their own section at the bottom, so the list lives
@@ -348,10 +376,10 @@ impl FromStr for SwipeStyle {
 /// User display settings.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UserSettings {
-    /// Theme identifier (e.g. "gruvbox", "dracula").
-    pub theme: String,
-    /// Whether dark mode is active.
-    pub dark_mode: bool,
+    /// The chosen theme. On the wire it is two fields beside the others,
+    /// `theme` (the family's slug, e.g. "gruvbox") and `dark_mode`.
+    #[serde(flatten)]
+    pub theme: ChosenTheme,
     /// Hide Universes Beyond cards (no in-universe printing) from card
     /// serving and commander select. Claims and payloads without the field
     /// read as `false`.
@@ -385,8 +413,7 @@ pub struct UserSettings {
 impl Default for UserSettings {
     fn default() -> Self {
         Self {
-            theme: "gruvbox".to_string(),
-            dark_mode: true,
+            theme: ChosenTheme::default(),
             exclude_universes_beyond: false,
             universes_beyond_exceptions: Vec::new(),
             game_colors: GameColors::Themed,
@@ -404,10 +431,8 @@ impl Default for UserSettings {
 pub struct UpdateSettings {
     /// User to update.
     pub user_id: Uuid,
-    /// New theme identifier, or `None` to leave unchanged.
-    pub theme: Option<String>,
-    /// New dark mode setting, or `None` to leave unchanged.
-    pub dark_mode: Option<bool>,
+    /// What happens to the chosen theme, or `None` to leave it unchanged.
+    pub theme: Option<ThemeChange>,
     /// New Universes Beyond exclusion, or `None` to leave unchanged.
     pub exclude_universes_beyond: Option<bool>,
     /// New exception whitelist (replaces the whole list), or `None` to leave
@@ -516,7 +541,9 @@ impl UpdateSettingsBuilder {
     }
 
     /// Validates the request. A slug in [`RENAMED_THEMES`] becomes the theme
-    /// it maps to.
+    /// it maps to, and the theme and dark mode set here become one
+    /// [`ThemeChange`]: a family with no light mode sent with light mode is
+    /// taken as that family in dark, never refused.
     ///
     /// # Errors
     ///
@@ -525,12 +552,7 @@ impl UpdateSettingsBuilder {
     /// [`InvalidUpdateSettings::InvalidFranchise`] when an exception slug
     /// names no known Universes Beyond franchise.
     pub fn build(self) -> Result<UpdateSettings, InvalidUpdateSettings> {
-        let theme = self.theme.as_deref().map(|t| {
-            RENAMED_THEMES
-                .iter()
-                .find(|(from, _)| *from == t)
-                .map_or(t, |(_, to)| to)
-        });
+        let theme = self.theme.as_deref().map(current_slug);
         if let Some(theme) = theme
             && !ALLOWED_THEMES.contains(&theme)
         {
@@ -545,8 +567,7 @@ impl UpdateSettingsBuilder {
         }
         Ok(UpdateSettings {
             user_id: self.user_id,
-            theme: theme.map(ToString::to_string),
-            dark_mode: self.dark_mode,
+            theme: ThemeChange::from_fields(theme, self.dark_mode),
             exclude_universes_beyond: self.exclude_universes_beyond,
             universes_beyond_exceptions: self.universes_beyond_exceptions,
             game_colors: self.game_colors,
@@ -570,6 +591,7 @@ pub enum InvalidUpdateSettings {
 
 #[cfg(test)]
 mod tests {
+    use super::super::theme::Mode;
     use super::*;
 
     // == default ==
@@ -663,8 +685,121 @@ mod tests {
     #[test]
     fn default_is_gruvbox_dark() {
         let settings = UserSettings::default();
-        assert_eq!(settings.theme, "gruvbox");
-        assert!(settings.dark_mode);
+        assert_eq!(settings.theme.family(), "gruvbox");
+        assert!(settings.theme.is_dark());
+    }
+
+    // == dark-only themes ==
+
+    #[test]
+    fn every_dark_only_theme_is_allowed_and_listed_in_order() {
+        for slug in DARK_ONLY_THEMES {
+            assert!(ALLOWED_THEMES.contains(slug), "{slug}");
+            assert!(is_dark_only(slug), "{slug}");
+        }
+        assert!(DARK_ONLY_THEMES.is_sorted());
+        assert!(!is_dark_only("osaka-jade"));
+        assert!(!is_dark_only("gruvbox"));
+        assert!(!is_dark_only("no-such-theme"));
+        assert!(
+            is_dark_only("ristretto"),
+            "a retired slug answers for its replacement"
+        );
+    }
+
+    #[test]
+    fn the_settings_keep_their_wire_fields() {
+        let settings = UserSettings {
+            theme: ChosenTheme::from_fields("dracula", false),
+            ..UserSettings::default()
+        };
+        let json = serde_json::to_value(&settings).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "theme": "dracula",
+                "dark_mode": false,
+                "exclude_universes_beyond": false,
+                "universes_beyond_exceptions": [],
+                "pip_style": "themed",
+                "swipe_confirmations": "chip",
+                "foil_effect": "on",
+                "swipe_style": "dynamic",
+            })
+        );
+        assert_eq!(
+            serde_json::from_value::<UserSettings>(json).unwrap(),
+            settings
+        );
+    }
+
+    #[test]
+    fn settings_without_a_theme_or_a_mode_do_not_deserialize() {
+        assert!(serde_json::from_str::<UserSettings>(r#"{"dark_mode":true}"#).is_err());
+        assert!(serde_json::from_str::<UserSettings>(r#"{"theme":"gruvbox"}"#).is_err());
+    }
+
+    #[test]
+    fn stored_settings_with_a_dark_only_theme_in_light_read_as_dark() {
+        for slug in DARK_ONLY_THEMES {
+            let json = serde_json::json!({ "theme": slug, "dark_mode": false });
+            let settings: UserSettings = serde_json::from_value(json).unwrap();
+            assert_eq!(settings.theme.family(), *slug);
+            assert!(settings.theme.is_dark(), "{slug}");
+            let back = serde_json::to_value(&settings).unwrap();
+            assert_eq!(back["theme"], *slug);
+            assert_eq!(back["dark_mode"], true, "{slug}");
+        }
+    }
+
+    #[test]
+    fn a_dark_only_theme_sent_with_light_mode_is_taken_as_dark() {
+        for slug in DARK_ONLY_THEMES {
+            let result = UpdateSettings::builder(Uuid::new_v4())
+                .theme(Some(slug))
+                .dark_mode(Some(false))
+                .build()
+                .unwrap();
+            assert_eq!(
+                result.theme,
+                Some(ThemeChange::Whole(
+                    ChosenTheme::try_new(slug, Mode::Dark).unwrap()
+                )),
+                "{slug}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_old_dark_only_slug_sent_with_light_mode_is_taken_as_dark() {
+        let result = UpdateSettings::builder(Uuid::new_v4())
+            .theme(Some("ristretto"))
+            .dark_mode(Some(false))
+            .build()
+            .unwrap();
+        assert_eq!(
+            result.theme,
+            Some(ThemeChange::Whole(
+                ChosenTheme::try_new("monokai-pro-ristretto", Mode::Dark).unwrap()
+            ))
+        );
+    }
+
+    #[test]
+    fn a_theme_with_both_modes_keeps_the_mode_sent() {
+        for dark_mode in [true, false] {
+            let result = UpdateSettings::builder(Uuid::new_v4())
+                .theme(Some("dracula"))
+                .dark_mode(Some(dark_mode))
+                .build()
+                .unwrap();
+            assert_eq!(
+                result.theme,
+                Some(ThemeChange::Whole(ChosenTheme::from_fields(
+                    "dracula", dark_mode
+                )))
+            );
+        }
     }
 
     // == valid theme names ==
@@ -687,8 +822,8 @@ mod tests {
             .theme(Some("ristretto"))
             .build();
         assert_eq!(
-            result.unwrap().theme.as_deref(),
-            Some("monokai-pro-ristretto")
+            result.unwrap().theme,
+            Some(ThemeChange::Family("monokai-pro-ristretto".to_owned()))
         );
     }
 
@@ -697,7 +832,10 @@ mod tests {
         let result = UpdateSettings::builder(Uuid::new_v4())
             .theme(Some("visual-studio"))
             .build();
-        assert_eq!(result.unwrap().theme.as_deref(), Some("vscode"));
+        assert_eq!(
+            result.unwrap().theme,
+            Some(ThemeChange::Family("vscode".to_owned()))
+        );
     }
 
     #[test]
@@ -726,8 +864,7 @@ mod tests {
             .dark_mode(Some(false))
             .build()
             .unwrap();
-        assert!(result.theme.is_none());
-        assert_eq!(result.dark_mode, Some(false));
+        assert_eq!(result.theme, Some(ThemeChange::Mode(Mode::Light)));
     }
 
     #[test]
@@ -736,15 +873,16 @@ mod tests {
             .theme(Some("dracula"))
             .build()
             .unwrap();
-        assert_eq!(result.theme.as_deref(), Some("dracula"));
-        assert!(result.dark_mode.is_none());
+        assert_eq!(
+            result.theme,
+            Some(ThemeChange::Family("dracula".to_owned()))
+        );
     }
 
     #[test]
     fn both_none_is_valid() {
         let result = UpdateSettings::builder(Uuid::new_v4()).build().unwrap();
         assert!(result.theme.is_none());
-        assert!(result.dark_mode.is_none());
     }
 
     // == universes beyond ==

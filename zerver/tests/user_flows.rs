@@ -982,6 +982,198 @@ async fn visual_studio_moves_to_vs_code(pool: sqlx::PgPool) {
     assert_eq!(settings["theme"], "vscode");
 }
 
+/// The theme and mode the one settings row holds.
+async fn stored_theme(pool: &sqlx::PgPool) -> Result<(String, bool), sqlx::Error> {
+    sqlx::query_as("SELECT theme::text, dark_mode FROM user_settings")
+        .fetch_one(pool)
+        .await
+}
+
+#[sqlx::test]
+async fn a_dark_only_theme_sent_with_light_mode_is_saved_as_dark(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, _) = app.register("darkonly").await;
+
+    for slug in zwipe_core::domain::user::settings::DARK_ONLY_THEMES {
+        // An app that still offers the light variant sends the pair.
+        let (status, updated) = app
+            .patch(
+                SETTINGS_ROUTE,
+                json!({ "theme": slug, "dark_mode": false }),
+                Some(&token),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{slug} in light: {updated}");
+        assert_eq!(updated["theme"], *slug);
+        assert_eq!(updated["dark_mode"], true, "{slug}: {updated}");
+        assert_eq!(
+            stored_theme(&pool).await.unwrap(),
+            ((*slug).to_string(), true)
+        );
+
+        let (status, settings) = app.get(SETTINGS_ROUTE, Some(&token)).await;
+        assert_eq!(status, StatusCode::OK, "get settings: {settings}");
+        assert_eq!(settings["theme"], *slug);
+        assert_eq!(settings["dark_mode"], true, "{slug}: {settings}");
+
+        // The pair an app sends today for the same theme.
+        let (status, updated) = app
+            .patch(
+                SETTINGS_ROUTE,
+                json!({ "theme": slug, "dark_mode": true }),
+                Some(&token),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{slug} in dark: {updated}");
+        assert_eq!(updated["dark_mode"], true);
+    }
+
+    // A theme with both modes is saved as sent.
+    let (status, updated) = app
+        .patch(
+            SETTINGS_ROUTE,
+            json!({ "theme": "dracula", "dark_mode": false }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "dracula in light: {updated}");
+    assert_eq!(updated["theme"], "dracula");
+    assert_eq!(updated["dark_mode"], false);
+    assert_eq!(
+        stored_theme(&pool).await.unwrap(),
+        ("dracula".to_string(), false)
+    );
+}
+
+#[sqlx::test]
+async fn a_theme_only_update_to_a_dark_only_theme_ends_dark(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, _) = app.register("themeonly").await;
+
+    let (status, updated) = app
+        .patch(
+            SETTINGS_ROUTE,
+            json!({ "theme": "github", "dark_mode": false }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "github in light: {updated}");
+
+    let (status, updated) = app
+        .patch(SETTINGS_ROUTE, json!({ "theme": "nord" }), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::OK, "nord alone: {updated}");
+    assert_eq!(updated["theme"], "nord");
+    assert_eq!(updated["dark_mode"], true, "{updated}");
+    assert_eq!(
+        stored_theme(&pool).await.unwrap(),
+        ("nord".to_string(), true)
+    );
+
+    // A theme with both modes, sent alone, keeps the stored mode.
+    let (status, updated) = app
+        .patch(
+            SETTINGS_ROUTE,
+            json!({ "theme": "github", "dark_mode": false }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "github in light: {updated}");
+    let (status, updated) = app
+        .patch(SETTINGS_ROUTE, json!({ "theme": "dracula" }), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::OK, "dracula alone: {updated}");
+    assert_eq!(updated["theme"], "dracula");
+    assert_eq!(updated["dark_mode"], false, "{updated}");
+}
+
+#[sqlx::test]
+async fn a_light_only_update_on_a_dark_only_theme_stays_dark(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, _) = app.register("modeonly").await;
+
+    let (status, updated) = app
+        .patch(
+            SETTINGS_ROUTE,
+            json!({ "theme": "vantablack", "dark_mode": true }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "vantablack: {updated}");
+
+    let (status, updated) = app
+        .patch(SETTINGS_ROUTE, json!({ "dark_mode": false }), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::OK, "light alone: {updated}");
+    assert_eq!(updated["theme"], "vantablack");
+    assert_eq!(updated["dark_mode"], true, "{updated}");
+    assert_eq!(
+        stored_theme(&pool).await.unwrap(),
+        ("vantablack".to_string(), true)
+    );
+
+    // On a theme with both modes the same update lands.
+    let (status, updated) = app
+        .patch(SETTINGS_ROUTE, json!({ "theme": "github" }), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::OK, "github alone: {updated}");
+    assert_eq!(updated["dark_mode"], true, "{updated}");
+    let (status, updated) = app
+        .patch(SETTINGS_ROUTE, json!({ "dark_mode": false }), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::OK, "light alone: {updated}");
+    assert_eq!(updated["theme"], "github");
+    assert_eq!(updated["dark_mode"], false, "{updated}");
+}
+
+#[sqlx::test]
+async fn a_first_update_that_sets_only_the_mode_lands(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, _) = app.register("firstmode").await;
+
+    let (status, updated) = app
+        .patch(SETTINGS_ROUTE, json!({ "dark_mode": false }), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::OK, "light alone, no row yet: {updated}");
+    assert_eq!(updated["dark_mode"], false, "{updated}");
+    assert!(!stored_theme(&pool).await.unwrap().1);
+}
+
+#[sqlx::test]
+async fn the_table_refuses_every_dark_only_theme_in_light(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, _) = app.register("checked").await;
+
+    for slug in zwipe_core::domain::user::settings::DARK_ONLY_THEMES {
+        let (status, updated) = app
+            .patch(
+                SETTINGS_ROUTE,
+                json!({ "theme": slug, "dark_mode": true }),
+                Some(&token),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{slug}: {updated}");
+        let written = sqlx::query("UPDATE user_settings SET dark_mode = false")
+            .execute(&pool)
+            .await;
+        assert!(written.is_err(), "{slug} was stored in light");
+        assert_eq!(
+            stored_theme(&pool).await.unwrap(),
+            ((*slug).to_string(), true)
+        );
+    }
+
+    // A theme with both modes is stored in light.
+    sqlx::query("UPDATE user_settings SET theme = 'osaka-jade', dark_mode = false")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (status, settings) = app.get(SETTINGS_ROUTE, Some(&token)).await;
+    assert_eq!(status, StatusCode::OK, "get settings: {settings}");
+    assert_eq!(settings["theme"], "osaka-jade");
+    assert_eq!(settings["dark_mode"], false);
+}
+
 /// A verified user with a live email change to `new@test.local`.
 async fn with_pending_change(app: &TestApp, username: &str) -> String {
     let (token, _) = app.register_verified(username).await;

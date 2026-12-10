@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_settings (user_id, theme) VALUES ($1, 'zwipe') ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id RETURNING theme, dark_mode",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "theme",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "user_settings",
+            "name": "theme"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "dark_mode",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "user_settings",
+            "name": "dark_mode"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "a52af66bd2d52c843c146d07bc1f238bbfd1e44db9bf7e531fde67418142217f"
+}

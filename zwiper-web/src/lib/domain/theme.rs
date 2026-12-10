@@ -23,6 +23,8 @@ pub fn initial_theme(settings: Option<&UserSettings>, stored: Option<ThemeConfig
 
 #[cfg(test)]
 mod tests {
+    use zwipe_core::domain::user::theme::ChosenTheme;
+
     use super::*;
 
     fn theme(name: &str, is_dark: bool) -> ThemeConfig {
@@ -34,8 +36,7 @@ mod tests {
 
     fn settings(name: &str, dark_mode: bool) -> UserSettings {
         UserSettings {
-            theme: name.to_string(),
-            dark_mode,
+            theme: ChosenTheme::from_fields(name, dark_mode),
             ..UserSettings::default()
         }
     }

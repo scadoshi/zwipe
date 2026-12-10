@@ -16,6 +16,7 @@ use std::mem;
 use zwipe_core::domain::user::settings::{
     FoilEffect, GameColors, SwipeConfirmations, SwipeStyle, UserSettings,
 };
+use zwipe_core::domain::user::theme::ChosenTheme;
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 
 use crate::filter::fields;
@@ -58,8 +59,7 @@ impl SettingChange {
     pub fn apply(&self, settings: &mut UserSettings) {
         match self {
             Self::Theme { theme, dark_mode } | Self::DarkMode { theme, dark_mode } => {
-                settings.theme.clone_from(theme);
-                settings.dark_mode = *dark_mode;
+                settings.theme = ChosenTheme::from_fields(theme, *dark_mode);
             }
             Self::GameColors(style) => settings.game_colors = *style,
             Self::SwipeConfirmations(value) => settings.swipe_confirmations = *value,
@@ -87,12 +87,12 @@ impl SettingChange {
     pub fn undo(&self, settings: &UserSettings) -> Self {
         match self {
             Self::Theme { .. } => Self::Theme {
-                theme: settings.theme.clone(),
-                dark_mode: settings.dark_mode,
+                theme: settings.theme.family().to_owned(),
+                dark_mode: settings.theme.is_dark(),
             },
             Self::DarkMode { .. } => Self::DarkMode {
-                theme: settings.theme.clone(),
-                dark_mode: settings.dark_mode,
+                theme: settings.theme.family().to_owned(),
+                dark_mode: settings.theme.is_dark(),
             },
             Self::GameColors(_) => Self::GameColors(settings.game_colors),
             Self::SwipeConfirmations(_) => Self::SwipeConfirmations(settings.swipe_confirmations),
@@ -300,8 +300,7 @@ mod tests {
 
     fn settings() -> UserSettings {
         UserSettings {
-            theme: "gruvbox".to_owned(),
-            dark_mode: true,
+            theme: ChosenTheme::from_fields("gruvbox", true),
             exclude_universes_beyond: false,
             universes_beyond_exceptions: vec!["a".to_owned()],
             game_colors: GameColors::Themed,

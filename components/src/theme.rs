@@ -17,8 +17,8 @@ use zwipe_core::domain::user::models::settings::{FoilEffect, GameColors, UserSet
 #[must_use]
 pub fn theme_from_settings(settings: &UserSettings) -> ThemeConfig {
     ThemeConfig {
-        name: settings.theme.clone(),
-        is_dark: settings.dark_mode,
+        name: settings.theme.family().to_owned(),
+        is_dark: settings.theme.is_dark(),
     }
     .resolve()
 }
@@ -47,6 +47,7 @@ pub const fn foil_effect_class(effect: FoilEffect) -> &'static str {
 #[cfg(test)]
 mod tests {
     use zwipe_core::domain::user::settings as core;
+    use zwipe_core::domain::user::theme::ChosenTheme;
 
     #[test]
     fn only_the_classic_pips_add_a_class() {
@@ -66,6 +67,27 @@ mod tests {
         }
         assert_eq!(core::COLORBLIND_THEMES, orangui::COLORBLIND_THEMES);
         assert_eq!(core::RENAMED_THEMES, orangui::RETIRED_THEMES);
+    }
+
+    /// The server refuses to hold a theme with no light mode in light, from
+    /// its own copy of the list.
+    #[test]
+    fn the_server_and_orangui_agree_on_the_dark_only_themes() {
+        assert_eq!(core::DARK_ONLY_THEMES, orangui::DARK_ONLY_THEMES);
+        for theme in core::ALLOWED_THEMES {
+            assert_eq!(
+                core::is_dark_only(theme),
+                orangui::is_dark_only(theme),
+                "{theme}"
+            );
+        }
+        for (retired, _) in core::RENAMED_THEMES {
+            assert_eq!(
+                core::is_dark_only(retired),
+                orangui::is_dark_only(retired),
+                "{retired}"
+            );
+        }
     }
 
     /// zerver draws share preview images from its own copy of the theme
@@ -95,8 +117,7 @@ mod tests {
     #[test]
     fn saved_settings_always_name_a_theme_with_a_palette() {
         let settings = |theme: &str, dark_mode: bool| core::UserSettings {
-            theme: theme.to_string(),
-            dark_mode,
+            theme: ChosenTheme::from_fields(theme, dark_mode),
             ..core::UserSettings::default()
         };
         let read = |theme: &str, dark: bool| {

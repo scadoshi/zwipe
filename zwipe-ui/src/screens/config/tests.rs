@@ -1,3 +1,5 @@
+use zwipe_core::domain::user::theme::ChosenTheme;
+
 use super::*;
 use crate::toast::{QUICK, ToastKind};
 
@@ -15,8 +17,7 @@ fn gruvbox(dark_mode: bool) -> Theme {
 /// The account's settings: gruvbox dark, themed game colors, Universes Beyond hidden with one exception.
 fn account() -> UserSettings {
     UserSettings {
-        theme: "gruvbox".to_owned(),
-        dark_mode: true,
+        theme: ChosenTheme::from_fields("gruvbox", true),
         exclude_universes_beyond: true,
         universes_beyond_exceptions: slugs(&["a"]),
         game_colors: GameColors::Themed,
@@ -233,7 +234,7 @@ fn a_saved_dark_mode_draws_the_reply_without_a_toast() {
     });
     let (ticket, _) = save_in(&effects);
     let mut reply = account();
-    reply.dark_mode = false;
+    reply.theme = ChosenTheme::from_fields("gruvbox", false);
     assert_eq!(
         saved(&mut state, ticket, reply),
         [Effect::ThemeSaved(gruvbox(false))]
@@ -405,8 +406,7 @@ fn a_kept_theme_saves_without_closing_the_sheet_or_a_preview_change() {
         }
     );
     let mut reply = account();
-    reply.theme = "dracula".to_owned();
-    reply.dark_mode = false;
+    reply.theme = ChosenTheme::from_fields("dracula", false);
     assert_eq!(
         saved(&mut state, ticket, reply),
         [Effect::ThemeSaved(dracula)]

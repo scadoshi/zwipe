@@ -173,6 +173,7 @@ fn empty_update() -> HttpUpdateSettings {
 #[cfg(test)]
 mod tests {
     use zwipe_core::domain::user::models::settings::{GameColors, SwipeConfirmations};
+    use zwipe_core::domain::user::theme::ChosenTheme;
 
     use super::*;
 
@@ -258,10 +259,10 @@ mod tests {
         let user = Uuid::new_v4();
         let pending = PendingSettings::record(None, user, dark(true));
         let mut settings = UserSettings {
-            dark_mode: false,
+            theme: ChosenTheme::from_fields("gruvbox", false),
             ..UserSettings::default()
         };
         pending.apply(&mut settings);
-        assert!(settings.dark_mode);
+        assert!(settings.theme.is_dark());
     }
 }
