@@ -240,8 +240,8 @@
     margin-top: var(--space-2);
 }
 
-/* The fold chip's caret: the folds' chevron (FoldCaret), pointing sideways
-   while folded and turning down when open, at a chip's text size. */
+/* The fold chip's caret: the folds' chevron (FoldCaret), pointing down
+   while folded and up when open, at a chip's text size. */
 .chip-fold-arrow {
     width: 1.125rem;
     height: 1.125rem;
@@ -250,7 +250,7 @@
 }
 
 .chip-fold-arrow.expanded {
-    transform: rotate(270deg);
+    transform: rotate(90deg);
 }
 
 /* A chip holding the caret lays it and its label on one center line. */

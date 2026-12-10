@@ -1,5 +1,5 @@
-//! A fold's caret: the back chevron as an SVG, turned by the fold's own state, right while the
-//! fold is shut and down while it is open, easing between the two.
+//! A fold's caret: the back chevron as an SVG, turned by the fold's own state, down while the
+//! fold is shut and up while it is open, easing between the two.
 
 #![expect(clippy::panic, reason = "test helpers: a missing rule fails the test")]
 
@@ -63,15 +63,15 @@ fn an_open_fold_and_a_shut_one_carry_the_state_the_caret_turns_on() {
 }
 
 #[test]
-fn the_caret_points_down_while_open_and_right_while_shut_and_eases_between() {
+fn the_caret_points_up_while_open_and_down_while_shut_and_eases_between() {
     assert!(
-        rule(".deck-fold-head .card-row-arrow").contains("transform: rotate(270deg);"),
-        "open points down"
+        rule(".deck-fold-head .card-row-arrow").contains("transform: rotate(90deg);"),
+        "open points up"
     );
     assert!(
         rule(".deck-fold.folded .deck-fold-head .card-row-arrow")
-            .contains("transform: rotate(180deg);"),
-        "shut points right"
+            .contains("transform: rotate(270deg);"),
+        "shut points down"
     );
     let base = rule(".card-row-arrow");
     assert!(base.contains("transition: transform 0.2s ease;"), "{base}");

@@ -227,7 +227,6 @@
     top: 50%;
     right: 0;
     margin-top: -0.6875rem;
-    transform: rotate(270deg);
 }
 
 .card-row-body {
@@ -307,7 +306,7 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     color: var(--text-primary);
-    transform: rotate(180deg);
+    transform: rotate(270deg);
     transform-origin: center;
     transition: transform 0.2s ease;
 }
@@ -318,8 +317,9 @@
     height: 1.1em;
 }
 
-/* At a row's end the caret points down while shut and up while open, as an
-   accordion's does; pointing right there would read as a link to another page. */
+/* Every fold caret points down while shut and up while open, whichever end of
+   its row it sits at, so one direction never means both. Pointing right would
+   read as a link to another page. */
 .card-row.expanded .card-row-arrow {
     transform: rotate(90deg);
 }
@@ -3760,11 +3760,11 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .deck-fold-head .card-row-arrow {
-    transform: rotate(270deg);
+    transform: rotate(90deg);
 }
 
 .deck-fold.folded .deck-fold-head .card-row-arrow {
-    transform: rotate(180deg);
+    transform: rotate(270deg);
 }
 
 .deck-fold-accessory {
