@@ -86,6 +86,15 @@ pub const MAYBEBOARD: &str = "Maybeboard";
 /// The label chip over the featured card.
 pub const FEATURED: &str = "Featured card";
 
+/// The featured card's short label, on the card while it rests in the hand.
+pub const FEATURED_SHORT: &str = "Featured";
+
+/// The last deck's card's short label, on the card while it rests in the hand; lifted, the chip names the deck.
+pub const DECK_SHORT: &str = "Deck";
+
+/// The newest set's card's short label, on the card while it rests in the hand; lifted, the chip names the set.
+pub const SET_SHORT: &str = "Set";
+
 /// How many cards a phone's hand shows: the first ones in the hand's order. A hand of more than this many fans only these on a phone and hides the rest.
 pub const NARROW_HAND: usize = 5;
 
@@ -448,7 +457,7 @@ pub enum Area {
 }
 
 impl Area {
-    /// The words on the card's label chip.
+    /// The words on the card's label chip while the card is lifted, and the area in its link's name: the deck's or the set's name, else the area.
     #[must_use]
     pub fn label(&self) -> &str {
         match self {
@@ -456,6 +465,18 @@ impl Area {
             Self::Suggested => COMMANDERS,
             Self::Maybeboard => MAYBEBOARD,
             Self::Featured(_) => FEATURED,
+        }
+    }
+
+    /// The one or two words naming the area on the card's label chip while the card rests in the hand.
+    #[must_use]
+    pub fn short_label(&self) -> &'static str {
+        match self {
+            Self::LastDeck(_) => DECK_SHORT,
+            Self::Suggested => COMMANDERS,
+            Self::Maybeboard => MAYBEBOARD,
+            Self::Featured(_) => FEATURED_SHORT,
+            Self::NewestSet(_) => SET_SHORT,
         }
     }
 }

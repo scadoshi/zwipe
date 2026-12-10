@@ -837,3 +837,26 @@ fn the_copy_reads_as_designed() {
         ]
     );
 }
+
+#[test]
+fn a_resting_card_names_its_area_and_a_lifted_one_says_more() {
+    let areas = [
+        Area::LastDeck("Elves".to_owned()),
+        Area::Suggested,
+        Area::Maybeboard,
+        Area::Featured(noon()),
+        Area::NewestSet("Duskmourn".to_owned()),
+    ];
+    assert_eq!(
+        areas
+            .each_ref()
+            .map(|area| (area.short_label(), area.label())),
+        [
+            ("Deck", "Elves"),
+            ("Commanders", "Commanders"),
+            ("Maybeboard", "Maybeboard"),
+            ("Featured", "Featured card"),
+            ("Set", "Duskmourn"),
+        ]
+    );
+}

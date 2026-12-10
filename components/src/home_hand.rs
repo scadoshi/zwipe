@@ -1,11 +1,13 @@
 //! Home's hand: real cards fanned in an arc across the page, one per area, each a link into it.
 //!
-//! Under a mouse or keyboard focus a card lifts out of the hand and straightens, leans toward
-//! the pointer with the shared hover tilt, and its label chip names its area above it. A click or
-//! Enter goes there. On a touch screen the first tap lifts a card and the second goes. A hand of
-//! more than [`NARROW_HAND`] cards shows only its first [`NARROW_HAND`] on a phone. A user with
-//! no deck finds a card back at the hand's end holding Create deck. The look is the
-//! `.home-hand*` rules in `magic.css`.
+//! Each card wears a small label chip naming its area on its top-left corner. Under a mouse or
+//! keyboard focus a card lifts out of the hand and straightens, leans toward the pointer with the
+//! shared hover tilt, and its chip moves to center above it, saying more where there is more to
+//! say (the deck's name, the set's name, "Featured card"). A click or Enter goes there. On a
+//! touch screen the first tap lifts a card and the second goes. A hand of more than
+//! [`NARROW_HAND`] cards shows only its first [`NARROW_HAND`] on a phone. A user with no deck
+//! finds a card back at the hand's end holding Create deck. The look is the `.home-hand*` rules
+//! in `magic.css`.
 
 use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
@@ -155,8 +157,9 @@ pub fn HomeHand(
 }
 
 /// One card in the hand: a list item holding a link named for its area and card, its label chip
-/// over it, its image (the card's name in the card's shape when the image fails), and the
-/// featured card's countdown under it. `onpress` says what pressed it; `ongo` is a click or
+/// in both wordings (the short one while it rests, the full one while lifted), its image (the
+/// card's name in the card's shape when the image fails), and the featured card's countdown
+/// under it. `onpress` says what pressed it; `ongo` is a click or
 /// Enter. `on_flavor_expired` fires once when the countdown reaches zero.
 #[component]
 fn HandLink(
@@ -189,7 +192,17 @@ fn HandLink(
                     e.prevent_default();
                     ongo.call(destination.clone());
                 },
-                span { class: "stat-chip home-hand-chip", "aria-hidden": "true", {card.area.label()} }
+                // Both wordings are drawn, so the lift crossfades them without a relayout.
+                span {
+                    class: "stat-chip home-hand-chip home-hand-chip-short",
+                    "aria-hidden": "true",
+                    {card.area.short_label()}
+                }
+                span {
+                    class: "stat-chip home-hand-chip home-hand-chip-full",
+                    "aria-hidden": "true",
+                    {card.area.label()}
+                }
                 span { class: "home-hand-face",
                     match card.image.filter(|_| !failed()) {
                         Some(url) => rsx! {
@@ -286,7 +299,19 @@ mod tests {
         );
         assert!(html.contains(r#"href="Commanders""#), "{html}");
         assert!(
-            html.contains(r#"class="stat-chip home-hand-chip""#),
+            html.contains(r#"class="stat-chip home-hand-chip home-hand-chip-short" aria-hidden="true">Commanders<"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(
+                r#"class="stat-chip home-hand-chip home-hand-chip-short" aria-hidden="true">Deck<"#
+            ),
+            "{html}"
+        );
+        assert!(
+            html.contains(
+                r#"class="stat-chip home-hand-chip home-hand-chip-full" aria-hidden="true">Elves<"#
+            ),
             "{html}"
         );
         assert_eq!(html.matches("<a ").count(), 2, "{html}");

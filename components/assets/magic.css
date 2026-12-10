@@ -3224,7 +3224,7 @@ html.keyboard-up .swipe-dock-pair {
    with keyboard focus, or after a first tap. The card's li keeps its pose,
    so the spot under the pointer stays the card's while it lifts; what lifts
    is the link inside (the card back's face), which undoes the pose and rises.
-   The label chip and the countdown ride inside the link. */
+   The label chips and the countdown ride inside the link. */
 .home-hand-card.lifted,
 .home-hand-card:focus-within {
     z-index: 2;
@@ -3307,29 +3307,98 @@ html.keyboard-up .swipe-dock-pair {
     border-radius: inherit;
 }
 
-/* The label chip naming the card's area, over the card while it is lifted. */
-.home-hand-chip {
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    max-width: 14rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    translate: -50% -0.5rem;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 180ms ease;
+/* The label chips. The short one names the card's area on its top-left
+   corner, inset over the border and the name bar, never wider than the
+   strip the next card leaves showing; the next card overlaps from the
+   right, so the corner stays in view. The full one rests under it, unseen.
+   A lifted card moves both to center above it and crossfades to the full
+   one, which says more where there is more to say. Every length is in the
+   card's own width (cqi) or the chip's (%), so the move is a translate.
+   The hand's class picks where the short chip rests: on the corner (no
+   class), straddling the top edge (.home-hand--labels-edge), or hidden
+   until a lift (.home-hand--labels-lift). */
+.home-hand-link {
+    container-type: inline-size;
 }
 
-.home-hand-card.lifted :is(.home-hand-chip, .home-hand-countdown),
-.home-hand-card:focus-within :is(.home-hand-chip, .home-hand-countdown) {
+.home-hand-chip {
+    --chip-inset: 3cqi;
+    --chip-lifted: calc(50cqi - 50%) calc(-100% - 0.5rem);
+    --chip-rest: var(--chip-inset) var(--chip-inset);
+    --tone-base: var(--bg-primary);
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    max-width: calc(60cqi - 2 * var(--chip-inset));
+    overflow: hidden;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    translate: var(--chip-rest);
+    pointer-events: none;
+    transition:
+        translate 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 180ms ease;
+}
+
+.home-hand-chip-full {
+    max-width: 14rem;
+    opacity: 0;
+}
+
+/* The hand's last card has no neighbor over it: its chip may run the
+   card's width. */
+.home-hand-card:last-child .home-hand-chip-short {
+    max-width: calc(100cqi - 2 * var(--chip-inset));
+}
+
+.home-hand--labels-edge .home-hand-chip {
+    --chip-rest: var(--chip-inset) -50%;
+}
+
+.home-hand--labels-lift .home-hand-chip {
+    --chip-rest: var(--chip-lifted);
+}
+
+.home-hand--labels-lift .home-hand-chip-short {
+    opacity: 0;
+}
+
+.home-hand-card.lifted .home-hand-chip,
+.home-hand-card:focus-within .home-hand-chip {
+    translate: var(--chip-lifted);
+}
+
+.home-hand-card.lifted .home-hand-chip-short,
+.home-hand-card:focus-within .home-hand-chip-short {
+    opacity: 0;
+}
+
+.home-hand-card.lifted :is(.home-hand-chip-full, .home-hand-countdown),
+.home-hand-card:focus-within :is(.home-hand-chip-full, .home-hand-countdown) {
     opacity: 1;
 }
 
 @media (hover: hover) {
-    .home-hand-card:hover :is(.home-hand-chip, .home-hand-countdown) {
+    .home-hand-card:hover .home-hand-chip {
+        translate: var(--chip-lifted);
+    }
+
+    .home-hand-card:hover .home-hand-chip-short {
+        opacity: 0;
+    }
+
+    .home-hand-card:hover :is(.home-hand-chip-full, .home-hand-countdown) {
         opacity: 1;
+    }
+}
+
+/* Without motion the chips swap in place of travelling. */
+@media (prefers-reduced-motion: reduce) {
+    .home-hand-chip {
+        transition: none;
     }
 }
 
@@ -3383,6 +3452,17 @@ html.keyboard-up .swipe-dock-pair {
 
     .home-hand-extra {
         display: none;
+    }
+
+    /* A phone's strip is a few words wide: the chips at their smallest. */
+    .home-hand-chip {
+        padding: 0 var(--space-1);
+        font-size: 0.625rem;
+    }
+
+    /* The last card a phone shows has no neighbor over it. */
+    .home-hand-card:has(+ .home-hand-extra) .home-hand-chip-short {
+        max-width: calc(100cqi - 2 * var(--chip-inset));
     }
 }
 
