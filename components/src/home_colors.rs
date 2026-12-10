@@ -8,8 +8,7 @@ use orangui::InfoButton;
 use zwipe_ui::colors::Share;
 use zwipe_ui::screens::home::{self, Destination, PlayStyle};
 
-use crate::LoadFailed;
-use crate::color_bars::{COLORLESS_FILL, mana_var};
+use crate::{LoadFailed, color_bars};
 
 /// The share, in percent, under which a segment hides its pip and share until hovered.
 const NARROW_SHARE_PCT: u32 = 8;
@@ -73,13 +72,7 @@ fn ColorsBar(shares: Vec<Share>) -> Element {
         div { class: "home-colors-bar",
             for share in shares {
                 {
-                    let (pip, fill) = match share.color {
-                        Some(color) => (
-                            color.to_short_name().to_lowercase(),
-                            format!("var({})", mana_var(color)),
-                        ),
-                        None => ("c".to_owned(), COLORLESS_FILL.to_owned()),
-                    };
+                    let (pip, fill) = color_bars::pip_and_fill(share.color);
                     let class = if share.pct < NARROW_SHARE_PCT {
                         "home-colors-seg narrow"
                     } else {

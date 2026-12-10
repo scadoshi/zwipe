@@ -15,7 +15,7 @@ use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_ui::colors::Bar;
 
 /// The fill of the colorless bar, which has no mana variable.
-pub(crate) const COLORLESS_FILL: &str = "var(--text-muted)";
+const COLORLESS_FILL: &str = "var(--text-muted)";
 
 /// The CSS custom property holding `color`'s mana fill, `--mana-white` through
 /// `--mana-green`: what the color bars fill with.
@@ -30,6 +30,18 @@ pub fn mana_var(color: Color) -> &'static str {
     }
 }
 
+/// The mana pip class suffix and the fill for `color`, colorless when `None`: `("w",
+/// "var(--mana-white)")` through `("g", "var(--mana-green)")`, then `("c", COLORLESS_FILL)`.
+pub(crate) fn pip_and_fill(color: Option<Color>) -> (String, String) {
+    match color {
+        Some(color) => (
+            color.to_short_name().to_lowercase(),
+            format!("var({})", mana_var(color)),
+        ),
+        None => ("c".to_owned(), COLORLESS_FILL.to_owned()),
+    }
+}
+
 /// The bars in the order given: the mana pip at the left, the track filled
 /// in the color's mana variable (a muted neutral for colorless) to the bar's
 /// share, and the count right-aligned at the end. A zero count draws its pip
@@ -37,13 +49,7 @@ pub fn mana_var(color: Color) -> &'static str {
 #[component]
 pub fn ColorBars(bars: Vec<Bar>) -> Element {
     let rows = bars.into_iter().map(|bar| {
-        let (pip, fill) = match bar.color {
-            Some(color) => (
-                color.to_short_name().to_lowercase(),
-                format!("var({})", mana_var(color)),
-            ),
-            None => ("c".to_owned(), COLORLESS_FILL.to_owned()),
-        };
+        let (pip, fill) = pip_and_fill(bar.color);
         (pip, fill, bar.count, bar.pct)
     });
     rsx! {
