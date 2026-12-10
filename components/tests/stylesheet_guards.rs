@@ -247,13 +247,13 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
-        ":is(.tag-chip, .chip-xs, .card-action-btn, .card-flip-button, .card-filter-result, .otag-examples-btn, .app-nav-logout, .app-nav-back):where(button, a, label, [role=\"button\"]):where(:not(:active, :disabled, .disabled, [aria-disabled=\"true\"]))",
+        ":is(.tag-chip, .chip-xs, .card-action-btn, .card-flip-button, .card-filter-result, .otag-examples-btn, .app-nav-logout, .app-nav-back):where(button, a, label, [role=\"button\"]):where(:not(:active))",
         Want::Has("box-shadow: var(--shadow-control);"),
         "the app's own pressed chips and buttons cast the kit's control shadow; a span of the same class stays flat",
     ),
     (
         "",
-        ".chip:has(i.ms.ms-cost):where(button, a, [role=\"button\"]):where(:not(:active, :disabled, .disabled, [aria-disabled=\"true\"]))",
+        ".chip:has(i.ms.ms-cost):where(button, a, [role=\"button\"]):where(:not(:active))",
         Want::Has("box-shadow: inset 0 0 0 1.5px var(--pip-fill), var(--shadow-control);"),
         "a pressed pip chip keeps its colored ring over the control shadow",
     ),

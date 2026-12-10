@@ -24,9 +24,9 @@
 /* The app's own controls that can be pressed cast the kit's control shadow,
    as the kit's do: a button, a link, a role=button or a label that stands
    in for one (the phone nav's search square), never a span of the same
-   class. Pressed or disabled it casts nothing. One class of specificity,
-   so a later rule takes the shadow off or swaps it. */
-:is(.tag-chip, .chip-xs, .card-action-btn, .card-flip-button, .card-filter-result, .otag-examples-btn, .app-nav-logout, .app-nav-back):where(button, a, label, [role="button"]):where(:not(:active, :disabled, .disabled, [aria-disabled="true"])) {
+   class. Pressed it casts nothing; disabled it keeps the shadow. One class
+   of specificity, so a later rule takes the shadow off or swaps it. */
+:is(.tag-chip, .chip-xs, .card-action-btn, .card-flip-button, .card-filter-result, .otag-examples-btn, .app-nav-logout, .app-nav-back):where(button, a, label, [role="button"]):where(:not(:active)) {
     box-shadow: var(--shadow-control);
 }
 
@@ -721,7 +721,7 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
 /* A pip chip that can be pressed keeps its ring and casts the control
    shadow under it. The ring is a box-shadow too, so the two are set as one
    value, the ring first so it draws over the shadow's lit edge. */
-.chip:has(i.ms.ms-cost):where(button, a, [role="button"]):where(:not(:active, :disabled, .disabled, [aria-disabled="true"])) {
+.chip:has(i.ms.ms-cost):where(button, a, [role="button"]):where(:not(:active)) {
     box-shadow: inset 0 0 0 1.5px var(--pip-fill), var(--shadow-control);
 }
 
