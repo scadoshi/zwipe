@@ -48,7 +48,7 @@ fn LabelRow(text: &'static str, topic: HintTopic, children: Element) -> Element 
 }
 
 /// A tag field: its label row with the count and the × that empties it, then its picks as
-/// accent chips, each with its own ×, or Not set. The field opens `picker`.
+/// accent chips, each with its own ×, or nothing. The field opens `picker`.
 #[component]
 fn TagField(
     text: &'static str,
@@ -68,7 +68,7 @@ fn TagField(
             }
             Pressable { class: "tag-field", onpress: move |()| on_action.call(Action::OpenPicker(Picker::from(picker))),
                 if picks.is_empty() {
-                    span { class: "tag-field-empty", {model::NOT_SET} }
+                    span { class: "tag-field-empty" }
                 }
                 for (slug, label) in picks {
                     span { key: "{slug}", class: "tag-chip picked",
@@ -137,7 +137,6 @@ pub fn DeckFields(
                     value: name,
                     id: "deck_name",
                     maxlength: deck_name::MAX_LENGTH,
-                    placeholder: model::NOT_SET,
                     error: name_error,
                     on_clear: |()| {},
                 }
@@ -149,7 +148,7 @@ pub fn DeckFields(
                         Pressable {
                             class: if format.is_some() { "input input-tappable" } else { "input input-placeholder input-tappable" },
                             onpress: move |()| on_action.call(Action::OpenPicker(Picker::Format)),
-                            {format.as_ref().map_or(model::NOT_SET, Format::display_name)}
+                            {format.as_ref().map_or("", Format::display_name)}
                         }
                     }
                 }
@@ -238,7 +237,6 @@ pub fn DeckFields(
                             id: "price_target",
                             r#type: "text",
                             inputmode: "decimal",
-                            placeholder: model::NOT_SET,
                             value: "{values.price_text}",
                             autocapitalize: "none",
                             autocorrect: "off",

@@ -93,7 +93,6 @@ pub(super) fn SlotField(
                     input { class: "input",
                         id,
                         r#type: "text",
-                        placeholder: model::NOT_SET,
                         value: "{display}",
                         autocapitalize: "none",
                         autocorrect: "off",
