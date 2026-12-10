@@ -849,7 +849,7 @@
 }
 
 .dict-slug {
-    color: var(--ink-palette-3, var(--palette-3));
+    color: var(--ink-palette-2, var(--palette-2));
     font-weight: 700;
     word-break: break-word;
 }
