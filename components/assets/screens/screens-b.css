@@ -928,7 +928,7 @@
     max-width: 100%;
     padding: 0.05em 0.35em;
     border-radius: var(--chip-radius);
-    color: var(--color-example);
+    color: var(--ink-color-example, var(--color-example));
     background-color: color-mix(in srgb, var(--color-example) 16%, transparent);
     font-weight: 700;
     word-break: break-word;
@@ -1279,7 +1279,7 @@
 
 /* Compound selectors so the role colors outrank the chip's own tone. */
 .stat-chip.deck-featured-role-zone {
-    color: var(--color-command);
+    color: var(--ink-color-command, var(--color-command));
     background-color: color-mix(in srgb, var(--color-command) 12%, var(--bg-primary));
 }
 

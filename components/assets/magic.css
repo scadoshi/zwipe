@@ -878,23 +878,28 @@ i.ms.ms-cost.ms-gp {
 }
 
 /* Rarity is game color, like a mana pip: the theme's own hue for each rarity,
-   a tint under its ink. A rarity with no color of its own reads as common. */
+   a tint under its ink. A rarity with no color of its own reads as common.
+   The tint keeps the hue and the text takes the hue's text version. */
 .detail-chip-rarity {
     --rarity: var(--color-rarity-common);
-    color: var(--rarity);
+    --rarity-ink: var(--ink-color-rarity-common, var(--color-rarity-common));
+    color: var(--rarity-ink);
     background-color: color-mix(in srgb, var(--rarity) 12%, var(--tone-base, transparent));
 }
 
 .detail-chip-rarity[data-rarity="uncommon"] {
     --rarity: var(--color-rarity-uncommon);
+    --rarity-ink: var(--ink-color-rarity-uncommon, var(--color-rarity-uncommon));
 }
 
 .detail-chip-rarity[data-rarity="rare"] {
     --rarity: var(--color-rarity-rare);
+    --rarity-ink: var(--ink-color-rarity-rare, var(--color-rarity-rare));
 }
 
 .detail-chip-rarity[data-rarity="mythic"] {
     --rarity: var(--color-rarity-mythic);
+    --rarity-ink: var(--ink-color-rarity-mythic, var(--color-rarity-mythic));
 }
 
 /* Classic game colors fill the chip in the printed symbol's silver, gold or
@@ -3621,7 +3626,7 @@ html.keyboard-up .swipe-dock-pair {
 
 /* Compound selectors so the role colors outrank the chip's own tone. */
 .stat-chip.deck-head-card-role-zone {
-    color: var(--color-command);
+    color: var(--ink-color-command, var(--color-command));
     background-color: color-mix(in srgb, var(--color-command) 12%, var(--bg-primary));
 }
 
@@ -5608,7 +5613,7 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     padding: 0.05em 0.35em;
     border-radius: var(--chip-radius);
     background-color: color-mix(in srgb, var(--color-example) 16%, transparent);
-    color: var(--color-example);
+    color: var(--ink-color-example, var(--color-example));
     white-space: nowrap;
 }
 
@@ -5621,5 +5626,5 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
    place it shows on a deck's row and header. */
 .stat-chip-zone {
     --tone: var(--color-command);
-    --tone-ink: var(--color-command);
+    --tone-ink: var(--ink-color-command, var(--color-command));
 }
