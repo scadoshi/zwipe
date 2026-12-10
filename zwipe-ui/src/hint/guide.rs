@@ -99,6 +99,7 @@ pub const fn one_time_slug(hint: OneTimeHint) -> Option<&'static str> {
         OneTimeHint::CommanderMaybeboard | OneTimeHint::Commanders => Some("commander-maybeboard"),
         OneTimeHint::SuggestedCommanders => Some("commander-suggestions"),
         OneTimeHint::Activity => Some("activity"),
+        OneTimeHint::SetList => Some("sets"),
         OneTimeHint::Profile
         | OneTimeHint::Config
         | OneTimeHint::UniversesBeyondExceptions
@@ -182,7 +183,7 @@ mod tests {
         HintTopic::HardPasses,
     ];
 
-    const ONE_TIME: [OneTimeHint; 20] = [
+    const ONE_TIME: [OneTimeHint; 21] = [
         OneTimeHint::FirstLogin,
         OneTimeHint::Profile,
         OneTimeHint::Config,
@@ -202,6 +203,7 @@ mod tests {
         OneTimeHint::CommanderMaybeboard,
         OneTimeHint::SuggestedCommanders,
         OneTimeHint::Activity,
+        OneTimeHint::SetList,
         OneTimeHint::SwipeSelect,
     ];
 

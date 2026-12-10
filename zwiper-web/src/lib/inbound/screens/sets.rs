@@ -24,6 +24,7 @@ use crate::inbound::cards::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::inbound::cards::card_grid::{CardGridHost, CardGridKeys, use_card_grid};
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::catalog::CatalogCache;
+use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
@@ -42,6 +43,8 @@ pub fn Sets() -> Element {
     let model = use_kept("set-list model", set_list::State::new);
     let years_open = use_signal(|| false);
     let search = use_kept("set-list search", String::new);
+    let hint_open = use_one_time_hint(OneTimeHint::SetList);
+    let mut hint_again = hint_open;
     // `f` opens the Year popout, as it opens the filter on the card screens; Shift+H lists it.
     use_offer_shortcuts(ShortcutsScreen::Sets);
     use_row_list_cursor("sets");
@@ -69,7 +72,9 @@ pub fn Sets() -> Element {
         .read()
         .body(Catalog::from(&*cache.0.read()), &search.read());
     rsx! {
-        ScreenFrame { title: set_list::TITLE.to_owned(),
+        ScreenFrame {
+            title: set_list::TITLE.to_owned(),
+            on_hint: move |()| hint_again.set(true),
             div { class: "screen-content content-enter",
                 SetList {
                     body,
@@ -83,6 +88,7 @@ pub fn Sets() -> Element {
                 }
             }
         }
+        OneTimeHintDialog { hint: OneTimeHint::SetList, open: hint_open }
     }
 }
 

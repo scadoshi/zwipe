@@ -11,6 +11,7 @@ use dioxus::router::Navigator;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
+use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::filter;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::screens::set_cards::{self, Destination};
@@ -19,6 +20,7 @@ use zwipe_ui::screens::set_list::{self, Catalog};
 use crate::inbound::components::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::catalog_cache::CatalogCache;
+use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::screen_header::ScreenHeader;
@@ -34,6 +36,7 @@ pub fn Sets() -> Element {
     let model = use_kept("set-list model", set_list::State::new);
     let years_open = use_signal(|| false);
     let search = use_kept("set-list search", String::new);
+    let mut hint_open = hint_dialog::use_one_time_hint(OneTimeHint::SetList.key());
     let dispatch = move |action: set_list::Action| {
         let mut model = model;
         let effects = model.write().update(action);
@@ -54,8 +57,9 @@ pub fn Sets() -> Element {
     rsx! {
         div { class: "screen",
             ScreenHeader { back: move |()| navigator.go_back() }
+            OneTimeHintDialog { open: hint_open, hint: OneTimeHint::SetList }
             div { class: "screen-content content-enter",
-                ScreenTitle { title: set_list::TITLE }
+                ScreenTitle { title: set_list::TITLE, on_hint: move |()| hint_open.set(true) }
                 SetList { body, class: "app-set-list", years_open, search, on_action: dispatch }
             }
         }

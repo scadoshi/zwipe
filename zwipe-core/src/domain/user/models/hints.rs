@@ -56,6 +56,8 @@ pub const HINT_SUGGESTED_COMMANDERS: &str = "suggested_commanders";
 /// Explainer for the Activity screen (the heatmap, swipes, rates and hard
 /// passes).
 pub const HINT_ACTIVITY: &str = "activity";
+/// Explainer for the Sets page (the years, picking a set, Year and Previews).
+pub const HINT_SET_LIST: &str = "set_list";
 
 /// Maximum length of a hint key.
 pub const HINT_KEY_MAX_LEN: usize = 64;
@@ -109,13 +111,15 @@ pub enum OneTimeHint {
     /// The web's Commanders screen, on mount: its own key, so an account that
     /// dismissed the commander maybeboard's hint still sees it once.
     Commanders,
+    /// The Sets page, on mount.
+    SetList,
     /// The first time Swipe select opens.
     SwipeSelect,
 }
 
 impl OneTimeHint {
     /// Every hint, in the order the `HINT_*` keys are declared.
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 22] = [
         Self::FirstLogin,
         Self::AddDeckCards,
         Self::SwipeSelect,
@@ -137,6 +141,7 @@ impl OneTimeHint {
         Self::SuggestedCommanders,
         Self::Activity,
         Self::Commanders,
+        Self::SetList,
     ];
 
     /// The key the server records the hint under.
@@ -163,6 +168,7 @@ impl OneTimeHint {
             Self::SuggestedCommanders => HINT_SUGGESTED_COMMANDERS,
             Self::Activity => HINT_ACTIVITY,
             Self::Commanders => HINT_COMMANDERS,
+            Self::SetList => HINT_SET_LIST,
             Self::SwipeSelect => HINT_SWIPE_SELECT,
         }
     }
@@ -239,6 +245,7 @@ mod tests {
     fn accepts_known_hint_keys() {
         for key in [
             HINT_ACTIVITY,
+            HINT_SET_LIST,
             HINT_FIRST_LOGIN,
             HINT_ADD_DECK_CARDS,
             HINT_SWIPE_SELECT,

@@ -8,6 +8,7 @@ use zwipe_core::domain::user::hints::OneTimeHint;
 
 use super::{Block, HintContent, KeyIcon, Role, bullet, emph, example, icon_key, key, line, text};
 use crate::deck::form::Slot;
+use crate::screens::set_list;
 
 /// Which overlay the Swipe select hint opens over; its copy changes with it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -455,6 +456,21 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 ]),
             ],
         ),
+        OneTimeHint::SetList => content(
+            set_list::TITLE,
+            vec![
+                bullet(vec![text("Every Magic set, newest first, grouped by year")]),
+                bullet(vec![text("Pick a set to swipe through its cards")]),
+                bullet(vec![
+                    emph(set_list::YEARS_TITLE, Role::Primary),
+                    text(" picks which years show"),
+                ]),
+                bullet(vec![
+                    emph(set_list::PREVIEWS, Role::Primary),
+                    text(" marks a set that isn't fully revealed yet"),
+                ]),
+            ],
+        ),
         OneTimeHint::CreateDeck | OneTimeHint::EditDeck => {
             content("Building a deck", building_a_deck())
         }
@@ -805,6 +821,28 @@ mod tests {
         assert!(!says_up(SwipeSelectMode::Picking(
             Slot::SignatureSpell.noun(None)
         )));
+    }
+
+    #[test]
+    fn the_sets_hint_names_year_and_previews_in_the_accent() {
+        let sets = content_for(OneTimeHint::SetList).unwrap();
+        assert_eq!(sets.title, "Sets");
+        assert_eq!(
+            sets.plain(),
+            [
+                "Every Magic set, newest first, grouped by year",
+                "Pick a set to swipe through its cards",
+                "Year picks which years show",
+                "Previews marks a set that isn't fully revealed yet",
+            ]
+            .join("\n")
+        );
+        assert!(
+            sets.blocks.iter().all(|b| matches!(b, Block::Bullet(_))),
+            "four bullets: {sets:?}"
+        );
+        assert_eq!(sets.blocks[2].spans()[0], emph("Year", Role::Primary));
+        assert_eq!(sets.blocks[3].spans()[0], emph("Previews", Role::Primary));
     }
 
     #[test]
