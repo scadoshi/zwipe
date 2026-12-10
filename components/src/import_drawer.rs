@@ -11,7 +11,7 @@ use dioxus::prelude::*;
 use orangui::{FieldLabel, TextInput};
 use zwipe_ui::screens::deck_import::{
     self, Action, BACK, BOARD, Board, FAILED, FROM, IMPORTED, MODE, MODES, SET_ON_DECK, Source,
-    State, TEXT_LABEL, TEXT_PLACEHOLDER, TITLE, URL_LABEL, URL_PLACEHOLDER, count_line, mode_label,
+    State, TEXT_FORMAT, TEXT_LABEL, TITLE, URL_FORMAT, URL_LABEL, count_line, mode_label,
 };
 
 use crate::icons::CHECK;
@@ -114,8 +114,8 @@ pub fn ImportDrawer(
     }
 }
 
-/// The picks, the line saying what the import does, and the active field with its label, and the
-/// link's error under it.
+/// The picks, the line saying what the import does, and the active field with its label and,
+/// under it, the format it takes. The link's error takes that line's place.
 #[component]
 fn ImportForm(
     model: ReadSignal<State>,
@@ -161,13 +161,13 @@ fn ImportForm(
             textarea {
                 id: IMPORT_TEXT_ID,
                 class: "input import-text",
-                placeholder: TEXT_PLACEHOLDER,
                 value: "{text}",
                 autocapitalize: "none",
                 autocorrect: "off",
                 spellcheck: "false",
                 oninput: move |e| text.set(e.value()),
             }
+            p { class: "text-muted text-sm import-hint", {TEXT_FORMAT} }
         } else {
             // Enter in the link sends the import; the decklist's Enter is a new line.
             form {
@@ -181,7 +181,6 @@ fn ImportForm(
                     id: IMPORT_URL_ID.to_owned(),
                     label: URL_LABEL.to_owned(),
                     input_type: "url".to_owned(),
-                    placeholder: URL_PLACEHOLDER.to_owned(),
                     error,
                     filter: Callback::new(move |typed: String| {
                         if errored {
@@ -189,6 +188,9 @@ fn ImportForm(
                         }
                         typed
                     }),
+                }
+                if !errored {
+                    p { class: "text-muted text-sm import-hint", {URL_FORMAT} }
                 }
             }
         }

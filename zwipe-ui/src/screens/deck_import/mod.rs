@@ -69,14 +69,14 @@ pub fn set_rows(result: &ImportDeckCardsResult) -> Vec<(String, &'static str)> {
 /// The label over the decklist box, for [`Source::Text`].
 pub const TEXT_LABEL: &str = "Paste decklist";
 
-/// The decklist box's placeholder: three lines, one card each.
-pub const TEXT_PLACEHOLDER: &str = "1 Krenko, Mob Boss\n1 Urza, Lord High Artificer\n1 Sol Ring";
+/// The line under the decklist box: the format it takes.
+pub const TEXT_FORMAT: &str = "One card per line, like: 1 Krenko, Mob Boss";
 
 /// The label over the link input, for [`Source::Archidekt`].
 pub const URL_LABEL: &str = "Paste an Archidekt deck URL";
 
-/// The link input's placeholder.
-pub const URL_PLACEHOLDER: &str = "https://archidekt.com/decks/…";
+/// The line under the link input: the link it takes.
+pub const URL_FORMAT: &str = "Paste a link like archidekt.com/decks/123456";
 
 /// The label over the cards that came in.
 pub const IMPORTED: &str = "Imported";

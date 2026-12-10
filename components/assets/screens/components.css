@@ -539,6 +539,12 @@
     resize: vertical;
 }
 
+/* An Import box keeps the line under it close: the format it takes, or its
+   error. */
+.import-body .input {
+    margin-bottom: var(--space-1);
+}
+
 .export-body > .label.ghost-box {
     align-self: flex-start;
 }
