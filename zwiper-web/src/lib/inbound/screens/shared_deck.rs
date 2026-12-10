@@ -10,8 +10,8 @@ use std::collections::{HashMap, HashSet};
 use components::hint::ContentHintDialog;
 use components::keys::{ShortcutsList, use_offer_shortcuts};
 use components::{
-    DeckFacts, DeckHoverKeys, DeckRowHost, DockFilter, LoadFailed, use_deck_hover_keys,
-    use_stack_details,
+    DeckFacts, DeckHoverKeys, DeckRowHost, DockFilter, LoadFailed, MoreMenu, MoreMenuItem,
+    use_deck_hover_keys, use_stack_details,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -36,6 +36,7 @@ use zwipe_ui::deck_cards::stacks::{CardsView, Reveal};
 use zwipe_ui::deck_cards::{self, Boards, Zone, listing};
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::hint::shared_deck as hint_copy;
+use zwipe_ui::screens::deck_view::MoreItem;
 use zwipe_ui::shortcuts::{self, CardKey, Editable};
 use zwipe_ui::{buy, filter};
 
@@ -45,7 +46,6 @@ use crate::inbound::router::Route;
 use crate::inbound::screens::deck::export::SharedExportDrawer;
 use crate::inbound::screens::deck::view::body::DeckPageBody;
 use crate::inbound::screens::deck::view::cards_layer::use_view_route;
-use crate::inbound::screens::deck::view::panels::DataPanel;
 use crate::inbound::screens::deck::view::profile::DeckWarnings;
 use crate::inbound::screens::deck::view::sections::{UnpricedEntry, warnings_count};
 use crate::inbound::screens::not_found::DeadEnd;
@@ -235,8 +235,8 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
 }
 
 /// The shared deck, read only: the owner's deck page body ([`DeckPageBody`]) with no edit action
-/// or Quick add, Warnings read only, Export alone in Data, and a dock of the filter and the cart. Until the deck is in (`None`), the
-/// body draws its ghosts.
+/// or Quick add, Warnings read only, Export alone in the head's more options menu, and a dock of
+/// the filter and the cart. Until the deck is in (`None`), the body draws its ghosts.
 #[component]
 fn SharedDeckView(
     deck: Option<HttpSharedDeck>,
@@ -497,7 +497,7 @@ fn SharedDeckView(
     let metrics = has_cards(&deck)
         .then(|| DeckMetrics::from_entries_and_command_zone(&deck.entries, &zone_cards));
     let deck_buy = has_cards(&deck).then(|| buy::shared_deck_links(&deck));
-    // The Profile and its panels, as the owner's: Warnings read only, and Export alone in Data.
+    // The Profile and its panels, as the owner's, with Warnings read only.
     let stats = StatsProfile::from(&deck);
     let info = DeckInfo::of_shared(
         &deck,
@@ -506,11 +506,18 @@ fn SharedDeckView(
             |m| m.total_cards,
         ),
     );
-    let data = rsx! {
-        DataPanel {
-            on_import: None,
-            on_export: Callback::new(move |()| export_open.set(true)),
-            has_cards: metrics.is_some(),
+    // A reader's one action on the deck, Export, in the menu the owner's actions take on their
+    // own page.
+    let head_menu = rsx! {
+        MoreMenu {
+            id: "deck-more",
+            items: vec![
+                MoreMenuItem::new(
+                    MoreItem::ExportCards.label(),
+                    Callback::new(move |()| export_open.set(true)),
+                )
+                .disabled(metrics.is_none()),
+            ],
         }
     };
 
@@ -520,6 +527,7 @@ fn SharedDeckView(
             info: Some(info),
             name: Some(deck.name.clone()),
             byline: deck.owner.clone(),
+            head_menu,
             facts: Some(facts),
             featured,
             format: deck.format,
@@ -561,7 +569,6 @@ fn SharedDeckView(
             warnings: rsx! {
                 DeckWarnings { loaded: true, warnings, actions: None, unpriced }
             },
-            data,
             extra: rsx! {
                 SharedExportDrawer { deck: deck.clone(), open: export_open }
             },

@@ -8,10 +8,9 @@ use std::collections::HashSet;
 use ::components::screen_return::{ScreenReturns, replay_entrances, use_screen_returns};
 use components::icons::{CloneIcon, DockIcon, EditIcon, ShareIcon};
 use components::{
-    CART, DeckActions, DeckFacts, DeckFold, DeckHead, DeckStats, DeckViewSwitch, HeldConfirmDialog,
-    LoadFailed, MoreMenu, MoreMenuItem, ProfileRows, ScreenHint, ScreenTitle, StoreDialog,
-    TOAST_NORMAL, ToastOptions, Toasts, use_back_online, use_layer_presence,
-    use_overlay_back_action, use_toast,
+    CART, DeckFacts, DeckFold, DeckHead, DeckStats, DeckViewSwitch, HeldConfirmDialog, LoadFailed,
+    MoreMenu, MoreMenuItem, ProfileRows, ScreenHint, ScreenTitle, StoreDialog, TOAST_NORMAL,
+    ToastOptions, Toasts, use_back_online, use_layer_presence, use_overlay_back_action, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -638,6 +637,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     );
     use_context_provider(|| components::KeptChips(deck_view::KEPT_CHIPS));
     let attempt_delete = use_callback(move |()| driver.dispatch(Action::Delete));
+    let ask_import = use_callback(move |()| driver.dispatch(Action::More(MoreItem::ImportCards)));
+    let ask_export = use_callback(move |()| driver.dispatch(Action::More(MoreItem::ExportCards)));
     let ask_clear = use_callback(move |()| driver.dispatch(Action::More(MoreItem::ClearSkips)));
     let ask_delete = use_callback(move |()| driver.dispatch(Action::More(MoreItem::DeleteDeck)));
 
@@ -695,8 +696,13 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                         MoreMenu {
                                             id: "deck-more",
                                             items: vec![
+                                                MoreMenuItem::new(MoreItem::ImportCards.label(), ask_import)
+                                                    .disabled(!more_enabled.contains(&MoreItem::ImportCards)),
+                                                MoreMenuItem::new(MoreItem::ExportCards.label(), ask_export)
+                                                    .disabled(!more_enabled.contains(&MoreItem::ExportCards)),
                                                 MoreMenuItem::danger(MoreItem::ClearSkips.label(), ask_clear)
-                                                    .disabled(!more_enabled.contains(&MoreItem::ClearSkips)),
+                                                    .disabled(!more_enabled.contains(&MoreItem::ClearSkips))
+                                                    .after_break(),
                                                 MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete)
                                                     .disabled(!more_enabled.contains(&MoreItem::DeleteDeck)),
                                             ],
@@ -745,12 +751,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     }
                                 }
 
-                                DeckActions {
-                                    title: deck_view::DATA,
-                                    items: vec![MoreItem::ImportCards, MoreItem::ExportCards].into_iter().map(|item| (item, more_enabled.contains(&item))).collect::<Vec<_>>(),
-                                    on_pick: move |item| driver.dispatch(Action::More(item)),
-                                }
-
                             }
                             }
                         },
@@ -769,7 +769,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                 }
                                 components::DeckProfileGhost { folded: folded.read().contains("Profile") }
                                 DeckStats { stats: None, metrics: None, land_target: None, currency: shown_currency, folded, loading: true }
-                                components::DataGhost {}
                             }
                         }
                     }

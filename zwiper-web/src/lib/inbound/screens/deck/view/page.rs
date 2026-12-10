@@ -4,9 +4,10 @@
 //! Quick add and the Boards row; the bands are the editor's rows, opening
 //! inline with their actions as on the phone, the hover preview pinned to
 //! the side the cursor is not on; and the side column beside the cards holds
-//! Warnings with their fixes, the Profile, the stats and Data. The head's
-//! more options menu holds Clear skips and Delete deck. The dock floats add,
-//! remove, the filter and undo, then Edit, Clone and Share.
+//! Warnings with their fixes, the Profile and the stats. The head's more
+//! options menu holds Import and Export, then Clear skips and Delete deck.
+//! The dock floats add, remove, the filter and undo, then Edit, Clone and
+//! Share.
 
 use components::icons::{CloneIcon, DockIcon, EditIcon, MINUS, PLUS, ShareIcon, UNDO};
 use components::{DeckFacts, DeckRowHost, MoreMenu, MoreMenuItem, PickedCopy, use_stack_details};
@@ -25,7 +26,6 @@ use zwipe_ui::{buy, deck_cards};
 
 use super::body::DeckPageBody;
 use super::dialogs::DeckDialogs;
-use super::panels::DataPanel;
 use super::profile::DeckWarnings;
 use super::sections::{UnpricedEntry, WarningActions, WarningFixes, warnings_count};
 use crate::inbound::card_stores::CardStores;
@@ -144,6 +144,8 @@ pub fn DeckWidePage(
     // Import and Export, drawers over the page.
     let mut import_open = use_signal(|| false);
     let mut export_open = use_signal(|| false);
+    let ask_import = use_callback(move |()| import_open.set(true));
+    let ask_export = use_callback(move |()| export_open.set(true));
     // A fix made at the foot reloads the deck once it has landed, so the
     // rows, the counts and the warnings follow.
     use_effect(move || {
@@ -242,7 +244,10 @@ pub fn DeckWidePage(
                 MoreMenu {
                     id: "deck-more",
                     items: vec![
-                        MoreMenuItem::danger(MoreItem::ClearSkips.label(), ask_clear),
+                        MoreMenuItem::new(MoreItem::ImportCards.label(), ask_import),
+                        MoreMenuItem::new(MoreItem::ExportCards.label(), ask_export)
+                            .disabled(!has_cards),
+                        MoreMenuItem::danger(MoreItem::ClearSkips.label(), ask_clear).after_break(),
                         MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete),
                     ],
                 }
@@ -314,16 +319,9 @@ pub fn DeckWidePage(
                     actions: Some(WarningActions {
                         deck_id,
                         fixes,
-                        on_import: Callback::new(move |()| import_open.set(true)),
+                        on_import: ask_import,
                     }),
                     unpriced,
-                }
-            },
-            data: rsx! {
-                DataPanel {
-                    on_import: Some(Callback::new(move |()| import_open.set(true))),
-                    on_export: Callback::new(move |()| export_open.set(true)),
-                    has_cards,
                 }
             },
             // Add and remove, before the filter.

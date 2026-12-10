@@ -3954,9 +3954,8 @@ html.keyboard-up .swipe-dock-pair {
     grid-column: 1 / -1;
 }
 
-/* The stat panels two across, and the host's foot likewise. */
-.deck-stats,
-.deck-foot {
+/* The stat panels two across. */
+.deck-stats {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--panel-gap);
@@ -3992,8 +3991,7 @@ html.keyboard-up .swipe-dock-pair {
         gap: var(--space-2);
     }
 
-    .deck-stats,
-    .deck-foot {
+    .deck-stats {
         grid-template-columns: minmax(0, 1fr);
     }
 }
@@ -4631,6 +4629,12 @@ h3.group-heading {
     white-space: nowrap;
     cursor: pointer;
     transition: background-color 0.2s ease;
+}
+
+/* The first item of a new group sits a gap further from the one above, so
+   the groups read apart without a line between them. */
+.more-menu-item.more-menu-break {
+    margin-top: var(--space-1);
 }
 
 @media (hover: hover) {
@@ -5704,33 +5708,6 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 
     .swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lit)::after {
         display: none;
-    }
-}
-
-/* A deck's action sections at its foot (DeckActions): a bold heading over even rows, straight on
-   the page, a row taking a faint fill under the pointer. */
-.deck-actions {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-}
-
-.deck-actions :is(h2, .deck-actions-head) {
-    margin: 0 0 var(--space-2);
-    color: var(--text-primary);
-    font-size: 1.125rem;
-    font-weight: 700;
-}
-
-.deck-actions .settings-row {
-    margin: 0 calc(-1 * var(--space-3));
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--chip-radius);
-}
-
-@media (hover: hover) {
-    .deck-actions .settings-row:hover {
-        background: color-mix(in srgb, var(--text-primary) 6%, transparent);
     }
 }
 

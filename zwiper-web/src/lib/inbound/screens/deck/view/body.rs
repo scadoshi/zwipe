@@ -68,7 +68,7 @@ pub(crate) fn DeckPageBody(
     name: Option<String>,
     // Who shares the deck, beside its name; the owner's own page leaves it out.
     #[props(default)] byline: Option<String>,
-    // The owner's more options menu, after the name's `?`.
+    // The more options menu, after the name's `?`: the owner's actions, or a shared deck's Export.
     #[props(default)] head_menu: Option<Element>,
     // The head's facts; the head is a ghost without them.
     facts: Option<DeckFacts>,
@@ -140,10 +140,8 @@ pub(crate) fn DeckPageBody(
     #[props(default)] cards_hint: Option<Callback<()>>,
     // Quick add, at the head of the controls.
     #[props(default)] quick_add: Option<Element>,
-    // The Warnings panel, first in the side column and after the stats below the breakpoint, and
-    // the Data panel, last in either; until the deck is in, Data draws its ghost.
+    // The Warnings panel, first in the side column and after the stats below the breakpoint.
     #[props(default)] warnings: Option<Element>,
-    #[props(default)] data: Option<Element>,
     // The card dock's buttons before the filter, and, on a wide window, the deck's own buttons
     // in a dock of their own beside it.
     #[props(default)] dock_lead: Option<Element>,
@@ -353,14 +351,6 @@ pub(crate) fn DeckPageBody(
             components::DeckProfileGhost { folded: folded.read().contains("Profile") }
         }
     };
-    // Data, and its ghost until the deck is in.
-    let data_panel: Element = rsx! {
-        if loaded {
-            {data}
-        } else {
-            components::DataGhost {}
-        }
-    };
     // The page's controls, on the wide page or in the Cards layer.
     let controls: Element = rsx! {
         if !loaded {
@@ -453,27 +443,21 @@ pub(crate) fn DeckPageBody(
                         host,
                     }
                 }),
-                // The side column, one fold to a row: Warnings, the Profile, the stats with Mana
-                // before Distributions, then Data.
+                // The side column, one fold to a row: Warnings, the Profile, then the stats with
+                // Mana before Distributions.
                 side: (!split).then(|| rsx! {
                     {warnings.clone()}
                     {profile_fold.clone()}
                     DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded, order: StatsOrder::ManaFirst }
-                    {data_panel.clone()}
                 }),
                 // Below the breakpoint, the Profile's stats two across where they fit, then
-                // Warnings and Data.
+                // Warnings.
                 profile: split.then(|| rsx! {
                     div { class: "deck-stats",
                         {profile_fold.clone()}
                         DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded }
                     }
-                    div { class: "deck-foot",
-                        div { class: "web-column",
-                            {warnings.clone()}
-                            {data_panel.clone()}
-                        }
-                    }
+                    {warnings.clone()}
                 }),
             }
         }

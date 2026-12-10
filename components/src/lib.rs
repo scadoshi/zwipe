@@ -83,7 +83,6 @@ mod copy_room;
 mod cover_flow;
 pub mod data_action;
 mod data_bar;
-mod deck_actions;
 mod deck_cards_view;
 pub mod deck_cursor;
 mod deck_drawer;
@@ -249,7 +248,6 @@ pub use confirm_words::ConfirmWords;
 pub use copy_room::{CopyRoom, can_add_copy};
 pub use cover_flow::CoverFlow;
 pub use data_bar::{DataBar, DataBarGhost};
-pub use deck_actions::{DataGhost, DeckActions, DeckActionsGhost};
 pub use deck_cards_view::{
     CardsViewSwitch, DRAWER_CLASSES, DeckCardsView, DeckEditActions, DeckRow, DeckRowHost,
     DeckStackDrawer, DeckStacks, OnPrinting, StackDetails, deck_sections, use_stack_details,

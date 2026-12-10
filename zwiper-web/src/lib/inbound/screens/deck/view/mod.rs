@@ -1,8 +1,8 @@
 //! The deck view, the deck page both sites share (`page`). On a wide window
 //! its name and facts run across the top, over the featured cards and the
-//! cards as bands beside a side column of Warnings, the Profile, the stats
-//! and Data, with Clear skips and Delete deck in the head's more options
-//! menu. Below the deck page's side column breakpoint it is the app's: the
+//! cards as bands beside a side column of Warnings, the Profile and the
+//! stats, with Import, Export, Clear skips and Delete deck in the head's more
+//! options menu. Below the deck page's side column breakpoint it is the app's: the
 //! deck opens on its cards, a layer over its Profile, and a switch under the
 //! head moves to the Profile (`?view=profile`) and back. A deck the server
 //! no longer has leaves for Decks, as the app's model does with
@@ -12,7 +12,6 @@ pub mod body;
 pub(crate) mod cards_layer;
 pub mod dialogs;
 pub mod page;
-pub mod panels;
 pub(crate) mod profile;
 pub mod sections;
 

@@ -57,9 +57,6 @@ pub fn dock(buy: bool) -> Vec<DockItem> {
     items
 }
 
-/// The title of the panel near the foot of the page that holds Import and Export.
-pub const DATA: &str = "Data";
-
 /// The button that closes the Share dialog.
 pub const CLOSE: &str = "Close";
 
@@ -173,8 +170,8 @@ impl Section {
     }
 }
 
-/// One of the deck's actions: Clone and Share in the dock, Import and Export in the Data panel,
-/// and Clear skips and Delete deck in the head's more options menu.
+/// One of the deck's actions: Clone and Share in the dock, and Import, Export, Clear skips and
+/// Delete deck in the head's more options menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MoreItem {
     /// Opens Import.
@@ -227,12 +224,6 @@ impl MoreItem {
             Self::ClearSkips => "Clear",
             Self::DeleteDeck => "Delete",
         }
-    }
-
-    /// Whether the item is drawn in the danger color: Clear skips and Delete deck.
-    #[must_use]
-    pub fn is_danger(self) -> bool {
-        matches!(self, Self::ClearSkips | Self::DeleteDeck)
     }
 }
 

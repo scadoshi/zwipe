@@ -889,10 +889,6 @@ fn the_copy_matches_the_app() {
         ]
     );
     assert_eq!(
-        MoreItem::ALL.map(MoreItem::is_danger),
-        [false, false, false, false, true, true]
-    );
-    assert_eq!(
         Section::ALL.map(Section::title),
         [
             "Budget",

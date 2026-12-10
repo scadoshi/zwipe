@@ -294,7 +294,7 @@ pub fn DeckViewSwitchGhost(shown: DeckView) -> Element {
     }
 }
 
-/// The head: the `name`, its `?` and the owner's `menu` (a
+/// The head: the `name`, its `?` and its `menu` (a
 /// [`crate::MoreMenu`]) right after it, then `byline` as a `by <byline>` chip
 /// beside it when given, over the facts as chips (the warnings chip last, while
 /// the deck has any), with the host's `actions` at the name's right end, then

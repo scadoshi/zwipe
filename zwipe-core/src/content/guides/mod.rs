@@ -1320,7 +1320,7 @@ pub static GUIDES: &[Guide] = &[
             Block::Lead("Zwipe reads and writes plain decklists."),
             Block::H2("Importing"),
             Block::P(
-                "On Import, pick a source (Text, or an Archidekt URL), a Mode (add to or replace the board), and a Board (Main, Maybe, or Side). Text is one card per line, like \"1 Sol Ring.\"",
+                "Open the deck, press the [[more]] beside its name and pick `Import cards`, then choose a source (Text, or an Archidekt URL), a Mode (add to or replace the board), and a Board (Main, Maybe, or Side). Text is one card per line, like \"1 Sol Ring.\"",
             ),
             Block::Image {
                 file: "import-export/01-import-paste.webp",
@@ -1337,7 +1337,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Exporting"),
             Block::P(
-                "Export builds a plain decklist with Commander, Deck, Maybeboard, and Sideboard sections. Toggle which boards to include, then press the [[copy]].",
+                "`Export cards`, under the same [[more]], builds a plain decklist with Commander, Deck, Maybeboard, and Sideboard sections. Toggle which boards to include, then press the [[copy]].",
             ),
             Block::Image {
                 file: "import-export/03-export.webp",

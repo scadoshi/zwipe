@@ -1851,9 +1851,8 @@ body {
         max-width: none;
     }
 
-    /* The foot's lists, and the side column's, run their column, edge to
-       edge with the panels above them. */
-    .deck-foot > .settings-list,
+    /* The side column's lists run their column, edge to edge with the
+       panels above them. */
     .deck-side .settings-list {
         max-width: none;
     }

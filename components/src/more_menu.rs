@@ -35,19 +35,32 @@ pub struct MoreMenuItem {
     pub danger: bool,
     /// Whether the item is off, while there is nothing for it to act on.
     pub disabled: bool,
-    /// What a pick does, once the menu has closed: it opens the action's confirmation.
+    /// Whether the item starts a new group, set apart from the item above by a wider gap and
+    /// no line.
+    pub break_before: bool,
+    /// What a pick does, once the menu has closed: it opens the action's confirmation or sheet.
     pub on_pick: Callback<()>,
 }
 
 impl MoreMenuItem {
+    /// A plain item that calls `on_pick`.
+    #[must_use]
+    pub fn new(label: &'static str, on_pick: Callback<()>) -> Self {
+        Self {
+            label,
+            danger: false,
+            disabled: false,
+            break_before: false,
+            on_pick,
+        }
+    }
+
     /// A destructive item that calls `on_pick`.
     #[must_use]
     pub fn danger(label: &'static str, on_pick: Callback<()>) -> Self {
         Self {
-            label,
             danger: true,
-            disabled: false,
-            on_pick,
+            ..Self::new(label, on_pick)
         }
     }
 
@@ -55,6 +68,25 @@ impl MoreMenuItem {
     #[must_use]
     pub fn disabled(self, disabled: bool) -> Self {
         Self { disabled, ..self }
+    }
+
+    /// The item as the first of a new group.
+    #[must_use]
+    pub fn after_break(self) -> Self {
+        Self {
+            break_before: true,
+            ..self
+        }
+    }
+
+    /// The item's classes: its ink, and the wider gap above a group's first item.
+    fn class(self) -> &'static str {
+        match (self.danger, self.break_before) {
+            (false, false) => "more-menu-item",
+            (true, false) => "more-menu-item more-menu-item-danger",
+            (false, true) => "more-menu-item more-menu-break",
+            (true, true) => "more-menu-item more-menu-item-danger more-menu-break",
+        }
     }
 }
 
@@ -105,7 +137,7 @@ pub fn MoreMenu(id: &'static str, items: Vec<MoreMenuItem>) -> Element {
                             key: "{item.label}",
                             r#type: "button",
                             role: "menuitem",
-                            class: if item.danger { "more-menu-item more-menu-item-danger" } else { "more-menu-item" },
+                            class: item.class(),
                             disabled: item.disabled,
                             onclick: move |_| {
                                 open.set(false);
@@ -193,6 +225,39 @@ mod tests {
             assert!(tag.contains(want), "{want}: {tag}");
         }
         assert!(item.contains(">Clear maybeboard</button>"), "{item}");
+    }
+
+    #[test]
+    fn a_group_break_marks_only_the_group_s_first_item() {
+        let html = render(|| {
+            rsx! {
+                MoreMenu {
+                    id: "demo-more",
+                    items: vec![
+                        MoreMenuItem::new("Import cards", Callback::new(|()| {})),
+                        MoreMenuItem::danger("Clear skips", Callback::new(|()| {})).after_break(),
+                        MoreMenuItem::danger("Delete deck", Callback::new(|()| {})),
+                    ],
+                }
+            }
+        });
+        for (label, class) in [
+            ("Import cards", "more-menu-item"),
+            (
+                "Clear skips",
+                "more-menu-item more-menu-item-danger more-menu-break",
+            ),
+            ("Delete deck", "more-menu-item more-menu-item-danger"),
+        ] {
+            let item = html
+                .split("<button")
+                .find(|b| b.contains(&format!(">{label}</button>")))
+                .unwrap_or_default();
+            assert!(
+                item.contains(&format!(r#"class="{class}""#)),
+                "{label}: {html}"
+            );
+        }
     }
 
     #[test]

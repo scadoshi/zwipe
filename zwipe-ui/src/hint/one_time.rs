@@ -130,9 +130,10 @@ pub fn first_deck(layout: DeckLayout) -> HintContent {
         ]
     };
     blocks.extend([
-        bullet(vec![text(
-            "Import, export and delete are at the bottom of the page",
-        )]),
+        bullet(vec![
+            icon_key(KeyIcon::More),
+            text(" beside the name imports, exports and deletes"),
+        ]),
         bullet(vec![text(
             "Warnings flag rule problems, each with a quick fix",
         )]),
@@ -772,7 +773,7 @@ mod tests {
                 "Cards browses, adds and removes cards",
                 "In the dock, pencil changes the name, format, command zone, tags and targets",
                 "Beside it, clone clones the deck and share shares a link",
-                "Import, export and delete are at the bottom of the page",
+                "more beside the name imports, exports and deletes",
                 "Warnings flag rule problems, each with a quick fix",
             ]
         );
