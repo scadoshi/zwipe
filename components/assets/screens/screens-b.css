@@ -388,10 +388,23 @@
     gap: var(--space-2);
 }
 
-/* Exceptions do nothing while Universes Beyond show: the row grays, and its
-   ? still opens its hint. */
-.settings-row-muted > :is(.settings-row-label, .settings-row-chips) {
+/* Exceptions do nothing while Universes Beyond show: the row's name and
+   chips gray. Its ? stays lit, since it still opens the hint, and its pencil
+   keeps the shadow that marks it as a button. */
+.settings-row-muted > .settings-row-chips {
     opacity: 0.45;
+}
+
+.settings-row-muted > .settings-row-label {
+    color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.settings-row-muted > .settings-row-label > .info-button {
+    color: var(--text-primary);
+}
+
+.settings-row-muted > .btn-icon:disabled {
+    box-shadow: var(--shadow-control);
 }
 
 .settings-row-chips {
