@@ -126,12 +126,18 @@ fn Infrastructure() -> Element {
 mod tests {
     use super::*;
 
-    /// The workspace's members, read from its root `Cargo.toml`.
+    /// The workspace's members, read from its root `Cargo.toml`, less
+    /// `guards`, a crate of source checks that ships nothing.
     fn workspace() -> Vec<&'static str> {
         let manifest = include_str!("../../Cargo.toml");
         let (_, after) = manifest.split_once("members = [").unwrap();
         let (members, _) = after.split_once(']').unwrap();
-        members.split('"').skip(1).step_by(2).collect()
+        members
+            .split('"')
+            .skip(1)
+            .step_by(2)
+            .filter(|name| *name != "guards")
+            .collect()
     }
 
     /// Counts in words, as a caption opens with one.

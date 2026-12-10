@@ -131,7 +131,7 @@ pub(crate) fn ActivitySections(
                 RateChips { rate, on_pick }
                 // Keyed on the rate, so a switch mounts a fresh chart:
                 // patched in place, rows that re-sort and flip between a
-                // tappable chip and a grey one kept stale bar widths.
+                // tappable chip and a gray one kept stale bar widths.
                 for label in [rate.label()] {
                     div { key: "{label}",
                         // Only Removed can chart no role: every role sent

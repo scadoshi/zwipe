@@ -452,7 +452,7 @@
 }
 
 /* Full-screen swipe-select picker rendered as a sibling overlay above the form
-   (both are fixed .screen) — lift it above with an explicit stacking order. It
+   (both are fixed .screen), so it lifts above with an explicit stacking order. It
    stays mounted and cross-fades on `.show` so the form eases back into view
    rather than the overlay popping away; it's click-through while hidden. */
 .swipe-select-screen {
@@ -1356,7 +1356,7 @@
 }
 
 /* ── Deck cards header ───────────────────────────────────────────────────
-   Deck identity atop the deck cards screen — name + format/power/tag chips
+   Deck identity atop the deck cards screen: name + format/power/tag chips
    in one left-aligned wrapping row, echoing the zite share page's header. */
 .deck-cards-header {
     display: flex;
@@ -1389,7 +1389,7 @@
 
 /* ── Commander maybeboard ─────────────────────────────────────────────── */
 
-/* Every entry is a single copy — the shared row's qty column is noise here.
+/* Every entry is a single copy, so the shared row's qty column is noise here.
    The compact row is a flex line, so hiding it just closes the gap. */
 .maybeboard-list .card-row-qty {
     display: none;
@@ -1398,7 +1398,7 @@
 /* Rows land softly when the fetch replaces the ghosts: each plays the shared
    row-enter ease with a short cascade down the list (the group header is
    child 1, so the first row is nth-child(2)). Rows past the eighth land
-   together on the tail delay — they're below the fold anyway. Keyed rows
+   together on the tail delay, since they're below the fold anyway. Keyed rows
    persist across pip/filter narrowing, so the cascade doesn't replay there;
    a quick-added row mounts near the top and eases in the same way. */
 .maybeboard-list .card-row {

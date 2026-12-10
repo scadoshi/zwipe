@@ -51,7 +51,7 @@ jobs:
         with:
           tool: cargo-nextest
       - name: Test
-        run: cargo nextest run -p zwipe-core -p zerver -p zwipe-client
+        run: cargo nextest run -p zwipe-core -p zerver -p zwipe-client -p guards
       # nextest does not run doctests.
       - name: Doctests
         run: cargo test --doc -p zwipe-core -p zerver -p zwipe-client

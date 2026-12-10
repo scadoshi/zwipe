@@ -8,6 +8,7 @@ members = [
     "zwipe-client",
     "zwiper-web",
     "zwipe-ui",
+    "guards",
 ]
 resolver = "2"
 
@@ -107,6 +108,9 @@ multiple_unsafe_ops_per_block = "warn"
 # Matches on our own enums list their variants, so a new one fails to compile.
 # Foreign enums take an #[expect] with a reason.
 wildcard_enum_match_arm = "warn"
+
+# A module with children is module/mod.rs, never module.rs beside module/.
+self_named_module_files = "warn"
 
 # Casts and arithmetic that can silently lose information.
 as_conversions = "warn"

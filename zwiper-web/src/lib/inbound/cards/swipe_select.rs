@@ -1421,7 +1421,7 @@ mod tests {
         assert_eq!(
             maybe_note(&Err(())),
             Some(maybeboard::LOAD_FAILED),
-            "a failed load says so, not a grey card"
+            "a failed load says so, not a gray card"
         );
         assert_eq!(
             maybe_note(&Ok((0, vec![]))),

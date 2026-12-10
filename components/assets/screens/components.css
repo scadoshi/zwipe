@@ -526,7 +526,7 @@
     box-shadow: var(--shadow-sm);
 }
 
-/* Bare chip rows (power level, other tags) — centered like the real pickers. */
+/* Bare chip rows (power level, other tags), centered like the real pickers. */
 .skeleton-edit-deck-chips {
     display: flex;
     flex-wrap: wrap;

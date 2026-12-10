@@ -83,7 +83,7 @@ body {
     isolation: isolate;
 }
 
-/* Floating bubble — opaque panel lifted off the grid with a soft shadow. */
+/* Floating bubble: an opaque panel lifted off the grid with a soft shadow. */
 .panel {
     background-color: var(--bg-primary);
     border: 1px solid var(--border-secondary);
@@ -1065,7 +1065,7 @@ body[class$="-dark"] .chip-value {
     }
 }
 
-/* Reduced motion: no marquee — the first set wraps as a static grid and the
+/* Reduced motion: no marquee. The first set wraps as a static grid and the
    aria-hidden duplicate disappears. */
 @media (prefers-reduced-motion: reduce) {
     .testimonials-track {
@@ -1085,7 +1085,7 @@ body[class$="-dark"] .chip-value {
     }
 }
 
-/* Plain text blocks inside the Reviews panel — the panel carries the card
+/* Plain text blocks inside the Reviews panel. The panel carries the card
    chrome, so the quotes don't nest another box. Fixed width so the track
    lays out horizontally; capped for small screens. */
 .testimonial {
@@ -1137,7 +1137,7 @@ body[class$="-dark"] .chip-value {
 
 /* The dead-end page (404) is the shared Panel: the card, its
    rule, and the body come from the component, so only the narrow width and
-   the alert voice live here — title red, uppercase, centered and pulsing
+   the alert voice live here: title red, uppercase, centered and pulsing
    rather than the usual left-aligned accent heading. */
 .dead-end {
     max-width: 25rem;

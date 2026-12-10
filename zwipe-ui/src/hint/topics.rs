@@ -514,7 +514,7 @@ impl HintTopic {
                     text(" is the share of added cards you later took out"),
                 ]),
                 bullet(vec![text(
-                    "Tap a role to see the tags you swiped under it. A grey role has none yet",
+                    "Tap a role to see the tags you swiped under it. A gray role has none yet",
                 )]),
                 bullet(vec![text("From your decks with a commander")]),
             ],
@@ -652,7 +652,7 @@ mod tests {
             roles.starts_with("Your share for each card role."),
             "{roles}"
         );
-        assert!(roles.contains("A grey role has none yet"), "{roles}");
+        assert!(roles.contains("A gray role has none yet"), "{roles}");
         assert!(!roles.contains("dealt at least 10 times"), "{roles}");
         let tags = HintTopic::TagRates.content().plain();
         assert!(tags.contains("with your own share"), "{tags}");

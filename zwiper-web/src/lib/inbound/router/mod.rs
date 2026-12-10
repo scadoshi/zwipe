@@ -321,10 +321,10 @@ mod tests {
     }
 
     /// The Pages Function that answers an unknown path with a 404.
-    const NOT_FOUND_FUNCTION: &str = include_str!("../../../functions/_middleware.js");
+    const NOT_FOUND_FUNCTION: &str = include_str!("../../../../functions/_middleware.js");
 
     /// This file, for its redirects' paths.
-    const ROUTER_SOURCE: &str = include_str!("router.rs");
+    const ROUTER_SOURCE: &str = include_str!("mod.rs");
 
     #[test]
     #[expect(

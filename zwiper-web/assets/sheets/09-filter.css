@@ -327,13 +327,13 @@
    of document flow, so the screen never reflows under the user while they
    type. The anchor is a zero-height in-flow marker placed where the old
    in-flow row sat (directly above the input); the results hang upward from
-   it. Not a back-aware overlay (see the overlay z-index registry) — just a
+   it. Not a back-aware overlay (see the overlay z-index registry), just a
    popover: above base content (swipe stack is 100), below the modal band
    (200). Chips are opaque pills, so they read fine over whatever's behind.
    The deck-cards quick add additionally measures overflow past the
    scrollport top and grows its anchor's inline height by the deficit (see
    QUICK_ADD_FIT_JS), so its results overlay in most cases and take real
-   space only when they'd run under the screen header — hence the height
+   space only when they'd run under the screen header, hence the height
    transition below. */
 .search-float-anchor {
     position: relative;
@@ -475,7 +475,7 @@
   font-family: 'JetBrains Mono', monospace;
 }
 
-/* Selected/open state — subtle highlight, no color inversion */
+/* Selected/open state: subtle highlight, no color inversion */
 .accordion-item[data-open="true"] .accordion-trigger {
   background-color: var(--border-muted);
   color: var(--text-primary);
@@ -583,7 +583,7 @@
   border-bottom: none;
 }
 
-/* Active filter indicator — trigger contains a clear button */
+/* Active filter indicator: the trigger contains a clear button */
 .accordion-item:has(> .section-clear) > .accordion-trigger {
   border-color: var(--accent-primary);
 }

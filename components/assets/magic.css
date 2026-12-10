@@ -14,7 +14,7 @@
 
 /* ---- OracleText (components::OracleText) ---- */
 
-/* Inline mana/tap/energy glyphs inside oracle text — sized to sit with the
+/* Inline mana/tap/energy glyphs inside oracle text, sized to sit with the
    surrounding text rather than dominate it. The host page styles the text
    block itself via the class it passes in (e.g. .card-detail-oracle). */
 .oracle-sym {
@@ -45,7 +45,7 @@
     white-space: nowrap;
 }
 
-/* Inline reminder reveal below the chip row — eases open via the grid-rows
+/* Inline reminder reveal below the chip row. It eases open via the grid-rows
    0fr<->1fr technique. */
 .keyword-reveal {
     display: grid;
@@ -418,7 +418,7 @@
     min-width: 0;
 }
 
-/* Dividers framing the expanded detail. Span the full row width — the collapse
+/* Dividers framing the expanded detail. Span the full row width: the collapse
    wrapper already reaches the row edges, so no negative margin needed here. */
 .card-row-rule {
     border: none;
@@ -762,7 +762,7 @@ i.ms.ms-cost.ms-bp,
 i.ms.ms-cost.ms-rp,
 i.ms.ms-cost.ms-gp {
     display: inline-block;
-    /* content-box so the 1.3em is the padding box the half-offsets target — our 1px
+    /* content-box so the 1.3em is the padding box the half-offsets target. Our 1px
        border sits outside it, matching mana-font's native (border-less) box. Under
        the app's global border-box the border would eat 2px and re-offset the halves. */
     box-sizing: content-box;
@@ -4107,7 +4107,7 @@ footer.site-footer .site-footer-note {
    decks list group): its header, its arrow and its body. */
 
 /* Collapsible group headers (deck cards screen): the card-row disclosure
-   grammar — arrow points down while expanded, eases sideways when collapsed
+   grammar: the arrow points down while expanded, eases sideways when collapsed
    (rotation transition rides .card-row-arrow's own 0.2s ease). The body
    opens/closes via the shared .collapsible grid-rows ease; rows stay
    mounted, so this only styles the header. */

@@ -21,3 +21,7 @@ _scratch/
 # Build and test logs from local runs
 *.log
 __pycache__/
+
+# The workspace-root .sqlx/ is the only offline query data; a crate-local copy
+# shadows it.
+/*/.sqlx/

@@ -470,7 +470,7 @@ fn stat_hint_topic(topic: components::StatTopic) -> HintTopic {
 mod tests {
     use super::*;
 
-    /// Guards the fix in 3165db7e8, which stopped one Esc closing both the help and the sheet under it.
+    /// One Esc closes the help and leaves the sheet under it open.
     #[test]
     fn esc_that_closes_a_help_over_a_sheet_leaves_the_sheet_open() {
         // The help closes and hands focus back to the sheet within the same key, so the kit's
@@ -486,7 +486,7 @@ mod tests {
         );
     }
 
-    /// Guards the fix in 4a46fb10c (580), where unfocused Enter missed Create and Edit deck, whose form holds its panels.
+    /// Unfocused Enter reaches Create and Edit deck, whose form holds its panels.
     #[test]
     fn enter_with_nothing_focused_finds_the_deck_form_around_its_panels() {
         let js = keys_js();
@@ -498,7 +498,7 @@ mod tests {
         );
     }
 
-    /// Guards the fix in b4a36a29d (580), where unfocused Enter submitted the deck form under a phone-width picker.
+    /// Unfocused Enter never submits the deck form under a phone-width picker.
     #[test]
     fn enter_with_nothing_focused_waits_while_any_picker_or_sheet_is_open() {
         // A phone-width picker is a screen over the deck form, which stays laid out behind it.
@@ -559,7 +559,7 @@ mod tests {
         );
     }
 
-    /// Guards the fix in 502890a86, where / and ' opened Firefox's find bar over the app.
+    /// / and ' never open Firefox's find bar over the app.
     #[test]
     fn the_browser_s_quick_find_keys_never_open_its_find_bar_outside_a_text_field() {
         assert!(
@@ -590,7 +590,7 @@ mod tests {
         );
     }
 
-    /// Guards the fix in c031ffc79, where a closed dialog left in the page kept focus instead of handing it back.
+    /// A closed dialog left in the page hands focus back instead of keeping it.
     #[test]
     fn a_closed_dialog_hands_focus_back_to_its_opener_though_it_stays_in_the_page() {
         assert!(
@@ -599,7 +599,7 @@ mod tests {
         );
     }
 
-    /// Guards the fix in 1c6119687, where a page scrolling under a still mouse lifted, revealed and previewed cards.
+    /// A page scrolling under a still mouse never lifts, reveals or previews cards.
     #[test]
     fn every_card_cursor_key_starts_keyboard_mode_and_only_a_real_mouse_move_ends_it() {
         let script = keyboard_pointer_js();
@@ -621,7 +621,7 @@ mod tests {
         );
     }
 
-    /// Guards the fix in 13e963f7e (488), where a hint closed with Esc dropped the deck cursor's focus.
+    /// A hint closed with Esc keeps the deck cursor's focus.
     #[test]
     fn a_closing_hint_hands_focus_back_to_the_card_the_cursor_held() {
         let script = hint_focus_js();

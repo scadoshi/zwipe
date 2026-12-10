@@ -125,7 +125,7 @@ img.card-ghost {
     visibility: hidden;
 }
 
-/* Each card in the stack — absolutely positioned so peeking layers overlap.
+/* Each card in the stack, absolutely positioned so peeking layers overlap.
    The transform transition drives the subtle "new top slides up into place"
    animation when the slice shifts, and also carries the exit transform. */
 .swipe-stack-card {
@@ -143,7 +143,7 @@ img.card-ghost {
     pointer-events: none;
     /* Shared transition duration for peek→top promotion and sub-threshold
        return-to-origin. 200ms feels smooth for the grow animation without
-       rate-limiting rapid swipes (gestures never block on this — the new
+       rate-limiting rapid swipes (gestures never block on this: the new
        top is interactive the instant parent advances, regardless of whether
        its grow transition has finished). */
     transition: transform 0.2s ease-out;
@@ -171,7 +171,7 @@ img.card-ghost {
     user-select: none;
 }
 
-/* Undo enter animations — the restored card slides in from the direction
+/* Undo enter animations: the restored card slides in from the direction
    it originally exited. `forwards` keeps the final frame in sync with the
    element's normal (origin) inline transform after the animation ends. */
 @keyframes card-stack-enter-left {
@@ -219,10 +219,10 @@ img.card-ghost {
     animation: card-stack-enter-up 0.2s ease-out;
 }
 
-/* Exit animations — overlay cards play these one-shot keyframes when a swipe
+/* Exit animations: overlay cards play these one-shot keyframes when a swipe
    commits, then remove themselves on animationend. Duration is intentionally
    slightly longer than the 0.12s peek→top transition so the exiting card is
-   still mid-flight when the new top has finished growing into place — the two
+   still mid-flight when the new top has finished growing into place, so the two
    animations layer instead of cutting. */
 /* The `from` frames read the release-position custom properties the stack
    sets on each exiting overlay card, so the fly-off starts where the finger
@@ -550,7 +550,7 @@ img.card-ghost {
     max-height: 45vh;
 }
 
-/* Printing sheet inside a bottom sheet — tighter cap */
+/* Printing sheet inside a bottom sheet: tighter cap */
 .bottom-sheet .flippable-card-wrapper.carousel-card-image img {
     max-height: 38vh;
 }
@@ -703,7 +703,7 @@ img.card-ghost {
     grid-template-rows: 0fr;
     /* One bounded column. Without minmax(0, 1fr), an OPEN group's inner
        (overflow: visible, see below) regains its automatic minimum width and
-       wide content — an expanded card row's detail — pushes the auto track
+       wide content (an expanded card row's detail) pushes the auto track
        past the container, clipping at the viewport (WebKit, deck cards). */
     grid-template-columns: minmax(0, 1fr);
     opacity: 0;

@@ -1,12 +1,10 @@
 # components
 
-The Magic pieces of the Zwipe UI, over [orangui](https://github.com/scadoshi/orangui). orangui is the generic Dioxus kit (themes, panels, nav, charts, the entrance effects, the app and site kits); this crate re-exports all of it and adds what needs `zwipe-core`. The logic behind its pieces (the color bars, the chart bars, the changelog's filing) comes from `zwipe-ui`, so every client computes the same thing and this crate only draws it. The app (`zwiper`) and the website (`zite`) depend on it and import everything as `components::`. The owner's portfolio and cairn take orangui directly.
+The Magic pieces of the Zwipe UI, over [orangui](https://github.com/scadoshi/orangui). orangui is the generic Dioxus kit (themes, panels, nav, charts, the entrance effects, the app and site kits); this crate re-exports all of it and adds what needs `zwipe-core`. The logic behind its pieces (the color bars, the chart bars, the changelog's filing) comes from `zwipe-ui`, so every client computes the same thing and this crate only draws it. The app (`zwiper`), the web app (`zwiper-web`) and the website (`zite`) depend on it and import everything as `components::`. The owner's portfolio and cairn take orangui directly.
 
 ## Components
 
-Here: `CardDetails`, `CardRow`, `CardRoleChips`, `KeywordChips`, `OracleText`, `FlippableCardImage`, `Changelog`, the deck chart family (`BarChart`, `DeckCharts`, `ManaCurve`, `ManaFulfillment`, `DrawOdds`, `ChartLabel`), `ColorBars` with `ColorBarsGhost`, and `ZwipeArchitecture`. `Bar` is zwipe-ui's, re-exported for the charts' props; `ColorBars` takes `zwipe_ui::colors::Bar`s.
-
-From orangui, re-exported whole (`pub use orangui::*`): `ActionBar`, `Banner`, `Button`, `Chip`, `NavBar`, `NavDropdown`, `PageMeta`, `Panel`, `PasswordInput`, `ThemePicker`, the diagram pieces, the entrance figures, the app kit (`BottomSheet`, `PageHeader`, `ThemeSheet`, the hint pieces, the overlay back stack and, behind the `toast` feature, `ToastStack`), the site kit (`use_persisted_theme`, `StatsStrip`, `GalleryFrame`, `GalleryFooter`, the scripts), `HeatGrid`, the chart helpers and the theme model (`ThemeConfig`, `ALLOWED_THEMES`, `COLORBLIND_THEMES`, `display_theme_name`).
+The crate's rustdoc (`cargo doc -p components --open`) lists what it draws and what it re-exports from orangui; `src/lib.rs` names each re-export.
 
 ## Theme
 
@@ -14,10 +12,7 @@ The hosts hold orangui's `ThemeConfig`. `theme_from_settings` builds one from a 
 
 ## CSS exports
 
-- `THEMES_CSS`, `COMPONENTS_CSS`, `APP_CSS`, `SITE_CSS`, `TOAST_CSS` (behind `toast`): orangui's sheets, re-exported
-- `MAGIC_CSS`: this crate's rules (`assets/magic.css`): oracle text, keyword chips, card rows, the flippable card image, the changelog and the mana glyph inside a chip
-
-Load them in this order: `THEMES_CSS`, `COMPONENTS_CSS`, `MAGIC_CSS`, then `APP_CSS` or `SITE_CSS`, then the host's own stylesheet, so host rules override shared ones at equal specificity. `TOAST_CSS` goes after the host's stylesheet.
+Each sheet is a `&'static str` const in `src/lib.rs`; orangui's are re-exported, `MAGIC_CSS` and the screen sheets are this crate's. Load them in this order: `THEMES_CSS`, `COMPONENTS_CSS`, `MAGIC_CSS`, then `APP_CSS` or `SITE_CSS`, then the host's own stylesheet, so host rules override shared ones at equal specificity. `TOAST_CSS` goes after the host's stylesheet.
 
 ## Features
 

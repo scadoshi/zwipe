@@ -1,0 +1,13 @@
+[package]
+name = "guards"
+version.workspace = true
+edition = "2024"
+publish = false
+description = "Source-reading checks for rules about code shape, UI copy, comments and docs"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+regex = "1"
+toml = "0.8"

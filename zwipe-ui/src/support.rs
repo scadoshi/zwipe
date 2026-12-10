@@ -36,7 +36,7 @@ const SUBJECT: &str = "Zwipe problem report";
 pub fn report_mailto(version: &str, platform: &str) -> String {
     let subject = urlencode(SUBJECT);
     let body = urlencode(&format!(
-        "Describe the problem:\n\n\n---\nZwipe {version} \u{00b7} {platform}"
+        "Describe the problem:\n\n\n---\nZwipe {version} on {platform}"
     ));
     format!("mailto:{SUPPORT_EMAIL}?subject={subject}&body={body}")
 }
@@ -77,7 +77,7 @@ mod tests {
         assert_eq!(urlencode("a b·~"), "a%20b%C2%B7~");
         assert_eq!(
             report_mailto("1.16.2", "iOS"),
-            "mailto:support@zwipe.net?subject=Zwipe%20problem%20report&body=Describe%20the%20problem%3A%0A%0A%0A---%0AZwipe%201.16.2%20%C2%B7%20iOS"
+            "mailto:support@zwipe.net?subject=Zwipe%20problem%20report&body=Describe%20the%20problem%3A%0A%0A%0A---%0AZwipe%201.16.2%20on%20iOS"
         );
     }
 }

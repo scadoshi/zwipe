@@ -372,7 +372,7 @@ fn tuple_bars(bars: &[(&'static str, usize, u32)]) -> Vec<Bar> {
 }
 
 /// Role bars whose roles reveal their tags: a role with none in
-/// `role_tags` is a grey chip.
+/// `role_tags` is a gray chip.
 fn role_bars(
     bars: &[(&'static str, usize, u32)],
     role_tags: &BTreeMap<&'static str, Vec<String>>,
