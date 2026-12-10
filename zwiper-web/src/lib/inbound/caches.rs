@@ -39,7 +39,7 @@ impl<T> Load<T> {
     }
 }
 
-/// The Universes Beyond franchises the Exceptions sheet offers, fetched at
+/// The Universes Beyond franchises Settings' Exceptions row offers, fetched at
 /// the start of a visit and again by [`UbFranchises::ensure`] after a
 /// failure.
 #[derive(Debug, Clone, Copy)]

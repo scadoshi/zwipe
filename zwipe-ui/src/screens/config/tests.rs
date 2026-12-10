@@ -87,13 +87,6 @@ fn saved(state: &mut State, ticket: SaveTicket, settings: UserSettings) -> Vec<E
     })
 }
 
-/// A state with the Exceptions sheet open on the saved `["a"]`.
-fn sheet_open() -> State {
-    let mut state = loaded(account());
-    let _ = state.update(Action::OpenExceptions);
-    state
-}
-
 #[test]
 fn a_new_state_is_loading_with_universes_beyond_off() {
     let state = State::new();
@@ -103,10 +96,7 @@ fn a_new_state_is_loading_with_universes_beyond_off() {
     assert!(!state.hides_universes_beyond());
     assert_eq!(state.universes_beyond_label(), SHOW);
     assert!(state.exceptions_muted());
-    assert!(!state.shows_exception_chips());
-    assert!(!state.editing_exceptions());
-    assert_eq!(state.draft(), [""; 0]);
-    assert!(state.draft_unchanged());
+    assert_eq!(state.exceptions(), [""; 0]);
 }
 
 #[test]
@@ -142,7 +132,6 @@ fn loaded_settings_enable_universes_beyond_and_show_the_pips() {
     assert_eq!(state.universes_beyond_label(), HIDE);
     assert!(!state.exceptions_muted());
     assert_eq!(state.exceptions(), slugs(&["a"]));
-    assert!(state.shows_exception_chips());
 }
 
 #[test]
@@ -153,8 +142,8 @@ fn exceptions_stay_off_while_universes_beyond_shows() {
     assert!(state.universes_beyond_enabled());
     assert!(!state.exceptions_enabled());
     assert!(state.exceptions_muted());
-    assert_eq!(state.update(Action::OpenExceptions), []);
-    assert!(!state.editing_exceptions());
+    assert_eq!(state.update(Action::ToggleException("b".to_owned())), []);
+    assert_eq!(state.exceptions(), slugs(&["a"]));
 }
 
 #[test]
@@ -164,7 +153,7 @@ fn a_failed_load_keeps_universes_beyond_off_and_says_nothing() {
     assert_eq!(state.status(), Status::Failed);
     assert!(!state.universes_beyond_enabled());
     assert_eq!(state.update(flip_universes_beyond(&state)), []);
-    assert_eq!(state.update(Action::OpenExceptions), []);
+    assert_eq!(state.update(Action::ToggleException("b".to_owned())), []);
 }
 
 #[test]
@@ -420,130 +409,45 @@ fn every_theme_save_lands() {
 }
 
 #[test]
-fn the_exceptions_sheet_opens_on_the_saved_list_and_offers_its_hint_once() {
+fn an_exception_chip_shows_its_tap_at_once_and_saves_the_whole_list() {
     let mut state = loaded(account());
-    assert_eq!(
-        state.update(Action::OpenExceptions),
-        [
-            Effect::OpenSheet(Sheet::Exceptions),
-            Effect::OfferHint(OneTimeHint::UniversesBeyondExceptions),
-        ]
-    );
-    assert!(state.editing_exceptions());
-    assert_eq!(state.draft(), slugs(&["a"]));
-    assert!(state.draft_unchanged());
-    let _ = state.update(Action::ToggleException("b".to_owned()));
-    let _ = state.update(Action::DiscardExceptions);
-    assert_eq!(
-        state.update(Action::OpenExceptions),
-        [Effect::OpenSheet(Sheet::Exceptions)]
-    );
-    assert_eq!(
-        state.draft(),
-        slugs(&["a"]),
-        "a reopened sheet starts from the saved list"
-    );
-}
-
-#[test]
-fn the_draft_toggles_and_clears() {
-    let mut state = sheet_open();
-    let _ = state.update(Action::ToggleException("b".to_owned()));
-    assert_eq!(state.draft(), slugs(&["a", "b"]));
-    assert!(state.is_drafted("b"));
-    assert!(!state.draft_unchanged());
-    let _ = state.update(Action::ToggleException("a".to_owned()));
-    assert_eq!(state.draft(), slugs(&["b"]));
-    assert!(!state.is_drafted("a"));
-    let _ = state.update(Action::ClearExceptions);
-    assert_eq!(state.draft(), [""; 0]);
-    assert!(!state.draft_unchanged());
-}
-
-#[test]
-fn a_draft_back_on_the_saved_set_is_unchanged() {
-    let mut state = sheet_open();
-    let _ = state.update(Action::ToggleException("a".to_owned()));
-    let _ = state.update(Action::ToggleException("a".to_owned()));
-    assert!(state.draft_unchanged());
-}
-
-#[test]
-fn the_draft_ignores_edits_while_the_sheet_is_closed() {
-    let mut state = loaded(account());
-    assert_eq!(state.update(Action::ToggleException("b".to_owned())), []);
-    assert_eq!(state.update(Action::ClearExceptions), []);
-    assert_eq!(state.update(Action::SaveExceptions), []);
-    assert_eq!(state.update(Action::DiscardExceptions), []);
-    assert_eq!(state.draft(), [""; 0]);
-}
-
-#[test]
-fn discarding_a_changed_draft_says_so_before_closing() {
-    let mut state = sheet_open();
-    let _ = state.update(Action::ToggleException("b".to_owned()));
-    assert_eq!(
-        state.update(Action::DiscardExceptions),
-        [
-            Effect::Toast(Toast::new(ToastKind::Info, "Exceptions unchanged", QUICK)),
-            Effect::CloseSheet(Sheet::Exceptions),
-        ]
-    );
-    assert!(!state.editing_exceptions());
-    assert_eq!(
-        state.draft(),
-        slugs(&["a", "b"]),
-        "a closing sheet keeps its picks"
-    );
-    assert_eq!(state.update(Action::ToggleException("c".to_owned())), []);
-    assert_eq!(state.draft(), slugs(&["a", "b"]));
-    assert_eq!(state.exceptions(), slugs(&["a"]));
-}
-
-#[test]
-fn discarding_an_unchanged_draft_closes_quietly() {
-    let mut state = sheet_open();
-    assert_eq!(
-        state.update(Action::DiscardExceptions),
-        [Effect::CloseSheet(Sheet::Exceptions)]
-    );
-}
-
-#[test]
-fn saved_exceptions_close_the_sheet_then_land_on_the_reply() {
-    let mut state = sheet_open();
-    let _ = state.update(Action::ToggleException("b".to_owned()));
-    let effects = state.update(Action::SaveExceptions);
-    assert_eq!(
-        effects.first(),
-        Some(&Effect::CloseSheet(Sheet::Exceptions))
-    );
-    let (ticket, change) = save_in(&effects);
+    let (ticket, change) = save_in(&state.update(Action::ToggleException("b".to_owned())));
     assert_eq!(change, SettingChange::Exceptions(slugs(&["a", "b"])));
-    assert!(!state.editing_exceptions());
-    assert_eq!(state.exceptions(), slugs(&["a"]), "waits for the server");
+    assert_eq!(state.exceptions(), slugs(&["a", "b"]));
     let mut reply = account();
     reply.universes_beyond_exceptions = slugs(&["b", "a"]);
     assert_eq!(saved(&mut state, ticket, reply), []);
-    assert_eq!(state.exceptions(), slugs(&["b", "a"]));
+    assert_eq!(state.exceptions(), slugs(&["b", "a"]), "the server's order");
 }
 
 #[test]
-fn a_failed_exceptions_save_keeps_the_saved_list() {
-    let mut state = sheet_open();
-    let _ = state.update(Action::ClearExceptions);
-    let (ticket, _) = save_in(&state.update(Action::SaveExceptions));
+fn quick_taps_wait_for_the_save_that_is_out_then_go_as_one_list() {
+    let mut state = loaded(account());
+    let (first, _) = save_in(&state.update(Action::ToggleException("b".to_owned())));
+    assert_eq!(state.update(Action::ToggleException("c".to_owned())), []);
+    assert_eq!(state.update(Action::ToggleException("a".to_owned())), []);
+    assert_eq!(state.exceptions(), slugs(&["b", "c"]));
+    let mut reply = account();
+    reply.universes_beyond_exceptions = slugs(&["a", "b"]);
+    let (second, change) = save_in(&saved(&mut state, first, reply.clone()));
+    assert_eq!(change, SettingChange::Exceptions(slugs(&["b", "c"])));
+    assert_eq!(
+        state.exceptions(),
+        slugs(&["b", "c"]),
+        "the first answer hides no later tap"
+    );
+    reply.universes_beyond_exceptions = slugs(&["b", "c"]);
+    assert_eq!(saved(&mut state, second, reply), []);
+    assert_eq!(state.exceptions(), slugs(&["b", "c"]));
+}
+
+#[test]
+fn a_failed_exceptions_save_puts_back_the_saved_list() {
+    let mut state = loaded(account());
+    let (ticket, _) = save_in(&state.update(Action::ToggleException("a".to_owned())));
+    assert_eq!(state.exceptions(), [""; 0]);
     assert_eq!(state.update(Action::SaveFailed { ticket }), []);
     assert_eq!(state.exceptions(), slugs(&["a"]));
-}
-
-#[test]
-fn unknown_saved_slugs_still_draw_the_chip_row_but_no_chip() {
-    let mut settings = account();
-    settings.universes_beyond_exceptions = slugs(&["not-a-franchise"]);
-    let state = loaded(settings);
-    assert!(state.shows_exception_chips());
-    assert_eq!(state.exception_names(), Vec::<&str>::new());
 }
 
 #[test]
@@ -562,17 +466,11 @@ fn the_copy_matches_the_app() {
     assert_eq!(PIPS, "Pips");
     assert_eq!(UNIVERSES_BEYOND, "Universes Beyond");
     assert_eq!(EXCEPTIONS, "Exceptions");
-    assert_eq!(
-        [CHANGE_APP_ICON, CHANGE_EXCEPTIONS],
-        ["Change app icon", "Change exceptions"]
-    );
+    assert_eq!(CHANGE_APP_ICON, "Change app icon");
     assert_eq!(HIDE, "Hide");
     assert_eq!(SHOW, "Show");
-    assert_eq!(BACK, "Back");
-    assert_eq!(SAVE, "Save");
     assert_eq!(pips_label(PipStyle::Themed), "Themed");
     assert_eq!(pips_label(PipStyle::Classic), "Classic");
-    assert_eq!(selected_line(3), "3 selected");
 }
 
 #[test]
@@ -719,6 +617,6 @@ fn picking_the_value_already_shown_sends_nothing() {
     assert_eq!(
         state.update(Action::Pick(SettingChange::Exceptions(Vec::new()))),
         [],
-        "the sheet saves exceptions, not a pick"
+        "a chip toggles one exception; the whole list is not a pick"
     );
 }

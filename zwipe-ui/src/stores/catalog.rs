@@ -111,7 +111,7 @@ pub enum Kind {
     CardRoles,
     /// The oracle tag catalog.
     OracleTags,
-    /// Universes Beyond franchises, the exceptions picker's list.
+    /// Universes Beyond franchises, the Exceptions row's chips.
     UbFranchises,
     /// The deck tag catalog, the one list that needs a session.
     DeckTags,

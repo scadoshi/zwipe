@@ -1,23 +1,25 @@
 //! Config's rules: the changes a client sends, the sparse update request
 //! each one makes, the optimistic toggles that ignore stale replies and roll
-//! back on failure, the Universes Beyond exception chips, and the toast
-//! when Exceptions closes on a draft it drops.
+//! back on failure, and the Exceptions row's picks, which save one list at a
+//! time.
 //!
 //! Six Config buttons are optimistic toggles: Dark/Light, pips, foil effect,
 //! swipe style, swipe confirmations and Universes Beyond. Each shows its new value at once and sends it. Every
 //! tap takes a [`Ticket`] from that toggle's own [`Generation`]; when the
 //! reply lands, [`settle`] says what the toggle shows, or that a newer tap
-//! has overtaken it. The Themes and Exceptions sheets save without the
-//! guard and change nothing until the server answers.
+//! has overtaken it. The Themes sheet saves without the guard and changes
+//! nothing until the server answers. The Exceptions row keeps its own order
+//! in [`ExceptionPicks`].
 
-use zwipe_core::domain::card::scryfall_data::universe;
+use std::mem;
+
 use zwipe_core::domain::user::settings::{
     FoilEffect, PipStyle, SwipeConfirmations, SwipeStyle, UserSettings,
 };
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 
+use crate::filter::fields;
 use crate::generation::{Generation, Ticket};
-use crate::toast::{Toast, ToastKind};
 
 /// A change to one setting, as Config sends it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -46,7 +48,7 @@ pub enum SettingChange {
     SwipeStyle(SwipeStyle),
     /// The Universes Beyond button: `true` hides them.
     HideUniversesBeyond(bool),
-    /// The Exceptions sheet's Save: the whole list of franchise slugs.
+    /// A tap on one of the Exceptions row's chips: the whole list of franchise slugs.
     Exceptions(Vec<String>),
 }
 
@@ -103,8 +105,8 @@ impl SettingChange {
         }
     }
 
-    /// Which optimistic toggle sent this change; `None` for the two sheets'
-    /// saves, which are not optimistic.
+    /// Which optimistic toggle sent this change; `None` for the Themes
+    /// sheet's save and the Exceptions row's, which settle their own way.
     #[must_use]
     pub fn toggle(&self) -> Option<Toggle> {
         match self {
@@ -225,32 +227,76 @@ pub fn settle<T>(generation: Generation, ticket: Ticket, reply: Option<T>, prev:
     generation.is_current(ticket).then(|| reply.unwrap_or(prev))
 }
 
-/// The saved exceptions as the Exceptions row's chips show them: franchise
-/// names, alphabetical, with slugs this build does not know dropped.
-#[must_use]
-pub fn exception_names<S: AsRef<str>>(slugs: &[S]) -> Vec<&'static str> {
-    let mut names: Vec<&'static str> = slugs
-        .iter()
-        .filter_map(|slug| universe::franchise_by_slug(slug.as_ref()))
-        .map(|franchise| franchise.name)
-        .collect();
-    names.sort_unstable();
-    names
+/// The Exceptions row's picks while its chips save on tap.
+///
+/// A tap shows at once. One save is out at a time and carries the whole list
+/// as it stood when it left; a tap made while it is out waits for its answer
+/// and then goes with the list as it stands by then. The server so takes the
+/// lists in the order they were made, and the last one it takes is the last
+/// one shown, however fast the taps come.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Hash)]
+pub struct ExceptionPicks {
+    shown: Vec<String>,
+    /// The list the server last answered with.
+    saved: Vec<String>,
+    /// The list the save now out carries.
+    sent: Option<Vec<String>>,
 }
 
-/// The toast when the Exceptions sheet closes on a draft that differs from
-/// the saved list: info, up for [`QUICK`](crate::toast::QUICK). A draft that
-/// matches says nothing.
-#[must_use]
-pub fn exceptions_unchanged() -> Toast {
-    Toast::quick(ToastKind::Info, "Exceptions unchanged")
+impl ExceptionPicks {
+    /// Takes the account's list as a fetch brought it.
+    pub fn load(&mut self, saved: Vec<String>) {
+        self.shown.clone_from(&saved);
+        self.saved = saved;
+    }
+
+    /// The picked franchises' slugs as the row shows them.
+    #[must_use]
+    pub fn shown(&self) -> &[String] {
+        &self.shown
+    }
+
+    /// Picks or unpicks `slug`. Returns the list to send now, or `None`
+    /// while a save is out: [`settle`](Self::settle) hands the list on once
+    /// that save is answered.
+    #[must_use = "the client sends the list"]
+    pub fn toggle(&mut self, slug: &str) -> Option<Vec<String>> {
+        self.shown = fields::toggled(mem::take(&mut self.shown), slug);
+        self.send()
+    }
+
+    /// Lands the answer to the save that is out: the server's list in
+    /// `reply`, or `None` when the save failed. Returns the next list to
+    /// send when taps changed the picks while that save was out. With no
+    /// taps since, the row shows what the server holds, so a failed save puts
+    /// back the list from before it.
+    #[must_use = "the client sends the list"]
+    pub fn settle(&mut self, reply: Option<Vec<String>>) -> Option<Vec<String>> {
+        let sent = self.sent.take();
+        if let Some(saved) = reply {
+            self.saved = saved;
+        }
+        if sent.is_some_and(|sent| !fields::same_set(&sent, &self.shown)) {
+            return self.send();
+        }
+        self.shown.clone_from(&self.saved);
+        None
+    }
+
+    /// Marks the shown list as out and returns it, unless a save already is.
+    fn send(&mut self) -> Option<Vec<String>> {
+        if self.sent.is_some() {
+            return None;
+        }
+        self.sent = Some(self.shown.clone());
+        self.sent.clone()
+    }
 }
 
 #[cfg(test)]
 mod tests {
 
     use super::*;
-    use crate::toast::QUICK;
 
     fn settings() -> UserSettings {
         UserSettings {
@@ -359,14 +405,6 @@ mod tests {
     }
 
     #[test]
-    fn the_unchanged_toast_has_the_apps_words_kind_and_band() {
-        assert_eq!(
-            exceptions_unchanged(),
-            Toast::new(ToastKind::Info, "Exceptions unchanged", QUICK)
-        );
-    }
-
-    #[test]
     fn each_change_sends_only_its_own_fields() {
         let request = HttpUpdateSettings::from(SettingChange::DarkMode {
             theme: "gruvbox".to_owned(),
@@ -406,23 +444,49 @@ mod tests {
     }
 
     #[test]
-    fn unknown_slugs_drop_out_of_the_chips() {
+    fn quick_taps_go_out_one_list_at_a_time_and_end_with_every_tap_saved() {
+        let mut picks = ExceptionPicks::default();
+        picks.load(slugs(&["a"]));
+        assert_eq!(picks.toggle("b"), Some(slugs(&["a", "b"])));
+        assert_eq!(picks.toggle("c"), None, "a save is out");
+        assert_eq!(picks.toggle("a"), None);
+        assert_eq!(picks.shown(), slugs(&["b", "c"]), "every tap shows at once");
         assert_eq!(
-            exception_names(&slugs(&["not-a-franchise"])),
-            Vec::<&str>::new()
+            picks.settle(Some(slugs(&["a", "b"]))),
+            Some(slugs(&["b", "c"])),
+            "the taps made meanwhile go as one list"
         );
+        assert_eq!(picks.shown(), slugs(&["b", "c"]), "an older answer hides no tap");
+        assert_eq!(picks.settle(Some(slugs(&["c", "b"]))), None);
+        assert_eq!(picks.shown(), slugs(&["c", "b"]), "the server's own order");
     }
 
     #[test]
-    fn known_slugs_show_by_name_in_order() {
-        let mut known: Vec<String> = universe::selectable_franchises()
-            .take(3)
-            .map(|f| f.slug.to_owned())
-            .collect();
-        known.reverse();
-        known.push("not-a-franchise".to_owned());
-        let names = exception_names(&known);
-        assert_eq!(names.len(), 3, "{names:?}");
-        assert!(names.is_sorted(), "{names:?}");
+    fn a_failed_save_puts_back_the_last_list_the_server_held() {
+        let mut picks = ExceptionPicks::default();
+        picks.load(slugs(&["a"]));
+        let _ = picks.toggle("b");
+        assert_eq!(picks.settle(None), None);
+        assert_eq!(picks.shown(), slugs(&["a"]));
+    }
+
+    #[test]
+    fn a_failed_save_with_taps_since_sends_the_list_again() {
+        let mut picks = ExceptionPicks::default();
+        let _ = picks.toggle("a");
+        let _ = picks.toggle("b");
+        assert_eq!(picks.settle(None), Some(slugs(&["a", "b"])));
+        assert_eq!(picks.settle(None), None, "and gives up when that fails too");
+        assert_eq!(picks.shown(), [""; 0]);
+    }
+
+    #[test]
+    fn taps_that_cancel_out_send_nothing_more() {
+        let mut picks = ExceptionPicks::default();
+        let _ = picks.toggle("a");
+        let _ = picks.toggle("b");
+        let _ = picks.toggle("b");
+        assert_eq!(picks.settle(Some(slugs(&["a"]))), None);
+        assert_eq!(picks.shown(), slugs(&["a"]));
     }
 }

@@ -1,20 +1,17 @@
-//! Config screen and its sheets: how the app looks (pips, app icon) and
+//! Config screen and its sheet: how the app looks (pips, app icon) and
 //! which cards it serves (Universes Beyond and its exceptions). The theme is
 //! set from the menu's palette.
 
 /// App icon bottom sheet.
 pub mod app_icon_sheet;
-/// Universes Beyond exceptions bottom sheet.
-pub mod universes_beyond;
 
 use app_icon_sheet::AppIconSheet;
 use components::{
-    DarkModeButton, Font, IconButton, Loaded, ScreenTitle, SettingRow, SettingsLists, Shown,
-    ThemeConfig, ToastOptions, Toasts, icons, use_toast,
+    DarkModeButton, Exception, Font, IconButton, Loaded, ScreenTitle, SettingRow, SettingsLists,
+    Shown, ThemeConfig, ToastOptions, Toasts, icons, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
-use universes_beyond::UniversesBeyondExceptionsSheet;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user;
@@ -23,8 +20,10 @@ use zwipe_core::domain::user::settings::{PipStyle, UserSettings};
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::config::{self as model, Action, Destination, Effect, Sheet, State, Status};
 use zwipe_ui::settings::SettingChange;
+use zwipe_ui::stores::catalog::Kind;
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
+use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{ProfileScreen, Screen};
@@ -48,7 +47,6 @@ struct Driver {
     pip_style: Signal<PipStyle>,
     config_hint_open: Signal<bool>,
     ub_hint_open: Signal<bool>,
-    ub_exceptions_open: Signal<bool>,
 }
 
 impl Driver {
@@ -137,20 +135,13 @@ impl Driver {
             }
             Effect::FoilEffectSaved(value) => keep_in_session(session, |s| s.foil_effect = value),
             Effect::SwipeStyleSaved(value) => keep_in_session(session, |s| s.swipe_style = value),
-            Effect::OpenSheet(sheet) => self.show_sheet(sheet, /* open */ true),
-            Effect::CloseSheet(sheet) => self.show_sheet(sheet, /* open */ false),
+            // The Themes sheet is the menu's, which drives a model of its own.
+            Effect::OpenSheet(Sheet::Themes) | Effect::CloseSheet(Sheet::Themes) => {}
             Effect::Navigate(Destination::Previous) => navigator.go_back(),
             Effect::Toast(raised) => ui_toast::raise(toast, raised),
         }
     }
 
-    /// Opens or closes `sheet`; a close that is already done writes nothing.
-    fn show_sheet(self, sheet: Sheet, open: bool) {
-        let mut signal = self.ub_exceptions_open;
-        if sheet == Sheet::Exceptions && *signal.peek() != open {
-            signal.set(open);
-        }
-    }
 }
 
 /// Writes a saved setting into the stored session and saves it.
@@ -190,14 +181,19 @@ pub fn Config() -> Element {
         // Config explainer: auto-opens on this user's first visit, the "?" by
         // the title reopens it.
         config_hint_open: use_signal(|| false),
-        // Exceptions explainer, shared with the sheet: the row's "?" and the
-        // sheet's header "?" both open it.
+        // Exceptions explainer, which the row's "?" opens.
         ub_hint_open: use_signal(|| false),
-        ub_exceptions_open: use_signal(|| false),
     };
     let mut config_hint_open = driver.config_hint_open;
     let mut ub_hint_open = driver.ub_hint_open;
     use_hook(move || driver.dispatch(Action::Load));
+
+    // Server-driven franchise catalog; no compiled fallback. A failed fetch
+    // leaves the row's chips as ghosts and is reported by the catalog-failure
+    // toast: a chip writes a setting, so it needs the server regardless of
+    // what it could draw.
+    let cache: CatalogCache = use_context();
+    use_effect(move || cache.ensure(&[Kind::UbFranchises], driver.client));
 
     // The home-screen icon's own mode, apart from the app's.
     let toggle_app_icon_dark = move |_| {
@@ -225,15 +221,30 @@ pub fn Config() -> Element {
         swipe_style: state.swipe_style(),
         confirmations: state.swipe_confirmations(),
         hide_universes_beyond: state.hides_universes_beyond(),
-        exceptions: state.exception_names(),
+        // Served, not compiled: a new crossover release becomes selectable
+        // on a deploy. Already sorted by the server.
+        exceptions: cache
+            .0
+            .read()
+            .ub_franchises
+            .ready()
+            .map(|offered| {
+                offered
+                    .iter()
+                    .map(|franchise| Exception {
+                        slug: franchise.slug.clone(),
+                        name: franchise.name.clone(),
+                        picked: state.exceptions().contains(&franchise.slug),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
     };
     let loaded = match state.status() {
         Status::Loading => Loaded::Waiting,
         Status::Failed => Loaded::Failed,
         Status::Loaded => Loaded::Yes,
     };
-    let draft = state.draft().to_vec();
-    let draft_unchanged = state.draft_unchanged();
     drop(state);
 
     let app_icon_row = app_icon::SUPPORTED.then(|| {
@@ -277,19 +288,13 @@ pub fn Config() -> Element {
                         font.set(face);
                         font_store::infallible_save(face);
                     },
-                    on_exceptions: move |()| driver.dispatch(Action::OpenExceptions),
+                    on_exception: move |slug| driver.dispatch(Action::ToggleException(slug)),
                     on_exceptions_hint: move |()| ub_hint_open.set(true),
                     app_icon: app_icon_row,
                 }
             }
             AppIconSheet { open: app_icon_open, icon: app_icon_theme, follows: app_icon_follows }
-            UniversesBeyondExceptionsSheet {
-                open: driver.ub_exceptions_open,
-                hint_open: ub_hint_open,
-                draft,
-                unchanged: draft_unchanged,
-                on: move |action| driver.dispatch(action),
-            }
+            OneTimeHintDialog { open: ub_hint_open, hint: OneTimeHint::UniversesBeyondExceptions }
         }
     }
 }

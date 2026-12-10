@@ -1,22 +1,22 @@
-//! Settings (the `config` screen): the shared `Appearance` and `Cards` lists in one column, and
-//! the Exceptions sheet. The theme is set from the nav's palette, whose Themes sheet lives here.
+//! Settings (the `config` screen): the shared `Appearance` and `Cards` lists in one column. The
+//! theme is set from the nav's palette, whose Themes sheet lives here.
 //! The app's `App icon` row is left out, since a browser has no app icon.
 
-mod exceptions;
 mod themes;
 
-use components::{Font, LoadFailed, Loaded, SettingsLists, Shown};
+use components::{Exception, Font, LoadFailed, Loaded, SettingsLists, Shown};
 use dioxus::prelude::*;
+use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::models::settings::{PipStyle, UserSettings};
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::screens::config;
-use zwipe_ui::settings::{self, SettingChange, Toggles};
+use zwipe_ui::settings::{self, ExceptionPicks, SettingChange, Toggles};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
+use crate::inbound::caches::UbFranchises;
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
-use crate::inbound::screens::config::exceptions::ExceptionsSheet;
 pub(crate) use crate::inbound::screens::config::themes::ThemesSheet;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -102,7 +102,9 @@ fn from_session<T: Default>(session: Signal<Option<Session>>, read: fn(&UserSett
 /// The Settings screen. The lists' chips are ghosts while the account's settings load. If the
 /// load fails, the rows show what this browser has under the failure and a Retry, with the
 /// account's own settings off until a load lands. A chip saves at once; a failure puts back the
-/// value from before that click, and a reply overtaken by a newer click is ignored.
+/// value from before that click, and a reply overtaken by a newer click is ignored. An exception
+/// chip shows its click at once too, and the list goes out one save at a time, so quick clicks
+/// reach the server in the order they were made.
 #[component]
 pub fn Config() -> Element {
     telemetry::use_telemetry_screen(Screen::Profile(ProfileScreen::Settings));
@@ -111,11 +113,13 @@ pub fn Config() -> Element {
     let session: Signal<Option<Session>> = use_context();
     let authed = use_authed();
     let hint_open = use_one_time_hint(OneTimeHint::Config);
+    let client: Signal<ZwipeClient> = use_context();
+    let franchises: UbFranchises = use_context();
+    use_hook(move || franchises.ensure(client));
 
-    let mut exceptions_open = use_signal(|| false);
     let mut ub_hint_open = use_signal(|| false);
     let mut ub_hide = use_signal(|| false);
-    let mut ub_exceptions: Signal<Vec<String>> = use_signal(Vec::new);
+    let mut ub_exceptions = use_signal(ExceptionPicks::default);
     let mut fetch = use_signal(|| config::Status::Loading);
     let mut swipe_confirmations = use_signal(|| from_session(session, |s| s.swipe_confirmations));
     let mut foil_effect = use_signal(|| from_session(session, |s| s.foil_effect));
@@ -134,7 +138,7 @@ pub fn Config() -> Element {
                 return;
             };
             ub_hide.set(loaded.exclude_universes_beyond);
-            ub_exceptions.set(loaded.universes_beyond_exceptions);
+            ub_exceptions.write().load(loaded.universes_beyond_exceptions);
             fetch.set(config::Status::Loaded);
             pip_style.set(loaded.pip_style);
             swipe_confirmations.set(loaded.swipe_confirmations);
@@ -192,13 +196,51 @@ pub fn Config() -> Element {
         | SettingChange::Exceptions(_) => {}
     };
 
+    let toggle_exception = move |slug: String| {
+        let Some(first) = ub_exceptions.write().toggle(&slug) else {
+            return;
+        };
+        spawn(async move {
+            let mut next = Some(first);
+            while let Some(slugs) = next {
+                let request = HttpUpdateSettings::from(SettingChange::Exceptions(slugs));
+                let reply = authed
+                    .run("update_preferences", |c, s| async move {
+                        c.update_settings(request, &s).await
+                    })
+                    .await
+                    .map(|saved| saved.universes_beyond_exceptions);
+                next = ub_exceptions.write().settle(reply);
+            }
+        });
+    };
+
+    // Served, not compiled, and already sorted by the server. The row's chips stay ghosts while
+    // the list loads or after it failed.
+    let picks = ub_exceptions.read();
+    let exceptions: Vec<Exception> = franchises
+        .0
+        .read()
+        .loaded()
+        .map(|offered| {
+            offered
+                .iter()
+                .map(|franchise| Exception {
+                    slug: franchise.slug.clone(),
+                    name: franchise.name.clone(),
+                    picked: picks.shown().contains(&franchise.slug),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    drop(picks);
     let shown = Shown {
         pips: pip_style(),
         foil: foil_effect(),
         swipe_style: swipe_style(),
         confirmations: swipe_confirmations(),
         hide_universes_beyond: ub_hide(),
-        exceptions: settings::exception_names(&ub_exceptions()),
+        exceptions,
     };
     let loaded = match fetch() {
         config::Status::Loading => Loaded::Waiting,
@@ -227,17 +269,12 @@ pub fn Config() -> Element {
                     on_pick: pick,
                     font: font(),
                     on_font: move |face| font.set(face),
-                    on_exceptions: move |()| exceptions_open.set(true),
+                    on_exception: toggle_exception,
                     on_exceptions_hint: move |()| ub_hint_open.set(true),
                 }
             }
         }
         OneTimeHintDialog { hint: OneTimeHint::Config, open: hint_open }
         OneTimeHintDialog { hint: OneTimeHint::UniversesBeyondExceptions, open: ub_hint_open }
-        ExceptionsSheet {
-            open: exceptions_open,
-            exceptions: ub_exceptions,
-            hint_open: ub_hint_open,
-        }
     }
 }

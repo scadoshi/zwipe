@@ -54,8 +54,8 @@ impl Driver {
     }
 
     /// Performs one theme effect. The button and the sheet send only theme actions, so the
-    /// model never asks for a fetch, a hint, a pip change, the Exceptions
-    /// sheet or a navigation here.
+    /// model never asks for a fetch, a hint, a pip change or a navigation
+    /// here.
     fn perform(self, effect: Effect) {
         let Self {
             authed,
@@ -93,8 +93,6 @@ impl Driver {
             | Effect::SwipeConfirmationsSaved(_)
             | Effect::FoilEffectSaved(_)
             | Effect::SwipeStyleSaved(_)
-            | Effect::OpenSheet(Sheet::Exceptions)
-            | Effect::CloseSheet(Sheet::Exceptions)
             | Effect::Navigate(_) => {}
         }
     }

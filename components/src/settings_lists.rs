@@ -2,19 +2,33 @@
 //! heading over its rows, a row's label and `?` on the left and its control on the right. A
 //! setting with a few values shows them all as separate chips, the saved one filled; a chip saves
 //! its value. Appearance's Font row is the kit's two faces, each named in its own face, kept on
-//! the device rather than the account. While the settings load every row is a ghost in its place.
+//! the device rather than the account. Cards' Exceptions row shows every Universes Beyond
+//! franchise as a chip, the picked ones filled; a chip picks or unpicks its franchise. While the
+//! settings load every row is a ghost in its place.
 
 use dioxus::prelude::*;
 use orangui::{Font, FontChoice};
+use zwipe_core::domain::card::scryfall_data::universe;
 use zwipe_core::domain::user::settings::{FoilEffect, PipStyle, SwipeConfirmations, SwipeStyle};
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::config;
 use zwipe_ui::settings::SettingChange;
 
 use crate::hint::HintButton;
-use crate::{ChipGhost, IconButton, InfoButton, icons};
+use crate::{ChipGhost, InfoButton};
 
-/// What the lists show: each setting's value, and the saved exceptions by name.
+/// One Universes Beyond franchise on the Exceptions row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Exception {
+    /// The slug the account's settings keep.
+    pub slug: String,
+    /// The name on its chip.
+    pub name: String,
+    /// Whether its cards still show while Universes Beyond is hidden.
+    pub picked: bool,
+}
+
+/// What the lists show: each setting's value, and every franchise with whether it is an exception.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Shown {
     /// The pip style.
@@ -27,8 +41,9 @@ pub struct Shown {
     pub confirmations: SwipeConfirmations,
     /// Whether Universes Beyond cards are hidden.
     pub hide_universes_beyond: bool,
-    /// The saved exceptions' names, in the order the row shows them.
-    pub exceptions: Vec<&'static str>,
+    /// Every franchise the server offers, in its order. Empty until that list arrives, and the
+    /// row's chips are ghosts until then.
+    pub exceptions: Vec<Exception>,
 }
 
 /// Whether the account's settings have arrived.
@@ -125,8 +140,9 @@ fn rows(shown: &Shown) -> [Vec<Row>; 2] {
 
 /// Appearance and Cards over `shown`. A chip calls `on_pick` with its change. `font` is the
 /// device's face, which its row's buttons change through `on_font`. `app_icon` is the app's App
-/// icon row, which sits at the end of Appearance. While the settings load every row is shapes
-/// only: no words, no `?`, no lit chip.
+/// icon row, which sits at the end of Appearance. An exception chip calls `on_exception` with its
+/// slug; while Universes Beyond show the chips are all there, grayed, and take no taps. While the
+/// settings load every row is shapes only: no words, no `?`, no lit chip.
 #[component]
 pub fn SettingsLists(
     shown: Shown,
@@ -134,7 +150,7 @@ pub fn SettingsLists(
     on_pick: EventHandler<SettingChange>,
     font: Font,
     on_font: EventHandler<Font>,
-    on_exceptions: EventHandler<()>,
+    on_exception: EventHandler<String>,
     on_exceptions_hint: EventHandler<()>,
     #[props(default)] app_icon: Option<Element>,
 ) -> Element {
@@ -156,9 +172,6 @@ pub fn SettingsLists(
             }
         }
     };
-    let pencil_ghost = rsx! {
-        crate::IconButtonGhost {}
-    };
     rsx! {
         div { class: "settings-feed", "aria-hidden": ghost.then_some("true"),
             section {
@@ -176,7 +189,7 @@ pub fn SettingsLists(
                     }
                 }
                 if ghost && app_icon.is_some() {
-                    SettingRow { label: config::APP_ICON, topic: HintTopic::AppIcon, ghost, {pencil_ghost.clone()} }
+                    SettingRow { label: config::APP_ICON, topic: HintTopic::AppIcon, ghost, crate::IconButtonGhost {} }
                 } else {
                     {app_icon}
                 }
@@ -191,20 +204,23 @@ pub fn SettingsLists(
                             InfoButton { onclick: move |_| on_exceptions_hint.call(()) }
                         }
                     }
-                    if ghost {
-                        {pencil_ghost}
-                    } else {
-                        IconButton {
-                            label: config::CHANGE_EXCEPTIONS,
-                            path: icons::PENCIL,
-                            disabled: off || !hide,
-                            onclick: move |_| on_exceptions.call(()),
-                        }
-                    }
-                    if !ghost && !shown.exceptions.is_empty() {
-                        div { class: "settings-row-chips",
-                            for name in shown.exceptions {
-                                span { key: "{name}", class: "stat-chip stat-chip-muted", {name} }
+                    div { class: "settings-row-chips",
+                        if ghost || shown.exceptions.is_empty() {
+                            for franchise in universe::selectable_franchises() {
+                                ChipGhost { key: "{franchise.slug}", label: franchise.name }
+                            }
+                        } else {
+                            // The kit's chip classes on a plain button: a grayed chip keeps its
+                            // pick, which the kit's own disabled chip drops.
+                            for Exception { slug , name , picked } in shown.exceptions {
+                                button {
+                                    key: "{slug}",
+                                    r#type: "button",
+                                    class: if picked { "chip selected" } else { "chip" },
+                                    disabled: off || !hide,
+                                    onclick: move |_| on_exception.call(slug.clone()),
+                                    {name}
+                                }
                             }
                         }
                     }
@@ -305,7 +321,18 @@ mod tests {
             swipe_style: SwipeStyle::Dynamic,
             confirmations: SwipeConfirmations::Toasts,
             hide_universes_beyond: true,
-            exceptions: vec!["Doctor Who"],
+            exceptions: vec![
+                exception("doctor-who", "Doctor Who", true),
+                exception("fallout", "Fallout", false),
+            ],
+        }
+    }
+
+    fn exception(slug: &str, name: &str, picked: bool) -> Exception {
+        Exception {
+            slug: slug.to_owned(),
+            name: name.to_owned(),
+            picked,
         }
     }
 
@@ -320,7 +347,7 @@ mod tests {
                         on_pick: |change| PICKED.with(|p| p.borrow_mut().push(change)),
                         font: Font::IosevkaAile,
                         on_font: |_| {},
-                        on_exceptions: |()| {},
+                        on_exception: |_| {},
                         on_exceptions_hint: |()| {},
                     }
                 }
@@ -340,14 +367,17 @@ mod tests {
                 "{picked}: {html}"
             );
         }
-        for other in ["Themed", "Off", "Chip", "Show"] {
+        for other in ["Themed", "Off", "Chip", "Show", "Fallout"] {
             assert!(
                 html.contains(&format!(r#"class="chip">{other}<"#)),
                 "{other}: {html}"
             );
         }
         assert_eq!(html.matches("<h2>").count(), 2, "{html}");
-        assert!(html.contains("Doctor Who"), "{html}");
+        assert!(
+            html.contains(r#"class="chip selected">Doctor Who<"#),
+            "a picked exception is lit: {html}"
+        );
         assert!(!html.contains("Theme<"), "no theme row: {html}");
     }
 
@@ -377,18 +407,26 @@ mod tests {
     #[test]
     fn while_loading_every_row_is_shapes_only_and_after_a_failed_load_only_pips_work() {
         let html = render(Loaded::Waiting);
-        assert_eq!(html.matches("chip ghost-box").count(), 13, "{html}");
+        let franchises = universe::selectable_franchises().count();
+        assert_eq!(
+            html.matches("chip ghost-box").count(),
+            13 + franchises,
+            "the settings' chips and one for every franchise: {html}"
+        );
         assert!(
             !html.contains("font-choice"),
             "the Font row is shapes too: {html}"
         );
         assert!(!html.contains("selected"), "nothing lit: {html}");
-        assert!(!html.contains("<svg"), "no live pencil: {html}");
+        assert!(!html.contains("<svg"), "no live icon: {html}");
         assert!(
             !html.contains("<button class=\"info-button\""),
             "no live ?: {html}"
         );
-        assert!(!html.contains("Doctor Who"), "no loaded words: {html}");
+        assert!(
+            !html.contains(r#"<button type="button" class="chip""#),
+            "no live chip: {html}"
+        );
         for label in [">Pips<", ">Appearance<", ">Exceptions<"] {
             assert!(
                 html.contains(&format!(r#"<span class="ghost-box"{label}"#)),
@@ -402,7 +440,7 @@ mod tests {
     }
 
     #[test]
-    fn a_muted_exceptions_row_while_universes_beyond_show() {
+    fn a_muted_exceptions_row_keeps_every_chip_grayed_while_universes_beyond_show() {
         let mut dom = VirtualDom::new(|| {
             use_context_provider(|| Signal::new(None::<HintTopic>));
             rsx! {
@@ -412,7 +450,7 @@ mod tests {
                     on_pick: |_| {},
                     font: Font::JetBrainsMono,
                     on_font: |_| {},
-                    on_exceptions: |()| {},
+                    on_exception: |_| {},
                     on_exceptions_hint: |()| {},
                 }
             }
@@ -420,5 +458,17 @@ mod tests {
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
         assert!(html.contains("settings-row settings-row-muted"), "{html}");
+        assert!(
+            html.contains(r#"class="chip selected" disabled=true>Doctor Who<"#),
+            "a grayed chip keeps its pick and takes no tap: {html}"
+        );
+        assert!(
+            html.contains(r#"class="chip" disabled=true>Fallout<"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<button class="info-button""#),
+            "the ? stays live: {html}"
+        );
     }
 }

@@ -35,7 +35,7 @@ pub const HINT_PROFILE: &str = "profile";
 pub const HINT_CONFIG: &str = "config";
 /// Explainer for the shared card-filter bottom sheet (add/remove/view screens).
 pub const HINT_FILTER: &str = "filter";
-/// Explainer for the Universes Beyond exceptions sheet on the Config screen.
+/// Explainer for the Universes Beyond Exceptions row on the Config screen.
 pub const HINT_UNIVERSES_BEYOND_EXCEPTIONS: &str = "universes_beyond_exceptions";
 /// Explainer for the import cards screen (source, add/replace, board).
 pub const HINT_IMPORT: &str = "import";

@@ -1061,8 +1061,8 @@ mod tests {
         assert_eq!(toggled(words(&["a", "b"]), "a"), words(&["b"]));
     }
 
-    /// The app's copy, as it stands in `universes_beyond.rs`, `tag_select.rs`
-    /// and `oracle_tag_select.rs` (and the web's two), for the cases below.
+    /// The app's copy, as it stands in `tag_select.rs` and
+    /// `oracle_tag_select.rs` (and the web's two), for the cases below.
     fn app_same_set(a: &[String], b: &[String]) -> bool {
         let mut a: Vec<&str> = a.iter().map(String::as_str).collect();
         let mut b: Vec<&str> = b.iter().map(String::as_str).collect();

@@ -1,22 +1,19 @@
-//! Config: the theme's sun or moon toggle and the Themes sheet, the pip style, Universes Beyond and its Exceptions sheet.
+//! Config: the theme's sun or moon toggle and the Themes sheet, the pip style, Universes Beyond and its exceptions.
 //!
 //! The theme and the pip style are the client's live values, since every screen draws in them and the Themes sheet previews over them. The client hands them in on the action that changes them, and the model says what to draw through [`Effect::ShowTheme`], [`Effect::ShowPips`] and their saved forms. Universes Beyond and its exceptions are the model's: they wait for the settings to load, and stay off for the visit if the load fails.
 //!
-//! Dark/Light, pips and Universes Beyond are optimistic toggles. Each tap shows its new value at once and takes a ticket from that toggle's own generation in [`Toggles`]; when the reply lands, [`settings::settle`] keeps the server's value, puts back the value from before that tap when the request failed, or ignores a reply a newer tap has overtaken. The two sheets save without the guard, and every one of their replies lands. Which sheet is up stays in the client: the model only says when to open or close one.
+//! Dark/Light, pips and Universes Beyond are optimistic toggles. Each tap shows its new value at once and takes a ticket from that toggle's own generation in [`Toggles`]; when the reply lands, [`settings::settle`] keeps the server's value, puts back the value from before that tap when the request failed, or ignores a reply a newer tap has overtaken. The Themes sheet saves without the guard, and every one of its replies lands. Whether it is up stays in the client: the model only says when to open or close it. An exception chip shows its tap at once too, and its saves go out one list at a time, in [`ExceptionPicks`].
 
 #[cfg(test)]
 mod tests;
-
-use std::mem;
 
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::domain::user::settings::{
     FoilEffect, PipStyle, SwipeConfirmations, SwipeStyle, UserSettings,
 };
 
-use crate::filter::fields;
 use crate::generation::{Generation, Ticket};
-use crate::settings::{self, SettingChange, Toggle, Toggles};
+use crate::settings::{self, ExceptionPicks, SettingChange, Toggle, Toggles};
 use crate::toast::Toast;
 
 /// The screen's title.
@@ -37,7 +34,7 @@ pub const PIPS: &str = "Pips";
 /// The Universes Beyond row's label.
 pub const UNIVERSES_BEYOND: &str = "Universes Beyond";
 
-/// The Exceptions row's label, and the Exceptions sheet's title.
+/// The Exceptions row's label.
 pub const EXCEPTIONS: &str = "Exceptions";
 
 /// The App icon row's label, and its sheet's title.
@@ -46,20 +43,11 @@ pub const APP_ICON: &str = "App icon";
 /// The App icon row's pencil, which opens the App icon sheet: its `aria-label` and tooltip.
 pub const CHANGE_APP_ICON: &str = "Change app icon";
 
-/// The Exceptions row's pencil, which opens the Exceptions sheet: its `aria-label` and tooltip.
-pub const CHANGE_EXCEPTIONS: &str = "Change exceptions";
-
 /// The Universes Beyond button while they are hidden.
 pub const HIDE: &str = "Hide";
 
 /// The Universes Beyond button while they show.
 pub const SHOW: &str = "Show";
-
-/// The Exceptions sheet's button that discards the draft.
-pub const BACK: &str = "Back";
-
-/// The Exceptions sheet's button that saves the draft.
-pub const SAVE: &str = "Save";
 
 /// The Swipe confirmations row's label.
 pub const SWIPE_CONFIRMATIONS: &str = "Swipe confirmations";
@@ -110,12 +98,6 @@ pub fn pips_label(style: PipStyle) -> &'static str {
     }
 }
 
-/// The line over the Exceptions sheet's chips, beside its clear button, for a draft of `count` franchises. The line folds away while the draft is empty, still reading "0 selected" as it goes.
-#[must_use]
-pub fn selected_line(count: usize) -> String {
-    format!("{count} selected")
-}
-
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Destination {
@@ -123,13 +105,11 @@ pub enum Destination {
     Previous,
 }
 
-/// One of Config's two sheets.
+/// Config's sheet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Sheet {
     /// The Themes sheet, which previews a theme over the whole client.
     Themes,
-    /// The Exceptions sheet, a chip picker over the model's draft.
-    Exceptions,
 }
 
 /// A theme in one mode, as Config shows and sends it.
@@ -148,7 +128,7 @@ pub enum Status {
     Loading,
     /// The fetch failed: the Universes Beyond buttons stay off for the visit.
     Failed,
-    /// The settings arrived: the Universes Beyond button is on, and Exceptions while they are hidden.
+    /// The settings arrived: the Universes Beyond button is on, and the exception chips while they are hidden.
     Loaded,
 }
 
@@ -159,7 +139,7 @@ pub struct SaveTicket {
     ticket: Ticket,
 }
 
-/// Which control a save came from: a toggle, whose stale replies drop out, or a sheet, whose replies all land.
+/// Which control a save came from: a toggle, whose stale replies drop out, the Themes sheet, whose replies all land, or the exception chips, whose saves go out one at a time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Slot {
     Toggle(Toggle),
@@ -202,16 +182,8 @@ pub enum Action {
     },
     /// Picks a value of Swipe confirmations, Foil effect, Swipe style or Universes Beyond. Does nothing until the settings load, or for the value already shown.
     Pick(SettingChange),
-    /// Presses the Exceptions row's Change, seeding the draft from the saved list. Does nothing unless the settings loaded and Universes Beyond is hidden.
-    OpenExceptions,
-    /// Picks or unpicks the franchise with this slug in the draft.
+    /// Taps the Exceptions row's chip for the franchise with this slug: picks or unpicks it at once and saves the whole list. Does nothing unless the settings loaded and Universes Beyond is hidden.
     ToggleException(String),
-    /// Unpicks every franchise in the draft.
-    ClearExceptions,
-    /// Presses the Exceptions sheet's Save: closes it and sends the draft.
-    SaveExceptions,
-    /// Presses the Exceptions sheet's Back or its backdrop: closes it and drops the draft.
-    DiscardExceptions,
     /// The save holding `ticket` went through, and the server answered with `settings`.
     Saved {
         /// The ticket from the [`Effect::Save`] this answers.
@@ -288,7 +260,7 @@ enum HintOffer {
 struct Waiting {
     ticket: SaveTicket,
     change: SettingChange,
-    /// The same setting as it stood before the change, put back if a toggle's save fails. A sheet's save never puts anything back and keeps its own change here.
+    /// The same setting as it stood before the change, put back if a toggle's save fails. The Themes sheet's save and an exception chip's never read it and keep their own change here.
     undo: SettingChange,
 }
 
@@ -300,12 +272,8 @@ pub struct State {
     foil_effect: FoilEffect,
     swipe_style: SwipeStyle,
     hide_universes_beyond: bool,
-    exceptions: Vec<String>,
-    /// The Exceptions sheet's picks: the open sheet's, or the ones it closed on.
-    draft: Vec<String>,
-    editing_exceptions: bool,
+    exceptions: ExceptionPicks,
     hint: HintOffer,
-    exceptions_hint: HintOffer,
     generation: Generation,
     toggles: Toggles,
     themes: Generation,
@@ -322,7 +290,7 @@ impl State {
 
     /// Applies `action` and returns what the client must do, in order.
     ///
-    /// A fetch reply whose ticket a newer [`Action::Load`] has replaced changes nothing, and so does a toggle's save reply that a newer tap on the same toggle has overtaken. Config's hint is offered once per visit as the screen opens; the Exceptions hint once per visit, the first time that sheet opens.
+    /// A fetch reply whose ticket a newer [`Action::Load`] has replaced changes nothing, and so does a toggle's save reply that a newer tap on the same toggle has overtaken. Config's hint is offered once per visit as the screen opens.
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
@@ -353,21 +321,7 @@ impl State {
             ],
             Action::PickPips { .. } => Vec::new(),
             Action::Pick(change) => self.pick(change),
-            Action::OpenExceptions => self.open_exceptions(),
-            Action::ToggleException(slug) => {
-                if self.editing_exceptions {
-                    self.draft = fields::toggled(mem::take(&mut self.draft), &slug);
-                }
-                Vec::new()
-            }
-            Action::ClearExceptions => {
-                if self.editing_exceptions {
-                    self.draft.clear();
-                }
-                Vec::new()
-            }
-            Action::SaveExceptions => self.save_exceptions(),
-            Action::DiscardExceptions => self.discard_exceptions(),
+            Action::ToggleException(slug) => self.toggle_exception(&slug),
             Action::Saved { ticket, settings } => self.settle(ticket, Some(&settings)),
             Action::SaveFailed { ticket } => self.settle(ticket, None),
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
@@ -424,7 +378,7 @@ impl State {
         }
     }
 
-    /// Whether the Exceptions row's Change can be pressed: once the settings loaded, while Universes Beyond is hidden.
+    /// Whether the Exceptions row's chips can be tapped: once the settings loaded, while Universes Beyond is hidden.
     #[must_use]
     pub fn exceptions_enabled(&self) -> bool {
         self.universes_beyond_enabled() && self.hide_universes_beyond
@@ -436,46 +390,10 @@ impl State {
         !self.hide_universes_beyond
     }
 
-    /// The saved exceptions' slugs, in the order the server keeps them.
+    /// The picked exceptions' slugs as the row shows them: every tap at once, and the server's own order once a save settles.
     #[must_use]
     pub fn exceptions(&self) -> &[String] {
-        &self.exceptions
-    }
-
-    /// Whether the Exceptions row draws its chip row: whenever any exception is saved, even one this build cannot name.
-    #[must_use]
-    pub fn shows_exception_chips(&self) -> bool {
-        !self.exceptions.is_empty()
-    }
-
-    /// The Exceptions row's chips: the saved franchises by name, alphabetical, unknown slugs dropped.
-    #[must_use]
-    pub fn exception_names(&self) -> Vec<&'static str> {
-        settings::exception_names(&self.exceptions)
-    }
-
-    /// Whether the Exceptions sheet is open, so its draft takes edits.
-    #[must_use]
-    pub fn editing_exceptions(&self) -> bool {
-        self.editing_exceptions
-    }
-
-    /// The Exceptions sheet's picks in the order they were picked. After the sheet closes they stay as it closed on them, so a sheet sliding away still draws them; the next open starts over from the saved list.
-    #[must_use]
-    pub fn draft(&self) -> &[String] {
-        &self.draft
-    }
-
-    /// Whether the draft picks the franchise with this slug.
-    #[must_use]
-    pub fn is_drafted(&self, slug: &str) -> bool {
-        self.draft.iter().any(|picked| picked == slug)
-    }
-
-    /// Whether the sheet's Save is off: the draft picks the saved set, in any order.
-    #[must_use]
-    pub fn draft_unchanged(&self) -> bool {
-        fields::same_set(&self.draft, &self.exceptions)
+        self.exceptions.shown()
     }
 
     /// Starts a fetch, offering the hint the first time.
@@ -502,7 +420,7 @@ impl State {
         self.foil_effect = settings.foil_effect;
         self.swipe_style = settings.swipe_style;
         self.hide_universes_beyond = settings.exclude_universes_beyond;
-        self.exceptions = settings.universes_beyond_exceptions;
+        self.exceptions.load(settings.universes_beyond_exceptions);
         vec![Effect::ShowPips(settings.pip_style)]
     }
 
@@ -552,44 +470,22 @@ impl State {
         vec![self.send(Slot::Toggle(toggle), change, shown)]
     }
 
-    /// Closes the open Exceptions sheet and sends its draft.
-    fn save_exceptions(&mut self) -> Vec<Effect> {
-        if !mem::replace(&mut self.editing_exceptions, false) {
-            return Vec::new();
-        }
-        let change = SettingChange::Exceptions(self.draft.clone());
-        vec![
-            Effect::CloseSheet(Sheet::Exceptions),
-            self.send(Slot::Exceptions, change.clone(), change),
-        ]
-    }
-
-    /// Closes the open Exceptions sheet, saying so first when its draft differed from the saved list.
-    fn discard_exceptions(&mut self) -> Vec<Effect> {
-        if !mem::replace(&mut self.editing_exceptions, false) {
-            return Vec::new();
-        }
-        let mut effects = Vec::new();
-        if !self.draft_unchanged() {
-            effects.push(Effect::Toast(settings::exceptions_unchanged()));
-        }
-        effects.push(Effect::CloseSheet(Sheet::Exceptions));
-        effects
-    }
-
-    /// Opens the Exceptions sheet on the saved list, offering its hint the first time.
-    fn open_exceptions(&mut self) -> Vec<Effect> {
+    /// Shows the tap on the chip for `slug` at once and saves the list, unless a save is out: that save's answer sends what changed since.
+    fn toggle_exception(&mut self, slug: &str) -> Vec<Effect> {
         if !self.exceptions_enabled() {
             return Vec::new();
         }
-        self.draft.clone_from(&self.exceptions);
-        self.editing_exceptions = true;
-        let mut effects = vec![Effect::OpenSheet(Sheet::Exceptions)];
-        if self.exceptions_hint == HintOffer::Waiting {
-            self.exceptions_hint = HintOffer::Offered;
-            effects.push(Effect::OfferHint(OneTimeHint::UniversesBeyondExceptions));
-        }
-        effects
+        let list = self.exceptions.toggle(slug);
+        self.send_exceptions(list)
+    }
+
+    /// The save of `list`, when there is one to send.
+    fn send_exceptions(&mut self, list: Option<Vec<String>>) -> Vec<Effect> {
+        let Some(slugs) = list else {
+            return Vec::new();
+        };
+        let change = SettingChange::Exceptions(slugs);
+        vec![self.send(Slot::Exceptions, change.clone(), change)]
     }
 
     /// Takes a ticket for a save from `slot`, keeps the change and its undo for the reply, and returns the effect that sends it.
@@ -623,8 +519,13 @@ impl State {
                 let generation = self.toggles.generation(toggle);
                 settings::settle(generation, ticket.ticket, held, waiting.undo)
             }
-            // A sheet's save changes nothing on failure, and every reply lands.
-            Slot::Themes | Slot::Exceptions => held,
+            // The sheet's save changes nothing on failure, and every reply lands.
+            Slot::Themes => held,
+            Slot::Exceptions => {
+                let reply = saved.map(|settings| settings.universes_beyond_exceptions.clone());
+                let list = self.exceptions.settle(reply);
+                return self.send_exceptions(list);
+            }
         };
         let Some(shown) = shown else {
             return Vec::new();
@@ -670,10 +571,8 @@ impl State {
                 self.hide_universes_beyond = hide;
                 None
             }
-            SettingChange::Exceptions(slugs) => {
-                self.exceptions = slugs;
-                None
-            }
+            // The picks settle their own saves.
+            SettingChange::Exceptions(_) => None,
         }
     }
 }
