@@ -153,7 +153,7 @@
 .label-xs {
     font-size: 0.875rem;
     margin-bottom: var(--space-1);
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
+    color: var(--text-primary);
     font-weight: 400;
     letter-spacing: 0.1em;
     text-align: center;
