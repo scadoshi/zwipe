@@ -31,10 +31,6 @@
   common components - inputs
  ============================= */
 
-.input-placeholder {
-    color: var(--ink-text-muted, var(--text-muted));
-}
-
 .input-tappable {
     cursor: pointer;
 }

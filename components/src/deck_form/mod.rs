@@ -148,7 +148,7 @@ pub fn DeckFields(
                         filled: format.is_some(),
                         on_clear: move |()| on_action.call(Action::ClearFormat),
                         Pressable {
-                            class: if format.is_some() { "input input-tappable" } else { "input input-placeholder input-tappable" },
+                            class: "input input-tappable",
                             onpress: move |()| on_action.call(Action::OpenPicker(Picker::Format)),
                             {format.as_ref().map_or("", Format::display_name)}
                         }
@@ -229,6 +229,7 @@ pub fn DeckFields(
                             on_clear: move |()| on_action.call(Action::ClearPrice),
                             input { class: "input",
                             id: "price_target",
+                            "aria-label": model::PRICE_TARGET,
                             r#type: "text",
                             inputmode: "decimal",
                             value: "{values.price_text}",
