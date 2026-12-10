@@ -898,7 +898,7 @@ button {
   ======================== */
 
 .hl-key {
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
+    color: var(--ink-accent-primary, var(--accent-primary));
     font-weight: 500;
 }
 
