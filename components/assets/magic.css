@@ -165,11 +165,11 @@
 }
 
 /* A row under a mouse, a card's or a deck's, on the web and in the app (never a
-   loading ghost): the accent tint and, where motion is welcome, a slight grow, as a
+   loading ghost): a lighter neutral fill and, where motion is welcome, a slight grow, as a
    transform so its neighbors stay put. No shadow. */
 @media (hover: hover) {
     .card-row:not(.card-row-note, .expanded, .set-row, .card-row-ghost, [aria-hidden="true"]):hover {
-        background-color: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-primary));
+        background-color: color-mix(in srgb, var(--text-primary) 11%, var(--bg-primary));
     }
 }
 
@@ -195,18 +195,19 @@
     text-align: center;
 }
 
-/* The open row is one rectangle with its details, tinted. It never scales:
+/* The open row is one rectangle with its details, on a lighter neutral fill
+   and never the accent, so the accent chips inside it stay plain to see. It never scales:
    a scaled row puts its pips' 1px rings on fractional pixels, which splits
    them. Its own layer repaints whole as a reveal inside it eases open;
    Android's WebView 133 otherwise leaves stale tiles of the row behind. */
 .card-row.expanded {
     will-change: transform;
     /* The chips inside tint over the panel's own background, not this row's
-       accent tint, so their text reads as their inks are made for. */
+       lighter fill, so their text reads as their inks are made for. */
     --tone-base: var(--bg-primary);
     position: relative;
     z-index: 2;
-    background-color: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-primary));
+    background-color: color-mix(in srgb, var(--text-primary) 11%, var(--bg-primary));
 }
 
 /* The row: the art at the left, then the name and its tags flowing beside
@@ -901,10 +902,16 @@ i.ms.ms-cost.ms-gp {
 }
 
 /* Classic game colors fill the chip in the printed symbol's silver, gold or
-   orange under dark ink, as a classic pip does, so it reads on any theme. */
+   orange under dark ink, and a common in its black under white, as a classic
+   pip does, so each reads on any theme. */
+.pips-classic .detail-chip-rarity {
+    --rarity: #15171a;
+    color: #f2f2f2;
+    background-color: var(--rarity);
+}
+
 .pips-classic .detail-chip-rarity:is([data-rarity="uncommon"], [data-rarity="rare"], [data-rarity="mythic"]) {
     color: #1a1718;
-    background-color: var(--rarity);
 }
 
 .pips-classic .detail-chip-rarity[data-rarity="uncommon"] {
