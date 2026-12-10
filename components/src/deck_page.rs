@@ -39,6 +39,8 @@ pub const NO_CARDS: &str = "No cards found";
 pub struct DeckFacts {
     /// Every card in the deck, the command zone included.
     pub cards: i64,
+    /// Whether the count is outside the format's deck size.
+    pub off_size: bool,
     /// The format, if one is set.
     pub format: Option<Format>,
     /// The power level, if one is set.
@@ -67,9 +69,11 @@ impl DeckFacts {
             PriceCurrency::Tix => m.total_price_tix,
             PriceCurrency::Usd => m.total_price_usd,
         });
+        let cards = i64::try_from(zwipe_ui::deck::profile::card_count(p, metrics))
+            .unwrap_or(p.card_count);
         Self {
-            cards: i64::try_from(zwipe_ui::deck::profile::card_count(p, metrics))
-                .unwrap_or(p.card_count),
+            cards,
+            off_size: !zwipe_ui::deck::count_fits(p, cards),
             format: p.format,
             power_level: p.power_level,
             zone_names: [
@@ -277,7 +281,10 @@ pub fn DeckHead(
                     }
                 }
                 div { class: "deck-head-meta",
-                    span { class: "stat-chip", {cards_label(facts.cards)} }
+                    span {
+                        class: if facts.off_size { "stat-chip stat-chip-warning" } else { "stat-chip" },
+                        {cards_label(facts.cards)}
+                    }
                     if let Some(format) = facts.format {
                         span { class: "stat-chip", "{format.display_name()}" }
                     }

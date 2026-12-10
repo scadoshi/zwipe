@@ -466,6 +466,7 @@ fn SharedDeckView(
         i64::try_from(zone_slots).map_or(card_count, |slots| card_count.saturating_add(slots));
     let facts = DeckFacts {
         cards: display_count,
+        off_size: false,
         format: deck.format,
         power_level: deck.power_level,
         zone_names: zone
