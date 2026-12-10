@@ -631,7 +631,7 @@ button {
     min-height: 2.875rem;
     padding: 6px 0.75rem;
     box-sizing: border-box;
-    border: 1px solid var(--border-primary);
+    border: 1px solid var(--ink-text-muted, var(--text-muted));
     border-radius: var(--chip-radius);
     cursor: pointer;
 }
@@ -882,7 +882,7 @@ button {
  =============================== */
 
 .border {
-    border: 1px solid var(--border-primary);
+    border: 1px solid var(--ink-text-muted, var(--text-muted));
 }
 
 .rounded {
