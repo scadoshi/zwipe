@@ -361,21 +361,70 @@
     margin-left: auto;
 }
 
-/* An address too long for its row takes a line of its own, whole, with its
-   badge and pencil under it. */
+/* A value cut short on one line; a tap opens it to its full length. A
+   block, since an ellipsis is not drawn in a flex box. */
+.long-value {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.long-value.open {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* The address shares its line with the badge and pencil, and gives way
+   first when they do not fit. */
 .settings-row-value.account-email {
-    flex-wrap: wrap;
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
 }
 
-.account-email > span:first-child {
-    flex-shrink: 0;
-    max-width: 100%;
+.account-email > :not(.long-value) {
+    flex: none;
 }
 
+/* On a phone the pencil stays on the label's line, in the other rows'
+   column, and the address and its badge take the line under it. The value's
+   box dissolves so its three parts lay out in the row itself. */
 @media (max-width: 600px) {
-    .account-email > span:first-child {
+    .settings-row-value.account-email {
+        display: contents;
+    }
+
+    .settings-row:has(> .account-email) {
+        column-gap: var(--space-2);
+        row-gap: var(--space-1);
+    }
+
+    .settings-row:has(> .account-email)::after {
+        content: "";
         flex-basis: 100%;
+        order: 1;
+    }
+
+    .account-email > .btn-icon {
+        order: 1;
+        margin-left: auto;
+    }
+
+    /* From no width of its own, the address takes what the badge leaves,
+       so the two always share the line. */
+    .account-email > .long-value {
+        order: 2;
+        flex: 1 1 0;
         text-align: right;
+    }
+
+    .account-email > [class^="badge-"] {
+        order: 3;
     }
 }
 

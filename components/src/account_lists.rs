@@ -8,7 +8,7 @@ use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::account::{self as model, MoreItem, Pending, Row};
 
 use crate::settings_lists::SettingRow;
-use crate::{Button, ButtonVariant, IconButton, IconText, icons};
+use crate::{Button, ButtonVariant, IconButton, IconText, LongValue, icons};
 
 /// The account as the lists show it.
 #[derive(Debug, Clone, PartialEq)]
@@ -50,7 +50,7 @@ pub fn AccountLists(
                 }
                 SettingRow { label: Row::Email.label(), topic: HintTopic::Email,
                     div { class: "settings-row-value account-email",
-                        span { {shown.email} }
+                        LongValue { text: shown.email }
                         span { class: if shown.verified { "badge-verified" } else { "badge-unverified" },
                             if shown.verified { {model::VERIFIED} } else { {model::UNVERIFIED} }
                         }

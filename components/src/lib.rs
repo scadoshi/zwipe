@@ -133,6 +133,7 @@ pub mod list_end;
 mod list_more;
 mod load_failed;
 mod logout_dialog;
+mod long_value;
 mod maybeboard_controls;
 mod media;
 mod media_frame;
@@ -301,6 +302,7 @@ pub use leave_prompt::{LeaveCopy, LeavePrompt};
 pub use list_more::{ListMore, ends_list_more_leave};
 pub use load_failed::LoadFailed;
 pub use logout_dialog::LogoutDialog;
+pub use long_value::LongValue;
 pub use maybeboard_controls::{MaybeboardGhost, ShowArtRow, SortRow, SuggestedGhost};
 pub use media::{
     COMPUTER_QUERY, KIT_MODAL_PX, POINTER_QUERY, STATS_COLUMN_PX, WIDE_PX, use_computer,
