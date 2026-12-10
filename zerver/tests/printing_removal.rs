@@ -31,7 +31,7 @@ struct Printings {
     promo: CardFixture,
     /// Ashling's cheapest regular survivor: the replacement.
     regular: CardFixture,
-    /// Cheaper, but its USD price is under a tenth of its EUR price (#47): skipped.
+    /// Cheaper, but its USD price is under a tenth of its EUR price: skipped.
     bad_price: CardFixture,
     /// Cheapest of all, but a promo: not regular.
     cheap_promo: CardFixture,

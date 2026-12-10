@@ -30,12 +30,33 @@ fn no_entry_ends_with_a_period() {
 /// Examples belong in the guides. An entry says what changed and stops.
 #[test]
 fn no_entry_gives_an_example() {
+    // Shipped entries are history and stay as written.
+    const SHIPPED: &[&str] = &[
+        "A deck's total price follows a commander's printing change at once, including to a printing with no price, on the web and in the app",
+        "Card names show while you swipe, including alternate art and non-English printings",
+    ];
     let offenders: Vec<_> = every_entry()
+        .filter(|(_, entry)| !SHIPPED.contains(entry))
         .filter(|(_, entry)| {
             entry.contains(" like ")
                 || entry.contains("e.g.")
                 || entry.contains("for example")
                 || entry.contains("such as")
+                || entry.contains("i.e.")
+                || entry.contains(" including ")
+        })
+        .collect();
+    assert!(offenders.is_empty(), "{offenders:#?}");
+}
+
+/// An entry is one phrase: no second sentence after a period.
+#[test]
+fn no_entry_has_a_second_sentence() {
+    let offenders: Vec<_> = every_entry()
+        .filter(|(_, entry)| {
+            entry
+                .match_indices(". ")
+                .any(|(at, _)| entry[at + 2..].starts_with(|c: char| c.is_uppercase()))
         })
         .collect();
     assert!(offenders.is_empty(), "{offenders:#?}");

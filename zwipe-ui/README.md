@@ -2,7 +2,7 @@
 
 The screen logic Zwipe's clients share: zwiper (the iOS and Android app) and zwiper-web. Each client draws its screens its own way; what a screen shows and does is decided here once, as pure functions and plain types with tests.
 
-It names no UI crate, so it builds for iOS, Android and `wasm32-unknown-unknown`. Its dependencies are zwipe-core, orangui-core, chrono, uuid and email_address.
+It names no UI crate, so it builds for iOS, Android and `wasm32-unknown-unknown`. It depends only on zwipe-core, orangui-core and small utility crates; `guards` fails if it gains a UI crate or zwipe-client.
 
 ## What goes in
 
@@ -35,12 +35,6 @@ Anything that decides what a screen shows or does and that two or more clients n
 ## orangui-core
 
 orangui-core comes from orangui main, the same source components uses for orangui, so Cargo.lock holds one copy of it. `cargo update -p orangui` moves both.
-
-## Who edits the shared crates
-
-One session owns the shared crates: zwipe-ui, zwipe-core, zwipe-client and components, plus orangui and orangui-core. Feature branches never edit them. A shared change goes on a small branch off main, the owner merges it, and feature branches then merge main. zwiper-web sends requests to the owning session instead of changing shared code themselves.
-
-`zwipe-context zwipe-ui/shared-plan.md` lists the shared branches in order, the drift still to settle and the owner's decisions. `zwipe-context zwipe-ui/inventory.md` records where each piece landed.
 
 ## Not yet
 

@@ -106,7 +106,7 @@ pub struct Bar {
     pub count: u64,
     /// The bar's length as a percentage of the chart's tallest bar, 0 to 100.
     pub pct: u32,
-    /// Whether a chip chart draws its label as a tappable chip; false draws a grey chip that takes no tap.
+    /// Whether a chip chart draws its label as a tappable chip; false draws a gray chip that takes no tap.
     pub revealable: bool,
     /// The action color its column fills in; `None` fills in the text color.
     pub tone: Option<crate::tone::Tone>,
@@ -127,7 +127,7 @@ impl Bar {
         }
     }
 
-    /// The same bar with a grey, untappable chip in a chip chart.
+    /// The same bar with a gray, untappable chip in a chip chart.
     #[must_use]
     pub fn with_no_reveal(self) -> Self {
         Self {

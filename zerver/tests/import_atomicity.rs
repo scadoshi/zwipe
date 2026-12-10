@@ -46,10 +46,9 @@ async fn total_quantity(pool: &sqlx::PgPool, deck_id: &str) -> i64 {
 
 #[sqlx::test]
 async fn over_limit_import_writes_nothing(pool: sqlx::PgPool) {
-    // The verified cap is 500 (all boards). An over-limit REPLACE import must
-    // roll back entirely: no new cards land AND the pre-existing card survives
-    // (before this fix the upsert committed before the limit-triggering state
-    // could be reconciled, stranding a hybrid board on failure).
+    // The verified cap is 500 (all boards). An over-limit REPLACE import rolls
+    // back entirely: no new cards land AND the pre-existing card survives, so a
+    // failure never leaves a hybrid board.
     let app = TestApp::new(pool.clone());
     let (token, did) = deck_for(&app, "overlimit").await;
     let mut fixtures = vec![card("Lightning Bolt").mono("R").type_line("Instant")];

@@ -1,0 +1,15 @@
+[package]
+name = "guards"
+version.workspace = true
+edition = "2024"
+publish = false
+description = "Source-reading checks for rules about code shape, UI copy, comments and docs"
+
+[lints]
+workspace = true
+
+[dependencies]
+ra_ap_rustc_lexer = { package = "ra-ap-rustc_lexer", version = "0.189" }
+thiserror.workspace = true
+regex = "1"
+toml = "0.8"

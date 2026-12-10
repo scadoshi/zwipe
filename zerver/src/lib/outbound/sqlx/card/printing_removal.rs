@@ -20,7 +20,7 @@ const BATCH: usize = 100;
 /// The printings import and Quick add land for a card with no named printing, over `sd`
 /// (`scryfall_data`): English, paper, regular size, not a promo, sold in nonfoil, never an Art
 /// Series, token or memorabilia printing, with a USD price. A USD price under a tenth of the
-/// printing's EUR price reads as a bad figure (#47) and that printing is skipped; with no EUR price
+/// printing's EUR price reads as a bad figure and that printing is skipped; with no EUR price
 /// the USD price stands. CASE keeps the casts behind the checks.
 pub(super) fn cheapest_regular_filter() -> String {
     format!(

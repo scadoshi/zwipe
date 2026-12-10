@@ -16,13 +16,13 @@
         box-sizing: border-box;
         /* Android WebView flashes its own translucent highlight on any tappable
            element (blue on stock Android) before our styles react; iOS keeps this
-           effectively invisible by default. Kill it — the app provides its own
+           effectively invisible by default. Kill it; the app provides its own
            touch feedback. */
         -webkit-tap-highlight-color: transparent;
     }
 }
 
-/* Form elements don't inherit font-family by default — opt them in so the
+/* Form elements don't inherit font-family by default, so opt them in so the
    body's JetBrains Mono propagates everywhere. */
 input,
 textarea,
