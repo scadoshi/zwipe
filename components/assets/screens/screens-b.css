@@ -101,8 +101,8 @@
     line-height: 1.3;
     white-space: normal;
     text-align: center;
-    color: var(--ink-palette-1, var(--palette-1));
-    background-color: color-mix(in srgb, var(--palette-1) 12%, transparent);
+    color: var(--ink-accent-primary, var(--accent-primary));
+    background-color: color-mix(in srgb, var(--accent-primary) 12%, transparent);
 }
 
 /* USD price in the theme's money color. */

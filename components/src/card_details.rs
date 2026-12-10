@@ -734,7 +734,7 @@ pub fn CardDetailsPanelSkeleton(#[props(default)] body_end: Option<Element>) -> 
                     div { key: "{group}", class: "card-details-analysis",
                         div { class: "{group}",
                             div { class: "keyword-chips",
-                                span { class: "skeleton-bar skeleton-chip skeleton-tinted stat-chip-p1 card-details-ghost-label" }
+                                span { class: "skeleton-bar skeleton-chip skeleton-tinted card-details-ghost-label" }
                                 span { class: "skeleton-bar skeleton-chip card-details-ghost-tag" }
                                 span { class: "skeleton-bar skeleton-chip card-details-ghost-tag card-details-ghost-tag-wide" }
                             }

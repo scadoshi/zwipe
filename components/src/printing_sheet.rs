@@ -774,7 +774,7 @@ pub fn PrintingChipsGhost() -> Element {
         div { class: "printing-chips",
             span { class: "skeleton-bar skeleton-chip skeleton-tinted stat-chip-muted printing-chips-ghost-number" }
             span { class: "skeleton-bar skeleton-chip skeleton-tinted stat-chip-muted printing-chips-ghost-number" }
-            span { class: "skeleton-bar skeleton-chip skeleton-tinted stat-chip-p6 printing-chips-ghost-artist" }
+            span { class: "skeleton-bar skeleton-chip skeleton-tinted printing-chips-ghost-artist" }
             for i in 0..GHOST_PRICES {
                 span { key: "{i}", class: "skeleton-bar skeleton-chip skeleton-tinted stat-chip-money printing-chips-ghost-price" }
             }
@@ -790,7 +790,7 @@ pub fn ArtistChip(card: Card) -> Element {
         return rsx! {};
     };
     rsx! {
-        span { class: "stat-chip stat-chip-p6 printing-artist",
+        span { class: "stat-chip printing-artist",
             DockIcon { path: IMAGE_ICON }
             "{artist}"
         }

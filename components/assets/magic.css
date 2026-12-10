@@ -866,11 +866,11 @@ i.ms.ms-cost.ms-gp {
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
-/* Color-coded meta chips, consistent with the no-image card: type = accent-1,
-   rarity = accent-3, set = success-green, P/T-or-loyalty = warning-yellow. */
-.detail-chip-type {
-    color: var(--ink-palette-1, var(--palette-1));
-    background-color: color-mix(in srgb, var(--palette-1) 12%, var(--tone-base, transparent));
+/* The type line and the set are info chips, in the faint accent. */
+.detail-chip-type,
+.detail-chip-set {
+    color: var(--ink-accent-primary, var(--accent-primary));
+    background-color: color-mix(in srgb, var(--accent-primary) 12%, var(--tone-base, transparent));
 }
 
 /* Rarity is game color, like a mana pip: the theme's own hue for each rarity,
@@ -916,11 +916,6 @@ i.ms.ms-cost.ms-gp {
 
 .pips-classic .detail-chip-rarity[data-rarity="mythic"] {
     --rarity: #e8823a;
-}
-
-.detail-chip-set {
-    color: var(--ink-palette-3, var(--palette-3));
-    background-color: color-mix(in srgb, var(--palette-3) 12%, var(--tone-base, transparent));
 }
 
 /* The set chip: the set's symbol in the chip's text color, then the code. As a button it keeps
@@ -1457,7 +1452,7 @@ button.set-chip:focus-visible {
 }
 
 .card-detail-otags .detail-chip {
-    color: var(--ink-palette-1, var(--palette-1));
+    color: var(--ink-accent-primary, var(--accent-primary));
 }
 
 /* A role's exposed otags in a bubble, like .keyword-reveal-text. Each bubble is
@@ -2083,7 +2078,7 @@ button.set-chip:focus-visible {
     font-size: 1.15em;
     line-height: 1.2;
     overflow-wrap: break-word;
-    color: var(--ink-palette-3, var(--palette-3));
+    color: var(--text-primary);
 }
 
 .card-proxy-head-end {
@@ -2701,7 +2696,7 @@ h2.changelog-version {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background-color: var(--palette-6);
+    background-color: var(--accent-primary);
     flex-shrink: 0;
     display: inline-block;
     align-self: center;

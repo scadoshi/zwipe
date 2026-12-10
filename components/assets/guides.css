@@ -254,7 +254,7 @@
 }
 
 .guide-related-link {
-    color: var(--ink-palette-1, var(--palette-1));
+    color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;
     font-size: 0.85rem;
 }
