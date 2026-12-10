@@ -1,7 +1,8 @@
 //! Hover tilt: with a mouse, a big card image leans a few degrees toward the pointer while it is
 //! over the card, and eases back once it leaves. It is the showing card that tilts: the swipe
-//! stack's top card, the card page's image (its wrapper marked [`HOVER_TILT_CLASS`]) and the
-//! Printings' card in the middle of the flow, never a list row's thumbnail. A touch, a press
+//! stack's top card, the card page's image (its wrapper marked [`HOVER_TILT_CLASS`]), the
+//! Printings' card in the middle of the flow and each linked card in Home's hand, never a list
+//! row's thumbnail, a loading card shape or the hand's first-deck card back. A touch, a press
 //! (a drag or a click), or reduced motion never tilts it, and it takes no room, so nothing around
 //! it moves. The lifted card leans the same way through its own spring ([`crate::CardLift`]).
 
@@ -37,9 +38,11 @@ const TILT_JS: &str = r"if (!window.__zwipeTilt) {
   document.documentElement.addEventListener('pointerleave', off);
 }";
 
-/// What tilts: a swipe stack's top card, a marked image's card and the Printings' middle card.
-const TILT_SELECTOR: &str =
-    ".swipe-stack-card.top .flip-face, .hover-tilt > .flip-face, .cover-flow-card.selected";
+/// What tilts: a swipe stack's top card, a marked image's card, the Printings' middle card and
+/// the face of each linked card in Home's hand. The hand's ghosts and its first-deck card back
+/// hold a face outside any link, so they stay still.
+const TILT_SELECTOR: &str = ".swipe-stack-card.top .flip-face, .hover-tilt > .flip-face, \
+     .cover-flow-card.selected, .home-hand-link > .home-hand-face";
 
 /// Installs the hover tilt (`TILT_JS`) on the page, once, for a host that shows a card that
 /// tilts.
@@ -57,6 +60,18 @@ mod tests {
     #[test]
     fn the_marked_image_is_one_the_tilt_selects() {
         assert!(TILT_SELECTOR.contains(&format!(".{HOVER_TILT_CLASS} > .flip-face")));
+    }
+
+    /// Home's hand tilts the face of a card that links somewhere, and only that.
+    #[test]
+    fn the_hands_linked_faces_are_ones_the_tilt_selects() {
+        assert!(TILT_SELECTOR.contains(".home-hand-link > .home-hand-face"));
+        assert!(
+            !TILT_SELECTOR
+                .split(", ")
+                .any(|part| part.trim() == ".home-hand-face"),
+            "{TILT_SELECTOR}"
+        );
     }
 
     /// Only a mouse with no button down tilts a card, and never under reduced motion.
