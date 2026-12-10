@@ -24,12 +24,8 @@ pub use self::topics::HintTopic;
 /// The theme color an emphasized word takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Role {
-    /// The primary accent.
+    /// The accent: every emphasized word that is not a swipe.
     Primary,
-    /// The secondary accent.
-    Secondary,
-    /// The tertiary accent.
-    Tertiary,
     /// The success color: a swipe that adds or picks.
     Success,
     /// The error color: a swipe that removes.
@@ -49,8 +45,6 @@ impl Role {
     pub fn css_var(self) -> &'static str {
         match self {
             Self::Primary => "--accent-primary",
-            Self::Secondary => "--accent-secondary",
-            Self::Tertiary => "--accent-tertiary",
             Self::Success => "--color-success",
             Self::Error => "--color-error",
             Self::Warning => "--color-warning",
@@ -413,7 +407,7 @@ mod tests {
 
     #[test]
     fn roles_name_the_css_variables_the_app_uses() {
-        assert_eq!(Role::Tertiary.css_var(), "--accent-tertiary");
+        assert_eq!(Role::Primary.css_var(), "--accent-primary");
         assert_eq!(Role::Warning.css_var(), "--color-warning");
         assert_eq!(Role::Maybe.css_var(), "--color-maybe");
         assert_eq!(Role::Plain.css_var(), "--text-primary");

@@ -254,7 +254,7 @@ impl HintTopic {
                 archetypes(),
                 bullet(vec![
                     text("Picking one pre-selects the "),
-                    emph("Oracle tags", Role::Tertiary),
+                    emph("Oracle tags", Role::Primary),
                     text(" that define it"),
                 ]),
                 bullet(vec![
@@ -577,7 +577,7 @@ impl HintTopic {
 fn archetypes() -> Block {
     bullet(vec![
         text("The "),
-        emph("archetypes", Role::Secondary),
+        emph("archetypes", Role::Primary),
         text(" the deck is built around, like Aristocrats or Voltron"),
     ])
 }
@@ -588,12 +588,12 @@ fn oracle_tags() -> Vec<Block> {
     vec![
         bullet(vec![
             text("The "),
-            emph("specific", Role::Tertiary),
+            emph("specific", Role::Primary),
             text(" things the deck does, like spot removal, ramp or reanimation"),
         ]),
         bullet(vec![
             text("They "),
-            emph("shape which cards we suggest", Role::Secondary),
+            emph("shape which cards we suggest", Role::Primary),
         ]),
     ]
 }

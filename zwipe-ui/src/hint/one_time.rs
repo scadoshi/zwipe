@@ -45,9 +45,9 @@ fn building_a_deck() -> Vec<Block> {
         bullet(vec![
             emph("Profile", Role::Primary),
             text(" is what the deck is, "),
-            emph("Budget", Role::Secondary),
+            emph("Budget", Role::Primary),
             text(" what it may cost, "),
-            emph("Tags", Role::Tertiary),
+            emph("Tags", Role::Primary),
             text(" what it does"),
         ]),
         bullet(vec![text(
@@ -289,7 +289,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 ]),
                 bullet(vec![
                     text("Open a section to set name, mana, type, color, "),
-                    emph("Oracle tags", Role::Tertiary),
+                    emph("Oracle tags", Role::Primary),
                     text(" and more. Stack as many as you want"),
                 ]),
                 bullet(vec![
@@ -359,7 +359,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     text("Pick a "),
                     key("letter"),
                     text(" to browse, or "),
-                    emph("search", Role::Secondary),
+                    emph("search", Role::Primary),
                     text(" by name or description"),
                 ]),
                 bullet(vec![
