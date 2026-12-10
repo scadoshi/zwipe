@@ -225,6 +225,9 @@ pub enum Span {
         /// label is empty.
         icon: Option<KeyIcon>,
     },
+    /// A sample of what the user may type, such as a decklist line, drawn
+    /// in a thin outline so it reads apart from the sentence around it.
+    Example(String),
     /// A word or phrase drawn bold in a role's color, such as a swipe
     /// direction.
     Emph {
@@ -241,7 +244,7 @@ impl Span {
     #[must_use]
     pub fn text(&self) -> &str {
         match self {
-            Self::Text(text) | Self::Emph { text, .. } => text,
+            Self::Text(text) | Self::Example(text) | Self::Emph { text, .. } => text,
             Self::Key {
                 label,
                 icon: Some(icon),
@@ -301,6 +304,11 @@ impl HintContent {
 /// Plain text.
 fn text(text: &str) -> Span {
     Span::Text(text.to_owned())
+}
+
+/// A sample of what the user may type.
+fn example(text: &str) -> Span {
+    Span::Example(text.to_owned())
 }
 
 /// A key chip.

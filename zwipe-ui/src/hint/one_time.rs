@@ -6,7 +6,7 @@
 
 use zwipe_core::domain::user::hints::OneTimeHint;
 
-use super::{Block, HintContent, KeyIcon, Role, bullet, emph, icon_key, key, line, text};
+use super::{Block, HintContent, KeyIcon, Role, bullet, emph, example, icon_key, key, line, text};
 use crate::deck::form::Slot;
 
 /// Which overlay the Swipe select hint opens over; its copy changes with it.
@@ -309,15 +309,21 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 bullet(vec![
                     text("Paste a decklist, or switch "),
                     key("From"),
-                    text(" to an Archidekt deck link, like archidekt.com/decks/123456"),
+                    text(" to an Archidekt deck link, like "),
+                    example("archidekt.com/decks/1234"),
                 ]),
-                bullet(vec![text(
-                    "A decklist is one card per line, with or without a count: 1 Krenko, Mob \
-                     Boss, 4x Lightning Bolt, or just Sol Ring",
-                )]),
-                bullet(vec![text(
-                    "A set and number after the name picks that printing: 1 Opt (XLN) 65",
-                )]),
+                bullet(vec![
+                    text("A decklist is one card per line, with or without a count: "),
+                    example("1 Krenko, Mob Boss"),
+                    text(", "),
+                    example("4x Lightning Bolt"),
+                    text(" or just "),
+                    example("Sol Ring"),
+                ]),
+                bullet(vec![
+                    text("A set and number after the name picks that printing: "),
+                    example("1 Opt (XLN) 65"),
+                ]),
                 bullet(vec![text(
                     "Lists copied from Moxfield, Archidekt or Arena paste in as they are",
                 )]),

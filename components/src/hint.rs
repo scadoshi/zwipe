@@ -93,6 +93,9 @@ pub(crate) fn HintSpans(spans: Vec<Span>) -> Element {
                         "{label}"
                     }
                 },
+                Span::Example(text) => rsx! {
+                    span { class: "hint-example", "{text}" }
+                },
                 Span::Emph { text, role } => rsx! {
                     HintColored { color: role.css_var(), "{text}" }
                 },
