@@ -8,16 +8,16 @@
 //! panels, and a list's rows set off by rules.
 
 use dioxus::prelude::*;
-use orangui::{ClearWrap, GalleryFooter, GalleryFrame, HintKey};
+use orangui::{GalleryFooter, GalleryFrame, HintKey};
 use zwipe_core::content::Surface;
 use zwipe_core::content::guides::{Block, Guide, image_size, image_url};
 use zwipe_ui::guides::{self, GALLERY_KEYS, IndexFilter, Inline, Shot};
 use zwipe_ui::hint::KeyIcon;
 
-use crate::ScreenHintButton;
 use crate::hint::KeyGlyph;
 use crate::keys::use_scoped_keys;
 use crate::media_frame::MediaFrame;
+use crate::{CompactField, ScreenHintButton};
 
 /// The rows' deal-in stagger per row, in milliseconds.
 const DEAL_STAGGER_MS: usize = 35;
@@ -133,22 +133,15 @@ fn GuideFilter(query: Signal<String>, selected: Signal<Option<&'static str>>) ->
     rsx! {
         // A tag or a search settles the guides into place (`crate::settle`).
         div { class: "guide-filter", "data-settle": "",
-            span { class: "chip-row-label", "Filter" }
-            ClearWrap {
-                filled: !query().is_empty(),
+            CompactField {
+                id: "guide-search",
+                label: "Filter",
+                aria_label: "Search guides",
+                class: "guide-search-input",
+                value: query(),
+                clear_label: "Clear search",
+                on_input: move |typed| query.set(typed),
                 on_clear: move |()| query.set(String::new()),
-                label: "Clear search".to_string(),
-                input {
-                    class: "guide-search-input",
-                    r#type: "text",
-                    placeholder: "Search guides",
-                    aria_label: "Search guides",
-                    value: "{query}",
-                    autocapitalize: "none",
-                    autocorrect: "off",
-                    spellcheck: "false",
-                    oninput: move |evt| query.set(evt.value()),
-                }
             }
             button {
                 class: if selected().is_none() { "chip selected" } else { "chip" },
@@ -390,11 +383,12 @@ mod tests {
     fn the_filter_labels_in_plain_text_and_clears_through_the_shared_wrap() {
         let empty = filter_html("");
         assert!(
-            empty.contains(r#"class="chip-row-label">Filter<"#),
+            empty.contains(r#"<label class="chip-row-label" for="guide-search">Filter<"#),
             "{empty}"
         );
         assert!(empty.contains(r#"class="input-clear-wrap""#), "{empty}");
         assert!(!empty.contains("guide-search-clear"), "{empty}");
+        assert!(!empty.contains("placeholder"), "{empty}");
         let typed = filter_html("mana");
         assert!(typed.contains("input-clear-wrap has-text"), "{typed}");
         assert!(typed.contains(r#"aria-label="Clear search""#), "{typed}");

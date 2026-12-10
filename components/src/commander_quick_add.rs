@@ -4,10 +4,10 @@
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::screens::commander_maybeboard::{
-    NO_RESULTS, QUICK_ADD, QUICK_ADD_PLACEHOLDER, QuickAddResults, SEARCHING,
+    NO_RESULTS, QUICK_ADD, QuickAddResults, SEARCHING,
 };
 
-use crate::{ClearWrap, ResultChipsGhost};
+use crate::{CompactField, ResultChipsGhost};
 
 /// The Quick add row: its label, the field `id` holding `query` (each edit to `on_type`), then
 /// `results` while a search runs. A result chip hands its card to `on_add`; the one at `lit` is
@@ -25,27 +25,14 @@ pub fn CommanderQuickAdd(
     rsx! {
         div { class: "quick-add",
             div { class: "chip-row",
-                label { class: "chip-row-label", r#for: id, {QUICK_ADD} }
-                ClearWrap {
-                    filled: !query.is_empty(),
+                CompactField {
+                    id,
+                    label: QUICK_ADD,
+                    value: query,
+                    clear_label: "Clear the search",
+                    on_input: move |typed| on_type.call(typed),
                     on_clear: move |()| on_type.call(String::new()),
-                    label: "Clear the search".to_string(),
-                    input {
-                        class: "input input-compact",
-                        id,
-                        r#type: "text",
-                        placeholder: QUICK_ADD_PLACEHOLDER,
-                        value: "{query}",
-                        autocapitalize: "none",
-                        autocorrect: "off",
-                        spellcheck: "false",
-                        oninput: move |event| on_type.call(event.value()),
-                        onkeydown: move |event| {
-                            if let Some(on_key) = on_key {
-                                on_key.call(event);
-                            }
-                        },
-                    }
+                    on_key,
                 }
             }
             // The results sit under the bar in the page's flow, as the deck page's Quick add's
@@ -88,7 +75,7 @@ pub fn QuickAddGhost() -> Element {
             span { class: "chip-row-label ghost-box", {QUICK_ADD} }
             // An empty field ghosts empty; the space keeps a typed field's height.
             div { class: "input-clear-wrap quick-add-ghost",
-                div { class: "input input-compact input-placeholder", style: "line-height: normal;", "\u{a0}" }
+                div { class: "input input-compact", style: "line-height: normal;", "\u{a0}" }
             }
         }
     }

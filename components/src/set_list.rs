@@ -46,7 +46,7 @@ pub fn SetList(
                 Body::Years(Listing { years, picked, choices, searching }) => rsx! {
                     PickerSearch {
                         id: SEARCH_ID,
-                        placeholder: set_list::SEARCH_PLACEHOLDER,
+                        name: set_list::SEARCH_PLACEHOLDER,
                         query: search,
                         row: FILTER_ROW,
                         field: FILTER_FIELD,
@@ -276,12 +276,13 @@ pub fn SetFacts(row: Row) -> Element {
     }
 }
 
-/// The controls while the catalog loads: the search, then the Year button and the two picked year
+/// The controls while the catalog loads: the search and its label, then the Year button and the two picked year
 /// chips the page opens on beside it, as shapes.
 #[component]
 fn ControlsGhost() -> Element {
     rsx! {
         div { class: FILTER_ROW, "aria-hidden": "true",
+            span { class: "chip-row-label ghost-box", "Search" }
             div { class: "input-clear-wrap",
                 div { class: "{FILTER_FIELD} skeleton-bar dict-skeleton-search" }
             }

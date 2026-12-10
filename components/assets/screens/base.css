@@ -461,11 +461,6 @@ button {
     }
 }
 
-/* A picker box with nothing picked is empty, and keeps a text box's height. */
-.deck-form .input-tappable {
-    min-height: 2.875rem;
-}
-
 .deck-form .land-value {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
@@ -549,27 +544,9 @@ button {
     }
 }
 
-/* A picker's search: the compact field with the glass inside it at its left. */
-.picker-search-field {
-    position: relative;
-    display: block;
-    flex: 1 1 auto;
-}
-
-.picker-search-field > svg {
-    position: absolute;
-    left: 10px;
-    top: 50%;
-    translate: 0 -50%;
-    width: 16px;
-    height: 16px;
-    color: var(--ink-text-muted, var(--text-muted));
-    pointer-events: none;
-}
-
-.picker-search-field > .input {
-    width: 100%;
-    padding-left: 2.1rem;
+/* A picker's search row is spaced by the selector's own gap. */
+.tag-selector > .chip-row {
+    margin-bottom: 0;
 }
 
 .tag-chip:disabled {

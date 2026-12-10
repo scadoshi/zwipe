@@ -1055,14 +1055,6 @@ button.set-chip:focus-visible {
     height: 1rem;
 }
 
-/* The search is the buttons' height, the glass inside it at its left. */
-.set-filter .guide-search-input {
-    box-sizing: border-box;
-    width: 100%;
-    height: 2.25rem;
-    padding-left: 2.1rem;
-}
-
 .set-filter .tag-chip,
 .set-controls .tag-chip-ghost {
     height: 2.25rem;
@@ -1075,6 +1067,8 @@ button.set-chip:focus-visible {
 /* The tag filter row above the guide grid, in the app's .chip and
    .chip.selected look (a button needs the font restated). */
 .guide-filter {
+    /* Its search is a small field, and the clear beside it as wide. */
+    --field-h: 2.25rem;
     display: flex;
     flex-wrap: wrap;
     /* Without this the label stretches to the line box and its text rides high
@@ -1098,13 +1092,17 @@ button.set-chip:focus-visible {
 }
 
 .guide-search-input {
-    border: 1px solid var(--border-primary);
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--field-h);
+    /* A text box's outline, the muted ink. */
+    border: 1px solid var(--ink-text-muted, var(--text-muted));
     border-radius: var(--chip-radius);
     background-color: var(--bg-primary);
     color: var(--text-primary);
     font-family: inherit;
     font-size: 0.8rem;
-    padding: var(--space-1) var(--space-3);
+    padding: var(--space-1) var(--space-2);
     transition: border-color 0.15s;
 }
 

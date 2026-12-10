@@ -8,7 +8,7 @@
 //! clears the box, which closes them. Esc closes them and leaves the box, so the page's keys
 //! answer again. `q` focuses the box; `/` opens the filter at its name.
 
-use components::{ClearWrap, ResultChipsGhost, TOAST_QUICK, spawn_write, use_mounted};
+use components::{CompactField, ResultChipsGhost, TOAST_QUICK, spawn_write, use_mounted};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use uuid::Uuid;
@@ -167,55 +167,46 @@ pub(crate) fn QuickAdd(
     rsx! {
         div { class: "quick-add",
             div { class: "chip-row",
-                label { class: "chip-row-label", r#for: QUICK_ADD_ID, "Quick add" }
-                ClearWrap {
-                    filled: !query().is_empty(),
+                CompactField {
+                    id: QUICK_ADD_ID,
+                    label: "Quick add",
+                    value: query(),
+                    clear_label: "Clear the search",
                     on_clear: move |()| {
                         query.set(String::new());
                         results.set(Vec::new());
                         show.set(false);
                     },
-                    label: "Clear the search".to_string(),
-                    input {
-                        class: "input input-compact",
-                        id: QUICK_ADD_ID,
-                        r#type: "text",
-                        placeholder: "Search a card to add",
-                        value: "{query}",
-                        autocapitalize: "none",
-                        autocorrect: "off",
-                        spellcheck: "false",
-                        onfocus: move |_| {
-                            document::eval(
-                                "const el = document.querySelector('.web-deck-cards-controls'); if (el) el.scrollTo({ top: 0, behavior: 'smooth' });",
-                            );
-                        },
-                        oninput: move |e| query.set(e.value()),
-                        onkeydown: move |e: Event<KeyboardData>| match e.key() {
-                            Key::ArrowDown => {
+                    on_focus: move |_| {
+                        document::eval(
+                            "const el = document.querySelector('.web-deck-cards-controls'); if (el) el.scrollTo({ top: 0, behavior: 'smooth' });",
+                        );
+                    },
+                    on_input: move |typed| query.set(typed),
+                    on_key: move |e: KeyboardEvent| match e.key() {
+                        Key::ArrowDown => {
+                            e.prevent_default();
+                            highlight.set(lit.saturating_add(1).min(keyed.len().saturating_sub(1)));
+                        }
+                        Key::ArrowUp => {
+                            e.prevent_default();
+                            highlight.set(lit.saturating_sub(1));
+                        }
+                        Key::Enter => {
+                            if let Some(card) = keyed.get(lit).cloned()
+                                && !searching()
+                            {
                                 e.prevent_default();
-                                highlight.set(lit.saturating_add(1).min(keyed.len().saturating_sub(1)));
+                                add(card);
                             }
-                            Key::ArrowUp => {
-                                e.prevent_default();
-                                highlight.set(lit.saturating_sub(1));
-                            }
-                            Key::Enter => {
-                                if let Some(card) = keyed.get(lit).cloned()
-                                    && !searching()
-                                {
-                                    e.prevent_default();
-                                    add(card);
-                                }
-                            }
-                            Key::Escape => {
-                                results.set(Vec::new());
-                                show.set(false);
-                                document::eval(&BLUR_JS.replace("__ID__", QUICK_ADD_ID));
-                            }
-                            _ => {}
-                        },
-                    }
+                        }
+                        Key::Escape => {
+                            results.set(Vec::new());
+                            show.set(false);
+                            document::eval(&BLUR_JS.replace("__ID__", QUICK_ADD_ID));
+                        }
+                        _ => {}
+                    },
                 }
             }
             if show() {

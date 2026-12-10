@@ -19,14 +19,14 @@ pub struct TagChoice {
     pub picked: bool,
 }
 
-/// The search above a long list: its field's id, its placeholder, the query it types into, and
+/// The search above a long list: its field's id, its name, the query it types into, and
 /// what Enter does with the text typed.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TagSearch {
     /// The field's id.
     pub id: &'static str,
-    /// The field's placeholder.
-    pub placeholder: &'static str,
+    /// What a screen reader calls the field.
+    pub name: &'static str,
     /// The query typed.
     pub query: Signal<String>,
     /// Enter, with the text the field held.
@@ -100,7 +100,7 @@ pub fn TagSelector(
             if let Some(search) = search {
                 PickerSearch {
                     id: search.id,
-                    placeholder: search.placeholder,
+                    name: search.name,
                     query: search.query,
                     on_enter: search.on_enter,
                 }
@@ -164,7 +164,7 @@ mod tests {
                 TagSelector {
                     choices,
                     on_toggle: |_| {},
-                    search: searched.then_some(TagSearch { id: "t", placeholder: "Search", query, on_enter: None }),
+                    search: searched.then_some(TagSearch { id: "t", name: "Search tags", query, on_enter: None }),
                     full,
                 }
             }
@@ -181,7 +181,11 @@ mod tests {
         let burn = html.find(">burn<").expect("burn shows");
         assert!(rally < burn, "the pick leads: {html}");
         assert!(html.contains("tag-chip picked"), "{html}");
-        assert!(html.contains("picker-search-field"), "{html}");
+        assert!(
+            html.contains(r#"<label class="chip-row-label" for="t">Search</label>"#),
+            "{html}"
+        );
+        assert!(!html.contains("placeholder"), "{html}");
         assert!(!html.contains("No results"), "{html}");
     }
 
@@ -191,7 +195,7 @@ mod tests {
         let burn = html.find(">burn<").expect("burn shows");
         let rally = html.find(">rally<").expect("rally shows");
         assert!(burn < rally, "in the list's order: {html}");
-        assert!(!html.contains("picker-search"), "no search: {html}");
+        assert!(!html.contains("chip-row-label"), "no search: {html}");
         assert_eq!(html.matches("disabled").count(), 2, "{html}");
     }
 }

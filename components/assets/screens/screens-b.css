@@ -891,7 +891,7 @@
 
 /* Skeletons reuse .skeleton-bar's pulse. */
 .dict-skeleton-search {
-    height: 2.5rem;
+    height: 2.25rem;
     width: 100%;
     border-radius: var(--chip-radius);
 }

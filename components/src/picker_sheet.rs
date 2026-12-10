@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 
 use crate::icons::CHECK;
 use crate::keys::{SHEET_ENTER_OR_CLOSE, focus_by_id, use_page_keys};
-use crate::{ClearWrap, DockAction, DrawerSheet};
+use crate::{CompactField, DockAction, DrawerSheet};
 
 /// The picker, open on `open`: a [`DrawerSheet`] sliding in from the right, its title bar's × and
 /// a backdrop tap calling `on_back`. With
@@ -96,8 +96,9 @@ fn write_field_js(id: &str) -> String {
     )
 }
 
-/// The search every picker leads with: an outlined field with the glass inside at its left, the
-/// red `×` easing in beside it as text is typed. The field's text is the DOM's: typing changes the query, and no draw writes the field
+/// The search every picker leads with: a small Search label and an outlined, empty field on one
+/// row, the `×` easing in beside the field as text is typed. `name` is what a screen reader calls
+/// the field. The field's text is the DOM's: typing changes the query, and no draw writes the field
 /// back, so a draw of an older query can't take letters out of it. The app writes the field only
 /// when the query changes another way (a clear, or an opening that starts it with text). Enter
 /// in the field calls `on_enter` with the field's text as it was when the key went down, which
@@ -109,10 +110,10 @@ fn write_field_js(id: &str) -> String {
 #[component]
 pub fn PickerSearch(
     id: &'static str,
-    placeholder: &'static str,
+    name: &'static str,
     mut query: Signal<String>,
     #[props(default)] on_enter: Option<EventHandler<String>>,
-    #[props(default = "picker-search")] row: &'static str,
+    #[props(default = "chip-row")] row: &'static str,
     #[props(default = "input input-compact")] field: &'static str,
     #[props(default)] children: Element,
 ) -> Element {
@@ -132,55 +133,38 @@ pub fn PickerSearch(
     });
     rsx! {
         div { class: row,
-            ClearWrap {
-                filled: !query.read().is_empty(),
+            CompactField {
+                id,
+                label: "Search",
+                aria_label: name,
+                class: field,
+                value: query(),
+                unbound: true,
+                clear_label: "Clear the search",
                 on_clear: move |()| query.set(String::new()),
-                label: "Clear the search".to_owned(),
-                label { class: "picker-search-field",
-                    svg {
-                        view_box: "0 0 24 24",
-                        fill: "none",
-                        stroke: "currentColor",
-                        stroke_width: crate::card_search::SEARCH_STROKE,
-                        stroke_linecap: "round",
-                        "aria-hidden": "true",
-                        path { d: crate::card_search::SEARCH_ICON }
-                    }
-                    input {
-                        class: field,
-                        id,
-                        r#type: "text",
-                        placeholder,
-                        "aria-label": placeholder,
-                        autocapitalize: "none",
-                        autocorrect: "off",
-                        spellcheck: "false",
-                        oninput: move |event| {
-                            let typed = event.value();
-                            shown.set(typed.clone());
-                            query.set(typed);
-                        },
-                        onkeydown: move |event| {
-                            if event.key() == Key::Enter && !event.is_composing()
-                                && let Some(on_enter) = on_enter
-                            {
-                                event.prevent_default();
-                                spawn(async move {
-                                    let mut field = document::eval(&field_value_js(id));
-                                    let typed = match field.recv::<Option<String>>().await {
-                                        Ok(Some(typed)) => typed,
-                                        _ => query.peek().clone(),
-                                    };
-                                    if *query.peek() != typed {
-                                        shown.set(typed.clone());
-                                        query.set(typed.clone());
-                                    }
-                                    on_enter.call(typed);
-                                });
+                on_input: move |typed: String| {
+                    shown.set(typed.clone());
+                    query.set(typed);
+                },
+                on_key: move |event: KeyboardEvent| {
+                    if event.key() == Key::Enter && !event.is_composing()
+                        && let Some(on_enter) = on_enter
+                    {
+                        event.prevent_default();
+                        spawn(async move {
+                            let mut field = document::eval(&field_value_js(id));
+                            let typed = match field.recv::<Option<String>>().await {
+                                Ok(Some(typed)) => typed,
+                                _ => query.peek().clone(),
+                            };
+                            if *query.peek() != typed {
+                                shown.set(typed.clone());
+                                query.set(typed.clone());
                             }
-                        },
+                            on_enter.call(typed);
+                        });
                     }
-                }
+                },
             }
             {children}
         }
@@ -218,7 +202,7 @@ mod tests {
     fn Typed() -> Element {
         let query = use_signal(|| "draw".to_owned());
         rsx! {
-            PickerSearch { id: "test-search", placeholder: "Search", query }
+            PickerSearch { id: "test-search", name: "Search formats", query }
         }
     }
 

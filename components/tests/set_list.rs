@@ -57,6 +57,11 @@ fn the_year_chips_follow_the_search() {
         row.contains(r#"class="guide-search-input""#),
         "Guides' field: {html}"
     );
+    assert!(
+        ahead(row, r#"for="set-search">Search</label>"#, r#"id="set-search""#),
+        "the label names the box: {row}"
+    );
+    assert!(!row.contains("placeholder"), "{row}");
     assert!(ahead(row, r#"id="set-search""#, "set-year-open"), "{row}");
     assert!(ahead(row, "set-year-open", "Remove 2026"), "{row}");
     assert!(

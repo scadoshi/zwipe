@@ -23,7 +23,7 @@ use zwipe_ui::toast::Toast;
 
 use crate::keys::{DICTIONARY, focus_by_id, use_modal_keys};
 use crate::{
-    ChipGhost, ClearWrap, DrawerSheet, GhostText, GhostWords, use_content_held, use_overlay_back,
+    ChipGhost, CompactField, DrawerSheet, GhostText, GhostWords, use_content_held, use_overlay_back,
 };
 
 /// The search input's id, for `/`.
@@ -129,21 +129,13 @@ pub fn OracleTagDictionary(
                     Some(Body::Browse { rail, list }) => rsx! {
                         div { class: "dict-controls",
                             div { class: "chip-row",
-                                label { class: "chip-row-label", r#for: SEARCH_ID, "Search" }
-                                ClearWrap {
-                                    filled: !query.is_empty(),
+                                CompactField {
+                                    id: SEARCH_ID,
+                                    label: "Search",
+                                    aria_label: model::SEARCH_PLACEHOLDER,
+                                    value: query,
+                                    on_input: move |typed| dispatch(Action::Search(typed)),
                                     on_clear: move |()| dispatch(Action::Search(String::new())),
-                                    input {
-                                        class: "input input-compact",
-                                        id: SEARCH_ID,
-                                        r#type: "text",
-                                        "aria-label": model::SEARCH_PLACEHOLDER,
-                                        value: "{query}",
-                                        autocapitalize: "none",
-                                        autocorrect: "off",
-                                        spellcheck: "false",
-                                        oninput: move |event| dispatch(Action::Search(event.value())),
-                                    }
                                 }
                             }
                             div { class: "dict-letter-rail",

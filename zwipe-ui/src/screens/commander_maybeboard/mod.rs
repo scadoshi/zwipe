@@ -35,9 +35,6 @@ pub const BOARD_TITLE: &str = "Maybeboard";
 /// The Quick add row's label.
 pub const QUICK_ADD: &str = "Quick add";
 
-/// The Quick add input's placeholder.
-pub const QUICK_ADD_PLACEHOLDER: &str = "Search a commander to add";
-
 /// The one result chip while a search waits or is out.
 pub const SEARCHING: &str = "Searching…";
 

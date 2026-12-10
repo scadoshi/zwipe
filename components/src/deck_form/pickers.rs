@@ -130,7 +130,7 @@ impl Catalog {
     }
 }
 
-/// The search field's id and placeholder for `picker`.
+/// The search field's id and what a screen reader calls it, for `picker`.
 fn search_of(picker: Picker) -> (&'static str, &'static str) {
     match picker {
         Picker::Format => ("format-search", "Search formats"),
@@ -219,7 +219,7 @@ fn PickerDrawer(
         )
     });
     let full = cap.is_some_and(|cap| picked.len() >= cap);
-    let (id, placeholder) = search_of(picker);
+    let (id, name) = search_of(picker);
     // Enter takes the top match: a format is picked and the drawer saves; a tag goes in once and
     // the drawer stays for the next.
     let on_enter = move |typed: String| {
@@ -286,7 +286,7 @@ fn PickerDrawer(
                         on_action.call(action);
                     }
                 },
-                search: TagSearch { id, placeholder, query, on_enter: Some(EventHandler::new(on_enter)) },
+                search: TagSearch { id, name, query, on_enter: Some(EventHandler::new(on_enter)) },
                 full,
                 target: view.target,
                 definition,
