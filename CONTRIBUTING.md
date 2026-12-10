@@ -26,7 +26,7 @@ cd zwiper && dx serve
 ## Environment
 
 ```
-zerver/.env   # DATABASE_URL, JWT_SECRET, BIND_ADDRESS, ALLOWED_ORIGINS, RESEND_API_KEY, RESEND_EMAIL_FROM, LOG_DIR
+zerver/.env   # see zerver/.env.example; zerver/src/lib/config.rs is the authority
 zwiper/.env   # BACKEND_URL, RUST_LOG, RUST_BACKTRACE
 ```
 
@@ -34,56 +34,9 @@ Copy `.env.example` if present, or refer to `zwipe-context operations/infrastruc
 
 ## Project Structure
 
-The workspace has seven crates: `zwipe-core` (shared domain), `zerver` (backend), `zwiper` (mobile/iOS/Android), `zite` (web client), `zwipe-client` (typed API client), `zwipe-ui` (shared screen logic, no UI crate), and `components` (shared Dioxus UI).
+The crates are the `members` in the root `Cargo.toml`: `zwipe-core` (shared domain types, validation and HTTP contracts), `zerver` (the Axum API and the nightly Scryfall sync), `zwiper` (the iOS and Android app), `zwiper-web` (the web app at app.zwipe.net), `zite` (the static site at zwipe.net, on Cloudflare Pages), `zwipe-client` (the typed API client), `zwipe-ui` (screen logic shared by the app and web, with no UI crate), `components` (the shared Dioxus UI over orangui) and `guards` (tests that check the repo's structure and copy rules).
 
-### zwipe-core
-
-The shared domain crate: pure types, validation, and business rules used by every other crate. It must stay **pure**: no feature flags, no server-only dependencies (SQLx, Axum, tokio, argon2, …), no database derives/annotations. If only the server needs a type, it stays in `zerver`. Everyone else (`zerver`, `zwiper`, `zite`) depends on `zwipe-core` for domain types.
-
-### zerver
-
-Axum REST API and background sync job. Hexagonal architecture: domain is the center, inbound/outbound are adapters.
-
-```
-zerver/src/
-├── bin/
-│   ├── zerver.rs       # HTTP server entrypoint
-│   └── zervice.rs      # Scryfall background sync job
-└── lib/
-    ├── domain/         # Pure business logic, newtypes, service traits
-    │   ├── auth/       # Sessions, JWT, password hashing, email verification
-    │   ├── card/       # Card profiles, search filters, Scryfall data models
-    │   ├── deck/       # Deck and deck_card models, limits
-    │   ├── user/       # User profile models
-    │   └── email/      # Email dispatch models
-    ├── inbound/
-    │   ├── http/       # Axum routes and handlers (auth, card, deck, deck_card, user)
-    │   └── external/   # Scryfall API client (inbound data source)
-    └── outbound/
-        ├── sqlx/       # PostgreSQL repositories (auth, card, deck, user)
-        └── resend/     # Email delivery via Resend API
-```
-
-**Key pattern**: shared domain types live in `zwipe-core`, not `zerver`. `zerver` re-exports them (`pub use zwipe_core::…`) and layers server-only concerns on top (ports, services, SQLx adapters, HTTP handlers). `zwiper` and `zite` depend on `zwipe-core` directly for domain types, including the HTTP contracts and route paths; neither depends on `zerver`.
-
-### zwiper
-
-Dioxus cross-platform app (iOS, Android, web preview). Same hexagonal structure as the backend.
-
-```
-zwiper/src/
-├── bin/                # App entrypoint
-└── lib/
-    ├── inbound/
-    │   ├── screens/    # Top-level app screens (auth, deck list, card swipe, profile)
-    │   └── components/ # Reusable UI (swipe gesture, accordion, fields)
-    └── outbound/
-        └── (platform-bound only: session, keyring, crash store, open URL; the HTTP client is the zwipe-client crate)
-```
-
-### zite
-
-Static Dioxus web client hosted on GitHub Pages (`zwipe.net`). Handles email verification, password reset, privacy policy, and App Store redirects.
+The backend is hexagonal: `domain/` in the middle, `inbound/` and `outbound/` as adapters. zwipe-core stays pure (no feature flags, no server-only dependencies), and no client depends on zerver. The `guards` tests fail if either slips.
 
 ## Making Changes
 

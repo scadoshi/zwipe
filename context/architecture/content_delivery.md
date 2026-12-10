@@ -1,48 +1,19 @@
 # Content Delivery: Compiled vs Fetched
 
-**Settled 2026-08-14** (owner + assistant, after the keyword-reminder work). The decision matrix for where content lives: compiled into a binary, served from zerver, or both, per surface. Written so this doesn't get re-litigated each time a new content set appears.
+Where a content set lives: compiled into a binary, served by zerver, or both. Ask two questions.
 
-## The rules
+1. What cadence does it change on? Content edited and shipped on deploy may be compiled. Content that changes with the nightly sync, per user, per token or with the clock must be fetched, since a compiled copy is stale the moment it builds.
+2. How big and how closed is it? A small, closed vocabulary (keyword reminders, the changelog) compiles cheaply. A large or open set (the oracle tag catalog, about 4,500 tags of prose that change with community tagging) is fetch-only.
 
-Pick a delivery mode by asking two questions about the content:
+Then each surface has its own lean:
 
-1. **What cadence does it change on?**
-   - *Deploy cadence* (someone edits a file, we ship): eligible to compile.
-   - *Sync/user/clock cadence* (nightly Scryfall sync, per-user, per-token, hourly rotation): must be fetched, since a compiled copy is stale the moment it builds.
-2. **How big and how closed is it?**
-   - *Small + closed vocabulary* (keyword reminders ~330 entries, changelog): compile-friendly; a few dozen KB.
-   - *Large or open* (otag catalog: ~4,500 tags × prose, list mutates with community tagging): fetch-only; compiling it taxes every user to save one cached request.
+- zerver compiles the authored content it serves; a deploy is how that content updates.
+- zite rebuilds on every push, so it prefers compiled content and fetches only what varies by token or time.
+- The store apps wait on review, so they prefer served content and keep compiled copies only as offline fallbacks where absence would hurt. A served copy overrides the compiled one; a failed fetch falls back to it silently.
 
-Then apply the surface's constraint:
+Settled calls, not to reopen without new facts:
 
-- **zerver** compiles all authored content it serves, the compiled copy IS the serving source, and a deploy is how it updates. (Changelog consts, keyword table, the 17k-line authored otag description overlay that merges into the DB at zervice sync.)
-- **zite** (SSG) prefers compiled: it rebuilds on every push (~7 min), so compiled content is CDN-delivered, never stale, and API-independent. It fetches only what varies by token/time (shared decks, otag catalog, featured flavor, stats).
-- **zwiper** (store apps) prefers served: binaries wait on store review, so anything that might need correcting between trains should be servable. Compiled copies remain as *offline fallbacks* where absence would hurt.
-
-## The matrix (as of 1.9.2)
-
-| Content | zerver | zite | zwiper | Fallback in app |
-|---|---|---|---|---|
-| Keyword reminders | compiled (serves `/api/card/keyword-reminders`) | compiled | served, catalog-cache prefetch | compiled table (full) |
-| Changelog | compiled (serves `/api/changelog`) | compiled | served at startup | compiled copy (full) |
-| Otag descriptions | compiled overlay → DB at sync (serves `/api/card/oracle-tags`) | fetched (share page, lazy) | served, catalog-cache | none: reveal absent, retried per screen |
-| Filter catalogs (artists, sets, keyword names, oracle words, card types) | DB-derived | n/a | served | none: open vocabularies, impossible to compile |
-| Deck tags catalog | DB + authored | n/a | served (authed) | none |
-| Hints, guides, UI copy, themes, format/color vocab | n/a | compiled (its own copy) | compiled | n/a: describes compiled features; never hot-patched **(owner call: hints stay compiled, period)** |
-| Featured flavor, marketing stats, share payloads | DB-derived | fetched | fetched | none: clock/token/user data |
-
-## Decisions already litigated (don't reopen without new facts)
-
-- **Keep the app's compiled fallbacks for keywords + changelog** (2026-08-14). Removing them was considered for binary size: the strings are ~35KB of a 24MB binary (0.15%), the "simplification" would force zite to grow fetch infrastructure it doesn't need (zite consumes the compiled copies by design), and the served-override already makes the compiled copy a shadow, not a second source of truth.
-- **Don't compile otag descriptions into zite** (2026-08-14). The catalog is a database product (Scryfall sync + authored overlay, mutating nightly), a compiled snapshot goes stale between deploys, ~1MB of prose in the wasm taxes every page for one lazy CF-cached request, and the share page is API-dependent anyway (the deck itself is a fetch) so there's no resilience win.
-- **Serve keyword reminders** (2026-08-14, the trigger for this doc). Every new set brings new mechanics; before this, definition fixes waited on a store train. Now `/api/card/keyword-reminders` maps every DB keyword through the core table on request; a sweep lands on deploy. The map is keyed lowercase (the catalog query normalizes); the chips lowercase their lookups to match.
-
-## How the app's fallbacks behave
-
-The served copies are strict overrides, never dependencies:
-
-- A failed fetch falls back to the compiled copy, silently. A missing catalog isn't a toast-worthy error.
-- A name missing from a served map falls back to the compiled entry for that name.
-- Failed fetches retry on next launch (keyword reminders and the changelog, prefetched once) or on the next consumer screen (`ensure_*` catalogs like otags).
-
-Consequence: success and fallback look identical when the copies agree. Verify the served path via the startup `GET` log line, or by shipping a server-side text tweak and watching it appear without an app rebuild.
+- The app keeps its compiled fallbacks for keyword reminders and the changelog. They cost about 35 KB of a 24 MB binary.
+- Oracle tag descriptions are never compiled into zite. They change nightly, would add about 1 MB to every page, and the share page needs the API anyway.
+- Keyword reminders are served, so a definition fix for a new set ships on deploy instead of waiting on a store release.
+- Hints, guides and UI copy stay compiled, period. They describe compiled features and are never hot-patched.
