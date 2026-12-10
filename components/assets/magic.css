@@ -3919,6 +3919,9 @@ html.keyboard-up .swipe-dock-pair {
     display: inline-flex;
     align-items: center;
     vertical-align: middle;
+    /* Raised to the middle of the title's capitals, which sit higher than
+       the row's own text middle. */
+    translate: 0 -0.2rem;
     white-space: nowrap;
 }
 
