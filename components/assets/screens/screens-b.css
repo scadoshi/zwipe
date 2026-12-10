@@ -9,42 +9,6 @@
     margin-right: var(--space-1);
 }
 
-/* Home's panels center while they fit and scroll from the top once they
-   don't: the auto margins collapse to zero on overflow, where a centered
-   column would push its top out of reach. No panel shrinks to make room. */
-.home-content {
-    /* Room under the last panel once the column scrolls, matching the top. */
-    --content-pad-bottom: var(--space-4);
-}
-
-.home-content > * {
-    flex-shrink: 0;
-}
-
-.home-content > :first-child {
-    margin-top: auto;
-}
-
-.home-content > :last-child {
-    margin-bottom: auto;
-}
-
-@keyframes flavor-enter {
-    from {
-        opacity: 0;
-        transform: translateY(4px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.flavor-quote {
-    color: var(--text-primary);
-    animation: flavor-enter 0.2s ease-out 0.1s backwards;
-}
-
 @keyframes row-enter {
     from {
         opacity: 0;
@@ -60,57 +24,6 @@
    so nothing holds after, and a hovered row's grow can take the transform. */
 .row-enter {
     animation: row-enter 0.25s ease-out backwards;
-}
-
-/* Card name and price tags, then the Image button and the cart, centered on
-   their own lines below the quote, under a full-bleed rule like a panel's
-   action bar. Wraps the rest to a new line before the name is forced to
-   wrap internally. */
-.flavor-buy-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4) 0;
-    border-top: 1px solid var(--border-secondary);
-}
-
-/* The card's name and USD price as tags, under the quote. */
-.flavor-name,
-.flavor-price {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-    padding: var(--space-2) var(--space-3);
-    font-size: 0.8rem;
-    border-radius: var(--chip-radius);
-    animation: flavor-enter 0.3s ease-out 0.15s backwards;
-}
-
-/* Cap the width and let a long name wrap. Give wrapped lines a comfortable
-   line-height so descenders never touch the line below, then trim the vertical
-   padding by the same amount the taller line-box adds, so a single-line name
-   stays the exact height of the price tag while wrapped names grow taller. */
-.flavor-name {
-    display: inline-block;
-    max-width: 100%;
-    flex-shrink: 0;
-    padding: var(--space-1) var(--space-3);
-    line-height: 1.3;
-    white-space: normal;
-    text-align: center;
-    color: var(--ink-accent-primary, var(--accent-primary));
-    background-color: color-mix(in srgb, var(--accent-primary) 12%, transparent);
-}
-
-/* USD price in the theme's money color. */
-.flavor-price {
-    flex-shrink: 0;
-    color: var(--ink-color-money, var(--color-money));
-    background-color: color-mix(in srgb, var(--color-money) 12%, transparent);
-    font-variant-numeric: tabular-nums;
 }
 
 /* =========================
@@ -225,13 +138,6 @@
         opacity: 0;
         transform: scale(0.96);
     }
-}
-
-/* The "?" button's ghost, its size as a bare chip. */
-.skeleton-info-button {
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
 }
 
 /* The reasons bullets fold open under their chip; the gap rides inside the
@@ -1656,9 +1562,6 @@
         transition: none;
     }
 
-    .flavor-quote,
-    .flavor-name,
-    .flavor-price,
     .row-enter,
     .dict-row,
     .maybeboard-list .card-row {

@@ -62,8 +62,16 @@ pub fn DeckListControlsGhost(group_by: GroupBy, sort: Sort) -> Element {
 #[component]
 pub fn DeckListGhost() -> Element {
     rsx! {
+        DeckRowsGhost { rows: NAMES.len() }
+    }
+}
+
+/// `rows` of the Decks list's rows while they load, at most five, as [`DeckListGhost`] draws them.
+#[component]
+pub fn DeckRowsGhost(rows: usize) -> Element {
+    rsx! {
         crate::DeckUngrouped { ghost: true,
-            for (i, words) in NAMES.into_iter().enumerate() {
+            for (i, words) in NAMES.into_iter().take(rows).enumerate() {
                 div { key: "{i}", class: "card-row deck-row card-row-ghost",
                     div { class: "deck-list-row",
                         div { class: "skeleton-bar skeleton-deck-list-art" }

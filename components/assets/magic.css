@@ -2310,35 +2310,6 @@ button.set-chip:focus-visible {
     display: none;
 }
 
-/* A deck tile whose art failed: the deck's name, centered in the tile's
-   square, wrapped between words and fitted like a thumbnail's. */
-.card-proxy.home-deck-tile-proxy {
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-    border: none;
-    border-radius: inherit;
-}
-
-.home-deck-tile-proxy .card-proxy-fit {
-    height: 100%;
-    justify-content: center;
-    padding: 10cqw;
-    font-size: max(5px, calc(12cqw * var(--proxy-scale, 1)));
-    line-height: 1.15;
-    text-align: center;
-}
-
-.home-deck-tile-proxy .card-proxy-name {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    overflow: hidden;
-    font-size: 1em;
-    overflow-wrap: normal;
-    word-break: normal;
-}
-
 /* A thumbnail: just the name, wrapped between words, as many lines of it as
    fit; the fitting script shrinks it until each word fits its width. */
 @container (max-width: 110px) {
@@ -3091,78 +3062,380 @@ html.keyboard-up .swipe-dock-pair {
     width: 5.5rem;
 }
 
-/* The "?" button's ghost, its size as a bare chip. */
-.skeleton-info-button {
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
-}
-
-/* ---- HomeColors and HomeDecks (components::HomeColors, HomeDecks):
-   the Home panels, their centered headers, the color bars and the deck
-   tiles ---- */
-
-/* Home's Colors panel: Colors and its "?" centered in its header, the
-   Playstyle chip in the right corner, then one compact bar per color. */
-.home-colors {
-    --home-panel-action-width: 5.4rem;
-    min-height: 0;
-    padding-bottom: 0;
+/* ---- Home (components::HomePage and its parts) ----
+   The counts line, the hand, Recent decks beside Explore, then the
+   Playstyle colors bar. Sections are a heading and space, never boxes. */
+.home-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    width: 100%;
+    max-width: 75rem;
+    margin: 0 auto;
+    padding: var(--space-4);
+    box-sizing: border-box;
     text-align: left;
 }
 
-.home-colors > .settings-list-header {
-    padding: var(--space-2) var(--space-4);
-}
-
-/* A Home panel header whose title group is centered on the panel, with one
-   action in the right corner. The action leaves the flow, so the group
-   centers on the whole panel rather than on the room beside the action;
-   --home-panel-action-width (the corner action's width, set per panel) is
-   reserved on both sides, so the group stays centered and clear of the
-   action, and the title ellipsizes instead of wrapping when it would not
-   fit. */
-.home-flavor > .settings-list-header.home-panel-header-centered {
-    position: relative;
-    justify-content: center;
-    flex-wrap: nowrap;
-    padding-left: calc(var(--space-4) + var(--home-panel-action-width, 0rem) + var(--space-2));
-    padding-right: calc(var(--space-4) + var(--home-panel-action-width, 0rem) + var(--space-2));
-}
-
-.home-panel-header-title {
+/* A section's heading row: the title, then its links and buttons at the
+   right end. */
+.home-section-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    min-width: 0;
-    max-width: 100%;
+    margin-bottom: var(--space-3);
 }
 
-.home-panel-header-title > .settings-list-title {
-    white-space: nowrap;
+.home-section-head > h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.home-section-link,
+.home-section-head > .ghost-box {
+    margin-left: auto;
+}
+
+.home-section-link,
+.home-section-title-link {
+    color: var(--ink-accent-primary, var(--accent-primary));
+    text-decoration: none;
+    transition: opacity 150ms ease;
+}
+
+@media (hover: hover) {
+    .home-section-link:hover,
+    .home-section-title-link:hover {
+        opacity: 0.8;
+    }
+}
+
+/* A section's one line while it has nothing to list or failed to load. */
+.home-section-line {
+    justify-content: flex-start;
+    padding: var(--space-2) 0;
+}
+
+/* The counts line: the three figures, big and unboxed, in a row, then the
+   You | All pair at the right end. */
+.home-counts .stats-figures {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.home-counts .stats-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5);
+}
+
+.home-counts .stats-strip .stat {
+    align-items: flex-start;
+    padding: 0;
+    background: none;
+}
+
+.home-counts .stats-strip .stat-num {
+    font-size: 1.75rem;
+}
+
+.home-counts .stats-strip .stat-label {
+    font-size: 0.75rem;
+    text-align: left;
+}
+
+.home-counts .stats-source {
+    margin: 0;
+}
+
+.home-scope {
+    display: flex;
+    gap: var(--space-2);
+}
+
+/* The hand: the cards side by side, each overlapping the one before by a
+   fifth of its width, sized so the whole hand fits the page's width, never
+   wider than a card at 12rem. A card stands on its bottom center, turned
+   and dropped along the arc by its own --turn and --drop. Room above holds
+   a lifted card and its chip, room below the arc's drop, and the sides clip
+   only the outer cards' turned corners, so nothing scrolls sideways. */
+.home-hand {
+    --hand-w: min(12rem, calc(100% / (0.78 * var(--hand-count) + 0.22)));
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    padding: 3.5rem var(--space-2) 3.5rem;
+    list-style: none;
+    overflow-x: clip;
+    overflow-y: visible;
+}
+
+.home-hand-card {
+    position: relative;
+    flex: none;
+    width: var(--hand-w);
+    margin: 0 0 0 calc(var(--hand-w) * -0.22);
+    transform-origin: 50% 100%;
+    transform: translateY(var(--drop)) rotate(var(--turn));
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.home-hand-card:first-child {
+    margin-left: 0;
+}
+
+/* Lifted: out of the hand, upright and over its neighbors, under a mouse,
+   with keyboard focus, or after a first tap. */
+.home-hand-card.lifted,
+.home-hand-card:focus-within {
+    z-index: 2;
+    transform: translateY(-1.5rem) scale(1.06);
+}
+
+@media (hover: hover) {
+    .home-hand-card:hover {
+        z-index: 2;
+        transform: translateY(-1.5rem) scale(1.06);
+    }
+}
+
+.home-hand-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    outline: none;
+}
+
+/* The card itself, at Scryfall's image ratio with a card's rounded corners.
+   The hover tilt turns it with `rotate`, apart from the lift. */
+.home-hand-face {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 488 / 680;
+    border-radius: 5% / 3.6%;
+    overflow: hidden;
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    box-shadow: var(--shadow-md);
+    transition: rotate 200ms ease-out;
+}
+
+.skeleton-bar.home-hand-face {
+    height: auto;
+    margin: 0;
+}
+
+.home-hand-link:focus-visible .home-hand-face {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+/* The image eases in once its bytes arrive, over the face's fill. */
+.home-hand-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 250ms ease;
+}
+
+.home-hand-img.shown,
+.home-hand-back .home-hand-img {
+    opacity: 1;
+}
+
+/* A card whose image failed: its name in the card's shape. */
+.card-proxy.home-hand-proxy {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border: none;
+    border-radius: inherit;
+}
+
+/* The label chip naming the card's area, over the card while it is lifted. */
+.home-hand-chip {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    max-width: 14rem;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+    translate: -50% -0.5rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
 }
 
-/* The chip and the "?" keep the header the height of a plain one. */
-.home-panel-header-title > .stat-chip,
-.home-panel-header-title > .info-button,
-.home-panel-header-title > .skeleton-info-button {
-    flex: none;
-    margin: calc(-1 * var(--space-1)) 0;
+.home-hand-card.lifted .home-hand-chip,
+.home-hand-card:focus-within .home-hand-chip {
+    opacity: 1;
 }
 
-/* Spans the header's height and centers its buttons there, with no transform: a
-   translate of half a 27px button puts their borders on a half pixel, which a
-   1x screen smears across two faint rows. */
-.home-panel-header-action {
+@media (hover: hover) {
+    .home-hand-card:hover .home-hand-chip {
+        opacity: 1;
+    }
+}
+
+/* The featured card's countdown, a read-only chip under it. */
+.home-hand-countdown {
     position: absolute;
-    right: 1rem;
-    top: 0;
-    bottom: 0;
-    display: inline-flex;
+    top: 100%;
+    left: 50%;
+    translate: -50% 0.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The first-deck card back: its line and Create deck low on the back. */
+.home-hand-back-body {
+    position: absolute;
+    inset: auto 0 12% 0;
+    display: flex;
+    flex-direction: column;
     align-items: center;
     gap: var(--space-2);
+    padding: 0 var(--space-2);
+}
+
+.home-hand-back-line {
+    max-width: 100%;
+    color: var(--text-primary);
+    background-color: var(--bg-primary);
+}
+
+/* A phone's hand: its first five cards, fanned as a hand of five. */
+@media (max-width: 599px) {
+    .home-hand {
+        --hand-w: min(12rem, calc(100% / (0.78 * var(--hand-count-narrow) + 0.22)));
+    }
+
+    .home-hand-card {
+        transform: translateY(var(--drop-narrow)) rotate(var(--turn-narrow));
+    }
+
+    .home-hand-extra {
+        display: none;
+    }
+}
+
+/* Recent decks beside Explore, tops aligned; one column under 900px, the
+   decks first. */
+.home-split {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+}
+
+.home-split:has(> .home-split-side:empty) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.home-split-side:empty {
+    display: none;
+}
+
+@media (max-width: 899px) {
+    .home-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Explore's entries: words only, each a filled row like a deck row. */
+.home-explore-entry {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.home-explore-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.home-explore-title {
+    font-weight: 700;
+}
+
+.home-explore-line {
+    font-size: 0.875rem;
+}
+
+/* The colors bar: an 18px bar split by count, each segment's pip centered
+   in it and its share under it; a sliver shows them under a mouse. */
+.home-colors-mostly {
+    margin: 0 0 var(--space-2);
+}
+
+.home-colors-bar {
+    display: flex;
+    gap: 2px;
+}
+
+.home-colors-seg {
+    flex: var(--share) 1 0;
+    min-width: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.home-colors-fill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    height: 1.125rem;
+    border-radius: calc(1.125rem * 14 / 36);
+    background-color: var(--fill);
+    font-size: 0.75rem;
+}
+
+.home-colors-pct {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.home-colors-seg.narrow .home-colors-fill > i,
+.home-colors-seg.narrow .home-colors-pct {
+    visibility: hidden;
+}
+
+@media (hover: hover) {
+    .home-colors-seg.narrow:hover .home-colors-fill > i,
+    .home-colors-seg.narrow:hover .home-colors-pct {
+        visibility: visible;
+    }
+}
+
+.home-colors-mostly-ghost {
+    display: block;
+    width: 14ch;
+    margin-bottom: var(--space-2);
+}
+
+.skeleton-bar.home-colors-bar-ghost {
+    display: block;
+    height: 1.125rem;
+}
+
+/* The colors' one line while they have no counts to draw. */
+.home-colors-line {
+    padding: var(--space-2) 0;
 }
 
 /* A color bar ghost's count (a 0.65rem bar) holds the count's text line,
@@ -3171,223 +3444,6 @@ html.keyboard-up .swipe-dock-pair {
 .color-bar-row > .color-bar-count-ghost {
     margin-top: calc((0.85rem * 1.6 - 0.65rem) / 2);
     margin-bottom: calc((0.85rem * 1.6 - 0.65rem) / 2);
-}
-
-/* Home's deck tile ghost keeps the tile's square (the bar's own height
-   would flatten it to a strip), and under it the name and format chips'
-   two lines at the chips' height. */
-.skeleton-bar.home-deck-tile-art {
-    height: auto;
-}
-
-.home-deck-tile-chips:has(> .home-deck-skeleton-chip)::after {
-    content: "";
-    width: 55%;
-    height: var(--chip-h);
-    box-sizing: border-box;
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--chip-radius);
-    background-color: var(--bg-primary);
-    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-/* Home's Colors ghost header at the live header's height, whose action
-   chip sits outside its flow. */
-.home-colors > .skeleton-card-header {
-    min-height: 2.8625rem;
-    box-sizing: border-box;
-}
-
-/* The ghost title is the word's width, not the section label's share. */
-.home-panel-skeleton-title {
-    width: 3.6rem;
-    margin-bottom: 0;
-}
-
-/* The bars sit as far under the header and over the panel's foot as the
-   Decks tiles do: the rows' own spacing around a track plus this padding
-   comes to the tiles' 0.75rem above and 1rem below. */
-.home-colors > .color-bars {
-    padding-top: var(--space-1);
-}
-
-.home-flavor.home-colors {
-    padding-bottom: var(--space-2);
-}
-
-.home-colors > .settings-list-header .btn-action {
-    padding-inline: var(--space-2);
-}
-
-/* The panel's one line while it has no counts to draw. */
-.home-colors-line {
-    padding: var(--space-4);
-}
-
-.home-flavor {
-    /* As wide as the hero panel above it, with a gap between the two. In a
-       screen's column it keeps its full height instead of shrinking to the
-       minimum and spilling its row past the border. */
-    width: calc(100% - 2rem);
-    max-width: 24rem;
-    margin-top: var(--panel-gap);
-    min-height: 9rem;
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    transition: min-height 0.3s ease;
-    padding: 0 0 var(--space-4);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-}
-
-/* Home's section titles (Decks, Colors, Featured flavor) are h2s on the
-   type scale; their loading ghosts take the same size. */
-.home-flavor .settings-list-title {
-    margin: 0;
-    font-size: 1.125rem;
-    font-weight: 700;
-}
-
-/* Home's Decks panel: the Colors panel's style, Decks and the count chip
-   centered in its header with All decks in the right corner, then three
-   tiles across at the Colors panel's row gap. The one row is Create a deck
-   while the user has no deck. */
-.home-decks {
-    --home-panel-action-width: 5.4rem;
-    min-height: 0;
-    padding-bottom: 0;
-    text-align: left;
-}
-
-/* With Create deck beside All decks, the corner holds both buttons. */
-.home-decks > .home-decks-header-create {
-    --home-panel-action-width: 12.7rem;
-}
-
-/* A panel too narrow to center the title between the two reserves (a phone's,
-   or a column beside Colors) starts the title at the left edge and puts the
-   buttons back in the flow at the right, with no reserve, so the title gets
-   the whole line beside them; when the line can't hold both, the buttons
-   wrap under the title and the title never cuts off. */
-.home-decks {
-    container-type: inline-size;
-}
-
-@container (max-width: 36rem) {
-    .home-flavor.home-decks > .settings-list-header.home-decks-header-create {
-        justify-content: flex-start;
-        flex-wrap: wrap;
-        gap: var(--space-2);
-        padding-left: var(--space-4);
-        padding-right: var(--space-4);
-    }
-
-    .home-decks > .home-decks-header-create > .home-panel-header-action {
-        position: static;
-        margin-left: auto;
-    }
-}
-
-.home-decks > .settings-list-header {
-    padding: var(--space-2) var(--space-4);
-}
-
-.home-decks > .settings-list-header .btn-action {
-    padding-inline: var(--space-2);
-}
-
-/* The panel's one line while it has no deck to draw or the fetch failed. */
-.home-decks-line {
-    padding: var(--space-4);
-}
-
-.home-deck-tiles {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4) var(--space-4);
-}
-
-/* A tile is the art square over its chips with nothing drawn around them;
-   the whole of it is the deck's button. */
-.home-deck-tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--text-primary);
-    cursor: pointer;
-    text-align: center;
-}
-
-/* Under a mouse a tile names its deck in the accent and rings its art, as
-   a panel lights its border. */
-@media (hover: hover) {
-    .home-deck-tile:hover > .home-deck-tile-art {
-        box-shadow: 0 0 0 1px var(--accent-primary);
-    }
-
-    .home-deck-tile:hover .home-deck-tile-name {
-        color: var(--ink-accent-primary, var(--accent-primary));
-    }
-}
-
-.home-deck-tile:active > .home-deck-tile-art {
-    filter: brightness(0.85);
-}
-
-/* The square, at the chip radius since it sits at the panel's padding:
-   the art crop filling it, or the raised fill with the pips centered as
-   the placeholder. */
-.home-deck-tile-art {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-1);
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    border-radius: var(--chip-radius);
-    background-color: var(--bg-raised);
-    overflow: hidden;
-    font-size: 1.3rem;
-}
-
-.home-deck-tile-art > img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-/* The name chip and the muted format chip, wrapping and centered. */
-.home-deck-tile-chips {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-1);
-    width: 100%;
-    min-width: 0;
-}
-
-/* The name chip's sides are tighter than a chip's, so a short name fits a
-   narrow tile whole; a long one still ellipsizes. */
-.home-deck-tile-name {
-    padding-inline: var(--space-1);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.home-deck-skeleton-chip {
-    width: 70%;
 }
 
 /* ---- Note chip (.chip-note) ----
@@ -4840,7 +4896,10 @@ h3.group-heading {
     .card-row-arrow,
     .hover-stack,
     .card-flip-button,
-    .home-flavor,
+    .home-hand-card,
+    .home-hand-face,
+    .home-hand-img,
+    .home-hand-chip,
     .card-stack.tap .card-stack-slot {
         transition: none;
     }
@@ -4852,8 +4911,7 @@ h3.group-heading {
 
     .hover-stack-card,
     .cover-flow-ghost,
-    .skeleton-chip,
-    .home-deck-tile-chips:has(> .home-deck-skeleton-chip)::after {
+    .skeleton-chip {
         animation: none;
     }
 

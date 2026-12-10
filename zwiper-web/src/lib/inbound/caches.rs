@@ -7,11 +7,12 @@ use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::universe::UbFranchiseView;
+use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::http::contracts::metrics::HttpLifetimeCounters;
 use zwipe_core::http::contracts::suggestions::HttpPlayStyleSummary;
 use zwipe_ui::changelog::ChangelogCache;
-use zwipe_ui::screens::home::DeckTile;
 pub use zwipe_ui::screens::home::FlavorCard;
+use zwipe_ui::screens::home::HeldHand;
 use zwipe_ui::timing::COUNTS_FRESH;
 
 use crate::domain::counts::CachedCounts;
@@ -114,8 +115,18 @@ pub struct CachedPlayStyle {
 pub struct CachedDecks {
     /// The user the decks belong to; another user's copy is never shown.
     pub user_id: Uuid,
-    /// What the server answered, most recently updated first.
-    pub decks: Vec<DeckTile>,
+    /// What the server answered.
+    pub decks: Vec<DeckProfile>,
+}
+
+/// The hand Home last dealt, so a return to Home fans it at once while its
+/// cards are fetched again.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CachedHand {
+    /// The user it belongs to; another user's copy is never shown.
+    pub user_id: Uuid,
+    /// The hand's cards.
+    pub hand: HeldHand,
 }
 
 /// Provides the root caches to everything under the root and starts their
@@ -129,8 +140,9 @@ pub struct CachedDecks {
 ///   fetches run in.
 /// - [`CreateDeckSeed`], empty.
 /// - `Signal<Option<CachedMyCounts>>`, `Signal<Option<CachedPlayStyle>>`,
-///   `Signal<Option<CachedDecks>>` and `Signal<Option<FlavorCard>>` (the
-///   featured flavor card, held until the top of the next hour), empty.
+///   `Signal<Option<CachedDecks>>`, `Signal<Option<CachedHand>>` and
+///   `Signal<Option<FlavorCard>>` (the featured card, held until the top of
+///   the next hour), empty.
 pub fn use_root_caches() {
     let counts: Signal<Option<CachedCounts>> =
         use_signal(|| CountsStore::browser().load().map(CachedCounts::restored));
@@ -164,6 +176,8 @@ pub fn use_root_caches() {
     use_context_provider(|| play_style);
     let decks: Signal<Option<CachedDecks>> = use_signal(|| None);
     use_context_provider(|| decks);
+    let hand: Signal<Option<CachedHand>> = use_signal(|| None);
+    use_context_provider(|| hand);
     let flavor: Signal<Option<FlavorCard>> = use_signal(|| None);
     use_context_provider(|| flavor);
 

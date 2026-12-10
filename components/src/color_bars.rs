@@ -15,7 +15,7 @@ use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_ui::colors::Bar;
 
 /// The fill of the colorless bar, which has no mana variable.
-const COLORLESS_FILL: &str = "var(--text-muted)";
+pub(crate) const COLORLESS_FILL: &str = "var(--text-muted)";
 
 /// The CSS custom property holding `color`'s mana fill, `--mana-white` through
 /// `--mana-green`: what the color bars fill with.

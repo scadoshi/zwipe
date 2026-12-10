@@ -23,7 +23,7 @@ use zwipe_ui::screens::remove_cards::parked::RemoveParking;
 use crate::config::Config;
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
 use crate::inbound::components::catalog_cache::{CatalogCache, use_catalog_cache};
-use crate::inbound::components::home_decks::CachedDecks;
+use crate::inbound::components::home_decks::{CachedDecks, CachedHand};
 use crate::inbound::components::home_hero::{CachedCounts, CachedMyCounts};
 use crate::inbound::components::home_play_style::CachedPlayStyle;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
@@ -209,7 +209,7 @@ fn use_screen_state() {
     let hint_topic: Signal<Option<HintTopic>> = use_signal(|| None);
     use_context_provider(|| hint_topic);
 
-    // Home flavor card: cached above the router with a TTL (see FlavorCard).
+    // Home's featured card: cached above the router until the hour turns (see FlavorCard).
     let flavor_card: Signal<Option<FlavorCard>> = use_signal(|| None);
     use_context_provider(|| flavor_card);
 
@@ -227,15 +227,19 @@ fn use_screen_state() {
     let cached_my_counts: Signal<Option<CachedMyCounts>> = use_signal(|| None);
     use_context_provider(|| cached_my_counts);
 
-    // Home's Colors panel: the last summary, kept above the router so a
+    // Home's colors bar: the last summary, kept above the router so a
     // return to Home shows it while the refetch is out (see CachedPlayStyle).
     let cached_play_style: Signal<Option<CachedPlayStyle>> = use_signal(|| None);
     use_context_provider(|| cached_play_style);
 
-    // Home's Decks panel: the last deck list, kept the same way (see
+    // Home's Recent decks: the last deck list, kept the same way (see
     // CachedDecks).
     let cached_decks: Signal<Option<CachedDecks>> = use_signal(|| None);
     use_context_provider(|| cached_decks);
+
+    // Home's hand: the last cards dealt, kept the same way (see CachedHand).
+    let cached_hand: Signal<Option<CachedHand>> = use_signal(|| None);
+    use_context_provider(|| cached_hand);
 }
 
 /// Starts the changelog and catalog fetches and provides their caches.

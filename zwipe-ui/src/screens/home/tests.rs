@@ -1,5 +1,6 @@
 use chrono::{Duration, TimeZone};
 use zwipe_core::domain::user::{Email, Username};
+use zwipe_core::http::contracts::changelog::HttpRelease;
 use zwipe_core::http::contracts::suggestions::{HttpColorCards, HttpColorMap};
 
 use super::*;
@@ -23,7 +24,6 @@ fn held(n: u64, age: Age) -> CachedFigures {
     CachedFigures {
         figures: figures(n),
         age,
-        made_at: None,
     }
 }
 
@@ -57,11 +57,17 @@ fn summary(decks: u32, cards: [u32; 5], colorless: u32) -> HttpPlayStyleSummary 
     }
 }
 
-/// A flavor card named `name` quoting `text`, fetched at noon.
-fn flavor(name: &str, text: Option<&str>) -> FlavorCard {
-    let mut card = card(name);
-    card.scryfall_data.flavor_text = text.map(str::to_owned);
-    FlavorCard::fetched(card, noon())
+/// The featured card named `name`, fetched at noon.
+fn flavor(name: &str) -> FlavorCard {
+    FlavorCard::fetched(card(name), noon())
+}
+
+/// A deck named `name`, changed `minutes` past noon, led by `commander` when it has one.
+fn deck(name: &str, minutes: i64, commander: Option<&Card>) -> DeckProfile {
+    let mut profile = deck_profile(name);
+    profile.updated_at = Some(noon() + Duration::minutes(minutes));
+    profile.commander_id = commander.map(|c| c.scryfall_data.id);
+    profile
 }
 
 /// A signed-in user's Home with nothing held, at noon.
@@ -73,15 +79,12 @@ fn cold() -> Cached {
     }
 }
 
-/// Everything held and fresh, so Load only asks for the user, the settings and the summary.
-fn warm() -> Cached {
-    Cached {
-        everybody: Some(held(3, Age::Fresh)),
-        mine: Some(held(1, Age::Fresh)),
-        play_style: Some(summary(2, [1, 0, 0, 0, 4], 0)),
-        flavor: Some(flavor("Llanowar Elves", Some("One bone broken"))),
-        decks: Some(vec![deck(1, "Elves"), deck(2, "Goblins")]),
-        ..cold()
+/// The newest set, Duskmourn, and one of its cards.
+fn set_card() -> SetCard {
+    SetCard {
+        code: "dsk".to_owned(),
+        name: "Duskmourn: House of Horror".to_owned(),
+        card: card("Overlord of the Hauntwoods"),
     }
 }
 
@@ -123,30 +126,11 @@ fn my_counts_ticket(e: &Effect) -> Option<Ticket> {
     }
 }
 
-fn play_style_ticket(e: &Effect) -> Option<Ticket> {
-    if let Effect::FetchPlayStyle(t) = e {
-        Some(*t)
-    } else {
-        None
-    }
-}
-
 fn decks_ticket(e: &Effect) -> Option<Ticket> {
     if let Effect::FetchDecks(t) = e {
         Some(*t)
     } else {
         None
-    }
-}
-
-/// A deck tile named `name`, with the id `n`.
-fn deck(n: u128, name: &str) -> DeckTile {
-    DeckTile {
-        id: Uuid::from_u128(n),
-        name: name.to_owned(),
-        format: None,
-        color_identity: Vec::new(),
-        art_url: None,
     }
 }
 
@@ -158,28 +142,109 @@ fn flavor_ticket(e: &Effect) -> Option<Ticket> {
     }
 }
 
+fn suggested_ticket(e: &Effect) -> Option<Ticket> {
+    if let Effect::FetchSuggested(t) = e {
+        Some(*t)
+    } else {
+        None
+    }
+}
+
+fn maybe_ticket(e: &Effect) -> Option<Ticket> {
+    if let Effect::FetchMaybeboard(t) = e {
+        Some(*t)
+    } else {
+        None
+    }
+}
+
+fn set_ticket(e: &Effect) -> Option<Ticket> {
+    if let Effect::FetchNewestSet(t) = e {
+        Some(*t)
+    } else {
+        None
+    }
+}
+
+fn commander_ticket(e: &Effect) -> Option<Ticket> {
+    if let Effect::FetchCommander { ticket, .. } = e {
+        Some(*ticket)
+    } else {
+        None
+    }
+}
+
+/// Answers every fetch of a cold load: `decks`, then the last deck's commander when asked for, the top suggestion, the newest maybeboard entry, the featured card and the newest set's card. Returns the effects of the last reply.
+fn deal(
+    state: &mut State,
+    effects: &[Effect],
+    decks: Vec<DeckProfile>,
+    commander: Option<Card>,
+) -> Vec<Effect> {
+    let asked = state.update(Action::DecksLoaded {
+        ticket: ticket_of(effects, decks_ticket),
+        decks,
+    });
+    if let Some(ticket) = asked.iter().find_map(commander_ticket) {
+        let _ = state.update(Action::CommanderLoaded {
+            ticket,
+            card: commander.map(Box::new),
+        });
+    }
+    let _ = state.update(Action::SuggestedLoaded {
+        ticket: ticket_of(effects, suggested_ticket),
+        card: Some(Box::new(card("Atraxa, Praetors' Voice"))),
+    });
+    let _ = state.update(Action::MaybeboardLoaded {
+        ticket: ticket_of(effects, maybe_ticket),
+        card: Some(Box::new(card("Ezuri, Renegade Leader"))),
+    });
+    let _ = state.update(Action::FlavorLoaded {
+        ticket: ticket_of(effects, flavor_ticket),
+        flavor: Box::new(flavor("Llanowar Elves")),
+    });
+    state.update(Action::NewestSetLoaded {
+        ticket: ticket_of(effects, set_ticket),
+        set: Some(Box::new(set_card())),
+    })
+}
+
+/// The labels on a dealt hand's chips, and whether it ends with the card back.
+fn labels(hand: &Hand) -> (Vec<String>, bool) {
+    let Hand::Dealt { cards, first_deck } = hand else {
+        panic!("the hand is still loading");
+    };
+    (
+        cards.iter().map(|c| c.area.label().to_owned()).collect(),
+        *first_deck,
+    )
+}
+
 #[test]
-fn a_new_state_ghosts_every_panel() {
+fn a_new_state_ghosts_everything_on_the_users_own_counts() {
     let state = State::new();
-    assert_eq!(state.scope(), Scope::Everybody);
+    assert_eq!(state.scope(), Scope::OnlyMe);
     assert_eq!(state.figures(), Figures::default());
-    assert!(!state.live());
     assert_eq!(state.play_style(), PlayStyle::Loading);
-    assert_eq!(state.decks(), Decks::Loading);
-    assert_eq!(state.flavor(), Flavor::Loading);
-    assert_eq!(state.flavor_card(), None);
-    assert_eq!(state.buy_links(), []);
+    assert_eq!(state.recent_decks(), RecentDecks::Loading);
+    assert_eq!(state.hand(), Hand::Loading);
 }
 
 #[test]
 fn a_cold_load_asks_for_everything_then_offers_the_hint() {
-    let (state, effects) = load(cold());
+    let (state, effects) = load(Cached {
+        scope: Scope::Everybody,
+        ..cold()
+    });
     let [
         Effect::FetchUser(_),
         Effect::FetchSettings,
         Effect::FetchCounts(_),
         Effect::FetchPlayStyle(_),
         Effect::FetchDecks(_),
+        Effect::FetchSuggested(_),
+        Effect::FetchMaybeboard(_),
+        Effect::FetchNewestSet(_),
         Effect::FetchFlavor(_),
         Effect::OfferHint(OneTimeHint::FirstLogin),
     ] = effects.as_slice()
@@ -187,610 +252,442 @@ fn a_cold_load_asks_for_everything_then_offers_the_hint() {
         panic!("a cold load: {effects:?}");
     };
     assert_eq!(state.figures(), Figures::default(), "the figures roll");
-    assert_eq!(state.play_style(), PlayStyle::Loading);
-    assert_eq!(state.flavor(), Flavor::Loading);
+    assert_eq!(state.hand(), Hand::Loading);
+}
+
+#[test]
+fn a_cold_load_on_you_asks_for_the_users_own_counts() {
+    let (_, effects) = load(cold());
+    assert!(effects.iter().any(|e| my_counts_ticket(e).is_some()));
 }
 
 #[test]
 fn a_warm_load_draws_what_is_held_and_skips_fresh_copies() {
-    let (state, effects) = load(warm());
-    let [
-        Effect::FetchUser(_),
-        Effect::FetchSettings,
-        Effect::FetchPlayStyle(_),
-        Effect::FetchDecks(_),
-        Effect::OfferHint(OneTimeHint::FirstLogin),
-    ] = effects.as_slice()
-    else {
-        panic!("a warm load: {effects:?}");
-    };
-    assert_eq!(state.figures(), figures(3));
-    assert!(state.live());
+    let commander = card("Lathril, Blade of the Elves");
+    let elves = deck("Elves", 5, Some(&commander));
+    let (state, effects) = load(Cached {
+        everybody: Some(held(3, Age::Fresh)),
+        mine: Some(held(1, Age::Fresh)),
+        play_style: Some(summary(2, [1, 0, 0, 0, 3], 0)),
+        flavor: Some(flavor("Llanowar Elves")),
+        decks: Some(vec![elves.clone()]),
+        hand: Some(HeldHand {
+            last_deck: Some(DeckCommander {
+                deck_id: elves.id,
+                deck_name: "Elves".to_owned(),
+                card: commander,
+            }),
+            ..HeldHand::default()
+        }),
+        ..cold()
+    });
+    assert!(!effects.iter().any(|e| counts_ticket(e).is_some()));
+    assert!(!effects.iter().any(|e| my_counts_ticket(e).is_some()));
+    assert!(!effects.iter().any(|e| flavor_ticket(e).is_some()));
+    assert_eq!(state.figures(), figures(1));
     assert_eq!(
         state.play_style(),
-        PlayStyle::Bars(
-            ColorCounts {
-                cards: [1, 0, 0, 0, 4],
+        PlayStyle::Colors {
+            shares: ColorCounts {
+                cards: [1, 0, 0, 0, 3],
                 colorless: 0
             }
-            .bars()
-        )
+            .shares(),
+            mostly: Some("Mostly green and white".to_owned()),
+        }
     );
-    assert!(matches!(state.flavor(), Flavor::Quote(_)));
+    assert_eq!(
+        labels(&state.hand()),
+        (vec!["Elves".to_owned(), FEATURED.to_owned()], false),
+        "the held hand shows while it is fetched again"
+    );
 }
 
 #[test]
 fn signed_out_home_asks_only_for_what_needs_no_session() {
-    let (_, effects) = load(Cached {
+    let (state, effects) = load(Cached {
         user: None,
-        scope: Scope::OnlyMe,
         now: noon(),
         ..Cached::default()
     });
     let [
-        Effect::FetchCounts(_),
+        Effect::FetchNewestSet(_),
         Effect::FetchFlavor(_),
         Effect::OfferHint(OneTimeHint::FirstLogin),
     ] = effects.as_slice()
     else {
         panic!("signed out: {effects:?}");
     };
+    assert_eq!(state.figures(), Figures::default());
 }
 
 #[test]
-fn restored_counts_show_without_live_and_are_asked_for_again() {
-    let (mut state, effects) = load(Cached {
-        everybody: Some(held(5, Age::Restored)),
-        ..warm()
-    });
-    assert_eq!(state.figures(), figures(5));
-    assert!(!state.live(), "a copy from the last launch is not live");
-    let ticket = ticket_of(&effects, counts_ticket);
-    let _ = state.update(Action::CountsLoaded {
-        ticket,
-        figures: figures(6),
-        made_at: None,
-    });
-    assert_eq!(state.figures(), figures(6));
-    assert!(state.live());
-}
-
-#[test]
-fn an_edge_cached_copy_reads_as_of_its_day() {
-    let (mut state, effects) = load(Cached {
-        everybody: Some(held(5, Age::Restored)),
-        ..warm()
-    });
-    assert_eq!(state.counts_tag(noon()), None, "a restored copy has no tag");
-    let ticket = ticket_of(&effects, counts_ticket);
-    let made = noon() - Duration::hours(1);
-    let _ = state.update(Action::CountsLoaded {
-        ticket,
-        figures: figures(6),
-        made_at: Some(made),
-    });
-    assert_eq!(state.counts_tag(noon()), Some(CountsTag::AsOf(made)));
-    assert_eq!(
-        state.counts_tag(made + Duration::minutes(2)),
-        Some(CountsTag::Live)
-    );
-}
-
-#[test]
-fn stale_counts_stay_live_while_asked_for_again() {
-    let (state, effects) = load(Cached {
-        everybody: Some(held(5, Age::Stale)),
-        ..warm()
-    });
-    assert!(state.live());
-    assert!(effects.iter().any(|e| counts_ticket(e).is_some()));
-}
-
-#[test]
-fn only_me_shows_the_users_own_counts_once_they_arrive() {
-    let (mut state, effects) = load(Cached {
-        scope: Scope::OnlyMe,
-        everybody: Some(held(9, Age::Fresh)),
-        ..cold()
-    });
-    assert_eq!(state.figures(), Figures::default(), "mine roll");
-    assert!(!state.live());
-    let ticket = ticket_of(&effects, my_counts_ticket);
-    let _ = state.update(Action::MyCountsLoaded {
-        ticket,
-        figures: figures(2),
-    });
-    assert_eq!(state.figures(), figures(2));
-    assert!(state.live());
-}
-
-#[test]
-fn only_me_settles_on_zeros_when_its_counts_fail() {
-    let (mut state, effects) = load(Cached {
-        scope: Scope::OnlyMe,
-        ..cold()
-    });
+fn you_settles_on_zeros_when_its_counts_fail() {
+    let (mut state, effects) = load(cold());
     let ticket = ticket_of(&effects, my_counts_ticket);
     let _ = state.update(Action::MyCountsFailed { ticket });
-    assert_eq!(state.figures(), Figures::ZERO, "settled, not rolling");
+    assert_eq!(state.figures(), Figures::ZERO);
+    let _ = state.update(Action::MyCountsLoaded {
+        ticket,
+        figures: figures(4),
+    });
+    assert_eq!(state.figures(), figures(4));
+}
+
+#[test]
+fn picking_a_scope_saves_it_and_asks_for_counts_unless_fresh() {
+    let (mut state, _) = load(cold());
+    let picked = state.update(Action::PickScope {
+        scope: Scope::Everybody,
+        mine_fresh: true,
+        everybody_fresh: false,
+    });
+    let [Effect::SaveScope(Scope::Everybody), Effect::FetchCounts(_)] = picked.as_slice() else {
+        panic!("to All: {picked:?}");
+    };
     assert!(
-        !state.live(),
-        "zeros that were not fetched are not tagged Live"
+        state
+            .update(Action::PickScope {
+                scope: Scope::Everybody,
+                mine_fresh: false,
+                everybody_fresh: false,
+            })
+            .is_empty(),
+        "picking the scope showing does nothing"
     );
-    assert_eq!(state.counts_tag(Utc::now()), None);
-}
-
-#[test]
-fn a_failure_after_counts_arrived_keeps_them() {
-    let (mut state, effects) = load(Cached {
+    let back = state.update(Action::PickScope {
         scope: Scope::OnlyMe,
-        ..cold()
-    });
-    let ticket = ticket_of(&effects, my_counts_ticket);
-    let _ = state.update(Action::MyCountsLoaded {
-        ticket,
-        figures: figures(2),
-    });
-    let _ = state.update(Action::MyCountsFailed { ticket });
-    assert_eq!(state.figures(), figures(2), "the held counts stay");
-    assert!(state.live());
-}
-
-#[test]
-fn toggling_saves_the_scope_and_asks_for_mine_unless_fresh() {
-    let (mut state, _) = load(cold());
-    let effects = state.update(Action::ToggleScope {
         mine_fresh: false,
-        everybody_fresh: false,
+        everybody_fresh: true,
     });
-    let [Effect::SaveScope(Scope::OnlyMe), Effect::FetchMyCounts(_)] = effects.as_slice() else {
-        panic!("to only me: {effects:?}");
+    let [Effect::SaveScope(Scope::OnlyMe), Effect::FetchMyCounts(_)] = back.as_slice() else {
+        panic!("to You: {back:?}");
     };
-    assert_eq!(state.scope(), Scope::OnlyMe);
-
-    assert_eq!(
-        state.update(Action::ToggleScope {
-            mine_fresh: false,
-            everybody_fresh: true,
-        }),
-        [Effect::SaveScope(Scope::Everybody)],
-        "a fresh copy of everybody's is enough"
-    );
-    assert_eq!(
-        state.update(Action::ToggleScope {
-            mine_fresh: true,
-            everybody_fresh: false,
-        }),
-        [Effect::SaveScope(Scope::OnlyMe)],
-        "a fresh copy of mine is enough"
-    );
-}
-
-/// Back on Everybody, a copy over a minute old is asked for again, as a Home load does, so the
-/// tag turns Live once the answer lands.
-#[test]
-fn switching_back_to_everybody_asks_for_a_stale_copy_once() {
-    let (mut state, _) = load(cold());
-    let _ = state.update(Action::ToggleScope {
-        mine_fresh: true,
-        everybody_fresh: false,
-    });
-    let effects = state.update(Action::ToggleScope {
-        mine_fresh: true,
-        everybody_fresh: false,
-    });
-    let [Effect::SaveScope(Scope::Everybody), Effect::FetchCounts(_)] = effects.as_slice() else {
-        panic!("to everybody with a stale copy: {effects:?}");
-    };
-}
-
-#[test]
-fn toggling_signed_out_asks_for_nothing() {
-    let (mut state, _) = load(Cached {
-        user: None,
-        ..Cached::default()
-    });
-    assert_eq!(
-        state.update(Action::ToggleScope {
-            mine_fresh: false,
-            everybody_fresh: true
-        }),
-        [Effect::SaveScope(Scope::OnlyMe)]
-    );
 }
 
 #[test]
 fn a_late_counts_reply_is_ignored() {
-    let (mut state, _) = load(cold());
-    let effects = state.update(Action::ToggleScope {
-        mine_fresh: false,
-        everybody_fresh: true,
+    let (mut state, effects) = load(Cached {
+        scope: Scope::Everybody,
+        ..cold()
     });
-    let older = ticket_of(&effects, my_counts_ticket);
-    let _ = state.update(Action::ToggleScope {
-        mine_fresh: false,
-        everybody_fresh: true,
-    });
-    let _ = state.update(Action::ToggleScope {
-        mine_fresh: false,
-        everybody_fresh: true,
-    });
-    let _ = state.update(Action::MyCountsLoaded {
-        ticket: older,
-        figures: figures(1),
-    });
-    assert_eq!(state.figures(), Figures::default(), "a stale reply landed");
-
-    let (mut state, effects) = load(cold());
     let older = ticket_of(&effects, counts_ticket);
-    let _ = state.update(Action::Load(Box::new(cold())));
+    let _ = state.update(Action::Load(Box::new(Cached {
+        scope: Scope::Everybody,
+        ..cold()
+    })));
     let _ = state.update(Action::CountsLoaded {
         ticket: older,
-        figures: figures(1),
-        made_at: None,
+        figures: figures(9),
     });
-    assert_eq!(state.figures(), Figures::default(), "a stale reply landed");
+    assert_eq!(state.figures(), Figures::default());
 }
 
 #[test]
-fn a_deck_tile_reads_its_color_identity_in_wubrg_order() {
-    let mut profile = deck_profile("Esper");
-    profile.color_identity = vec![
-        "b".to_owned(),
-        "W".to_owned(),
-        "X".to_owned(),
-        "U".to_owned(),
-    ];
-    let tile = DeckTile::from(&profile);
-    assert_eq!(
-        tile.color_identity,
-        [Color::White, Color::Blue, Color::Black]
-    );
-    profile.color_identity = Vec::new();
-    assert_eq!(DeckTile::from(&profile).color_identity, []);
-}
-
-#[test]
-fn the_colors_draw_only_with_decks_and_cards() {
-    for (summary, want) in [
-        (summary(0, [1, 0, 0, 0, 0], 0), PlayStyle::Empty),
-        (summary(2, [0; 5], 0), PlayStyle::Empty),
-        (
-            summary(2, [0; 5], 3),
-            PlayStyle::Bars(
-                ColorCounts {
-                    cards: [0; 5],
-                    colorless: 3,
-                }
-                .bars(),
-            ),
-        ),
-        (
-            HttpPlayStyleSummary {
-                deck_count: 2,
-                color_map: None,
-            },
-            PlayStyle::Empty,
-        ),
-    ] {
-        let (state, _) = load(Cached {
-            play_style: Some(summary.clone()),
-            ..cold()
-        });
-        assert_eq!(state.play_style(), want, "{summary:?}");
-    }
-}
-
-#[test]
-fn the_decks_panel_lists_the_latest_three_in_the_servers_order() {
+fn recent_decks_list_the_four_most_recently_changed() {
     let (mut state, effects) = load(cold());
-    assert_eq!(state.decks(), Decks::Loading);
-    let ticket = ticket_of(&effects, decks_ticket);
+    let decks: Vec<DeckProfile> = (0..6)
+        .map(|n| deck(&format!("Deck {n}"), n, None))
+        .collect();
     let _ = state.update(Action::DecksLoaded {
-        ticket,
-        decks: vec![deck(4, "d"), deck(1, "a"), deck(3, "c"), deck(2, "b")],
+        ticket: ticket_of(&effects, decks_ticket),
+        decks,
     });
-    assert_eq!(
-        state.decks(),
-        Decks::Loaded(DeckPanel {
-            count: 4,
-            latest: vec![deck(4, "d"), deck(1, "a"), deck(3, "c")],
-        }),
-        "the first three as listed, the count of them all"
-    );
-
-    let ticket = ticket_of(&effects, play_style_ticket);
-    let _ = state.update(Action::PlayStyleLoaded {
-        ticket,
-        summary: summary(1, [0; 5], 0),
-    });
-    let Decks::Loaded(panel) = state.decks() else {
-        panic!("loaded");
+    let RecentDecks::Loaded(latest) = state.recent_decks() else {
+        panic!("loaded: {:?}", state.recent_decks());
     };
-    assert_eq!(panel.count, 4, "the summary counts only decks with cards");
+    let names: Vec<String> = latest.iter().map(|d| d.name.to_string()).collect();
+    assert_eq!(names, ["Deck 5", "Deck 4", "Deck 3", "Deck 2"]);
 }
 
 #[test]
-fn the_decks_panel_with_no_deck_offers_create_and_a_failure_says_so_unless_held() {
+fn recent_decks_say_when_there_are_none_or_they_failed() {
     let (mut state, effects) = load(cold());
-    let ticket = ticket_of(&effects, decks_ticket);
-    let _ = state.update(Action::DecksLoaded {
-        ticket,
-        decks: Vec::new(),
-    });
-    assert_eq!(state.decks(), Decks::Empty);
-    assert_eq!(state.decks().action(), DecksAction::CreateDeck);
-
-    let (mut state, effects) = load(cold());
-    let ticket = ticket_of(&effects, decks_ticket);
-    let effects = state.update(Action::DecksFailed { ticket });
-    assert!(effects.is_empty(), "the client reports it: {effects:?}");
-    assert_eq!(state.decks(), Decks::Failed);
-    assert_eq!(state.decks().action(), DecksAction::AllDecks);
-
-    let (mut state, effects) = load(warm());
-    assert_eq!(
-        state.decks(),
-        Decks::Loaded(DeckPanel {
-            count: 2,
-            latest: vec![deck(1, "Elves"), deck(2, "Goblins")],
-        }),
-        "held before the refetch lands"
-    );
     let ticket = ticket_of(&effects, decks_ticket);
     let _ = state.update(Action::DecksFailed { ticket });
-    assert!(
-        matches!(state.decks(), Decks::Loaded(_)),
-        "the held decks stay"
-    );
-}
-
-#[test]
-fn a_late_decks_reply_is_ignored() {
-    let (mut state, effects) = load(cold());
-    let older = ticket_of(&effects, decks_ticket);
-    let _ = state.update(Action::Load(Box::new(cold())));
+    assert_eq!(state.recent_decks(), RecentDecks::Failed);
+    let retry = state.update(Action::RetryDecks);
+    let [Effect::FetchDecks(ticket)] = retry.as_slice() else {
+        panic!("retry: {retry:?}");
+    };
+    assert_eq!(state.recent_decks(), RecentDecks::Loading);
     let _ = state.update(Action::DecksLoaded {
-        ticket: older,
-        decks: vec![deck(1, "a")],
+        ticket: *ticket,
+        decks: Vec::new(),
     });
-    assert_eq!(state.decks(), Decks::Loading);
+    assert_eq!(state.recent_decks(), RecentDecks::Empty);
 }
 
 #[test]
-fn a_failed_summary_says_so_unless_one_is_held() {
+fn the_colors_bar_draws_only_with_decks_and_cards() {
     let (mut state, effects) = load(cold());
-    let ticket = ticket_of(&effects, play_style_ticket);
-    let effects = state.update(Action::PlayStyleFailed { ticket });
-    assert!(effects.is_empty(), "the client reports it: {effects:?}");
-    assert_eq!(state.play_style(), PlayStyle::Failed);
-
-    let (mut state, effects) = load(warm());
-    let ticket = ticket_of(&effects, play_style_ticket);
-    let _ = state.update(Action::PlayStyleFailed { ticket });
-    assert!(
-        matches!(state.play_style(), PlayStyle::Bars(_)),
-        "the held summary stays"
-    );
-}
-
-#[test]
-fn a_fetched_summary_replaces_the_held_one_and_clears_the_failure() {
-    let (mut state, effects) = load(cold());
-    let ticket = ticket_of(&effects, play_style_ticket);
-    let _ = state.update(Action::PlayStyleFailed { ticket });
+    let ticket = effects
+        .iter()
+        .find_map(|e| match e {
+            Effect::FetchPlayStyle(t) => Some(*t),
+            _ => None,
+        })
+        .unwrap();
     let _ = state.update(Action::PlayStyleLoaded {
         ticket,
-        summary: summary(1, [0; 5], 0),
+        summary: summary(0, [0; 5], 0),
     });
     assert_eq!(state.play_style(), PlayStyle::Empty);
-}
-
-#[test]
-fn a_late_summary_reply_is_ignored() {
-    let (mut state, effects) = load(cold());
-    let older = ticket_of(&effects, play_style_ticket);
-    let _ = state.update(Action::Load(Box::new(cold())));
     let _ = state.update(Action::PlayStyleLoaded {
-        ticket: older,
-        summary: summary(1, [1; 5], 0),
+        ticket,
+        summary: summary(1, [0; 5], 4),
     });
-    assert_eq!(
+    assert!(matches!(
         state.play_style(),
-        PlayStyle::Loading,
-        "a stale reply landed"
-    );
-    let _ = state.update(Action::PlayStyleFailed { ticket: older });
-    assert_eq!(
-        state.play_style(),
-        PlayStyle::Loading,
-        "a stale failure landed"
-    );
+        PlayStyle::Colors { mostly: None, .. }
+    ));
 }
 
 #[test]
-fn the_flavor_card_quotes_with_its_price_and_buy_links() {
-    let (state, _) = load(warm());
-    let Flavor::Quote(quote) = state.flavor() else {
-        panic!("no quote: {:?}", state.flavor());
+fn the_hand_deals_one_card_per_area_in_order_once_every_card_settles() {
+    let (mut state, effects) = load(cold());
+    let commander = card("Lathril, Blade of the Elves");
+    let elves = deck("Elves", 9, Some(&commander));
+    let older = deck("Goblins", 1, Some(&card("Krenko, Mob Boss")));
+    let kept = deal(
+        &mut state,
+        &effects,
+        vec![older, elves.clone()],
+        Some(commander.clone()),
+    );
+    let [Effect::KeepHand(held)] = kept.as_slice() else {
+        panic!("the settled hand is kept: {kept:?}");
     };
-    assert_eq!(quote.text, "One bone broken");
-    assert_eq!(quote.name, "Llanowar Elves");
-    assert_eq!(quote.price.as_deref(), Some("$0.08"));
-    let links = state.buy_links();
     assert_eq!(
-        links,
+        held.last_deck.as_ref().map(|d| d.deck_id),
+        Some(elves.id),
+        "the most recently changed deck with a commander"
+    );
+    let hand = state.hand();
+    assert_eq!(
+        labels(&hand),
+        (
+            vec![
+                "Elves".to_owned(),
+                COMMANDERS.to_owned(),
+                MAYBEBOARD.to_owned(),
+                FEATURED.to_owned(),
+                "Duskmourn: House of Horror".to_owned(),
+            ],
+            false
+        )
+    );
+    let Hand::Dealt { cards, .. } = hand else {
+        panic!("dealt")
+    };
+    let featured_id = state
+        .flavor
+        .as_ref()
+        .map(|f| f.card.scryfall_data.id)
+        .unwrap();
+    let destinations: Vec<Destination> = cards.iter().map(|c| c.destination.clone()).collect();
+    assert_eq!(
+        destinations,
         [
-            BuyLink {
-                label: TCGPLAYER,
-                url: "https://www.tcgplayer.com/product/91237".to_owned(),
+            Destination::Deck(elves.id),
+            Destination::Commanders,
+            Destination::CommanderMaybeboard,
+            Destination::Card {
+                slug: "llanowar-elves".to_owned(),
+                id: featured_id,
             },
-            BuyLink {
-                label: CARD_KINGDOM,
-                url: "https://www.cardkingdom.com/builder?c=1+Llanowar+Elves".to_owned(),
-            },
+            Destination::Set("dsk".to_owned()),
         ]
     );
-}
-
-#[test]
-fn an_unpriced_card_has_no_price_to_buy_at() {
-    let mut held = flavor("Elves", Some("Hm"));
-    held.card.scryfall_data.prices.usd = None;
-    let (state, _) = load(Cached {
-        flavor: Some(held),
-        ..warm()
-    });
-    let Flavor::Quote(quote) = state.flavor() else {
-        panic!("no quote");
-    };
-    assert_eq!(quote.price, None);
-}
-
-#[test]
-fn a_card_without_flavor_text_leaves_the_panel_blank() {
-    let (state, _) = load(Cached {
-        flavor: Some(flavor("Elves", None)),
-        ..warm()
-    });
-    assert_eq!(state.flavor(), Flavor::Blank);
-    assert!(state.flavor_card().is_some(), "the card is still held");
-}
-
-#[test]
-fn a_blank_flavor_text_still_quotes_as_in_the_app() {
-    let (state, _) = load(Cached {
-        flavor: Some(flavor("Elves", Some(""))),
-        ..warm()
-    });
-    assert!(matches!(state.flavor(), Flavor::Quote(q) if q.text.is_empty()));
-}
-
-#[test]
-fn an_expired_card_shows_while_the_next_is_fetched() {
-    let (mut state, effects) = load(Cached {
-        now: noon() + Duration::hours(1),
-        ..warm()
-    });
-    let ticket = ticket_of(&effects, flavor_ticket);
-    assert!(
-        matches!(state.flavor(), Flavor::Quote(_)),
-        "the old card stays"
+    assert_eq!(
+        cards.first().map(HandCard::accessible_name).as_deref(),
+        Some("Elves: Lathril, Blade of the Elves")
     );
-    let next = flavor("Fog", Some("Rain"));
-    let _ = state.update(Action::FlavorLoaded {
-        ticket,
-        flavor: Box::new(next.clone()),
+}
+
+#[test]
+fn a_new_user_gets_the_cards_that_exist_and_the_first_deck_card_back() {
+    let (mut state, effects) = load(cold());
+    let _ = deal(&mut state, &effects, Vec::new(), None);
+    let (labels, first_deck) = labels(&state.hand());
+    assert!(first_deck, "no deck yet");
+    assert_eq!(
+        labels.first().map(String::as_str),
+        Some(COMMANDERS),
+        "no last deck"
+    );
+}
+
+#[test]
+fn a_failed_part_leaves_its_card_out() {
+    let (mut state, effects) = load(cold());
+    let _ = deal(
+        &mut state,
+        &effects,
+        vec![deck("No commander", 0, None)],
+        None,
+    );
+    let _ = state.update(Action::SuggestedLoaded {
+        ticket: ticket_of(&effects, suggested_ticket),
+        card: None,
     });
-    assert_eq!(state.flavor_card(), Some(&next.card));
+    let (labels, first_deck) = labels(&state.hand());
+    assert!(!first_deck);
+    assert!(!labels.iter().any(|l| l == COMMANDERS), "{labels:?}");
+    assert!(!labels.iter().any(|l| l == "No commander"), "{labels:?}");
+}
+
+#[test]
+fn the_held_commander_is_not_fetched_again_for_the_same_deck() {
+    let commander = card("Lathril, Blade of the Elves");
+    let elves = deck("Old name", 5, Some(&commander));
+    let (mut state, effects) = load(Cached {
+        hand: Some(HeldHand {
+            last_deck: Some(DeckCommander {
+                deck_id: elves.id,
+                deck_name: "Old name".to_owned(),
+                card: commander,
+            }),
+            ..HeldHand::default()
+        }),
+        ..cold()
+    });
+    let mut renamed = deck("Elves", 5, None);
+    renamed.id = elves.id;
+    renamed.commander_id = elves.commander_id;
+    let asked = state.update(Action::DecksLoaded {
+        ticket: ticket_of(&effects, decks_ticket),
+        decks: vec![renamed],
+    });
+    assert!(
+        !asked.iter().any(|e| commander_ticket(e).is_some()),
+        "{asked:?}"
+    );
+    let Hand::Dealt { cards, .. } = state.hand() else {
+        panic!("held");
+    };
+    assert_eq!(
+        cards.first().map(|c| c.area.clone()),
+        Some(Area::LastDeck("Elves".to_owned()))
+    );
+}
+
+#[test]
+fn a_late_hand_reply_is_ignored() {
+    let (mut state, effects) = load(cold());
+    let older = ticket_of(&effects, suggested_ticket);
+    let _ = state.update(Action::Load(Box::new(cold())));
+    assert!(
+        state
+            .update(Action::SuggestedLoaded {
+                ticket: older,
+                card: None,
+            })
+            .is_empty()
+    );
+    assert_eq!(state.suggested, Slot::Waiting);
+}
+
+#[test]
+fn the_fan_turns_and_drops_from_the_middle_out() {
+    let poses: Vec<(f64, f64)> = (0..5)
+        .map(|i| {
+            let pose = fan_pose(i, 5);
+            (pose.turn_deg, pose.drop_rem)
+        })
+        .collect();
+    assert_eq!(poses.get(2), Some(&(0.0, 0.0)), "the middle card stands");
+    let (left, right) = (poses.first().unwrap(), poses.last().unwrap());
+    assert!(left.0 < 0.0 && right.0 > 0.0);
+    assert!((left.0 + right.0).abs() < f64::EPSILON, "symmetric");
+    assert!(left.1 > poses.get(1).unwrap().1, "the edges drop the most");
+    assert_eq!(fan_pose(5, 5).turn_deg, 0.0, "past the hand");
+    let even = fan_pose(0, 4);
+    assert!((even.turn_deg + fan_pose(3, 4).turn_deg).abs() < f64::EPSILON);
+}
+
+#[test]
+fn the_countdown_reads_minutes_and_seconds_and_stops_at_zero() {
+    let at = noon() + Duration::seconds(65);
+    assert_eq!(countdown(at, noon()), "01:05");
+    assert_eq!(countdown(noon(), at), "00:00");
+}
+
+#[test]
+fn explore_shows_the_days_guide_and_the_newest_release() {
+    let release = |version: &str, entries: &[&str]| HttpRelease {
+        version: version.to_owned(),
+        date: String::new(),
+        released_on: None,
+        entries: entries.iter().map(|e| (*e).to_owned()).collect(),
+    };
+    let changelog = HttpChangelog {
+        upcoming: vec![release("1.37.0", &["Not yet"])],
+        releases: vec![
+            release("1.36.3", &["Cards fan out on Home", "More"]),
+            release("1.36.2", &["Older"]),
+        ],
+    };
+    let day = NaiveDate::from_ymd_opt(2026, 12, 10).unwrap();
+    let shown = explore(&changelog, Some(day));
+    assert_eq!(
+        shown.whats_new,
+        Some(WhatsNew {
+            version: "1.36.3".to_owned(),
+            entry: "Cards fan out on Home".to_owned(),
+        })
+    );
+    assert!(shown.guide.is_some());
+    assert_ne!(
+        explore(&changelog, Some(day)).guide,
+        explore(&changelog, day.succ_opt()).guide,
+        "the guide turns over each day"
+    );
+    assert_eq!(
+        explore(&changelog, None).guide,
+        None,
+        "a client without guides"
+    );
+    let empty = HttpChangelog {
+        upcoming: Vec::new(),
+        releases: Vec::new(),
+    };
+    assert_eq!(explore(&empty, None).whats_new, None);
+}
+
+#[test]
+fn the_newest_set_is_the_first_paper_set_of_its_own() {
+    let set = |code: &str, digital: bool, parent: Option<&str>| CatalogSet {
+        code: code.to_owned(),
+        name: code.to_owned(),
+        set_type: "expansion".to_owned(),
+        released_at: None,
+        card_count: 10,
+        icon_svg_uri: String::new(),
+        parent_set_code: parent.map(str::to_owned),
+        digital,
+        previewing: false,
+    };
+    let catalog = [
+        set("ydsk", true, None),
+        set("pdsk", false, Some("dsk")),
+        set("dsk", false, None),
+    ];
+    assert_eq!(newest_set(&catalog).map(|s| s.code.as_str()), Some("dsk"));
+    assert!(newest_set_query(&set("dsk", false, None)).is_some());
 }
 
 #[test]
 fn check_flavor_fetches_once_the_hour_turns_and_never_twice_at_once() {
-    let (mut state, _) = load(warm());
-    assert!(
-        state.update(Action::CheckFlavor { now: noon() }).is_empty(),
-        "the card is fresh"
-    );
+    let (mut state, effects) = load(Cached {
+        flavor: Some(flavor("Llanowar Elves")),
+        ..cold()
+    });
+    assert!(!effects.iter().any(|e| flavor_ticket(e).is_some()));
     let later = noon() + Duration::hours(1);
-    let effects = state.update(Action::CheckFlavor { now: later });
-    let ticket = ticket_of(&effects, flavor_ticket);
-    assert!(
-        state.update(Action::CheckFlavor { now: later }).is_empty(),
-        "a fetch is out"
-    );
-    let _ = state.update(Action::FlavorFailed { ticket });
-    assert!(
-        state
-            .update(Action::CheckFlavor { now: later })
-            .iter()
-            .any(|e| flavor_ticket(e).is_some()),
-        "a failure lets the next check ask again"
-    );
-}
-
-#[test]
-fn a_cold_load_and_its_first_check_fetch_the_card_once() {
-    let (mut state, _) = load(cold());
-    let effects = state.update(Action::CheckFlavor { now: noon() });
-    assert!(effects.is_empty(), "a second fetch: {effects:?}");
-}
-
-#[test]
-fn a_failed_flavor_fetch_says_so_and_retry_fetches_again() {
-    let (mut state, effects) = load(cold());
-    let ticket = ticket_of(&effects, flavor_ticket);
-    let effects = state.update(Action::FlavorFailed { ticket });
-    assert!(effects.is_empty(), "the client reports it: {effects:?}");
-    assert_eq!(state.flavor(), Flavor::Failed);
-
-    let effects = state.update(Action::RetryFlavor);
-    let retry = ticket_of(&effects, flavor_ticket);
-    assert_eq!(state.flavor(), Flavor::Loading, "ghosts while it refetches");
-    assert!(
-        state.update(Action::RetryFlavor).is_empty(),
-        "a second Retry while one is out"
-    );
-    let _ = state.update(Action::FlavorLoaded {
-        ticket: retry,
-        flavor: Box::new(flavor("Back", Some("Again"))),
-    });
-    assert!(matches!(state.flavor(), Flavor::Quote(_)));
-}
-
-#[test]
-fn retry_refetches_the_decks_and_the_summary_after_a_failure() {
-    let (mut state, effects) = load(cold());
-    let decks = ticket_of(&effects, decks_ticket);
-    let summary = ticket_of(&effects, play_style_ticket);
-    let _ = state.update(Action::DecksFailed { ticket: decks });
-    let _ = state.update(Action::PlayStyleFailed { ticket: summary });
-
-    let effects = state.update(Action::RetryDecks);
-    let decks_retry = ticket_of(&effects, decks_ticket);
-    assert_eq!(state.decks(), Decks::Loading);
-    let effects = state.update(Action::RetryPlayStyle);
-    let summary_retry = ticket_of(&effects, play_style_ticket);
-    assert_eq!(state.play_style(), PlayStyle::Loading);
-
-    // The failed fetches' late replies change nothing.
-    let _ = state.update(Action::DecksLoaded {
-        ticket: decks,
-        decks: vec![deck(9, "Stale")],
-    });
-    assert_eq!(state.decks(), Decks::Loading);
-    let _ = state.update(Action::DecksLoaded {
-        ticket: decks_retry,
-        decks: vec![deck(1, "Elves")],
-    });
-    assert!(matches!(state.decks(), Decks::Loaded(_)));
-    let _ = state.update(Action::PlayStyleFailed {
-        ticket: summary_retry,
-    });
-    assert_eq!(state.play_style(), PlayStyle::Failed);
-}
-
-#[test]
-fn a_late_flavor_reply_is_ignored() {
-    let (mut state, effects) = load(cold());
-    let older = ticket_of(&effects, flavor_ticket);
-    let _ = state.update(Action::Load(Box::new(cold())));
-    let _ = state.update(Action::FlavorLoaded {
-        ticket: older,
-        flavor: Box::new(flavor("Old", Some("Stale"))),
-    });
-    assert_eq!(state.flavor(), Flavor::Loading, "a stale reply landed");
-}
-
-#[test]
-fn a_flavor_card_expires_at_the_top_of_the_hour() {
-    let held = flavor("Elves", None);
-    assert_eq!(
-        held.expires_at,
-        Utc.with_ymd_and_hms(2026, 10, 30, 13, 0, 0).unwrap()
-    );
-    assert!(!held.is_expired(held.expires_at - Duration::seconds(1)));
-    assert!(held.is_expired(held.expires_at));
+    let first = state.update(Action::CheckFlavor { now: later });
+    assert!(matches!(first.as_slice(), [Effect::FetchFlavor(_)]));
+    assert!(state.update(Action::CheckFlavor { now: later }).is_empty());
 }
 
 #[test]
@@ -866,89 +763,44 @@ fn a_failed_user_refresh_greets_from_the_session_but_never_nudges() {
 }
 
 #[test]
-fn a_late_user_reply_is_ignored() {
-    let (mut state, effects) = load(cold());
-    let older = ticket_of(&effects, user_ticket);
-    let _ = state.update(Action::Load(Box::new(cold())));
-    assert!(
-        state
-            .update(Action::UserLoaded {
-                ticket: older,
-                user: user(true),
-                greeted: false,
-            })
-            .is_empty(),
-        "a stale user landed"
-    );
-    assert!(
-        state
-            .update(Action::UserFailed {
-                ticket: older,
-                cached: Some(user(true)),
-                greeted: false,
-            })
-            .is_empty(),
-        "a stale failure landed"
-    );
-}
-
-#[test]
-fn every_button_navigates() {
+fn every_link_navigates() {
     let mut state = State::new();
-    for (action, to) in [
-        (Action::Decks, Destination::Decks),
-        (
-            Action::OpenDeck(Uuid::from_u128(9)),
-            Destination::Deck(Uuid::from_u128(9)),
-        ),
-        (Action::CreateDeck, Destination::CreateDeck),
-        (Action::Activity, Destination::Activity),
-        (Action::Playstyle, Destination::Playstyle),
+    for to in [
+        Destination::Decks,
+        Destination::Deck(Uuid::from_u128(9)),
+        Destination::CreateDeck,
+        Destination::Commanders,
+        Destination::CommanderMaybeboard,
+        Destination::Playstyle,
+        Destination::Set("dsk".to_owned()),
+        Destination::Changelog,
+        Destination::Guide("swiping"),
     ] {
-        assert_eq!(state.update(action), [Effect::Navigate(to)]);
+        assert_eq!(state.update(Action::Go(to.clone())), [Effect::Navigate(to)]);
     }
 }
 
 #[test]
-fn the_copy_matches_the_app() {
+fn the_copy_reads_as_designed() {
     assert_eq!(
-        [TITLE, LIVE, ACTIVITY, DECKS],
-        ["Home", "Live", "Activity", "Decks"]
-    );
-    assert_eq!(
-        [ALL_DECKS, CREATE_DECK, NEW_DECK, DECKS_FAILED],
+        [TITLE, RECENT_DECKS, ALL_DECKS, NEW_DECK, EXPLORE, WHATS_NEW],
         [
+            "Home",
+            "Recent decks",
             "All decks",
-            "Create a deck",
             "Create deck",
-            "Couldn't load your decks"
+            "Explore",
+            "What's new"
         ]
     );
     assert_eq!(
-        [COLORS, PLAYSTYLE, NO_PLAY_STYLE, PLAY_STYLE_FAILED],
+        [PLAYSTYLE, FIRST_DECK, COMMANDERS, MAYBEBOARD, FEATURED],
         [
-            "Colors",
             "Playstyle",
-            "Your playstyle shows here",
-            "Couldn't load your playstyle"
-        ]
-    );
-    assert_eq!(
-        [
-            FEATURED_FLAVOR,
-            BUY_TITLE,
-            BUY_BODY,
-            CLOSE,
-            TCGPLAYER,
-            CARD_KINGDOM
-        ],
-        [
-            "Featured flavor",
-            "Buy card",
-            "Buy this card from a retailer.",
-            "Close",
-            "TCGplayer",
-            "Card Kingdom"
+            "Your first deck",
+            "Commanders",
+            "Maybeboard",
+            "Featured card"
         ]
     );
 }

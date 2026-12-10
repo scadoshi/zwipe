@@ -1,34 +1,38 @@
-//! Home/landing page screen.
+//! Home: the counts line, the hand of cards, Recent decks with What's new,
+//! and the Playstyle colors bar.
 //!
-//! What the screen knows and does is `zwipe_ui::screens::home`; this file
-//! draws its state and performs its effects, keeping the caches above the
-//! router current as replies land.
+//! What the screen knows and does is `zwipe_ui::screens::home`, and what it
+//! draws is `components::HomePage`, the web's Home too; this file performs
+//! the model's effects, keeping the caches above the router current as
+//! replies land, and maps its destinations to the app's routes.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::Utc;
-use components::{ScreenTitle, ThemeConfig, Toasts, use_toast};
+use components::{HomePage, ScreenTitle, ThemeConfig, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
+use uuid::Uuid;
 use web_time::Instant;
 use zwipe_client::ZwipeClient;
 use zwipe_client::call::Dated;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::domain::user::settings::GameColors;
+use zwipe_ui::changelog::ChangelogCache;
 use zwipe_ui::generation::Ticket;
-use zwipe_ui::home::{CountsTag, Figures, Scope};
+use zwipe_ui::hint::HintTopic;
+use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{
-    self, Action, Age, Cached, CachedFigures, DeckTile, Destination, Effect, State,
+    self, Action, Age, Cached, CachedFigures, Destination, Effect, HeldHand, SetCard, State,
 };
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::auth::session_upkeep::FlavorCard;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
-use crate::inbound::components::home_decks::{CachedDecks, HomeDecks};
-use crate::inbound::components::home_flavor::FlavorPanel;
-use crate::inbound::components::home_hero::{CachedCounts, CachedMyCounts, HomeHeroScoped};
-use crate::inbound::components::home_play_style::{CachedPlayStyle, HomePlayStyle};
+use crate::inbound::components::home_decks::{CachedDecks, CachedHand};
+use crate::inbound::components::home_hero::{CachedCounts, CachedMyCounts};
+use crate::inbound::components::home_play_style::CachedPlayStyle;
 use crate::inbound::components::navigation::deck_opener::DeckOpener;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::Screen;
@@ -51,6 +55,7 @@ struct Caches {
     flavor: Signal<Option<FlavorCard>>,
     scope: Signal<CountScope>,
     decks: Signal<Option<CachedDecks>>,
+    hand: Signal<Option<CachedHand>>,
 }
 
 impl Caches {
@@ -66,7 +71,6 @@ impl Caches {
             } else {
                 Age::Fresh
             },
-            made_at: c.made_at,
         });
         let mine = self
             .my_counts
@@ -76,7 +80,6 @@ impl Caches {
             .map(|c| CachedFigures {
                 figures: Figures::from(&c.metrics),
                 age: if c.is_stale() { Age::Stale } else { Age::Fresh },
-                made_at: None,
             });
         let play_style = self
             .play_style
@@ -94,6 +97,12 @@ impl Caches {
             .as_ref()
             .filter(|c| Some(c.user_id) == user)
             .map(|c| c.decks.clone());
+        let hand = self
+            .hand
+            .peek()
+            .as_ref()
+            .filter(|c| Some(c.user_id) == user)
+            .map(|c| c.hand.clone());
         Cached {
             user,
             scope: scope_of(*self.scope.peek()),
@@ -102,6 +111,7 @@ impl Caches {
             play_style,
             flavor,
             decks,
+            hand,
             now: Utc::now(),
         }
     }
@@ -159,6 +169,11 @@ impl Driver {
             Effect::FetchPlayStyle(ticket) => self.fetch_play_style(ticket),
             Effect::FetchDecks(ticket) => self.fetch_decks(ticket),
             Effect::FetchFlavor(ticket) => self.fetch_flavor(ticket),
+            Effect::FetchCommander { ticket, card_id } => self.fetch_commander(ticket, card_id),
+            Effect::FetchSuggested(ticket) => self.fetch_suggested(ticket),
+            Effect::FetchMaybeboard(ticket) => self.fetch_maybeboard(ticket),
+            Effect::FetchNewestSet(ticket) => self.fetch_newest_set(ticket),
+            Effect::KeepHand(held) => self.keep_hand(*held),
             Effect::OfferHint(hint) => {
                 hint_dialog::open_and_record_hint(
                     hint.key(),
@@ -178,7 +193,9 @@ impl Driver {
                 if let Destination::Deck(deck_id) = destination {
                     self.opener.record(deck_id, Router::Home {});
                 }
-                self.navigator.push(route(destination));
+                if let Some(to) = route(destination) {
+                    self.navigator.push(to);
+                }
             }
             Effect::Toast(raised) => ui_toast::raise(self.toast, raised),
         }
@@ -250,11 +267,7 @@ impl Driver {
                         fetched_at: Some(Instant::now()),
                         made_at,
                     }));
-                    self.dispatch(Action::CountsLoaded {
-                        ticket,
-                        figures,
-                        made_at,
-                    });
+                    self.dispatch(Action::CountsLoaded { ticket, figures });
                 }
                 Err(e) => tracing::warn!("public counters not refreshed: {e}"),
             }
@@ -330,8 +343,7 @@ impl Driver {
                 })
                 .await
             {
-                Some(profiles) => {
-                    let decks: Vec<DeckTile> = profiles.iter().map(DeckTile::from).collect();
+                Some(decks) => {
                     cache.set(Some(CachedDecks {
                         user_id,
                         decks: decks.clone(),
@@ -344,10 +356,9 @@ impl Driver {
         });
     }
 
-    /// Fetches the featured flavor card: ONE shared server pick per UTC hour
-    /// (unauthed endpoint; everyone sees the same card at the same moment),
-    /// cached until the top of the next hour and overwritten only on
-    /// success, so a failed refetch keeps the last card instead of blanking.
+    /// Fetches the featured card, one server pick per UTC hour that everyone
+    /// sees, cached until the top of the next hour and overwritten only on
+    /// success, so a failed refetch keeps the last card.
     fn fetch_flavor(self, ticket: Ticket) {
         let client = self.client;
         let mut flavor = self.caches.flavor;
@@ -366,27 +377,129 @@ impl Driver {
                     }
                 }
                 Err(e) => {
-                    tracing::warn!("featured flavor fetch failed: {e}");
+                    tracing::warn!("featured card fetch failed: {e}");
                     Action::FlavorFailed { ticket }
                 }
             };
             self.dispatch(action);
         });
     }
+
+    /// Fetches the last deck's commander, the printing `card_id`.
+    fn fetch_commander(self, ticket: Ticket, card_id: Uuid) {
+        let client = self.client;
+        spawn(async move {
+            let card = client()
+                .fetch_card(card_id)
+                .await
+                .inspect_err(|e| tracing::warn!("home commander not fetched: {e}"))
+                .ok()
+                .map(Box::new);
+            self.dispatch(Action::CommanderLoaded { ticket, card });
+        });
+    }
+
+    /// Fetches the top commander suggestion.
+    fn fetch_suggested(self, ticket: Ticket) {
+        let authed = self.authed;
+        spawn(async move {
+            let card = authed
+                .run_quiet("home_suggestion", |c, s| async move {
+                    c.commander_suggestions(1, &s).await
+                })
+                .await
+                .and_then(|reply| reply.suggestions.into_iter().next())
+                .map(|suggestion| Box::new(suggestion.card));
+            self.dispatch(Action::SuggestedLoaded { ticket, card });
+        });
+    }
+
+    /// Fetches the commander maybeboard's newest entry.
+    fn fetch_maybeboard(self, ticket: Ticket) {
+        let authed = self.authed;
+        spawn(async move {
+            let card = authed
+                .run_quiet("home_maybeboard", |c, s| async move {
+                    c.fetch_commander_maybeboard(&s).await
+                })
+                .await
+                .and_then(|cards| cards.into_iter().next())
+                .map(Box::new);
+            self.dispatch(Action::MaybeboardLoaded { ticket, card });
+        });
+    }
+
+    /// Fetches the set catalog, then a card from the newest set.
+    fn fetch_newest_set(self, ticket: Ticket) {
+        let client = self.client;
+        spawn(async move {
+            let http = client();
+            let set = match http.fetch_set_catalog().await {
+                Ok(catalog) => match home::newest_set(&catalog) {
+                    Some(set) => {
+                        let found = match home::newest_set_query(set) {
+                            Some(query) => http
+                                .search_set_cards(&set.code, &query)
+                                .await
+                                .inspect_err(|e| tracing::warn!("newest set card not fetched: {e}"))
+                                .ok()
+                                .and_then(|cards| cards.into_iter().next()),
+                            None => None,
+                        };
+                        found.map(|card| {
+                            Box::new(SetCard {
+                                code: set.code.clone(),
+                                name: set.name.clone(),
+                                card,
+                            })
+                        })
+                    }
+                    None => None,
+                },
+                Err(e) => {
+                    tracing::warn!("set catalog not fetched for Home: {e}");
+                    None
+                }
+            };
+            self.dispatch(Action::NewestSetLoaded { ticket, set });
+        });
+    }
+
+    /// Keeps the settled hand for the next visit.
+    fn keep_hand(self, hand: HeldHand) {
+        let Some(user_id) = self.session.peek().as_ref().map(|s| s.user.id) else {
+            return;
+        };
+        let mut cache = self.caches.hand;
+        cache.set(Some(CachedHand { user_id, hand }));
+    }
 }
 
-/// The app's route for a place Home sends the user.
-fn route(destination: Destination) -> Router {
-    match destination {
+/// The app's route for a place Home sends the user, if the app has one.
+/// The app has no guide pages, so its Explore offers none.
+fn route(destination: Destination) -> Option<Router> {
+    let to = match destination {
         Destination::Decks => Router::DeckList {},
         Destination::Deck(deck_id) => Router::ViewDeck {
             deck_id,
             view: None,
         },
         Destination::CreateDeck => Router::CreateDeck,
-        Destination::Activity => Router::Activity {},
-        Destination::Playstyle => Router::SuggestedCommanders {},
-    }
+        Destination::Commanders | Destination::Playstyle => Router::SuggestedCommanders {},
+        Destination::CommanderMaybeboard => Router::CommanderMaybeboard {},
+        Destination::Card { slug, id } => Router::CardPrinting { slug, id },
+        Destination::Set(code) => Router::SetCards { code, swipe: None },
+        Destination::Changelog => Router::About {},
+        Destination::Guide(_) => return None,
+    };
+    Some(to)
+}
+
+/// A destination's address for its link, empty where the app has no route.
+fn href(destination: Destination) -> String {
+    route(destination)
+        .map(|to| to.to_string())
+        .unwrap_or_default()
 }
 
 /// The model's scope for the app's stored one.
@@ -405,10 +518,13 @@ fn count_scope(scope: Scope) -> CountScope {
     }
 }
 
-/// Home screen with navigation to main app features.
+/// Home. Each mount refreshes the user (then greets), the settings, the
+/// counters, the decks, the playstyle summary, the hand's cards and, once
+/// the hour's card has expired, the featured card, as the model asks.
 #[component]
 pub fn Home() -> Element {
     let session: Signal<Option<Session>> = use_context();
+    let changelog: Signal<ChangelogCache> = use_context();
     let caches = Caches {
         counts: use_context(),
         my_counts: use_context(),
@@ -416,6 +532,7 @@ pub fn Home() -> Element {
         flavor: use_context(),
         scope: use_context(),
         decks: use_context(),
+        hand: use_context(),
     };
     // Opening Home takes in what the caches hold, so a return draws it on
     // the first frame, and keeps what the model asks for to perform below.
@@ -440,99 +557,107 @@ pub fn Home() -> Element {
         caches,
     };
     let mut first_login_hint_open = driver.hint_open;
+    let mut hint: Signal<Option<HintTopic>> = use_context();
 
-    // Refreshes the user (then greets with `home::greeting`), the
-    // settings, the counters, the summary and the flavor card as the
-    // model asks, and offers the first-login hint, once per mount.
     use_hook(move || {
         for effect in opening {
             driver.perform(effect);
         }
     });
 
-    // Re-checks the flavor card's expiry each time the session refreshes
-    // (~60s), not only on mount; the fetch itself does not need the session.
+    // The hour's card is checked again each time the session refreshes,
+    // not only on mount.
     use_effect(move || {
         let _ = session();
         driver.dispatch(Action::CheckFlavor { now: Utc::now() });
     });
 
-    // Snapshot the model once per render.
     let state = driver.model.read();
     let figures = state.figures();
-    let tag = state.counts_tag(Utc::now()).map(CountsTag::label);
     let scope = state.scope();
-    let decks = state.decks();
+    let hand = state.hand();
+    let decks = state.recent_decks();
     let play_style = state.play_style();
-    let flavor = state.flavor();
-    let flavor_card = state.flavor_card().cloned();
     drop(state);
+    let explore = home::explore(changelog.read().shown(), None);
 
     rsx! {
-            div { class: "screen",
-                ScreenHeader {}
-                div { class: "screen-content home-content",
-                    ScreenTitle { title: home::TITLE, on_hint: move |()| first_login_hint_open.set(true) }
-                HomeHeroScoped {
+        div { class: "screen",
+            ScreenHeader {}
+            div { class: "screen-content",
+                ScreenTitle { title: home::TITLE, on_hint: move |()| first_login_hint_open.set(true) }
+                HomePage {
                     figures,
-                    tag,
                     scope,
-                    ontoggle: move |()| {
+                    hand,
+                    decks,
+                    explore,
+                    play_style,
+                    href: Callback::new(href),
+                    on_go: move |destination| driver.dispatch(Action::Go(destination)),
+                    on_scope: move |scope| {
                         let mine_fresh = caches.mine_fresh(session.peek().as_ref());
                         let everybody_fresh = caches.everybody_fresh();
-                        driver.dispatch(Action::ToggleScope { mine_fresh, everybody_fresh });
+                        driver.dispatch(Action::PickScope { scope, mine_fresh, everybody_fresh });
                     },
-                    onactivity: move |()| driver.dispatch(Action::Activity),
-                }
-
-                HomeDecks {
-                    decks,
-                    onopen: move |()| driver.dispatch(Action::Decks),
-                    ondeck: move |id| driver.dispatch(Action::OpenDeck(id)),
-                    oncreate: move |()| driver.dispatch(Action::CreateDeck),
-                    onretry: move |()| driver.dispatch(Action::RetryDecks),
-                }
-
-                HomePlayStyle {
-                    play_style,
-                    onplaystyle: move |()| driver.dispatch(Action::Playstyle),
-                    onretry: move |()| driver.dispatch(Action::RetryPlayStyle),
-                }
-
-                FlavorPanel {
-                    flavor,
-                    card: flavor_card,
-                    on_retry: move |()| driver.dispatch(Action::RetryFlavor),
+                    on_retry_decks: move |()| driver.dispatch(Action::RetryDecks),
+                    on_retry_play_style: move |()| driver.dispatch(Action::RetryPlayStyle),
+                    on_colors_info: move |()| hint.set(Some(HintTopic::HomeColors)),
                 }
             }
             OneTimeHintDialog { open: first_login_hint_open, hint: OneTimeHint::FirstLogin }
-            }
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use uuid::Uuid;
-
     use super::*;
 
     #[test]
     fn every_destination_has_the_app_route() {
-        assert_eq!(route(Destination::Decks), Router::DeckList {});
         let deck_id = Uuid::nil();
-        assert_eq!(
-            route(Destination::Deck(deck_id)),
-            Router::ViewDeck {
-                deck_id,
-                view: None
-            }
-        );
-        assert_eq!(route(Destination::CreateDeck), Router::CreateDeck);
-        assert_eq!(route(Destination::Activity), Router::Activity {});
-        assert_eq!(
-            route(Destination::Playstyle),
-            Router::SuggestedCommanders {}
-        );
+        for (destination, want) in [
+            (Destination::Decks, Some(Router::DeckList {})),
+            (
+                Destination::Deck(deck_id),
+                Some(Router::ViewDeck {
+                    deck_id,
+                    view: None,
+                }),
+            ),
+            (Destination::CreateDeck, Some(Router::CreateDeck)),
+            (
+                Destination::Commanders,
+                Some(Router::SuggestedCommanders {}),
+            ),
+            (
+                Destination::CommanderMaybeboard,
+                Some(Router::CommanderMaybeboard {}),
+            ),
+            (Destination::Playstyle, Some(Router::SuggestedCommanders {})),
+            (
+                Destination::Card {
+                    slug: "sol-ring".to_owned(),
+                    id: deck_id,
+                },
+                Some(Router::CardPrinting {
+                    slug: "sol-ring".to_owned(),
+                    id: deck_id,
+                }),
+            ),
+            (
+                Destination::Set("dsk".to_owned()),
+                Some(Router::SetCards {
+                    code: "dsk".to_owned(),
+                    swipe: None,
+                }),
+            ),
+            (Destination::Changelog, Some(Router::About {})),
+            (Destination::Guide("swiping"), None),
+        ] {
+            assert_eq!(route(destination.clone()), want, "{destination:?}");
+        }
     }
 
     #[test]

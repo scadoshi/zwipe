@@ -14,8 +14,9 @@
 //! renderer that draws zwipe-ui's typed hint copy. orangui's [`icons`] and
 //! dock come through by name like the rest of the kit. The pieces the two
 //! clients' chrome shares sit here too: [`MenuSection`], the main menu's
-//! section list, and Home's [`HomeDecks`] and [`HomeColors`] panels with
-//! [`ColorsEmpty`], the line the Colors bars show before any deck has a card.
+//! section list, and Home's [`HomePage`] with its parts ([`HomeCounts`], [`HomeHand`],
+//! [`HomeRecentDecks`], [`HomeExplore`] and [`HomeColors`]) and [`ColorsEmpty`], the line the
+//! colors show before any deck has a card.
 //! [`SiteFooter`] is zwipe.net's footer, which the web app draws too.
 //!
 //! Styling ships as string constants to inline through `document::Style`.
@@ -117,7 +118,11 @@ mod heat_cells_ghost;
 mod held_confirm_dialog;
 pub mod hint;
 mod home_colors;
-mod home_decks;
+mod home_counts;
+mod home_explore;
+mod home_hand;
+mod home_page;
+mod home_recent_decks;
 mod hover_stack;
 mod hover_tilt;
 mod identity_pips;
@@ -261,7 +266,7 @@ pub use deck_group::DeckGroupSection;
 pub use deck_head_ghost::{DeckHeadGhost, FeaturedRowGhost, GhostWords};
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
 pub use deck_list_controls::DeckListControls;
-pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost};
+pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost, DeckRowsGhost};
 pub use deck_page::{
     DeckBand, DeckControls, DeckControlsGhost, DeckFacts, DeckFeatured, DeckFold, DeckHead,
     DeckPage, DeckSection, DeckViewSwitch, DeckViewSwitchGhost, FeaturedCard, GroupFold, NO_CARDS,
@@ -290,7 +295,11 @@ pub use guides::{GuideArticle, GuideIndex, GuideMissing};
 pub use heat_cells_ghost::HeatCellsGhost;
 pub use held_confirm_dialog::HeldConfirmDialog;
 pub use home_colors::{ColorsEmpty, HomeColors};
-pub use home_decks::HomeDecks;
+pub use home_counts::HomeCounts;
+pub use home_explore::HomeExplore;
+pub use home_hand::HomeHand;
+pub use home_page::HomePage;
+pub use home_recent_decks::HomeRecentDecks;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
 pub use hover_tilt::{HOVER_TILT_CLASS, use_hover_tilt};
 pub use identity_pips::IdentityPips;

@@ -1,5 +1,5 @@
-//! Which counts the home hero shows, everyone's or the user's own, kept
-//! across launches.
+//! Which counts Home shows, the user's own or everyone's, kept across
+//! launches.
 //!
 //! Same backends as [`counts_store`]: the keyring on Apple and desktop, a
 //! file in Android private storage. Never deleted on logout; it is a
@@ -9,27 +9,18 @@
 
 use crate::outbound::device_store;
 
-/// Whose counts the home hero shows.
+/// Whose counts Home shows.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum CountScope {
     /// The sums across every user.
-    #[default]
     AllUsers,
     /// The signed-in user's own counts.
+    #[default]
     JustMe,
 }
 
 impl CountScope {
-    /// The other scope.
-    #[must_use]
-    pub fn toggled(self) -> Self {
-        match self {
-            Self::AllUsers => Self::JustMe,
-            Self::JustMe => Self::AllUsers,
-        }
-    }
-
-    /// The label on the hero's scope button.
+    /// The scope's name on Activity's header.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
@@ -46,12 +37,12 @@ impl CountScope {
         }
     }
 
-    /// Reads the stored form; anything else is everyone's counts.
+    /// Reads the stored form; anything else is the user's own counts.
     fn from_stored(bytes: &[u8]) -> Self {
-        if bytes == Self::JustMe.as_stored() {
-            Self::JustMe
-        } else {
+        if bytes == Self::AllUsers.as_stored() {
             Self::AllUsers
+        } else {
+            Self::JustMe
         }
     }
 
@@ -62,14 +53,14 @@ impl CountScope {
         }
     }
 
-    /// The saved scope, or everyone's counts when none is saved or it cannot
-    /// be read.
+    /// The saved scope, or the user's own counts when none is saved or it
+    /// cannot be read.
     pub fn restored() -> Self {
         match device_store::load(KEY) {
-            Ok(bytes) => bytes.map_or(Self::AllUsers, |b| Self::from_stored(&b)),
+            Ok(bytes) => bytes.map_or_else(Self::default, |b| Self::from_stored(&b)),
             Err(e) => {
                 tracing::error!("failed to load the count scope: {e}");
-                Self::AllUsers
+                Self::default()
             }
         }
     }
@@ -93,12 +84,12 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_stored_scope_is_everyone() {
-        assert_eq!(CountScope::from_stored(b"???"), CountScope::AllUsers);
+    fn an_unknown_stored_scope_is_the_users_own() {
+        assert_eq!(CountScope::from_stored(b"???"), CountScope::JustMe);
     }
 
     #[test]
-    fn toggling_twice_returns_the_scope() {
-        assert_eq!(CountScope::JustMe.toggled().toggled(), CountScope::JustMe);
+    fn the_default_is_the_users_own() {
+        assert_eq!(CountScope::default(), CountScope::JustMe);
     }
 }

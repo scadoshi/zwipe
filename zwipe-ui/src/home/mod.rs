@@ -1,6 +1,5 @@
-//! The home screen's figures, scope, flavor card expiry and greeting. The
-//! buy links live in [`crate::buy`] and the Colors panel's bars in
-//! [`crate::colors`].
+//! The home screen's figures, scope, featured card expiry and greeting. The
+//! colors bar's shares live in [`crate::colors`].
 
 use chrono::{DateTime, Local, NaiveDate, TimeDelta, Timelike, Utc};
 use zwipe_core::domain::user::User;
@@ -117,10 +116,10 @@ impl Figures {
 /// Whose counters the home screen shows.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Scope {
-    /// Everyone's counters, the default.
-    #[default]
+    /// Everyone's counters.
     Everybody,
-    /// The signed-in user's own counters.
+    /// The signed-in user's own counters, the default.
+    #[default]
     OnlyMe,
 }
 
@@ -134,12 +133,12 @@ impl Scope {
         }
     }
 
-    /// The other scope, what a tap on the chip switches to.
+    /// The scope's choice in Home's You | All pair.
     #[must_use]
-    pub fn toggled(self) -> Self {
+    pub fn choice(self) -> &'static str {
         match self {
-            Self::Everybody => Self::OnlyMe,
-            Self::OnlyMe => Self::Everybody,
+            Self::Everybody => "All",
+            Self::OnlyMe => "You",
         }
     }
 
@@ -152,13 +151,13 @@ impl Scope {
         }
     }
 
-    /// The scope stored as `bytes`, reading anything but `mine` as everybody.
+    /// The scope stored as `bytes`, reading anything but `all` as the user's own.
     #[must_use]
     pub fn from_bytes(bytes: &[u8]) -> Self {
-        if bytes == b"mine" {
-            Self::OnlyMe
-        } else {
+        if bytes == b"all" {
             Self::Everybody
+        } else {
+            Self::OnlyMe
         }
     }
 }
@@ -311,12 +310,16 @@ mod tests {
     }
 
     #[test]
-    fn scope_toggles_names_itself_and_round_trips_the_app_bytes() {
-        assert_eq!(Scope::Everybody.toggled(), Scope::OnlyMe);
-        assert_eq!(Scope::OnlyMe.toggled().label(), "Everybody");
+    fn scope_names_itself_and_round_trips_the_app_bytes() {
+        assert_eq!(Scope::OnlyMe.label(), "Only me");
         assert_eq!(Scope::from_bytes(Scope::OnlyMe.as_bytes()), Scope::OnlyMe);
         assert_eq!(Scope::from_bytes(b"all"), Scope::Everybody);
-        assert_eq!(Scope::from_bytes(b"junk"), Scope::Everybody);
+        assert_eq!(Scope::from_bytes(b"junk"), Scope::OnlyMe);
+        assert_eq!(Scope::default(), Scope::OnlyMe);
+        assert_eq!(
+            [Scope::OnlyMe.choice(), Scope::Everybody.choice()],
+            ["You", "All"]
+        );
     }
 
     #[test]

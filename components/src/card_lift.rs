@@ -37,6 +37,16 @@ fn card_back_url(sd: &ScryfallData) -> String {
     let id = sd
         .card_back_id
         .map_or_else(|| STANDARD_BACK.to_owned(), |id| id.to_string());
+    back_url(&id)
+}
+
+/// The large image of the standard Magic card back, from Scryfall.
+pub(crate) fn standard_back_url() -> String {
+    back_url(STANDARD_BACK)
+}
+
+/// The large image of the card back with Scryfall's id `id`.
+fn back_url(id: &str) -> String {
     let mut chars = id.chars();
     let (first, second) = (chars.next().unwrap_or('0'), chars.next().unwrap_or('0'));
     format!("https://backs.scryfall.io/large/{first}/{second}/{id}.jpg")

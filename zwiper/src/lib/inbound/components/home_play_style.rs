@@ -1,14 +1,9 @@
-//! Home's Colors panel, the shared `components` piece with its "?" wired to
-//! the app's hint host, and the summary the app caches above the router for
-//! it.
+//! The playstyle summary the app caches above the router for Home's colors
+//! bar, and the line the colors show before any deck has a card.
 
 pub(crate) use components::ColorsEmpty;
-use components::HomeColors;
-use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpPlayStyleSummary;
-use zwipe_ui::hint::HintTopic;
-use zwipe_ui::screens::home::PlayStyle;
 
 /// The last summary fetched, kept above the router (as
 /// `Signal<Option<CachedPlayStyle>>`) so a return to Home shows it at once
@@ -19,23 +14,4 @@ pub struct CachedPlayStyle {
     pub user_id: Uuid,
     /// What zerver answered.
     pub summary: HttpPlayStyleSummary,
-}
-
-/// The shared Colors panel, its "?" posting the Colors hint to the app's
-/// host.
-#[component]
-pub fn HomePlayStyle(
-    play_style: PlayStyle,
-    onplaystyle: EventHandler,
-    onretry: EventHandler,
-) -> Element {
-    let mut hint: Signal<Option<HintTopic>> = use_context();
-    rsx! {
-        HomeColors {
-            play_style,
-            onplaystyle,
-            oninfo: move |()| hint.set(Some(HintTopic::HomeColors)),
-            onretry,
-        }
-    }
 }

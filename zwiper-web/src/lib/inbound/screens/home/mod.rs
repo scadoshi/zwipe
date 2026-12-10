@@ -1,47 +1,36 @@
-//! Home: the hero, the Decks and Colors panels and the featured flavor card.
+//! Home: the counts line, the hand of cards, Recent decks beside Explore and the Playstyle colors bar.
 //!
-//! What the screen knows and does is `zwipe_ui::screens::home`; this file
-//! draws its state and performs its effects, keeping the root's caches
-//! current as replies land. On a wide window the hero sits at the top of
-//! zite's page, Decks and Colors share one column under it and the flavor
-//! card the other. Below the breakpoint it is the app's stack. The flavor
-//! card's `Buy` is a link per retailer, as zite's is, in place of the app's
-//! dialog.
+//! What the screen knows and does is `zwipe_ui::screens::home`, and what it draws is
+//! `components::HomePage`, the app's Home too; this file performs the model's effects, keeping
+//! the root's caches current as replies land, and maps its destinations to the web's routes.
 
 pub mod hero;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::{DateTime, Utc};
-use components::icons::DockIcon;
-use components::{
-    CartButton, HomeColors, HomeDecks, IMAGE_ICON, ImageButton, LoadFailed, StoreDialog,
-    ThemeConfig,
-};
+use components::HomePage;
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
+use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_client::call::Dated;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::user::models::settings::GameColors;
-use zwipe_ui::buy;
+use zwipe_ui::changelog::ChangelogCache;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
-use zwipe_ui::home::{CountsTag, Figures};
+use zwipe_ui::home::Figures;
 use zwipe_ui::screens::home::{
-    self, Action, Age, Cached, CachedFigures, DeckTile, Destination, Effect, Flavor, FlavorCard,
+    self, Action, Age, Cached, CachedFigures, Destination, Effect, FlavorCard, HeldHand, SetCard,
     State,
 };
 use zwipe_ui::telemetry::vocabulary::Screen;
 
-use self::hero::HomeHeroScoped;
 use crate::domain::counts::CachedCounts;
-use crate::inbound::caches::{CachedDecks, CachedMyCounts, CachedPlayStyle};
-use crate::inbound::cards::image_preview::ImagePreview;
+use crate::inbound::caches::{CachedDecks, CachedHand, CachedMyCounts, CachedPlayStyle};
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::chrome::ghost::{GhostText, GhostWords};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
 use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
@@ -65,6 +54,7 @@ struct Caches {
     play_style: Signal<Option<CachedPlayStyle>>,
     flavor: Signal<Option<FlavorCard>>,
     decks: Signal<Option<CachedDecks>>,
+    hand: Signal<Option<CachedHand>>,
 }
 
 impl Caches {
@@ -81,7 +71,6 @@ impl Caches {
             } else {
                 Age::Fresh
             },
-            made_at: c.made_at,
         });
         let mine = self
             .my_counts
@@ -95,7 +84,6 @@ impl Caches {
                 } else {
                     Age::Stale
                 },
-                made_at: None,
             });
         let play_style = self
             .play_style
@@ -109,6 +97,12 @@ impl Caches {
             .as_ref()
             .filter(|c| Some(c.user_id) == user)
             .map(|c| c.decks.clone());
+        let hand = self
+            .hand
+            .peek()
+            .as_ref()
+            .filter(|c| Some(c.user_id) == user)
+            .map(|c| c.hand.clone());
         Cached {
             user,
             scope: ScopeStore::browser().load(),
@@ -117,11 +111,11 @@ impl Caches {
             play_style,
             flavor: self.flavor.peek().clone(),
             decks,
+            hand,
             now,
         }
     }
 
-    /// Whether the user's own counters held are theirs and under a minute
     /// Whether everybody's counters held were fetched this visit under a minute before `now`.
     fn everybody_fresh(self, now: DateTime<Utc>) -> bool {
         self.counts
@@ -130,7 +124,7 @@ impl Caches {
             .is_some_and(|c| !c.is_stale(now))
     }
 
-    /// old at `now`.
+    /// Whether the user's own counters held are theirs and under a minute old at `now`.
     fn mine_fresh(self, session: Option<&Session>, now: DateTime<Utc>) -> bool {
         let user = session.map(|s| s.user.id);
         self.my_counts
@@ -152,7 +146,7 @@ struct Driver {
     client: Signal<ZwipeClient>,
     hint_open: Signal<bool>,
     opener: DeckOpener,
-    theme: Signal<ThemeConfig>,
+    theme: Signal<components::ThemeConfig>,
     game_colors: Signal<GameColors>,
     caches: Caches,
 }
@@ -177,6 +171,11 @@ impl Driver {
             Effect::FetchPlayStyle(ticket) => self.fetch_play_style(ticket),
             Effect::FetchDecks(ticket) => self.fetch_decks(ticket),
             Effect::FetchFlavor(ticket) => self.fetch_flavor(ticket),
+            Effect::FetchCommander { ticket, card_id } => self.fetch_commander(ticket, card_id),
+            Effect::FetchSuggested(ticket) => self.fetch_suggested(ticket),
+            Effect::FetchMaybeboard(ticket) => self.fetch_maybeboard(ticket),
+            Effect::FetchNewestSet(ticket) => self.fetch_newest_set(ticket),
+            Effect::KeepHand(held) => self.keep_hand(*held),
             Effect::OfferHint(hint) => {
                 open_and_record_hint(hint, self.session, self.client, self.hint_open);
             }
@@ -252,11 +251,7 @@ impl Driver {
                     CountsStore::browser().save(&metrics);
                     let figures = Figures::from(&metrics);
                     counts.set(Some(CachedCounts::fetched(metrics, Utc::now(), made_at)));
-                    self.dispatch(Action::CountsLoaded {
-                        ticket,
-                        figures,
-                        made_at,
-                    });
+                    self.dispatch(Action::CountsLoaded { ticket, figures });
                 }
                 Err(e) => tracing::warn!("public counters not refreshed: {e}"),
             }
@@ -332,8 +327,7 @@ impl Driver {
                 })
                 .await
             {
-                Some(profiles) => {
-                    let decks: Vec<DeckTile> = profiles.iter().map(DeckTile::from).collect();
+                Some(decks) => {
                     cache.set(Some(CachedDecks {
                         user_id,
                         decks: decks.clone(),
@@ -346,8 +340,8 @@ impl Driver {
         });
     }
 
-    /// Fetches the hour's featured flavor card into the cache. A failure
-    /// keeps the last card.
+    /// Fetches the hour's featured card into the cache. A failure keeps the
+    /// last card.
     fn fetch_flavor(self, ticket: Ticket) {
         let client = self.client;
         let mut flavor = self.caches.flavor;
@@ -363,16 +357,107 @@ impl Driver {
                     }
                 }
                 Err(e) => {
-                    tracing::warn!("featured flavor fetch failed: {e}");
+                    tracing::warn!("featured card fetch failed: {e}");
                     Action::FlavorFailed { ticket }
                 }
             };
             self.dispatch(action);
         });
     }
+
+    /// Fetches the last deck's commander, the printing `card_id`.
+    fn fetch_commander(self, ticket: Ticket, card_id: Uuid) {
+        let client = self.client;
+        spawn(async move {
+            let http = client.peek().clone();
+            let card = http
+                .fetch_card(card_id)
+                .await
+                .inspect_err(|e| tracing::warn!("home commander not fetched: {e}"))
+                .ok()
+                .map(Box::new);
+            self.dispatch(Action::CommanderLoaded { ticket, card });
+        });
+    }
+
+    /// Fetches the top commander suggestion.
+    fn fetch_suggested(self, ticket: Ticket) {
+        let authed = self.authed;
+        spawn(async move {
+            let card = authed
+                .run_quiet("home_suggestion", |c, s| async move {
+                    c.commander_suggestions(1, &s).await
+                })
+                .await
+                .and_then(|reply| reply.suggestions.into_iter().next())
+                .map(|suggestion| Box::new(suggestion.card));
+            self.dispatch(Action::SuggestedLoaded { ticket, card });
+        });
+    }
+
+    /// Fetches the commander maybeboard's newest entry.
+    fn fetch_maybeboard(self, ticket: Ticket) {
+        let authed = self.authed;
+        spawn(async move {
+            let card = authed
+                .run_quiet("home_maybeboard", |c, s| async move {
+                    c.fetch_commander_maybeboard(&s).await
+                })
+                .await
+                .and_then(|cards| cards.into_iter().next())
+                .map(Box::new);
+            self.dispatch(Action::MaybeboardLoaded { ticket, card });
+        });
+    }
+
+    /// Fetches the set catalog, then a card from the newest set.
+    fn fetch_newest_set(self, ticket: Ticket) {
+        let client = self.client;
+        spawn(async move {
+            let http = client.peek().clone();
+            let set = match http.fetch_set_catalog().await {
+                Ok(catalog) => match home::newest_set(&catalog) {
+                    Some(set) => {
+                        let found = match home::newest_set_query(set) {
+                            Some(query) => http
+                                .search_set_cards(&set.code, &query)
+                                .await
+                                .inspect_err(|e| tracing::warn!("newest set card not fetched: {e}"))
+                                .ok()
+                                .and_then(|cards| cards.into_iter().next()),
+                            None => None,
+                        };
+                        found.map(|card| {
+                            Box::new(SetCard {
+                                code: set.code.clone(),
+                                name: set.name.clone(),
+                                card,
+                            })
+                        })
+                    }
+                    None => None,
+                },
+                Err(e) => {
+                    tracing::warn!("set catalog not fetched for Home: {e}");
+                    None
+                }
+            };
+            self.dispatch(Action::NewestSetLoaded { ticket, set });
+        });
+    }
+
+    /// Keeps the settled hand for the next visit.
+    fn keep_hand(self, hand: HeldHand) {
+        let Some(user_id) = self.session.peek().as_ref().map(|s| s.user.id) else {
+            return;
+        };
+        let mut cache = self.caches.hand;
+        cache.set(Some(CachedHand { user_id, hand }));
+    }
 }
 
-/// The web's route for a place Home sends the user.
+/// The web's route for a place Home sends the user. The suggested commanders
+/// and the maybeboard share the Commanders page.
 fn route(destination: Destination) -> Route {
     match destination {
         Destination::Decks => Route::DeckList {},
@@ -381,25 +466,39 @@ fn route(destination: Destination) -> Route {
             view: None,
         },
         Destination::CreateDeck => Route::CreateDeck {},
-        Destination::Activity => Route::Activity {},
+        Destination::Commanders | Destination::CommanderMaybeboard => Route::CommanderMaybeboard {},
         Destination::Playstyle => Route::Playstyle {},
+        Destination::Card { slug, id } => Route::CardPrinting {
+            slug,
+            id,
+            open: None,
+            printing: None,
+        },
+        Destination::Set(code) => Route::SetCards { code, swipe: None },
+        Destination::Changelog => Route::About {},
+        Destination::Guide(slug) => Route::GuidePage {
+            slug: slug.to_owned(),
+        },
     }
 }
 
 /// Home. Each mount refreshes the user (warning while the email is
 /// unverified, greeting once per page load otherwise), the settings (theme
-/// and pips), the counters, the decks, the playstyle summary and, once the
-/// hour's card has expired, the featured flavor, as the model asks.
+/// and pips), the counters, the decks, the playstyle summary, the hand's
+/// cards and, once the hour's card has expired, the featured card, as the
+/// model asks.
 #[component]
 pub fn Home() -> Element {
     telemetry::use_telemetry_screen(Screen::Home);
     let session: Signal<Option<Session>> = use_context();
+    let changelog: Signal<ChangelogCache> = use_context();
     let caches = Caches {
         counts: use_context(),
         my_counts: use_context(),
         play_style: use_context(),
         flavor: use_context(),
         decks: use_context(),
+        hand: use_context(),
     };
     // Opening Home takes in what the caches hold, so the first render draws
     // it, and keeps what the model asks for to perform below.
@@ -424,7 +523,6 @@ pub fn Home() -> Element {
         caches,
     };
     let mut hint: Signal<Option<HintTopic>> = use_context();
-    let mut preview: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
 
     use_hook(move || {
         for effect in opening {
@@ -441,13 +539,12 @@ pub fn Home() -> Element {
 
     let state = driver.model.read();
     let figures = state.figures();
-    let tag = state.counts_tag(Utc::now()).map(CountsTag::label);
     let scope = state.scope();
-    let decks = state.decks();
+    let hand = state.hand();
+    let decks = state.recent_decks();
     let play_style = state.play_style();
-    let flavor = state.flavor();
-    let card = state.flavor_card().map(|c| c.scryfall_data.clone());
     drop(state);
+    let explore = home::explore(changelog.read().shown(), Some(Utc::now().date_naive()));
 
     rsx! {
         ScreenFrame {
@@ -457,149 +554,83 @@ pub fn Home() -> Element {
                 let mut hint_open = driver.hint_open;
                 hint_open.set(true);
             },
-            div { class: "screen-content home-content web-home",
-                div { class: "web-page web-home-page",
-                    div { class: "web-hero",
-                        HomeHeroScoped {
-                            figures,
-                            tag,
-                            scope,
-                            ontoggle: move |()| {
-                                let now = Utc::now();
-                                let mine_fresh = caches.mine_fresh(session.peek().as_ref(), now);
-                                let everybody_fresh = caches.everybody_fresh(now);
-                                driver.dispatch(Action::ToggleScope { mine_fresh, everybody_fresh });
-                            },
-                            onactivity: move |()| driver.dispatch(Action::Activity),
-                        }
-                    }
-                    // Decks beside Colors on a wide window, the flavor card
-                    // the page's width under them; one column on the phone.
-                    div { class: "web-columns",
-                        div { class: "web-column",
-                            HomeDecks {
-                                decks,
-                                onopen: move |()| driver.dispatch(Action::Decks),
-                                ondeck: move |id| driver.dispatch(Action::OpenDeck(id)),
-                                oncreate: move |()| driver.dispatch(Action::CreateDeck),
-                                onretry: move |()| driver.dispatch(Action::RetryDecks),
-                            }
-                        }
-                        div { class: "web-column",
-                            HomeColors {
-                                play_style,
-                                onplaystyle: move |()| driver.dispatch(Action::Playstyle),
-                                oninfo: move |()| hint.set(Some(HintTopic::HomeColors)),
-                                onretry: move |()| driver.dispatch(Action::RetryPlayStyle),
-                            }
-                        }
-                    }
-                    FlavorPanel {
-                        flavor,
-                        card,
-                        on_image: move |sd: ScryfallData| preview.set(Some((sd, 0))),
-                        on_retry: move |()| driver.dispatch(Action::RetryFlavor),
-                    }
+            div { class: "screen-content",
+                HomePage {
+                    figures,
+                    scope,
+                    hand,
+                    decks,
+                    explore,
+                    play_style,
+                    href: Callback::new(|destination: Destination| route(destination).to_string()),
+                    on_go: move |destination| driver.dispatch(Action::Go(destination)),
+                    on_scope: move |scope| {
+                        let now = Utc::now();
+                        let mine_fresh = caches.mine_fresh(session.peek().as_ref(), now);
+                        let everybody_fresh = caches.everybody_fresh(now);
+                        driver.dispatch(Action::PickScope { scope, mine_fresh, everybody_fresh });
+                    },
+                    on_retry_decks: move |()| driver.dispatch(Action::RetryDecks),
+                    on_retry_play_style: move |()| driver.dispatch(Action::RetryPlayStyle),
+                    on_colors_info: move |()| hint.set(Some(HintTopic::HomeColors)),
                 }
             }
         }
         OneTimeHintDialog { hint: OneTimeHint::FirstLogin, open: driver.hint_open }
-        ImagePreview { card: preview }
-    }
-}
-
-/// The featured flavor card as the model quotes it: its text, then its
-/// name, its USD price when it has one, `Image`, and when priced the cart,
-/// which opens the store dialog. `card` is the card behind the quote, for the
-/// image preview and the store links. A card without flavor text leaves
-/// the panel empty; before any card it ghosts.
-#[component]
-pub(crate) fn FlavorPanel(
-    flavor: Flavor,
-    card: Option<ScryfallData>,
-    on_image: EventHandler<ScryfallData>,
-    #[props(default)] on_retry: Option<EventHandler>,
-) -> Element {
-    let mut buy_open = use_signal(|| false);
-    let body = match (flavor, card) {
-        (Flavor::Quote(quote), Some(sd)) => {
-            let sd_for_image = sd.clone();
-            let links = buy::card_links(&sd.name, sd.tcgplayer_id);
-            rsx! {
-                div { class: "settings-list-header", style: "justify-content: center;",
-                    h2 { class: "settings-list-title", {home::FEATURED_FLAVOR} }
-                }
-                div { class: "flavor-quote", style: "padding: var(--space-4);", "{quote.text} " }
-                div { class: "flavor-buy-row",
-                    span { class: "flavor-name", "{quote.name}" }
-                    if let Some(price) = quote.price.as_ref() {
-                        span { class: "flavor-price", "{price}" }
-                    }
-                    ImageButton { on_click: move |()| on_image.call(sd_for_image.clone()) }
-                    if quote.price.is_some() {
-                        CartButton { onclick: move |_| buy_open.set(true) }
-                    }
-                }
-                StoreDialog {
-                    open: buy_open,
-                    title: buy::CARD_TITLE.to_owned(),
-                    body: buy::CARD_BODY.to_owned(),
-                    links,
-                }
-            }
-        }
-        (Flavor::Blank | Flavor::Quote(_), _) => rsx! {},
-        (Flavor::Failed, _) => rsx! {
-            div { class: "settings-list-header", style: "justify-content: center;",
-                h2 { class: "settings-list-title", {home::FEATURED_FLAVOR} }
-            }
-            if let Some(on_retry) = on_retry {
-                LoadFailed { message: home::FLAVOR_FAILED, on_retry, class: "home-flavor-line" }
-            }
-        },
-        (Flavor::Loading, _) => rsx! {
-            div { class: "settings-list-header", style: "justify-content: center;",
-                span { class: "settings-list-title", GhostText { chars: 15 } }
-            }
-            div { class: "flavor-quote", style: "padding: var(--space-4);", GhostWords { chars: 130 } }
-            div { class: "flavor-buy-row",
-                span { class: "flavor-name ghost-box",
-                    span { "Card name" }
-                }
-                span { class: "flavor-price ghost-box",
-                    span { "$0.00" }
-                }
-                span { class: "card-action-btn card-action-icon ghost-box",
-                    DockIcon { path: IMAGE_ICON }
-                }
-                span { class: "btn-action btn-icon cart-button ghost-box" }
-            }
-        },
-    };
-    rsx! {
-        div { class: "container-sm text-center flex-col home-flavor content-enter-delayed", {body} }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use uuid::Uuid;
-
     use super::*;
 
     #[test]
     fn every_destination_has_the_web_route() {
-        assert_eq!(route(Destination::Decks), Route::DeckList {});
         let deck_id = Uuid::nil();
-        assert_eq!(
-            route(Destination::Deck(deck_id)),
-            Route::ViewDeck {
-                deck_id,
-                view: None
-            }
-        );
-        assert_eq!(route(Destination::CreateDeck), Route::CreateDeck {});
-        assert_eq!(route(Destination::Activity), Route::Activity {});
-        assert_eq!(route(Destination::Playstyle), Route::Playstyle {});
+        for (destination, want) in [
+            (Destination::Decks, Route::DeckList {}),
+            (
+                Destination::Deck(deck_id),
+                Route::ViewDeck {
+                    deck_id,
+                    view: None,
+                },
+            ),
+            (Destination::CreateDeck, Route::CreateDeck {}),
+            (Destination::Commanders, Route::CommanderMaybeboard {}),
+            (
+                Destination::CommanderMaybeboard,
+                Route::CommanderMaybeboard {},
+            ),
+            (Destination::Playstyle, Route::Playstyle {}),
+            (
+                Destination::Card {
+                    slug: "sol-ring".to_owned(),
+                    id: deck_id,
+                },
+                Route::CardPrinting {
+                    slug: "sol-ring".to_owned(),
+                    id: deck_id,
+                    open: None,
+                    printing: None,
+                },
+            ),
+            (
+                Destination::Set("dsk".to_owned()),
+                Route::SetCards {
+                    code: "dsk".to_owned(),
+                    swipe: None,
+                },
+            ),
+            (Destination::Changelog, Route::About {}),
+            (
+                Destination::Guide("swiping"),
+                Route::GuidePage {
+                    slug: "swiping".to_owned(),
+                },
+            ),
+        ] {
+            assert_eq!(route(destination.clone()), want, "{destination:?}");
+        }
     }
 }

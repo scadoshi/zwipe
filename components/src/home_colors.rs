@@ -1,76 +1,106 @@
-//! Home's Colors panel: the shared [`ColorBars`], a bar per color with the
-//! card count across the user's decks, and a Playstyle chip in its header
-//! that opens the full screen.
+//! Home's Playstyle colors bar: one slim bar split into a segment per color the user's decks
+//! hold, each segment's pip centered in it and its share under it, under the Playstyle heading
+//! and a line naming the top two colors. A segment too narrow for its pip and share shows them
+//! under a mouse. The look is the `.home-colors*` rules in `magic.css`.
 
 use dioxus::prelude::*;
-use orangui::{Button, ButtonVariant, InfoButton};
-use zwipe_ui::screens::home::{self, PlayStyle};
+use orangui::InfoButton;
+use zwipe_ui::colors::Share;
+use zwipe_ui::screens::home::{self, Destination, PlayStyle};
 
 use crate::LoadFailed;
-use crate::color_bars::{ColorBars, ColorBarsGhost};
+use crate::color_bars::{COLORLESS_FILL, mana_var};
 
-/// The panel between Decks and the featured flavor card, in the Decks
-/// panel's style: Colors and its "?" centered in its header with the
-/// Playstyle chip in the right corner, then one compact bar per color in W U B R G order
-/// and colorless last, the pip at its left, the count at its end and the
-/// largest count at full width. Before any deck has a card it shows one line
-/// under the header instead; a failed fetch with nothing cached shows a muted
-/// line. The header's Playstyle chip stays in both, so the screen is always
-/// reachable from Home; while the fetch is out the whole panel is a ghost.
-/// Home's model decides which.
-///
-/// `onplaystyle` is the Playstyle chip and `oninfo` the header's "?", which
-/// the host answers with its Colors hint. With `onretry` the failed line
-/// offers Retry.
+/// The share, in percent, under which a segment hides its pip and share until hovered.
+const NARROW_SHARE_PCT: u32 = 8;
+
+/// The colors bar for `play_style`: the bar, its ghost while the summary loads, a line before any
+/// deck has a card, or the failure with `on_retry`. The heading links to Playstyle through `href`
+/// and `on_go`; its "?" calls `on_info`.
 #[component]
 pub fn HomeColors(
     play_style: PlayStyle,
-    onplaystyle: EventHandler,
-    oninfo: EventHandler,
-    #[props(default)] onretry: Option<EventHandler>,
+    href: Callback<Destination, String>,
+    on_go: EventHandler<Destination>,
+    on_info: EventHandler,
+    on_retry: EventHandler,
 ) -> Element {
     rsx! {
-        div { class: "container-sm flex-col home-flavor home-colors content-enter-delayed",
+        section { class: "home-colors",
+            div { class: "home-section-head",
+                h2 {
+                    a {
+                        class: "home-section-title-link",
+                        href: href.call(Destination::Playstyle),
+                        onclick: move |e: MouseEvent| {
+                            e.prevent_default();
+                            on_go.call(Destination::Playstyle);
+                        },
+                        {home::PLAYSTYLE}
+                    }
+                }
+                InfoButton { onclick: move |_| on_info.call(()) }
+            }
             match play_style {
-                PlayStyle::Bars(bars) => rsx! {
-                    PanelHeader { onplaystyle, oninfo }
-                    ColorBars { bars }
+                PlayStyle::Colors { shares, mostly } => rsx! {
+                    if let Some(mostly) = mostly {
+                        p { class: "home-colors-mostly", {mostly} }
+                    }
+                    ColorsBar { shares }
+                },
+                PlayStyle::Loading => rsx! {
+                    div { class: "home-colors-ghost", "aria-hidden": "true",
+                        span { class: "skeleton-bar ghost-text home-colors-mostly-ghost" }
+                        span { class: "skeleton-bar home-colors-bar-ghost" }
+                    }
                 },
                 PlayStyle::Empty => rsx! {
-                    PanelHeader { onplaystyle, oninfo }
                     ColorsEmpty {}
                 },
                 PlayStyle::Failed => rsx! {
-                    PanelHeader { onplaystyle, oninfo }
-                    if let Some(onretry) = onretry {
-                        LoadFailed { message: home::PLAY_STYLE_FAILED, on_retry: onretry, class: "home-colors-line" }
-                    } else {
-                        div { class: "message-empty home-colors-line", {home::PLAY_STYLE_FAILED} }
-                    }
-                },
-                PlayStyle::Loading => rsx! {
-                    // Everything ghosts until the summary lands: the title
-                    // and the "?" as bars their size in the middle, the chip
-                    // as a bare chip in the corner, then the six bars with a
-                    // pip and a count each.
-                    div { class: "skeleton-card-header settings-list-header home-panel-header-centered",
-                        div { class: "home-panel-header-title",
-                            div { class: "skeleton-bar skeleton-section-label home-panel-skeleton-title" }
-                            div { class: "skeleton-bar skeleton-chip skeleton-info-button" }
-                        }
-                        div { class: "home-panel-header-action",
-                            div { class: "skeleton-bar skeleton-chip skeleton-chip-md" }
-                        }
-                    }
-                    ColorBarsGhost {}
+                    LoadFailed { message: home::PLAY_STYLE_FAILED, on_retry, class: "home-section-line" }
                 },
             }
         }
     }
 }
 
-/// What the Colors bars show in their place before any deck has a card, on
-/// Home and in Playstyle's Colors section.
+/// The bar: a segment per share, as wide as its count, filled in its color with the pip in it
+/// and the share under it.
+#[component]
+fn ColorsBar(shares: Vec<Share>) -> Element {
+    rsx! {
+        div { class: "home-colors-bar",
+            for share in shares {
+                {
+                    let (pip, fill) = match share.color {
+                        Some(color) => (
+                            color.to_short_name().to_lowercase(),
+                            format!("var({})", mana_var(color)),
+                        ),
+                        None => ("c".to_owned(), COLORLESS_FILL.to_owned()),
+                    };
+                    let class = if share.pct < NARROW_SHARE_PCT {
+                        "home-colors-seg narrow"
+                    } else {
+                        "home-colors-seg"
+                    };
+                    rsx! {
+                        div { key: "{pip}", class, style: "--share: {share.count}; --fill: {fill};",
+                            span { class: "home-colors-fill",
+                                i { class: "ms ms-{pip} ms-cost" }
+                            }
+                            span { class: "home-colors-pct", "{share.pct}%" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// What the colors show in their place before any deck has a card, on Home and in Playstyle's
+/// Colors section.
 #[component]
 pub fn ColorsEmpty() -> Element {
     rsx! {
@@ -78,24 +108,33 @@ pub fn ColorsEmpty() -> Element {
     }
 }
 
-/// The panel's header: Colors and its "?" centered as one unit, the way
-/// the app header pairs its title and "?", the Playstyle chip alone in the
-/// right corner.
-#[component]
-fn PanelHeader(onplaystyle: EventHandler, oninfo: EventHandler) -> Element {
-    rsx! {
-        div { class: "settings-list-header home-panel-header-centered",
-            div { class: "home-panel-header-title",
-                h2 { class: "settings-list-title", {home::COLORS} }
-                InfoButton { onclick: move |_| oninfo.call(()) }
+#[cfg(test)]
+mod tests {
+    use zwipe_ui::colors::ColorCounts;
+
+    use super::*;
+
+    #[test]
+    fn each_color_is_a_segment_with_its_pip_and_share() {
+        let counts = ColorCounts {
+            cards: [6, 0, 0, 0, 13],
+            colorless: 1,
+        };
+        let html = dioxus_ssr::render_element(rsx! {
+            HomeColors {
+                play_style: PlayStyle::Colors { shares: counts.shares(), mostly: counts.mostly() },
+                href: Callback::new(|d: Destination| format!("{d:?}")),
+                on_go: move |_| {},
+                on_info: move |()| {},
+                on_retry: move |()| {},
             }
-            div { class: "home-panel-header-action",
-                Button {
-                    variant: ButtonVariant::Action,
-                    onclick: move |_| onplaystyle.call(()),
-                    {home::PLAYSTYLE}
-                }
-            }
-        }
+        });
+        assert_eq!(html.matches("class=\"home-colors-seg").count(), 3, "{html}");
+        assert!(html.contains("Mostly green and white"), "{html}");
+        assert!(
+            html.contains("home-colors-seg narrow"),
+            "colorless at 5%: {html}"
+        );
+        assert!(html.contains(r#"href="Playstyle""#), "{html}");
     }
 }
