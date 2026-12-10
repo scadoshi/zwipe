@@ -52,8 +52,9 @@ impl<S: Storage> ThemeStore<S> {
     }
 
     /// The stored theme. `None` when there is none or it does not parse; a
-    /// retired theme loads as its replacement, and one this build does not
-    /// have as the default theme in the same mode.
+    /// retired theme loads as its replacement, one this build does not
+    /// have as the default theme in the same mode, and a light pick of a
+    /// theme with no light mode as that theme in dark.
     pub fn load(&self) -> Option<ThemeConfig> {
         self.read().map(|stored| stored.theme.resolve())
     }
@@ -113,7 +114,7 @@ mod tests {
     fn a_saved_theme_loads_back() {
         let store = ThemeStore::new(MemoryStorage::default());
         let theme = ThemeConfig {
-            name: "nord".to_string(),
+            name: "github".to_string(),
             is_dark: false,
         };
         store.save(&theme);
@@ -124,11 +125,11 @@ mod tests {
     fn showing_a_theme_keeps_the_servers_record() {
         let store = ThemeStore::new(MemoryStorage::default());
         let dark = ThemeConfig {
-            name: "nord".to_string(),
+            name: "github".to_string(),
             is_dark: true,
         };
         let light = ThemeConfig {
-            name: "nord".to_string(),
+            name: "github".to_string(),
             is_dark: false,
         };
         store.save_synced(&dark);
@@ -141,13 +142,13 @@ mod tests {
     fn a_store_from_an_older_build_loads_with_no_server_record() {
         let storage = MemoryStorage::default();
         storage
-            .write(THEME_KEY, r#"{"name":"nord","is_dark":false}"#)
+            .write(THEME_KEY, r#"{"name":"github","is_dark":false}"#)
             .unwrap();
         let store = ThemeStore::new(storage);
         assert_eq!(
             store.load(),
             Some(ThemeConfig {
-                name: "nord".to_string(),
+                name: "github".to_string(),
                 is_dark: false
             })
         );
@@ -168,6 +169,24 @@ mod tests {
                 is_dark: false
             })
         );
+    }
+
+    #[test]
+    fn a_stored_light_pick_of_a_dark_only_theme_loads_as_that_theme_in_dark() {
+        for slug in components::DARK_ONLY_THEMES {
+            let storage = MemoryStorage::default();
+            let json = format!(
+                r#"{{"name":"{slug}","is_dark":false,"server":{{"name":"{slug}","is_dark":false}}}}"#
+            );
+            storage.write(THEME_KEY, &json).unwrap();
+            let store = ThemeStore::new(storage);
+            let dark = ThemeConfig {
+                name: (*slug).to_string(),
+                is_dark: true,
+            };
+            assert_eq!(store.load(), Some(dark.clone()), "{slug}");
+            assert_eq!(store.load_server(), Some(dark), "{slug}");
+        }
     }
 
     #[test]
@@ -227,22 +246,24 @@ mod tests {
         let colors: std::collections::HashMap<String, String> =
             serde_json::from_str(between(INDEX_HTML, "var colors = ", ";\n"))
                 .expect("the color map");
-        assert_eq!(colors.len(), components::ALLOWED_THEMES.len() * 2);
-        for theme in components::ALLOWED_THEMES {
-            for mode in ["dark", "light"] {
-                let block = between(
-                    components::THEMES_CSS,
-                    &format!(".theme-{theme}-{mode} {{"),
-                    "}",
-                );
-                let color = between(block, "--bg-primary:", ";").trim().to_lowercase();
-                assert_eq!(
-                    colors.get(&format!("{theme}-{mode}")),
-                    Some(&color),
-                    "{theme}-{mode}'s first paint differs from themes.css"
-                );
-            }
+        let classes = components::theme_classes();
+        assert_eq!(colors.len(), classes.len());
+        for class in &classes {
+            let block = between(components::THEMES_CSS, &format!(".{class} {{"), "}");
+            let color = between(block, "--bg-primary:", ";").trim().to_lowercase();
+            let key = class.strip_prefix("theme-").expect("a theme class");
+            assert_eq!(
+                colors.get(key),
+                Some(&color),
+                "{key}'s first paint differs from themes.css"
+            );
         }
+
+        // A light pick of a theme with no light color paints in its dark one.
+        assert!(
+            INDEX_HTML.contains(r#"colors[name + "-dark"] ? name + "-dark""#),
+            "index.html has no dark fallback for a theme with no light color"
+        );
 
         // html and body in the page color.
         let style = between(INDEX_HTML, "<style>", "</style>");

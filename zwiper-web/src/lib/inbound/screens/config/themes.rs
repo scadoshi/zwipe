@@ -16,7 +16,8 @@ use crate::outbound::theme_store::ThemeStore;
 
 /// Flips Dark/Light at once and saves it, with no toast, since the page
 /// repaints; a failure puts back the mode from before the click, and a
-/// reply overtaken by a newer click is ignored.
+/// reply overtaken by a newer click is ignored. A theme with no light mode
+/// stays dark, with nothing saved.
 pub(crate) fn use_toggle_dark_mode() -> Callback<()> {
     let mut theme: Signal<ThemeConfig> = use_context();
     let session: Signal<Option<Session>> = use_context();
@@ -27,7 +28,11 @@ pub(crate) fn use_toggle_dark_mode() -> Callback<()> {
         let next = ThemeConfig {
             name: prev.name.clone(),
             is_dark: !prev.is_dark,
-        };
+        }
+        .in_supported_mode();
+        if next == prev {
+            return;
+        }
         ThemeStore::browser().save(&next);
         theme.set(next.clone());
         if !signed_in(session) {
@@ -71,6 +76,7 @@ pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
     let authed = use_authed();
     let toggle = use_toggle_dark_mode();
     let is_dark = theme.read().is_dark;
+    let dark_only = theme.read().is_dark_only();
 
     let save = move |picked: ThemeConfig| {
         ThemeStore::browser().save(&picked);
@@ -103,7 +109,7 @@ pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
                     open,
                     theme,
                     on_save: save,
-                    trailing: rsx! { ModeSwitch { is_dark, on_toggle: toggle } },
+                    trailing: rsx! { ModeSwitch { is_dark, dark_only, on_toggle: toggle } },
                 }
             }
         }

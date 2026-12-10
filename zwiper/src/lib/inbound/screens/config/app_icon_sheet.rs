@@ -1,6 +1,7 @@
 //! The App icon drawer: Match theme first, then every theme as a row, each with
 //! the icon drawn in that theme's colors in the mode the icon is in now
-//! (Config's App icon row flips the mode), laid out like the theme sheet.
+//! (Config's App icon row flips the mode), laid out like the theme sheet. A
+//! theme with no light mode is drawn, and picked, in dark.
 
 use components::icons::CHECK;
 use components::{
@@ -35,6 +36,7 @@ fn IconRow(
     mut draft: Signal<Option<String>>,
 ) -> Element {
     let is_selected = draft() == pick;
+    let tile = tile.in_supported_mode();
     rsx! {
         button {
             class: if is_selected { "pref-row selected" } else { "pref-row" },
@@ -88,7 +90,8 @@ pub fn AppIconSheet(
             Some(name) => ThemeConfig {
                 name: name.clone(),
                 is_dark: icon.peek().is_dark,
-            },
+            }
+            .in_supported_mode(),
         };
         let switched = app_icon::set_follows_theme(picked.is_none()).and_then(|()| {
             if app_icon::current() == next {

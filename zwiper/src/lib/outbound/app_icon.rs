@@ -34,15 +34,16 @@ pub fn primary() -> ThemeConfig {
 
 /// The theme and mode the icon is drawn in now. A retired theme's icon reads
 /// as its replacement's, a theme this build does not have as the default
-/// theme in the same mode, and a name this build cannot read as the primary.
+/// theme in the same mode, a light icon of a theme with no light mode as its
+/// dark one, and a name this build cannot read as the primary.
 pub fn current() -> ThemeConfig {
     platform::current()
         .and_then(|name| parse(&name))
         .map_or_else(primary, ThemeConfig::resolve)
 }
 
-/// Moves an icon this build does not bundle (a retired theme's) onto the one
-/// [`current`] reads it as. A no-op once they match; on iOS the OS shows its
+/// Moves an icon this build does not offer (a retired theme's, or the light one of a
+/// theme with no light mode) onto the one [`current`] reads it as. A no-op once they match; on iOS the OS shows its
 /// own alert when it switches.
 pub fn replace_retired() {
     let Some(shown) = platform::current().and_then(|name| parse(&name)) else {
@@ -283,6 +284,16 @@ mod tests {
     }
 
     #[test]
+    fn a_light_icon_of_a_dark_only_theme_reads_as_its_dark_one() {
+        let _platform = platform_lock();
+        assert!(platform::set(Some("AppIcon-nord-light")).is_ok());
+        assert_eq!(current(), icon("nord", true));
+        replace_retired();
+        assert_eq!(platform::current().as_deref(), Some("AppIcon-nord-dark"));
+        assert!(platform::set(None).is_ok());
+    }
+
+    #[test]
     fn a_bundle_name_parses_back_keeping_the_themes_hyphens() {
         assert_eq!(
             parse("AppIcon-tokyo-night-light"),
@@ -318,11 +329,11 @@ mod tests {
     #[test]
     fn a_pick_reads_back_and_the_icon_follows_only_when_asked() {
         let _platform = platform_lock();
-        assert!(set(&icon("nord", false)).is_ok());
-        assert_eq!(current(), icon("nord", false));
+        assert!(set(&icon("github", false)).is_ok());
+        assert_eq!(current(), icon("github", false));
 
         follow(&icon("dracula", true));
-        assert_eq!(current(), icon("nord", false));
+        assert_eq!(current(), icon("github", false));
 
         assert!(set_follows_theme(true).is_ok());
         assert!(follows_theme());

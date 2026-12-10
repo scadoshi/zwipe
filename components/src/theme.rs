@@ -11,8 +11,9 @@ use orangui::ThemeConfig;
 use zwipe_core::domain::user::models::settings::{FoilEffect, GameColors, UserSettings};
 
 /// The theme a user's saved settings select. A retired slug moves to its
-/// replacement, and one this build does not know (a cut theme, or one added
-/// after it) falls back to the default theme in the same mode.
+/// replacement, one this build does not know (a cut theme, or one added
+/// after it) falls back to the default theme in the same mode, and a theme
+/// with no light mode reads as dark whatever mode was saved with it.
 #[must_use]
 pub fn theme_from_settings(settings: &UserSettings) -> ThemeConfig {
     ThemeConfig {
@@ -80,21 +81,14 @@ mod tests {
                 .and_then(|(_, rest)| rest.split_once('}'))
                 .map(|(body, _)| body)
         };
-        for theme in orangui::ALLOWED_THEMES {
-            for is_dark in [true, false] {
-                let class = super::ThemeConfig {
-                    name: (*theme).to_string(),
-                    is_dark,
-                }
-                .css_class();
-                let kit = block(orangui::THEMES_CSS, &class);
-                assert!(kit.is_some(), "orangui has no {class}");
-                assert_eq!(
-                    block(vendored, &class),
-                    kit,
-                    "zerver/assets/share_preview/themes.css' {class} differs from orangui's"
-                );
-            }
+        for class in orangui::theme_classes() {
+            let kit = block(orangui::THEMES_CSS, &class);
+            assert!(kit.is_some(), "orangui has no {class}");
+            assert_eq!(
+                block(vendored, &class),
+                kit,
+                "zerver/assets/share_preview/themes.css' {class} differs from orangui's"
+            );
         }
     }
 
@@ -109,7 +103,19 @@ mod tests {
             let shown = super::theme_from_settings(&settings(theme, dark));
             (shown.name, shown.is_dark)
         };
-        assert_eq!(read("nord", false), ("nord".to_string(), false));
+        assert_eq!(read("github", false), ("github".to_string(), false));
+        assert_eq!(read("osaka-jade", false), ("osaka-jade".to_string(), false));
+        for slug in orangui::DARK_ONLY_THEMES {
+            assert_eq!(
+                read(slug, false),
+                ((*slug).to_string(), true),
+                "a light mode saved with a dark-only theme reads as that theme in dark"
+            );
+            assert_eq!(
+                super::theme_from_settings(&settings(slug, false)).css_class(),
+                format!("theme-{slug}-dark")
+            );
+        }
         assert_eq!(read("visual-studio", true), ("vscode".to_string(), true));
         assert_eq!(
             read("flexoki", false),

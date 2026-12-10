@@ -100,6 +100,7 @@ pub fn saved(mut theme_config: Signal<ThemeConfig>, theme: Theme) {
 pub fn ThemeSaveSheet(open: Signal<bool>, on: EventHandler<Action>) -> Element {
     let theme_config: Signal<ThemeConfig> = use_context();
     let is_dark = theme_config.read().is_dark;
+    let dark_only = theme_config.read().is_dark_only();
     let toggle = use_callback(move |()| {
         let shown = theme_of(theme_config.peek().clone());
         on.call(Action::ToggleDarkMode { shown });
@@ -111,7 +112,7 @@ pub fn ThemeSaveSheet(open: Signal<bool>, on: EventHandler<Action>) -> Element {
             open,
             theme: theme_config,
             search: false,
-            trailing: rsx! { ModeSwitch { is_dark, on_toggle: toggle } },
+            trailing: rsx! { ModeSwitch { is_dark, dark_only, on_toggle: toggle } },
             on_save: move |picked: ThemeConfig| {
                 on.call(Action::KeepTheme(theme_of(picked)));
             },

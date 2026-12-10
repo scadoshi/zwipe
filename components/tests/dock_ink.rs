@@ -96,8 +96,8 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
     let blocks = blocks();
     assert_eq!(
         blocks.len(),
-        components::ALLOWED_THEMES.len() * 2,
-        "every theme block, dark and light"
+        components::theme_classes().len(),
+        "every theme block"
     );
     let mut bad = Vec::new();
     for (name, colors) in &blocks {

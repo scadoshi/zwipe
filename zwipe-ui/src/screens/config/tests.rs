@@ -210,6 +210,22 @@ fn dark_mode_shows_at_once_and_saves_the_same_theme() {
 }
 
 #[test]
+fn a_dark_only_theme_does_not_toggle_to_light() {
+    let mut state = State::new();
+    let nord = |dark_mode| Theme {
+        name: "nord".to_owned(),
+        dark_mode,
+    };
+    assert_eq!(
+        state.update(Action::ToggleDarkMode { shown: nord(true) }),
+        []
+    );
+    // A light mode held from before the theme lost it can still leave for dark.
+    let effects = state.update(Action::ToggleDarkMode { shown: nord(false) });
+    assert_eq!(effects.first(), Some(&Effect::ShowTheme(nord(true))));
+}
+
+#[test]
 fn a_saved_dark_mode_draws_the_reply_without_a_toast() {
     let mut state = State::new();
     let effects = state.update(Action::ToggleDarkMode {

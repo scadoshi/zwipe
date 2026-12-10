@@ -465,6 +465,17 @@ mod tests {
     }
 
     #[test]
+    fn the_first_paint_script_paints_orangui_s_dark_only_themes_dark() {
+        let html = include_str!("../index.html");
+        let slugs: Vec<String> = ::components::DARK_ONLY_THEMES
+            .iter()
+            .map(|slug| format!("\"{slug}\""))
+            .collect();
+        let list = format!("var darkOnly = [{}];", slugs.join(", "));
+        assert!(html.contains(&list), "index.html lacks {list}");
+    }
+
+    #[test]
     fn the_first_paint_script_retires_the_themes_orangui_retires() {
         let html = include_str!("../index.html");
         for (from, to) in ::components::RETIRED_THEMES {

@@ -4,29 +4,28 @@
 
 use dioxus::prelude::*;
 
-use crate::ModeIcon;
+use crate::ModeSquare;
 
 /// The sun for light and the moon for dark, two squares, the mode in use filled in
 /// the accent. A press on the other one calls `on_toggle`, which flips the mode and saves it;
-/// a press on the one in use does nothing.
+/// a press on the one in use does nothing. With `dark_only`, for a theme with no light mode,
+/// the moon is the one filled and the sun is disabled.
 #[component]
-pub fn ModeSwitch(is_dark: bool, on_toggle: Callback<()>) -> Element {
+pub fn ModeSwitch(is_dark: bool, dark_only: bool, on_toggle: Callback<()>) -> Element {
+    let is_dark = is_dark || dark_only;
     rsx! {
         div { class: "mode-pair", role: "group", "aria-label": "Mode",
             for dark in [false, true] {
-                button {
+                ModeSquare {
                     key: "{dark}",
-                    r#type: "button",
-                    class: if dark == is_dark { "btn-action nav-icon active" } else { "btn-action nav-icon" },
-                    "aria-label": if dark { "Dark" } else { "Light" },
-                    title: if dark { "Dark" } else { "Light" },
-                    "aria-pressed": if dark == is_dark { "true" } else { "false" },
-                    onclick: move |_| {
-                        if dark != is_dark {
+                    dark,
+                    lit: dark == is_dark,
+                    dark_only,
+                    on_press: move |pressed: bool| {
+                        if pressed != is_dark {
                             on_toggle.call(());
                         }
                     },
-                    ModeIcon { dark }
                 }
             }
         }
@@ -37,17 +36,52 @@ pub fn ModeSwitch(is_dark: bool, on_toggle: Callback<()>) -> Element {
 mod tests {
     use super::*;
 
-    fn render(is_dark: bool) -> String {
-        #[derive(Props, Clone, Copy, PartialEq)]
-        struct Shape {
-            is_dark: bool,
-        }
+    #[derive(Props, Clone, Copy, PartialEq)]
+    struct Shape {
+        is_dark: bool,
+        dark_only: bool,
+    }
+
+    fn render_shape(shape: Shape) -> String {
         fn app(shape: Shape) -> Element {
-            rsx! { ModeSwitch { is_dark: shape.is_dark, on_toggle: |()| {} } }
+            rsx! {
+                ModeSwitch { is_dark: shape.is_dark, dark_only: shape.dark_only, on_toggle: |()| {} }
+            }
         }
-        let mut dom = VirtualDom::new_with_props(app, Shape { is_dark });
+        let mut dom = VirtualDom::new_with_props(app, shape);
         dom.rebuild_in_place();
         dioxus_ssr::render(&dom)
+    }
+
+    fn render(is_dark: bool) -> String {
+        render_shape(Shape {
+            is_dark,
+            dark_only: false,
+        })
+    }
+
+    #[test]
+    fn a_dark_only_theme_disables_light_and_fills_dark() {
+        // A light mode stored before the theme lost it still draws the pair as dark.
+        for is_dark in [false, true] {
+            let html = render_shape(Shape {
+                is_dark,
+                dark_only: true,
+            });
+            let mut buttons = html.split("<button").skip(1);
+            let light = buttons.next().expect("light");
+            let dark = buttons.next().expect("dark");
+            assert!(
+                light.contains(r#"aria-label="Light""#) && light.contains("disabled"),
+                "{light}"
+            );
+            assert!(!light.contains("active"), "{light}");
+            assert!(
+                dark.contains("nav-icon active") && !dark.contains("disabled"),
+                "{dark}"
+            );
+        }
+        assert!(!render(false).contains("disabled"));
     }
 
     #[test]

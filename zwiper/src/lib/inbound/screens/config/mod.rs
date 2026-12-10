@@ -194,13 +194,18 @@ pub fn Config() -> Element {
     let cache: CatalogCache = use_context();
     use_effect(move || cache.ensure(&[Kind::UbFranchises], driver.client));
 
-    // The home-screen icon's own mode, apart from the app's.
+    // The home-screen icon's own mode, apart from the app's. A theme with no light mode keeps
+    // its dark icon.
     let toggle_app_icon_dark = move |_| {
         let prev = app_icon_theme.read().clone();
         let next = ThemeConfig {
-            name: prev.name,
+            name: prev.name.clone(),
             is_dark: !prev.is_dark,
-        };
+        }
+        .in_supported_mode();
+        if next == prev {
+            return;
+        }
         match app_icon::set(&next) {
             Ok(()) => app_icon_theme.set(next),
             Err(e) => {
@@ -254,7 +259,11 @@ pub fn Config() -> Element {
                         span { "Matches theme" }
                     } else {
                         span { { user::settings::display_theme_name(&app_icon_theme().name) } }
-                        DarkModeButton { is_dark: app_icon_theme().is_dark, onclick: toggle_app_icon_dark }
+                        DarkModeButton {
+                            is_dark: app_icon_theme().is_dark,
+                            dark_only: app_icon_theme().is_dark_only(),
+                            onclick: toggle_app_icon_dark,
+                        }
                     }
                     IconButton {
                         label: model::CHANGE_APP_ICON,

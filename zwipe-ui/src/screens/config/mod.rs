@@ -7,6 +7,7 @@
 #[cfg(test)]
 mod tests;
 
+use orangui_core::theme;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::domain::user::settings::{
     FoilEffect, GameColors, SwipeConfirmations, SwipeStyle, UserSettings,
@@ -424,8 +425,12 @@ impl State {
         vec![Effect::ShowGameColors(settings.game_colors)]
     }
 
-    /// Shows `shown` in the other mode at once and saves it.
+    /// Shows `shown` in the other mode at once and saves it. A theme with no light mode
+    /// stays as it is, with nothing sent.
     fn toggle_dark_mode(&mut self, shown: Theme) -> Vec<Effect> {
+        if shown.dark_mode && theme::is_dark_only(&shown.name) {
+            return Vec::new();
+        }
         let next = Theme {
             name: shown.name.clone(),
             dark_mode: !shown.dark_mode,

@@ -44,14 +44,17 @@ mod tests {
     fn a_launch_starts_in_the_theme_it_last_showed_over_the_sessions_copy() {
         // The session's copy is from the last login or refresh; the store
         // holds the toggle made since.
-        let shown = initial_theme(Some(&settings("nord", true)), Some(theme("nord", false)));
-        assert_eq!(shown, theme("nord", false));
+        let shown = initial_theme(
+            Some(&settings("github", true)),
+            Some(theme("github", false)),
+        );
+        assert_eq!(shown, theme("github", false));
     }
 
     #[test]
     fn with_nothing_stored_the_session_decides() {
-        let shown = initial_theme(Some(&settings("nord", true)), None);
-        assert_eq!(shown, theme("nord", true));
+        let shown = initial_theme(Some(&settings("github", true)), None);
+        assert_eq!(shown, theme("github", true));
     }
 
     #[test]

@@ -90,9 +90,12 @@
                     var stored = JSON.parse(localStorage.getItem("zwipe.theme"));
                     // orangui's RETIRED_THEMES: a retired slug paints as its replacement.
                     var retired = { "ristretto": "monokai-pro-ristretto", "visual-studio": "vscode" };
+                    // orangui's DARK_ONLY_THEMES: a theme with no light mode paints dark.
+                    var darkOnly = ["matte-black", "miasma", "monokai-pro-ristretto", "nord", "vantablack"];
                     if (stored && stored.name) {
                         var name = retired[stored.name] || stored.name;
-                        document.body.className = "theme-" + name + "-" + (stored.is_dark ? "dark" : "light");
+                        var dark = stored.is_dark || darkOnly.indexOf(name) !== -1;
+                        document.body.className = "theme-" + name + "-" + (dark ? "dark" : "light");
                     }
                 } catch (e) {}
                 try {
