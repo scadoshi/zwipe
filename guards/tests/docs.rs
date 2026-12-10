@@ -1,14 +1,14 @@
 //! Markdown rules over every tracked Markdown file.
 
-mod common;
+use std::error::Error;
 
-use common::{Hit, assert_clean, files, read};
+use guards::{Hit, clean, files, none, read};
 
 #[test]
-fn no_em_dashes_in_markdown() {
+fn no_em_dashes_in_markdown() -> Result<(), Box<dyn Error>> {
     let mut hits = Vec::new();
-    for path in files("", &["md"]) {
-        let text = read(&path);
+    for path in files("", &["md"])? {
+        let text = read(&path)?;
         let mut in_fence = false;
         for (number, line) in (1..).zip(text.lines()) {
             let trimmed = line.trim_start();
@@ -23,20 +23,21 @@ fn no_em_dashes_in_markdown() {
             }
         }
     }
-    assert_clean(
+    clean(
         "No em dashes in Markdown outside code fences; reword with a colon, comma, period or parentheses:",
         hits,
-    );
+    )?;
+    Ok(())
 }
 
 #[test]
-fn skills_have_frontmatter() {
+fn skills_have_frontmatter() -> Result<(), Box<dyn Error>> {
     let mut broken = Vec::new();
-    for path in files(".claude/skills", &["md"]) {
+    for path in files(".claude/skills", &["md"])? {
         if !path.ends_with("/SKILL.md") {
             continue;
         }
-        let text = read(&path);
+        let text = read(&path)?;
         let mut lines = text.lines();
         let opens = lines.next() == Some("---");
         let header: Vec<&str> = lines.by_ref().take_while(|line| *line != "---").collect();
@@ -46,9 +47,9 @@ fn skills_have_frontmatter() {
             broken.push(path);
         }
     }
-    assert!(
-        broken.is_empty(),
-        "A SKILL.md opens with YAML frontmatter: `---`, a `name:` line, a `description:` line, then `---`:\n  {}",
-        broken.join("\n  ")
-    );
+    none(
+        "A SKILL.md opens with YAML frontmatter: `---`, a `name:` line, a `description:` line, then `---`:",
+        &broken,
+    )?;
+    Ok(())
 }
