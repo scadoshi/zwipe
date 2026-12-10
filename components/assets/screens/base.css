@@ -519,6 +519,7 @@ button {
     width: auto;
     margin: 0 0 0 0.375rem;
     background: none;
+    box-shadow: none;
     color: inherit;
 }
 

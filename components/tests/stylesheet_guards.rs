@@ -246,6 +246,36 @@ const MAGIC_ROWS: &[Row] = &[
         "every chip of the app's own stands the kit's chip height",
     ),
     (
+        "",
+        ":is(.tag-chip, .chip-xs, .card-action-btn, .card-flip-button, .card-filter-result, .otag-examples-btn, .app-nav-logout, .app-nav-back):where(button, a, label, [role=\"button\"]):where(:not(:active, :disabled, .disabled, [aria-disabled=\"true\"]))",
+        Want::Has("box-shadow: var(--shadow-control);"),
+        "the app's own pressed chips and buttons cast the kit's control shadow; a span of the same class stays flat",
+    ),
+    (
+        "",
+        ".chip:has(i.ms.ms-cost):where(button, a, [role=\"button\"]):where(:not(:active, :disabled, .disabled, [aria-disabled=\"true\"]))",
+        Want::Has("box-shadow: inset 0 0 0 1.5px var(--pip-fill), var(--shadow-control);"),
+        "a pressed pip chip keeps its colored ring over the control shadow",
+    ),
+    (
+        "",
+        ".card-flip-button",
+        Want::Lacks("box-shadow"),
+        "the flip button casts the shared control shadow, not one of its own",
+    ),
+    (
+        "",
+        ".card-row-collapse-inner",
+        Want::Has("padding-bottom: var(--space-2);"),
+        "a folded row's clip leaves room for its bottom buttons' shadow",
+    ),
+    (
+        "",
+        ".card-row-collapse-inner",
+        Want::Has("margin-bottom: calc(-1 * var(--space-2));"),
+        "the room for the shadow adds nothing to the row's height",
+    ),
+    (
         PHONE_CARD_ACTIONS,
         ".card-action-btn",
         Want::Lacks("height"),
