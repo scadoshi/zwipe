@@ -11,7 +11,7 @@ use dioxus::prelude::*;
 use orangui::{FieldLabel, TextInput};
 use zwipe_ui::screens::deck_import::{
     self, Action, BACK, BOARD, Board, FAILED, FROM, IMPORTED, MODE, MODES, SET_ON_DECK, Source,
-    State, TEXT_FORMAT, TEXT_LABEL, TITLE, URL_FORMAT, URL_LABEL, count_line, mode_label,
+    State, TEXT_LABEL, TITLE, URL_LABEL, count_line, mode_label,
 };
 
 use crate::icons::CHECK;
@@ -174,7 +174,6 @@ fn ImportForm(
                 spellcheck: "false",
                 oninput: move |e| text.set(e.value()),
             }
-            p { class: "text-muted text-sm import-hint", {TEXT_FORMAT} }
         } else {
             // Enter in the link sends the import; the decklist's Enter is a new line.
             form {
@@ -195,9 +194,6 @@ fn ImportForm(
                         }
                         typed
                     }),
-                }
-                if !errored {
-                    p { class: "text-muted text-sm import-hint", {URL_FORMAT} }
                 }
             }
         }

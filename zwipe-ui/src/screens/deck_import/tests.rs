@@ -517,9 +517,7 @@ fn the_copy_matches_the_app() {
     assert_eq!(TITLE, "Import");
     assert_eq!((FROM, MODE, BOARD), ("From", "Mode", "Board"));
     assert_eq!(TEXT_LABEL, "Paste decklist");
-    assert_eq!(TEXT_FORMAT, "One card per line, like: 1 Krenko, Mob Boss");
     assert_eq!(URL_LABEL, "Paste an Archidekt deck URL");
-    assert_eq!(URL_FORMAT, "Paste a link like archidekt.com/decks/123456");
     assert_eq!((IMPORTED, FAILED), ("Imported", "Failed"));
     assert_eq!(BACK, "Back");
     assert_eq!(

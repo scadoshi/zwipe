@@ -309,8 +309,18 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 bullet(vec![
                     text("Paste a decklist, or switch "),
                     key("From"),
-                    text(" to an Archidekt deck link"),
+                    text(" to an Archidekt deck link, like archidekt.com/decks/123456"),
                 ]),
+                bullet(vec![text(
+                    "A decklist is one card per line, with or without a count: 1 Krenko, Mob \
+                     Boss, 4x Lightning Bolt, or just Sol Ring",
+                )]),
+                bullet(vec![text(
+                    "A set and number after the name picks that printing: 1 Opt (XLN) 65",
+                )]),
+                bullet(vec![text(
+                    "Lists copied from Moxfield, Archidekt or Arena paste in as they are",
+                )]),
                 bullet(vec![
                     key("Archidekt"),
                     text(" also sets the deck's format and commander, if the deck has none yet"),
