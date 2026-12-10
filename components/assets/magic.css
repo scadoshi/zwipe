@@ -3480,7 +3480,7 @@ html.keyboard-up .swipe-dock-pair {
         margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-2)) 0;
     }
 
-    .deck-side .settings-row:not(.info-row-stacked) {
+    .deck-side .settings-row:not(.info-row-stacked, .deck-warning-row) {
         flex-wrap: nowrap;
     }
 
