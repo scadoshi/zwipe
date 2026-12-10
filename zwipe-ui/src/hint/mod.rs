@@ -30,12 +30,16 @@ pub enum Role {
     Secondary,
     /// The tertiary accent.
     Tertiary,
-    /// The success color: adds and right swipes.
+    /// The success color: a swipe that adds or picks.
     Success,
-    /// The error color: removals, skips and left swipes.
+    /// The error color: a swipe that removes.
     Error,
-    /// The warning color: the maybeboard, resets and up swipes.
+    /// The warning color: something the user has to act on.
     Warning,
+    /// The maybe color: a swipe that sets a card aside, to the maybeboard or for later.
+    Maybe,
+    /// No color, bold in the text color: a swipe that passes over a card or undoes.
+    Plain,
 }
 
 impl Role {
@@ -50,6 +54,8 @@ impl Role {
             Self::Success => "--color-success",
             Self::Error => "--color-error",
             Self::Warning => "--color-warning",
+            Self::Maybe => "--color-maybe",
+            Self::Plain => "--text-primary",
         }
     }
 }
@@ -409,6 +415,8 @@ mod tests {
     fn roles_name_the_css_variables_the_app_uses() {
         assert_eq!(Role::Tertiary.css_var(), "--accent-tertiary");
         assert_eq!(Role::Warning.css_var(), "--color-warning");
+        assert_eq!(Role::Maybe.css_var(), "--color-maybe");
+        assert_eq!(Role::Plain.css_var(), "--text-primary");
     }
 
     /// Every hint's body: each topic, each one-time hint for a verified and an unverified

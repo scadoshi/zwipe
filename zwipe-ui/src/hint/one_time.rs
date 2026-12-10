@@ -229,11 +229,11 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     text("Swipe "),
                     emph("right", Role::Success),
                     text(" adds, "),
-                    emph("left", Role::Tertiary),
+                    emph("left", Role::Plain),
                     text(" skips for a week, "),
-                    emph("up", Role::Warning),
+                    emph("up", Role::Maybe),
                     text(" sends to the maybeboard, "),
-                    emph("down", Role::Tertiary),
+                    emph("down", Role::Plain),
                     text(" undoes"),
                 ]),
                 bullet(vec![
@@ -258,17 +258,17 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 ]),
                 bullet(vec![
                     text("Swipe "),
-                    emph("left", Role::Tertiary),
+                    emph("left", Role::Plain),
                     text(" keeps it"),
                 ]),
                 bullet(vec![
                     text("Swipe "),
-                    emph("up", Role::Warning),
+                    emph("up", Role::Maybe),
                     text(" moves it between mainboard and maybeboard"),
                 ]),
                 bullet(vec![
                     text("Swipe "),
-                    emph("down", Role::Tertiary),
+                    emph("down", Role::Plain),
                     text(" or "),
                     icon_key(KeyIcon::ArrowDown),
                     text(" undoes the last swipe, even at the end of the stack"),
@@ -375,12 +375,12 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             vec![
                 bullet(vec![
                     text("Swipe "),
-                    emph("left", Role::Success),
+                    emph("left", Role::Plain),
                     text(" for the next card"),
                 ]),
                 bullet(vec![
                     text("Swipe "),
-                    emph("down", Role::Secondary),
+                    emph("down", Role::Plain),
                     text(" to go back one"),
                 ]),
             ],
@@ -391,7 +391,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 line(vec![text("Commanders you save land here")]),
                 bullet(vec![
                     text("Swipe "),
-                    emph("up", Role::Warning),
+                    emph("up", Role::Maybe),
                     text(" while picking a commander saves it here"),
                 ]),
                 bullet(vec![
@@ -466,7 +466,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
 fn up_saves() -> Block {
     bullet(vec![
         text("Swipe "),
-        emph("up", Role::Warning),
+        emph("up", Role::Maybe),
         text(" saves it to your commander maybeboard"),
     ])
 }
@@ -484,14 +484,14 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
             ]),
             bullet(vec![
                 text("Swipe "),
-                emph("left", Role::Error),
+                emph("left", Role::Plain),
                 text(" skips it for a week"),
             ]),
         ],
         SwipeSelectMode::StartsDeck => vec![
             bullet(vec![
                 text("Swipe "),
-                emph("left", Role::Error),
+                emph("left", Role::Plain),
                 text(" skips it"),
             ]),
             up_saves(),
@@ -509,7 +509,7 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
             ]),
             bullet(vec![
                 text("Swipe "),
-                emph("left", Role::Error),
+                emph("left", Role::Plain),
                 text(" skips it"),
             ]),
         ],
@@ -528,7 +528,7 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
     }
     blocks.push(bullet(vec![
         text("Swipe "),
-        emph("down", Role::Tertiary),
+        emph("down", Role::Plain),
         text(" undoes the last swipe"),
     ]));
     let title = match mode {
@@ -589,9 +589,9 @@ fn commanders_hint() -> HintContent {
             bullet(vec![
                 emph("right", Role::Success),
                 text(" starts a deck, "),
-                emph("up", Role::Warning),
+                emph("up", Role::Maybe),
                 text(" saves, "),
-                emph("left", Role::Error),
+                emph("left", Role::Plain),
                 text(" skips"),
             ]),
             bullet(vec![
