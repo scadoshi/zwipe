@@ -3310,6 +3310,7 @@ html.keyboard-up .swipe-dock-pair {
     top: 100%;
     left: 50%;
     translate: -50% 0.5rem;
+    background-color: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
     opacity: 0;
     pointer-events: none;
     transition: opacity 180ms ease;
@@ -3336,7 +3337,11 @@ html.keyboard-up .swipe-dock-pair {
 /* A phone's hand: a hand of more than five shows its first five, fanned
    as a hand of five. */
 @media (max-width: 599px) {
+    /* Side room for the outer cards' turned corners, so no card is cut at
+       the screen's edge. */
     .home-hand {
+        padding-left: 1.75rem;
+        padding-right: 1.75rem;
         --hand-w: min(15rem, calc(100% / (0.6 * var(--hand-count-narrow) + 0.4)));
     }
 
