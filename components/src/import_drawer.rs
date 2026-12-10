@@ -65,9 +65,16 @@ pub fn ImportDrawer(
         }
     });
     let mut confirm_open = use_signal(|| false);
-    use_effect(move || confirm_open.set(confirm().is_some()));
+    // Each effect writes only on a change: a write wakes the other even when the value is the
+    // same, and the two would run each other forever.
     use_effect(move || {
-        if !confirm_open() {
+        let asking = confirm().is_some();
+        if *confirm_open.peek() != asking {
+            confirm_open.set(asking);
+        }
+    });
+    use_effect(move || {
+        if !confirm_open() && confirm.peek().is_some() {
             confirm.set(None);
         }
     });
