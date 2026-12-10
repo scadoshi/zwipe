@@ -277,21 +277,21 @@ pub fn DeckHead(
                     }
                 }
                 div { class: "deck-head-meta",
-                    span { class: "stat-chip stat-chip-p5", {cards_label(facts.cards)} }
+                    span { class: "stat-chip", {cards_label(facts.cards)} }
                     if let Some(format) = facts.format {
-                        span { class: "stat-chip stat-chip-p3", "{format.display_name()}" }
+                        span { class: "stat-chip", "{format.display_name()}" }
                     }
                     if let Some(power) = facts.power_level {
-                        span { class: "stat-chip stat-chip-p5", "{power.display_name()}" }
+                        span { class: "stat-chip", "{power.display_name()}" }
                     }
                     for name in facts.zone_names.iter() {
-                        span { key: "{name}", class: "stat-chip stat-chip-p3", "{name}" }
+                        span { key: "{name}", class: "stat-chip stat-chip-zone", "{name}" }
                     }
                     for tag in facts.tags.iter() {
                         span { key: "{tag}", class: "stat-chip stat-chip-muted", "{tag}" }
                     }
                     for tag in facts.other_tags.iter() {
-                        span { key: "{tag}", class: "stat-chip stat-chip-p5", "{tag}" }
+                        span { key: "{tag}", class: "stat-chip", "{tag}" }
                     }
                     if let Some(price) = facts.price {
                         span { class: "stat-chip stat-chip-money", "{price}" }

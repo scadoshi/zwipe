@@ -17,8 +17,8 @@ use crate::{ChipGhostItem, ChipRowGhost};
 /// target in the bare chip's tone, then the price, each as `(tone class, words as wide as a
 /// loaded chip's)`, so they wrap where a loaded row's do.
 const ROW_CHIPS: [(&str, &str); 4] = [
-    ("stat-chip-p3", "Commander"),
-    ("stat-chip-p3", "Atraxa, Praetors' Voice"),
+    ("", "Commander"),
+    ("stat-chip-zone", "Atraxa, Praetors' Voice"),
     ("", "100/100 cards"),
     ("stat-chip-money", "$000.00"),
 ];

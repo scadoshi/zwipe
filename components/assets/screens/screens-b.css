@@ -1272,8 +1272,8 @@
 
 /* Compound selectors so the role colors outrank the chip's own tone. */
 .stat-chip.deck-featured-role-zone {
-    color: var(--ink-palette-3, var(--palette-3));
-    background-color: color-mix(in srgb, var(--palette-3) 12%, var(--bg-primary));
+    color: var(--color-command);
+    background-color: color-mix(in srgb, var(--color-command) 12%, var(--bg-primary));
 }
 
 .stat-chip.deck-featured-role-mvp {

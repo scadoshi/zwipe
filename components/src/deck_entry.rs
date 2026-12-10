@@ -76,10 +76,10 @@ pub fn DeckEntry(
                     }
                     div { class: "deck-row-chips",
                         if let Some(format) = profile.format {
-                            span { class: "stat-chip stat-chip-p3", "{format.display_name()}" }
+                            span { class: "stat-chip", "{format.display_name()}" }
                         }
                         for name in zone {
-                            span { key: "{name}", class: "stat-chip stat-chip-p3", "{name}" }
+                            span { key: "{name}", class: "stat-chip stat-chip-zone", "{name}" }
                         }
                         span { class: count_class, "{count}" }
                         if let Some(price) = price {

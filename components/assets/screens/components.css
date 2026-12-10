@@ -201,7 +201,7 @@
    the only long one, shares the format chip line: it breaks lines as a
    short chip, takes the room left and cuts with an ellipsis. */
 @media (max-width: 40rem) {
-    .deck-row-chips .stat-chip-p3 + .stat-chip-p3 {
+    .deck-row-chips .stat-chip + .stat-chip-zone {
         flex: 1 1 6rem;
         max-width: max-content;
         min-width: 0;

@@ -3588,8 +3588,8 @@ html.keyboard-up .swipe-dock-pair {
 
 /* Compound selectors so the role colors outrank the chip's own tone. */
 .stat-chip.deck-head-card-role-zone {
-    color: var(--ink-palette-3, var(--palette-3));
-    background-color: color-mix(in srgb, var(--palette-3) 12%, var(--bg-primary));
+    color: var(--color-command);
+    background-color: color-mix(in srgb, var(--color-command) 12%, var(--bg-primary));
 }
 
 .stat-chip.deck-head-card-role-mvp {
@@ -5579,4 +5579,11 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 /* The activity heatmap is progress: the theme's aqua where it has one. */
 .heat-grid {
     --heat-color: var(--color-progress);
+}
+
+/* A command zone card's name as a chip: the command zone's own color, the one
+   place it shows on a deck's row and header. */
+.stat-chip-zone {
+    --tone: var(--color-command);
+    --tone-ink: var(--color-command);
 }
