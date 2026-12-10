@@ -103,7 +103,7 @@
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
     font-size: 0.75rem;
     line-height: 1.4;
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 /* ---- Fold (components::Fold, components::SeeMore) ----
