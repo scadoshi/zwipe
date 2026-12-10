@@ -2,8 +2,8 @@
  * Inlined by zwiper and zite through the MAGIC_CSS constant, after orangui's
  * THEMES_CSS and COMPONENTS_CSS. Rules reference theme CSS variables, so a
  * component resolves to whichever theme the host has active. The one set of
- * color literals is the mana pips' classic look (`.pips-classic` and the
- * colorless ink). */
+ * color literals is the classic game colors (`.pips-classic`: the mana pips,
+ * the colorless ink and the rarity chips). */
 
 /* The reading column every text page shares (the privacy policy, the changelog and About, the
    guides) in the web app, the app and on zwipe.net. */
@@ -880,9 +880,43 @@ i.ms.ms-cost.ms-gp {
     background-color: color-mix(in srgb, var(--palette-1) 12%, var(--tone-base, transparent));
 }
 
+/* Rarity is game color, like a mana pip: the theme's own hue for each rarity,
+   a tint under its ink. A rarity with no color of its own reads as common. */
 .detail-chip-rarity {
-    color: var(--ink-palette-4, var(--palette-4));
-    background-color: color-mix(in srgb, var(--palette-4) 12%, var(--tone-base, transparent));
+    --rarity: var(--color-rarity-common);
+    color: var(--rarity);
+    background-color: color-mix(in srgb, var(--rarity) 12%, var(--tone-base, transparent));
+}
+
+.detail-chip-rarity[data-rarity="uncommon"] {
+    --rarity: var(--color-rarity-uncommon);
+}
+
+.detail-chip-rarity[data-rarity="rare"] {
+    --rarity: var(--color-rarity-rare);
+}
+
+.detail-chip-rarity[data-rarity="mythic"] {
+    --rarity: var(--color-rarity-mythic);
+}
+
+/* Classic game colors fill the chip in the printed symbol's silver, gold or
+   orange under dark ink, as a classic pip does, so it reads on any theme. */
+.pips-classic .detail-chip-rarity:is([data-rarity="uncommon"], [data-rarity="rare"], [data-rarity="mythic"]) {
+    color: #1a1718;
+    background-color: var(--rarity);
+}
+
+.pips-classic .detail-chip-rarity[data-rarity="uncommon"] {
+    --rarity: #b5c2cc;
+}
+
+.pips-classic .detail-chip-rarity[data-rarity="rare"] {
+    --rarity: #dcc473;
+}
+
+.pips-classic .detail-chip-rarity[data-rarity="mythic"] {
+    --rarity: #e8823a;
 }
 
 .detail-chip-set {

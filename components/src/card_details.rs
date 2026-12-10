@@ -197,7 +197,11 @@ pub(crate) fn KindChips(
             if !type_line.is_empty() {
                 span { class: "detail-chip detail-chip-type", "{type_line}" }
             }
-            span { class: "detail-chip detail-chip-rarity", "{rarity}" }
+            span {
+                class: "detail-chip detail-chip-rarity",
+                "data-rarity": rarity.to_lowercase(),
+                "{rarity}"
+            }
         }
     }
 }
