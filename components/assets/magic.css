@@ -5143,16 +5143,19 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     text-align: left;
 }
 
+/* A table's bar columns, each under its own heading, in three calm hues that
+   carry no job here: the theme's blue, aqua and purple, or its accent where
+   it has none. */
 .data-bar-p3 {
-    --data-bar-tone: var(--palette-3);
+    --data-bar-tone: var(--hue-blue, var(--accent-primary));
 }
 
 .data-bar-p5 {
-    --data-bar-tone: var(--palette-5);
+    --data-bar-tone: var(--hue-aqua, var(--hue-green, var(--accent-primary)));
 }
 
 .data-bar-p2 {
-    --data-bar-tone: var(--palette-2);
+    --data-bar-tone: var(--hue-purple, var(--accent-primary));
 }
 
 /* A loading bar is its own bar in its own color, its fill a ghost
