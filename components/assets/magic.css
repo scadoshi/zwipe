@@ -5848,3 +5848,14 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     min-height: var(--button-h, 2.25rem);
     text-align: center;
 }
+
+/* Buttons that stand together beside a heading sit as close as the nav's
+   icon buttons, so they read as one set. Chips beside them keep the wider
+   gap. */
+.group-head :is(.card-group-tail, .deck-stack-tail, .deck-fold-accessory) > :is(button, .more-menu) + :is(button, .more-menu) {
+    margin-left: -6px;
+}
+
+.deck-head-name > :is(button, .more-menu) + :is(button, .more-menu) {
+    margin-left: calc(2px - var(--space-3));
+}

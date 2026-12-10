@@ -1784,11 +1784,25 @@ body {
     }
 }
 
-/* Beside two columns of rows, the controls are one column wide, so Quick
-   add's field ends where the rows under it end. */
+/* Beside two columns of rows there is room across, so the controls share
+   lines: Quick add opens the first and takes what its neighbors leave, and
+   each labeled group follows on, wrapping whole. */
 @media (min-width: 75rem) {
     .deck-main > .deck-controls {
-        width: calc((100% - var(--space-4)) / 2);
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2) var(--space-5);
+        width: 100%;
+    }
+
+    .deck-main > .deck-controls > .quick-add {
+        flex: 1 1 20rem;
+        min-width: 0;
+    }
+
+    .deck-main > .deck-controls > .chip-row {
+        flex: 0 1 auto;
     }
 }
 
