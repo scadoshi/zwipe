@@ -3310,7 +3310,8 @@ html.keyboard-up .swipe-dock-pair {
     top: 100%;
     left: 50%;
     translate: -50% 0.5rem;
-    background-color: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
+    color: var(--ink-hue-blue, var(--hue-blue, var(--accent-primary)));
+    background-color: color-mix(in srgb, var(--hue-blue, var(--accent-primary)) 16%, var(--bg-primary));
     opacity: 0;
     pointer-events: none;
     transition: opacity 180ms ease;
