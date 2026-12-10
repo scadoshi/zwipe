@@ -7,7 +7,7 @@ use dioxus::prelude::*;
 use tracing_subscriber::EnvFilter;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::logo;
-use zwipe_core::domain::user::settings::PipStyle;
+use zwipe_core::domain::user::settings::GameColors;
 use zwiper::config::Config;
 use zwiper::inbound::components::auth::session_upkeep;
 use zwiper::inbound::components::navigation::deck_opener::DeckOpener;
@@ -124,7 +124,7 @@ fn ThemeWrapper(children: Element) -> Element {
         let class = shown.read().css_class();
         document::eval(&format!("document.documentElement.className = {class:?};"));
     });
-    let pips = components::pip_style_class(use_context::<Signal<PipStyle>>()());
+    let game_colors = components::game_colors_class(use_context::<Signal<GameColors>>()());
     let font = use_context::<Signal<Font>>()().class();
     let session = try_use_context::<Signal<Option<Session>>>();
     // The swipe style the card motion follows, from the session; signed out, the default.
@@ -141,7 +141,7 @@ fn ThemeWrapper(children: Element) -> Element {
     );
     rsx! {
         // No cover over the first screen: it builds as its parts arrive.
-        div { class: "app-shell {class} {pips} {foil} {font}", {children} }
+        div { class: "app-shell {class} {game_colors} {foil} {font}", {children} }
     }
 }
 
@@ -247,7 +247,7 @@ mod tests {
     /// The shell with the root's theme, pip and font contexts around a stand-in screen.
     fn shell() -> Element {
         use_context_provider(|| Signal::new(ThemeConfig::default()));
-        use_context_provider(|| Signal::new(PipStyle::default()));
+        use_context_provider(|| Signal::new(GameColors::default()));
         use_context_provider(|| Signal::new(Font::IosevkaAile));
         rsx! {
             ThemeWrapper { p { "screen" } }

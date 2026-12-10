@@ -9,7 +9,7 @@
 use dioxus::prelude::*;
 use orangui::{Font, FontChoice};
 use zwipe_core::domain::card::scryfall_data::universe;
-use zwipe_core::domain::user::settings::{FoilEffect, PipStyle, SwipeConfirmations, SwipeStyle};
+use zwipe_core::domain::user::settings::{FoilEffect, GameColors, SwipeConfirmations, SwipeStyle};
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::config;
 use zwipe_ui::settings::SettingChange;
@@ -31,8 +31,8 @@ pub struct Exception {
 /// What the lists show: each setting's value, and every franchise with whether it is an exception.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Shown {
-    /// The pip style.
-    pub pips: PipStyle,
+    /// How mana pips and rarity chips are colored.
+    pub game_colors: GameColors,
     /// Whether a lifted foil card draws as foil.
     pub foil: FoilEffect,
     /// How a swipe stack's top card moves.
@@ -51,7 +51,7 @@ pub struct Shown {
 pub enum Loaded {
     /// Not yet: every chip is a ghost.
     Waiting,
-    /// The load failed: the pips still save, the account's own settings are off.
+    /// The load failed: the game colors still save, the account's own settings are off.
     Failed,
     /// They have: every control works.
     Yes,
@@ -82,13 +82,13 @@ fn rows(shown: &Shown) -> [Vec<Row>; 2] {
     [
         vec![
             Row {
-                label: config::PIPS,
-                topic: HintTopic::Pips,
-                picked: SettingChange::Pips(shown.pips),
+                label: config::GAME_COLORS,
+                topic: HintTopic::GameColors,
+                picked: SettingChange::GameColors(shown.game_colors),
                 options: options(
-                    &[PipStyle::Themed, PipStyle::Classic],
-                    config::pips_label,
-                    SettingChange::Pips,
+                    &[GameColors::Themed, GameColors::Classic],
+                    config::game_colors_label,
+                    SettingChange::GameColors,
                 ),
                 waits: false,
             },
@@ -316,7 +316,7 @@ mod tests {
 
     fn shown() -> Shown {
         Shown {
-            pips: PipStyle::Classic,
+            game_colors: GameColors::Classic,
             foil: FoilEffect::On,
             swipe_style: SwipeStyle::Dynamic,
             confirmations: SwipeConfirmations::Toasts,
@@ -427,7 +427,7 @@ mod tests {
             !html.contains(r#"<button type="button" class="chip""#),
             "no live chip: {html}"
         );
-        for label in [">Pips<", ">Appearance<", ">Exceptions<"] {
+        for label in [">Game colors<", ">Appearance<", ">Exceptions<"] {
             assert!(
                 html.contains(&format!(r#"<span class="ghost-box"{label}"#)),
                 "{label} hidden: {html}"

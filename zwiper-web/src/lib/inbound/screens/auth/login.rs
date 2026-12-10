@@ -9,7 +9,7 @@ use dioxus::router::Navigator;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::user::models::settings::PipStyle;
+use zwipe_core::domain::user::models::settings::GameColors;
 use zwipe_core::http::contracts::auth::HttpAuthenticateUser;
 use zwipe_ui::account::Password;
 use zwipe_ui::screens::login::{self, Action, Destination, Effect, State};
@@ -43,7 +43,7 @@ struct Driver {
     toast: Toasts,
     client: Signal<ZwipeClient>,
     session: Signal<Option<Session>>,
-    pip_style: Signal<PipStyle>,
+    game_colors: Signal<GameColors>,
     theme: Signal<ThemeConfig>,
 }
 
@@ -62,7 +62,7 @@ impl Driver {
             mut identifier,
             mut password,
             mut session,
-            mut pip_style,
+            mut game_colors,
             mut theme,
             ..
         } = self;
@@ -101,7 +101,7 @@ impl Driver {
                 let profile = components::theme_from_settings(&new_session.settings);
                 ThemeStore::browser().save_synced(&profile);
                 theme.set(profile);
-                pip_style.set(new_session.settings.pip_style);
+                game_colors.set(new_session.settings.game_colors);
                 session.set(Some(*new_session));
             }
             Effect::Navigate(Destination::Home) => {
@@ -137,7 +137,7 @@ pub fn Login() -> Element {
         toast: use_toast(),
         client: use_context(),
         session: use_context(),
-        pip_style: use_context(),
+        game_colors: use_context(),
         theme: use_context(),
     };
 

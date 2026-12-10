@@ -65,7 +65,7 @@ impl HintTopic {
             | Self::Email
             | Self::Verification
             | Self::Theme
-            | Self::Pips
+            | Self::GameColors
             | Self::FoilEffect
             | Self::Font
             | Self::SwipeStyle
@@ -135,7 +135,7 @@ mod tests {
         HintTopic::Email,
         HintTopic::Verification,
         HintTopic::Theme,
-        HintTopic::Pips,
+        HintTopic::GameColors,
         HintTopic::FoilEffect,
         HintTopic::Font,
         HintTopic::SwipeStyle,

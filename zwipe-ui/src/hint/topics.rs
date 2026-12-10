@@ -19,8 +19,8 @@ pub enum HintTopic {
     Verification,
     /// The theme picker.
     Theme,
-    /// How mana symbols are colored.
-    Pips,
+    /// How mana pips and rarity chips are colored.
+    GameColors,
     /// Whether a lifted foil card draws as foil.
     FoilEffect,
     /// The typeface the app's words are set in.
@@ -120,7 +120,7 @@ impl HintTopic {
         Self::Email,
         Self::Verification,
         Self::Theme,
-        Self::Pips,
+        Self::GameColors,
         Self::FoilEffect,
         Self::Font,
         Self::SwipeStyle,
@@ -175,7 +175,7 @@ impl HintTopic {
             Self::Email => "Email",
             Self::Verification => "Verification",
             Self::Theme => "Theme",
-            Self::Pips => "Pips",
+            Self::GameColors => "Game colors",
             Self::FoilEffect => "Foil effect",
             Self::Font => "Font",
             Self::SwipeStyle => "Swipe style",
@@ -313,14 +313,14 @@ impl HintTopic {
                 ]),
                 bullet(vec![text("Saved on this device, not your account")]),
             ],
-            Self::Pips => vec![
+            Self::GameColors => vec![
                 bullet(vec![
                     key("Themed"),
-                    text(" draws mana symbols in your theme's colors"),
+                    text(" draws mana pips and rarity chips in your theme's colors"),
                 ]),
                 bullet(vec![
                     key("Classic"),
-                    text(" keeps Magic's classic colors on every theme"),
+                    text(" keeps the printed card colors on every theme"),
                 ]),
             ],
             Self::UniversesBeyond => vec![

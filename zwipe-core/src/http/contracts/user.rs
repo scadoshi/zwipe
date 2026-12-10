@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_with::{DisplayFromStr, serde_as};
 
-use crate::domain::user::settings::{FoilEffect, PipStyle, SwipeConfirmations, SwipeStyle};
+use crate::domain::user::settings::{FoilEffect, GameColors, SwipeConfirmations, SwipeStyle};
 
 /// HTTP request body for updating settings.
 ///
@@ -23,14 +23,15 @@ pub struct HttpUpdateSettings {
     /// unchanged.
     #[serde(default)]
     pub universes_beyond_exceptions: Option<Vec<String>>,
-    /// Pip style, or absent to leave unchanged. serde defaults keep payloads
-    /// from clients that predate the field. Read by [`PipStyle`]'s `FromStr`,
+    /// Game colors, or absent to leave unchanged. serde defaults keep payloads
+    /// from clients that predate the field. Read by [`GameColors`]'s `FromStr`,
     /// so only the current names, `themed` and `classic`, are taken: the earlier
     /// `theme` and `natural` are refused, though a client's stored copy still
-    /// reads them through `PipStyle`'s own aliases.
+    /// reads them through `GameColors`'s own aliases. The wire name is the
+    /// older `pip_style` on purpose: every shipped client sends it.
     #[serde_as(as = "Option<DisplayFromStr>")]
-    #[serde(default)]
-    pub pip_style: Option<PipStyle>,
+    #[serde(default, rename = "pip_style")]
+    pub game_colors: Option<GameColors>,
     /// Swipe confirmations, or absent to leave unchanged. serde defaults keep
     /// payloads from clients that predate the field.
     #[serde(default)]
@@ -59,34 +60,34 @@ pub struct HttpMarkHintShown {
 mod tests {
     use super::*;
 
-    fn pip_style(body: &str) -> Result<Option<PipStyle>, serde_json::Error> {
-        serde_json::from_str::<HttpUpdateSettings>(body).map(|request| request.pip_style)
+    fn game_colors(body: &str) -> Result<Option<GameColors>, serde_json::Error> {
+        serde_json::from_str::<HttpUpdateSettings>(body).map(|request| request.game_colors)
     }
 
     #[test]
     fn the_request_takes_classic() {
         assert_eq!(
-            pip_style(r#"{"pip_style":"classic"}"#).unwrap(),
-            Some(PipStyle::Classic)
+            game_colors(r#"{"pip_style":"classic"}"#).unwrap(),
+            Some(GameColors::Classic)
         );
     }
 
     #[test]
     fn the_request_refuses_the_earlier_natural() {
-        assert!(pip_style(r#"{"pip_style":"natural"}"#).is_err());
+        assert!(game_colors(r#"{"pip_style":"natural"}"#).is_err());
     }
 
     #[test]
     fn the_request_takes_themed() {
         assert_eq!(
-            pip_style(r#"{"pip_style":"themed"}"#).unwrap(),
-            Some(PipStyle::Themed)
+            game_colors(r#"{"pip_style":"themed"}"#).unwrap(),
+            Some(GameColors::Themed)
         );
     }
 
     #[test]
     fn the_request_refuses_the_earlier_theme() {
-        assert!(pip_style(r#"{"pip_style":"theme"}"#).is_err());
+        assert!(game_colors(r#"{"pip_style":"theme"}"#).is_err());
     }
 
     #[test]
@@ -96,7 +97,7 @@ mod tests {
             dark_mode: None,
             exclude_universes_beyond: None,
             universes_beyond_exceptions: None,
-            pip_style: Some(PipStyle::Classic),
+            game_colors: Some(GameColors::Classic),
             swipe_confirmations: None,
             foil_effect: None,
             swipe_style: None,
@@ -106,13 +107,13 @@ mod tests {
     }
 
     #[test]
-    fn the_request_refuses_an_unknown_pip_style() {
-        assert!(pip_style(r#"{"pip_style":"bogus"}"#).is_err());
+    fn the_request_refuses_an_unknown_game_colors() {
+        assert!(game_colors(r#"{"pip_style":"bogus"}"#).is_err());
     }
 
     #[test]
-    fn an_absent_or_null_pip_style_leaves_it_unchanged() {
-        assert_eq!(pip_style("{}").unwrap(), None);
-        assert_eq!(pip_style(r#"{"pip_style":null}"#).unwrap(), None);
+    fn an_absent_or_null_game_colors_leaves_it_unchanged() {
+        assert_eq!(game_colors("{}").unwrap(), None);
+        assert_eq!(game_colors(r#"{"pip_style":null}"#).unwrap(), None);
     }
 }

@@ -25,7 +25,7 @@ pub struct PendingSettings {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Setting {
     Theme,
-    Pips,
+    GameColors,
     SwipeConfirmations,
     FoilEffect,
     SwipeStyle,
@@ -39,7 +39,7 @@ fn normalized(change: SettingChange) -> SettingChange {
     match change {
         SettingChange::DarkMode { theme, dark_mode } => SettingChange::Theme { theme, dark_mode },
         other @ (SettingChange::Theme { .. }
-        | SettingChange::Pips(_)
+        | SettingChange::GameColors(_)
         | SettingChange::SwipeConfirmations(_)
         | SettingChange::FoilEffect(_)
         | SettingChange::SwipeStyle(_)
@@ -51,7 +51,7 @@ fn normalized(change: SettingChange) -> SettingChange {
 fn setting(change: &SettingChange) -> Setting {
     match change {
         SettingChange::Theme { .. } | SettingChange::DarkMode { .. } => Setting::Theme,
-        SettingChange::Pips(_) => Setting::Pips,
+        SettingChange::GameColors(_) => Setting::GameColors,
         SettingChange::SwipeConfirmations(_) => Setting::SwipeConfirmations,
         SettingChange::FoilEffect(_) => Setting::FoilEffect,
         SettingChange::SwipeStyle(_) => Setting::SwipeStyle,
@@ -105,7 +105,7 @@ impl PendingSettings {
             let one = HttpUpdateSettings::from(change.clone());
             update.theme = one.theme.or(update.theme);
             update.dark_mode = one.dark_mode.or(update.dark_mode);
-            update.pip_style = one.pip_style.or(update.pip_style);
+            update.game_colors = one.game_colors.or(update.game_colors);
             update.swipe_confirmations = one.swipe_confirmations.or(update.swipe_confirmations);
             update.foil_effect = one.foil_effect.or(update.foil_effect);
             update.swipe_style = one.swipe_style.or(update.swipe_style);
@@ -127,8 +127,8 @@ impl PendingSettings {
         if let (Some(theme), Some(dark_mode)) = (update.theme, update.dark_mode) {
             changes.push(SettingChange::Theme { theme, dark_mode });
         }
-        if let Some(style) = update.pip_style {
-            changes.push(SettingChange::Pips(style));
+        if let Some(style) = update.game_colors {
+            changes.push(SettingChange::GameColors(style));
         }
         if let Some(value) = update.swipe_confirmations {
             changes.push(SettingChange::SwipeConfirmations(value));
@@ -163,7 +163,7 @@ fn empty_update() -> HttpUpdateSettings {
         dark_mode: None,
         exclude_universes_beyond: None,
         universes_beyond_exceptions: None,
-        pip_style: None,
+        game_colors: None,
         swipe_confirmations: None,
         foil_effect: None,
         swipe_style: None,
@@ -172,7 +172,7 @@ fn empty_update() -> HttpUpdateSettings {
 
 #[cfg(test)]
 mod tests {
-    use zwipe_core::domain::user::models::settings::{PipStyle, SwipeConfirmations};
+    use zwipe_core::domain::user::models::settings::{GameColors, SwipeConfirmations};
 
     use super::*;
 
@@ -204,11 +204,15 @@ mod tests {
     fn changes_to_different_settings_go_up_together() {
         let user = Uuid::new_v4();
         let one = PendingSettings::record(None, user, dark(true));
-        let two = PendingSettings::record(Some(one), user, SettingChange::Pips(PipStyle::Classic));
+        let two = PendingSettings::record(
+            Some(one),
+            user,
+            SettingChange::GameColors(GameColors::Classic),
+        );
         let update = two.update();
         assert_eq!(update.theme.as_deref(), Some("gruvbox"));
         assert_eq!(update.dark_mode, Some(true));
-        assert_eq!(update.pip_style, Some(PipStyle::Classic));
+        assert_eq!(update.game_colors, Some(GameColors::Classic));
         assert_eq!(update.swipe_confirmations, None);
         let left = two.answered(&dark(true)).unwrap();
         assert_eq!(left.update().dark_mode, None, "the theme's reply came");

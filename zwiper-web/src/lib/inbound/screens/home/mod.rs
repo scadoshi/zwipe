@@ -25,7 +25,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_client::call::Dated;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
-use zwipe_core::domain::user::models::settings::PipStyle;
+use zwipe_core::domain::user::models::settings::GameColors;
 use zwipe_ui::buy;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
@@ -153,7 +153,7 @@ struct Driver {
     hint_open: Signal<bool>,
     opener: DeckOpener,
     theme: Signal<ThemeConfig>,
-    pip_style: Signal<PipStyle>,
+    game_colors: Signal<GameColors>,
     caches: Caches,
 }
 
@@ -235,7 +235,7 @@ impl Driver {
 
     /// Applies fresh settings (see `session::settings_sync`).
     fn fetch_settings(self) {
-        settings_sync::sync_settings(self.session, self.client, self.theme, self.pip_style);
+        settings_sync::sync_settings(self.session, self.client, self.theme, self.game_colors);
     }
 
     /// Fetches everybody's counters into the cache and browser storage.
@@ -420,7 +420,7 @@ pub fn Home() -> Element {
         client: use_context(),
         hint_open: use_signal(|| false),
         theme: use_context(),
-        pip_style: use_context(),
+        game_colors: use_context(),
         caches,
     };
     let mut hint: Signal<Option<HintTopic>> = use_context();

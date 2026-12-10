@@ -4,7 +4,7 @@ use components::ThemeConfig;
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::user::models::settings::PipStyle;
+use zwipe_core::domain::user::models::settings::GameColors;
 use zwipe_core::http::contracts::metrics::AnonymousEventKind;
 use zwipe_ui::session;
 use zwipe_ui::timing::UPKEEP_INTERVAL;
@@ -32,7 +32,7 @@ impl UpgradeRequired {
 }
 
 /// Provides the session, the API client (from the [`ZwipeClient`] the launch
-/// put in the root context), the theme and the pip style to
+/// put in the root context), the theme and the game colors to
 /// everything under the root, and starts the upkeep loop. Call once, in the
 /// root component.
 ///
@@ -59,13 +59,13 @@ pub fn use_session_upkeep() -> UpgradeRequired {
     use_context_provider(|| theme);
     use_effect(move || ThemeStore::browser().save(&theme.read()));
 
-    let pip_style: Signal<PipStyle> = use_signal(|| {
+    let game_colors: Signal<GameColors> = use_signal(|| {
         session
             .peek()
             .as_ref()
-            .map_or_default(|s| s.settings.pip_style)
+            .map_or_default(|s| s.settings.game_colors)
     });
-    use_context_provider(|| pip_style);
+    use_context_provider(|| game_colors);
 
     // A logged-out visit opens the funnel; a logged-in one is already a user.
     use_hook(|| {
@@ -101,7 +101,7 @@ pub fn use_session_upkeep() -> UpgradeRequired {
     use_future(move || async move {
         let mut visible = document::eval(settings_sync::VISIBLE_JS);
         while visible.recv::<bool>().await.is_ok() {
-            settings_sync::sync_settings(session, client, theme, pip_style);
+            settings_sync::sync_settings(session, client, theme, game_colors);
         }
     });
 

@@ -88,8 +88,8 @@ impl Driver {
             Effect::Toast(raised) => ui_toast::raise(toast, raised),
             Effect::OfferHint(_)
             | Effect::FetchSettings(_)
-            | Effect::ShowPips(_)
-            | Effect::PipsSaved(_)
+            | Effect::ShowGameColors(_)
+            | Effect::GameColorsSaved(_)
             | Effect::SwipeConfirmationsSaved(_)
             | Effect::FoilEffectSaved(_)
             | Effect::SwipeStyleSaved(_)

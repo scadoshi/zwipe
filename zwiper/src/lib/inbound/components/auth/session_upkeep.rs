@@ -2,7 +2,7 @@
 //!
 //! Periodically keeps the access token fresh via the single-flight
 //! [`EnsureFresh`](crate::inbound::components::auth::ensure_session::EnsureFresh) helper, and initializes the app-wide Dioxus context
-//! (session, client, card search state, theme, pip style, telemetry buffer).
+//! (session, client, card search state, theme, game colors, telemetry buffer).
 
 use std::time::Duration;
 
@@ -12,7 +12,7 @@ use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::user::settings::PipStyle;
+use zwipe_core::domain::user::settings::GameColors;
 use zwipe_core::http::contracts::metrics::AnonymousEventKind;
 use zwipe_core::version;
 pub use zwipe_ui::changelog::ChangelogCache;
@@ -131,7 +131,7 @@ pub fn spawn_upkeeper() -> UpgradeRequired {
     let (session, client) = use_session_and_client();
     use_screen_state();
     use_server_catalogs(session, client);
-    use_theme_and_pips(session);
+    use_theme_and_game_colors(session);
     use_usage_telemetry(session, client);
     let upgrade_required = use_version_gate(session, client);
     use_resume_upkeep(session, client, upgrade_required);
@@ -298,8 +298,8 @@ fn use_server_catalogs(session: Signal<Option<Session>>, client: Signal<ZwipeCli
     });
 }
 
-/// Provides the theme and pip style, seeded from the stored session.
-fn use_theme_and_pips(session: Signal<Option<Session>>) {
+/// Provides the theme and game colors, seeded from the stored session.
+fn use_theme_and_game_colors(session: Signal<Option<Session>>) {
     // Theme: the one this device last showed, else a live session's
     // settings, else the default. The session's copy is from the last login
     // or refresh, older than a toggle made since; the settings sync then
@@ -323,13 +323,13 @@ fn use_theme_and_pips(session: Signal<Option<Session>>) {
     // Pip style: the stored session's settings, which the Config toggle
     // keeps current, else the default. Login and the setting fetches set
     // it from the server.
-    let pip_style: Signal<PipStyle> = use_signal(|| {
+    let game_colors: Signal<GameColors> = use_signal(|| {
         session
             .peek()
             .as_ref()
-            .map_or_default(|s| s.settings.pip_style)
+            .map_or_default(|s| s.settings.game_colors)
     });
-    use_context_provider(|| pip_style);
+    use_context_provider(|| game_colors);
 
     // An icon a retired theme drew switches to its replacement, once a launch.
     use_hook(app_icon::replace_retired);
@@ -442,7 +442,7 @@ fn use_resume_upkeep(
     let mut counts: Signal<Option<CachedCounts>> = use_context();
     let mut my_counts: Signal<Option<CachedMyCounts>> = use_context();
     let theme: Signal<ThemeConfig> = use_context();
-    let pip_style: Signal<PipStyle> = use_context();
+    let game_colors: Signal<GameColors> = use_context();
     use_on_resume(move || {
         tracing::debug!("app resumed");
         spawn(upkeep_once(session, client, upgrade_required.0));
@@ -456,7 +456,7 @@ fn use_resume_upkeep(
         if let Some(current) = session.peek().clone() {
             catalog_cache.ensure_deck_tags(client, current);
         }
-        settings_sync::sync_settings(session, client, theme, pip_style);
+        settings_sync::sync_settings(session, client, theme, game_colors);
     });
 }
 

@@ -1,4 +1,4 @@
-//! The account's settings fetched and applied: the pips as they are, and the
+//! The account's settings fetched and applied: the game colors as they are, and the
 //! theme by `domain::theme::reconcile`, so the latest choice wins between
 //! this browser and the server. Home runs it as it loads, and the root each
 //! time the tab comes back to the foreground, so a theme chosen on another
@@ -8,7 +8,7 @@ use components::ThemeConfig;
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::user::models::settings::PipStyle;
+use zwipe_core::domain::user::models::settings::GameColors;
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 
 use crate::domain::theme::{self, ThemeSync};
@@ -23,7 +23,7 @@ pub fn sync_settings(
     session: Signal<Option<Session>>,
     client: Signal<ZwipeClient>,
     mut theme: Signal<ThemeConfig>,
-    mut pip_style: Signal<PipStyle>,
+    mut game_colors: Signal<GameColors>,
 ) {
     if session.peek().is_none() {
         return;
@@ -44,7 +44,7 @@ pub fn sync_settings(
                 return;
             }
         };
-        pip_style.set(settings.pip_style);
+        game_colors.set(settings.game_colors);
         let store = ThemeStore::browser();
         let fetched = components::theme_from_settings(&settings);
         let shown = theme.peek().clone();
@@ -60,7 +60,7 @@ pub fn sync_settings(
                     dark_mode: Some(newer.is_dark),
                     exclude_universes_beyond: None,
                     universes_beyond_exceptions: None,
-                    pip_style: None,
+                    game_colors: None,
                     swipe_confirmations: None,
                     foil_effect: None,
                     swipe_style: None,

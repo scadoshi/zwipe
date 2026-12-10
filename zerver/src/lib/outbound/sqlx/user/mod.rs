@@ -10,8 +10,9 @@ use zwipe_core::domain::Email;
 use zwipe_core::domain::user::User;
 use zwipe_core::domain::user::models::hints::MarkHintShown;
 use zwipe_core::domain::user::settings::{
-    FoilEffect, ParseFoilEffectError, ParsePipStyleError, ParseSwipeConfirmationsError,
-    ParseSwipeStyleError, PipStyle, SwipeConfirmations, SwipeStyle, UpdateSettings, UserSettings,
+    FoilEffect, GameColors, ParseFoilEffectError, ParseGameColorsError,
+    ParseSwipeConfirmationsError, ParseSwipeStyleError, SwipeConfirmations, SwipeStyle,
+    UpdateSettings, UserSettings,
 };
 
 use crate::domain::auth::models::account_lock::AccountLock;
@@ -46,9 +47,9 @@ struct DatabaseUserSettings {
 /// A settings row holding a value the domain does not know.
 #[derive(Debug, thiserror::Error)]
 enum SettingsRowError {
-    /// The pip style.
+    /// The game colors.
     #[error(transparent)]
-    PipStyle(#[from] ParsePipStyleError),
+    GameColors(#[from] ParseGameColorsError),
     /// The swipe confirmations.
     #[error(transparent)]
     SwipeConfirmations(#[from] ParseSwipeConfirmationsError),
@@ -69,7 +70,7 @@ impl TryFrom<DatabaseUserSettings> for UserSettings {
             dark_mode: db.dark_mode,
             exclude_universes_beyond: db.exclude_universes_beyond,
             universes_beyond_exceptions: db.universes_beyond_exceptions,
-            pip_style: db.pip_style.parse()?,
+            game_colors: db.pip_style.parse()?,
             swipe_confirmations: db.swipe_confirmations.parse()?,
             foil_effect: db.foil_effect.parse()?,
             swipe_style: db.swipe_style.parse()?,
@@ -242,7 +243,7 @@ impl UserRepository for Postgres {
             request.dark_mode,
             request.exclude_universes_beyond,
             request.universes_beyond_exceptions.as_deref(),
-            request.pip_style.map(PipStyle::as_str),
+            request.game_colors.map(GameColors::as_str),
             request.swipe_confirmations.map(SwipeConfirmations::as_str),
             request.foil_effect.map(FoilEffect::as_str),
             request.swipe_style.map(SwipeStyle::as_str)

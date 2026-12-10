@@ -15,7 +15,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_client::call::Dated;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_core::domain::user::settings::PipStyle;
+use zwipe_core::domain::user::settings::GameColors;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::home::{CountsTag, Figures, Scope};
 use zwipe_ui::screens::home::{
@@ -135,7 +135,7 @@ struct Driver {
     hint_open: Signal<bool>,
     opener: DeckOpener,
     theme_config: Signal<ThemeConfig>,
-    pip_style: Signal<PipStyle>,
+    game_colors: Signal<GameColors>,
     caches: Caches,
 }
 
@@ -225,7 +225,12 @@ impl Driver {
 
     /// Applies fresh settings, so the theme stays current mid-session.
     fn fetch_settings(self) {
-        settings_sync::sync_settings(self.session, self.client, self.theme_config, self.pip_style);
+        settings_sync::sync_settings(
+            self.session,
+            self.client,
+            self.theme_config,
+            self.game_colors,
+        );
     }
 
     /// Fetches everybody's counters into the cache and the saved copy.
@@ -431,7 +436,7 @@ pub fn Home() -> Element {
         client: use_context(),
         hint_open: use_signal(|| false),
         theme_config: use_context(),
-        pip_style: use_context(),
+        game_colors: use_context(),
         caches,
     };
     let mut first_login_hint_open = driver.hint_open;

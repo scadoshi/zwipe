@@ -12,14 +12,14 @@ fn gruvbox(dark_mode: bool) -> Theme {
     }
 }
 
-/// The account's settings: gruvbox dark, themed pips, Universes Beyond hidden with one exception.
+/// The account's settings: gruvbox dark, themed game colors, Universes Beyond hidden with one exception.
 fn account() -> UserSettings {
     UserSettings {
         theme: "gruvbox".to_owned(),
         dark_mode: true,
         exclude_universes_beyond: true,
         universes_beyond_exceptions: slugs(&["a"]),
-        pip_style: PipStyle::Themed,
+        game_colors: GameColors::Themed,
         swipe_confirmations: SwipeConfirmations::Chip,
         foil_effect: FoilEffect::On,
         swipe_style: zwipe_core::domain::user::settings::SwipeStyle::Dynamic,
@@ -33,9 +33,9 @@ fn flip_universes_beyond(state: &State) -> Action {
     ))
 }
 
-/// Picks the other pip style from `shown`.
-fn flip_pips(shown: PipStyle) -> Action {
-    Action::PickPips {
+/// Picks the other game colors from `shown`.
+fn flip_game_colors(shown: GameColors) -> Action {
+    Action::PickGameColors {
         shown,
         picked: shown.toggled(),
     }
@@ -119,12 +119,12 @@ fn the_hint_is_offered_once_per_visit() {
 fn loaded_settings_enable_universes_beyond_and_show_the_pips() {
     let (mut state, ticket) = loading();
     let mut settings = account();
-    settings.pip_style = PipStyle::Classic;
+    settings.game_colors = GameColors::Classic;
     let effects = state.update(Action::Loaded {
         ticket,
         settings: Box::new(settings),
     });
-    assert_eq!(effects, [Effect::ShowPips(PipStyle::Classic)]);
+    assert_eq!(effects, [Effect::ShowGameColors(GameColors::Classic)]);
     assert_eq!(state.status(), Status::Loaded);
     assert!(state.universes_beyond_enabled());
     assert!(state.exceptions_enabled());
@@ -258,33 +258,36 @@ fn a_dark_mode_reply_overtaken_by_a_newer_tap_is_ignored() {
 #[test]
 fn pips_show_at_once_and_save_the_other_style() {
     let mut state = State::new();
-    let effects = state.update(flip_pips(PipStyle::Themed));
-    assert_eq!(effects.first(), Some(&Effect::ShowPips(PipStyle::Classic)));
+    let effects = state.update(flip_game_colors(GameColors::Themed));
+    assert_eq!(
+        effects.first(),
+        Some(&Effect::ShowGameColors(GameColors::Classic))
+    );
     let (ticket, change) = save_in(&effects);
-    assert_eq!(change, SettingChange::Pips(PipStyle::Classic));
+    assert_eq!(change, SettingChange::GameColors(GameColors::Classic));
     let mut reply = account();
-    reply.pip_style = PipStyle::Classic;
+    reply.game_colors = GameColors::Classic;
     assert_eq!(
         saved(&mut state, ticket, reply),
-        [Effect::PipsSaved(PipStyle::Classic)]
+        [Effect::GameColorsSaved(GameColors::Classic)]
     );
 }
 
 #[test]
 fn a_failed_pips_save_puts_back_the_style_before_the_tap() {
     let mut state = State::new();
-    let (ticket, _) = save_in(&state.update(flip_pips(PipStyle::Classic)));
+    let (ticket, _) = save_in(&state.update(flip_game_colors(GameColors::Classic)));
     assert_eq!(
         state.update(Action::SaveFailed { ticket }),
-        [Effect::ShowPips(PipStyle::Classic)]
+        [Effect::ShowGameColors(GameColors::Classic)]
     );
 }
 
 #[test]
 fn a_pips_reply_overtaken_by_a_newer_tap_is_ignored() {
     let mut state = State::new();
-    let (first, _) = save_in(&state.update(flip_pips(PipStyle::Themed)));
-    let _ = state.update(flip_pips(PipStyle::Classic));
+    let (first, _) = save_in(&state.update(flip_game_colors(GameColors::Themed)));
+    let _ = state.update(flip_game_colors(GameColors::Classic));
     assert_eq!(state.update(Action::SaveFailed { ticket: first }), []);
 }
 
@@ -339,21 +342,23 @@ fn a_universes_beyond_reply_overtaken_by_a_newer_tap_is_ignored() {
 #[test]
 fn a_tap_on_one_toggle_leaves_anothers_reply_current() {
     let mut state = loaded(account());
-    let (pips, _) = save_in(&state.update(flip_pips(PipStyle::Themed)));
+    let (game_colors, _) = save_in(&state.update(flip_game_colors(GameColors::Themed)));
     let _ = state.update(flip_universes_beyond(&state));
     let _ = state.update(Action::ToggleDarkMode {
         shown: gruvbox(true),
     });
     assert_eq!(
-        state.update(Action::SaveFailed { ticket: pips }),
-        [Effect::ShowPips(PipStyle::Themed)]
+        state.update(Action::SaveFailed {
+            ticket: game_colors
+        }),
+        [Effect::ShowGameColors(GameColors::Themed)]
     );
 }
 
 #[test]
 fn a_reply_lands_once() {
     let mut state = State::new();
-    let (ticket, _) = save_in(&state.update(flip_pips(PipStyle::Themed)));
+    let (ticket, _) = save_in(&state.update(flip_game_colors(GameColors::Themed)));
     let _ = state.update(Action::SaveFailed { ticket });
     assert_eq!(saved(&mut state, ticket, account()), []);
 }
@@ -463,14 +468,14 @@ fn the_copy_matches_the_app() {
     assert_eq!(TITLE, "Settings");
     assert_eq!(APPEARANCE, "Appearance");
     assert_eq!(CARDS, "Cards");
-    assert_eq!(PIPS, "Pips");
+    assert_eq!(GAME_COLORS, "Game colors");
     assert_eq!(UNIVERSES_BEYOND, "Universes Beyond");
     assert_eq!(EXCEPTIONS, "Exceptions");
     assert_eq!(CHANGE_APP_ICON, "Change app icon");
     assert_eq!(HIDE, "Hide");
     assert_eq!(SHOW, "Show");
-    assert_eq!(pips_label(PipStyle::Themed), "Themed");
-    assert_eq!(pips_label(PipStyle::Classic), "Classic");
+    assert_eq!(game_colors_label(GameColors::Themed), "Themed");
+    assert_eq!(game_colors_label(GameColors::Classic), "Classic");
 }
 
 #[test]
@@ -608,9 +613,9 @@ fn picking_the_value_already_shown_sends_nothing() {
         []
     );
     assert_eq!(
-        state.update(Action::PickPips {
-            shown: PipStyle::Themed,
-            picked: PipStyle::Themed,
+        state.update(Action::PickGameColors {
+            shown: GameColors::Themed,
+            picked: GameColors::Themed,
         }),
         []
     );

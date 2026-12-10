@@ -1,4 +1,4 @@
-//! User display settings (theme, dark mode, pip style).
+//! User display settings (theme, dark mode, game colors).
 //!
 //! Settings are stored per-user and embedded in JWT claims for instant
 //! application on login. Users without a settings row get defaults.
@@ -107,7 +107,7 @@ pub fn display_theme_name(slug: &str) -> String {
         .join(" ")
 }
 
-/// How mana pips are colored, app-wide.
+/// How mana pips and rarity chips are colored, app-wide.
 ///
 /// Serialized under its current name. Deserializing also takes the earlier
 /// name each value had, because a client's stored copy (zite's `zwipe.pips`,
@@ -116,19 +116,19 @@ pub fn display_theme_name(slug: &str) -> String {
 /// the database holds and what a settings request may send.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum PipStyle {
-    /// Pips in the current theme's own five mana colors. Stored and sent
+pub enum GameColors {
+    /// The current theme's own mana and rarity colors. Stored and sent
     /// as `themed`; a stored `theme`, its earlier name, still reads.
     #[default]
     #[serde(alias = "theme")]
     Themed,
-    /// Pips in Magic's classic fills, the same on every theme. Stored and
+    /// The printed card colors, the same on every theme. Stored and
     /// sent as `classic`; a stored `natural`, its earlier name, still reads.
     #[serde(alias = "natural")]
     Classic,
 }
 
-impl PipStyle {
+impl GameColors {
     /// The stored name: `themed` or `classic`.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
@@ -148,26 +148,26 @@ impl PipStyle {
     }
 }
 
-impl fmt::Display for PipStyle {
+impl fmt::Display for GameColors {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
-/// A pip color name that is neither `themed` nor `classic`. The earlier
+/// A game colors name that is neither `themed` nor `classic`. The earlier
 /// `theme` and `natural` are refused too.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("unknown pip color")]
-pub struct ParsePipStyleError;
+pub struct ParseGameColorsError;
 
-impl FromStr for PipStyle {
-    type Err = ParsePipStyleError;
+impl FromStr for GameColors {
+    type Err = ParseGameColorsError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
             "themed" => Ok(Self::Themed),
             "classic" => Ok(Self::Classic),
-            _ => Err(ParsePipStyleError),
+            _ => Err(ParseGameColorsError),
         }
     }
 }
@@ -362,10 +362,11 @@ pub struct UserSettings {
     /// is toggled off so re-enabling restores the whitelist.
     #[serde(default)]
     pub universes_beyond_exceptions: Vec<String>,
-    /// How mana pips are colored. Claims and payloads without the field read
-    /// as [`PipStyle::Themed`].
-    #[serde(default)]
-    pub pip_style: PipStyle,
+    /// How mana pips and rarity chips are colored. Claims and payloads
+    /// without the field read as [`GameColors::Themed`]. The wire name is the
+    /// older `pip_style` on purpose: every shipped client reads and writes it.
+    #[serde(default, rename = "pip_style")]
+    pub game_colors: GameColors,
     /// What the swipe screens say after a swipe. Claims and payloads without
     /// the field, every client before 1.18.1 and every row before the
     /// column, read as [`SwipeConfirmations::Chip`].
@@ -388,7 +389,7 @@ impl Default for UserSettings {
             dark_mode: true,
             exclude_universes_beyond: false,
             universes_beyond_exceptions: Vec::new(),
-            pip_style: PipStyle::Themed,
+            game_colors: GameColors::Themed,
             swipe_confirmations: SwipeConfirmations::Chip,
             foil_effect: FoilEffect::On,
             swipe_style: SwipeStyle::Dynamic,
@@ -412,8 +413,8 @@ pub struct UpdateSettings {
     /// New exception whitelist (replaces the whole list), or `None` to leave
     /// unchanged. Slugs are validated against `universe::FRANCHISES`.
     pub universes_beyond_exceptions: Option<Vec<String>>,
-    /// New pip colors, or `None` to leave unchanged.
-    pub pip_style: Option<PipStyle>,
+    /// New game colors, or `None` to leave unchanged.
+    pub game_colors: Option<GameColors>,
     /// New swipe confirmations, or `None` to leave unchanged.
     pub swipe_confirmations: Option<SwipeConfirmations>,
     /// New foil effect, or `None` to leave unchanged.
@@ -433,7 +434,7 @@ impl UpdateSettings {
             dark_mode: None,
             exclude_universes_beyond: None,
             universes_beyond_exceptions: None,
-            pip_style: None,
+            game_colors: None,
             swipe_confirmations: None,
             foil_effect: None,
             swipe_style: None,
@@ -451,7 +452,7 @@ pub struct UpdateSettingsBuilder {
     dark_mode: Option<bool>,
     exclude_universes_beyond: Option<bool>,
     universes_beyond_exceptions: Option<Vec<String>>,
-    pip_style: Option<PipStyle>,
+    game_colors: Option<GameColors>,
     swipe_confirmations: Option<SwipeConfirmations>,
     foil_effect: Option<FoilEffect>,
     swipe_style: Option<SwipeStyle>,
@@ -486,10 +487,10 @@ impl UpdateSettingsBuilder {
         self
     }
 
-    /// How mana pips are colored.
+    /// How mana pips and rarity chips are colored.
     #[must_use]
-    pub fn pip_style(mut self, pip_style: Option<PipStyle>) -> Self {
-        self.pip_style = pip_style;
+    pub fn game_colors(mut self, game_colors: Option<GameColors>) -> Self {
+        self.game_colors = game_colors;
         self
     }
 
@@ -548,7 +549,7 @@ impl UpdateSettingsBuilder {
             dark_mode: self.dark_mode,
             exclude_universes_beyond: self.exclude_universes_beyond,
             universes_beyond_exceptions: self.universes_beyond_exceptions,
-            pip_style: self.pip_style,
+            game_colors: self.game_colors,
             swipe_confirmations: self.swipe_confirmations,
             foil_effect: self.foil_effect,
             swipe_style: self.swipe_style,
@@ -787,50 +788,50 @@ mod tests {
             serde_json::from_str(r#"{"theme":"gruvbox","dark_mode":true}"#).unwrap();
         assert!(!settings.exclude_universes_beyond);
         assert_eq!(settings.universes_beyond_exceptions, Vec::<String>::new());
-        assert_eq!(settings.pip_style, PipStyle::Themed);
+        assert_eq!(settings.game_colors, GameColors::Themed);
     }
 
-    // == pip color ==
+    // == game colors ==
 
     #[test]
-    fn pip_style_round_trips_through_its_name() {
-        for color in [PipStyle::Themed, PipStyle::Classic] {
-            assert_eq!(color.as_str().parse::<PipStyle>(), Ok(color));
+    fn game_colors_round_trips_through_its_name() {
+        for color in [GameColors::Themed, GameColors::Classic] {
+            assert_eq!(color.as_str().parse::<GameColors>(), Ok(color));
             let json = serde_json::to_string(&color).unwrap();
-            assert_eq!(serde_json::from_str::<PipStyle>(&json).unwrap(), color);
+            assert_eq!(serde_json::from_str::<GameColors>(&json).unwrap(), color);
         }
-        assert_eq!("bogus".parse::<PipStyle>(), Err(ParsePipStyleError));
+        assert_eq!("bogus".parse::<GameColors>(), Err(ParseGameColorsError));
     }
 
     #[test]
     fn classic_stores_and_writes_as_classic() {
-        assert_eq!(PipStyle::Classic.as_str(), "classic");
-        assert_eq!("classic".parse::<PipStyle>(), Ok(PipStyle::Classic));
+        assert_eq!(GameColors::Classic.as_str(), "classic");
+        assert_eq!("classic".parse::<GameColors>(), Ok(GameColors::Classic));
         assert_eq!(
-            serde_json::to_string(&PipStyle::Classic).unwrap(),
+            serde_json::to_string(&GameColors::Classic).unwrap(),
             "\"classic\""
         );
         assert_eq!(
-            serde_json::from_str::<PipStyle>("\"classic\"").unwrap(),
-            PipStyle::Classic
+            serde_json::from_str::<GameColors>("\"classic\"").unwrap(),
+            GameColors::Classic
         );
     }
 
     #[test]
     fn the_earlier_natural_name_no_longer_parses() {
-        assert_eq!("natural".parse::<PipStyle>(), Err(ParsePipStyleError));
+        assert_eq!("natural".parse::<GameColors>(), Err(ParseGameColorsError));
     }
 
     #[test]
     fn a_stored_natural_still_reads_as_classic() {
         assert_eq!(
-            serde_json::from_str::<PipStyle>("\"natural\"").unwrap(),
-            PipStyle::Classic
+            serde_json::from_str::<GameColors>("\"natural\"").unwrap(),
+            GameColors::Classic
         );
         let settings: UserSettings =
             serde_json::from_str(r#"{"theme":"gruvbox","dark_mode":true,"pip_style":"natural"}"#)
                 .unwrap();
-        assert_eq!(settings.pip_style, PipStyle::Classic);
+        assert_eq!(settings.game_colors, GameColors::Classic);
         assert!(
             serde_json::to_string(&settings)
                 .unwrap()
@@ -841,29 +842,29 @@ mod tests {
 
     #[test]
     fn themed_stores_and_writes_as_themed() {
-        assert_eq!(PipStyle::Themed.as_str(), "themed");
-        assert_eq!("themed".parse::<PipStyle>(), Ok(PipStyle::Themed));
+        assert_eq!(GameColors::Themed.as_str(), "themed");
+        assert_eq!("themed".parse::<GameColors>(), Ok(GameColors::Themed));
         assert_eq!(
-            serde_json::to_string(&PipStyle::Themed).unwrap(),
+            serde_json::to_string(&GameColors::Themed).unwrap(),
             "\"themed\""
         );
     }
 
     #[test]
     fn the_earlier_theme_name_no_longer_parses() {
-        assert_eq!("theme".parse::<PipStyle>(), Err(ParsePipStyleError));
+        assert_eq!("theme".parse::<GameColors>(), Err(ParseGameColorsError));
     }
 
     #[test]
     fn a_stored_theme_still_reads_as_themed() {
         assert_eq!(
-            serde_json::from_str::<PipStyle>("\"theme\"").unwrap(),
-            PipStyle::Themed
+            serde_json::from_str::<GameColors>("\"theme\"").unwrap(),
+            GameColors::Themed
         );
         let settings: UserSettings =
             serde_json::from_str(r#"{"theme":"gruvbox","dark_mode":true,"pip_style":"theme"}"#)
                 .unwrap();
-        assert_eq!(settings.pip_style, PipStyle::Themed);
+        assert_eq!(settings.game_colors, GameColors::Themed);
         assert!(
             serde_json::to_string(&settings)
                 .unwrap()
@@ -876,7 +877,7 @@ mod tests {
     /// under either of its names.
     #[derive(Debug, PartialEq, Deserialize)]
     #[serde(rename_all = "lowercase")]
-    enum FloorPipStyle {
+    enum FloorGameColors {
         #[serde(rename = "theme", alias = "themed")]
         Themed,
         #[serde(rename = "natural", alias = "classic")]
@@ -886,17 +887,17 @@ mod tests {
     /// The settings as 1.18.1 reads them.
     #[derive(Deserialize)]
     struct FloorSettings {
-        pip_style: FloorPipStyle,
+        pip_style: FloorGameColors,
     }
 
     #[test]
     fn every_settings_value_parses_as_the_floor_client_reads_it() {
         for (style, floor) in [
-            (PipStyle::Themed, FloorPipStyle::Themed),
-            (PipStyle::Classic, FloorPipStyle::Classic),
+            (GameColors::Themed, FloorGameColors::Themed),
+            (GameColors::Classic, FloorGameColors::Classic),
         ] {
             let settings = UserSettings {
-                pip_style: style,
+                game_colors: style,
                 ..UserSettings::default()
             };
             let json = serde_json::to_string(&settings).unwrap();
@@ -979,17 +980,17 @@ mod tests {
     }
 
     #[test]
-    fn pip_style_toggles_between_the_two() {
-        assert_eq!(PipStyle::Themed.toggled(), PipStyle::Classic);
-        assert_eq!(PipStyle::Classic.toggled(), PipStyle::Themed);
+    fn game_colors_toggles_between_the_two() {
+        assert_eq!(GameColors::Themed.toggled(), GameColors::Classic);
+        assert_eq!(GameColors::Classic.toggled(), GameColors::Themed);
     }
 
     #[test]
-    fn pip_style_passes_through_the_update() {
+    fn game_colors_passes_through_the_update() {
         let result = UpdateSettings::builder(Uuid::new_v4())
-            .pip_style(Some(PipStyle::Classic))
+            .game_colors(Some(GameColors::Classic))
             .build()
             .unwrap();
-        assert_eq!(result.pip_style, Some(PipStyle::Classic));
+        assert_eq!(result.game_colors, Some(GameColors::Classic));
     }
 }

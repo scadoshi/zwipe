@@ -8,7 +8,7 @@
 //! join two foreign types (the orphan rule), so the conversion is a function.
 
 use orangui::ThemeConfig;
-use zwipe_core::domain::user::models::settings::{FoilEffect, PipStyle, UserSettings};
+use zwipe_core::domain::user::models::settings::{FoilEffect, GameColors, UserSettings};
 
 /// The theme a user's saved settings select. A retired slug moves to its
 /// replacement, and one this build does not know (a cut theme, or one added
@@ -22,14 +22,14 @@ pub fn theme_from_settings(settings: &UserSettings) -> ThemeConfig {
     .resolve()
 }
 
-/// The class a pip color adds beside the theme class: `pips-classic` puts
+/// The class the game colors add beside the theme class: `pips-classic` puts
 /// back the classic fills in `magic.css`, and the theme's own colors need no
 /// class.
 #[must_use]
-pub const fn pip_style_class(color: PipStyle) -> &'static str {
+pub const fn game_colors_class(color: GameColors) -> &'static str {
     match color {
-        PipStyle::Themed => "",
-        PipStyle::Classic => "pips-classic",
+        GameColors::Themed => "",
+        GameColors::Classic => "pips-classic",
     }
 }
 
@@ -50,10 +50,10 @@ mod tests {
     #[test]
     fn only_the_classic_pips_add_a_class() {
         assert_eq!(
-            super::pip_style_class(core::PipStyle::Classic),
+            super::game_colors_class(core::GameColors::Classic),
             "pips-classic"
         );
-        assert_eq!(super::pip_style_class(core::PipStyle::Themed), "");
+        assert_eq!(super::game_colors_class(core::GameColors::Themed), "");
     }
 
     /// The server keeps the themes the kit cut, so apps that still offer

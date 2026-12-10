@@ -8,7 +8,7 @@ use components::{Exception, Font, LoadFailed, Loaded, SettingsLists, Shown};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::user::models::settings::{PipStyle, UserSettings};
+use zwipe_core::domain::user::models::settings::{GameColors, UserSettings};
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::screens::config;
 use zwipe_ui::settings::{self, ExceptionPicks, SettingChange, Toggles};
@@ -108,7 +108,7 @@ fn from_session<T: Default>(session: Signal<Option<Session>>, read: fn(&UserSett
 #[component]
 pub fn Config() -> Element {
     telemetry::use_telemetry_screen(Screen::Profile(ProfileScreen::Settings));
-    let mut pip_style: Signal<PipStyle> = use_context();
+    let mut game_colors: Signal<GameColors> = use_context();
     let mut font: Signal<Font> = use_context();
     let session: Signal<Option<Session>> = use_context();
     let authed = use_authed();
@@ -138,9 +138,11 @@ pub fn Config() -> Element {
                 return;
             };
             ub_hide.set(loaded.exclude_universes_beyond);
-            ub_exceptions.write().load(loaded.universes_beyond_exceptions);
+            ub_exceptions
+                .write()
+                .load(loaded.universes_beyond_exceptions);
             fetch.set(config::Status::Loaded);
-            pip_style.set(loaded.pip_style);
+            game_colors.set(loaded.game_colors);
             swipe_confirmations.set(loaded.swipe_confirmations);
             foil_effect.set(loaded.foil_effect);
             swipe_style.set(loaded.swipe_style);
@@ -154,12 +156,12 @@ pub fn Config() -> Element {
         toggles: use_signal(Toggles::default),
     };
     let pick = move |change: SettingChange| match change {
-        SettingChange::Pips(next) => {
+        SettingChange::GameColors(next) => {
             toggler.flip(
-                pip_style,
+                game_colors,
                 next,
-                SettingChange::Pips,
-                |s| s.pip_style,
+                SettingChange::GameColors,
+                |s| s.game_colors,
                 Mirror::Session,
             );
         }
@@ -235,7 +237,7 @@ pub fn Config() -> Element {
         .unwrap_or_default();
     drop(picks);
     let shown = Shown {
-        pips: pip_style(),
+        game_colors: game_colors(),
         foil: foil_effect(),
         swipe_style: swipe_style(),
         confirmations: swipe_confirmations(),

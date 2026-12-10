@@ -12,7 +12,7 @@ use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::platform::ClientPlatform;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::user::models::settings::PipStyle;
+use zwipe_core::domain::user::models::settings::GameColors;
 use zwipe_ui::deck::view::DeckView;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::telemetry::SharedUsageBuffer;
@@ -37,7 +37,7 @@ fn Root(session: Option<Session>, drawers: bool) -> Element {
     });
     use_context_provider(|| SharedUsageBuffer::new(ClientPlatform::Web, APP_VERSION));
     use_context_provider(|| Signal::new(ThemeConfig::default()));
-    use_context_provider(|| Signal::new(PipStyle::default()));
+    use_context_provider(|| Signal::new(GameColors::default()));
     use_context_provider(|| Signal::new(components::Font::default()));
     caches::use_root_caches();
     catalog::use_catalog_cache();

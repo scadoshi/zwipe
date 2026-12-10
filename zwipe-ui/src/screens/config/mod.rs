@@ -1,15 +1,15 @@
-//! Config: the theme's sun or moon toggle and the Themes sheet, the pip style, Universes Beyond and its exceptions.
+//! Config: the theme's sun or moon toggle and the Themes sheet, the game colors, Universes Beyond and its exceptions.
 //!
-//! The theme and the pip style are the client's live values, since every screen draws in them and the Themes sheet previews over them. The client hands them in on the action that changes them, and the model says what to draw through [`Effect::ShowTheme`], [`Effect::ShowPips`] and their saved forms. Universes Beyond and its exceptions are the model's: they wait for the settings to load, and stay off for the visit if the load fails.
+//! The theme and the game colors are the client's live values, since every screen draws in them and the Themes sheet previews over them. The client hands them in on the action that changes them, and the model says what to draw through [`Effect::ShowTheme`], [`Effect::ShowGameColors`] and their saved forms. Universes Beyond and its exceptions are the model's: they wait for the settings to load, and stay off for the visit if the load fails.
 //!
-//! Dark/Light, pips and Universes Beyond are optimistic toggles. Each tap shows its new value at once and takes a ticket from that toggle's own generation in [`Toggles`]; when the reply lands, [`settings::settle`] keeps the server's value, puts back the value from before that tap when the request failed, or ignores a reply a newer tap has overtaken. The Themes sheet saves without the guard, and every one of its replies lands. Whether it is up stays in the client: the model only says when to open or close it. An exception chip shows its tap at once too, and its saves go out one list at a time, in [`ExceptionPicks`].
+//! Dark/Light, game colors and Universes Beyond are optimistic toggles. Each tap shows its new value at once and takes a ticket from that toggle's own generation in [`Toggles`]; when the reply lands, [`settings::settle`] keeps the server's value, puts back the value from before that tap when the request failed, or ignores a reply a newer tap has overtaken. The Themes sheet saves without the guard, and every one of its replies lands. Whether it is up stays in the client: the model only says when to open or close it. An exception chip shows its tap at once too, and its saves go out one list at a time, in [`ExceptionPicks`].
 
 #[cfg(test)]
 mod tests;
 
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::domain::user::settings::{
-    FoilEffect, PipStyle, SwipeConfirmations, SwipeStyle, UserSettings,
+    FoilEffect, GameColors, SwipeConfirmations, SwipeStyle, UserSettings,
 };
 
 use crate::generation::{Generation, Ticket};
@@ -22,14 +22,14 @@ pub const TITLE: &str = "Settings";
 /// The line over the lists when the account's settings fail to load; Retry fetches them again.
 pub const LOAD_FAILED: &str = "Couldn't load your settings";
 
-/// The header of the list with the theme and pips.
+/// The header of the list with the theme and game colors.
 pub const APPEARANCE: &str = "Appearance";
 
 /// The header of the list with Universes Beyond and its exceptions.
 pub const CARDS: &str = "Cards";
 
-/// The Pips row's label.
-pub const PIPS: &str = "Pips";
+/// The Game colors row's label.
+pub const GAME_COLORS: &str = "Game colors";
 
 /// The Universes Beyond row's label.
 pub const UNIVERSES_BEYOND: &str = "Universes Beyond";
@@ -89,12 +89,12 @@ pub fn swipe_style_label(value: SwipeStyle) -> &'static str {
     }
 }
 
-/// The Pips button's text for `style`.
+/// The Game colors button's text for `style`.
 #[must_use]
-pub fn pips_label(style: PipStyle) -> &'static str {
+pub fn game_colors_label(style: GameColors) -> &'static str {
     match style {
-        PipStyle::Themed => "Themed",
-        PipStyle::Classic => "Classic",
+        GameColors::Themed => "Themed",
+        GameColors::Classic => "Classic",
     }
 }
 
@@ -173,12 +173,12 @@ pub enum Action {
     OpenThemes,
     /// Saves a theme picked in the Themes sheet, which stays open and keeps drawing in the pick.
     KeepTheme(Theme),
-    /// Picks a pip style.
-    PickPips {
-        /// The pip style the client draws in now.
-        shown: PipStyle,
+    /// Picks game colors.
+    PickGameColors {
+        /// The game colors the client draws in now.
+        shown: GameColors,
         /// The style picked.
-        picked: PipStyle,
+        picked: GameColors,
     },
     /// Picks a value of Swipe confirmations, Foil effect, Swipe style or Universes Beyond. Does nothing until the settings load, or for the value already shown.
     Pick(SettingChange),
@@ -216,12 +216,12 @@ pub enum Effect {
     },
     /// Draws the client in this theme: a Dark/Light tap's new mode, or the mode from before a tap whose save failed.
     ShowTheme(Theme),
-    /// Draws pips in this style: a tap's new style, the loaded setting, or the style from before a tap whose save failed.
-    ShowPips(PipStyle),
+    /// Draws mana pips and rarity chips in this style: a tap's new style, the loaded setting, or the style from before a tap whose save failed.
+    ShowGameColors(GameColors),
     /// The server holds this theme: draw in it, resolved the way the client reads a theme from the account.
     ThemeSaved(Theme),
-    /// The server holds this pip style: draw in it and keep it with the stored session, so the next launch opens with it.
-    PipsSaved(PipStyle),
+    /// The server holds this game colors value: draw in it and keep it with the stored session, so the next launch opens with it.
+    GameColorsSaved(GameColors),
     /// The server took this swipe confirmations value: keep it where the swipe screens read it.
     SwipeConfirmationsSaved(SwipeConfirmations),
     /// The server took this foil effect value: keep it where lifted cards read it.
@@ -311,15 +311,15 @@ impl State {
                 };
                 vec![self.send(Slot::Themes, change.clone(), change)]
             }
-            Action::PickPips { shown, picked } if picked != shown => vec![
-                Effect::ShowPips(picked),
+            Action::PickGameColors { shown, picked } if picked != shown => vec![
+                Effect::ShowGameColors(picked),
                 self.send(
-                    Slot::Toggle(Toggle::Pips),
-                    SettingChange::Pips(picked),
-                    SettingChange::Pips(shown),
+                    Slot::Toggle(Toggle::GameColors),
+                    SettingChange::GameColors(picked),
+                    SettingChange::GameColors(shown),
                 ),
             ],
-            Action::PickPips { .. } => Vec::new(),
+            Action::PickGameColors { .. } => Vec::new(),
             Action::Pick(change) => self.pick(change),
             Action::ToggleException(slug) => self.toggle_exception(&slug),
             Action::Saved { ticket, settings } => self.settle(ticket, Some(&settings)),
@@ -421,7 +421,7 @@ impl State {
         self.swipe_style = settings.swipe_style;
         self.hide_universes_beyond = settings.exclude_universes_beyond;
         self.exceptions.load(settings.universes_beyond_exceptions);
-        vec![Effect::ShowPips(settings.pip_style)]
+        vec![Effect::ShowGameColors(settings.game_colors)]
     }
 
     /// Shows `shown` in the other mode at once and saves it.
@@ -460,7 +460,7 @@ impl State {
             }
             SettingChange::Theme { .. }
             | SettingChange::DarkMode { .. }
-            | SettingChange::Pips(_)
+            | SettingChange::GameColors(_)
             | SettingChange::Exceptions(_) => return Vec::new(),
         };
         let Some(toggle) = change.toggle().filter(|_| change != shown) else {
@@ -550,10 +550,10 @@ impl State {
                     Effect::ShowTheme(theme)
                 })
             }
-            SettingChange::Pips(style) => Some(if saved {
-                Effect::PipsSaved(style)
+            SettingChange::GameColors(style) => Some(if saved {
+                Effect::GameColorsSaved(style)
             } else {
-                Effect::ShowPips(style)
+                Effect::ShowGameColors(style)
             }),
             SettingChange::SwipeConfirmations(value) => {
                 self.swipe_confirmations = value;

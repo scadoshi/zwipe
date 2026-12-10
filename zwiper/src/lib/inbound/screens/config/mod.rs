@@ -1,4 +1,4 @@
-//! Config screen and its sheet: how the app looks (pips, app icon) and
+//! Config screen and its sheet: how the app looks (game colors, app icon) and
 //! which cards it serves (Universes Beyond and its exceptions). The theme is
 //! set from the menu's palette.
 
@@ -16,7 +16,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user;
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_core::domain::user::settings::{PipStyle, UserSettings};
+use zwipe_core::domain::user::settings::{GameColors, UserSettings};
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::config::{self as model, Action, Destination, Effect, Sheet, State, Status};
 use zwipe_ui::settings::SettingChange;
@@ -44,7 +44,7 @@ struct Driver {
     authed: Authed,
     session: Signal<Option<Session>>,
     client: Signal<ZwipeClient>,
-    pip_style: Signal<PipStyle>,
+    game_colors: Signal<GameColors>,
     config_hint_open: Signal<bool>,
     ub_hint_open: Signal<bool>,
 }
@@ -67,7 +67,7 @@ impl Driver {
             authed,
             session,
             client,
-            mut pip_style,
+            mut game_colors,
             ..
         } = self;
         match effect {
@@ -122,11 +122,11 @@ impl Driver {
             }
             // Config sends no theme change: the menu's palette owns the theme.
             Effect::ShowTheme(_) | Effect::ThemeSaved(_) => {}
-            Effect::ShowPips(style) => pip_style.set(style),
-            Effect::PipsSaved(style) => {
-                pip_style.set(style);
+            Effect::ShowGameColors(style) => game_colors.set(style),
+            Effect::GameColorsSaved(style) => {
+                game_colors.set(style);
                 // The stored session keeps the saved style so the next launch opens with it.
-                keep_in_session(session, |s| s.pip_style = style);
+                keep_in_session(session, |s| s.game_colors = style);
             }
             // The stored session keeps each, where the swipe screens, the app shell's lifted
             // cards and the swipe stacks read them.
@@ -141,7 +141,6 @@ impl Driver {
             Effect::Toast(raised) => ui_toast::raise(toast, raised),
         }
     }
-
 }
 
 /// Writes a saved setting into the stored session and saves it.
@@ -154,7 +153,7 @@ fn keep_in_session(mut session: Signal<Option<Session>>, write: impl FnOnce(&mut
     }
 }
 
-/// Config screen: the account's appearance and card settings. Pips and
+/// Config screen: the account's appearance and card settings. Game colors and
 /// Universes Beyond save through the settings API; the app icon is a device
 /// setting and only shows where the platform supports it.
 ///
@@ -162,7 +161,7 @@ fn keep_in_session(mut session: Signal<Option<Session>>, write: impl FnOnce(&mut
 /// performs its effects. The app icon row is the app's own.
 #[component]
 pub fn Config() -> Element {
-    let pip_style: Signal<PipStyle> = use_context();
+    let game_colors: Signal<GameColors> = use_context();
     let mut font: Signal<Font> = use_context();
     let toast = use_toast();
 
@@ -177,7 +176,7 @@ pub fn Config() -> Element {
         authed: use_authed(Screen::Profile(ProfileScreen::Settings)),
         session: use_context(),
         client: use_context(),
-        pip_style,
+        game_colors,
         // Config explainer: auto-opens on this user's first visit, the "?" by
         // the title reopens it.
         config_hint_open: use_signal(|| false),
@@ -216,7 +215,7 @@ pub fn Config() -> Element {
 
     let state = driver.model.read();
     let shown = Shown {
-        pips: pip_style(),
+        game_colors: game_colors(),
         foil: state.foil_effect(),
         swipe_style: state.swipe_style(),
         confirmations: state.swipe_confirmations(),
@@ -277,8 +276,8 @@ pub fn Config() -> Element {
                     shown,
                     loaded,
                     on_pick: move |change| {
-                        driver.dispatch(if let SettingChange::Pips(picked) = change {
-                            Action::PickPips { shown: *pip_style.peek(), picked }
+                        driver.dispatch(if let SettingChange::GameColors(picked) = change {
+                            Action::PickGameColors { shown: *game_colors.peek(), picked }
                         } else {
                             Action::Pick(change)
                         });

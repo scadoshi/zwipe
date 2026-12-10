@@ -1,4 +1,4 @@
-//! The account's settings fetched and applied: the pips, the swipe
+//! The account's settings fetched and applied: the game colors, the swipe
 //! confirmations, the foil effect and the swipe style as they are, and the theme by
 //! [`zwipe_ui::theme_sync::reconcile`], so the latest choice wins between
 //! this device and the server. Home runs it as it loads, and the root
@@ -14,7 +14,7 @@ use components::ThemeConfig;
 use dioxus::prelude::*;
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::user::models::settings::{PipStyle, UserSettings};
+use zwipe_core::domain::user::models::settings::{GameColors, UserSettings};
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::theme_sync::{ThemeSync, reconcile};
 
@@ -28,7 +28,7 @@ pub fn sync_settings(
     mut session: Signal<Option<Session>>,
     client: Signal<ZwipeClient>,
     mut theme: Signal<ThemeConfig>,
-    mut pip_style: Signal<PipStyle>,
+    mut game_colors: Signal<GameColors>,
 ) {
     if session.peek().is_none() {
         return;
@@ -72,7 +72,7 @@ pub fn sync_settings(
                 }
             },
         };
-        pip_style.set(settings.pip_style);
+        game_colors.set(settings.game_colors);
         let held = session.peek().clone();
         if let Some(mut held) = held
             && take_session_reads(&mut held.settings, &settings)
@@ -95,7 +95,7 @@ pub fn sync_settings(
                     dark_mode: Some(newer.is_dark),
                     exclude_universes_beyond: None,
                     universes_beyond_exceptions: None,
-                    pip_style: None,
+                    game_colors: None,
                     swipe_confirmations: None,
                     foil_effect: None,
                     swipe_style: None,

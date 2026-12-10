@@ -14,7 +14,7 @@ pub use email::{Email, InvalidEmail};
 pub use hints::{InvalidHintKey, MarkHintShown, OneTimeHint};
 use serde::{Deserialize, Serialize};
 pub use settings::{
-    ALLOWED_THEMES, InvalidUpdateSettings, ParsePipStyleError, PipStyle, UpdateSettings,
+    ALLOWED_THEMES, GameColors, InvalidUpdateSettings, ParseGameColorsError, UpdateSettings,
     UserSettings,
 };
 pub use username::{InvalidUsername, Username};

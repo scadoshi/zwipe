@@ -3,7 +3,7 @@
 //! back on failure, and the Exceptions row's picks, which save one list at a
 //! time.
 //!
-//! Six Config buttons are optimistic toggles: Dark/Light, pips, foil effect,
+//! Six Config buttons are optimistic toggles: Dark/Light, game colors, foil effect,
 //! swipe style, swipe confirmations and Universes Beyond. Each shows its new value at once and sends it. Every
 //! tap takes a [`Ticket`] from that toggle's own [`Generation`]; when the
 //! reply lands, [`settle`] says what the toggle shows, or that a newer tap
@@ -14,7 +14,7 @@
 use std::mem;
 
 use zwipe_core::domain::user::settings::{
-    FoilEffect, PipStyle, SwipeConfirmations, SwipeStyle, UserSettings,
+    FoilEffect, GameColors, SwipeConfirmations, SwipeStyle, UserSettings,
 };
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 
@@ -38,8 +38,8 @@ pub enum SettingChange {
         /// Whether the new mode is dark.
         dark_mode: bool,
     },
-    /// The Pips button.
-    Pips(PipStyle),
+    /// The Game colors button.
+    GameColors(GameColors),
     /// The Swipe confirmations button.
     SwipeConfirmations(SwipeConfirmations),
     /// The Foil effect button.
@@ -61,7 +61,7 @@ impl SettingChange {
                 settings.theme.clone_from(theme);
                 settings.dark_mode = *dark_mode;
             }
-            Self::Pips(style) => settings.pip_style = *style,
+            Self::GameColors(style) => settings.game_colors = *style,
             Self::SwipeConfirmations(value) => settings.swipe_confirmations = *value,
             Self::FoilEffect(value) => settings.foil_effect = *value,
             Self::SwipeStyle(value) => settings.swipe_style = *value,
@@ -94,7 +94,7 @@ impl SettingChange {
                 theme: settings.theme.clone(),
                 dark_mode: settings.dark_mode,
             },
-            Self::Pips(_) => Self::Pips(settings.pip_style),
+            Self::GameColors(_) => Self::GameColors(settings.game_colors),
             Self::SwipeConfirmations(_) => Self::SwipeConfirmations(settings.swipe_confirmations),
             Self::FoilEffect(_) => Self::FoilEffect(settings.foil_effect),
             Self::SwipeStyle(_) => Self::SwipeStyle(settings.swipe_style),
@@ -111,7 +111,7 @@ impl SettingChange {
     pub fn toggle(&self) -> Option<Toggle> {
         match self {
             Self::DarkMode { .. } => Some(Toggle::DarkMode),
-            Self::Pips(_) => Some(Toggle::Pips),
+            Self::GameColors(_) => Some(Toggle::GameColors),
             Self::SwipeConfirmations(_) => Some(Toggle::SwipeConfirmations),
             Self::FoilEffect(_) => Some(Toggle::FoilEffect),
             Self::SwipeStyle(_) => Some(Toggle::SwipeStyle),
@@ -130,7 +130,7 @@ impl From<SettingChange> for HttpUpdateSettings {
             dark_mode: None,
             exclude_universes_beyond: None,
             universes_beyond_exceptions: None,
-            pip_style: None,
+            game_colors: None,
             swipe_confirmations: None,
             foil_effect: None,
             swipe_style: None,
@@ -141,7 +141,7 @@ impl From<SettingChange> for HttpUpdateSettings {
                 request.theme = Some(theme);
                 request.dark_mode = Some(dark_mode);
             }
-            SettingChange::Pips(style) => request.pip_style = Some(style),
+            SettingChange::GameColors(style) => request.game_colors = Some(style),
             SettingChange::SwipeConfirmations(value) => request.swipe_confirmations = Some(value),
             SettingChange::FoilEffect(value) => request.foil_effect = Some(value),
             SettingChange::SwipeStyle(value) => request.swipe_style = Some(value),
@@ -161,8 +161,8 @@ impl From<SettingChange> for HttpUpdateSettings {
 pub enum Toggle {
     /// The Theme row's sun or moon toggle.
     DarkMode,
-    /// The Pips button.
-    Pips,
+    /// The Game colors button.
+    GameColors,
     /// The Swipe confirmations button.
     SwipeConfirmations,
     /// The Foil effect button.
@@ -178,7 +178,7 @@ pub enum Toggle {
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Toggles {
     dark_mode: Generation,
-    pips: Generation,
+    game_colors: Generation,
     swipe_confirmations: Generation,
     foil_effect: Generation,
     swipe_style: Generation,
@@ -191,7 +191,7 @@ impl Toggles {
     pub fn generation(self, toggle: Toggle) -> Generation {
         match toggle {
             Toggle::DarkMode => self.dark_mode,
-            Toggle::Pips => self.pips,
+            Toggle::GameColors => self.game_colors,
             Toggle::SwipeConfirmations => self.swipe_confirmations,
             Toggle::FoilEffect => self.foil_effect,
             Toggle::SwipeStyle => self.swipe_style,
@@ -203,7 +203,7 @@ impl Toggles {
     pub fn next_ticket(&mut self, toggle: Toggle) -> Ticket {
         match toggle {
             Toggle::DarkMode => self.dark_mode.next_ticket(),
-            Toggle::Pips => self.pips.next_ticket(),
+            Toggle::GameColors => self.game_colors.next_ticket(),
             Toggle::SwipeConfirmations => self.swipe_confirmations.next_ticket(),
             Toggle::FoilEffect => self.foil_effect.next_ticket(),
             Toggle::SwipeStyle => self.swipe_style.next_ticket(),
@@ -304,7 +304,7 @@ mod tests {
             dark_mode: true,
             exclude_universes_beyond: false,
             universes_beyond_exceptions: vec!["a".to_owned()],
-            pip_style: PipStyle::Themed,
+            game_colors: GameColors::Themed,
             swipe_confirmations: SwipeConfirmations::Chip,
             foil_effect: FoilEffect::On,
             swipe_style: SwipeStyle::Dynamic,
@@ -325,7 +325,7 @@ mod tests {
                 theme: "gruvbox".to_owned(),
                 dark_mode: false,
             },
-            SettingChange::Pips(PipStyle::Classic),
+            SettingChange::GameColors(GameColors::Classic),
             SettingChange::HideUniversesBeyond(true),
             SettingChange::Exceptions(slugs(&["b", "c"])),
         ]
@@ -365,14 +365,17 @@ mod tests {
     fn toggles_count_their_taps_apart() {
         let mut toggles = Toggles::default();
         let dark = toggles.next_ticket(Toggle::DarkMode);
-        let pips = toggles.next_ticket(Toggle::Pips);
+        let game_colors = toggles.next_ticket(Toggle::GameColors);
         toggles.next_ticket(Toggle::UniversesBeyond);
         assert!(toggles.is_current(Toggle::DarkMode, dark));
-        assert!(toggles.is_current(Toggle::Pips, pips));
+        assert!(toggles.is_current(Toggle::GameColors, game_colors));
         let newer = toggles.next_ticket(Toggle::DarkMode);
         assert!(!toggles.is_current(Toggle::DarkMode, dark));
         assert!(toggles.is_current(Toggle::DarkMode, newer));
-        assert!(toggles.is_current(Toggle::Pips, pips), "pips went stale");
+        assert!(
+            toggles.is_current(Toggle::GameColors, game_colors),
+            "game colors went stale"
+        );
     }
 
     #[test]
@@ -397,7 +400,7 @@ mod tests {
             [
                 None,
                 Some(Toggle::DarkMode),
-                Some(Toggle::Pips),
+                Some(Toggle::GameColors),
                 Some(Toggle::UniversesBeyond),
                 None,
             ]
@@ -414,7 +417,7 @@ mod tests {
         assert_eq!(request.dark_mode, Some(false));
         assert_eq!(request.exclude_universes_beyond, None);
         assert_eq!(request.universes_beyond_exceptions, None);
-        assert_eq!(request.pip_style, None);
+        assert_eq!(request.game_colors, None);
 
         let request = HttpUpdateSettings::from(SettingChange::Theme {
             theme: "dracula".to_owned(),
@@ -422,10 +425,10 @@ mod tests {
         });
         assert_eq!(request.theme.as_deref(), Some("dracula"));
         assert_eq!(request.dark_mode, Some(true));
-        assert_eq!(request.pip_style, None);
+        assert_eq!(request.game_colors, None);
 
-        let request = HttpUpdateSettings::from(SettingChange::Pips(PipStyle::Classic));
-        assert_eq!(request.pip_style, Some(PipStyle::Classic));
+        let request = HttpUpdateSettings::from(SettingChange::GameColors(GameColors::Classic));
+        assert_eq!(request.game_colors, Some(GameColors::Classic));
         assert_eq!((request.theme, request.dark_mode), (None, None));
         assert_eq!(request.exclude_universes_beyond, None);
         assert_eq!(request.universes_beyond_exceptions, None);
@@ -434,13 +437,13 @@ mod tests {
         assert_eq!(request.exclude_universes_beyond, Some(true));
         assert_eq!((request.theme, request.dark_mode), (None, None));
         assert_eq!(request.universes_beyond_exceptions, None);
-        assert_eq!(request.pip_style, None);
+        assert_eq!(request.game_colors, None);
 
         let request = HttpUpdateSettings::from(SettingChange::Exceptions(slugs(&["b"])));
         assert_eq!(request.universes_beyond_exceptions, Some(slugs(&["b"])));
         assert_eq!((request.theme, request.dark_mode), (None, None));
         assert_eq!(request.exclude_universes_beyond, None);
-        assert_eq!(request.pip_style, None);
+        assert_eq!(request.game_colors, None);
     }
 
     #[test]
@@ -456,7 +459,11 @@ mod tests {
             Some(slugs(&["b", "c"])),
             "the taps made meanwhile go as one list"
         );
-        assert_eq!(picks.shown(), slugs(&["b", "c"]), "an older answer hides no tap");
+        assert_eq!(
+            picks.shown(),
+            slugs(&["b", "c"]),
+            "an older answer hides no tap"
+        );
         assert_eq!(picks.settle(Some(slugs(&["c", "b"]))), None);
         assert_eq!(picks.shown(), slugs(&["c", "b"]), "the server's own order");
     }

@@ -41,7 +41,7 @@ pub async fn update_settings(
         .dark_mode(body.dark_mode)
         .exclude_universes_beyond(body.exclude_universes_beyond)
         .universes_beyond_exceptions(body.universes_beyond_exceptions)
-        .pip_style(body.pip_style)
+        .game_colors(body.game_colors)
         .swipe_confirmations(body.swipe_confirmations)
         .foil_effect(body.foil_effect)
         .swipe_style(body.swipe_style)
