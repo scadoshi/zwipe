@@ -361,20 +361,40 @@
     margin-left: auto;
 }
 
-/* A value cut short on one line; a tap opens it to its full length. A
-   block, since an ellipsis is not drawn in a flex box. */
+/* A value cut short on one line; a tap opens it to its full length. Its
+   two copies, cut and whole, each sit in a one-row grid that eases between
+   its own height and none, so the box grows and shrinks smoothly. */
 .long-value {
     display: block;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     cursor: pointer;
 }
 
-.long-value.open {
-    white-space: normal;
+.long-value > span {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 220ms ease, opacity 220ms ease;
+}
+
+.long-value > span > span {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.long-value-cut > span {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.long-value-full > span {
     overflow-wrap: anywhere;
+}
+
+.long-value:not(.open) > .long-value-full,
+.long-value.open > .long-value-cut {
+    grid-template-rows: 0fr;
+    opacity: 0;
 }
 
 /* The address shares its line with the badge and pencil, and gives way
@@ -435,6 +455,11 @@
     flex-direction: column;
     align-items: flex-end;
     gap: var(--space-2);
+}
+
+/* A grayed row does not light under the pointer. */
+.settings-feed .settings-row.settings-row-muted:hover {
+    background: none;
 }
 
 /* Exceptions do nothing while Universes Beyond show: the row's name and

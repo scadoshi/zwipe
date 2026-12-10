@@ -6,6 +6,10 @@ use dioxus::prelude::*;
 /// Shows `text` on one line, ending in an ellipsis where it runs out of
 /// room. A tap opens it to its full length, wrapping as it needs, and
 /// another folds it again, so a cut value is never out of reach.
+///
+/// The text is drawn twice, once cut and once whole, each in a row that
+/// eases between its height and none, so the change of height animates
+/// without measuring the text. Only the whole copy is read out.
 #[component]
 pub fn LongValue(text: String) -> Element {
     let mut open = use_signal(|| false);
@@ -21,7 +25,12 @@ pub fn LongValue(text: String) -> Element {
                     open.toggle();
                 }
             },
-            {text}
+            span { class: "long-value-cut", "aria-hidden": "true",
+                span { {text.clone()} }
+            }
+            span { class: "long-value-full",
+                span { {text} }
+            }
         }
     }
 }
