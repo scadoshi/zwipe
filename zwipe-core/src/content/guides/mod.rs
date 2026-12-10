@@ -1288,7 +1288,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Charts"),
             Block::P(
-                "Distributions has the Types, Card roles and Oracle tags charts; Card roles uses the same roles as the card chips. Card roles, Oracle tags and Draw odds show five rows with a See more. Mana holds Lands against their target, Average mana value, the curve (nonland cards by cost, 0 to 6+), Colors, and mana fulfillment, with a ✔ per color your mana base covers.",
+                "Distributions has the Types, Card roles and Oracle tags charts; Card roles uses the same roles as the card chips. Card roles, Oracle tags and Draw odds show five rows with a See more. Mana holds Lands against their target, Average mana value, the curve (nonland cards by cost, 0 to 6+), Colors, and Mana cost fulfillment: each color's bar is its share of your colored sources, a notch marks its share of your colored pips, and a ✔ means the sources keep up.",
             ),
             Block::Image {
                 file: "deck-stats/01-distributions.webp",

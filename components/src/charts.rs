@@ -11,7 +11,6 @@
 use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
-use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::card::{card_role, oracle_tag};
 use zwipe_core::domain::deck::deck_metrics::ManaBalanceRow;
 use zwipe_core::domain::deck::draw_odds;
@@ -725,19 +724,10 @@ fn whole_percent(probability: f64) -> u32 {
         .unwrap_or(0)
 }
 
-/// The mana fill a fulfillment row's bar takes, from its W/U/B/R/G letter;
-/// an unknown letter takes the text color.
-fn balance_fill(label: &str) -> String {
-    Color::try_from(label).map_or_else(
-        |_| "var(--text-primary)".to_owned(),
-        |color| format!("var({})", mana_var(color)),
-    )
-}
-
 /// Per-color mana cost fulfillment: a [`ColorBars`]-style row per color,
 /// the pip at the left and the track filled in the color's mana fill to the
-/// produced share, then a check when production covers the cost and the
-/// produced over consumed pips.
+/// color's share of sources, a notch on the track at its share of pips, then
+/// a check when the sources keep up and the sources share as a percent.
 #[component]
 pub fn ManaFulfillment(rows: Vec<ManaBalanceRow>, hint: Option<Element>) -> Element {
     if rows.is_empty() {
@@ -746,24 +736,32 @@ pub fn ManaFulfillment(rows: Vec<ManaBalanceRow>, hint: Option<Element>) -> Elem
     rsx! {
         div { class: "color-chart",
             ChartLabel { text: "Mana cost fulfillment", hint }
-            for (index, ManaBalanceRow { label: color_label, consumed, produced, fill_pct, is_surplus }) in rows.iter().enumerate() {
-                div { class: "color-bar-row fulfillment-row",
-                    i { class: "ms ms-{color_label.to_lowercase()} ms-cost" }
-                    div { class: "color-bar-track",
+            for (index, ManaBalanceRow { color, sources_pct, spells_pct, fill_pct, keeps_up }) in rows.iter().enumerate() {
+                div {
+                    class: "color-bar-row fulfillment-row",
+                    role: "group",
+                    aria_label: "{color.to_long_name()}: {sources_pct}% of sources, {spells_pct}% of colored pips",
+                    i { class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost" }
+                    div { class: "color-bar-track fulfillment-track",
                         div {
                             class: "color-bar-fill chart-bar",
-                            style: "width: {fill_pct}%; background-color: {balance_fill(color_label)}; {bar_delay(index)}",
+                            style: "width: {fill_pct}%; background-color: var({mana_var(*color)}); {bar_delay(index)}",
+                        }
+                        div {
+                            class: "fulfillment-notch",
+                            aria_hidden: "true",
+                            style: "--fulfillment-notch-at: {spells_pct}%;",
                         }
                     }
                     span {
                         class: "fulfillment-check",
                         style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;text-align:center;flex-shrink:0;",
-                        if *is_surplus { "✔" } else { "" }
+                        if *keeps_up { "✔" } else { "" }
                     }
                     span {
                         class: "fulfillment-count",
                         style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;white-space:nowrap;text-align:var(--chart-count-align,right);flex-shrink:0;",
-                        "{produced}/{consumed}"
+                        "{sources_pct}%"
                     }
                 }
             }

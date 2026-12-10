@@ -160,7 +160,24 @@
     grid-template-columns: var(--chart-label-w, fit-content(50%)) minmax(0, 1fr) var(--chart-count-w, auto);
 }
 
-/* A fulfillment row's check, then its produced over consumed pips. */
+/* A fulfillment row's track holds the notch at the color's share of pips. */
+.fulfillment-track {
+    position: relative;
+}
+
+/* The notch: a thin mark the track's full height in the text color, kept
+   inside the track at 0% and 100%, over the fill as well as the empty part. */
+.fulfillment-notch {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: clamp(0px, calc(var(--fulfillment-notch-at, 0%) - 1px), calc(100% - 2px));
+    width: 2px;
+    background-color: var(--text-primary);
+    pointer-events: none;
+}
+
+/* A fulfillment row's check, then its share of sources. */
 .fulfillment-check {
     width: 1.25rem;
 }
@@ -3469,7 +3486,7 @@ html.keyboard-up .swipe-dock-pair {
 
     /* Every horizontal chart in the side column shares one label column and
        one count column, so all their bars start and end at the same edges.
-       The count column fits "12/34", "87%" and a check beside "2/1". */
+       The count column fits "12/34", "87%" and a check beside "100%". */
     .deck-side {
         --chart-label-w: 7.5rem;
         --chart-count-w: 3.5rem;
@@ -3511,7 +3528,7 @@ html.keyboard-up .swipe-dock-pair {
     }
 
     /* A fulfillment row splits the count column between its check and its
-       pips, so the pips still end at the counts' right edge. */
+       share, so the share still ends at the counts' right edge. */
     .deck-side .color-bar-row.fulfillment-row {
         grid-template-columns: var(--chart-label-w) minmax(0, 1fr) 1rem calc(var(--chart-count-w) - 1rem - var(--space-2));
     }

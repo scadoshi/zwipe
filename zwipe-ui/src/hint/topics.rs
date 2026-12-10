@@ -426,10 +426,14 @@ impl HintTopic {
             Self::ManaCurve => vec![line(vec![text("Nonland mainboard cards by mana value")])],
             Self::ManaFulfillment => vec![
                 bullet(vec![text(
-                    "Per color, the pips your lands and sources make against the pips your spells need",
+                    "The bar is this color's share of your colored sources",
+                )]),
+                bullet(vec![text("The notch is its share of your colored pips")]),
+                bullet(vec![text(
+                    "A check means your sources keep up with your spells",
                 )]),
                 bullet(vec![text(
-                    "A check means you make at least as much as you need",
+                    "Whether you have enough lands overall is the land warning's job",
                 )]),
             ],
             Self::DrawOdds => vec![

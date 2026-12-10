@@ -9,6 +9,7 @@ mod sheet_rows;
 use components::{Bar, BarChart, BarOrientation, DrawOdds, ManaFulfillment};
 use dioxus::prelude::*;
 use sheet_rows::{Row, Want};
+use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::deck::deck_metrics::ManaBalanceRow;
 
 /// The block that stands the side column beside the cards.
@@ -65,7 +66,13 @@ const ROWS: &[Row] = &[
         SIDE_COLUMN,
         ".deck-side .color-bar-row.fulfillment-row",
         Want::Has("calc(var(--chart-count-w) - 1rem - var(--space-2))"),
-        "a fulfillment row's check and pips together fill the shared count column",
+        "a fulfillment row's check and share together fill the shared count column",
+    ),
+    (
+        "",
+        ".fulfillment-track",
+        Want::Has("position: relative;"),
+        "a fulfillment track holds its notch",
     ),
 ];
 
@@ -87,11 +94,11 @@ fn every_horizontal_chart_cell_carries_its_width_class() {
             DrawOdds { deck_size: 99, buckets: vec![("Land", 36)] }
             ManaFulfillment {
                 rows: vec![ManaBalanceRow {
-                    label: "G",
-                    consumed: 12,
-                    produced: 34,
-                    fill_pct: 100,
-                    is_surplus: true,
+                    color: Color::Green,
+                    sources_pct: 92,
+                    spells_pct: 97,
+                    fill_pct: 92,
+                    keeps_up: true,
                 }],
             }
         }
@@ -106,9 +113,15 @@ fn every_horizontal_chart_cell_carries_its_width_class() {
         "fulfillment-row",
         "fulfillment-check",
         "fulfillment-count",
+        "fulfillment-track",
+        "fulfillment-notch",
     ] {
         assert!(html.contains(class), "no `{class}` cell: {html}");
     }
+    assert!(
+        html.contains("Green: 92% of sources, 97% of colored pips"),
+        "no row label: {html}"
+    );
     for inline in [
         "width:5ch",
         "width:12ch",

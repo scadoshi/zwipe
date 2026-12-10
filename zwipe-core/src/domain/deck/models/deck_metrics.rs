@@ -15,20 +15,100 @@ use crate::domain::card::search_card::card_filter::price_currency::PriceCurrency
 use crate::domain::card::search_card::group_cards::classify_cmc;
 use crate::domain::deck::deck::DeckEntry;
 
-/// One chart-ready per-color mana balance row (see
+/// One chart-ready per-color mana cost fulfillment row (see
 /// [`DeckMetrics::mana_balance_rows`]).
-#[derive(Debug, Clone, PartialEq)]
+///
+/// Both shares are taken over only the colors the deck's spells consume, so
+/// a land that makes every color counts toward the deck's colors alone.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManaBalanceRow {
-    /// Color letter (W/U/B/R/G).
-    pub label: &'static str,
-    /// Colored pips of this color the deck's costs consume.
-    pub consumed: usize,
-    /// Pips of this color the deck's sources can produce.
-    pub produced: usize,
-    /// Bar fill percentage (produced over the row's max, 4% sliver floor).
+    /// The color of this row.
+    pub color: Color,
+    /// This color's share of the deck's colored sources, as a whole percent.
+    pub sources_pct: u32,
+    /// This color's share of the deck's colored pips, as a whole percent.
+    pub spells_pct: u32,
+    /// Bar fill percentage: `sources_pct`, with the 4% sliver floor for any
+    /// nonzero share.
     pub fill_pct: u32,
-    /// Whether production meets or exceeds consumption.
-    pub is_surplus: bool,
+    /// Whether the sources share keeps up with the pips share, within
+    /// [`KEEPS_UP_TOLERANCE_PCT`].
+    pub keeps_up: bool,
+}
+
+/// One color's unrounded shares of the deck's colored pips and sources, in
+/// percent (see [`mana_shares`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ManaShare {
+    /// The color these shares are for.
+    pub color: Color,
+    /// This color's consumed pips over all consumed pips, from 0 to 100.
+    pub spells_pct: f64,
+    /// This color's produced count over the produced count of every
+    /// consumed color, from 0 to 100; 0 when nothing produces them.
+    pub sources_pct: f64,
+}
+
+/// How many percentage points a color's share of sources may trail its
+/// share of pips and still keep up. A mana base never splits exactly like
+/// the costs, so 34% of the pips against a third of the sources passes.
+pub const KEEPS_UP_TOLERANCE_PCT: f64 = 5.0;
+
+/// Each consumed color's shares of pips and sources, in WUBRG order, from
+/// `(consumed_pips, produced)` pairs in WUBRG order.
+///
+/// A color the spells never consume is left out of both totals, since lands
+/// such as Command Tower list every color they could make. A deck that
+/// consumes no colored pips gets no shares.
+#[must_use]
+pub fn mana_shares(balance: &[(usize, usize); 5]) -> Vec<ManaShare> {
+    let counted: Vec<(Color, f64, f64)> = Color::all()
+        .into_iter()
+        .zip(balance.iter())
+        .filter(|(_, (consumed, _))| *consumed > 0)
+        .map(|(color, (consumed, produced))| (color, as_f64(*consumed), as_f64(*produced)))
+        .collect();
+    let consumed_total: f64 = counted.iter().map(|(_, consumed, _)| consumed).sum();
+    let produced_total: f64 = counted.iter().map(|(_, _, produced)| produced).sum();
+    counted
+        .into_iter()
+        .map(|(color, consumed, produced)| ManaShare {
+            color,
+            spells_pct: share_pct(consumed, consumed_total),
+            sources_pct: share_pct(produced, produced_total),
+        })
+        .collect()
+}
+
+/// Whether a sources share keeps up with a pips share, both unrounded
+/// percents, allowing [`KEEPS_UP_TOLERANCE_PCT`].
+#[must_use]
+pub fn keeps_up(sources_pct: f64, spells_pct: f64) -> bool {
+    sources_pct >= spells_pct - KEEPS_UP_TOLERANCE_PCT
+}
+
+/// `part` over `total` as a percent; 0 when `total` is 0.
+fn share_pct(part: f64, total: f64) -> f64 {
+    if total > 0.0 {
+        part / total * 100.0
+    } else {
+        0.0
+    }
+}
+
+/// A count as `f64`. Past `u32::MAX` it saturates, which no deck reaches.
+fn as_f64(count: usize) -> f64 {
+    f64::from(u32::try_from(count).unwrap_or(u32::MAX))
+}
+
+/// A percent from 0 to 100 rounded half away from zero to a whole number.
+/// NaN and anything below 0 read 0; anything above 100 reads 100.
+fn whole_percent(pct: f64) -> u32 {
+    let rounded = pct.round();
+    (0..=100)
+        .rev()
+        .find(|&whole| f64::from(whole) <= rounded)
+        .unwrap_or(0)
 }
 
 /// Aggregate statistics for a collection of cards.
@@ -51,8 +131,9 @@ pub struct DeckMetrics {
     pub type_counts: Vec<(&'static str, usize)>,
     /// Non-empty color counts in fixed order.
     pub color_counts: Vec<(&'static str, usize)>,
-    /// Per-color (WUBRG) mana balance: `(consumed_pips, produced_pips)`.
-    /// Index 0=White 1=Blue 2=Black 3=Red 4=Green.
+    /// Per-color (WUBRG) mana balance: `(consumed_pips, produced)`, the
+    /// colored pips the deck's costs need and the copies of sources that can
+    /// make the color. Index 0=White 1=Blue 2=Black 3=Red 4=Green.
     pub mana_balance: [(usize, usize); 5],
     /// Total deck price in USD (nonfoil preferred, foil/etched fallback). `None` if no cards priced.
     pub total_price_usd: Option<f64>,
@@ -199,25 +280,27 @@ impl DeckMetrics {
         )
     }
 
-    /// Chart-ready per-color mana balance (consumed vs producible pips), only
-    /// colors the deck actually consumes. Bar fill is produced over the row's
-    /// max with the same 4% nonzero sliver floor as the other charts.
+    /// Chart-ready per-color mana cost fulfillment, one row per color the
+    /// deck's spells consume (see [`mana_shares`]). The bar fills to the
+    /// color's share of sources with the same 4% nonzero sliver floor as the
+    /// other charts.
     #[must_use]
     pub fn mana_balance_rows(&self) -> Vec<ManaBalanceRow> {
-        let labels = ["W", "U", "B", "R", "G"];
-        labels
-            .iter()
-            .zip(self.mana_balance.iter())
-            .filter(|(_, (consumed, _produced))| *consumed > 0)
-            .map(|(label, (consumed, produced))| {
-                let bar_max = (*consumed).max(*produced);
-                let fill_pct = Self::bar_pct(*produced, bar_max);
+        mana_shares(&self.mana_balance)
+            .into_iter()
+            .map(|share| {
+                let sources_pct = whole_percent(share.sources_pct);
+                let fill_pct = if share.sources_pct > 0.0 {
+                    sources_pct.max(BAR_SLIVER_PCT)
+                } else {
+                    0
+                };
                 ManaBalanceRow {
-                    label,
-                    consumed: *consumed,
-                    produced: *produced,
+                    color: share.color,
+                    sources_pct,
+                    spells_pct: whole_percent(share.spells_pct),
                     fill_pct,
-                    is_surplus: produced >= consumed,
+                    keeps_up: keeps_up(share.sources_pct, share.spells_pct),
                 }
             })
             .collect()
@@ -1202,7 +1285,7 @@ mod tests {
     }
 
     #[test]
-    fn pip_surplus() {
+    fn a_mono_color_deck_reads_one_full_row() {
         let mut land = make_entry("Forest", 3);
         land.card.scryfall_data.type_line = Some("Basic Land — Forest".to_string());
         land.card.scryfall_data.produced_mana = Some(vec!["G".to_string()]);
@@ -1212,10 +1295,109 @@ mod tests {
         spell.card.scryfall_data.type_line = Some("Instant".to_string());
 
         let metrics = DeckMetrics::from_entries(&[land, spell]);
-        let (consumed, produced) = metrics.mana_balance[4]; // G
-        assert_eq!(consumed, 1);
-        assert_eq!(produced, 3);
-        assert!(produced > consumed); // surplus
+        assert_eq!(metrics.mana_balance[4], (1, 3)); // G
+        assert_eq!(
+            metrics.mana_balance_rows(),
+            vec![ManaBalanceRow {
+                color: Color::Green,
+                sources_pct: 100,
+                spells_pct: 100,
+                fill_pct: 100,
+                keeps_up: true,
+            }]
+        );
+    }
+
+    /// Each share's color and whether it keeps up.
+    fn verdicts(balance: &[(usize, usize); 5]) -> Vec<(Color, bool)> {
+        mana_shares(balance)
+            .into_iter()
+            .map(|share| (share.color, keeps_up(share.sources_pct, share.spells_pct)))
+            .collect()
+    }
+
+    #[test]
+    fn a_color_short_of_its_pips_share_fails_and_the_other_passes() {
+        let balance = [(60, 50), (40, 50), (0, 0), (0, 0), (0, 0)];
+        assert_eq!(
+            verdicts(&balance),
+            vec![(Color::White, false), (Color::Blue, true)]
+        );
+    }
+
+    #[test]
+    fn a_share_within_the_tolerance_keeps_up() {
+        let balance = [(57, 50), (43, 50), (0, 0), (0, 0), (0, 0)];
+        assert_eq!(
+            verdicts(&balance),
+            vec![(Color::White, true), (Color::Blue, true)]
+        );
+    }
+
+    #[test]
+    fn a_color_with_pips_and_no_sources_fails_at_zero() {
+        let rows = DeckMetrics {
+            mana_balance: [(10, 0), (10, 10), (0, 0), (0, 0), (0, 0)],
+            ..DeckMetrics::from_entries(&[])
+        }
+        .mana_balance_rows();
+        assert_eq!(
+            rows.first(),
+            Some(&ManaBalanceRow {
+                color: Color::White,
+                sources_pct: 0,
+                spells_pct: 50,
+                fill_pct: 0,
+                keeps_up: false,
+            })
+        );
+    }
+
+    #[test]
+    fn sources_of_an_unconsumed_color_are_ignored() {
+        let shares = mana_shares(&[(10, 5), (0, 20), (0, 0), (0, 0), (0, 0)]);
+        assert_eq!(
+            shares,
+            vec![ManaShare {
+                color: Color::White,
+                spells_pct: 100.0,
+                sources_pct: 100.0,
+            }]
+        );
+    }
+
+    #[test]
+    fn no_production_reads_zero_without_dividing_by_zero() {
+        let shares = mana_shares(&[(10, 0), (5, 0), (0, 0), (0, 0), (0, 0)]);
+        assert!(
+            shares.iter().all(|share| share.sources_pct == 0.0),
+            "{shares:?}"
+        );
+        assert!(shares.iter().all(|share| share.spells_pct.is_finite()));
+        assert_eq!(
+            verdicts(&[(10, 0), (5, 0), (0, 0), (0, 0), (0, 0)]),
+            vec![(Color::White, false), (Color::Blue, false)]
+        );
+    }
+
+    #[test]
+    fn no_colored_pips_reads_no_rows() {
+        let shares = mana_shares(&[(0, 4), (0, 0), (0, 0), (0, 0), (0, 2)]);
+        assert!(shares.is_empty(), "{shares:?}");
+    }
+
+    #[test]
+    fn shares_round_to_whole_percents() {
+        let rows = DeckMetrics {
+            mana_balance: [(1, 1), (1, 1), (1, 1), (0, 0), (0, 0)],
+            ..DeckMetrics::from_entries(&[])
+        }
+        .mana_balance_rows();
+        assert!(
+            rows.iter()
+                .all(|row| row.sources_pct == 33 && row.spells_pct == 33 && row.keeps_up),
+            "{rows:?}"
+        );
     }
 
     #[test]
