@@ -1,6 +1,6 @@
 //! The deck page's Profile rows and its Warnings with their fixes.
 
-use components::{Button, ButtonVariant, Chip};
+use components::{DeckUnpricedRow, DeckWarningFix, DeckWarningRow, WarningRowKind};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -33,9 +33,6 @@ pub struct WarningActions {
     /// Opens Import, a deck below its minimum's second fix.
     pub on_import: Callback<()>,
 }
-
-/// The warning color the warnings' buttons take.
-const WARNING_BUTTON_STYLE: &str = "color: var(--ink-color-warning, var(--color-warning)); border-color: var(--border-warning); margin-bottom: 0;";
 
 /// Warnings' Unpriced entry: the deck's cards with no price in the shown currency, and what a
 /// tap on one of them does (its details open, to pick a priced printing).
@@ -70,24 +67,21 @@ pub fn WarningsBody(
     let none_left = warnings.is_empty() && unpriced.is_none();
     rsx! {
         div { style: "display:flex;flex-direction:column;",
-                if let Some(entry) = unpriced {
-                    UnpricedRow { entry }
+                if let Some(UnpricedEntry { cards, currency, open }) = unpriced {
+                    DeckUnpricedRow { cards, currency, on_open: open }
                 }
                 if none_left {
-                    div { class: "settings-row deck-warning-row",
-                        span { class: "text-muted", "{deck_view::NO_WARNINGS_LEFT}" }
-                    }
+                    DeckWarningRow { kind: WarningRowKind::NoneLeft, text: deck_view::NO_WARNINGS_LEFT }
                 }
                 for (i, item) in warnings.into_iter().enumerate() {
-                    div { key: "{i}", class: "settings-row deck-warning-row",
-                        span { class: "text-muted", "{item}" }
+                    DeckWarningRow { key: "{i}", kind: WarningRowKind::Warning, text: item.to_string(),
                         if let (Some(fix), Some(WarningActions { deck_id, fixes, on_import })) = (warning::fix(&item), actions) {
                             span { class: "deck-warning-fixes",
                                 for (j, label) in warning::labels(fix).into_iter().enumerate() {
-                                    Button {
+                                    DeckWarningFix {
                                         key: "{j}",
-                                        variant: ButtonVariant::Small,
-                                        style: WARNING_BUTTON_STYLE,
+                                        fix,
+                                        label,
                                         onclick: move |_| match fix {
                                             Fix::BelowMinimum if j == 0 => {
                                                 navigator.push(Route::AddDeckCard { deck_id });
@@ -97,54 +91,12 @@ pub fn WarningsBody(
                                             Fix::ClearCommander => fixes.clear_commander.call(()),
                                             Fix::Remove { card } => fixes.remove.call(card),
                                         },
-                                        "{label}"
                                     }
                                 }
                             }
                         }
                     }
                 }
-        }
-    }
-}
-
-/// The Unpriced entry: how many cards have no price, and on the right a Show chip that, selected
-/// and reading Hide, lays the cards out as chips under it in its row, as a role's tag chips reveal
-/// theirs. It starts unselected.
-#[component]
-fn UnpricedRow(entry: UnpricedEntry) -> Element {
-    let mut shown = use_signal(|| false);
-    let UnpricedEntry {
-        cards,
-        currency,
-        open,
-    } = entry;
-    let line = warning::unpriced_line(cards.len(), currency);
-    rsx! {
-        // One row: the chips wrap onto their own line under the count, inside it.
-        div { class: "settings-row deck-warning-row",
-            span { class: "text-muted", "{line}" }
-            Chip { selected: shown(), onclick: move |_| shown.toggle(),
-                if shown() { {warning::HIDE_UNPRICED} } else { {warning::SHOW_UNPRICED} }
-            }
-            // The tag chips' reveal, so the cards ease open and shut; shut, they take no focus.
-            div {
-                class: if shown() { "keyword-reveal open deck-unpriced-fold" } else { "keyword-reveal deck-unpriced-fold" },
-                inert: (!shown()).then_some("true"),
-                div { class: "keyword-reveal-inner",
-                    // Each chip opens its card's details: they crossfade from an open card's.
-                    div { class: "chip-row deck-unpriced-chips", "data-swap": "card",
-                        for card in cards {
-                            Chip {
-                                key: "{card.scryfall_data.id}",
-                                selected: false,
-                                onclick: move |_| open.call(card.scryfall_data.id),
-                                "{card.scryfall_data.name}"
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }

@@ -97,6 +97,7 @@ mod deck_list_controls;
 mod deck_list_ghost;
 mod deck_page;
 mod deck_stats;
+mod deck_warning_row;
 mod details_eye;
 mod dock_count;
 mod drawer_sheet;
@@ -272,6 +273,7 @@ pub use deck_stats::{
     ProfileRows, StatHints, StatTopic, TagsBody, charted, draw_odds_hint, first_folded,
     use_stat_hints,
 };
+pub use deck_warning_row::{DeckUnpricedRow, DeckWarningFix, DeckWarningRow, WarningRowKind};
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};
 pub use dock_count::{DockButtonGhost, DockCountGhost};
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};

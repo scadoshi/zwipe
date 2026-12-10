@@ -1506,17 +1506,49 @@
   Deck warnings
 =========================== */
 
-/* A warning's text keeps a readable width; where its fixes do not fit
-   beside it they move under it, at the right. A fix's label stays on one
-   line. */
+/* Each warning is a box of its own, as a card row is, a row gap from the
+   next. The row takes no press, so it has no hover. Its text keeps a
+   readable width; where its fixes do not fit beside it they move under it,
+   at the right. A fix's label stays on one line. */
 .deck-warning-row {
     justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
     gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--panel-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
-.deck-warning-row > .text-muted {
+.deck-warning-row + .deck-warning-row {
+    margin-top: var(--row-gap, 0.375rem);
+}
+
+/* The attention marker before a warning: a small squircle of the warning's
+   tint holding a bold "!". Its radius is a fraction of its side, as the
+   kit's small controls take theirs, so it never rounds to a circle. */
+.deck-warning-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: calc(1.375rem * 14 / 36);
+    background-color: color-mix(in srgb, var(--color-warning) 16%, transparent);
+    color: var(--ink-color-warning, var(--color-warning));
+    font-weight: 700;
+    font-size: 0.875rem;
+    line-height: 1;
+}
+
+.deck-warning-text {
     flex: 1 1 12rem;
+    color: var(--text-primary);
+}
+
+.deck-warning-text.text-muted {
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .deck-warning-fixes,
@@ -1531,6 +1563,7 @@
 
 .deck-warning-row button {
     white-space: nowrap;
+    margin-bottom: 0;
 }
 
 /* The Unpriced entry's cards take a line of their own under its line, in the same row, in the tag
