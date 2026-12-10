@@ -725,13 +725,6 @@ body {
     :root {
         --sheet-drawer-top: round(calc(var(--web-nav-h, 4.7rem) + var(--space-3)), 1px);
     }
-
-    /* The dock sits as far left of the scrollbar along the drawer's right
-       edge as it sits above the drawer's bottom. */
-    .sheet-form-drawer > .bottom-sheet .sheet-dock.action-dock {
-        right: calc(1rem + 0.7rem);
-        margin-right: 0;
-    }
 }
 
 /* A drawer pulls toward its edge (the kit's pull, which wins over its
