@@ -15,8 +15,8 @@
 use std::collections::HashSet;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, DockFilter, FoldClear,
-    ListMore, MoreGhostRows, ScreenTitle, Toasts, use_toast,
+    Button, ButtonVariant, CardListFold, DockFilter, FoldClear, HeldConfirmDialog, ListMore,
+    MoreGhostRows, ScreenTitle, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -517,17 +517,12 @@ pub fn CommanderMaybeboard() -> Element {
                 }
             }
 
-            AlertDialog {
+            HeldConfirmDialog {
                 open: show_clear_dialog,
                 title: model::CLEAR_TITLE,
-                actions: vec![
-                    DialogAction::Dismiss(model::CANCEL.into()),
-                    DialogAction::Confirm {
-                        label: model::CLEAR_MAYBEBOARD.into(),
-                        danger: true,
-                        on_confirm: clear_maybeboard,
-                    },
-                ],
+                cancel: model::CANCEL,
+                confirm: model::CLEAR_MAYBEBOARD,
+                on_confirm: clear_maybeboard,
                 {model::clear_body(saved)}
             }
 

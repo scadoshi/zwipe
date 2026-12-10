@@ -8,10 +8,9 @@ use std::collections::HashSet;
 use ::components::screen_return::{ScreenReturns, replay_entrances, use_screen_returns};
 use components::icons::{CloneIcon, DockIcon, EditIcon, ShareIcon};
 use components::{
-    AlertDialog, Button, ButtonVariant, CART, DeckActions, DeckFacts, DeckFold, DeckHead,
-    DeckStats, DialogAction, LoadFailed, ProfileRows, ScreenHint, ScreenTitle, StoreDialog,
-    TOAST_NORMAL, ToastOptions, Toasts, use_back_online, use_layer_presence,
-    use_overlay_back_action, use_toast,
+    Button, ButtonVariant, CART, DeckActions, DeckFacts, DeckFold, DeckHead, DeckStats,
+    HeldConfirmDialog, LoadFailed, ProfileRows, ScreenHint, ScreenTitle, StoreDialog, TOAST_NORMAL,
+    ToastOptions, Toasts, use_back_online, use_layer_presence, use_overlay_back_action, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -825,17 +824,12 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 }
             }
 
-            AlertDialog {
+            HeldConfirmDialog {
                 open: driver.dialogs.delete,
-                title: Dialog::Delete.title().to_string(),
-                actions: vec![
-                    DialogAction::Dismiss(deck_view::CANCEL.into()),
-                    DialogAction::Confirm {
-                        label: deck_view::DELETE.into(),
-                        danger: true,
-                        on_confirm: attempt_delete,
-                    },
-                ],
+                title: Dialog::Delete.title(),
+                cancel: deck_view::CANCEL,
+                confirm: deck_view::DELETE,
+                on_confirm: attempt_delete,
                 {delete_body}
             }
 

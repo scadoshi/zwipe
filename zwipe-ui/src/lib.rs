@@ -18,6 +18,7 @@ pub mod check_email;
 pub mod colors;
 pub mod commander;
 pub mod confirm;
+pub mod confirm_hold;
 pub mod deck;
 pub mod deck_cards;
 pub mod deck_signals;

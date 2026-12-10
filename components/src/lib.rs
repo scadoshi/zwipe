@@ -116,6 +116,7 @@ mod ghost_card;
 mod group_buy;
 mod guides;
 mod heat_cells_ghost;
+mod held_confirm_dialog;
 pub mod hint;
 mod home_colors;
 mod home_decks;
@@ -288,6 +289,7 @@ pub use ghost_card::{CardGhost, CardImageGhost, CardPageDockGhost, CardRowGhost,
 pub use group_buy::{GroupBuy, GroupBuyDialog, use_group_buy};
 pub use guides::{GuideArticle, GuideIndex, GuideMissing};
 pub use heat_cells_ghost::HeatCellsGhost;
+pub use held_confirm_dialog::HeldConfirmDialog;
 pub use home_colors::{ColorsEmpty, HomeColors};
 pub use home_decks::HomeDecks;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
@@ -337,9 +339,10 @@ pub use orangui::{
     TOAST_NORMAL, TOAST_QUICK, TextInput, ThemeConfig, ThemePicker, ThemeSheet, WEB_FONT_FILES,
     carry_title, font_first_paint_js, heat_span, icons, is_dark_only, open_on_newest_js, overlay_z,
     peak_indices, theme_classes, use_app_lifecycle, use_app_lifecycle_root, use_collapse_set,
-    use_dialog_host, use_heat_pick, use_on_resume, use_open_on_newest, use_os_back,
-    use_overlay_back, use_overlay_back_action, use_overlay_back_stack, use_page_kill_recovery,
-    use_persisted_font, use_persisted_theme, use_theme_follow, use_theme_wipe, with_separators,
+    use_dialog_host, use_heat_pick, use_hold_countdown, use_on_resume, use_open_on_newest,
+    use_os_back, use_overlay_back, use_overlay_back_action, use_overlay_back_stack,
+    use_page_kill_recovery, use_persisted_font, use_persisted_theme, use_theme_follow,
+    use_theme_wipe, with_separators,
 };
 #[cfg(feature = "links")]
 pub use orangui::{OpenUrlError, open_url, use_in_app_links};

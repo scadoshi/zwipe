@@ -2,7 +2,9 @@
 //! skips and Delete. The profile header's icons and the Danger zone panel
 //! open them; an action in a dialog closes it, as the app does.
 
-use components::{ActionButton, AlertDialog, DialogAction, ShareUrl, TOAST_NORMAL, TOAST_QUICK};
+use components::{
+    ActionButton, AlertDialog, DialogAction, HeldConfirmDialog, ShareUrl, TOAST_NORMAL, TOAST_QUICK,
+};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use uuid::Uuid;
@@ -217,17 +219,12 @@ pub fn DeckDialogsHost(
             ],
             "Skipped cards come back on their own after a week, and removed cards after a month. Clearing brings them all back now. This can't be undone."
         }
-        AlertDialog {
+        HeldConfirmDialog {
             open: delete_open,
             title: "Delete deck",
-            actions: vec![
-                DialogAction::Dismiss("Cancel".into()),
-                DialogAction::Confirm {
-                    label: "Delete".into(),
-                    danger: true,
-                    on_confirm: delete,
-                },
-            ],
+            cancel: "Cancel",
+            confirm: "Delete",
+            on_confirm: delete,
             "{delete_body}"
         }
         CloneDeckDialog { source_deck_id: deck_id, default_name: clone_name, open: clone_open }

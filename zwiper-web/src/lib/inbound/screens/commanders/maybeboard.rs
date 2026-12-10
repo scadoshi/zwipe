@@ -10,8 +10,8 @@
 use std::collections::HashSet;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, FoldClear, ListMore,
-    MoreGhostRows, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
+    Button, ButtonVariant, CardListFold, FoldClear, HeldConfirmDialog, ListMore, MoreGhostRows,
+    TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -261,17 +261,12 @@ pub(super) fn MaybeboardOverlays(board: Board) -> Element {
     } = board;
     let saved = list.entries.read().len();
     rsx! {
-        AlertDialog {
+        HeldConfirmDialog {
             open: show_clear_dialog,
             title: maybeboard_model::CLEAR_TITLE,
-            actions: vec![
-                DialogAction::Dismiss(maybeboard_model::CANCEL.into()),
-                DialogAction::Confirm {
-                    label: maybeboard_model::CLEAR_MAYBEBOARD.into(),
-                    danger: true,
-                    on_confirm: clear_maybeboard,
-                },
-            ],
+            cancel: maybeboard_model::CANCEL,
+            confirm: maybeboard_model::CLEAR_MAYBEBOARD,
+            on_confirm: clear_maybeboard,
             {maybeboard_model::clear_body(saved)}
         }
         // Commanders not saved yet: up saves one here, right starts a deck

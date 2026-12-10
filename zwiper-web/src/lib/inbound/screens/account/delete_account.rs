@@ -1,10 +1,7 @@
 //! The Delete account dialog: a five second countdown, the password, then
 //! the delete.
 
-use std::time::Duration;
-
-use components::{ActionButton, AlertDialog, DialogAction, TextInput};
-use dioxus::core::Task;
+use components::{ActionButton, AlertDialog, DialogAction, TextInput, use_hold_countdown};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::secret::Secret;
@@ -16,32 +13,6 @@ use zwipe_ui::timing::DELETE_COUNTDOWN;
 
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::session::logout;
-use crate::outbound::timer;
-
-/// Counts down from `from` to 0, a step a second, each time `open` turns
-/// true. Closing or reopening cancels the running count, so an older one
-/// cannot reach 0 early.
-fn use_open_countdown(open: Signal<bool>, from: u8) -> Signal<u8> {
-    let mut remaining = use_signal(|| from);
-    let mut running: Signal<Option<Task>> = use_signal(|| None);
-    use_effect(move || {
-        let is_open = open();
-        if let Some(task) = running.write().take() {
-            task.cancel();
-        }
-        if is_open {
-            remaining.set(from);
-            let task = spawn(async move {
-                for left in (0..from).rev() {
-                    timer::sleep(Duration::from_secs(1)).await;
-                    remaining.set(left);
-                }
-            });
-            running.set(Some(task));
-        }
-    });
-    remaining
-}
 
 /// The dialog. Delete stays disabled through the countdown but not for an
 /// empty password, which the server rejects. A delete that goes through logs
@@ -52,7 +23,7 @@ pub(super) fn DeleteAccountDialog(open: Signal<bool>) -> Element {
     let session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
     let authed = use_authed();
-    let countdown = use_open_countdown(
+    let countdown = use_hold_countdown(
         open,
         u8::try_from(DELETE_COUNTDOWN.as_secs()).unwrap_or(u8::MAX),
     );
