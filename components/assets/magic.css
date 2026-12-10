@@ -3176,13 +3176,14 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .home-hand-card {
+    --pose-turn: var(--turn);
+    --pose-drop: var(--drop);
     position: relative;
     flex: none;
     width: var(--hand-w);
     margin: 0 0 0 calc(var(--hand-w) * -0.4);
     transform-origin: 50% 100%;
-    transform: translateY(var(--drop)) rotate(var(--turn));
-    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+    transform: translateY(var(--pose-drop)) rotate(var(--pose-turn));
 }
 
 .home-hand-card:first-child {
@@ -3190,21 +3191,36 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* Lifted: out of the hand, upright and over its neighbors, under a mouse,
-   with keyboard focus, or after a first tap. */
+   with keyboard focus, or after a first tap. The card's li keeps its pose,
+   so the spot under the pointer stays the card's while it lifts; what lifts
+   is the link inside (the card back's face), which undoes the pose and rises.
+   The label chip and the countdown ride inside the link. */
 .home-hand-card.lifted,
 .home-hand-card:focus-within {
     z-index: 2;
-    transform: translateY(-1.5rem) scale(1.06);
+    --lift: rotate(calc(-1 * var(--pose-turn)))
+        translateY(calc(-1 * var(--pose-drop) - 1.5rem)) scale(1.06);
 }
 
 @media (hover: hover) {
     .home-hand-card:hover {
         z-index: 2;
-        transform: translateY(-1.5rem) scale(1.06);
+        --lift: rotate(calc(-1 * var(--pose-turn)))
+            translateY(calc(-1 * var(--pose-drop) - 1.5rem)) scale(1.06);
     }
 }
 
+.home-hand-link,
+.home-hand-back > .home-hand-face {
+    transform-origin: 50% 100%;
+    transform: var(--lift, none);
+    transition:
+        transform 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        rotate 200ms ease-out;
+}
+
 .home-hand-link {
+    position: relative;
     display: block;
     color: inherit;
     text-decoration: none;
@@ -3317,14 +3333,16 @@ html.keyboard-up .swipe-dock-pair {
     background-color: var(--bg-primary);
 }
 
-/* A phone's hand: its first five cards, fanned as a hand of five. */
+/* A phone's hand: a hand of more than five shows its first five, fanned
+   as a hand of five. */
 @media (max-width: 599px) {
     .home-hand {
         --hand-w: min(15rem, calc(100% / (0.6 * var(--hand-count-narrow) + 0.4)));
     }
 
     .home-hand-card {
-        transform: translateY(var(--drop-narrow)) rotate(var(--turn-narrow));
+        --pose-turn: var(--turn-narrow);
+        --pose-drop: var(--drop-narrow);
     }
 
     .home-hand-extra {
@@ -4900,8 +4918,9 @@ h3.group-heading {
     .card-row-arrow,
     .hover-stack,
     .card-flip-button,
-    .home-hand-card,
+    .home-hand-link,
     .home-hand-face,
+    .home-hand-back > .home-hand-face,
     .home-hand-img,
     .home-hand-chip,
     .card-stack.tap .card-stack-slot {

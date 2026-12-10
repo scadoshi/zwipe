@@ -416,28 +416,13 @@ img.card-ghost {
     margin-top: 0;
 }
 
-/* The scope button eases to its new label's width on a switch. */
-.home-hero .stats-source > .hero-scope {
-    transition:
-        width 0.25s ease,
-        background-color 0.15s,
-        color 0.15s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .home-hero .stats-source > .hero-scope {
-        transition: none;
-    }
-}
-
-/* Each label fades in as it mounts, and so does the live tag. */
-.home-hero .hero-scope-label,
+/* The source chips fade in as they mount. */
 .home-hero .stats-source > .stat-chip {
     display: inline-block;
-    animation: hero-scope-in 0.25s ease-out;
+    animation: hero-chip-in 0.25s ease-out;
 }
 
-@keyframes hero-scope-in {
+@keyframes hero-chip-in {
     from {
         opacity: 0;
         transform: translateY(2px);
@@ -449,7 +434,6 @@ img.card-ghost {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .home-hero .hero-scope-label,
     .home-hero .stats-source > .stat-chip {
         animation: none;
     }
