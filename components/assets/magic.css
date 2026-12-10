@@ -5565,11 +5565,13 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     }
 }
 
-/* A sample of what to type inside a hint: a thin outline and no fill, so it
-   is neither the sentence nor a key chip naming a button. */
+/* A sample of what to type inside a hint: a tinted tag in the example color
+   with no outline, so it is neither the sentence nor a key chip naming a
+   button. It never breaks across lines. */
 .hint-example {
     padding: 0.05em 0.35em;
-    border: 1px solid var(--border-primary);
     border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--color-example) 16%, transparent);
+    color: var(--color-example);
     white-space: nowrap;
 }
