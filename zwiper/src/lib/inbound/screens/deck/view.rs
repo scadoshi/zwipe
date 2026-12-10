@@ -715,6 +715,22 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     shown: DeckView::Profile,
                                     on_pick: move |_| back_handler::back_or(driver.navigator, route(Destination::Deck(deck_id))),
                                 }
+                                // Warnings first, as the wide side column has them.
+                                if sections.contains(&Section::Warnings) {
+                                    DeckFold { fold_key: "Warnings", title: "Warnings ({warnings_badge})", folded,
+                                        DeckWarnings {
+                                            warnings: warnings,
+                                            unpriced,
+                                            currency,
+                                            on_open_unpriced: move |id: Uuid| {
+                                                let mut open_on_cards = open_on_cards;
+                                                open_on_cards.set(Some(id));
+                                                driver.navigator.push(route(Destination::DeckCards(deck_id)));
+                                            },
+                                            ondispatch: move |action| driver.dispatch(action),
+                                        }
+                                    }
+                                }
                                 DeckFold { fold_key: "Profile", title: "Profile", folded,
                                     div { class: "deck-stat-body",
                                         ProfileRows { info: DeckInfo::of_profile(&deck_profile, card_count, commander.map(|c| c.scryfall_data.name)) }
@@ -732,22 +748,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                         describe_tag,
                                         on_examples: open_examples,
                                         loading: stats_loading,
-                                    }
-                                }
-
-                                if sections.contains(&Section::Warnings) {
-                                    DeckFold { fold_key: "Warnings", title: "Warnings ({warnings_badge})", folded,
-                                        DeckWarnings {
-                                            warnings: warnings,
-                                            unpriced,
-                                            currency,
-                                            on_open_unpriced: move |id: Uuid| {
-                                                let mut open_on_cards = open_on_cards;
-                                                open_on_cards.set(Some(id));
-                                                driver.navigator.push(route(Destination::DeckCards(deck_id)));
-                                            },
-                                            ondispatch: move |action| driver.dispatch(action),
-                                        }
                                     }
                                 }
 
