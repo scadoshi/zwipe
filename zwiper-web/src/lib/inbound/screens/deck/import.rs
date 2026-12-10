@@ -189,7 +189,9 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
                     div { class: "container-sm web-import-body",
                         div { class: "web-form-panel web-import-input",
                             div { class: "settings-list-header web-form-head",
-                                span { class: "settings-list-title",
+                                label {
+                                    class: "settings-list-title",
+                                    r#for: if source() == Source::Text { "import-text" } else { "import-url" },
                                     if source() == Source::Text {
                                         "Paste decklist"
                                     } else {
@@ -212,9 +214,7 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
                                     textarea {
                                         id: "import-text",
                                         class: "input",
-                                        "aria-label": "Paste decklist",
-                                        style: "width:100%;min-height:12rem;resize:vertical;",
-                                        placeholder: "1 Krenko, Mob Boss\n1 Urza, Lord High Artificer\n1 Sol Ring",
+                                        style: "min-height:12rem;resize:vertical;",
                                         value: "{text}",
                                         autocapitalize: "none",
                                         autocorrect: "off",
@@ -225,10 +225,7 @@ pub fn ImportDeck(deck_id: Uuid) -> Element {
                                     input {
                                         id: "import-url",
                                         class: "input",
-                                        "aria-label": "Archidekt deck URL",
-                                        style: "width:100%;",
                                         r#type: "url",
-                                        placeholder: "https://archidekt.com/decks/…",
                                         value: "{url}",
                                         autocapitalize: "none",
                                         autocorrect: "off",

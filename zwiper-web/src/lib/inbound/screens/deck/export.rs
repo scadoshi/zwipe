@@ -143,14 +143,13 @@ fn ExportView(
                         if let Some(list) = text.clone() {
                             div { class: "web-form-panel",
                                 div { class: "settings-list-header web-form-head",
-                                    span { class: "settings-list-title", "Decklist" }
+                                    label { class: "settings-list-title", r#for: "export-text", "Decklist" }
                                 }
                                 div { class: "web-form-fields",
                                     textarea {
                                         id: "export-text",
                                         class: "input",
-                                        "aria-label": "Decklist",
-                                        style: "width:100%;min-height:16rem;resize:vertical;",
+                                        style: "min-height:16rem;resize:vertical;",
                                         readonly: true,
                                         value: "{list}",
                                     }
