@@ -101,6 +101,7 @@ pub(super) fn DeleteAccountDialog(open: Signal<bool>) -> Element {
             div { class: "form-plain dialog-field",
                 TextInput {
                     value: password,
+                    id: "delete_password",
                     input_type: "password".to_string(),
                     autocomplete: "current-password",
                     label: DELETE_PASSWORD,
