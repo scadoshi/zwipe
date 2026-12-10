@@ -28,6 +28,19 @@
    of specificity, so a later rule takes the shadow off or swaps it. */
 :is(.tag-chip, .chip-xs, .card-action-btn, .card-flip-button, .card-filter-result, .otag-examples-btn, .app-nav-logout, .app-nav-back):where(button, a, label, [role="button"]):where(:not(:active)) {
     box-shadow: var(--shadow-control);
+    transition: box-shadow 150ms ease, filter 150ms ease, background-color 150ms ease;
+}
+
+/* The app's own controls answer the pointer and a press as the kit's do. */
+@media (hover: hover) {
+    :is(.tag-chip, .chip-xs, .card-action-btn, .card-flip-button, .card-filter-result, .otag-examples-btn, .app-nav-logout, .app-nav-back):where(button, a, label, [role="button"]):where(:not(:active, :disabled, [aria-disabled="true"])):hover {
+        box-shadow: var(--shadow-control-hover);
+        filter: brightness(var(--control-hover-brightness));
+    }
+}
+
+:is(.tag-chip, .chip-xs, .card-action-btn, .card-flip-button, .card-filter-result, .otag-examples-btn, .app-nav-logout, .app-nav-back):where(button, a, label, [role="button"]):where(:not(:disabled, [aria-disabled="true"])):active {
+    filter: brightness(var(--control-press-brightness));
 }
 
 /* ---- Chip (orangui::Chip): the mana glyph inside a chip ---- */
