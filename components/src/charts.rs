@@ -78,20 +78,17 @@ const DEFAULT_LABEL_WIDTH: &str = "5ch";
 /// Counterspell, on one line; a two-word role wraps.
 const DRAW_ODDS_LABEL_WIDTH: &str = "12ch";
 
-/// The widest a chip label column grows before its chips wrap, so the bar
-/// keeps room on a phone.
-const CHIP_LABEL_MAX_WIDTH: &str = "50%";
-
 /// The fewest columns a vertical chart lays out: a chart with fewer bars
 /// draws them at this many columns' width, centered, so one bar reads as a
 /// bar and not a slab.
 const VERTICAL_MIN_SLOTS: usize = 4;
 
-/// A horizontal row's count cell.
-const COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.85;width:3ch;text-align:right;flex-shrink:0;";
+/// A horizontal row's count cell. Its `chart-row-count` class sets the width,
+/// a host's `--chart-count-w` or else the `--chart-own-count-w` given here.
+const COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:3ch;text-align:right;flex-shrink:0;";
 
 /// [`COUNT_CELL_STYLE`] a character wider, for a count with a suffix.
-const SUFFIXED_COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.85;width:4ch;text-align:right;flex-shrink:0;";
+const SUFFIXED_COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:4ch;text-align:right;flex-shrink:0;";
 
 /// How a [`BarChart`] lays its bars and labels out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,7 +153,7 @@ pub fn BarChart(
     #[props(default)] orientation: BarOrientation,
     #[props(default)] label_case: LabelCase,
     /// Horizontal only: the label column's CSS width. A chip column sizes to
-    /// its widest chip instead.
+    /// its widest chip instead. A host's `--chart-label-w` overrides both.
     #[props(default = DEFAULT_LABEL_WIDTH)]
     label_width: &'static str,
     #[props(default)] on_bar: Option<Callback<String>>,
@@ -198,9 +195,11 @@ pub fn BarChart(
     let slots = bars.len().max(VERTICAL_MIN_SLOTS);
     let column = format!("flex:0 0 calc((100% - {slots} * 0.25rem + 0.25rem) / {slots});");
     // The label's base style is the deck charts' exact string; a tappable
-    // label adds the pointer, and the selected one the accent, after it.
+    // label adds the pointer, and the selected one the accent, after it. A
+    // horizontal label's `chart-row-label` class sets its width, a host's
+    // `--chart-label-w` or else `label_width`.
     let horizontal_label = format!(
-        "width:{label_width};font-size:0.7rem;color:var(--text-primary);opacity:0.85;text-align:right;flex-shrink:0;"
+        "--chart-own-label-w:{label_width};font-size:0.7rem;color:var(--text-primary);opacity:0.85;text-align:right;flex-shrink:0;"
     );
     let label_style = |bar: &Bar| {
         let base = match orientation {
@@ -261,20 +260,23 @@ pub fn BarChart(
     let plain_row = |index: usize, bar: &Bar| {
         rsx! {
             div { style: "display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) 0;",
-                span { style: label_style(bar), onclick: tap(bar.key.clone()),
+                span {
+                    class: "chart-row-label",
+                    style: label_style(bar),
+                    onclick: tap(bar.key.clone()),
                     {shown_label(&bar.label, label_case)}
                 }
                 div { class: "chart-track",
                     div { class: "chart-fill chart-bar", style: "width:{bar.pct}%;{bar_delay(index)}" }
                 }
-                span { style: count_style, "{bar.count}{count_suffix}" }
+                span { class: "chart-row-count", style: count_style, "{bar.count}{count_suffix}" }
             }
         }
     };
     // Three grid cells and the row's reveal, spanning the grid.
     let chip_row = |index: usize, bar: &Bar| {
         rsx! {
-            div { style: "padding:var(--space-1) 0;text-align:right;",
+            div { class: "chart-chip-label", style: "padding:var(--space-1) 0;text-align:right;",
                 if bar.revealable {
                     button { class: chip_class(bar), onclick: tap_chip(bar.key.clone()),
                         "{chip_label(bar)}"
@@ -286,7 +288,7 @@ pub fn BarChart(
             div { class: "chart-track",
                 div { class: "chart-fill chart-bar", style: "width:{bar.pct}%;{bar_delay(index)}" }
             }
-            span { style: count_style, "{bar.count}{count_suffix}" }
+            span { class: "chart-row-count", style: count_style, "{bar.count}{count_suffix}" }
             // Mounted shut under every row so opening one is a class
             // change the reveal can ease, not a fresh node.
             div { class: reveal_class(bar), style: "grid-column:1 / -1;",
@@ -338,11 +340,11 @@ pub fn BarChart(
                     }
                 },
                 // A grid rather than flex rows so the chip column is as wide as
-                // the widest chip on every row. Rows space by the label cell's
-                // padding, not a row gap, so the shut reveals and a shut fold
-                // add no height.
+                // the widest chip on every row; `chart-chip-grid` sets the
+                // columns. Rows space by the label cell's padding, not a row
+                // gap, so the shut reveals and a shut fold add no height.
                 Layout::ChipRows => rsx! {
-                    div { style: format!("display:grid;grid-template-columns:fit-content({CHIP_LABEL_MAX_WIDTH}) minmax(0,1fr) auto;column-gap:var(--space-2);align-items:center;"),
+                    div { class: "chart-chip-grid", style: "display:grid;column-gap:var(--space-2);align-items:center;",
                         for (index, bar) in shown_bars.iter().enumerate() {
                             {chip_row(index, bar)}
                         }
@@ -686,13 +688,17 @@ fn OddsRow(
     rsx! {
         div {
             style: "display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) 0;",
-            span { style: "width:{DRAW_ODDS_LABEL_WIDTH};font-size:0.7rem;color:var(--text-primary);opacity:0.85;text-align:right;flex-shrink:0;",
+            span {
+                class: "chart-row-label",
+                style: "--chart-own-label-w:{DRAW_ODDS_LABEL_WIDTH};font-size:0.7rem;color:var(--text-primary);opacity:0.85;text-align:right;flex-shrink:0;",
                 {zwipe_core::text::sentence_case(label)}
             }
             div { class: "chart-track",
                 div { class: "{class}", style: "width:{pct}%;{delay}" }
             }
-            span { style: "font-size:0.7rem;color:var(--text-primary);opacity:0.85;width:4ch;text-align:right;flex-shrink:0;",
+            span {
+                class: "chart-row-count",
+                style: "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:4ch;text-align:right;flex-shrink:0;",
                 "{pct}%"
             }
         }
@@ -740,7 +746,7 @@ pub fn ManaFulfillment(rows: Vec<ManaBalanceRow>, hint: Option<Element>) -> Elem
         div { class: "color-chart",
             ChartLabel { text: "Mana cost fulfillment", hint }
             for (index, ManaBalanceRow { label: color_label, consumed, produced, fill_pct, is_surplus }) in rows.iter().enumerate() {
-                div { class: "color-bar-row",
+                div { class: "color-bar-row fulfillment-row",
                     i { class: "ms ms-{color_label.to_lowercase()} ms-cost" }
                     div { class: "color-bar-track",
                         div {
@@ -748,10 +754,14 @@ pub fn ManaFulfillment(rows: Vec<ManaBalanceRow>, hint: Option<Element>) -> Elem
                             style: "width: {fill_pct}%; background-color: {balance_fill(color_label)}; {bar_delay(index)}",
                         }
                     }
-                    span { style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;width:1.25rem;text-align:center;flex-shrink:0;",
+                    span {
+                        class: "fulfillment-check",
+                        style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;text-align:center;flex-shrink:0;",
                         if *is_surplus { "✔" } else { "" }
                     }
-                    span { style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;white-space:nowrap;width:6ch;text-align:right;flex-shrink:0;",
+                    span {
+                        class: "fulfillment-count",
+                        style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;white-space:nowrap;text-align:right;flex-shrink:0;",
                         "{produced}/{consumed}"
                     }
                 }

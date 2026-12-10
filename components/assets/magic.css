@@ -143,6 +143,32 @@
     align-items: center;
 }
 
+/* A horizontal chart's label and count cells take a host's shared widths,
+   --chart-label-w and --chart-count-w, or else their own chart's, which the
+   chart sets inline as --chart-own-label-w and --chart-own-count-w. */
+.chart-row-label {
+    width: var(--chart-label-w, var(--chart-own-label-w));
+}
+
+.chart-row-count {
+    width: var(--chart-count-w, var(--chart-own-count-w));
+}
+
+/* A chip chart's columns: the chips, as wide as the widest up to half the
+   chart, then the bar, then the counts as wide as the widest. */
+.chart-chip-grid {
+    grid-template-columns: var(--chart-label-w, fit-content(50%)) minmax(0, 1fr) var(--chart-count-w, auto);
+}
+
+/* A fulfillment row's check, then its produced over consumed pips. */
+.fulfillment-check {
+    width: 1.25rem;
+}
+
+.fulfillment-count {
+    width: 6ch;
+}
+
 .chart-see-more {
     display: flex;
     justify-content: center;
@@ -3439,6 +3465,49 @@ html.keyboard-up .swipe-dock-pair {
 
     .deck-side .settings-row:not(.info-row-stacked) {
         flex-wrap: nowrap;
+    }
+
+    /* Every horizontal chart in the side column shares one label column and
+       one count column, so all their bars start and end at the same edges.
+       The count column fits "12/34", "87%" and a check beside "2/1". */
+    .deck-side {
+        --chart-label-w: 7.5rem;
+        --chart-count-w: 3.5rem;
+    }
+
+    /* A word or chip label wraps inside the shared column, and a chip hugs
+       its text up to the column's width. */
+    .deck-side .chart-row-label,
+    .deck-side .chart-chip-label > * {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .deck-side .chart-chip-label > * {
+        max-width: 100%;
+    }
+
+    /* Color and fulfillment rows take the same columns, the mana pip at the
+       label column's right end, beside its bar. */
+    .deck-side .color-bar-row {
+        display: grid;
+        grid-template-columns: var(--chart-label-w) minmax(0, 1fr) var(--chart-count-w);
+    }
+
+    .deck-side .color-bar-row > :first-child,
+    .deck-side .color-bar-row > :last-child {
+        justify-self: end;
+    }
+
+    /* A fulfillment row splits the count column between its check and its
+       pips, so the pips still end at the counts' right edge. */
+    .deck-side .color-bar-row.fulfillment-row {
+        grid-template-columns: var(--chart-label-w) minmax(0, 1fr) 1rem calc(var(--chart-count-w) - 1rem - var(--space-2));
+    }
+
+    .deck-side .fulfillment-check,
+    .deck-side .fulfillment-count {
+        width: auto;
     }
 }
 
