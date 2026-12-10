@@ -1,15 +1,17 @@
-//! Home's page, which the app and the web draw alike: the counts line, the hand, Recent decks
-//! with Explore beside it (under it on a phone), then the Playstyle colors bar. Sections are a
-//! heading and space, never boxes. The layout is the `.home-page` rules in `magic.css`.
+//! Home's page, which the app and the web draw alike: one header line holding the screen's title,
+//! the counts with their You | All pair and the Playstyle colors bar, then the hand, then Recent
+//! decks with Explore beside it (under it on a phone). Sections are a heading and space, never
+//! boxes. The layout is the `.home-page` rules in `magic.css`.
 
 use dioxus::prelude::*;
 use zwipe_ui::home::{Figures, Scope};
-use zwipe_ui::screens::home::{Destination, Explore, Hand, PlayStyle, RecentDecks};
+use zwipe_ui::screens::home::{self, Destination, Explore, Hand, PlayStyle, RecentDecks};
 
-use crate::{HomeColors, HomeCounts, HomeExplore, HomeHand, HomeRecentDecks};
+use crate::{HomeColors, HomeCounts, HomeExplore, HomeHand, HomeRecentDecks, ScreenTitle};
 
-/// Home's page from its model's parts. `href` gives a destination's address for each link and
-/// `on_go` goes there; `on_scope` picks the counts' scope, `on_retry_decks` and
+/// Home's page from its model's parts, the screen's one `h1` included, so the host draws no title
+/// of its own. `on_hint` is the title's "?". `href` gives a destination's address for each link
+/// and `on_go` goes there; `on_scope` picks the counts' scope, `on_retry_decks` and
 /// `on_retry_play_style` fetch a failed part again, `on_colors_info` opens the colors bar's
 /// hint, and `on_flavor_expired` fires once when the featured card's countdown reaches zero.
 #[component]
@@ -21,6 +23,7 @@ pub fn HomePage(
     explore: Explore,
     play_style: PlayStyle,
     href: Callback<Destination, String>,
+    on_hint: EventHandler,
     on_go: EventHandler<Destination>,
     on_scope: EventHandler<Scope>,
     on_retry_decks: EventHandler,
@@ -30,7 +33,17 @@ pub fn HomePage(
 ) -> Element {
     rsx! {
         div { class: "home-page",
-            HomeCounts { figures, scope, on_scope }
+            div { class: "home-head",
+                ScreenTitle { title: home::TITLE, on_hint: move |()| on_hint.call(()) }
+                HomeCounts { figures, scope, on_scope }
+                HomeColors {
+                    play_style,
+                    href,
+                    on_go,
+                    on_info: on_colors_info,
+                    on_retry: on_retry_play_style,
+                }
+            }
             HomeHand { hand, href, on_go, on_flavor_expired }
             div { class: "home-split",
                 div { class: "home-split-main",
@@ -40,13 +53,51 @@ pub fn HomePage(
                     HomeExplore { explore, href, on_go }
                 }
             }
-            HomeColors {
-                play_style,
-                href,
-                on_go,
-                on_info: on_colors_info,
-                on_retry: on_retry_play_style,
-            }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn render(play_style: PlayStyle) -> String {
+        dioxus_ssr::render_element(rsx! {
+            HomePage {
+                figures: Figures::ZERO,
+                scope: Scope::OnlyMe,
+                hand: Hand::Loading,
+                decks: RecentDecks::Loading,
+                explore: Explore { guide: None, whats_new: None },
+                play_style,
+                href: Callback::new(|d: Destination| format!("{d:?}")),
+                on_hint: move |()| {},
+                on_go: move |_| {},
+                on_scope: move |_| {},
+                on_retry_decks: move |()| {},
+                on_retry_play_style: move |()| {},
+                on_colors_info: move |()| {},
+                on_flavor_expired: move |()| {},
+            }
+        })
+    }
+
+    #[test]
+    fn the_header_line_holds_the_one_title_the_counts_and_the_colors_bar_in_order() {
+        let html = render(PlayStyle::Loading);
+        assert_eq!(html.matches("<h1").count(), 1, "{html}");
+        let at = |needle: &str| {
+            html.find(needle)
+                .unwrap_or_else(|| panic!("{needle}: {html}"))
+        };
+        let head = at(r#"class="home-head""#);
+        let title = at(r#"class="screen-title-text""#);
+        let counts = at(r#"class="home-counts""#);
+        let colors = at(r#"class="home-colors""#);
+        let hand = at("home-hand ");
+        assert!(
+            head < title && title < counts && counts < colors && colors < hand,
+            "{html}"
+        );
     }
 }

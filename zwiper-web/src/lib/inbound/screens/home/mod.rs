@@ -571,14 +571,18 @@ pub fn Home() -> Element {
     drop(state);
     let explore = home::explore(changelog.read().shown(), Some(Utc::now().date_naive()));
 
+    // `?` opens the welcome, Home's own hint.
+    let open_welcome = move |()| {
+        let mut hint_open = driver.hint_open;
+        hint_open.set(true);
+    };
+
     rsx! {
+        // Home draws its own h1, in its header line.
         ScreenFrame {
             title: home::TITLE,
-            // `?` opens the welcome, Home's own hint.
-            on_hint: move |()| {
-                let mut hint_open = driver.hint_open;
-                hint_open.set(true);
-            },
+            on_hint: open_welcome,
+            titled: true,
             div { class: "screen-content",
                 HomePage {
                     figures,
@@ -588,6 +592,7 @@ pub fn Home() -> Element {
                     explore,
                     play_style,
                     href: Callback::new(|destination: Destination| route(destination).to_string()),
+                    on_hint: open_welcome,
                     on_go: move |destination| driver.dispatch(Action::Go(destination)),
                     on_flavor_expired: move |()| driver.dispatch(Action::CheckFlavor { now: Utc::now() }),
                     on_scope: move |scope| {

@@ -1755,6 +1755,17 @@ body {
     margin-bottom: var(--space-2);
 }
 
+/* ---- Home ---- */
+
+/* From 480px Home's page column takes the gutter the other page columns
+   take, so its title and everything under it share their left edge. */
+@media (min-width: 480px) {
+    .web-screen .home-page {
+        padding-left: var(--space-5);
+        padding-right: var(--space-5);
+    }
+}
+
 /* ---- Deck list ---- */
 
 /* The app's column below the breakpoint. The Tags fold chip and the tags it

@@ -9,7 +9,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::Utc;
-use components::{HomePage, ScreenTitle, ThemeConfig, Toasts, use_toast};
+use components::{HomePage, ThemeConfig, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -610,7 +610,6 @@ pub fn Home() -> Element {
         div { class: "screen",
             ScreenHeader {}
             div { class: "screen-content",
-                ScreenTitle { title: home::TITLE, on_hint: move |()| first_login_hint_open.set(true) }
                 HomePage {
                     figures,
                     scope,
@@ -619,6 +618,7 @@ pub fn Home() -> Element {
                     explore,
                     play_style,
                     href: Callback::new(href),
+                    on_hint: move |()| first_login_hint_open.set(true),
                     on_go: move |destination| driver.dispatch(Action::Go(destination)),
                     on_flavor_expired: move |()| driver.dispatch(Action::CheckFlavor { now: Utc::now() }),
                     on_scope: move |scope| {

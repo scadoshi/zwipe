@@ -1,4 +1,4 @@
-//! Home: the counts line and its You | All scope, the hand of cards, Recent decks beside Explore, the Playstyle colors bar, the greeting and the first-login hint.
+//! Home: one header line holding the title, the counts and their You | All scope and the Playstyle colors bar, then the hand of cards, Recent decks beside Explore, the greeting and the first-login hint.
 //!
 //! Home's data outlives a visit: the client keeps the counters, the playstyle summary, the featured card, the decks, the hand's cards and the scope above its screens, so a return to Home draws them at once. The client hands what it holds to [`Action::Load`] as [`Cached`], the model asks for what is missing or old, and the client writes each reply to its own copy as well as handing it back. The figures come from [`crate::home`] and the colors bar's shares from [`crate::colors`].
 //!

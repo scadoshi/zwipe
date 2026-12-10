@@ -3063,18 +3063,43 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* ---- Home (components::HomePage and its parts) ----
-   The counts line, the hand, Recent decks beside Explore, then the
-   Playstyle colors bar. Sections are a heading and space, never boxes. */
+   The header line, the hand, then Recent decks beside Explore. Sections are
+   a heading and space, never boxes. The page runs the page column every
+   signed-in page runs, its title on the column's left edge with the rest
+   of the page, and starts as far under the nav as a screen's title does. */
 .home-page {
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
     width: 100%;
-    max-width: 75rem;
+    max-width: var(--web-page-max, none);
     margin: 0 auto;
-    padding: var(--space-4);
+    padding: calc(var(--space-5) - var(--space-4)) var(--space-4) var(--space-4);
     box-sizing: border-box;
     text-align: left;
+}
+
+/* The header line: the title and its ?, the counts and their You | All
+   pair, then the Playstyle colors bar taking the rest of the width. It
+   wraps in that order; under 600px the title takes its own line and the
+   bar, once it no longer fits beside the counts, a full line. */
+.home-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-6);
+}
+
+.home-head > .screen-title {
+    flex: none;
+    margin: 0;
+    padding: 0;
+}
+
+@media (max-width: 599px) {
+    .home-head > .screen-title {
+        flex-basis: 100%;
+    }
 }
 
 /* A section's heading row: the title, then its links and buttons at the
@@ -3118,20 +3143,25 @@ html.keyboard-up .swipe-dock-pair {
     padding: var(--space-2) 0;
 }
 
-/* The counts line: the three figures, big and unboxed, in a row, then the
-   You | All pair at the right end. */
+/* The counts: the three figures, unboxed, number over label, in a row,
+   then the You | All pair right after them. */
+.home-counts {
+    flex: none;
+    max-width: 100%;
+}
+
 .home-counts .stats-figures {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-start;
-    gap: var(--space-3) var(--space-6);
+    gap: var(--space-3) var(--space-5);
 }
 
 .home-counts .stats-strip {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-5);
+    gap: var(--space-4);
 }
 
 .home-counts .stats-strip .stat {
@@ -3141,7 +3171,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .home-counts .stats-strip .stat-num {
-    font-size: 1.75rem;
+    font-size: 1.5rem;
 }
 
 .home-counts .stats-strip .stat-label {
@@ -3401,10 +3431,50 @@ html.keyboard-up .swipe-dock-pair {
     font-size: 0.875rem;
 }
 
-/* The colors bar: an 18px bar split by count, each segment's pip centered
-   in it and its share under it; a sliver shows them under a mouse. */
+/* The colors bar, the header line's last part: it takes the line's spare
+   width, down to 18rem, and below that a line of its own. A small heading
+   row (Playstyle, its ? and the "Mostly" line) over an 18px bar split by
+   count, each segment's pip centered in it and its share under it; a
+   sliver shows them under a mouse. The body holds the bar and share row's
+   height in every state, so nothing under it moves when the summary lands. */
+.home-colors {
+    --home-colors-pct-h: 1rem;
+    flex: 1 1 18rem;
+    min-width: min(100%, 18rem);
+}
+
+.home-colors-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    margin-bottom: var(--space-1);
+}
+
+.home-colors-head > h2 {
+    flex: none;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.home-colors-head > .info-button {
+    flex: none;
+    margin-left: 0;
+}
+
 .home-colors-mostly {
-    margin: 0 0 var(--space-2);
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.home-colors-body {
+    min-height: calc(1.125rem + var(--space-1) + var(--home-colors-pct-h));
 }
 
 .home-colors-bar {
@@ -3434,6 +3504,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-colors-pct {
     font-size: 0.75rem;
+    line-height: var(--home-colors-pct-h);
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
 }
@@ -3450,20 +3521,36 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
-.home-colors-mostly-ghost {
+/* The "Mostly" line's ghost, in the heading row where the line lands. */
+.skeleton-bar.home-colors-mostly-ghost {
     display: block;
+    flex: none;
     width: 14ch;
-    margin-bottom: var(--space-2);
+    margin: 0;
 }
 
 .skeleton-bar.home-colors-bar-ghost {
     display: block;
     height: 1.125rem;
+    margin: 0;
 }
 
-/* The colors' one line while they have no counts to draw. */
+/* The colors' one line while they have no counts to draw, here and in
+   Playstyle's Colors section. */
 .home-colors-line {
     padding: var(--space-2) 0;
+}
+
+/* In the header line the one line, or the failure, sits in the bar's place. */
+.home-colors-body > .home-colors-line,
+.home-colors-body > .home-section-line {
+    justify-content: flex-start;
+    padding: 0;
+}
+
+.home-colors-body > .load-failed {
+    flex-direction: row;
+    flex-wrap: wrap;
 }
 
 /* A color bar ghost's count (a 0.65rem bar) holds the count's text line,

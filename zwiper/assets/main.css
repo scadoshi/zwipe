@@ -176,6 +176,12 @@ body {
     letter-spacing: 0.1rem;
 }
 
+/* Home's title opens its header line as far under the header as every
+   other screen's title sits. */
+.screen-content > .home-page {
+    padding-top: var(--space-5);
+}
+
 /* ================================
   specific - card image preview
 ================================== */
