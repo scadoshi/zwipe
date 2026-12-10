@@ -1804,6 +1804,15 @@ body {
     .deck-main > .deck-controls > .chip-row {
         flex: 0 1 auto;
     }
+
+    /* Sharing a line, an empty Quick add gives up the room it keeps for its
+       clear button, or that room reads as a hole before the next group. The
+       field gives it back from its own width once there is text, so the
+       groups beside it never move. */
+    .deck-main > .deck-controls .input-clear-wrap:not(.has-text):has(> #quick-add) > .input-clear-btn {
+        width: 0;
+        margin-left: 0;
+    }
 }
 
 /* Quick add's results under its bar keep a row's gap from the row below. */
