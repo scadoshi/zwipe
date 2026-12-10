@@ -762,15 +762,6 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
     color: var(--bg-primary);
 }
 
-/* WebKit without corner-shape masks chips to a squircle, which cuts the
-   ring at the corners, so a pip chip keeps plain rounded corners there. */
-@supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
-    .chip:has(i.ms.ms-cost) {
-        border-radius: var(--chip-radius);
-        -webkit-mask-box-image: none;
-    }
-}
-
 /* Colorless/generic pips render a numeral that crowds the squircle border.
    Shrink just the glyph (the ::before) so the number sits inset; the badge box
    itself (set on the element) keeps its size. Covers 0-20 plus X/Y/Z. */
@@ -1304,8 +1295,8 @@ button.set-chip:focus-visible {
     padding: 0 var(--space-2);
     font-family: inherit;
     border-radius: var(--chip-radius);
-    /* The kit's gray fill, no outline: the squircle mask cuts a border. The
-       clear edge keeps the button's height. */
+    /* The kit's gray fill, no outline. The clear edge keeps the button's
+       height. */
     border: 1px solid transparent;
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);

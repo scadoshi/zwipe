@@ -1,7 +1,6 @@
 //! zwipe's own sheets draw no visible border on a filled button or chip, nor on a nav or footer
-//! link, which are plain text. The kit fills buttons and chips, and on iOS the squircle mask cuts
-//! a border at every corner, so an outline a zwipe rule adds shows as broken lines on a phone. A field's clear × keeps its red outline and goes unmasked instead
-//! (`filter.css`).
+//! link, which are plain text. The kit fills buttons and chips and never outlines them, so an
+//! outline a zwipe rule adds reads as a second kind of control.
 
 #![expect(
     clippy::string_slice,
