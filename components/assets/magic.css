@@ -395,11 +395,12 @@
     background-color: color-mix(in srgb, var(--color-money) 12%, var(--tone-base, transparent));
 }
 
-/* P/T (creatures) and loyalty (planeswalkers): a number in the theme's stat
-   color, as legible as the price beside it: palette-5's tint under its ink. */
+/* P/T (creatures), loyalty (planeswalkers) and a row's leading count: a plain
+   number in the text color on the neutral chip fill. It is not a warning and
+   not money, so it takes no hue. */
 .card-row-stat {
-    color: var(--ink-palette-5, var(--color-stat, var(--palette-5)));
-    background-color: color-mix(in srgb, var(--palette-5) 12%, var(--tone-base, transparent));
+    color: var(--text-primary);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, var(--tone-base, transparent));
 }
 
 .card-row-colors {
@@ -1268,8 +1269,7 @@ button.set-chip:focus-visible {
 }
 
 .detail-chip-pt {
-    color: var(--ink-palette-5, var(--color-stat, var(--palette-5)));
-    background-color: color-mix(in srgb, var(--palette-5) 12%, var(--tone-base, transparent));
+    color: var(--text-primary);
     font-weight: 700;
 }
 
@@ -5574,4 +5574,9 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     background-color: color-mix(in srgb, var(--color-example) 16%, transparent);
     color: var(--color-example);
     white-space: nowrap;
+}
+
+/* The activity heatmap is progress: the theme's aqua where it has one. */
+.heat-grid {
+    --heat-color: var(--color-progress);
 }

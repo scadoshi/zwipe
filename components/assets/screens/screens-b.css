@@ -515,7 +515,7 @@
 }
 
 .field-count {
-    color: var(--ink-palette-5, var(--palette-5));
+    color: var(--text-primary);
     font-size: 0.85rem;
 }
 

@@ -404,7 +404,7 @@ button {
 }
 
 .deck-form .field-count {
-    color: var(--ink-accent-secondary, var(--accent-secondary));
+    color: var(--text-primary);
     font-variant-numeric: tabular-nums;
 }
 
