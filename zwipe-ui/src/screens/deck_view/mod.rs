@@ -77,8 +77,8 @@ pub const CANCEL: &str = "Cancel";
 /// The Clone dialog's line above the name field.
 pub const CLONE_BODY: &str = "Make an exact copy of your deck under a new name.";
 
-/// The Clone dialog's name field placeholder.
-pub const CLONE_PLACEHOLDER: &str = "New deck name";
+/// The Clone dialog's name field label.
+pub const CLONE_NAME_LABEL: &str = "New deck name";
 
 /// The Clone dialog's button that clones.
 pub const CLONE_SAVE: &str = "Save";

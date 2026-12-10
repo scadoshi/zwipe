@@ -1,30 +1,25 @@
 //! The clone deck dialog's new name field.
 
 use dioxus::prelude::*;
+use orangui::TextInput;
 use zwipe_core::domain::deck::deck_name;
 use zwipe_ui::screens::deck_view;
 
-/// The clone dialog's new name field, with its line under it: the name judged as Create judges
-/// one, or that the user already has a deck called `taken`. Its own component so it reads the
-/// name where the dialog host draws it.
+/// The clone dialog's new name field under its label, with its line under it: the name judged as
+/// Create judges one, or that the user already has a deck called `taken`. Its own component so it
+/// reads the name where the dialog host draws it.
 #[component]
-pub fn CloneNameInput(mut name: Signal<String>, taken: ReadSignal<Option<String>>) -> Element {
+pub fn CloneNameInput(name: Signal<String>, taken: ReadSignal<Option<String>>) -> Element {
     let error = deck_view::clone_name_error(&name(), taken().as_deref());
-    let error_shown = error.is_some();
     rsx! {
-        input {
-            r#type: "text",
-            class: if error_shown { "input input-error" } else { "input" },
-            placeholder: deck_view::CLONE_PLACEHOLDER,
-            maxlength: deck_name::MAX_LENGTH.to_string(),
-            value: "{name}",
-            autocapitalize: "none",
-            autocorrect: "off",
-            spellcheck: "false",
-            oninput: move |evt| name.set(evt.value()),
-        }
-        if let Some(error) = error {
-            div { class: "message-error", "{error}" }
+        div { class: "form-plain dialog-field",
+            TextInput {
+                value: name,
+                id: "clone_name",
+                label: deck_view::CLONE_NAME_LABEL,
+                maxlength: deck_name::MAX_LENGTH,
+                error,
+            }
         }
     }
 }
@@ -62,6 +57,10 @@ mod tests {
         let html = rendered("Elves", Some("Goblins"));
         assert!(!html.contains("input-error"), "{html}");
         assert!(!html.contains("message-error"), "{html}");
-        assert!(html.contains(deck_view::CLONE_PLACEHOLDER), "{html}");
+        assert!(
+            html.contains(r#"<label class="label" for="clone_name">New deck name</label>"#),
+            "{html}"
+        );
+        assert!(!html.contains("placeholder"), "{html}");
     }
 }

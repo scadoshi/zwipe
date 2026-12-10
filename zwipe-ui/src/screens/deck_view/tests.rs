@@ -919,7 +919,7 @@ fn the_copy_matches_the_app() {
         "Make an exact copy of your deck under a new name."
     );
     assert_eq!(
-        [CLONE_PLACEHOLDER, CLONE_SAVE, CLONE_BUSY],
+        [CLONE_NAME_LABEL, CLONE_SAVE, CLONE_BUSY],
         ["New deck name", "Save", "Cloning…"]
     );
     assert_eq!(
