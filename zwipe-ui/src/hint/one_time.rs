@@ -174,7 +174,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::UniversesBeyondExceptions => content(
             "Franchise exceptions",
             vec![line(vec![text(
-                "Picked franchises still show while Universes Beyond is hidden",
+                "Tap a franchise to keep showing its cards while the rest of Universes Beyond is hidden",
             )])],
         ),
         OneTimeHint::DeckList => content(
