@@ -627,10 +627,11 @@ button {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
+    /* A text box on a page: the same height and outline. */
+    min-height: 2.875rem;
     padding: 6px 0.75rem;
     box-sizing: border-box;
-    border: 1px solid color-mix(in srgb, var(--text-primary) 35%, transparent);
+    border: 1px solid var(--border-primary);
     border-radius: var(--chip-radius);
     cursor: pointer;
 }
