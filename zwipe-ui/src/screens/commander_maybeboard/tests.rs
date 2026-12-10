@@ -644,12 +644,16 @@ fn the_copy_matches_the_app() {
     assert_eq!(FILTER, "Filter");
     assert_eq!(SWIPE, "Swipe");
     assert_eq!(CLEAR_MAYBEBOARD, "Clear maybeboard");
+    assert_eq!(CLEAR_TITLE, "Clear maybeboard?");
     assert_eq!(
-        CLEAR_BODY,
-        "Every commander on your maybeboard will be removed. This can't be undone."
+        clear_body(7),
+        "All 7 commanders on your maybeboard will be removed. This can't be undone."
+    );
+    assert_eq!(
+        clear_body(1),
+        "The 1 commander on your maybeboard will be removed. This can't be undone."
     );
     assert_eq!(CANCEL, "Cancel");
-    assert_eq!(CLEAR, "Clear");
     assert_eq!(REMOVED, "Removed");
     assert_eq!(CLEARED, "Maybeboard cleared");
     assert_eq!(added("Krenko, Mob Boss"), "Added Krenko, Mob Boss");

@@ -8,8 +8,8 @@
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, ListMore, MoreGhostRows,
-    Mounted, TOAST_LONG, spawn_write, use_mounted,
+    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, FoldClear, ListMore,
+    MoreGhostRows, Mounted, TOAST_LONG, spawn_write, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
@@ -362,8 +362,8 @@ pub(crate) fn use_suggestions(filter: Signal<CardQueryBuilder>) -> Suggestions {
     }
 }
 
-/// The list's fold, titled `title`: Swipe and the list's `?` in its header, the empty lines and
-/// the rows, each expanding into `expanded_card`. Show more's ghost rows sit between the rows held
+/// The list's fold, titled `title`: Swipe and the list's `?` in its header by the title and
+/// Clear skips at the header's far end, the empty lines and the rows, each expanding into `expanded_card`. Show more's ghost rows sit between the rows held
 /// before it and the rows its page dealt. `controls` sit first under its heading.
 #[component]
 pub(crate) fn SuggestedFold(
@@ -396,8 +396,8 @@ pub(crate) fn SuggestedFold(
         use_callback(move |oracle_id: Uuid| dispatch.call(Action::Maybeboard(oracle_id)));
     let on_dismiss = use_callback(move |oracle_id: Uuid| dispatch.call(Action::Dismiss(oracle_id)));
     rsx! {
-        // Swipe sits in the list's header, so it says
-        // what gets swiped.
+        // Swipe sits in the list's header, so it says what gets swiped, and the clear at the
+        // header's far end names what it clears.
         CardListFold {
             title,
             open,
@@ -410,6 +410,9 @@ pub(crate) fn SuggestedFold(
                     onclick: move |_| swipe_open.set(true),
                     "Swipe"
                 }
+            },
+            end: rsx! {
+                FoldClear { label: suggested::CLEAR_SKIPS, onclick: move |()| list.ask_clear() }
             },
             {controls}
             if let Some(line) = line {
@@ -478,11 +481,11 @@ pub(crate) fn SuggestedOverlays(list: Suggestions) -> Element {
     rsx! {
         AlertDialog {
             open: clear_open,
-            title: suggested::CLEAR_SKIPS,
+            title: suggested::CLEAR_SKIPS_TITLE,
             actions: vec![
                 DialogAction::Dismiss("Cancel".into()),
                 DialogAction::Confirm {
-                    label: "Clear".into(),
+                    label: suggested::CLEAR_SKIPS.into(),
                     danger: true,
                     on_confirm: clear_dismissals,
                 },

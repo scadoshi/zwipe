@@ -1,14 +1,14 @@
 //! The Commanders screen's Suggested list, under the Maybeboard: the merged commander ranking dealt
 //! ten at a time under the screen's one filter, with its Show row, Swipe, the list's `?`, Show
-//! more once under the list, and Clear skips in its Danger zone.
+//! more once under the list, and Clear skips at its header's far end.
 //!
 //! What the list knows and does is `zwipe_ui::screens::suggested_commanders`, which the web's
 //! Commanders screen runs on too; this file draws its state and performs its effects.
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, ListMore, LoadFailed,
-    MoreGhostRows, Toasts, use_toast,
+    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, FoldClear, ListMore,
+    LoadFailed, MoreGhostRows, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -20,7 +20,6 @@ use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::commander_maybeboard as maybeboard_model;
 use zwipe_ui::screens::suggested_commanders::{self as model, Action, Effect, Page, State};
 
-use super::components::danger_zone::DangerZoneAction;
 use super::suggested_commanders::SuggestionRow;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::telemetry::vocabulary::Screen;
@@ -207,14 +206,15 @@ pub(crate) fn SuggestedSection(
     drop(state);
 
     rsx! {
-        // Its own column, under the Maybeboard's Danger zone.
+        // Its own column, under the Maybeboard.
         div { class: "flex-col commanders-suggested",
             if is_loading {
                 components::SuggestedGhost { art: show_row_art() }
             } else if load_failed {
                 LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Redeal) }
             } else {
-                // Swipe sits in the list's header, so it says what gets swiped.
+                // Swipe sits in the list's header, so it says what gets swiped, and the clear
+                // at the header's far end names what it clears.
                 CardListFold {
                     title: model::LIST_TITLE,
                     open: fold_open,
@@ -227,6 +227,9 @@ pub(crate) fn SuggestedSection(
                             onclick: move |_| swipe_open.set(true),
                             {maybeboard_model::SWIPE}
                         }
+                    },
+                    end: rsx! {
+                        FoldClear { label: model::CLEAR_SKIPS, onclick: move |()| clear_open.set(true) }
                     },
                     components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.set(!show_row_art()) }
                     if let Some(line) = line {
@@ -276,21 +279,16 @@ pub(crate) fn SuggestedSection(
                         !driver.model.peek().offers_more()
                     },
                 }
-                DangerZoneAction {
-                    label: model::CLEAR_SKIPS,
-                    button: maybeboard_model::CLEAR,
-                    onclick: move |()| clear_open.set(true),
-                }
             }
         }
 
         AlertDialog {
             open: clear_open,
-            title: model::CLEAR_SKIPS,
+            title: model::CLEAR_SKIPS_TITLE,
             actions: vec![
                 DialogAction::Dismiss(maybeboard_model::CANCEL.into()),
                 DialogAction::Confirm {
-                    label: maybeboard_model::CLEAR.into(),
+                    label: model::CLEAR_SKIPS.into(),
                     danger: true,
                     on_confirm: clear_skips,
                 },

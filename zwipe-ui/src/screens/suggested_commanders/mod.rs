@@ -51,8 +51,11 @@ pub const SKIPPED: &str = "Skipped for a week";
 /// The toast once Clear skips went through.
 pub const SKIPS_CLEARED: &str = "Skips cleared";
 
-/// The Danger zone's row and the dialog's title.
+/// The button that asks to clear the skips, and the button of the dialog it opens that clears.
 pub const CLEAR_SKIPS: &str = "Clear skips";
+
+/// The Clear skips dialog's title.
+pub const CLEAR_SKIPS_TITLE: &str = "Clear skips?";
 
 /// The Clear skips dialog's line.
 pub const CLEAR_SKIPS_LINE: &str =

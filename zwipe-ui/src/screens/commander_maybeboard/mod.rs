@@ -62,18 +62,24 @@ pub const FILTER: &str = "Filter";
 /// The button that opens the commander swipe.
 pub const SWIPE: &str = "Swipe";
 
-/// The button that asks to clear the list, and the title of the dialog it opens.
+/// The button that asks to clear the list, and the button of the dialog it opens that clears.
 pub const CLEAR_MAYBEBOARD: &str = "Clear maybeboard";
 
-/// The Clear maybeboard dialog's line.
-pub const CLEAR_BODY: &str =
-    "Every commander on your maybeboard will be removed. This can't be undone.";
+/// The Clear maybeboard dialog's title.
+pub const CLEAR_TITLE: &str = "Clear maybeboard?";
+
+/// The Clear maybeboard dialog's line over a maybeboard of `count` commanders.
+#[must_use]
+pub fn clear_body(count: usize) -> String {
+    if count == 1 {
+        "The 1 commander on your maybeboard will be removed. This can't be undone.".to_owned()
+    } else {
+        format!("All {count} commanders on your maybeboard will be removed. This can't be undone.")
+    }
+}
 
 /// The Clear maybeboard dialog's button that closes it without clearing.
 pub const CANCEL: &str = "Cancel";
-
-/// The Clear maybeboard dialog's button that clears.
-pub const CLEAR: &str = "Clear";
 
 /// The toast after a remove.
 pub const REMOVED: &str = "Removed";

@@ -2,12 +2,10 @@
 //! Swipe and Clear skips, its Show row over the list at every width. The
 //! screen's one filter narrows it.
 
-use components::{DangerZoneAction, LoadFailed};
+use components::LoadFailed;
 use dioxus::prelude::*;
 use uuid::Uuid;
-use zwipe_ui::screens::{
-    commander_maybeboard as maybeboard_model, suggested_commanders as suggested,
-};
+use zwipe_ui::screens::suggested_commanders as suggested;
 
 use crate::inbound::cards::card_row::ShowRowArt;
 use crate::inbound::screens::playstyle::{SuggestedFold, Suggestions};
@@ -39,11 +37,6 @@ pub(super) fn SuggestedPanel(list: Suggestions, expanded_card: Signal<Option<Uui
                         controls: rsx! {
                             components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.toggle() }
                         },
-                    }
-                    DangerZoneAction {
-                        label: suggested::CLEAR_SKIPS,
-                        button: maybeboard_model::CLEAR,
-                        onclick: move |()| list.ask_clear(),
                     }
                 }
             }

@@ -4,13 +4,13 @@
 //!
 //! `q` focuses Quick add, `/` opens the screen's filter at its name, and ↑
 //! and ↓ move through Quick add's result chips with Enter adding the
-//! highlighted one. Swipe sits in the list's header and Clear maybeboard is
-//! the Danger zone under the list.
+//! highlighted one. Swipe sits in the list's header by its title and Clear
+//! maybeboard at the header's far end.
 
 use std::collections::HashSet;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, DangerZoneAction, DialogAction, ListMore,
+    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, FoldClear, ListMore,
     MoreGhostRows, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
 };
 use dioxus::prelude::*;
@@ -259,19 +259,20 @@ pub(super) fn MaybeboardOverlays(board: Board) -> Element {
         clear_maybeboard,
         ..
     } = board;
+    let saved = list.entries.read().len();
     rsx! {
         AlertDialog {
             open: show_clear_dialog,
-            title: "Clear maybeboard",
+            title: maybeboard_model::CLEAR_TITLE,
             actions: vec![
-                DialogAction::Dismiss("Cancel".into()),
+                DialogAction::Dismiss(maybeboard_model::CANCEL.into()),
                 DialogAction::Confirm {
-                    label: "Clear".into(),
+                    label: maybeboard_model::CLEAR_MAYBEBOARD.into(),
                     danger: true,
                     on_confirm: clear_maybeboard,
                 },
             ],
-            "Every commander on your maybeboard will be removed. This can't be undone."
+            {maybeboard_model::clear_body(saved)}
         }
         // Commanders not saved yet: up saves one here, right starts a deck
         // with it.
@@ -469,8 +470,9 @@ pub(super) fn MaybeboardPanel(
                         components::MaybeboardGhost { art: show_row_art(), sort: sort() }
                     } else {
                         // The list is there whether or not anything is saved. Swipe sits in
-                        // its head, so it says what gets swiped; with nothing to list, one
-                        // row says why.
+                        // its head, so it says what gets swiped, and the clear at the head's
+                        // far end names the list it empties; with nothing to list, one row
+                        // says why.
                         CardListFold {
                             title: LIST_TITLE,
                             open: list_open,
@@ -479,6 +481,13 @@ pub(super) fn MaybeboardPanel(
                                     variant: ButtonVariant::Action,
                                     onclick: move |_| swipe_open.set(true),
                                     "Swipe"
+                                }
+                            },
+                            end: rsx! {
+                                FoldClear {
+                                    label: maybeboard_model::CLEAR_MAYBEBOARD,
+                                    disabled: !has_entries,
+                                    onclick: move |()| show_clear_dialog.set(true),
                                 }
                             },
                             components::CommanderQuickAdd {
@@ -559,12 +568,6 @@ pub(super) fn MaybeboardPanel(
                                 more_page.write().show_more(&rows, |c| c.scryfall_data.oracle_id);
                                 true
                             },
-                        }
-                        DangerZoneAction {
-                            label: maybeboard_model::CLEAR_MAYBEBOARD,
-                            button: maybeboard_model::CLEAR,
-                            disabled: !has_entries,
-                            onclick: move |()| show_clear_dialog.set(true),
                         }
                     }
                 }

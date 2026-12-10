@@ -4425,6 +4425,31 @@ h3.group-heading {
     }
 }
 
+/* A list's clear (components::FoldClear) stands at the far end of its head,
+   away from Swipe: the accessory gives up its box, so the clear is one of the
+   head's own blocks and takes the room left on the line. It is the
+   destructive tone at low strength, the error ink on a faint error tint that
+   deepens under the pointer and the press, never the filled red. */
+.group-head > .deck-fold-accessory:has(> .fold-clear) {
+    display: contents;
+}
+
+.group-head .btn-action.fold-clear {
+    margin-left: auto;
+    background-color: color-mix(in srgb, var(--color-error) 12%, transparent);
+    color: var(--ink-color-error, var(--color-error));
+}
+
+@media (hover: hover) {
+    .group-head .btn-action.fold-clear:not(:disabled):hover {
+        background-color: color-mix(in srgb, var(--color-error) 20%, transparent);
+    }
+}
+
+.group-head .btn-action.fold-clear:not(:disabled):active {
+    background-color: color-mix(in srgb, var(--color-error) 26%, transparent);
+}
+
 .group-count {
     color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.75rem;

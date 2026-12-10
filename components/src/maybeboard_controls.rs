@@ -7,25 +7,25 @@ use dioxus::prelude::*;
 use zwipe_ui::commander::deal::LIST_PAGE_ROWS;
 use zwipe_ui::commander::maybeboard::{Sort, SortBy};
 use zwipe_ui::commander::more_page::SHOW_MORE;
-use zwipe_ui::screens::commander_maybeboard::{
-    ART, BOARD_TITLE, CLEAR, CLEAR_MAYBEBOARD, SHOW, SWIPE,
-};
+use zwipe_ui::screens::commander_maybeboard::{ART, BOARD_TITLE, CLEAR_MAYBEBOARD, SHOW, SWIPE};
 use zwipe_ui::screens::deck_list::SORT;
 use zwipe_ui::screens::suggested_commanders::{CLEAR_SKIPS, LIST_TITLE};
 
-use crate::{
-    CardListFoldGhost, Chip, ChipGhost, ChipGhostItem, ChipRowGhost, DangerZoneGhost, QuickAddGhost,
-};
+use crate::{CardListFoldGhost, Chip, ChipGhost, ChipGhostItem, ChipRowGhost, QuickAddGhost};
 
 /// How many rows the Maybeboard's list ghosts while it loads.
 const MAYBEBOARD_GHOST_ROWS: usize = 3;
 
-/// The Maybeboard while it loads: the list's head over its ghost rows, its Quick add, Show with
-/// Art lit while `art`, and Sort with `sort` picked, then the Danger zone.
+/// The Maybeboard while it loads: the list's head, Swipe and Clear maybeboard in it, over its
+/// ghost rows, its Quick add, Show with Art lit while `art`, and Sort with `sort` picked.
 #[component]
 pub fn MaybeboardGhost(art: bool, sort: Sort) -> Element {
     rsx! {
-        CardListFoldGhost { chars: BOARD_TITLE.len(), action: SWIPE, rows: MAYBEBOARD_GHOST_ROWS,
+        CardListFoldGhost {
+            chars: BOARD_TITLE.len(),
+            action: SWIPE,
+            end: CLEAR_MAYBEBOARD,
+            rows: MAYBEBOARD_GHOST_ROWS,
             QuickAddGhost {}
             ChipRowGhost { label: SHOW, chips: vec![ChipGhostItem::words(ART, art)] }
             ChipRowGhost {
@@ -37,20 +37,23 @@ pub fn MaybeboardGhost(art: bool, sort: Sort) -> Element {
                     .collect::<Vec<_>>(),
             }
         }
-        DangerZoneGhost { label: CLEAR_MAYBEBOARD, button: CLEAR }
     }
 }
 
-/// Suggested while it loads: the list's head with its `?` over a page of ghost rows and Show
-/// with Art lit while `art`, then Show more and the Danger zone.
+/// Suggested while it loads: the list's head with its `?`, Swipe and Clear skips over a page of
+/// ghost rows and Show with Art lit while `art`, then Show more.
 #[component]
 pub fn SuggestedGhost(art: bool) -> Element {
     rsx! {
-        CardListFoldGhost { chars: LIST_TITLE.len(), action: SWIPE, hint: true, rows: LIST_PAGE_ROWS,
+        CardListFoldGhost {
+            chars: LIST_TITLE.len(),
+            action: SWIPE,
+            end: CLEAR_SKIPS,
+            hint: true,
+            rows: LIST_PAGE_ROWS,
             ChipRowGhost { label: SHOW, chips: vec![ChipGhostItem::words(ART, art)] }
         }
         div { class: "card-list-more", ChipGhost { label: SHOW_MORE } }
-        DangerZoneGhost { label: CLEAR_SKIPS, button: CLEAR }
     }
 }
 

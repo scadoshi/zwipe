@@ -2,8 +2,6 @@
 
 /// Clone deck dialog with text input for the new deck name.
 pub(crate) mod clone_deck_dialog;
-/// A one-action Danger zone panel for the foot of a list screen.
-pub(crate) mod danger_zone;
 /// The Create and Edit screen: the form's model, its effects and its overlays.
 pub(crate) mod deck_form;
 /// Deck warnings section with remove buttons for card-specific warnings.

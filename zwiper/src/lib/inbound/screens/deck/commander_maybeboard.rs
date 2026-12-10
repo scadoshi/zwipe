@@ -15,8 +15,8 @@
 use std::collections::HashSet;
 
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, DockFilter, ListMore,
-    MoreGhostRows, ScreenTitle, Toasts, use_toast,
+    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, DockFilter, FoldClear,
+    ListMore, MoreGhostRows, ScreenTitle, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -37,7 +37,6 @@ use zwipe_ui::screens::commander_maybeboard::{
 use zwipe_ui::screens::suggested_commanders;
 
 use super::commanders_suggested::SuggestedSection;
-use super::components::danger_zone::DangerZoneAction;
 use super::components::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::card_filter::CardFilterPanel;
@@ -369,6 +368,7 @@ pub fn CommanderMaybeboard() -> Element {
     let is_loading = view.status() == Status::Loading;
     let sort = view.sort();
     let nothing_saved = view.status() == Status::Empty;
+    let saved = view.entries().len();
     let query = view.query().to_owned();
     let quick_add = view.quick_add();
     let message = view.message(&builder);
@@ -412,8 +412,9 @@ pub fn CommanderMaybeboard() -> Element {
                         components::MaybeboardGhost { art: show_row_art(), sort }
                     } else {
                         // The list is there whether or not anything is saved. Swipe sits in
-                        // its head, so it says what gets swiped; with nothing to list, one
-                        // row says why.
+                        // its head, so it says what gets swiped, and the clear at the head's
+                        // far end names the list it empties; with nothing to list, one row
+                        // says why.
                         CardListFold {
                             title: model::BOARD_TITLE,
                             open: list_open,
@@ -422,6 +423,13 @@ pub fn CommanderMaybeboard() -> Element {
                                     variant: ButtonVariant::Action,
                                     onclick: move |_| swipe_open.set(true),
                                     {model::SWIPE}
+                                }
+                            },
+                            end: rsx! {
+                                FoldClear {
+                                    label: model::CLEAR_MAYBEBOARD,
+                                    disabled: nothing_saved,
+                                    onclick: move |()| show_clear_dialog.set(true),
                                 }
                             },
                             components::CommanderQuickAdd {
@@ -480,12 +488,6 @@ pub fn CommanderMaybeboard() -> Element {
                                 true
                             },
                         }
-                        DangerZoneAction {
-                            label: model::CLEAR_MAYBEBOARD,
-                            button: model::CLEAR,
-                            disabled: nothing_saved,
-                            onclick: move |()| show_clear_dialog.set(true),
-                        }
                     }
                     // Suggested sits under the Maybeboard, under the same filter.
                     SuggestedSection {
@@ -517,16 +519,16 @@ pub fn CommanderMaybeboard() -> Element {
 
             AlertDialog {
                 open: show_clear_dialog,
-                title: model::CLEAR_MAYBEBOARD,
+                title: model::CLEAR_TITLE,
                 actions: vec![
                     DialogAction::Dismiss(model::CANCEL.into()),
                     DialogAction::Confirm {
-                        label: model::CLEAR.into(),
+                        label: model::CLEAR_MAYBEBOARD.into(),
                         danger: true,
                         on_confirm: clear_maybeboard,
                     },
                 ],
-                {model::CLEAR_BODY}
+                {model::clear_body(saved)}
             }
 
             CardFilterPanel {
