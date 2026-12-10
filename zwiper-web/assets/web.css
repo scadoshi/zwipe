@@ -546,11 +546,6 @@ body {
         gap: var(--space-2);
     }
 
-    /* Log out, plain text, stands as tall as the kit's icon squares. */
-    .web-shell .nav-trailing-row .app-nav-logout {
-        height: 2.25rem;
-    }
-
     /* The `!` is a glyph, set at the icons' size. */
     .web-shell .nav-trailing-row .app-nav-support {
         font-size: 1rem;
