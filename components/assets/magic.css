@@ -4405,6 +4405,12 @@ h3.group-heading {
     width: var(--button-h);
 }
 
+/* A heading's ? is the size of the page title's, wherever it sits. */
+.group-head .info-button {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
 .group-head .btn-action {
     padding: 0 0.75rem;
 }
