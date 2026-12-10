@@ -37,7 +37,6 @@ pub fn HomeRecentDecks(
                     }
                     Button {
                         variant: ButtonVariant::Action,
-                        primary: true,
                         onclick: move |_| on_go.call(Destination::CreateDeck),
                         {home::NEW_DECK}
                     }
