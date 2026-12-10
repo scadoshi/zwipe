@@ -4,6 +4,7 @@
 use std::iter;
 
 use dioxus::prelude::*;
+use zwipe_core::domain::card::oracle_tag;
 use zwipe_core::domain::card::scryfall_data::colors::{Color, identity_name};
 use zwipe_core::domain::card::search_card::card_type::CardType;
 use zwipe_ui::hint::HintTopic;
@@ -209,7 +210,7 @@ pub fn TagTable(
                                 button {
                                     class: if is_open(&row.slug) { "chip selected" } else { "chip" },
                                     onclick: tap(row.slug.clone()),
-                                    "{row.slug}"
+                                    {oracle_tag::display_name(&row.slug)}
                                 }
                             }
                             td { class: "data-table-bar",

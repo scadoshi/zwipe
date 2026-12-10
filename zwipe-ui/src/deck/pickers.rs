@@ -327,7 +327,7 @@ pub fn deck_tags_matching<'catalog>(
         .collect()
 }
 
-/// The oracle tag picker's grid. With a blank query (spaces count as blank): every curated tag plus every picked one the catalog serves, by slug. A picked slug the catalog no longer serves is not shown. Otherwise the catalog's ranked matches, at most [`timing::ORACLE_TAG_PICKER_LIMIT`].
+/// The oracle tag picker's grid. With a blank query (spaces count as blank): every curated tag plus every picked one the catalog serves, by display name. A picked slug the catalog no longer serves is not shown. Otherwise the catalog's ranked matches, at most [`timing::ORACLE_TAG_PICKER_LIMIT`].
 #[must_use]
 pub fn oracle_tag_results(catalog: &[OracleTag], picked: &[String], query: &str) -> Vec<OracleTag> {
     if query.trim().is_empty() {
@@ -336,7 +336,7 @@ pub fn oracle_tag_results(catalog: &[OracleTag], picked: &[String], query: &str)
             .filter(|t| t.curated || picked.contains(&t.slug))
             .cloned()
             .collect();
-        curated.sort_by(|a, b| a.slug.cmp(&b.slug));
+        oracle_tag::sort_by_display_name(&mut curated);
         curated
     } else {
         let mut matches = oracle_tag::search_oracle_tags(catalog, query);
@@ -568,7 +568,7 @@ mod tests {
     }
 
     #[test]
-    fn a_blank_search_shows_curated_and_picked_tags_by_slug() {
+    fn a_blank_search_shows_curated_and_picked_tags_by_display_name() {
         let catalog = vec![
             tag("zombies", true),
             tag("lifegain", false),

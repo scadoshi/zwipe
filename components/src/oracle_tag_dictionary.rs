@@ -14,7 +14,7 @@
 //! its state and hands its effects to the host.
 
 use dioxus::prelude::*;
-use zwipe_core::domain::card::oracle_tag::OracleTag;
+use zwipe_core::domain::card::oracle_tag::{self, OracleTag};
 use zwipe_ui::screens::oracle_tag_dictionary::{
     self as model, Action, Body, Catalog as Tags, Destination, Effect, List, State,
 };
@@ -177,8 +177,8 @@ pub fn OracleTagDictionary(
     }
 }
 
-/// One tag: its slug, description (or `No description yet`), parent tags, then `Examples` and
-/// `Use`.
+/// One tag: its display name, description (or `No description yet`), parent tags by display
+/// name, then `Examples` and `Use`.
 #[component]
 fn DictionaryRow(
     tag: OracleTag,
@@ -187,9 +187,10 @@ fn DictionaryRow(
 ) -> Element {
     let slug_examples = tag.slug.clone();
     let slug_use = tag.slug.clone();
+    let name = oracle_tag::display_name(&tag.slug);
     rsx! {
         div { class: "dict-row",
-            div { class: "dict-slug", "{tag.slug}" }
+            div { class: "dict-name", "{name}" }
             div { class: "dict-desc",
                 if let Some(desc) = tag.description.clone() {
                     "{desc}"
@@ -200,7 +201,7 @@ fn DictionaryRow(
             if !tag.parent_slugs.is_empty() {
                 div { class: "dict-parents",
                     for parent in tag.parent_slugs.iter() {
-                        span { key: "{parent}", class: "dict-parent", "{parent}" }
+                        span { key: "{parent}", class: "dict-parent", {oracle_tag::display_name(parent)} }
                     }
                 }
             }
@@ -221,7 +222,7 @@ fn DictionaryRow(
 }
 
 /// The dictionary while the catalog loads: the search box, a rail of empty letter chips and
-/// seven rows, each a slug and its description in the loaded row's own elements.
+/// seven rows, each a name and its description in the loaded row's own elements.
 #[component]
 fn DictionarySkeleton() -> Element {
     rsx! {
@@ -237,9 +238,9 @@ fn DictionarySkeleton() -> Element {
             }
         }
         div { class: "dict-list",
-            for (i, (slug, desc)) in [(14, 70), (9, 52), (18, 88), (11, 61), (16, 47), (8, 79), (13, 58)].into_iter().enumerate() {
+            for (i, (name, desc)) in [(14, 70), (9, 52), (18, 88), (11, 61), (16, 47), (8, 79), (13, 58)].into_iter().enumerate() {
                 div { key: "{i}", class: "dict-row",
-                    div { class: "dict-slug", GhostText { chars: slug } }
+                    div { class: "dict-name", GhostText { chars: name } }
                     div { class: "dict-desc", GhostWords { chars: desc } }
                 }
             }

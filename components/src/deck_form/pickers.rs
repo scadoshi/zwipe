@@ -2,7 +2,7 @@
 //! selector, with the ask before a Back throws picks away.
 
 use dioxus::prelude::*;
-use zwipe_core::domain::card::oracle_tag::OracleTag;
+use zwipe_core::domain::card::oracle_tag::{self, OracleTag};
 use zwipe_core::domain::deck::{DeckTagView, Format};
 use zwipe_ui::deck::form::format_details;
 use zwipe_ui::deck::pickers::{self, Picker, TagPicker};
@@ -111,7 +111,10 @@ impl Catalog {
                 View {
                     choices: shown
                         .into_iter()
-                        .map(|t| choice(t.slug.clone(), t.slug))
+                        .map(|t| {
+                            let name = oracle_tag::display_name(&t.slug);
+                            choice(t.slug, name)
+                        })
                         .collect(),
                     target: pickers::oracle_tag_on_enter(all, picked, typed).map(|t| t.slug),
                     definition: focused
@@ -121,7 +124,7 @@ impl Catalog {
                                 .description
                                 .clone()
                                 .unwrap_or_else(|| pickers::ORACLE_TAG_NO_DESCRIPTION.to_owned());
-                            (t.slug.clone(), meaning)
+                            (oracle_tag::display_name(&t.slug), meaning)
                         }),
                     loading: catalog.is_none(),
                 }

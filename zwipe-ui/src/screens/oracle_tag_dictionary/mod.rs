@@ -116,7 +116,7 @@ pub struct RailLetter {
 pub enum List {
     /// No tag to list: [`no_match`] while searching, else [`no_letter`].
     Empty(String),
-    /// The tags to list, never empty: the search's ranked matches or the letter's tags in slug order.
+    /// The tags to list, never empty: the search's ranked matches or the letter's tags in display name order.
     Rows(Vec<OracleTag>),
 }
 

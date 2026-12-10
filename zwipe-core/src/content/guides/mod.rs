@@ -1051,7 +1051,7 @@ pub static GUIDES: &[Guide] = &[
         ],
         blocks: &[
             Block::Lead(
-                "Oracle tags say what a card does: `spot-removal`, `ramp`, `sacrifice-outlet`, and thousands more. Select them on a deck and Zwipe suggests cards that fit.",
+                "Oracle tags say what a card does: `Spot removal`, `Ramp`, `Sacrifice outlet`, and thousands more. Select them on a deck and Zwipe suggests cards that fit.",
             ),
             Block::H2("Where they come from"),
             Block::P(
@@ -1167,7 +1167,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Oracle tags: the specific things your deck does"),
             Block::P(
-                "Oracle tags are specific: `spot-removal`, `ramp`, `sacrifice-outlet`. Add or remove them directly to fine-tune. Selected Oracle tags sharpen which cards Zwipe suggests.",
+                "Oracle tags are specific: `Spot removal`, `Ramp`, `Sacrifice outlet`. Add or remove them directly to fine-tune. Selected Oracle tags sharpen which cards Zwipe suggests.",
             ),
             Block::Image {
                 file: "tags-roles-and-oracle-tags/01-deck-and-oracle-tags.webp",

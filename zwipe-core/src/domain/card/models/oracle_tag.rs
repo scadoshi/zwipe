@@ -9,6 +9,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::text;
+
 /// One entry in the oracle tag catalog.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct OracleTag {
@@ -135,40 +137,183 @@ pub fn is_noise_oracle_tag(slug: &str) -> bool {
         || NOISE_ORACLE_TAG_SLUGS.contains(&slug)
 }
 
-/// Ranked, case-insensitive substring search over the tag catalog, shared by
-/// every otag search surface (deck selector, card filter, dictionary): exact
-/// slug/label matches first, then slug/label substring matches, then
-/// description-only matches, each tier alphabetical by slug. A blank query
-/// returns nothing; pickers show their curated/browse views instead. Callers
-/// apply their own result cap.
+/// Slug fragments a tag's display name spells its own way: initialisms,
+/// counter shorthand and proper nouns. A fragment may span hyphens, and the
+/// longest fragment that fits wins.
+const NAME_EXCEPTIONS: &[(&str, &str)] = &[
+    ("etb", "ETB"),
+    ("ltb", "LTB"),
+    ("x", "X"),
+    ("y", "Y"),
+    ("mv", "MV"),
+    ("pp", "+1/+1"),
+    ("mm", "-1/-1"),
+    ("pt", "P/T"),
+    ("p-t", "P/T"),
+    ("dfc", "DFC"),
+    ("mdfc", "MDFC"),
+    ("cda", "CDA"),
+    ("cr", "CR"),
+    ("ip", "IP"),
+    ("dnd", "D&D"),
+    ("40k", "40K"),
+    ("english", "English"),
+    ("dominaria", "Dominaria"),
+    ("marvel", "Marvel"),
+    ("eldrazi", "Eldrazi"),
+    ("phyrexian", "Phyrexian"),
+    ("phyrexians", "Phyrexians"),
+    ("urza", "Urza"),
+    ("ajani", "Ajani"),
+    ("bolas", "Bolas"),
+    ("chandra", "Chandra"),
+    ("elspeth", "Elspeth"),
+    ("garruk", "Garruk"),
+    ("gideon", "Gideon"),
+    ("jace", "Jace"),
+    ("liliana", "Liliana"),
+    ("nissa", "Nissa"),
+    ("teferi", "Teferi"),
+    ("tezzeret", "Tezzeret"),
+    ("ugin", "Ugin"),
+    ("vraska", "Vraska"),
+];
+
+/// The display name of the tag with this slug: hyphens read as spaces and
+/// the first letter capitalized, `repeatable-creature-tokens` showing as
+/// `Repeatable creature tokens`.
+///
+/// Fragments in [`NAME_EXCEPTIONS`] keep their own spelling (`etb` is
+/// `ETB`, `pp` is `+1/+1`). Scryfall writes an apostrophe as a hyphen, so a
+/// lone `s` joins the word before it as `'s`, and a lone `t` after a word
+/// ending in `n` joins it as `'t` (`x-doesn-t-matter` shows as
+/// `X doesn't matter`). The slug stays the tag's identity everywhere else.
+#[must_use]
+pub fn display_name(slug: &str) -> String {
+    let lower = slug.to_lowercase();
+    let tokens: Vec<&str> = lower.split('-').filter(|t| !t.is_empty()).collect();
+    let mut words: Vec<String> = Vec::new();
+    let mut rest: &[&str] = &tokens;
+    while let Some((&first, tail)) = rest.split_first() {
+        if let Some((len, shown)) = exception_at(rest) {
+            words.push(shown.to_owned());
+            rest = rest.get(len..).unwrap_or_default();
+            continue;
+        }
+        match (first, words.last_mut()) {
+            ("s", Some(before)) => before.push_str("'s"),
+            ("t", Some(before)) if before.ends_with('n') => before.push_str("'t"),
+            _ => words.push(first.to_owned()),
+        }
+        rest = tail;
+    }
+    text::into_sentence_case(words.join(" "))
+}
+
+/// The longest [`NAME_EXCEPTIONS`] fragment that `tokens` starts with, as
+/// how many tokens it spans and how it shows.
+fn exception_at(tokens: &[&str]) -> Option<(usize, &'static str)> {
+    NAME_EXCEPTIONS
+        .iter()
+        .filter_map(|&(fragment, shown)| {
+            let len = fragment.split('-').count();
+            let window = tokens.get(..len)?;
+            window
+                .iter()
+                .copied()
+                .eq(fragment.split('-'))
+                .then_some((len, shown))
+        })
+        .max_by_key(|&(len, _)| len)
+}
+
+/// How closely a search matches a tag by name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum NameMatch {
+    /// The search is the whole slug or the whole display name.
+    Exact,
+    /// The search is part of the slug or the display name.
+    Partial,
+}
+
+/// Text as a tag search compares it: lowercased, hyphens read as spaces,
+/// runs of spaces as one and the ends trimmed.
+fn fold(text: &str) -> String {
+    text.to_lowercase()
+        .replace('-', " ")
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ")
+}
+
+/// How `query` matches the tag with this slug, by its slug or its display
+/// name ([`display_name`]), ignoring case and reading hyphens and spaces as
+/// the same: `spot removal`, `spot-removal` and `Spot Removal` all match
+/// `spot-removal` exactly. A blank query matches nothing.
+#[must_use]
+pub fn name_match(slug: &str, query: &str) -> Option<NameMatch> {
+    folded_name_match(&[slug, &display_name(slug)], &fold(query))
+}
+
+/// How the folded `query` matches any of `names`, folded in turn.
+fn folded_name_match(names: &[&str], query: &str) -> Option<NameMatch> {
+    if query.is_empty() {
+        return None;
+    }
+    let names: Vec<String> = names.iter().map(|name| fold(name)).collect();
+    if names.iter().any(|name| name == query) {
+        Some(NameMatch::Exact)
+    } else if names.iter().any(|name| name.contains(query)) {
+        Some(NameMatch::Partial)
+    } else {
+        None
+    }
+}
+
+/// Ranked, case-insensitive search over the tag catalog, shared by every
+/// otag search surface (deck selector, card filter, dictionary): exact
+/// matches on the slug, display name or label first, then partial matches
+/// on them, then description-only matches, each tier alphabetical by display
+/// name. Names match as [`name_match`] does, hyphens and spaces alike. A
+/// blank query returns nothing; pickers show their curated/browse views
+/// instead. Callers apply their own result cap.
 #[must_use]
 pub fn search_oracle_tags(tags: &[OracleTag], query: &str) -> Vec<OracleTag> {
-    let q = query.trim().to_lowercase();
-    if q.is_empty() {
+    let folded = fold(query);
+    if folded.is_empty() {
         return Vec::new();
     }
-    let rank = |t: &OracleTag| -> Option<u8> {
-        let label = t.label.to_lowercase();
-        if t.slug == q || label == q {
-            Some(0)
-        } else if t.slug.contains(&q) || label.contains(&q) {
-            Some(1)
-        } else if t
-            .description
-            .as_deref()
-            .is_some_and(|d| d.to_lowercase().contains(&q))
-        {
-            Some(2)
-        } else {
-            None
-        }
-    };
-    let mut ranked: Vec<(u8, OracleTag)> = tags
+    let q = query.trim().to_lowercase();
+    let mut ranked: Vec<(u8, String, OracleTag)> = tags
         .iter()
-        .filter_map(|t| rank(t).map(|r| (r, t.clone())))
+        .filter_map(|t| {
+            let name = display_name(&t.slug);
+            let rank = match folded_name_match(&[&t.slug, &name, &t.label], &folded) {
+                Some(NameMatch::Exact) => 0,
+                Some(NameMatch::Partial) => 1,
+                None if t
+                    .description
+                    .as_deref()
+                    .is_some_and(|d| d.to_lowercase().contains(&q)) =>
+                {
+                    2
+                }
+                None => return None,
+            };
+            Some((rank, name, t.clone()))
+        })
         .collect();
-    ranked.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.slug.cmp(&b.1.slug)));
-    ranked.into_iter().map(|(_, t)| t).collect()
+    ranked.sort_by(|a, b| {
+        a.0.cmp(&b.0)
+            .then_with(|| a.1.cmp(&b.1))
+            .then_with(|| a.2.slug.cmp(&b.2.slug))
+    });
+    ranked.into_iter().map(|(_, _, t)| t).collect()
+}
+
+/// Sorts `tags` by display name, then by slug for names that tie.
+pub fn sort_by_display_name(tags: &mut [OracleTag]) {
+    tags.sort_by_cached_key(|t| (display_name(&t.slug), t.slug.clone()));
 }
 
 #[cfg(test)]
@@ -274,6 +419,115 @@ mod tests {
             search_oracle_tags(&tags, "graveyard"),
             Vec::<OracleTag>::new()
         );
+    }
+
+    #[test]
+    fn a_display_name_reads_the_slug_as_words() {
+        for (slug, want) in [
+            ("repeatable-creature-tokens", "Repeatable creature tokens"),
+            ("ramp", "Ramp"),
+            ("spot-removal", "Spot removal"),
+            ("Draw-Engine", "Draw engine"),
+            ("cast-trigger-2", "Cast trigger 2"),
+            ("roll-d20", "Roll d20"),
+            ("", ""),
+        ] {
+            assert_eq!(display_name(slug), want, "slug {slug:?}");
+        }
+    }
+
+    #[test]
+    fn a_display_name_keeps_the_exceptions_spelling() {
+        for (slug, want) in [
+            ("etb-untapper", "ETB untapper"),
+            ("prevent-etb", "Prevent ETB"),
+            ("high-x-matters", "High X matters"),
+            ("cheaper-than-mv", "Cheaper than MV"),
+            ("gives-pp-counters", "Gives +1/+1 counters"),
+            ("pp-counters-matter", "+1/+1 counters matter"),
+            ("gains-mm-counters", "Gains -1/-1 counters"),
+            ("unique-p-t", "Unique P/T"),
+            ("hate-high-pt", "Hate high P/T"),
+            ("synergy-dfc", "Synergy DFC"),
+            ("dnd-character", "D&D character"),
+            ("40k-model", "40K model"),
+            ("synergy-pw-chandra", "Synergy pw Chandra"),
+            ("type-addition-phyrexian", "Type addition Phyrexian"),
+        ] {
+            assert_eq!(display_name(slug), want, "slug {slug:?}");
+        }
+    }
+
+    #[test]
+    fn a_display_name_restores_apostrophes() {
+        assert_eq!(display_name("x-doesn-t-matter"), "X doesn't matter");
+        assert_eq!(display_name("liliana-s-pact-demon"), "Liliana's pact demon");
+        assert_eq!(
+            display_name("that-s-how-the-game-works"),
+            "That's how the game works"
+        );
+        assert_eq!(display_name("allied-t-ability"), "Allied t ability");
+    }
+
+    #[test]
+    fn a_name_matches_by_slug_or_display_name_either_spelling() {
+        for query in [
+            "spot removal",
+            "spot-removal",
+            "Spot Removal",
+            "  SPOT   removal ",
+        ] {
+            assert_eq!(
+                name_match("spot-removal", query),
+                Some(NameMatch::Exact),
+                "query {query:?}"
+            );
+        }
+        assert_eq!(
+            name_match("spot-removal", "t-rem"),
+            Some(NameMatch::Partial)
+        );
+        assert_eq!(
+            name_match("gives-pp-counters", "+1/+1 counters"),
+            Some(NameMatch::Partial)
+        );
+        assert_eq!(
+            name_match("gives-pp-counters", "pp counters"),
+            Some(NameMatch::Partial)
+        );
+        assert_eq!(name_match("spot-removal", "ramp"), None);
+        assert_eq!(name_match("spot-removal", " - "), None);
+        assert_eq!(name_match("spot-removal", ""), None);
+    }
+
+    #[test]
+    fn search_matches_hyphens_and_spaces_alike() {
+        let tags = vec![
+            tag("spot-removal", "Spot Removal", None),
+            tag("removal-exile", "Removal Exile", None),
+        ];
+        for query in ["spot removal", "spot-removal", "Spot Removal"] {
+            let results = search_oracle_tags(&tags, query);
+            assert_eq!(
+                results.first().map(|t| t.slug.as_str()),
+                Some("spot-removal"),
+                "query {query:?}"
+            );
+        }
+        let results = search_oracle_tags(&tags, "removal exile");
+        assert_eq!(results.len(), 1);
+    }
+
+    #[test]
+    fn sorting_follows_the_display_name() {
+        let mut tags = vec![
+            tag("ramp", "Ramp", None),
+            tag("pp-counters-matter", "", None),
+            tag("anthem", "Anthem", None),
+        ];
+        sort_by_display_name(&mut tags);
+        let slugs: Vec<&str> = tags.iter().map(|t| t.slug.as_str()).collect();
+        assert_eq!(slugs, ["pp-counters-matter", "anthem", "ramp"]);
     }
 
     #[test]

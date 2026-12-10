@@ -11,8 +11,8 @@
 use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
-use zwipe_core::domain::card::card_role;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
+use zwipe_core::domain::card::{card_role, oracle_tag};
 use zwipe_core::domain::deck::deck_metrics::ManaBalanceRow;
 use zwipe_core::domain::deck::draw_odds;
 /// One bar of a [`BarChart`], zwipe-ui's chart bar, so a client hands the
@@ -59,7 +59,7 @@ pub enum LabelCase {
     /// Sentence case, every chart's look.
     #[default]
     Sentence,
-    /// As given, for slugs.
+    /// As given, for labels whose casing is already theirs.
     AsIs,
 }
 
@@ -512,10 +512,9 @@ pub fn DeckCharts(
             if !tag_bars.is_empty() {
                 BarChart {
                     label: "Oracle tags",
-                    bars: slug_bars(tag_bars),
+                    bars: named_tag_bars(tag_bars),
                     hint: oracle_tag_hint,
                     orientation: BarOrientation::Horizontal,
-                    label_case: LabelCase::AsIs,
                     on_bar: toggle_tag,
                     selected: selected_tag(),
                     reveal: tag_reveal,
@@ -526,11 +525,13 @@ pub fn DeckCharts(
     }
 }
 
-/// `DeckMetrics` slug tuples as bars.
-fn slug_bars(bars: &[(String, usize, u32)]) -> Vec<Bar> {
+/// `DeckMetrics` oracle tag tuples as bars, each keyed by its slug and
+/// labeled by its display name.
+fn named_tag_bars(bars: &[(String, usize, u32)]) -> Vec<Bar> {
     bars.iter()
-        .map(|(slug, count, pct)| {
-            Bar::new(
+        .map(|(slug, count, pct)| Bar {
+            label: oracle_tag::display_name(slug),
+            ..Bar::new(
                 slug.clone(),
                 u64::try_from(*count).unwrap_or(u64::MAX),
                 *pct,

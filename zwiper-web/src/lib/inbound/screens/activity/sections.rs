@@ -141,7 +141,6 @@ pub fn ActivityRates(activity: HttpActivity, wide: bool) -> Element {
                                     BarChart {
                                         bars: tag_bars.clone(),
                                         orientation: BarOrientation::Horizontal,
-                                        label_case: LabelCase::AsIs,
                                         on_bar: toggle_tag,
                                         selected: selected_tag(),
                                         reveal: tag_reveal,

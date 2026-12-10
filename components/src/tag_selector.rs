@@ -33,13 +33,15 @@ pub struct TagSearch {
     pub on_enter: Option<EventHandler<String>>,
 }
 
-/// `label` split around the first match of `query`, ignoring case: before, the match, after.
+/// `label` split around the first match of `query`, ignoring case and reading hyphens as spaces,
+/// as tag search does: before, the match, after.
 fn split_match<'a>(label: &'a str, query: &str) -> (&'a str, &'a str, &'a str) {
     let query = query.trim();
     if query.is_empty() {
         return (label, "", "");
     }
-    let at = label.to_lowercase().find(&query.to_lowercase());
+    let fold = |text: &str| text.to_lowercase().replace('-', " ");
+    let at = fold(label).find(&fold(query));
     match at.and_then(|at| {
         let end = at.checked_add(query.len())?;
         Some((label.get(..at)?, label.get(at..end)?, label.get(end..)?))
@@ -146,6 +148,14 @@ mod tests {
         assert_eq!(split_match("land-ramp", "RAMP"), ("land-", "ramp", ""));
         assert_eq!(split_match("Ramp", ""), ("Ramp", "", ""));
         assert_eq!(split_match("Ramp", "zzz"), ("Ramp", "", ""));
+    }
+
+    #[test]
+    fn a_hyphen_in_the_search_matches_a_space_in_the_name() {
+        assert_eq!(
+            split_match("Spot removal", "spot-rem"),
+            ("", "Spot rem", "oval")
+        );
     }
 
     fn render(searched: bool, full: bool) -> String {

@@ -4,7 +4,7 @@
 
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_role::CardRoleView;
-use zwipe_core::domain::card::oracle_tag::{OracleTag, search_oracle_tags};
+use zwipe_core::domain::card::oracle_tag::{self, OracleTag, search_oracle_tags};
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::stop_words::{ORACLE_STOP_WORDS, TYPE_STOP_WORDS};
 
@@ -53,9 +53,15 @@ impl PickerField {
         )
     }
 
-    /// The words shown for `value`: a card role's name for its slug, else the value itself.
+    /// The words shown for `value`: a card role's name for its slug, an oracle tag's display name for its slug, else the value itself.
     #[must_use]
     pub fn label(self, catalog: &Catalog, value: &str) -> String {
+        if matches!(
+            self,
+            Self::Include(MatchGroup::Tags) | Self::Exclude(MatchGroup::Tags)
+        ) {
+            return oracle_tag::display_name(value);
+        }
         roles(catalog)
             .iter()
             .find(|r| self.lists_on_focus() && r.slug == value)
@@ -460,7 +466,9 @@ mod tests {
         assert!(include.lists_on_focus() && exclude.lists_on_focus());
         assert!(!PickerField::Include(MatchGroup::Tags).lists_on_focus());
         assert!(
-            include.results(&b, "", &Sources::Catalog, &catalog).is_empty(),
+            include
+                .results(&b, "", &Sources::Catalog, &catalog)
+                .is_empty(),
             "nothing until the roles load"
         );
         let role = |slug: &str, name: &str| CardRoleView {
@@ -484,7 +492,11 @@ mod tests {
         assert_eq!(include.label(&catalog, "gone"), "gone");
         assert_eq!(
             PickerField::Include(MatchGroup::Tags).label(&catalog, "draw"),
-            "draw"
+            "Draw"
+        );
+        assert_eq!(
+            PickerField::Exclude(MatchGroup::Tags).label(&catalog, "spot-removal"),
+            "Spot removal"
         );
 
         let modes = Modes::default();

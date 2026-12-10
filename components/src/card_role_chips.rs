@@ -18,7 +18,7 @@ use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
 use uuid::Uuid;
-use zwipe_core::domain::card::card_role;
+use zwipe_core::domain::card::{card_role, oracle_tag};
 
 use crate::kept::use_kept_if;
 use crate::role_tags::{open_reveal_under, reveal_into_view_js};
@@ -156,12 +156,12 @@ pub fn CardRoleChips(
                                                             document::eval(&tag_reveal_js(tags_block));
                                                         }
                                                     },
-                                                    "{tag}"
+                                                    {oracle_tag::display_name(&tag)}
                                                 }
                                             }
                                         }
                                     } else {
-                                        span { key: "{tag}", class: "stat-chip", "{tag}" }
+                                        span { key: "{tag}", class: "stat-chip", {oracle_tag::display_name(&tag)} }
                                     }
                                 }
                             }

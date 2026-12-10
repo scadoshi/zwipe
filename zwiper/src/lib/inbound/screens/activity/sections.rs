@@ -113,8 +113,6 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
                             BarChart {
                                 bars: bars.clone(),
                                 orientation: BarOrientation::Horizontal,
-                                // Tag slugs read as written, as they do everywhere else.
-                                label_case: LabelCase::AsIs,
                                 on_bar: toggle_tag,
                                 selected: selected_tag.clone(),
                                 reveal: tag_reveal,

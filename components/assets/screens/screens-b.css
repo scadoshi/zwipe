@@ -909,7 +909,7 @@
     grid-column: 1 / -1;
 }
 
-.dict-row > .dict-slug {
+.dict-row > .dict-name {
     grid-column: 1;
     grid-row: 1;
 }
@@ -932,15 +932,9 @@
     }
 }
 
-/* A tag's code name is what you type to use it, so it is an example tag:
-   the example color on its own tint, as wide as its text. */
-.dict-slug {
-    width: fit-content;
-    max-width: 100%;
-    padding: 0.05em 0.35em;
-    border-radius: var(--chip-radius);
-    color: var(--ink-color-example, var(--color-example));
-    background-color: color-mix(in srgb, var(--color-example) 16%, transparent);
+/* A tag's name heads its row in the text color. */
+.dict-name {
+    color: var(--text-primary);
     font-weight: 700;
     word-break: break-word;
 }

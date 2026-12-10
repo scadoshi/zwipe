@@ -410,10 +410,24 @@ fn the_tag_chart_draws_its_rows_highest_share_first() {
     assert_eq!(
         rows,
         [
-            ("sharp".to_owned(), 90, true),
-            ("steady".to_owned(), 60, true)
+            ("Sharp".to_owned(), 90, true),
+            ("Steady".to_owned(), 60, true)
         ]
     );
+}
+
+#[test]
+fn a_tag_bar_is_keyed_by_slug_and_labeled_by_display_name() {
+    let rock = tag(
+        "mana-rock",
+        "ramp",
+        outcomes(1, 9, 0, 0),
+        outcomes(90, 10, 0, 0),
+    );
+    let bars = tag_rate_bars(RateKind::Skipped, &[rock]);
+    let bar = bars.first().expect("the tag charts");
+    assert_eq!(bar.key, "mana-rock");
+    assert_eq!(bar.label, "Mana rock");
 }
 
 #[test]

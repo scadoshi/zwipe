@@ -7,6 +7,7 @@ mod skeleton;
 mod slot_field;
 
 use dioxus::prelude::*;
+use zwipe_core::domain::card::oracle_tag;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{self, DeckOtherTag, Format, PowerLevel, deck_name};
 use zwipe_ui::deck::form::{Slot, Step};
@@ -110,7 +111,7 @@ pub fn DeckFields(
     let oracle_tags = values
         .oracle_tags
         .iter()
-        .map(|t| (t.clone(), t.clone()))
+        .map(|t| (t.clone(), oracle_tag::display_name(t)))
         .collect();
     let other_tags = DeckOtherTag::all()
         .iter()

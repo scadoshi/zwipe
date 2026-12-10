@@ -6,6 +6,7 @@
 //! each client opens its own hints; without it the bodies draw none.
 
 use dioxus::prelude::*;
+use zwipe_core::domain::card::oracle_tag;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::deck_tag_label;
@@ -211,7 +212,7 @@ pub fn TagsBody(profile: StatsProfile) -> Element {
                     TagRow {
                         label: "Oracle tags",
                         topic: StatTopic::OracleTags,
-                        chips: profile.oracle_tags.clone(),
+                        chips: profile.oracle_tags.iter().map(|t| oracle_tag::display_name(t)).collect::<Vec<_>>(),
                     }
                 }
                 if !profile.other_tags.is_empty() {

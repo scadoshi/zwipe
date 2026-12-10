@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use chrono::{Datelike, Duration, NaiveDate};
 use orangui_core::{chart_math, number};
-use zwipe_core::domain::card::card_role;
+use zwipe_core::domain::card::{card_role, oracle_tag};
 use zwipe_core::http::contracts::suggestions::{
     ACTIVITY_DAYS, HttpActivity, HttpActivityDay, HttpRoleRates, HttpSwipeOutcomes, HttpTagRates,
     PASS_BASELINE_WEIGHT,
@@ -434,7 +434,7 @@ pub fn lift_score(kind: RateKind, tag: &HttpTagRates, baseline: f64) -> Option<f
     (others > 0.0 && mine > others).then(|| float(count) * (mine / others).ln())
 }
 
-/// The [`TAG_ROWS`] tags whose share stands out most from other players', labeled by slug, the bar and count the user's own share as a percent, drawn highest share first.
+/// The [`TAG_ROWS`] tags whose share stands out most from other players', keyed by slug and labeled by display name, the bar and count the user's own share as a percent, drawn highest share first.
 #[must_use]
 pub fn tag_rate_bars(kind: RateKind, tags: &[HttpTagRates]) -> Vec<Bar> {
     let base = baseline(kind, tags);
@@ -450,7 +450,7 @@ pub fn tag_rate_bars(kind: RateKind, tags: &[HttpTagRates]) -> Vec<Bar> {
             let rate = kind.percent(&tag.outcomes)?;
             Some(Bar {
                 key: tag.tag.clone(),
-                label: tag.tag.clone(),
+                label: oracle_tag::display_name(&tag.tag),
                 count: u64::from(rate),
                 pct: rate,
                 revealable: true,

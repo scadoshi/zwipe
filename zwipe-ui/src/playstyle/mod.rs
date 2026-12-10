@@ -287,7 +287,7 @@ pub fn role_bars(roles: &[HttpProfileRole], tags: &[HttpProfileTag]) -> Vec<Bar>
 /// One row of the oracle tags table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TagRow {
-    /// The oracle tag slug, the row's chip.
+    /// The oracle tag slug; the row's chip shows its display name.
     pub slug: String,
     /// Profiled decks carrying the tag.
     pub decks: u32,

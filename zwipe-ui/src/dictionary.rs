@@ -8,30 +8,37 @@ use zwipe_core::domain::card::oracle_tag::{self, OracleTag};
 
 use crate::timing::DICTIONARY_RESULT_CAP;
 
-/// The bucket for slugs that start with anything but an ASCII letter:
-/// digits, symbols, accented letters and the empty slug.
+/// The bucket for names that start with anything but an ASCII letter:
+/// digits, symbols, accented letters and the empty name.
 pub const OTHER: char = '#';
 
-/// The letter a slug files under: its first character lowercased when it is
+/// The letter a name files under: its first character lowercased when it is
 /// an ASCII letter, else [`OTHER`].
 #[must_use]
-pub fn bucket_of(slug: &str) -> char {
-    match slug.chars().next() {
+pub fn bucket_of(name: &str) -> char {
+    match name.chars().next() {
         Some(c) if c.is_ascii_alphabetic() => c.to_ascii_lowercase(),
         _ => OTHER,
     }
+}
+
+/// The letter a tag files under: the one its display name starts with, as
+/// the dictionary shows it.
+fn bucket_of_tag(tag: &OracleTag) -> char {
+    bucket_of(&oracle_tag::display_name(&tag.slug))
 }
 
 /// The letter rail: `a` to `z`, then [`OTHER`] only when some tag files
 /// under it.
 #[must_use]
 pub fn letters(tags: &[OracleTag]) -> Vec<char> {
-    let other = tags.iter().any(|t| bucket_of(&t.slug) == OTHER);
+    let other = tags.iter().any(|t| bucket_of_tag(t) == OTHER);
     ('a'..='z').chain(other.then_some(OTHER)).collect()
 }
 
 /// The rows the dictionary lists. A query that is blank after trimming
-/// browses: the tags under `letter`, in slug order. Any other query is the
+/// browses: the tags whose display name files under `letter`, in display
+/// name order. Any other query is the
 /// shared ranked catalog search ([`oracle_tag::search_oracle_tags`]), which
 /// ignores case and `letter`, cut to [`DICTIONARY_RESULT_CAP`].
 #[must_use]
@@ -39,10 +46,10 @@ pub fn rows_for(tags: &[OracleTag], query: &str, letter: char) -> Vec<OracleTag>
     if query.trim().is_empty() {
         let mut in_letter: Vec<OracleTag> = tags
             .iter()
-            .filter(|t| bucket_of(&t.slug) == letter)
+            .filter(|t| bucket_of_tag(t) == letter)
             .cloned()
             .collect();
-        in_letter.sort_by(|a, b| a.slug.cmp(&b.slug));
+        oracle_tag::sort_by_display_name(&mut in_letter);
         in_letter
     } else {
         let mut matches = oracle_tag::search_oracle_tags(tags, query);
@@ -108,7 +115,7 @@ mod tests {
     }
 
     #[test]
-    fn browsing_lists_one_letter_in_slug_order() {
+    fn browsing_lists_one_letter_in_display_name_order() {
         let tags = [
             tag("reanimate", None),
             tag("draw", None),
@@ -117,8 +124,16 @@ mod tests {
         ];
         assert_eq!(
             slugs(rows_for(&tags, "", 'r')),
-            ["Ramp-big", "ramp", "reanimate"]
+            ["ramp", "Ramp-big", "reanimate"]
         );
+    }
+
+    #[test]
+    fn a_tag_files_under_its_display_name() {
+        let tags = [tag("pp-counters-matter", None), tag("ramp", None)];
+        assert_eq!(slugs(rows_for(&tags, "", 'p')), Vec::<String>::new());
+        assert_eq!(slugs(rows_for(&tags, "", OTHER)), ["pp-counters-matter"]);
+        assert_eq!(letters(&tags).last(), Some(&OTHER));
     }
 
     #[test]
@@ -154,6 +169,18 @@ mod tests {
             slugs(rows_for(&tags, "Removal", 'a')),
             ["removal", "artifact-removal", "removal-artifact", "wipe"]
         );
+    }
+
+    #[test]
+    fn searching_finds_a_tag_by_slug_or_display_name() {
+        let tags = [tag("spot-removal", None), tag("ramp", None)];
+        for query in ["spot removal", "spot-removal", "Spot Removal"] {
+            assert_eq!(
+                slugs(rows_for(&tags, query, 'r')),
+                ["spot-removal"],
+                "query {query:?}"
+            );
+        }
     }
 
     #[test]
