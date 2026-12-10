@@ -132,6 +132,16 @@
     margin-bottom: var(--space-2);
 }
 
+/* Rows that only change how a list looks (Show, Sort) share one line while
+   they fit, each keeping its own label, and drop to lines of their own when
+   they do not. */
+.chip-row.chip-row-inline {
+    display: inline-flex;
+    vertical-align: top;
+    max-width: 100%;
+    margin-right: var(--space-5);
+}
+
 /* The row's label at its head, no colon: plain muted text at the chips' own
    size, no fill and no outline. */
 .chip-row-label {

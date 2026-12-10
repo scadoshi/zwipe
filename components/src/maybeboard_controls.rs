@@ -58,7 +58,7 @@ pub fn SuggestedGhost(art: bool) -> Element {
 #[component]
 pub fn ShowArtRow(art: bool, on_toggle: EventHandler<()>) -> Element {
     rsx! {
-        div { class: "chip-row", "data-settle": "",
+        div { class: "chip-row chip-row-inline", "data-settle": "",
             span { class: "chip-row-label", {SHOW} }
             Chip { selected: art, onclick: move |_| on_toggle.call(()), {ART} }
         }
@@ -70,7 +70,7 @@ pub fn ShowArtRow(art: bool, on_toggle: EventHandler<()>) -> Element {
 #[component]
 pub fn SortRow(sort: Sort, on_sort: EventHandler<Sort>) -> Element {
     rsx! {
-        div { class: "chip-row",
+        div { class: "chip-row chip-row-inline",
             span { class: "chip-row-label", {SORT} }
             for by in SortBy::ALL {
                 Chip {
