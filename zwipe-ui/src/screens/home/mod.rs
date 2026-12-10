@@ -88,10 +88,10 @@ pub const FEATURED: &str = "Featured card";
 pub const NARROW_HAND: usize = 5;
 
 /// How far each card in the hand turns from the one beside it, in degrees.
-const FAN_STEP_DEG: f64 = 5.0;
+const FAN_STEP_DEG: f64 = 7.0;
 
 /// How far a card drops for each half step it sits from the hand's middle, squared, in rem, so the cards follow an arc.
-const FAN_DROP_REM: f64 = 0.08;
+const FAN_DROP_REM: f64 = 0.16;
 
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

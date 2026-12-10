@@ -3124,8 +3124,8 @@ html.keyboard-up .swipe-dock-pair {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
+    justify-content: flex-start;
+    gap: var(--space-3) var(--space-6);
 }
 
 .home-counts .stats-strip {
@@ -3158,18 +3158,18 @@ html.keyboard-up .swipe-dock-pair {
     gap: var(--space-2);
 }
 
-/* The hand: the cards side by side, each overlapping the one before by a
-   fifth of its width, sized so the whole hand fits the page's width, never
-   wider than a card at 12rem. A card stands on its bottom center, turned
+/* The hand: the cards side by side, each overlapping the one before by two
+   fifths of its width, sized so the whole hand fits the page's width, never
+   wider than a card at 15rem. A card stands on its bottom center, turned
    and dropped along the arc by its own --turn and --drop. Room above holds
    a lifted card and its chip, room below the arc's drop, and the sides clip
    only the outer cards' turned corners, so nothing scrolls sideways. */
 .home-hand {
-    --hand-w: min(12rem, calc(100% / (0.78 * var(--hand-count) + 0.22)));
+    --hand-w: min(15rem, calc(100% / (0.6 * var(--hand-count) + 0.4)));
     display: flex;
     justify-content: center;
     margin: 0;
-    padding: 3.5rem var(--space-2) 3.5rem;
+    padding: 2.5rem var(--space-2) 3rem;
     list-style: none;
     overflow-x: clip;
     overflow-y: visible;
@@ -3179,7 +3179,7 @@ html.keyboard-up .swipe-dock-pair {
     position: relative;
     flex: none;
     width: var(--hand-w);
-    margin: 0 0 0 calc(var(--hand-w) * -0.22);
+    margin: 0 0 0 calc(var(--hand-w) * -0.4);
     transform-origin: 50% 100%;
     transform: translateY(var(--drop)) rotate(var(--turn));
     transition: transform 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
@@ -3276,23 +3276,27 @@ html.keyboard-up .swipe-dock-pair {
     transition: opacity 180ms ease;
 }
 
-.home-hand-card.lifted .home-hand-chip,
-.home-hand-card:focus-within .home-hand-chip {
+.home-hand-card.lifted :is(.home-hand-chip, .home-hand-countdown),
+.home-hand-card:focus-within :is(.home-hand-chip, .home-hand-countdown) {
     opacity: 1;
 }
 
 @media (hover: hover) {
-    .home-hand-card:hover .home-hand-chip {
+    .home-hand-card:hover :is(.home-hand-chip, .home-hand-countdown) {
         opacity: 1;
     }
 }
 
-/* The featured card's countdown, a read-only chip under it. */
+/* The featured card's countdown, a read-only chip under it, shown with the
+   label chip while the card is lifted. */
 .home-hand-countdown {
     position: absolute;
     top: 100%;
     left: 50%;
     translate: -50% 0.5rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
     font-variant-numeric: tabular-nums;
 }
 
@@ -3316,7 +3320,7 @@ html.keyboard-up .swipe-dock-pair {
 /* A phone's hand: its first five cards, fanned as a hand of five. */
 @media (max-width: 599px) {
     .home-hand {
-        --hand-w: min(12rem, calc(100% / (0.78 * var(--hand-count-narrow) + 0.22)));
+        --hand-w: min(15rem, calc(100% / (0.6 * var(--hand-count-narrow) + 0.4)));
     }
 
     .home-hand-card {
