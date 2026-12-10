@@ -124,7 +124,7 @@ pub enum Scope {
 }
 
 impl Scope {
-    /// The scope chip's label.
+    /// The words a counts strip's chip names the scope with, as Activity's `Only me`.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {

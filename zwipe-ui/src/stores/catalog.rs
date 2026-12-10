@@ -56,6 +56,18 @@ impl<T> Slot<T> {
         self.failed
     }
 
+    /// What a reader waiting on the list can go on with: the list once loaded, fresh or stale,
+    /// `Some(None)` once a fetch failed with none to fall back on and no other is out, and `None`
+    /// while the list has yet to answer.
+    #[must_use]
+    pub fn answer(&self) -> Option<Option<&T>> {
+        match &self.loaded {
+            Some((data, _)) => Some(Some(data)),
+            None if self.failed && !self.fetching => Some(None),
+            None => None,
+        }
+    }
+
     /// Whether the list is past [`CATALOG_TTL`] at `now`. A deadline past
     /// the last representable instant never comes.
     fn is_stale(&self, now: DateTime<Utc>) -> bool {
@@ -267,6 +279,22 @@ mod tests {
         assert_eq!(catalog.claim(&Kind::FILTER, at(2)).len(), 6, "all but sets");
         assert_eq!(catalog.words(Kind::Sets), Some(&["Alpha".to_owned()][..]));
         assert_eq!(catalog.words(Kind::CardRoles), None);
+    }
+
+    #[test]
+    fn the_answer_waits_for_a_fetch_and_settles_on_its_result() {
+        let mut slot: Slot<Vec<String>> = Slot::default();
+        assert!(slot.claim(at(1)));
+        assert_eq!(slot.answer(), None, "first fetch out");
+        slot.settle(None, at(1));
+        assert_eq!(slot.answer(), Some(None), "failed with nothing held");
+        assert!(slot.claim(at(1)));
+        assert_eq!(slot.answer(), None, "a retry is out");
+        let sets = vec!["Alpha".to_owned()];
+        slot.settle(Some(sets.clone()), at(1));
+        assert_eq!(slot.answer(), Some(Some(&sets)));
+        assert!(slot.claim(at(1) + CATALOG_TTL));
+        assert_eq!(slot.answer(), Some(Some(&sets)), "stale while it refreshes");
     }
 
     #[test]

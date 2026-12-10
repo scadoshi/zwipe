@@ -7,13 +7,12 @@
 #[cfg(test)]
 mod tests;
 
+use std::cmp::Reverse;
+
 use chrono::{DateTime, Datelike, NaiveDate, TimeDelta, Utc};
 use uuid::Uuid;
 use zwipe_core::content::guides::GUIDES;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
-use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
-use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
-use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::{Card, slug};
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
@@ -72,6 +71,9 @@ pub const PLAY_STYLE_FAILED: &str = "Couldn't load your playstyle";
 /// The first-deck card back's line, over its Create deck button.
 pub const FIRST_DECK: &str = "Your first deck";
 
+/// The You | All pair's accessible name.
+pub const WHOSE_COUNTS: &str = "Whose counts";
+
 /// The hand's accessible name.
 pub const HAND: &str = "Your hand";
 
@@ -84,7 +86,7 @@ pub const MAYBEBOARD: &str = "Maybeboard";
 /// The label chip over the featured card.
 pub const FEATURED: &str = "Featured card";
 
-/// How many cards a phone's hand shows: the first ones in the hand's order.
+/// How many cards a phone's hand shows: the first ones in the hand's order. A hand of more than this many fans only these on a phone and hides the rest.
 pub const NARROW_HAND: usize = 5;
 
 /// How far each card in the hand turns from the one beside it, in degrees.
@@ -293,7 +295,7 @@ pub enum Action {
         /// The ticket from the [`Effect::FetchDecks`] this answers.
         ticket: Ticket,
     },
-    /// Fetches the featured card again if it has expired by `now` and no fetch is out. The app and the web send it each time the session refreshes.
+    /// Fetches the featured card again if it has expired by `now` and no fetch is out. The app and the web send it each time the session refreshes and once when the featured card's countdown reaches zero.
     CheckFlavor {
         /// The time now.
         now: DateTime<Utc>,
@@ -383,7 +385,7 @@ pub enum Effect {
     FetchSuggested(Ticket),
     /// Fetches the commander maybeboard and answers with [`Action::MaybeboardLoaded`] carrying this ticket and its first, newest, card.
     FetchMaybeboard(Ticket),
-    /// Fetches the set catalog, picks the set with [`newest_set`], searches it with [`newest_set_query`] and answers with [`Action::NewestSetLoaded`] carrying this ticket and the first card.
+    /// Reads the set catalog, fetching it if the client holds none, picks the set with [`newest_set`], fetches its most played card and answers with [`Action::NewestSetLoaded`] carrying this ticket and the set with its card.
     FetchNewestSet(Ticket),
     /// Keeps the hand for the next visit, once every card of it has settled.
     KeepHand(Box<HeldHand>),
@@ -505,9 +507,10 @@ pub enum Hand {
 }
 
 impl Hand {
-    /// How many places the hand fans: its cards, plus the first-deck card back.
+    /// How many places the hand fans: its cards plus the first-deck card back, or
+    /// [`NARROW_HAND`] card shapes while it loads.
     #[must_use]
-    pub fn len(&self) -> usize {
+    pub fn places(&self) -> usize {
         match self {
             Self::Loading => NARROW_HAND,
             Self::Dealt { cards, first_deck } => {
@@ -515,16 +518,10 @@ impl Hand {
             }
         }
     }
-
-    /// Whether the hand has nothing to fan.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
 }
 
 /// Where a card sits in the fanned hand: how far it turns and drops from the hand's middle.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct FanPose {
     /// The card's turn, in degrees, negative to the left of the middle.
     pub turn_deg: f64,
@@ -535,18 +532,13 @@ pub struct FanPose {
 /// The pose of the card at `index` in a hand of `count`: the middle card upright, each card out turning [`FAN_STEP_DEG`] more and dropping along an arc. A card past the hand stands upright.
 #[must_use]
 pub fn fan_pose(index: usize, count: usize) -> FanPose {
-    let (Ok(index), Ok(count)) = (i32::try_from(index), i32::try_from(count)) else {
-        return FanPose {
-            turn_deg: 0.0,
-            drop_rem: 0.0,
-        };
+    let Some((index, count)) = i32::try_from(index)
+        .ok()
+        .zip(i32::try_from(count).ok())
+        .filter(|(index, count)| index < count)
+    else {
+        return FanPose::default();
     };
-    if index >= count {
-        return FanPose {
-            turn_deg: 0.0,
-            drop_rem: 0.0,
-        };
-    }
     // Half steps from the middle, so an even hand stays symmetric in whole numbers.
     let half_steps = index
         .saturating_mul(2)
@@ -573,17 +565,6 @@ pub fn newest_set(catalog: &[CatalogSet]) -> Option<&CatalogSet> {
     catalog
         .iter()
         .find(|set| !set.digital && set.card_count > 0 && set.parent_set_code.is_none())
-}
-
-/// The search for the card the hand shows from `set`: its one most played card. `None` when the query does not build.
-#[must_use]
-pub fn newest_set_query(set: &CatalogSet) -> Option<CardQuery> {
-    let mut builder = CardQueryBuilder::default();
-    builder
-        .set_set_equals_any([set.name.as_str()])
-        .set_sort(CardSortKey::EdhrecRank)
-        .set_limit(1);
-    builder.build().ok()
 }
 
 /// One Explore entry for the day's guide.
@@ -697,7 +678,7 @@ enum FlavorFetch {
 pub struct State {
     user: Option<Uuid>,
     scope: Scope,
-    everybody: Option<CachedFigures>,
+    everybody: Option<Figures>,
     mine: Option<Figures>,
     mine_failed: bool,
     play_style: Option<HttpPlayStyleSummary>,
@@ -755,10 +736,7 @@ impl State {
             }
             Action::CountsLoaded { ticket, figures } => {
                 if self.generations.counts.is_current(ticket) {
-                    self.everybody = Some(CachedFigures {
-                        figures,
-                        age: Age::Fresh,
-                    });
+                    self.everybody = Some(figures);
                 }
             }
             Action::MyCountsLoaded { ticket, figures } => {
@@ -791,9 +769,9 @@ impl State {
             Action::DecksFailed { ticket } => {
                 if self.generations.decks.is_current(ticket) {
                     self.decks_failed = true;
-                    if self.decks.is_none() && self.last_deck == Slot::Waiting {
-                        self.last_deck = Slot::Settled(None);
-                        return self.keep_hand();
+                    // The hand still deals its last deck from the decks held, if any.
+                    if self.last_deck == Slot::Waiting {
+                        return self.find_last_deck();
                     }
                 }
             }
@@ -881,7 +859,7 @@ impl State {
         let everybody_fresh = everybody.is_some_and(|e| e.age == Age::Fresh);
         self.user = user;
         self.scope = scope;
-        self.everybody = everybody;
+        self.everybody = everybody.map(|e| e.figures);
         self.mine = mine.map(|m| m.figures);
         self.play_style = play_style;
         self.play_style_failed = false;
@@ -1030,7 +1008,7 @@ impl State {
     #[must_use]
     pub fn figures(&self) -> Figures {
         match self.scope {
-            Scope::Everybody => self.everybody.map(|e| e.figures),
+            Scope::Everybody => self.everybody,
             Scope::OnlyMe => self
                 .mine
                 .or_else(|| self.mine_failed.then_some(Figures::ZERO)),
@@ -1044,10 +1022,9 @@ impl State {
         match &self.decks {
             Some(decks) if decks.is_empty() => RecentDecks::Empty,
             Some(decks) => {
-                let mut latest = decks.clone();
-                latest.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
-                latest.truncate(LATEST_DECKS);
-                RecentDecks::Loaded(latest)
+                let mut latest: Vec<&DeckProfile> = decks.iter().collect();
+                latest.sort_by_key(|deck| Reverse(deck.updated_at));
+                RecentDecks::Loaded(latest.into_iter().take(LATEST_DECKS).cloned().collect())
             }
             None if self.decks_failed => RecentDecks::Failed,
             None => RecentDecks::Loading,

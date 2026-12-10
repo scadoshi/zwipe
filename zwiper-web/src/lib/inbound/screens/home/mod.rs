@@ -30,6 +30,7 @@ use zwipe_ui::telemetry::vocabulary::Screen;
 
 use crate::domain::counts::CachedCounts;
 use crate::inbound::caches::{CachedDecks, CachedHand, CachedMyCounts, CachedPlayStyle};
+use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
 use crate::inbound::chrome::toast::raise;
@@ -149,6 +150,9 @@ struct Driver {
     theme: Signal<components::ThemeConfig>,
     game_colors: Signal<GameColors>,
     caches: Caches,
+    catalog: CatalogCache,
+    /// The newest set card's ticket while it waits on the set catalog.
+    newest_set: CopyValue<Option<Ticket>>,
 }
 
 impl Driver {
@@ -410,37 +414,50 @@ impl Driver {
         });
     }
 
-    /// Fetches the set catalog, then a card from the newest set.
+    /// Asks for the newest set's card once the set catalog has answered, fetching the catalog
+    /// when it is missing or old.
     fn fetch_newest_set(self, ticket: Ticket) {
+        let mut waiting = self.newest_set;
+        waiting.set(Some(ticket));
+        self.catalog.ensure_set_catalog(self.client);
+        self.deal_newest_set();
+    }
+
+    /// Fetches the newest set's card for the ticket waiting, once the set catalog has answered.
+    fn deal_newest_set(self) {
+        let Some(newest) = self
+            .catalog
+            .0
+            .peek()
+            .set_catalog
+            .answer()
+            .map(|catalog| catalog.and_then(|sets| home::newest_set(sets)).cloned())
+        else {
+            return;
+        };
+        let mut waiting = self.newest_set;
+        let Some(ticket) = *waiting.peek() else {
+            return;
+        };
+        waiting.set(None);
         let client = self.client;
         spawn(async move {
             let http = client.peek().clone();
-            let set = match http.fetch_set_catalog().await {
-                Ok(catalog) => match home::newest_set(&catalog) {
-                    Some(set) => {
-                        let found = match home::newest_set_query(set) {
-                            Some(query) => http
-                                .search_set_cards(&set.code, &query)
-                                .await
-                                .inspect_err(|e| tracing::warn!("newest set card not fetched: {e}"))
-                                .ok()
-                                .and_then(|cards| cards.into_iter().next()),
-                            None => None,
-                        };
-                        found.map(|card| {
-                            Box::new(SetCard {
-                                code: set.code.clone(),
-                                name: set.name.clone(),
-                                card,
-                            })
+            let set = match newest {
+                Some(set) => http
+                    .fetch_set_top_card(&set)
+                    .await
+                    .inspect_err(|e| tracing::warn!("newest set card not fetched: {e}"))
+                    .ok()
+                    .flatten()
+                    .map(|card| {
+                        Box::new(SetCard {
+                            code: set.code,
+                            name: set.name,
+                            card,
                         })
-                    }
-                    None => None,
-                },
-                Err(e) => {
-                    tracing::warn!("set catalog not fetched for Home: {e}");
-                    None
-                }
+                    }),
+                None => None,
             };
             self.dispatch(Action::NewestSetLoaded { ticket, set });
         });
@@ -521,6 +538,8 @@ pub fn Home() -> Element {
         theme: use_context(),
         game_colors: use_context(),
         caches,
+        catalog: use_context(),
+        newest_set: use_hook(|| CopyValue::new(None)),
     };
     let mut hint: Signal<Option<HintTopic>> = use_context();
 
@@ -528,6 +547,12 @@ pub fn Home() -> Element {
         for effect in opening {
             driver.perform(effect);
         }
+    });
+
+    // The newest set's card waits on the set catalog, so it goes out once the catalog answers.
+    use_effect(move || {
+        let _ = driver.catalog.0.read();
+        driver.deal_newest_set();
     });
 
     // The hour's card is checked again whenever the session refreshes, not
@@ -564,6 +589,7 @@ pub fn Home() -> Element {
                     play_style,
                     href: Callback::new(|destination: Destination| route(destination).to_string()),
                     on_go: move |destination| driver.dispatch(Action::Go(destination)),
+                    on_flavor_expired: move |()| driver.dispatch(Action::CheckFlavor { now: Utc::now() }),
                     on_scope: move |scope| {
                         let now = Utc::now();
                         let mine_fresh = caches.mine_fresh(session.peek().as_ref(), now);

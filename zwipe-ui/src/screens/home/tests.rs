@@ -419,6 +419,40 @@ fn recent_decks_say_when_there_are_none_or_they_failed() {
 }
 
 #[test]
+fn a_failed_refetch_still_deals_the_last_deck_from_the_decks_held() {
+    let commander = card("Lathril, Blade of the Elves");
+    let (mut state, effects) = load(Cached {
+        decks: Some(vec![deck("Elves", 5, Some(&commander))]),
+        ..cold()
+    });
+    let asked = state.update(Action::DecksFailed {
+        ticket: ticket_of(&effects, decks_ticket),
+    });
+    let ticket = ticket_of(&asked, commander_ticket);
+    let _ = state.update(Action::CommanderLoaded {
+        ticket,
+        card: Some(Box::new(commander)),
+    });
+    let _ = state.update(Action::SuggestedLoaded {
+        ticket: ticket_of(&effects, suggested_ticket),
+        card: None,
+    });
+    let _ = state.update(Action::MaybeboardLoaded {
+        ticket: ticket_of(&effects, maybe_ticket),
+        card: None,
+    });
+    let _ = state.update(Action::FlavorFailed {
+        ticket: ticket_of(&effects, flavor_ticket),
+    });
+    let kept = state.update(Action::NewestSetLoaded {
+        ticket: ticket_of(&effects, set_ticket),
+        set: None,
+    });
+    assert!(matches!(kept.as_slice(), [Effect::KeepHand(_)]), "{kept:?}");
+    assert_eq!(labels(&state.hand()), (vec!["Elves".to_owned()], false));
+}
+
+#[test]
 fn the_colors_bar_draws_only_with_decks_and_cards() {
     let (mut state, effects) = load(cold());
     let ticket = effects
@@ -674,7 +708,6 @@ fn the_newest_set_is_the_first_paper_set_of_its_own() {
         set("dsk", false, None),
     ];
     assert_eq!(newest_set(&catalog).map(|s| s.code.as_str()), Some("dsk"));
-    assert!(newest_set_query(&set("dsk", false, None)).is_some());
 }
 
 #[test]

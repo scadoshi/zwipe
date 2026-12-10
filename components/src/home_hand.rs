@@ -2,9 +2,10 @@
 //!
 //! Under a mouse or keyboard focus a card lifts out of the hand and straightens, leans toward
 //! the pointer with the shared hover tilt, and its label chip names its area above it. A click or
-//! Enter goes there. On a touch screen the first tap lifts a card and the second goes. A phone's
-//! hand narrows to its first [`NARROW_HAND`] cards. A user with no deck finds a card back at the
-//! hand's end holding Create deck. The look is the `.home-hand*` rules in `magic.css`.
+//! Enter goes there. On a touch screen the first tap lifts a card and the second goes. A hand of
+//! more than [`NARROW_HAND`] cards shows only its first [`NARROW_HAND`] on a phone. A user with
+//! no deck finds a card back at the hand's end holding Create deck. The look is the
+//! `.home-hand*` rules in `magic.css`.
 
 use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
@@ -19,6 +20,29 @@ use crate::use_hover_tilt;
 
 /// How often the featured card's countdown ticks, in milliseconds.
 const TICK_MS: u32 = 1000;
+
+/// What pressed a card: a finger or a pen lifts the card before it goes, a mouse or a key goes
+/// at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Press {
+    /// A mouse.
+    Mouse,
+    /// A finger or a pen.
+    Touch,
+    /// A key, as Enter on a focused card.
+    Key,
+}
+
+impl Press {
+    /// The press for a pointer of `pointer_type`, as a `PointerEvent` names it.
+    fn of(pointer_type: &str) -> Self {
+        if pointer_type == "mouse" {
+            Self::Mouse
+        } else {
+            Self::Touch
+        }
+    }
+}
 
 /// The custom properties that place a card at `index` in a hand of `count`, wide and on a phone.
 fn pose_style(index: usize, count: usize) -> String {
@@ -45,19 +69,21 @@ fn card_class(index: usize, lifted: bool) -> String {
 }
 
 /// The hand for `hand`: its cards fanned, or card shapes while it loads. `href` gives each
-/// destination's address for its link, and `on_go` goes there.
+/// destination's address for its link, and `on_go` goes there. `on_flavor_expired` fires once
+/// when the featured card's countdown reaches zero.
 #[component]
 pub fn HomeHand(
     hand: Hand,
     href: Callback<Destination, String>,
     on_go: EventHandler<Destination>,
+    on_flavor_expired: EventHandler,
 ) -> Element {
     use_hover_tilt();
     // The card a touch has lifted, which the next tap on it opens.
     let mut lifted: Signal<Option<usize>> = use_signal(|| None);
-    // Whether the last press was a finger or a pen, which lifts before it goes.
-    let mut touched = use_signal(|| false);
-    let count = hand.len();
+    // What last pressed a card, cleared by the click it leads to, so an Enter after a touch goes.
+    let mut pressed: Signal<Option<Press>> = use_signal(|| None);
+    let count = hand.places();
     let narrow = count.min(NARROW_HAND);
     let Hand::Dealt { cards, first_deck } = hand else {
         return rsx! {
@@ -87,17 +113,18 @@ pub fn HomeHand(
                     style: pose_style(index, count),
                     href: href.call(card.destination.clone()),
                     card,
-                    onpress: move |pointer: bool| {
-                        touched.set(pointer);
-                    },
+                    onpress: move |press: Press| pressed.set(Some(press)),
                     ongo: move |destination: Destination| {
-                        if touched() && lifted() != Some(index) {
+                        let press = pressed();
+                        pressed.set(None);
+                        if press == Some(Press::Touch) && lifted() != Some(index) {
                             lifted.set(Some(index));
                         } else {
                             lifted.set(None);
                             on_go.call(destination);
                         }
                     },
+                    on_flavor_expired,
                 }
             }
             if first_deck {
@@ -127,18 +154,19 @@ pub fn HomeHand(
     }
 }
 
-/// One card in the hand: a list item holding a link named for its area and card, its label chip over it, its
-/// image (the card's name in the card's shape when the image fails), and the featured card's
-/// countdown under it. `onpress` says whether a press was a finger or a pen; `ongo` is a click
-/// or Enter.
+/// One card in the hand: a list item holding a link named for its area and card, its label chip
+/// over it, its image (the card's name in the card's shape when the image fails), and the
+/// featured card's countdown under it. `onpress` says what pressed it; `ongo` is a click or
+/// Enter. `on_flavor_expired` fires once when the countdown reaches zero.
 #[component]
 fn HandLink(
     card: HandCard,
     class: String,
     style: String,
     href: String,
-    onpress: EventHandler<bool>,
+    onpress: EventHandler<Press>,
     ongo: EventHandler<Destination>,
+    on_flavor_expired: EventHandler,
 ) -> Element {
     let mut failed = use_signal(|| false);
     let mut loaded = use_signal(|| false);
@@ -155,35 +183,37 @@ fn HandLink(
                 href,
                 "aria-label": name,
                 draggable: false,
-                onpointerdown: move |e: PointerEvent| onpress.call(e.pointer_type() != "mouse"),
+                onpointerdown: move |e: PointerEvent| onpress.call(Press::of(&e.pointer_type())),
+                onkeydown: move |_| onpress.call(Press::Key),
                 onclick: move |e: MouseEvent| {
                     e.prevent_default();
                     ongo.call(destination.clone());
                 },
                 span { class: "stat-chip home-hand-chip", "aria-hidden": "true", {card.area.label()} }
-            span { class: "home-hand-face",
-                match card.image.filter(|_| !failed()) {
-                    Some(url) => rsx! {
-                        img {
-                            class: if loaded() { "home-hand-img shown" } else { "home-hand-img" },
-                            src: url,
-                            alt: "",
-                            draggable: false,
-                            onload: move |_| loaded.set(true),
-                            onerror: move |_| failed.set(true),
-                        }
-                    },
-                    None => rsx! {
-                        span { class: "card-proxy home-hand-proxy", "data-proxy-name": "",
-                            span { class: "card-proxy-fit",
-                                span { class: "card-proxy-name", "{card.name}" }
+                span { class: "home-hand-face",
+                    match card.image.filter(|_| !failed()) {
+                        Some(url) => rsx! {
+                            img {
+                                class: if loaded() { "home-hand-img shown" } else { "home-hand-img" },
+                                src: url,
+                                alt: "",
+                                draggable: false,
+                                onload: move |_| loaded.set(true),
+                                onerror: move |_| failed.set(true),
                             }
-                        }
-                    },
+                        },
+                        None => rsx! {
+                            span { class: "card-proxy home-hand-proxy", "data-proxy-name": "",
+                                span { class: "card-proxy-fit",
+                                    span { class: "card-proxy-name", "{card.name}" }
+                                }
+                            }
+                        },
+                    }
                 }
-            }
-                if let Some(expires_at) = expires_at {
-                    Countdown { expires_at }
+                // Keyed by the expiry, so a new featured card counts down afresh.
+                for expires_at in expires_at {
+                    Countdown { key: "{expires_at}", expires_at, on_expired: on_flavor_expired }
                 }
             }
         }
@@ -191,13 +221,20 @@ fn HandLink(
 }
 
 /// The featured card's read-only `mm:ss` chip, counting down to `expires_at` once a second.
+/// `on_expired` fires once, on the first tick at or past `expires_at`.
 #[component]
-fn Countdown(expires_at: DateTime<Utc>) -> Element {
+fn Countdown(expires_at: DateTime<Utc>, on_expired: EventHandler) -> Element {
     let mut now = use_signal(Utc::now);
     use_future(move || async move {
+        let mut expired = false;
         loop {
             sleep_ms(TICK_MS).await;
-            now.set(Utc::now());
+            let tick = Utc::now();
+            now.set(tick);
+            if !expired && tick >= expires_at {
+                expired = true;
+                on_expired.call(());
+            }
         }
     });
     rsx! {
@@ -226,6 +263,7 @@ mod tests {
                 hand,
                 href: Callback::new(|d: Destination| format!("{d:?}")),
                 on_go: move |_| {},
+                on_flavor_expired: move |()| {},
             }
         })
     }
@@ -292,7 +330,14 @@ mod tests {
     }
 
     #[test]
-    fn cards_past_the_phones_hand_are_marked_to_hide_there() {
+    fn only_a_finger_or_a_pen_lifts_before_it_goes() {
+        assert_eq!(Press::of("mouse"), Press::Mouse);
+        assert_eq!(Press::of("touch"), Press::Touch);
+        assert_eq!(Press::of("pen"), Press::Touch);
+    }
+
+    #[test]
+    fn a_hand_longer_than_five_marks_the_rest_to_hide_on_a_phone() {
         let cards = (0..6)
             .map(|_| card(Area::Suggested, Destination::Commanders))
             .collect();

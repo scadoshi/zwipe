@@ -5,6 +5,7 @@
 use dioxus::prelude::*;
 use orangui::{Chip, StatsStrip};
 use zwipe_ui::home::{Figures, Scope};
+use zwipe_ui::screens::home::WHOSE_COUNTS;
 
 /// The scopes in the pair's order.
 const SCOPES: [Scope; 2] = [Scope::OnlyMe, Scope::Everybody];
@@ -24,7 +25,7 @@ pub fn HomeCounts(figures: Figures, scope: Scope, on_scope: EventHandler<Scope>)
                     figures: figures.clone(),
                     compact: true,
                     source: rsx! {
-                        div { class: "home-scope", role: "group", "aria-label": "Whose counts",
+                        div { class: "home-scope", role: "group", "aria-label": WHOSE_COUNTS,
                             for option in SCOPES {
                                 Chip {
                                     key: "{option.choice()}",

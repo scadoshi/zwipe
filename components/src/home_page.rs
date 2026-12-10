@@ -10,8 +10,8 @@ use crate::{HomeColors, HomeCounts, HomeExplore, HomeHand, HomeRecentDecks};
 
 /// Home's page from its model's parts. `href` gives a destination's address for each link and
 /// `on_go` goes there; `on_scope` picks the counts' scope, `on_retry_decks` and
-/// `on_retry_play_style` fetch a failed part again, and `on_colors_info` opens the colors bar's
-/// hint.
+/// `on_retry_play_style` fetch a failed part again, `on_colors_info` opens the colors bar's
+/// hint, and `on_flavor_expired` fires once when the featured card's countdown reaches zero.
 #[component]
 pub fn HomePage(
     figures: Figures,
@@ -26,11 +26,12 @@ pub fn HomePage(
     on_retry_decks: EventHandler,
     on_retry_play_style: EventHandler,
     on_colors_info: EventHandler,
+    on_flavor_expired: EventHandler,
 ) -> Element {
     rsx! {
         div { class: "home-page",
             HomeCounts { figures, scope, on_scope }
-            HomeHand { hand, href, on_go }
+            HomeHand { hand, href, on_go, on_flavor_expired }
             div { class: "home-split",
                 div { class: "home-split-main",
                     HomeRecentDecks { decks, href, on_go, on_retry: on_retry_decks }

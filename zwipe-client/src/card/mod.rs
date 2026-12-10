@@ -33,6 +33,8 @@ pub mod fetch_oracle_words;
 pub mod fetch_printings;
 /// Fetch all card sets.
 pub mod fetch_set_catalog;
+/// Fetch one set's most played card.
+pub mod fetch_set_top_card;
 pub mod fetch_sets;
 /// Fetch the Universes Beyond franchise catalog.
 pub mod fetch_ub_franchises;
