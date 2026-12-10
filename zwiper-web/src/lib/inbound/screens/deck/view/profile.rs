@@ -1,6 +1,5 @@
-//! A deck's foot, the same for the owner's deck and a shared deck: Warnings and Data beside the
-//! owner's Danger zone. A shared deck passes no warning actions, so its warnings read only, and
-//! its Data offers Export alone.
+//! A deck's foot, the same for the owner's deck and a shared deck: Warnings and Data. A shared
+//! deck passes no warning actions, so its warnings read only, and its Data offers Export alone.
 
 use std::collections::HashSet;
 
@@ -23,8 +22,8 @@ fn use_warned(any: bool) -> bool {
     warned() || any
 }
 
-/// The wide page's foot: Warnings (with the owner's fixes) and the Data panel in a column, then
-/// the owner's Danger zone beside it. Until the deck is `loaded` it draws its ghost.
+/// The wide page's foot: Warnings (with the owner's fixes) and the Data panel in a column. Until
+/// the deck is `loaded` it draws its ghost.
 #[component]
 pub(crate) fn DeckFoot(
     loaded: bool,
@@ -32,7 +31,6 @@ pub(crate) fn DeckFoot(
     actions: Option<WarningActions>,
     #[props(default)] unpriced: Option<UnpricedEntry>,
     data: Element,
-    #[props(default)] danger: Option<Element>,
 ) -> Element {
     let count = warnings_count(&warnings, unpriced.as_ref());
     let warned = use_warned(count > 0);
@@ -51,6 +49,5 @@ pub(crate) fn DeckFoot(
             }
             {data}
         }
-        {danger}
     }
 }

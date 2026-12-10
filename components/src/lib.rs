@@ -13,11 +13,10 @@
 //! [`DeckFold`] and [`sections`]), [`ZwipeArchitecture`] and the [`hint`]
 //! renderer that draws zwipe-ui's typed hint copy. orangui's [`icons`] and
 //! dock come through by name like the rest of the kit. The pieces the two
-//! clients' chrome shares sit here too: [`DangerZoneAction`], the one-row
-//! Danger zone panel, [`MenuSection`], the main menu's section list, and
-//! Home's [`HomeDecks`] and [`HomeColors`] panels with [`ColorsEmpty`], the
-//! line the Colors bars show before any deck has a card. [`SiteFooter`] is
-//! zwipe.net's footer, which the web app draws too.
+//! clients' chrome shares sit here too: [`MenuSection`], the main menu's
+//! section list, and Home's [`HomeDecks`] and [`HomeColors`] panels with
+//! [`ColorsEmpty`], the line the Colors bars show before any deck has a card.
+//! [`SiteFooter`] is zwipe.net's footer, which the web app draws too.
 //!
 //! Styling ships as string constants to inline through `document::Style`.
 //! orangui's sheets come through as they are; [`MAGIC_CSS`] holds this crate's
@@ -82,7 +81,6 @@ mod compact_field;
 mod confirm_words;
 mod copy_room;
 mod cover_flow;
-mod danger_zone;
 pub mod data_action;
 mod data_bar;
 mod deck_actions;
@@ -249,9 +247,8 @@ pub use compact_field::CompactField;
 pub use confirm_words::ConfirmWords;
 pub use copy_room::{CopyRoom, can_add_copy};
 pub use cover_flow::CoverFlow;
-pub use danger_zone::{DangerZoneAction, DangerZoneGhost};
 pub use data_bar::{DataBar, DataBarGhost};
-pub use deck_actions::{DangerGhost, DataGhost, DeckActions, DeckActionsGhost};
+pub use deck_actions::{DataGhost, DeckActions, DeckActionsGhost};
 pub use deck_cards_view::{
     CardsViewSwitch, DRAWER_CLASSES, DeckCardsView, DeckEditActions, DeckRow, DeckRowHost,
     DeckStackDrawer, DeckStacks, OnPrinting, StackDetails, deck_sections, use_stack_details,

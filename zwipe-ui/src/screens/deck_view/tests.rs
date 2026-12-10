@@ -911,7 +911,7 @@ fn the_copy_matches_the_app() {
             Dialog::Delete
         ]
         .map(Dialog::title),
-        ["Clone deck", "Share deck", "Clear skips", "Delete deck"]
+        ["Clone deck", "Share deck", "Clear skips?", "Delete deck"]
     );
     assert_eq!([CLOSE, CANCEL], ["Close", "Cancel"]);
     assert_eq!(
@@ -938,7 +938,7 @@ fn the_copy_matches_the_app() {
         CLEAR_SKIPS_BODY,
         "Skipped cards come back on their own after a week, and removed cards after a month. Clearing brings them all back now. This can't be undone."
     );
-    assert_eq!([CLEAR, DELETE], ["Clear", "Delete"]);
+    assert_eq!([CLEAR_SKIPS, DELETE], ["Clear skips", "Delete"]);
 }
 
 #[test]

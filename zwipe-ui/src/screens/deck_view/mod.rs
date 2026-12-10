@@ -65,9 +65,6 @@ pub fn dock(buy: bool) -> Vec<DockItem> {
 /// The title of the panel near the foot of the page that holds Import and Export.
 pub const DATA: &str = "Data";
 
-/// The title of the last panel, which holds Clear skips.
-pub const DANGER_ZONE: &str = "Danger zone";
-
 /// The button that closes the Share dialog.
 pub const CLOSE: &str = "Close";
 
@@ -106,7 +103,7 @@ pub const CREATE_LINK: &str = "Create link";
 pub const CLEAR_SKIPS_BODY: &str = "Skipped cards come back on their own after a week, and removed cards after a month. Clearing brings them all back now. This can't be undone.";
 
 /// The Clear skips dialog's button that clears.
-pub const CLEAR: &str = "Clear";
+pub const CLEAR_SKIPS: &str = "Clear skips";
 
 /// The Delete dialog's line, naming the deck: "Delete Krenko? This can't be undone." Before the profile loads it reads "this deck".
 #[must_use]
@@ -181,7 +178,8 @@ impl Section {
     }
 }
 
-/// One of the deck's action buttons, on the profile card and in the panels under the sections.
+/// One of the deck's actions: Clone and Share in the dock, Import and Export in the Data panel,
+/// and Clear skips and Delete deck in the head's more options menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MoreItem {
     /// Opens Import.
@@ -272,7 +270,7 @@ impl Dialog {
         match self {
             Self::Clone => "Clone deck",
             Self::Share => "Share deck",
-            Self::ClearSkips => "Clear skips",
+            Self::ClearSkips => "Clear skips?",
             Self::Delete => "Delete deck",
         }
     }

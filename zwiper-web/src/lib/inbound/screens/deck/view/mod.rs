@@ -1,8 +1,9 @@
 //! The deck view. On a wide window it is the deck page both sites share
 //! (`page`): its facts and featured cards, the cards as
-//! bands, the stats folded under them, and Warnings, Data and Danger zone
-//! at the foot. Below the breakpoint it is the app's: the Profile card, the
-//! accordion with `Budget` open, Data and Danger zone, with Cards in the dock
+//! bands, the stats folded under them, and Warnings and Data at the foot,
+//! with Clear skips and Delete deck in the head's more options menu. Below
+//! the breakpoint it is the app's: the Profile card, the accordion with
+//! `Budget` open and Data, with Cards in the dock
 //! opening the deck's cards as a layer over it (`?view=cards`). A deck the server no longer has leaves for Decks,
 //! as the app's model does with `Action::Gone`.
 

@@ -3,11 +3,10 @@
 
 use dioxus::prelude::*;
 
-/// The wide page's foot: Data in the left column, the Danger zone beside it.
+/// The wide page's foot: Data in the left column.
 #[component]
 pub fn DeckFootGhost() -> Element {
     rsx! {
         div { class: "web-column", components::DataGhost {} }
-        components::DangerGhost {}
     }
 }

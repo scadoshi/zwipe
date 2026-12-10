@@ -274,7 +274,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Skips are remembered"),
             Block::P(
-                "A left swipe keeps the card out of this deck's pile for a week. `Clear` beside Clear skips in the deck's Danger zone panel brings skipped cards back sooner. See Swipe memory.",
+                "A left swipe keeps the card out of this deck's pile for a week. `Clear skips`, under the [[more]] beside the deck's name, brings skipped cards back sooner. See Swipe memory.",
             ),
             Block::H2("Synergy"),
             Block::P(
@@ -368,7 +368,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Changed your mind? Clear skips"),
             Block::P(
-                "Open the deck, scroll to the Danger zone panel and press `Clear` beside Clear skips. Every card you skipped or removed for that deck comes back right away.",
+                "Open the deck, press the [[more]] beside its name and pick `Clear skips`. Every card you skipped or removed for that deck comes back right away.",
             ),
             Block::Image {
                 file: "swipe-memory/01-clear-skips.webp",

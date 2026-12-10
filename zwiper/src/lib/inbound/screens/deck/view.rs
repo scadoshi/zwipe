@@ -638,6 +638,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     );
     use_context_provider(|| components::KeptChips(deck_view::KEPT_CHIPS));
     let attempt_delete = use_callback(move |()| driver.dispatch(Action::Delete));
+    let ask_clear = use_callback(move |()| driver.dispatch(Action::More(MoreItem::ClearSkips)));
     let ask_delete = use_callback(move |()| driver.dispatch(Action::More(MoreItem::DeleteDeck)));
 
     // Snapshot the model once per render.
@@ -693,6 +694,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                         MoreMenu {
                                             id: "deck-more",
                                             items: vec![
+                                                MoreMenuItem::danger(MoreItem::ClearSkips.label(), ask_clear)
+                                                    .disabled(!more_enabled.contains(&MoreItem::ClearSkips)),
                                                 MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete)
                                                     .disabled(!more_enabled.contains(&MoreItem::DeleteDeck)),
                                             ],
@@ -737,14 +740,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
 
                                 DeckActions {
                                     title: deck_view::DATA,
-                                    danger: false,
                                     items: vec![MoreItem::ImportCards, MoreItem::ExportCards].into_iter().map(|item| (item, more_enabled.contains(&item))).collect::<Vec<_>>(),
-                                    on_pick: move |item| driver.dispatch(Action::More(item)),
-                                }
-                                DeckActions {
-                                    title: deck_view::DANGER_ZONE,
-                                    danger: true,
-                                    items: vec![(MoreItem::ClearSkips, more_enabled.contains(&MoreItem::ClearSkips))],
                                     on_pick: move |item| driver.dispatch(Action::More(item)),
                                 }
 
@@ -761,7 +757,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                 components::DeckProfileGhost { folded: folded.read().contains("Profile") }
                                 DeckStats { stats: None, metrics: None, land_target: None, currency: shown_currency, folded, loading: true }
                                 components::DataGhost {}
-                                components::DangerGhost {}
                             }
                         }
                     }

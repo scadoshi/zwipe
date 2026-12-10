@@ -1,5 +1,5 @@
 //! The deck view's dialogs: Clone, Share with Copy and Stop sharing, Clear
-//! skips and Delete. The profile header's icons and the Danger zone panel
+//! skips and Delete. The dock's icons and the head's more options menu
 //! open them; an action in a dialog closes it, as the app does.
 
 use components::{
@@ -208,16 +208,16 @@ pub fn DeckDialogsHost(
         }
         AlertDialog {
             open: clear_open,
-            title: "Clear skips",
+            title: deck_view::Dialog::ClearSkips.title().to_string(),
             actions: vec![
-                DialogAction::Dismiss("Cancel".into()),
+                DialogAction::Dismiss(deck_view::CANCEL.into()),
                 DialogAction::Confirm {
-                    label: "Clear".into(),
+                    label: deck_view::CLEAR_SKIPS.into(),
                     danger: true,
                     on_confirm: clear_skips,
                 },
             ],
-            "Skipped cards come back on their own after a week, and removed cards after a month. Clearing brings them all back now. This can't be undone."
+            {deck_view::CLEAR_SKIPS_BODY}
         }
         HeldConfirmDialog {
             open: delete_open,

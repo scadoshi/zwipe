@@ -1,5 +1,5 @@
-//! The deck view's Share and Clear skips dialogs, opened by the buttons on
-//! the screen itself.
+//! The deck view's Share and Clear skips dialogs, opened by the dock's Share
+//! and the head's more options menu.
 
 use components::{AlertDialog, DialogAction, ShareUrl};
 use dioxus::prelude::*;
@@ -91,7 +91,7 @@ pub(crate) fn MoreButtons(
             actions: vec![
                 DialogAction::Dismiss(deck_view::CANCEL.into()),
                 DialogAction::Confirm {
-                    label: deck_view::CLEAR.into(),
+                    label: deck_view::CLEAR_SKIPS.into(),
                     danger: true,
                     on_confirm: clear_skips,
                 },

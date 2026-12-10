@@ -3347,8 +3347,6 @@ html.keyboard-up .swipe-dock-pair {
     width: 70%;
 }
 
-/* ---- DangerZone (components::DangerZone) ---- */
-
 /* ---- Note chip (.chip-note) ----
    Every empty or error line, on every client: a gray chip that does not
    act, centered by whatever holds it (.message-empty, .deck-empty,
@@ -5578,10 +5576,6 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     color: var(--text-primary);
     font-size: 1.125rem;
     font-weight: 700;
-}
-
-.deck-actions h2.danger-zone-title {
-    color: var(--ink-color-error, var(--color-error));
 }
 
 .deck-actions .settings-row {

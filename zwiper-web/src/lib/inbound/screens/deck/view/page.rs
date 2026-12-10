@@ -4,7 +4,8 @@
 //! add Quick add and the Boards row; the bands are the editor's rows,
 //! opening inline with their actions as on the phone, the hover preview
 //! pinned to the side the cursor is not on; the stats fold under the cards;
-//! and the foot holds Warnings, Data and Danger zone. The dock floats add,
+//! and the foot holds Warnings and Data. The head's more options menu holds
+//! Clear skips and Delete deck. The dock floats add,
 //! remove, the filter and undo, then Edit, Clone and Share.
 
 use components::icons::{CloneIcon, DockIcon, EditIcon, MINUS, PLUS, ShareIcon, UNDO};
@@ -24,7 +25,7 @@ use zwipe_ui::{buy, deck_cards};
 
 use super::body::DeckPageBody;
 use super::dialogs::DeckDialogs;
-use super::panels::{DangerZonePanel, DataPanel};
+use super::panels::DataPanel;
 use super::profile::DeckFoot;
 use super::sections::{UnpricedEntry, WarningActions, WarningFixes};
 use crate::inbound::card_stores::CardStores;
@@ -65,9 +66,10 @@ pub fn DeckWidePage(
     let DeckDialogs {
         mut clone,
         mut share,
+        mut clear,
         mut delete,
-        ..
     } = dialogs;
+    let ask_clear = use_callback(move |()| clear.set(true));
     let ask_delete = use_callback(move |()| delete.set(true));
     // Quiet: the deck view's own profile fetch raises the one toast.
     // Before the editor, whose `i` opens the image preview.
@@ -236,7 +238,10 @@ pub fn DeckWidePage(
             head_menu: rsx! {
                 MoreMenu {
                     id: "deck-more",
-                    items: vec![MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete)],
+                    items: vec![
+                        MoreMenuItem::danger(MoreItem::ClearSkips.label(), ask_clear),
+                        MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete),
+                    ],
                 }
             },
             facts,
@@ -314,9 +319,6 @@ pub fn DeckWidePage(
                             on_export: Callback::new(move |()| export_open.set(true)),
                             has_cards,
                         }
-                    },
-                    danger: rsx! {
-                        DangerZonePanel { dialogs }
                     },
                 }
             },

@@ -1,11 +1,8 @@
-//! The two sections at the foot of the deck view: Data opens Import (the owner's) and Export,
-//! Danger zone holds Clear skips, titled and buttoned in red.
+//! The section at the foot of the deck view: Data opens Import (the owner's) and Export.
 
 use components::DeckActions;
 use dioxus::prelude::*;
-use zwipe_ui::screens::deck_view::{DANGER_ZONE, DATA, MoreItem};
-
-use super::dialogs::DeckDialogs;
+use zwipe_ui::screens::deck_view::{DATA, MoreItem};
 
 /// Data: Import where the owner's `on_import` is given, and Export (`on_export`) once the deck
 /// has a card, each opening its drawer. A shared deck offers Export alone.
@@ -29,21 +26,6 @@ pub fn DataPanel(
                 (MoreItem::ImportCards, Some(import)) => import.call(()),
                 _ => on_export.call(()),
             },
-        }
-    }
-}
-
-/// Danger zone: Clear skips, opening its dialog.
-#[component]
-pub fn DangerZonePanel(dialogs: DeckDialogs) -> Element {
-    let DeckDialogs { mut clear, .. } = dialogs;
-    rsx! {
-        DeckActions {
-            title: DANGER_ZONE,
-            danger: true,
-            items: vec![(MoreItem::ClearSkips, true)],
-            settle_key: "danger",
-            on_pick: move |_| clear.set(true),
         }
     }
 }
