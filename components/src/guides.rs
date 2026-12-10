@@ -165,18 +165,18 @@ fn GuideFilter(query: Signal<String>, selected: Signal<Option<&'static str>>) ->
     }
 }
 
-/// A guide's tags as colored chips.
+/// A guide's tags as info chips.
 fn tag_chips(guide: &'static Guide, class: &'static str) -> Element {
     rsx! {
         div { class,
             for t in guide.tags.iter().copied() {
-                span { class: "tag {guides::tag_color_class(t)}", "{t}" }
+                span { class: "tag", "{t}" }
             }
         }
     }
 }
 
-/// A guide's tags as colored chips, each linking to `index`, the host's
+/// A guide's tags as info chips, each linking to `index`, the host's
 /// guides index, filtered to that tag.
 fn tag_links(guide: &'static Guide, class: &'static str, index: &str) -> Element {
     rsx! {
@@ -184,7 +184,7 @@ fn tag_links(guide: &'static Guide, class: &'static str, index: &str) -> Element
             for t in guide.tags.iter().copied() {
                 Link {
                     to: format!("{index}{}", IndexFilter { tag: Some(t), query: String::new() }.to_search()),
-                    class: "tag {guides::tag_color_class(t)}",
+                    class: "tag",
                     "{t}"
                 }
             }

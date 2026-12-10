@@ -151,17 +151,6 @@ pub const TAGS: &[&str] = &[
     "Importing",
 ];
 
-/// A tag's color class, by its place in [`TAGS`], so a tag reads the same
-/// color on every card.
-#[must_use]
-pub fn tag_color_class(tag: &str) -> &'static str {
-    const CLASSES: [&str; 6] = ["tag-p1", "tag-p2", "tag-p3", "tag-p4", "tag-p5", "tag-p6"];
-    let idx = TAGS.iter().position(|t| *t == tag).unwrap_or(0);
-    idx.checked_rem(CLASSES.len())
-        .and_then(|i| CLASSES.get(i))
-        .unwrap_or(&"tag-p1")
-}
-
 /// Everything about a guide the index search can match: title, summary,
 /// tags and the article's prose, lowercased, with the `backtick` markers
 /// stripped so a search for "group by" finds `Group by`, and the `[[icon]]`
