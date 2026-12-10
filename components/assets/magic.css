@@ -3899,17 +3899,31 @@ html.keyboard-up .swipe-dock-pair {
     gap: var(--space-4);
 }
 
-/* The deck's name, then its `?` and its owner's chip on the same line; a long
-   name wraps within its own box, so they stay beside it. */
+/* The deck's name takes the whole row and wraps only when it runs out of
+   room. Its `?` and dots are one box after the name's last word: on that
+   line when they fit, together on the next when they do not. The name's end
+   padding is the gap before them, so on a line of their own they start at
+   the row's left edge. */
 .deck-head-name {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
+    flex: 1 1 auto;
     min-width: 0;
+    line-height: 1.25;
 }
 
-.deck-head-name > :not(.deck-head-title) {
-    flex-shrink: 0;
+.deck-head-name > .deck-head-title {
+    display: inline;
+    padding-inline-end: calc(var(--space-3) + var(--space-2));
+}
+
+.deck-head-name-tail {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.deck-head-name-tail > :first-child {
+    margin-left: 0;
 }
 
 .deck-head-title {
@@ -4680,7 +4694,7 @@ h3.group-heading {
 }
 
 /* Beside a deck's name the dots are the size of its `?`. */
-.deck-head-name > .more-menu-button {
+.deck-head-name-tail > .more-menu-button {
     --control-h: 1.75rem;
     width: 1.75rem;
     height: 1.75rem;
@@ -6011,6 +6025,6 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     margin-left: -6px;
 }
 
-.deck-head-name > :is(button, .more-menu) + :is(button, .more-menu) {
-    margin-left: calc(2px - var(--space-3));
+.deck-head-name-tail > :is(button, .more-menu) + :is(button, .more-menu) {
+    margin-left: 2px;
 }

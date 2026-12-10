@@ -185,8 +185,8 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
     // `?` opens the page's hint, whose keyboard button opens the shortcuts sheet on a computer.
     let mut hint_open = use_signal(|| false);
     let on_hint = use_callback(move |()| hint_open.set(true));
-    let loaded = matches!(&*result.read(), Some(Ok(_)));
     let not_shared = matches!(&*result.read(), Some(Err(e)) if e.is_dead_end());
+    let failed = matches!(&*result.read(), Some(Err(e)) if !e.is_dead_end());
     let title = match &*result.read() {
         Some(Ok(deck)) => deck.name.clone(),
         _ if not_shared => NOT_SHARED_TITLE.to_owned(),
@@ -204,9 +204,10 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
             title,
             on_hint: (!not_shared).then_some(on_hint),
             on_back: not_shared.then_some(back_out),
-            // The deck's head names it in its own h1 on a wide window and atop the Cards, and the
-            // dead end in its card's.
-            titled: loaded || not_shared,
+            // The deck's head names it in its own h1 on a wide window and atop the Cards, its ghost
+            // holds that place while the deck loads, and the dead end names itself in its card's.
+            // Only a failed load shows the screen's title, over its retry.
+            titled: !failed,
             div { class: "screen-content",
             match &*result.read() {
                 None => rsx! { SharedDeckView { deck: None, shown, on_view, on_leave: back_out, on_hint } },

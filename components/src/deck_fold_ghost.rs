@@ -222,31 +222,17 @@ mod tests {
     }
 
     #[test]
-    fn the_side_column_ghosts_mana_before_distributions() {
-        fn render(order: crate::StatsOrder) -> String {
-            #[component]
-            fn Host(order: crate::StatsOrder) -> Element {
-                let folded = use_signal(first_folded);
-                let currency = use_signal(PriceCurrency::default);
-                rsx! { DeckStats { stats: None, metrics: None, land_target: None, currency, folded, loading: true, order } }
-            }
-            let mut dom = VirtualDom::new_with_props(Host, HostProps { order });
-            dom.rebuild_in_place();
-            dioxus_ssr::render(&dom)
-        }
+    fn the_stats_ghost_mana_before_distributions() {
+        let mut dom = VirtualDom::new(|| {
+            let folded = use_signal(first_folded);
+            let currency = use_signal(PriceCurrency::default);
+            rsx! { DeckStats { stats: None, metrics: None, land_target: None, currency, folded, loading: true } }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
         // The folds' title bars, Mana's 4ch wide and Distributions' 13ch, after Budget's rows.
-        let at =
-            |html: &str, chars: u16| html.rfind(&format!("width: {chars}ch")).expect("the bar");
-        let side = render(crate::StatsOrder::ManaFirst);
-        assert!(
-            at(&side, 4) < at(&side, 13),
-            "Mana, then Distributions: {side}"
-        );
-        let phone = render(crate::StatsOrder::DistributionsFirst);
-        assert!(
-            at(&phone, 13) < at(&phone, 4),
-            "Distributions, then Mana: {phone}"
-        );
+        let at = |chars: u16| html.rfind(&format!("width: {chars}ch")).expect("the bar");
+        assert!(at(4) < at(13), "Mana, then Distributions: {html}");
     }
 
     #[test]

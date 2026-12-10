@@ -1667,7 +1667,7 @@ body {
         width: 100%;
     }
 
-    .web-maybeboard .quick-add .input-clear-wrap:has(> #commander-maybeboard-search) {
+    .web-maybeboard .quick-add .input-clear-wrap:is(:has(> #commander-maybeboard-search), .quick-add-ghost) {
         flex: 1 1 auto;
         width: auto;
         max-width: none;
@@ -1714,7 +1714,7 @@ body {
         contain: inline-size;
     }
 
-    .deck-main > .deck-controls .input-clear-wrap:has(> #quick-add) {
+    .deck-main > .deck-controls .input-clear-wrap:is(:has(> #quick-add), .quick-add-ghost) {
         max-width: none;
     }
 }
@@ -1744,7 +1744,7 @@ body {
        clear button, or that room reads as a hole before the next group. The
        field gives it back from its own width once there is text, so the
        groups beside it never move. */
-    .deck-main > .deck-controls .input-clear-wrap:not(.has-text):has(> #quick-add) > .input-clear-btn {
+    .deck-main > .deck-controls .input-clear-wrap:not(.has-text):is(:has(> #quick-add), .quick-add-ghost) > .input-clear-btn {
         width: 0;
         margin-left: 0;
     }

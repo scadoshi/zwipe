@@ -186,10 +186,19 @@
 }
 
 /* Quick add keeps its field's width steady: the × keeps its room while the
-   field is empty and only fades in, so the first letter moves nothing. */
-.input-clear-wrap:has(> #quick-add, > #commander-maybeboard-search) > .input-clear-btn {
+   field is empty and only fades in, so the first letter moves nothing. Its
+   ghost keeps the same room. */
+.input-clear-wrap:is(:has(> #quick-add, > #commander-maybeboard-search), .quick-add-ghost) > .input-clear-btn {
     width: var(--clear-size);
     margin-left: var(--space-2);
+}
+
+/* Quick add's ghost field is the field's shape in the ghost tint, with no
+   outline, as the deck form's ghost fields are. The field's own fill would
+   win over the kit's zero-specificity tint, so the tint is named here. */
+.quick-add-ghost > .input.ghost-box {
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
 }
 
 /* A clear with no field beside it (`ClearX`) is the kit's field clear, shown:

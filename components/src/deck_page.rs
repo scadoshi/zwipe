@@ -294,14 +294,12 @@ pub fn DeckViewSwitchGhost(shown: DeckView) -> Element {
     }
 }
 
-/// The head: the `name`, its `?` and its `menu` (a
-/// [`crate::MoreMenu`]) right after it, then `byline` as a `by <byline>` chip
-/// beside it when given, over the facts as chips (the warnings chip last, while
-/// the deck has any), with the host's `actions` at the name's right end, then
-/// the featured cards (`children`,
-/// [`FeaturedCard`]s) in a row under them when `has_featured`. Without a name or
-/// actions the head opens on the chips, for a host that names the deck and
-/// holds its actions elsewhere. `featured_class` joins the featured row's
+/// The head: the `name` across its row, its `?` and its `menu` (a [`crate::MoreMenu`]) trailing
+/// the name's last word as one unit, over the facts as chips: `byline` first as a `by <byline>`
+/// chip when given, the warnings chip last while the deck has any. The host's `actions` sit at
+/// the name's right end, then the featured cards (`children`, [`FeaturedCard`]s) in a row under
+/// them when `has_featured`. Without a name or actions the head opens on the chips, for a host
+/// that names the deck and holds its actions elsewhere. `featured_class` joins the featured row's
 /// classes, for a host's entrance.
 #[component]
 pub fn DeckHead(
@@ -317,16 +315,18 @@ pub fn DeckHead(
     rsx! {
         div { class: "deck-head",
             div { class: "deck-head-text",
-                if name.is_some() || byline.is_some() || actions.is_some() {
+                if name.is_some() || actions.is_some() {
                     div { class: "deck-head-title-row",
-                        div { class: "deck-head-name with-hint",
-                            if let Some(name) = name {
+                        if let Some(name) = name {
+                            // The name flows as text; the buttons after it are one box, so they
+                            // wrap together and never split.
+                            div { class: "deck-head-name",
                                 h1 { class: "deck-head-title", "{name}" }
-                                ScreenHintButton {}
-                                {menu}
-                            }
-                            if let Some(owner) = byline {
-                                span { class: "stat-chip stat-chip-muted deck-head-byline", "by {owner}" }
+                                wbr {}
+                                div { class: "deck-head-name-tail",
+                                    ScreenHintButton {}
+                                    {menu}
+                                }
                             }
                         }
                         if let Some(actions) = actions {
@@ -335,6 +335,9 @@ pub fn DeckHead(
                     }
                 }
                 div { class: "deck-head-meta",
+                    if let Some(owner) = byline {
+                        span { class: "stat-chip deck-head-byline", "by {owner}" }
+                    }
                     span {
                         class: if facts.off_size { "stat-chip stat-chip-warning" } else { "stat-chip" },
                         {cards_label(facts.cards)}
@@ -607,7 +610,8 @@ pub fn DeckControls(
     }
 }
 
-/// [`DeckControls`] while the deck loads: Quick add, View with `view` picked, Group by with
+/// [`DeckControls`] while the deck loads: Quick add where the page has it (`quick_add`; a shared
+/// deck has none), View with `view` picked, Group by with
 /// `group_by`, Boards with `main`, `maybe` and `side`, then Show with each chip the screen offers
 /// as it stands, and the fold-all button. A Show chip left `None` is one the screen does not
 /// offer, so its ghost is left out. Nothing in it works.
@@ -622,6 +626,7 @@ pub fn DeckControlsGhost(
     #[props(default)] command_zone: Option<bool>,
     art: bool,
     #[props(default)] flagged: Option<bool>,
+    #[props(default = true)] quick_add: bool,
 ) -> Element {
     let show = [
         tokens.map(|on| (deck_cards::TOKENS, on)),
@@ -630,7 +635,9 @@ pub fn DeckControlsGhost(
         flagged.map(|on| (zwipe_ui::deck_cards::FLAGGED, on)),
     ];
     rsx! {
-        crate::QuickAddGhost {}
+        if quick_add {
+            crate::QuickAddGhost {}
+        }
         ChipRowGhost {
             label: VIEW_LABEL,
             chips: [CardsView::List, CardsView::Stacks].map(|choice| ChipGhostItem::words(choice.label(), view == choice)).to_vec(),
@@ -997,6 +1004,41 @@ mod tests {
         let mut dom = VirtualDom::new_with_props(Host, HostProps { facts });
         dom.rebuild_in_place();
         dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn a_shared_deck_s_author_opens_the_facts_and_the_name_keeps_its_row() {
+        #[component]
+        fn Host() -> Element {
+            rsx! {
+                DeckHead {
+                    name: "Krenko".to_owned(),
+                    byline: "scotty".to_owned(),
+                    facts: DeckFacts { cards: 99, ..DeckFacts::default() },
+                }
+            }
+        }
+        let mut dom = VirtualDom::new(Host);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (title_row, meta) = html
+            .split_once(r#"class="deck-head-meta""#)
+            .expect("the facts row");
+        assert!(
+            !title_row.contains("by scotty"),
+            "no author beside the name: {html}"
+        );
+        assert!(
+            title_row.contains(r#"<h1 class="deck-head-title">Krenko</h1>"#)
+                && title_row.contains(r#"class="deck-head-name-tail""#),
+            "the name, then its buttons' box: {html}"
+        );
+        let author = meta.find(r#"class="stat-chip deck-head-byline">by scotty<"#);
+        let count = meta.find(&cards_label(99));
+        assert!(
+            author.zip(count).is_some_and(|(a, c)| a < c),
+            "the author chip comes before the card count: {html}"
+        );
     }
 
     #[test]

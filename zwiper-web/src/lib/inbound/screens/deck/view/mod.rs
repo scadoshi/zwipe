@@ -323,8 +323,9 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         ScreenFrame {
             title: deck_title,
             on_hint,
-            // The deck's head names it in its own h1.
-            titled: matches!(loaded_profile, Some(Ok(_))),
+            // The deck's head names it in its own h1, and its ghost holds that place while the
+            // deck loads; only a failed load shows the screen's title.
+            titled: !matches!(loaded_profile, Some(Err(()))),
             div { class: "screen-content",
                 match loaded_profile {
                     Some(Err(())) => rsx! {

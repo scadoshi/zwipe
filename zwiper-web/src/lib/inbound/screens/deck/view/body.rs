@@ -20,8 +20,8 @@ use components::{
     CART, Chip, DECK_SIDE_PX, DeckCardsView, DeckControls, DeckEditActions, DeckFacts,
     DeckFeatured, DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer, DeckStats,
     DeckViewSwitch, DeckViewSwitchGhost, DockFilter, FeaturedCard, GroupBuyDialog, HoverStackHost,
-    ProfileRows, StackDetails, StatsOrder, StoreDialog, deck_sections, use_group_buy,
-    use_hover_stack, use_layer_presence, use_min_width, use_stack_details_sync, use_wide_crossing,
+    ProfileRows, StackDetails, StoreDialog, deck_sections, use_group_buy, use_hover_stack,
+    use_layer_presence, use_min_width, use_stack_details_sync, use_wide_crossing,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -364,6 +364,7 @@ pub(crate) fn DeckPageBody(
                 command_zone: show_zone.map(|on| on()),
                 art: show_art(),
                 flagged: show_flagged.map(|(on, _)| on()),
+                quick_add: quick_add.is_some(),
             }
         } else {
             DeckControls {
@@ -443,21 +444,20 @@ pub(crate) fn DeckPageBody(
                         host,
                     }
                 }),
-                // The side column, one fold to a row: Warnings, the Profile, then the stats with
-                // Mana before Distributions.
+                // The side column, one fold to a row: Warnings, the Profile, then the stats.
                 side: (!split).then(|| rsx! {
                     {warnings.clone()}
                     {profile_fold.clone()}
-                    DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded, order: StatsOrder::ManaFirst }
+                    DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded }
                 }),
-                // Below the breakpoint, the Profile's stats two across where they fit, then
-                // Warnings.
+                // Below the breakpoint, the side column's order: Warnings, then the Profile and
+                // the stats two across where they fit.
                 profile: split.then(|| rsx! {
+                    {warnings.clone()}
                     div { class: "deck-stats",
                         {profile_fold.clone()}
                         DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded }
                     }
-                    {warnings.clone()}
                 }),
             }
         }

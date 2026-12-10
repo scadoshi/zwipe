@@ -67,15 +67,19 @@ pub fn CommanderQuickAdd(
 }
 
 /// A Quick add row while its screen loads, the Commanders' or a deck's: its label and an empty
-/// field as ghosts.
+/// field as ghosts, in the loaded row's boxes so the field takes the loaded field's width.
 #[component]
 pub fn QuickAddGhost() -> Element {
     rsx! {
-        div { class: "chip-row",
-            span { class: "chip-row-label ghost-box", {QUICK_ADD} }
-            // An empty field ghosts empty; the space keeps a typed field's height.
-            div { class: "input-clear-wrap quick-add-ghost",
-                div { class: "input input-compact", style: "line-height: normal;", "\u{a0}" }
+        div { class: "quick-add",
+            div { class: "chip-row",
+                span { class: "chip-row-label ghost-box", {QUICK_ADD} }
+                // An empty field ghosts empty; the space keeps a typed field's height. The hidden
+                // clear holds the room the loaded field keeps for its ×.
+                div { class: "input-clear-wrap quick-add-ghost",
+                    div { class: "input input-compact ghost-box", style: "line-height: normal;", "\u{a0}" }
+                    span { class: "input-clear-btn", "aria-hidden": "true" }
+                }
             }
         }
     }
