@@ -4481,7 +4481,7 @@ h3.group-heading {
     padding: 0 var(--space-3);
     border: 0;
     border-radius: var(--chip-radius);
-    background-color: transparent;
+    background-color: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
     color: var(--text-primary);
     font-family: inherit;
     font-size: 0.875rem;
@@ -4512,6 +4512,12 @@ h3.group-heading {
 .more-menu-item-danger {
     background-color: color-mix(in srgb, var(--color-error) 16%, var(--bg-primary));
     color: var(--ink-color-error, var(--color-error));
+}
+
+/* An item is a button, so it casts the control shadow a pressable thing
+   casts; a flat tint alone would read as a read-only chip. A press drops it. */
+.more-menu-item:not(:disabled, :active) {
+    box-shadow: var(--shadow-control);
 }
 
 @media (hover: hover) {
