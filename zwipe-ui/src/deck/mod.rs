@@ -51,6 +51,17 @@ pub fn cards_label(count: i64) -> String {
     }
 }
 
+/// The header chip for a deck's warnings, `1 warning` or `3 warnings`; `None` with no warnings,
+/// so the chip shows only while there is something to fix.
+#[must_use]
+pub fn warnings_label(count: usize) -> Option<String> {
+    match count {
+        0 => None,
+        1 => Some("1 warning".to_owned()),
+        many => Some(format!("{many} warnings")),
+    }
+}
+
 /// The count with the format's target for a deck's list entry, `98/100 cards`, where the format
 /// fixes the deck's size (its least and most cards are the same); else [`cards_label`].
 #[must_use]
@@ -203,6 +214,14 @@ mod tests {
         assert_eq!(cards_label(1), "1 card");
         assert_eq!(cards_label(0), "0 cards");
         assert_eq!(cards_label(100), "100 cards");
+    }
+
+    #[test]
+    fn the_warnings_chip_shows_only_with_a_warning_and_counts_them() {
+        assert_eq!(warnings_label(0), None, "no chip at zero");
+        assert_eq!(warnings_label(1).as_deref(), Some("1 warning"));
+        assert_eq!(warnings_label(2).as_deref(), Some("2 warnings"));
+        assert_eq!(warnings_label(12).as_deref(), Some("12 warnings"));
     }
 
     #[test]

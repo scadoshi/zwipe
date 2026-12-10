@@ -44,10 +44,10 @@ use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen, use_otag_revea
 use crate::inbound::router::Route;
 use crate::inbound::screens::deck::export::SharedExportDrawer;
 use crate::inbound::screens::deck::view::body::DeckPageBody;
-use crate::inbound::screens::deck::view::cards_layer::use_cards_route;
+use crate::inbound::screens::deck::view::cards_layer::use_view_route;
 use crate::inbound::screens::deck::view::panels::DataPanel;
-use crate::inbound::screens::deck::view::profile::DeckFoot;
-use crate::inbound::screens::deck::view::sections::UnpricedEntry;
+use crate::inbound::screens::deck::view::profile::DeckWarnings;
+use crate::inbound::screens::deck::view::sections::{UnpricedEntry, warnings_count};
 use crate::inbound::screens::not_found::DeadEnd;
 use crate::inbound::session::return_to;
 use crate::inbound::shell::{ScreenFrame, nav};
@@ -134,16 +134,16 @@ fn has_cards(deck: &HttpSharedDeck) -> bool {
 #[component]
 pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckView>) -> Element {
     let navigator = use_navigator();
-    let on_cards = {
+    let on_view = {
         let (owner, slug, token) = (owner.clone(), slug.clone(), token.clone());
-        use_cards_route(move |view| Route::SharedDeck {
+        use_view_route(move |view| Route::SharedDeck {
             owner: owner.clone(),
             slug: slug.clone(),
             token: token.clone(),
             view,
         })
     };
-    let cards_open = view.is_some();
+    let shown = DeckView::of_route(view);
     let client: Signal<ZwipeClient> = use_context();
     // A signed-out reader who signs in from here comes back to this deck.
     let session: Signal<Option<Session>> = use_context();
@@ -194,6 +194,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
     };
     // The dead end's header is its siblings' (Page not found, the dead link's Export): its own
     // title, a back arrow to the screen before or Home, and no hint about a deck that isn't there.
+    // The back arrow over the Cards layer leaves the deck the same way.
     let back_out = use_callback(move |()| nav::back_or(navigator, Route::Home {}));
 
     rsx! {
@@ -208,7 +209,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
             titled: loaded || not_shared,
             div { class: "screen-content",
             match &*result.read() {
-                None => rsx! { SharedDeckView { deck: None, cards_open, on_cards, on_hint } },
+                None => rsx! { SharedDeckView { deck: None, shown, on_view, on_leave: back_out, on_hint } },
                 Some(Err(e)) if e.is_dead_end() => rsx! {
                     DeadEnd { title: NOT_SHARED_TITLE, line: NOT_SHARED_LINE }
                 },
@@ -221,7 +222,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
                     }
                 },
                 Some(Ok(deck)) => rsx! {
-                    SharedDeckView { deck: Some(deck.clone()), cards_open, on_cards, on_hint }
+                    SharedDeckView { deck: Some(deck.clone()), shown, on_view, on_leave: back_out, on_hint }
                 },
             }
             }
@@ -233,14 +234,15 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
     }
 }
 
-/// The shared deck, read only: the owner's deck page body ([`DeckPageBody`]) with no edit action,
-/// Quick add or foot, and a dock of the filter and the cart. Until the deck is in (`None`), the
+/// The shared deck, read only: the owner's deck page body ([`DeckPageBody`]) with no edit action
+/// or Quick add, Warnings read only, Export alone in Data, and a dock of the filter and the cart. Until the deck is in (`None`), the
 /// body draws its ghosts.
 #[component]
 fn SharedDeckView(
     deck: Option<HttpSharedDeck>,
-    cards_open: bool,
-    on_cards: Callback<bool>,
+    shown: DeckView,
+    on_view: Callback<DeckView>,
+    on_leave: Callback<()>,
     // What the title's `?` opens, over the page or its Cards.
     on_hint: Callback<()>,
 ) -> Element {
@@ -422,8 +424,9 @@ fn SharedDeckView(
                 drawer_host: host,
                 overlays,
                 examples,
-                cards_open,
-                on_cards,
+                shown,
+                on_view,
+                on_leave,
                 cards_hint: on_hint,
             }
         };
@@ -464,6 +467,13 @@ fn SharedDeckView(
     .count();
     let display_count =
         i64::try_from(zone_slots).map_or(card_count, |slots| card_count.saturating_add(slots));
+    let warnings = shared_warnings(&deck);
+    let shown_currency = currency();
+    let unpriced = UnpricedEntry {
+        cards: warning::unpriced(&deck.entries, &zone_cards, shown_currency),
+        currency: shown_currency,
+        open: open_unpriced,
+    };
     let facts = DeckFacts {
         cards: display_count,
         off_size: false,
@@ -480,20 +490,15 @@ fn SharedDeckView(
             .iter()
             .map(|t| t.display_name().to_owned())
             .collect(),
-        price: head_price(&deck.entries, &zone_cards, currency()),
+        price: head_price(&deck.entries, &zone_cards, shown_currency),
+        // The head's warnings chip counts what the Warnings panel lists.
+        warnings: warnings_count(&warnings, Some(&unpriced)),
     };
     let metrics = has_cards(&deck)
         .then(|| DeckMetrics::from_entries_and_command_zone(&deck.entries, &zone_cards));
     let deck_buy = has_cards(&deck).then(|| buy::shared_deck_links(&deck));
-    // The Profile and the foot, as the owner's: Warnings read only, and Export alone in Data.
+    // The Profile and its panels, as the owner's: Warnings read only, and Export alone in Data.
     let stats = StatsProfile::from(&deck);
-    let warnings = shared_warnings(&deck);
-    let shown = currency();
-    let unpriced = UnpricedEntry {
-        cards: warning::unpriced(&deck.entries, &zone_cards, shown),
-        currency: shown,
-        open: open_unpriced,
-    };
     let info = DeckInfo::of_shared(
         &deck,
         metrics.as_ref().map_or_else(
@@ -549,16 +554,18 @@ fn SharedDeckView(
             drawer_host: host,
             overlays,
             examples,
-            cards_open,
-            on_cards,
+            shown,
+            on_view,
+            on_leave,
             cards_hint: on_hint,
-            foot: rsx! {
-                DeckFoot { loaded: true, warnings, actions: None, unpriced, data }
+            warnings: rsx! {
+                DeckWarnings { loaded: true, warnings, actions: None, unpriced }
             },
+            data,
             extra: rsx! {
                 SharedExportDrawer { deck: deck.clone(), open: export_open }
             },
-            // The Profile's filter, before the cart and Cards.
+            // The Profile's filter, before the cart.
             profile_dock: rsx! {
                 DockFilter {
                     label: "Filter",

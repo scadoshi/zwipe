@@ -44,21 +44,16 @@ pub enum DockItem {
     Share,
     /// Opens the deck's store dialog, as a cart icon.
     Buy,
-    /// The rule between the icons and the text button.
-    Divider,
-    /// Opens the deck's cards, as the [`CARDS`] text button.
-    Cards,
 }
 
-/// The deck profile's dock, left to right: the deck's own icons (the cart
-/// only with a store to buy from), then a rule and the Cards button.
+/// The deck profile's dock, left to right: the deck's own icons, the cart only with a store to
+/// buy from. The switch under the head, not the dock, moves to the Cards.
 #[must_use]
 pub fn dock(buy: bool) -> Vec<DockItem> {
     let mut items = vec![DockItem::Edit, DockItem::Clone, DockItem::Share];
     if buy {
         items.push(DockItem::Buy);
     }
-    items.extend([DockItem::Divider, DockItem::Cards]);
     items
 }
 
@@ -1158,16 +1153,21 @@ impl State {
             .collect()
     }
 
+    /// How many entries Warnings holds: the warnings, and the Unpriced entry while a card has no
+    /// price. The head's warnings chip shows the same count.
+    #[must_use]
+    pub fn warnings_count(&self) -> usize {
+        let unpriced = usize::from(!self.unpriced_cards().is_empty());
+        self.warnings().len().saturating_add(unpriced)
+    }
+
     /// The count beside a section's title: the tag count on Tags, and on Warnings the warning
     /// count with the Unpriced entry as one more.
     #[must_use]
     pub fn badge(&self, section: Section) -> Option<String> {
         match section {
             Section::Tags => self.profile().map(|p| view::tag_count(p).to_string()),
-            Section::Warnings => {
-                let unpriced = usize::from(!self.unpriced_cards().is_empty());
-                Some(self.warnings().len().saturating_add(unpriced).to_string())
-            }
+            Section::Warnings => Some(self.warnings_count().to_string()),
             Section::Budget | Section::Distributions | Section::Mana | Section::DrawOdds => None,
         }
     }

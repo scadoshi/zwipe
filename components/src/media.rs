@@ -12,6 +12,12 @@ pub const WIDE_PX: u32 = 900;
 /// its widest between them. Narrower, the stats end the card's details.
 pub const STATS_COLUMN_PX: u32 = 1280;
 
+/// The narrowest window, 75rem, whose deck page stands its side column (the profile's panels)
+/// beside the cards: two columns of card rows, a 25rem side column and the gap between them.
+/// Narrower, the page switches between its Cards and its Profile. The stylesheet's
+/// `@media (min-width: 75rem)` rules for `.deck-columns` follow it.
+pub const DECK_SIDE_PX: u32 = 1200;
+
 /// The width, 60rem, from which the kit draws a sheet form as a modal.
 pub const KIT_MODAL_PX: u32 = 960;
 

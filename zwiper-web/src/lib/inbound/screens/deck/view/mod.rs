@@ -1,16 +1,16 @@
-//! The deck view. On a wide window it is the deck page both sites share
-//! (`page`): its facts and featured cards, the cards as
-//! bands, the stats folded under them, and Warnings and Data at the foot,
-//! with Clear skips and Delete deck in the head's more options menu. Below
-//! the breakpoint it is the app's: the Profile card, the accordion with
-//! `Budget` open and Data, with Cards in the dock
-//! opening the deck's cards as a layer over it (`?view=cards`). A deck the server no longer has leaves for Decks,
-//! as the app's model does with `Action::Gone`.
+//! The deck view, the deck page both sites share (`page`). On a wide window
+//! its name and facts run across the top, over the featured cards and the
+//! cards as bands beside a side column of Warnings, the Profile, the stats
+//! and Data, with Clear skips and Delete deck in the head's more options
+//! menu. Below the deck page's side column breakpoint it is the app's: the
+//! deck opens on its cards, a layer over its Profile, and a switch under the
+//! head moves to the Profile (`?view=profile`) and back. A deck the server
+//! no longer has leaves for Decks, as the app's model does with
+//! `Action::Gone`.
 
 pub mod body;
 pub(crate) mod cards_layer;
 pub mod dialogs;
-pub(crate) mod ghost;
 pub mod page;
 pub mod panels;
 pub(crate) mod profile;
@@ -38,7 +38,7 @@ use zwipe_ui::stores::undo::UndoAction;
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen, component};
 use zwipe_ui::write_repeat::{Unconfirmed, Verdict, WriteKey};
 
-use self::cards_layer::use_cards_route;
+use self::cards_layer::use_view_route;
 use self::dialogs::{DeckDialogsHost, use_deck_dialogs};
 use self::page::DeckWidePage;
 use self::sections::WarningFixes;
@@ -46,10 +46,10 @@ use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_row::{CardOverlaysHost, use_card_overlays};
 use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
 use crate::inbound::chrome::authed::{answer_of, use_authed};
-use crate::inbound::chrome::media::use_wide;
+use crate::inbound::chrome::media::{DECK_SIDE_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{FirstDeckHintDialog, OneTimeHint, use_one_time_hint};
 use crate::inbound::router::Route;
-use crate::inbound::shell::ScreenFrame;
+use crate::inbound::shell::{DeckOpener, ScreenFrame, nav};
 use crate::inbound::telemetry;
 
 /// The screen's title, in the tab and over the content.
@@ -74,8 +74,11 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
 fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::View));
     let navigator = use_navigator();
-    let on_cards = use_cards_route(move |view| Route::ViewDeck { deck_id, view });
-    let wide = use_wide();
+    let on_view = use_view_route(move |view| Route::ViewDeck { deck_id, view });
+    // The back arrow over the Cards layer leaves the deck, as the page's own does.
+    let opener: DeckOpener = use_context();
+    let on_leave = use_callback(move |()| nav::back_or(navigator, opener.back_from(deck_id)));
+    let side_fits = use_min_width(DECK_SIDE_PX);
     let client: Signal<ZwipeClient> = use_context();
     let session: Signal<Option<Session>> = use_context();
     let authed = use_authed();
@@ -336,10 +339,11 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
                             fixed,
                             rows,
                             dialogs,
-                            cards_open: view.is_some(),
+                            deck_view: DeckView::of_route(view),
                             profile_loaded,
-                            on_cards,
-                            // The deck's own actions, before the cart and Cards.
+                            on_view,
+                            on_leave,
+                            // The deck's own actions, before the cart.
                             profile_dock: rsx! {
                                 button {
                                     class: "action-dock-btn",
@@ -370,7 +374,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
             }
         }
         DeckDialogsHost { deck_id, dialogs, share_token, deck_name, clone_name, delete_body }
-        FirstDeckHintDialog { open: hint_open, wide: wide() }
+        FirstDeckHintDialog { open: hint_open, wide: side_fits() }
         CardOverlaysHost { overlays }
         OtagExamplesHost { examples }
     }

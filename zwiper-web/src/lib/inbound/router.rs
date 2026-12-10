@@ -138,7 +138,8 @@ pub enum Route {
         /// A deck's profile.
         #[route("/decks/:deck_id/edit")]
         EditDeck { deck_id: Uuid },
-        /// A deck: profile, sections and stats.
+        /// A deck: its cards, profile and stats, `?view=profile` naming the profile below the
+        /// page's side column breakpoint.
         #[route("/decks/:deck_id?:view")]
         ViewDeck { deck_id: Uuid, view: Option<DeckView> },
         /// Swipe to add cards.
@@ -231,6 +232,13 @@ mod tests {
                 },
                 format!("/decks/{d}?view=cards"),
             ),
+            (
+                Route::ViewDeck {
+                    deck_id,
+                    view: Some(DeckView::Profile),
+                },
+                format!("/decks/{d}?view=profile"),
+            ),
             (Route::EditDeck { deck_id }, format!("/decks/{d}/edit")),
             (Route::AddDeckCard { deck_id }, format!("/decks/{d}/add")),
             (
@@ -275,7 +283,7 @@ mod tests {
             })
         );
         assert_eq!(
-            Route::from_str(&format!("/decks/{deck_id}?view=profile")).ok(),
+            Route::from_str(&format!("/decks/{deck_id}?view=stats")).ok(),
             Some(Route::ViewDeck {
                 deck_id,
                 view: None

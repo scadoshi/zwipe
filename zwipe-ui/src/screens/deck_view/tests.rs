@@ -963,27 +963,19 @@ fn every_short_label_drops_the_deck_or_cards_word() {
 }
 
 #[test]
-fn the_dock_reads_edit_clone_share_buy_then_cards() {
+fn the_dock_reads_edit_clone_share_then_buy_and_holds_only_actions() {
     assert_eq!(
         dock(true),
         [
             DockItem::Edit,
             DockItem::Clone,
             DockItem::Share,
-            DockItem::Buy,
-            DockItem::Divider,
-            DockItem::Cards
+            DockItem::Buy
         ]
     );
     assert_eq!(
         dock(false),
-        [
-            DockItem::Edit,
-            DockItem::Clone,
-            DockItem::Share,
-            DockItem::Divider,
-            DockItem::Cards
-        ],
+        [DockItem::Edit, DockItem::Clone, DockItem::Share],
         "no cart without a store link"
     );
 }

@@ -127,8 +127,8 @@ pub enum Router {
     /// Edit an existing deck's profile: name, format, commander.
     #[route("/deck/update/:deck_id")]
     EditDeck { deck_id: Uuid },
-    /// View deck details: profile, stats, price breakdown, mana curve, type/color distribution.
-    /// With `?view=cards`, the deck's cards as a layer over it.
+    /// A deck: its cards as a layer over its profile, stats, price breakdown, mana curve and
+    /// type/color distribution, which `?view=profile` shows instead.
     #[route("/deck/get/:deck_id?:view")]
     ViewDeck { deck_id: Uuid, view: Option<DeckView> },
 

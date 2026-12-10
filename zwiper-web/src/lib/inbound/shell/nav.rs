@@ -57,9 +57,10 @@ impl Back {
             Route::GuidePage { .. } => Some(Back::To(Route::Guides {})),
             Route::CreateDeck {} => Some(Back::To(Route::DeckList {})),
             Route::ViewDeck { deck_id, .. } => Some(Back::Opener(*deck_id)),
+            // Edit opens from the deck's Profile, and goes back to it.
             Route::EditDeck { deck_id } => Some(Back::To(Route::ViewDeck {
                 deck_id: *deck_id,
-                view: None,
+                view: Some(DeckView::Profile),
             })),
             // Add and remove open from the deck's cards, and go back to them.
             Route::AddDeckCard { deck_id } | Route::RemoveDeckCard { deck_id } => {
@@ -190,7 +191,7 @@ mod tests {
             Back::of(&Route::EditDeck { deck_id }),
             Some(Back::To(Route::ViewDeck {
                 deck_id,
-                view: None
+                view: Some(DeckView::Profile)
             }))
         );
         assert_eq!(

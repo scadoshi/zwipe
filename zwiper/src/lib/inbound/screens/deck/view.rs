@@ -8,9 +8,9 @@ use std::collections::HashSet;
 use ::components::screen_return::{ScreenReturns, replay_entrances, use_screen_returns};
 use components::icons::{CloneIcon, DockIcon, EditIcon, ShareIcon};
 use components::{
-    Button, ButtonVariant, CART, DeckActions, DeckFacts, DeckFold, DeckHead, DeckStats,
-    HeldConfirmDialog, LoadFailed, MoreMenu, MoreMenuItem, ProfileRows, ScreenHint, ScreenTitle,
-    StoreDialog, TOAST_NORMAL, ToastOptions, Toasts, use_back_online, use_layer_presence,
+    CART, DeckActions, DeckFacts, DeckFold, DeckHead, DeckStats, DeckViewSwitch, HeldConfirmDialog,
+    LoadFailed, MoreMenu, MoreMenuItem, ProfileRows, ScreenHint, ScreenTitle, StoreDialog,
+    TOAST_NORMAL, ToastOptions, Toasts, use_back_online, use_layer_presence,
     use_overlay_back_action, use_toast,
 };
 use dioxus::prelude::*;
@@ -475,10 +475,10 @@ pub struct HeldDeck(pub Signal<Option<Deck>>);
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OpenOnCards(pub Signal<Option<Uuid>>);
 
-/// The deck's Cards screen as a full-screen layer over its Profile, while the route holds
-/// `?view=cards`, sliding in and, while `leaving`, back out. It sits on the overlay stack, so
-/// the OS back closes it first; closing it goes back to the Profile's entry, as the screen's own
-/// back arrow does.
+/// The deck's Cards screen as a full-screen layer over its Profile, where a deck opens: on every
+/// route of the deck but its Profile's (`?view=profile`), sliding in and, while `leaving`, back
+/// out. It sits on the overlay stack, so the OS back closes it first; closing it goes back to the
+/// entry before the deck's, as the Cards screen's own back arrow does.
 #[component]
 fn CardsLayer(deck_id: Uuid, leaving: bool, on_animation_end: Callback<String>) -> Element {
     let navigator = use_navigator();
@@ -543,7 +543,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // the first Load; the header "?" reopens it on demand.
     let mut first_deck_hint_open = driver.hint_open;
     // The Cards layer stays up until its closing animation ends.
-    let cards_layer = use_layer_presence(view.is_some());
+    let cards_layer = use_layer_presence(DeckView::of_route(view) == DeckView::Cards);
     // While the Cards cover the Profile it is gone, and it comes back as if entered fresh
     // (screen_return): its entrances run again and its featured row deals again.
     let profile_covered = cards_layer.shown();
@@ -656,6 +656,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let unpriced = state.unpriced_cards();
     let currency = state.currency();
     let warnings_badge = state.badge(Section::Warnings).unwrap_or_default();
+    let warnings_count = state.warnings_count();
     let more_enabled: Vec<MoreItem> = MoreItem::ALL
         .into_iter()
         .filter(|item| state.is_enabled(*item))
@@ -689,7 +690,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                   style: "width: calc(100% - 2rem); display: flex; flex-direction: column; gap: var(--panel-gap); padding: 0 0 var(--space-4);",
                                 DeckHead {
                                     name: deck_profile.name.to_string(),
-                                    facts: DeckFacts::of_profile(&deck_profile, metrics.as_ref(), currency),
+                                    facts: DeckFacts::of_profile(&deck_profile, metrics.as_ref(), currency).with_warnings(warnings_count),
                                     menu: rsx! {
                                         MoreMenu {
                                             id: "deck-more",
@@ -701,6 +702,12 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                             ],
                                         }
                                     },
+                                }
+                                // The Cards are the entry before the Profile's, so the switch goes
+                                // back to them, as the OS back does.
+                                DeckViewSwitch {
+                                    shown: DeckView::Profile,
+                                    on_pick: move |_| back_handler::back_or(driver.navigator, route(Destination::Deck(deck_id))),
                                 }
                                 DeckFold { fold_key: "Profile", title: "Profile", folded,
                                     div { class: "deck-stat-body",
@@ -753,7 +760,13 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                         None => rsx! {
                             div { class: "content-enter",
                                   style: "width: calc(100% - 2rem); display: flex; flex-direction: column; gap: var(--panel-gap); padding: 0 0 var(--space-4);",
-                                components::DeckHeadGhost { phone: true, featured: false }
+                                components::DeckHeadGhost {
+                                    phone: true,
+                                    featured: false,
+                                    switch: rsx! {
+                                        components::DeckViewSwitchGhost { shown: DeckView::Profile }
+                                    },
+                                }
                                 components::DeckProfileGhost { folded: folded.read().contains("Profile") }
                                 DeckStats { stats: None, metrics: None, land_target: None, currency: shown_currency, folded, loading: true }
                                 components::DataGhost {}
@@ -762,8 +775,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                     }
                 }
 
-            // The deck's own actions and Cards, the screen's main action,
-            // float at the bottom right.
+            // The deck's own actions float at the bottom right.
             if !failed {
                 div {
                     class: "action-dock action-dock-right content-enter-delayed",
@@ -803,17 +815,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     disabled: dock_ghost,
                                     onclick: move |_| deck_buy_open.set(true),
                                     DockIcon { path: CART }
-                                }
-                            },
-                            DockItem::Divider => rsx! {
-                                span { class: "action-dock-divider" }
-                            },
-                            DockItem::Cards => rsx! {
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    class: "dock-word",
-                                    onclick: move |_| driver.dispatch(Action::Cards),
-                                    {deck_view::CARDS}
                                 }
                             },
                         }

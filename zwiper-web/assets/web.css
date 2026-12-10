@@ -1380,15 +1380,10 @@ body {
     }
 }
 
-/* A wide deck page opened on its cards (`?view=cards`) scrolls their
-   controls into view clear of the nav. */
-.deck-page-wide .deck-controls {
-    scroll-margin-top: calc(var(--web-nav-h, 4.5rem) + 1rem);
-}
-
-/* A deck's Cards on a phone (DeckCardsLayer): a full-screen layer over its
-   Profile at its place on the overlay stack, under the nav, which takes its
-   title, `?` and back arrow, scrolling as a screen does. */
+/* A deck's Cards below the deck page's side column breakpoint
+   (DeckCardsLayer): a full-screen layer over its Profile at its place on the
+   overlay stack, under the nav, which takes its title, `?` and back arrow,
+   scrolling as a screen does. */
 .web-cards-layer {
     top: var(--web-nav-h, 4.7rem);
     z-index: var(--overlay-z, 200);
@@ -1774,16 +1769,16 @@ body {
    chip row, and Quick add's field runs to that row's right edge: its row
    takes no part in the block's width and stretches across it. */
 @media (min-width: 900px) {
-    .deck-page > .deck-controls {
+    .deck-main > .deck-controls {
         width: fit-content;
         max-width: 100%;
     }
 
-    .deck-page > .deck-controls > .quick-add {
+    .deck-main > .deck-controls > .quick-add {
         contain: inline-size;
     }
 
-    .deck-page > .deck-controls .input-clear-wrap:has(> #quick-add) {
+    .deck-main > .deck-controls .input-clear-wrap:has(> #quick-add) {
         max-width: none;
     }
 }
@@ -1824,10 +1819,39 @@ body {
         max-width: none;
     }
 
-    /* The foot's lists run their column, edge to edge with the panels
-       above them. */
-    .deck-foot > .settings-list {
+    /* The foot's lists, and the side column's, run their column, edge to
+       edge with the panels above them. */
+    .deck-foot > .settings-list,
+    .deck-side .settings-list {
         max-width: none;
+    }
+}
+
+/* Where the header floats over the screen (below media.rs's 1240px fold),
+   the side column stays in view under it rather than under the window's
+   top. */
+@media (min-width: 1200px) and (max-width: 1239px) {
+    .deck-side {
+        --deck-side-top: calc(var(--app-nav-h) + var(--space-4));
+    }
+}
+
+/* Above the fold the nav stands above the screen, which is the window's
+   height less the nav's, so the side column's height leaves the nav's out. */
+@media (min-width: 1240px) {
+    .deck-side {
+        --deck-side-under: var(--web-nav-h, 4.7rem);
+    }
+}
+
+/* From the breakpoint to the side column's, the deck's Cards layer runs the
+   window's width as a wider phone's does. */
+@media (min-width: 900px) and (max-width: 1199px) {
+    .web-deck-cards-controls,
+    .web-deck-cards-list {
+        max-width: none;
+        padding-left: var(--space-5);
+        padding-right: var(--space-5);
     }
 }
 

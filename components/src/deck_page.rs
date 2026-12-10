@@ -1,10 +1,11 @@
 //! The deck page the web's deck view draws, for the owner's deck and a
-//! shared deck alike: [`DeckHead`] with the featured cards beside the
-//! name and its facts, [`DeckControls`] over the cards, each group as a
-//! [`DeckBand`] the page's width with its rows in columns, and the stat
-//! panels as [`DeckFold`]s in a grid, all inside [`DeckPage`]. The hosts
-//! hold the state, fetch the cards and draw the rows; this module lays them
-//! out.
+//! shared deck alike: [`DeckHead`] with the name and its facts across the
+//! top, then on a wide window the cards in a main column (the featured
+//! cards, [`DeckControls`], each group as a [`DeckBand`] with its rows in
+//! columns) beside a side column of the profile's panels as [`DeckFold`]s,
+//! all inside [`DeckPage`]. Narrower, [`DeckViewSwitch`] moves between the
+//! Cards and the Profile. The hosts hold the state, fetch the cards and draw
+//! the rows; this module lays them out.
 
 use std::collections::{HashMap, HashSet};
 
@@ -18,8 +19,9 @@ use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::domain::deck::{Board, Format, PowerLevel, deck_tag_label};
-use zwipe_ui::deck::cards_label;
 use zwipe_ui::deck::command_zone::Slot;
+use zwipe_ui::deck::view::DeckView;
+use zwipe_ui::deck::{cards_label, warnings_label};
 use zwipe_ui::deck_cards::Display;
 use zwipe_ui::deck_cards::stacks::{CardsView, VIEW_LABEL};
 use zwipe_ui::screens::deck_cards;
@@ -53,9 +55,21 @@ pub struct DeckFacts {
     pub other_tags: Vec<String>,
     /// The deck's price, formatted, when it has one.
     pub price: Option<String>,
+    /// How many entries the deck's Warnings panel holds; a chip after the price shows the count
+    /// while it is above zero.
+    pub warnings: usize,
 }
 
 impl DeckFacts {
+    /// These facts with the Warnings panel's `count`, for the head's warnings chip.
+    #[must_use]
+    pub fn with_warnings(self, count: usize) -> Self {
+        Self {
+            warnings: count,
+            ..self
+        }
+    }
+
     /// The facts of the owner's deck `p`, its count and price read from `metrics` when they are
     /// in, the price in `currency`.
     #[must_use]
@@ -94,6 +108,7 @@ impl DeckFacts {
             price: price
                 .filter(|v| *v > 0.0)
                 .map(|v| currency.format_amount(v)),
+            warnings: 0,
         }
     }
 }
@@ -191,60 +206,100 @@ pub fn sections(
     out
 }
 
-/// The page: the head, the controls, the bands, then the stats and the
-/// host's foot, one panel gap apart.
+/// The page. On a wide window the `head` (the name and its facts) runs across the top, over two
+/// columns a gap apart: the main column holds the `featured` cards, the `controls` and the
+/// `bands` (with [`NO_CARDS`] over them when `empty`), and the side column the host's `side`
+/// panels, which stays in view under the nav as the cards scroll.
 ///
-/// With `split`, a phone shows only the deck's profile (the head, the stats
-/// and the foot): the controls and the bands stay mounted but hidden below
-/// the wide layout, and the host draws the cards in a layer of its own. A
-/// wide window shows the whole page either way.
+/// With `split`, below the page's side column breakpoint, the page is the deck's profile alone:
+/// the `head`, then the host's `profile` panels. The host draws the cards in a layer of its own,
+/// and passes no `featured`, `controls` or `bands`.
 #[component]
 pub fn DeckPage(
     head: Element,
+    #[props(default)] featured: Option<Element>,
     #[props(default)] controls: Option<Element>,
     /// Draws [`NO_CARDS`] over the bands.
     #[props(default)]
     empty: bool,
-    bands: Element,
-    #[props(default)] stats: Option<Element>,
-    #[props(default)] foot: Option<Element>,
+    #[props(default)] bands: Option<Element>,
+    #[props(default)] side: Option<Element>,
+    #[props(default)] profile: Option<Element>,
     #[props(default)] split: bool,
 ) -> Element {
-    let class = if split {
-        "deck-page deck-page-split"
-    } else {
-        "deck-page"
-    };
+    if split {
+        return rsx! {
+            // The whole page settles (`settle`): its panels ease into place when one moves them.
+            div { class: "deck-page deck-page-split", "data-settle-scope": "",
+                {head}
+                {profile}
+            }
+        };
+    }
     rsx! {
         // The whole page settles (`settle`): its groups, rows, head cards and
-        // foot panels ease into place when a control moves them.
-        div { class: "{class}", "data-settle-scope": "",
+        // side panels ease into place when a control moves them.
+        div { class: "deck-page", "data-settle-scope": "",
             {head}
-            if let Some(controls) = controls {
-                div { class: "deck-controls", "data-settle-key": "controls", {controls} }
+            div { class: "deck-columns",
+                div { class: "deck-main",
+                    {featured}
+                    if let Some(controls) = controls {
+                        div { class: "deck-controls", "data-settle-key": "controls", {controls} }
+                    }
+                    if empty {
+                        p { class: "deck-empty",
+                            span { class: "chip-note", {NO_CARDS} }
+                        }
+                    }
+                    div { class: "deck-bands", {bands} }
+                }
+                div { class: "deck-side", {side} }
             }
-            if empty {
-                p { class: "deck-empty",
-                    span { class: "chip-note", {NO_CARDS} }
+        }
+    }
+}
+
+/// The switch between a deck's two views below the page's side column breakpoint: a chip row of
+/// Cards and Profile with no label, `shown` selected. A tap on the other chip calls `on_pick`
+/// with its view; the selected one does nothing.
+#[component]
+pub fn DeckViewSwitch(shown: DeckView, on_pick: EventHandler<DeckView>) -> Element {
+    rsx! {
+        div { class: "chip-row deck-page-switch",
+            for choice in DeckView::ALL {
+                Chip {
+                    key: "{choice}",
+                    selected: shown == choice,
+                    onclick: move |_| {
+                        if shown != choice {
+                            on_pick.call(choice);
+                        }
+                    },
+                    {choice.label()}
                 }
             }
-            div { class: "deck-bands", {bands} }
-            if let Some(stats) = stats {
-                div { class: "deck-stats", {stats} }
-            }
-            if let Some(foot) = foot {
-                div { class: "deck-foot", {foot} }
-            }
+        }
+    }
+}
+
+/// [`DeckViewSwitch`] while the deck loads, `shown` selected. Nothing in it works.
+#[component]
+pub fn DeckViewSwitchGhost(shown: DeckView) -> Element {
+    rsx! {
+        ChipRowGhost {
+            chips: DeckView::ALL.map(|choice| ChipGhostItem::words(choice.label(), shown == choice)).to_vec(),
+            class: "deck-page-switch",
         }
     }
 }
 
 /// The head: the `name`, its `?` and the owner's `menu` (a
 /// [`crate::MoreMenu`]) right after it, then `byline` as a `by <byline>` chip
-/// beside it when given, over the facts as chips, with the host's `actions` at
-/// the name's right end, then
+/// beside it when given, over the facts as chips (the warnings chip last, while
+/// the deck has any), with the host's `actions` at the name's right end, then
 /// the featured cards (`children`,
-/// [`FeaturedCard`]s) in a centered row under them. Without a name or
+/// [`FeaturedCard`]s) in a row under them when `has_featured`. Without a name or
 /// actions the head opens on the chips, for a host that names the deck and
 /// holds its actions elsewhere. `featured_class` joins the featured row's
 /// classes, for a host's entrance.
@@ -259,10 +314,6 @@ pub fn DeckHead(
     #[props(default)] has_featured: bool,
     children: Element,
 ) -> Element {
-    let featured_class = match featured_class {
-        Some(extra) => format!("deck-head-featured {extra}"),
-        None => "deck-head-featured".to_owned(),
-    };
     rsx! {
         div { class: "deck-head",
             div { class: "deck-head-text",
@@ -306,12 +357,31 @@ pub fn DeckHead(
                     if let Some(price) = facts.price {
                         span { class: "stat-chip stat-chip-money", "{price}" }
                     }
+                    if let Some(warnings) = warnings_label(facts.warnings) {
+                        span { class: "stat-chip stat-chip-warning", "{warnings}" }
+                    }
                 }
             }
             if has_featured {
-                div { class: "{featured_class}", {children} }
+                DeckFeatured { featured_class, {children} }
             }
         }
+    }
+}
+
+/// The featured cards' row (`children`, [`FeaturedCard`]s), under the head or atop a wide page's
+/// main column. `featured_class` joins the row's classes, for a host's entrance.
+#[component]
+pub fn DeckFeatured(
+    #[props(default)] featured_class: Option<String>,
+    children: Element,
+) -> Element {
+    let class = match featured_class {
+        Some(extra) => format!("deck-head-featured {extra}"),
+        None => "deck-head-featured".to_owned(),
+    };
+    rsx! {
+        div { class, {children} }
     }
 }
 
@@ -913,6 +983,72 @@ mod tests {
         assert!(
             image.contains(&format!(r#"data-settle-key="head-card:{id}""#)),
             "{image}"
+        );
+    }
+
+    /// The head over `facts`, rendered once.
+    fn head_with(facts: DeckFacts) -> String {
+        #[component]
+        fn Host(facts: DeckFacts) -> Element {
+            rsx! {
+                DeckHead { facts }
+            }
+        }
+        let mut dom = VirtualDom::new_with_props(Host, HostProps { facts });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn the_head_counts_warnings_in_a_warning_chip_after_the_price_and_none_at_zero() {
+        let priced = DeckFacts {
+            cards: 99,
+            price: Some("$12.00".to_owned()),
+            ..DeckFacts::default()
+        };
+        let calm = head_with(priced.clone());
+        assert!(
+            !calm.contains("stat-chip-warning"),
+            "no chip at zero: {calm}"
+        );
+        let warned = head_with(priced.with_warnings(3));
+        let price = warned.find("$12.00").expect("the price chip");
+        let chip = warned
+            .find(r#"<span class="stat-chip stat-chip-warning">3 warnings</span>"#)
+            .expect("the warnings chip, a plain span");
+        assert!(price < chip, "after the price: {warned}");
+    }
+
+    #[test]
+    fn the_view_switch_is_a_bare_chip_row_with_the_shown_view_selected() {
+        fn app() -> Element {
+            rsx! {
+                DeckViewSwitch { shown: DeckView::Profile, on_pick: move |_| {} }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(
+            html.starts_with(r#"<div class="chip-row deck-page-switch""#),
+            "{html}"
+        );
+        assert!(!html.contains("chip-row-label"), "no row label: {html}");
+        let cards = html.find(">Cards<").expect("Cards");
+        let profile = html.find(">Profile<").expect("Profile");
+        assert!(cards < profile, "{html}");
+        assert_eq!(
+            html.matches("selected").count(),
+            1,
+            "one chip selected: {html}"
+        );
+        let (before_profile, _) = html.split_at(profile);
+        let last_chip = before_profile.rfind("<button").expect("the Profile chip");
+        assert!(
+            before_profile
+                .get(last_chip..)
+                .is_some_and(|tag| tag.contains("selected")),
+            "Profile is the selected chip: {html}"
         );
     }
 

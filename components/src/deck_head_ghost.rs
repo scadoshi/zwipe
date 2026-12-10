@@ -43,8 +43,13 @@ const FEATURED_GHOSTS: [(u16, u16); 2] = [(15, 9), (13, 3)];
 /// in the dock. On a `phone` the name is one line, as a typical deck name loads, and the featured
 /// cards are the strip's own ghost under the head, one card at the strip's height, which holds
 /// one row however many cards the deck features. Without `featured` there are no featured cards.
+/// `switch` sits between the head and the strip, where the loaded page puts its view switch.
 #[component]
-pub fn DeckHeadGhost(phone: bool, #[props(default = true)] featured: bool) -> Element {
+pub fn DeckHeadGhost(
+    phone: bool,
+    #[props(default = true)] featured: bool,
+    #[props(default)] switch: Option<Element>,
+) -> Element {
     let title_chars = if phone { PHONE_TITLE_CHARS } else { 24 };
     rsx! {
         div { class: "deck-head",
@@ -59,23 +64,33 @@ pub fn DeckHeadGhost(phone: bool, #[props(default = true)] featured: bool) -> El
                 }
             }
             if !phone && featured {
-                div { class: "deck-head-featured",
-                for (i, (name, role)) in FEATURED_GHOSTS.into_iter().enumerate() {
-                    div { key: "{i}", class: "deck-head-card",
-                        div { class: "deck-head-card-image",
-                            div { class: "skeleton-bar deck-head-card-ghost" }
-                        }
-                        div { class: "deck-head-card-chips",
-                            span { class: "stat-chip deck-head-card-name ghost-box", GhostText { chars: name } }
-                            span { class: "stat-chip deck-head-card-role-zone ghost-box", GhostText { chars: role } }
-                        }
-                    }
-                }
-                }
+                FeaturedRowGhost {}
             }
         }
+        {switch}
         if phone && featured {
             FeaturedStrip { cards: Vec::new(), loaded: false, ghost: true, on_tap: move |_: Card| {} }
+        }
+    }
+}
+
+/// The wide page's featured row while the deck loads: the commander's and the MVP's cards with
+/// their name and role chips, in the loaded row's own elements.
+#[component]
+pub fn FeaturedRowGhost() -> Element {
+    rsx! {
+        div { class: "deck-head-featured",
+            for (i, (name, role)) in FEATURED_GHOSTS.into_iter().enumerate() {
+                div { key: "{i}", class: "deck-head-card",
+                    div { class: "deck-head-card-image",
+                        div { class: "skeleton-bar deck-head-card-ghost" }
+                    }
+                    div { class: "deck-head-card-chips",
+                        span { class: "stat-chip deck-head-card-name ghost-box", GhostText { chars: name } }
+                        span { class: "stat-chip deck-head-card-role-zone ghost-box", GhostText { chars: role } }
+                    }
+                }
+            }
         }
     }
 }
@@ -113,6 +128,45 @@ mod head_tests {
             1,
             "one card at the strip's height: {html}"
         );
+    }
+
+    #[test]
+    fn the_phone_head_ghosts_its_view_switch_between_the_head_and_the_strip() {
+        let html = render(|| {
+            rsx! {
+                DeckHeadGhost {
+                    phone: true,
+                    switch: rsx! {
+                        crate::DeckViewSwitchGhost { shown: zwipe_ui::deck::view::DeckView::Cards }
+                    },
+                }
+            }
+        });
+        let meta = html.find("deck-head-meta").expect("the head's chips");
+        let switch = html.find("deck-page-switch").expect("the switch's ghost");
+        let strip = html
+            .find(r#"<section class="deck-featured""#)
+            .expect("the strip's ghost");
+        assert!(meta < switch && switch < strip, "{html}");
+        assert!(
+            html.contains(r#"class="chip-row deck-page-switch" aria-hidden="true""#),
+            "a ghost, nothing live: {html}"
+        );
+    }
+
+    #[test]
+    fn the_wide_featured_row_ghosts_two_cards_alone() {
+        let html = render(|| rsx! { FeaturedRowGhost {} });
+        assert!(
+            html.starts_with(r#"<div class="deck-head-featured""#),
+            "{html}"
+        );
+        assert_eq!(
+            html.matches(r#"class="deck-head-card""#).count(),
+            2,
+            "{html}"
+        );
+        assert!(!html.contains("deck-head-meta"), "{html}");
     }
 
     #[test]

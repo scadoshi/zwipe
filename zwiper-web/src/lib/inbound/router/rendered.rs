@@ -252,6 +252,25 @@ async fn the_header_holds_no_sets_button() {
 }
 
 #[tokio::test]
+async fn a_phone_opens_a_deck_on_its_cards_with_the_switch_and_no_word_in_the_dock() {
+    let html = page(
+        true,
+        Route::ViewDeck {
+            deck_id: deck_id(),
+            view: None,
+        },
+    );
+    let (_, layer) = html
+        .split_once("web-cards-layer")
+        .expect("the deck opens on its Cards");
+    assert!(layer.contains("deck-page-switch"), "{layer}");
+    assert!(
+        !html.contains("dock-word"),
+        "the dock holds actions alone: {html}"
+    );
+}
+
+#[tokio::test]
 async fn the_cards_layer_ends_its_column_with_the_footer_above_its_dock() {
     let html = page(
         true,
@@ -377,11 +396,12 @@ async fn a_phone_draws_the_shared_deck_page() {
 
 #[tokio::test]
 async fn clone_and_share_wait_for_the_deck() {
+    // Clone and Share are the Profile's dock buttons.
     let html = page(
         true,
         Route::ViewDeck {
             deck_id: deck_id(),
-            view: None,
+            view: Some(DeckView::Profile),
         },
     );
     for label in ["Clone", "Share"] {

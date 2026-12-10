@@ -2,7 +2,8 @@
 //! window changes what a screen does and not only how it looks.
 
 pub use components::{
-    COMPUTER_QUERY, KIT_MODAL_PX, STATS_COLUMN_PX, WIDE_PX, use_computer, use_min_width, use_wide,
+    COMPUTER_QUERY, DECK_SIDE_PX, KIT_MODAL_PX, STATS_COLUMN_PX, WIDE_PX, use_computer,
+    use_min_width, use_wide,
 };
 
 /// The widest window whose header folds behind the hamburger. The full bar

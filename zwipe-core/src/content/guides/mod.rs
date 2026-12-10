@@ -203,7 +203,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Build by swiping"),
             Block::P(
-                "Open the deck and press the [[plus]] in its dock (on a phone, open Cards first), then act on the top card with a flick:",
+                "Open the deck and press the [[plus]] in its dock, then act on the top card with a flick:",
             ),
             Block::Swipe(&[
                 ("right", "add the card to your deck"),

@@ -19,9 +19,10 @@
     }
 }
 
-/* From 1400px the list's groups run down two columns side by side, the
-   first ones on the left, each group whole in one of them. */
-@media (min-width: 1400px) {
+/* From 75rem, where the side column stands beside the cards, the list's
+   groups run down two columns side by side in the main column, the first
+   ones on the left, each group whole in one of them. */
+@media (min-width: 75rem) {
     .deck-page-wide .deck-list-columns {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -348,10 +348,21 @@ pub fn first_folded() -> std::collections::HashSet<String> {
         .collect()
 }
 
+/// Where Mana sits among a deck's stat folds.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum StatsOrder {
+    /// Distributions, then Mana: the phone's Profile.
+    #[default]
+    DistributionsFirst,
+    /// Mana, then Distributions: the wide page's side column.
+    ManaFirst,
+}
+
 /// A deck's stat folds under its Profile, the same on every client: Budget (with its currency
 /// chips once there are cards), Tags, Distributions, Mana and Draw odds, each shown when it has
-/// something to show. `stats` and `metrics` are `None` until they load; while `loading`, what
-/// has not landed draws as ghosts in its place, open or shut as `folded` holds it.
+/// something to show, Mana before Distributions where `order` says so. `stats` and `metrics` are
+/// `None` until they load; while `loading`, what has not landed draws as ghosts in its place,
+/// open or shut as `folded` holds it.
 #[component]
 pub fn DeckStats(
     stats: Option<StatsProfile>,
@@ -362,12 +373,25 @@ pub fn DeckStats(
     #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
     #[props(default)] on_examples: Option<Callback<String>>,
     #[props(default)] loading: bool,
+    #[props(default)] order: StatsOrder,
 ) -> Element {
     let charts = charted(metrics.as_ref());
     let has_cards = metrics.is_some();
     let land_count = metrics.as_ref().map_or(0, |m| m.land_count);
     let ghost = loading && !has_cards;
     let shut = |key: &str| folded.read().contains(key);
+    let mana = (!ghost && (charts.is_some() || land_target.is_some())).then(|| {
+        let charts = charts.clone();
+        rsx! {
+            crate::DeckFold { fold_key: "Mana", title: "Mana", folded,
+                ManaBody { charts, land_count, land_target }
+            }
+        }
+    });
+    let ghosts = match order {
+        StatsOrder::DistributionsFirst => [("Distributions", 13), ("Mana", 4), ("Draw odds", 9)],
+        StatsOrder::ManaFirst => [("Mana", 4), ("Distributions", 13), ("Draw odds", 9)],
+    };
     rsx! {
         if ghost {
             crate::deck_fold_ghost::BudgetGhost { folded: shut("Budget") }
@@ -388,15 +412,16 @@ pub fn DeckStats(
                 }
             }
         }
+        if order == StatsOrder::ManaFirst {
+            {mana.clone()}
+        }
         if let Some(m) = charts.clone() {
             crate::DeckFold { fold_key: "Distributions", title: "Distributions", folded,
                 DistributionsBody { metrics: m, describe_tag, on_examples }
             }
         }
-        if !ghost && (charts.is_some() || land_target.is_some()) {
-            crate::DeckFold { fold_key: "Mana", title: "Mana", folded,
-                ManaBody { charts: charts.clone(), land_count, land_target }
-            }
+        if order == StatsOrder::DistributionsFirst {
+            {mana}
         }
         if let Some(m) = charts {
             crate::DeckFold { fold_key: "Draw odds", title: "Draw odds", folded, accessory: draw_odds_hint(),
@@ -404,7 +429,7 @@ pub fn DeckStats(
             }
         }
         if ghost {
-            for (key, chars) in [("Distributions", 13), ("Mana", 4), ("Draw odds", 9)] {
+            for (key, chars) in ghosts {
                 crate::DeckFoldGhost { key: "{key}", chars, hint: key == "Draw odds", folded: shut(key) }
             }
         }

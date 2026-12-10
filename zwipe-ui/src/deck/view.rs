@@ -12,24 +12,46 @@ use zwipe_core::http::contracts::deck::HttpSharedDeck;
 use crate::deck::command_zone::Slot;
 use crate::toast::{Toast, ToastKind};
 
-/// The part of a deck its route opens past the Profile, which the route's `view` query names:
-/// `?view=cards` opens the Cards. A route with no `view` opens the Profile, so the route holds an
-/// `Option<DeckView>` and there is no Profile value.
+/// Which of a deck's two views its route opens, which the route's `view` query names:
+/// `?view=profile` opens the Profile, and `?view=cards` or no `view` at all opens the Cards, so a
+/// deck opens on its cards and the route holds an `Option<DeckView>` ([`DeckView::of_route`]).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum DeckView {
-    /// The deck's cards: on a phone a full-screen layer over the Profile, on a wide window the
-    /// same page scrolled to them. The only value, so it is also the default the router asks
-    /// for when it parses a query.
+    /// The deck's cards: below the deck page's side column breakpoint a full-screen layer over
+    /// the Profile, and on a wide window the page's main column. The default the router asks for
+    /// when it parses a query, and what a route with no `view` opens.
     #[default]
     Cards,
+    /// The deck's profile, stats, warnings and data: below the breakpoint the page under the
+    /// Cards, and on a wide window the page's side column.
+    Profile,
 }
 
 impl DeckView {
+    /// Both views in the order the switch between them shows them.
+    pub const ALL: [Self; 2] = [Self::Cards, Self::Profile];
+
+    /// The view a route with `view` opens: the Cards unless it names the Profile.
+    #[must_use]
+    pub fn of_route(view: Option<Self>) -> Self {
+        view.unwrap_or_default()
+    }
+
     /// The query's value.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Cards => "cards",
+            Self::Profile => "profile",
+        }
+    }
+
+    /// The view's chip in the switch between the two.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Cards => "Cards",
+            Self::Profile => "Profile",
         }
     }
 }
@@ -58,6 +80,7 @@ impl FromStr for DeckView {
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "cards" => Ok(Self::Cards),
+            "profile" => Ok(Self::Profile),
             other => Err(ParseDeckViewError(other.to_owned())),
         }
     }
@@ -254,11 +277,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_view_reads_and_writes_cards_and_nothing_else() {
-        assert_eq!("cards".parse::<DeckView>(), Ok(DeckView::Cards));
+    fn the_view_reads_and_writes_cards_and_profile_and_nothing_else() {
+        for view in DeckView::ALL {
+            assert_eq!(view.to_string().parse::<DeckView>(), Ok(view), "{view:?}");
+        }
         assert_eq!(DeckView::Cards.to_string(), "cards");
-        assert!("profile".parse::<DeckView>().is_err());
+        assert_eq!(DeckView::Profile.to_string(), "profile");
+        assert!("stats".parse::<DeckView>().is_err());
         assert!("".parse::<DeckView>().is_err());
+    }
+
+    #[test]
+    fn a_route_opens_the_cards_unless_it_names_the_profile() {
+        assert_eq!(DeckView::of_route(None), DeckView::Cards);
+        assert_eq!(DeckView::of_route(Some(DeckView::Cards)), DeckView::Cards);
+        assert_eq!(
+            DeckView::of_route(Some(DeckView::Profile)),
+            DeckView::Profile
+        );
+    }
+
+    #[test]
+    fn the_switch_reads_cards_then_profile() {
+        let labels: Vec<&str> = DeckView::ALL.iter().map(|v| v.label()).collect();
+        assert_eq!(labels, ["Cards", "Profile"]);
     }
     use crate::test_support::deck_profile;
     use crate::toast::QUICK;

@@ -2,8 +2,13 @@
 //! facts and featured cards, the controls, the List or Stacks of cards, the stat panels, the
 //! floating dock, the filter, the stores, the Stacks drawer, the image preview and printings, and
 //! the Oracle tags' examples. The owner's page passes its edit actions and its own pieces (Quick
-//! add, the foot, the dock's edit buttons); a shared deck passes none, and every edit control
-//! stays out. The data and the keys come from the caller, so the body draws the same either way.
+//! add, Warnings' fixes, Import, the dock's edit buttons); a shared deck passes none, and every
+//! edit control stays out. The data and the keys come from the caller, so the body draws the same
+//! either way.
+//!
+//! From [`DECK_SIDE_PX`] the page shows the cards with the profile's panels in a side column
+//! beside them. Narrower it shows one of its two views, the Cards as a layer over the Profile, and
+//! a switch under the head moves between them through the route.
 
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
@@ -12,11 +17,11 @@ use components::featured_strip::FeaturedStrip;
 use components::icons::DockIcon;
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
 use components::{
-    Button, ButtonVariant, CART, Chip, DeckCardsView, DeckControls, DeckEditActions, DeckFacts,
-    DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer, DeckStats, DockFilter,
-    FeaturedCard, GroupBuyDialog, HoverStackHost, ProfileRows, StackDetails, StoreDialog,
-    deck_sections, use_group_buy, use_hover_stack, use_layer_presence, use_stack_details_sync,
-    use_wide_crossing,
+    CART, Chip, DECK_SIDE_PX, DeckCardsView, DeckControls, DeckEditActions, DeckFacts,
+    DeckFeatured, DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer, DeckStats,
+    DeckViewSwitch, DeckViewSwitchGhost, DockFilter, FeaturedCard, GroupBuyDialog, HoverStackHost,
+    ProfileRows, StackDetails, StatsOrder, StoreDialog, deck_sections, use_group_buy,
+    use_hover_stack, use_layer_presence, use_min_width, use_stack_details_sync, use_wide_crossing,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -28,28 +33,23 @@ use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::{Board, Format};
 use zwipe_ui::buy::{self, BuyLink};
 use zwipe_ui::deck::profile::DeckInfo;
-use zwipe_ui::deck::view::StatsProfile;
+use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::deck_cards::listing::{Listed, RowMeta};
 use zwipe_ui::deck_cards::stacks::{CardsView, Reveal};
 use zwipe_ui::deck_cards::{self, Boards, FeaturedOpen};
 use zwipe_ui::filter;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
-use zwipe_ui::screens::deck_view::CARDS;
 
 use super::cards_layer::DeckCardsLayer;
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamples, OtagExamplesHost, OtagExamplesOpen};
 use crate::inbound::cards::stack_view::{CardsViewSwitch, use_stacks_dealing};
-use crate::inbound::chrome::media::use_wide;
 use crate::outbound::timer;
 
-/// The phone's Profile, the page the Cards layer covers.
+/// The Profile below the side column breakpoint, the page the Cards layer covers.
 const PROFILE_ROOT: &str = ".deck-profile-page";
-
-/// Scrolls the wide page to its cards' controls.
-const CARDS_SCROLL_JS: &str = "document.querySelector('.deck-controls')?.scrollIntoView({ block: 'start', behavior: 'smooth' });";
 
 /// How long the featured cards wait for their images before they deal anyway.
 const FEATURED_WAIT: Duration = Duration::from_secs(4);
@@ -126,22 +126,24 @@ pub(crate) fn DeckPageBody(
     overlays: CardOverlays,
     // The Oracle tags' example cards.
     examples: OtagExamples,
-    // On a phone, whether the Cards layer is open over the Profile, and what opens it (`true`)
-    // and closes it (`false`).
-    #[props(default)] cards_open: bool,
-    on_cards: Callback<bool>,
-    // On a phone, the Profile's dock before its Cards button, and the Cards layer's dock after
-    // the filter.
+    // The view the route shows below the side column breakpoint, what the switch under the head
+    // moves to, and where the back arrow over the Cards layer goes, as the page's own does.
+    #[props(default)] shown: DeckView,
+    on_view: Callback<DeckView>,
+    on_leave: Callback<()>,
+    // Below the breakpoint, the Profile's dock before its cart.
     #[props(default)] profile_dock: Option<Element>,
-    // The card dock's buttons after the filter: in the phone's Cards layer, and in the wide
+    // The card dock's buttons after the filter: in the Cards layer, and in the wide
     // page's card dock.
     #[props(default)] cards_dock_tail: Option<Element>,
-    // On a phone, what the title's `?` opens over the Cards layer.
+    // Below the breakpoint, what the title's `?` opens over the Cards layer.
     #[props(default)] cards_hint: Option<Callback<()>>,
     // Quick add, at the head of the controls.
     #[props(default)] quick_add: Option<Element>,
-    // The foot under the stats.
-    #[props(default)] foot: Option<Element>,
+    // The Warnings panel, first in the side column and after the stats below the breakpoint, and
+    // the Data panel, last in either; until the deck is in, Data draws its ghost.
+    #[props(default)] warnings: Option<Element>,
+    #[props(default)] data: Option<Element>,
     // The card dock's buttons before the filter, and, on a wide window, the deck's own buttons
     // in a dock of their own beside it.
     #[props(default)] dock_lead: Option<Element>,
@@ -155,9 +157,10 @@ pub(crate) fn DeckPageBody(
     let hover_stack = use_hover_stack();
     let folded: Signal<HashSet<String>> =
         components::use_kept("deck folded", components::first_folded);
-    // A phone draws the Profile as the page and the Cards as a layer over it.
-    let wide = use_wide();
-    let phone = !wide();
+    // Below the side column breakpoint the page draws the Profile and the Cards as a layer over it.
+    let side_fits = use_min_width(DECK_SIDE_PX);
+    let split = !side_fits();
+    let cards_open = shown == DeckView::Cards;
     // A card's drawer takes the page's form, the wide side panel or the phone's sheet over the
     // Cards, so crossing the breakpoint closes it rather than carry one form into the other. The
     // window's first report is no crossing, so a drawer kept for Back stays open.
@@ -171,14 +174,7 @@ pub(crate) fn DeckPageBody(
         reveal.set(Reveal::default());
     });
     // The Cards layer stays up while it slides out.
-    let layer = use_layer_presence(phone && cards_open);
-    // A wide window shows the cards on the page; a route that opens them scrolls there once
-    // the cards are in.
-    use_effect(use_reactive!(|loaded, cards_open| {
-        if loaded && cards_open && *wide.peek() {
-            document::eval(CARDS_SCROLL_JS);
-        }
-    }));
+    let layer = use_layer_presence(split && cards_open);
     // The store dialog a group's cart opens, in the List or the stacks.
     let group_buy = use_group_buy();
     // The deck's store dialog, from the dock's cart.
@@ -201,7 +197,7 @@ pub(crate) fn DeckPageBody(
         featured_timed_out.set(true);
     });
     let featured_ready = featured_timed_out() || featured_loaded() >= featured.len();
-    // The cards deal once they're ready, and again each time the phone's Cards layer opens over
+    // The cards deal once they're ready, and again each time the Cards layer opens over
     // them, into the space the row holds; once a deal is done, a card starred later joins
     // without one. Each deal outdates the one before it.
     let mut featured_dealt = use_signal(|| false);
@@ -222,15 +218,15 @@ pub(crate) fn DeckPageBody(
             deal();
         }
     }));
-    let layer_open = phone && cards_open;
+    let layer_open = split && cards_open;
     use_effect(use_reactive!(|layer_open| {
         if layer_open && *deal_round.peek() > 0 {
             deal();
         }
     }));
-    // On a phone the Profile under the Cards is gone until the Cards close, and comes back as
-    // if entered fresh (screen_return).
-    let profile_covered = phone && layer.shown();
+    // Below the breakpoint the Profile under the Cards is gone until the Cards close, and comes
+    // back as if entered fresh (screen_return).
+    let profile_covered = split && layer.shown();
     let profile_returns = use_screen_returns(profile_covered);
     let profile_back = profile_returns();
     use_effect(use_reactive!(|profile_back| {
@@ -294,18 +290,20 @@ pub(crate) fn DeckPageBody(
     // The Oracle tag lookups the rows and the Distributions charts hand to their tags.
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
-    // The head: the name, its facts and the featured cards, on the page and atop the phone's
-    // Cards layer.
-    // On a phone the featured cards are the app's strip under the head, the same component, so
-    // they scroll sideways at the app's size and deal in each time the Cards open or come back.
+    // The head: the name and its facts, on the page and atop the Cards layer. Below the breakpoint
+    // the view switch follows them, then the featured cards as the app's strip, the same
+    // component, so they scroll sideways at the app's size and deal in each time the Cards open
+    // or come back. A wide page opens its main column with them instead.
     let strip: Vec<(Card, String)> = featured
         .iter()
         .map(|(card, role)| (card.clone(), role.to_string()))
         .collect();
+    let has_facts = facts.is_some();
     let head: Element = rsx! {
         if let Some(facts) = facts {
-            if phone {
-                DeckHead { name, byline, facts, menu: head_menu, has_featured: false }
+            DeckHead { name, byline, facts, menu: head_menu }
+            if split {
+                DeckViewSwitch { shown, on_pick: move |view| on_view.call(view) }
                 FeaturedStrip {
                     cards: strip,
                     loaded,
@@ -313,31 +311,57 @@ pub(crate) fn DeckPageBody(
                     on_tap: move |card: Card| open_featured.call(card.scryfall_data.id),
                     faces,
                 }
-            } else {
-                DeckHead {
-                    name,
-                    byline,
-                    facts,
-                    menu: head_menu,
-                    has_featured: !featured.is_empty(),
-                    featured_class: featured_class.to_string(),
-                    for (card, role) in featured.iter().cloned() {
-                        FeaturedCard {
-                            key: "{card.scryfall_data.id}-{role}",
-                            card,
-                            role: role.to_string(),
-                            on_select: open_featured,
-                            on_load: on_featured_load,
-                            faces,
-                        }
+            }
+        } else {
+            components::DeckHeadGhost {
+                phone: split,
+                featured: split,
+                switch: split.then(|| rsx! {
+                    DeckViewSwitchGhost { shown }
+                }),
+            }
+        }
+    };
+    // The wide page's featured cards, atop its main column.
+    let featured_row: Element = rsx! {
+        if !has_facts {
+            components::FeaturedRowGhost {}
+        } else if !featured.is_empty() {
+            DeckFeatured { featured_class: featured_class.to_string(),
+                for (card, role) in featured.iter().cloned() {
+                    FeaturedCard {
+                        key: "{card.scryfall_data.id}-{role}",
+                        card,
+                        role: role.to_string(),
+                        on_select: open_featured,
+                        on_load: on_featured_load,
+                        faces,
                     }
                 }
             }
-        } else {
-            components::DeckHeadGhost { phone }
         }
     };
-    // The page's controls, on the wide page or in the phone's Cards layer.
+    // The Profile's own fold, and its ghost there until the deck lands.
+    let profile_fold: Element = rsx! {
+        if let Some(info) = info {
+            DeckFold { fold_key: "Profile", title: "Profile", folded,
+                div { class: "deck-stat-body",
+                    ProfileRows { info }
+                }
+            }
+        } else {
+            components::DeckProfileGhost { folded: folded.read().contains("Profile") }
+        }
+    };
+    // Data, and its ghost until the deck is in.
+    let data_panel: Element = rsx! {
+        if loaded {
+            {data}
+        } else {
+            components::DataGhost {}
+        }
+    };
+    // The page's controls, on the wide page or in the Cards layer.
     let controls: Element = rsx! {
         if !loaded {
             components::DeckControlsGhost {
@@ -401,17 +425,17 @@ pub(crate) fn DeckPageBody(
             onmousemove: move |e| hover_stack.track(e.client_coordinates().x),
             DeckPage {
                 head: head.clone(),
-                controls: (!phone).then(|| controls.clone()),
-                split: phone,
-                empty: empty && !phone,
-                bands: rsx! {
+                split,
+                featured: (!split).then(|| featured_row.clone()),
+                controls: (!split).then(|| controls.clone()),
+                empty: empty && !split,
+                bands: (!split).then(|| rsx! {
                     // The ghost follows the saved view.
                     if !loaded && view() == CardsView::Stacks {
-                        components::DeckStacksGhost { touch: phone }
+                        components::DeckStacksGhost { touch: false }
                     } else if !loaded {
                         components::DeckBandsGhost {}
                     }
-                    if !phone {
                     DeckCardsView {
                         sections: sections.clone(),
                         view: view(),
@@ -428,26 +452,32 @@ pub(crate) fn DeckPageBody(
                         actions,
                         host,
                     }
+                }),
+                // The side column, one fold to a row: Warnings, the Profile, the stats with Mana
+                // before Distributions, then Data.
+                side: (!split).then(|| rsx! {
+                    {warnings.clone()}
+                    {profile_fold.clone()}
+                    DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded, order: StatsOrder::ManaFirst }
+                    {data_panel.clone()}
+                }),
+                // Below the breakpoint, the Profile's stats two across where they fit, then
+                // Warnings and Data.
+                profile: split.then(|| rsx! {
+                    div { class: "deck-stats",
+                        {profile_fold.clone()}
+                        DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded }
                     }
-                },
-                stats: rsx! {
-                    // The Profile a phone shows, first in the left column, and its ghost
-                    // there until the deck lands.
-                    if let Some(info) = info {
-                        DeckFold { fold_key: "Profile", title: "Profile", folded,
-                            div { class: "deck-stat-body",
-                                ProfileRows { info }
-                            }
+                    div { class: "deck-foot",
+                        div { class: "web-column",
+                            {warnings.clone()}
+                            {data_panel.clone()}
                         }
-                    } else {
-                        components::DeckProfileGhost { folded: folded.read().contains("Profile") }
                     }
-                    DeckStats { stats, metrics, land_target, currency, folded, describe_tag, on_examples, loading: !loaded }
-                },
-                foot,
+                }),
             }
         }
-        if phone {
+        if split {
             if layer.shown() {
                 DeckCardsLayer {
                     sections,
@@ -468,7 +498,7 @@ pub(crate) fn DeckPageBody(
                     host,
                     head,
                     controls,
-                    on_close: move |()| on_cards.call(false),
+                    on_close: move |()| on_leave.call(()),
                     on_hint: cards_hint.unwrap_or_else(|| Callback::new(|()| {})),
                     leaving: layer.leaving(),
                     on_animation_end: move |name: String| layer.ended(&name),
@@ -488,18 +518,11 @@ pub(crate) fn DeckPageBody(
                 }
             }
             if !cards_open {
-                // The Profile's dock: the caller's buttons, then Cards, the screen's main action.
+                // The Profile's dock, actions alone: the caller's buttons, then the cart.
                 div { class: "action-dock action-dock-right content-enter-delayed",
                     {profile_dock}
                     if deck_buy.is_some() || buy_pending || !loaded {
                         CartDockButton { loaded: deck_buy.is_some(), onclick: move |()| deck_buy_open.set(true) }
-                    }
-                    span { class: "action-dock-divider" }
-                    Button {
-                        variant: ButtonVariant::Action,
-                        class: "dock-word",
-                        onclick: move |_| on_cards.call(true),
-                        {CARDS}
                     }
                 }
             }

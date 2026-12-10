@@ -1,14 +1,14 @@
-//! The deck's Cards on a phone, as the app draws them: a full-screen layer over the deck's
-//! Profile with a back button, the deck's head with its featured cards, the page's controls
+//! The deck's Cards below the deck page's side column breakpoint, as the app draws them: a
+//! full-screen layer over the deck's Profile, where a deck opens, with the nav's back arrow
+//! leaving the deck, the deck's head with its view switch and featured cards, the page's controls
 //! (Quick add for the owner, View, Group by, Boards and Show), then the List's groups with their
 //! price and cart or the stacks, in tap mode on a touch screen and under hover with a mouse, and
 //! the site footer at its end, as a screen ends. The owner's deck and a shared deck draw the same
 //! layer; only the owner's passes edit actions and the edit buttons in the dock.
 //!
-//! The layer sits on the overlay stack, so the OS back closes it as it closes a sheet, and a
-//! sheet it opens (the filter, a card's drawer) sits over it. Esc closes those sheets and
-//! leaves the layer open. The route holds it open
-//! (`?view=cards`, [`use_cards_route`]).
+//! The layer sits on the overlay stack, and a sheet it opens (the filter, a card's drawer) sits
+//! over it. Esc closes those sheets and leaves the layer open. The route holds it open: every
+//! route of the deck but its Profile's (`?view=profile`, [`use_view_route`]).
 
 use std::collections::{HashMap, HashSet};
 
@@ -31,42 +31,46 @@ use crate::inbound::chrome::leave_guard::use_route_overlay;
 use crate::inbound::router::Route;
 use crate::inbound::shell::{WebFooter, use_overlay_nav};
 
-/// The query a deck's route carries while its Cards are open.
-const CARDS_QUERY: &str = "view=cards";
+/// The query a deck's route carries while its Profile shows.
+const PROFILE_QUERY: &str = "view=profile";
 
-/// Opens (`true`) and closes (`false`) a deck's Cards through its route, `route` giving the
-/// deck's route with a view. Opening pushes the route with `?view=cards`, one history entry, so
-/// the browser's Back closes the layer. Closing goes back over that entry when the app has one
-/// behind it, the Profile it opened from, and otherwise (a link that opened on the Cards) puts the
-/// Profile in its place, so closing never leaves the deck. A close that comes from the browser's
-/// own back, which has already left the Cards, only records the Profile as the screen's place.
-pub(crate) fn use_cards_route(
+/// Moves a deck between its Cards and its Profile through its route, `route` giving the deck's
+/// route with a view. The Profile pushes the route with `?view=profile`, one history entry, so
+/// the browser's Back returns to the Cards. The Cards go back over that entry when the app has
+/// one behind it, the Cards the Profile opened from, and otherwise (a link that opened on the
+/// Profile) put the Cards in its place, so the move never leaves the deck. A pick of the view on
+/// show does nothing.
+pub(crate) fn use_view_route(
     route: impl Fn(Option<DeckView>) -> Route + 'static,
-) -> Callback<bool> {
+) -> Callback<DeckView> {
     let navigator = use_navigator();
-    // A tab that opens straight on the Cards gets the Profile under them, so Back lands there.
-    let profile_route = route(None);
-    let cards_route = route(Some(DeckView::Cards));
+    // A tab that opens straight on the Profile gets the Cards under it, so Back lands there.
+    let cards_route = route(None);
+    let profile_route = route(Some(DeckView::Profile));
     use_effect(move || {
-        if history().current_route().contains(CARDS_QUERY) && !navigator.can_go_back() {
-            navigator.replace(profile_route.clone());
-            navigator.push(cards_route.clone());
+        if history().current_route().contains(PROFILE_QUERY) && !navigator.can_go_back() {
+            navigator.replace(cards_route.clone());
+            navigator.push(profile_route.clone());
         }
     });
-    use_callback(move |open: bool| {
-        let on_cards = history().current_route().contains(CARDS_QUERY);
-        if open {
-            navigator.push(route(Some(DeckView::Cards)));
-        } else if on_cards && navigator.can_go_back() {
-            navigator.go_back();
-        } else {
-            navigator.replace(route(None));
+    use_callback(move |view: DeckView| {
+        let on_profile = history().current_route().contains(PROFILE_QUERY);
+        match view {
+            DeckView::Profile if !on_profile => {
+                navigator.push(route(Some(DeckView::Profile)));
+            }
+            DeckView::Cards if on_profile && navigator.can_go_back() => navigator.go_back(),
+            DeckView::Cards if on_profile => {
+                navigator.replace(route(None));
+            }
+            DeckView::Cards | DeckView::Profile => {}
         }
     })
 }
 
 /// The Cards layer; see the module's doc. `controls` are the page's own, `dock` the floating
-/// icon bar's buttons, and `on_close` closes the layer from its back button or the OS back.
+/// icon bar's buttons, and `on_close` leaves the deck from the nav's back arrow over the layer,
+/// as the page's own back arrow does.
 #[component]
 pub(crate) fn DeckCardsLayer(
     // The deck's sections, each with its rows, in the page's order.
@@ -98,7 +102,8 @@ pub(crate) fn DeckCardsLayer(
     actions: Option<DeckEditActions>,
     // The rows' buttons.
     host: DeckRowHost,
-    // The page's head (the name, its facts and the featured cards) and its controls.
+    // The page's head (the name, its facts, the view switch and the featured cards) and its
+    // controls.
     head: Element,
     controls: Element,
     // The floating icon bar's buttons.
@@ -124,9 +129,9 @@ pub(crate) fn DeckCardsLayer(
             kept.set(None);
         }
     });
-    // Its route's `?view=cards` entry is its history entry, so the overlay stack adds none.
+    // Its deck's route entry is its history entry, so the overlay stack adds none.
     use_route_overlay();
-    // The nav over the layer names the Cards, opens their hint and its back arrow closes them.
+    // The nav over the layer names the Cards, opens their hint and its back arrow leaves the deck.
     use_overlay_nav(open, TITLE.to_owned(), on_hint, on_close);
     let pointer = use_pointer();
     let touch = !pointer();

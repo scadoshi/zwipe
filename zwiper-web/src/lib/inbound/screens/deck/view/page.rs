@@ -1,11 +1,11 @@
-//! The deck on a wide window: the deck page both sites share, editing. The
-//! head names the deck over its facts and featured cards, as the shared page
-//! does (the page's `?` sits in the nav); the controls
-//! add Quick add and the Boards row; the bands are the editor's rows,
-//! opening inline with their actions as on the phone, the hover preview
-//! pinned to the side the cursor is not on; the stats fold under the cards;
-//! and the foot holds Warnings and Data. The head's more options menu holds
-//! Clear skips and Delete deck. The dock floats add,
+//! The owner's deck: the deck page both sites share, editing. The head names
+//! the deck over its facts, as the shared page does (the page's `?` sits in
+//! the nav), with the featured cards over the controls; the controls add
+//! Quick add and the Boards row; the bands are the editor's rows, opening
+//! inline with their actions as on the phone, the hover preview pinned to
+//! the side the cursor is not on; and the side column beside the cards holds
+//! Warnings with their fixes, the Profile, the stats and Data. The head's
+//! more options menu holds Clear skips and Delete deck. The dock floats add,
 //! remove, the filter and undo, then Edit, Clone and Share.
 
 use components::icons::{CloneIcon, DockIcon, EditIcon, MINUS, PLUS, ShareIcon, UNDO};
@@ -17,7 +17,7 @@ use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::DeckEntry;
 use zwipe_ui::deck::profile::DeckInfo;
-use zwipe_ui::deck::view::StatsProfile;
+use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::deck_cards::stacks::Reveal;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::screens::deck_view::{self, EDIT, MoreItem};
@@ -26,8 +26,8 @@ use zwipe_ui::{buy, deck_cards};
 use super::body::DeckPageBody;
 use super::dialogs::DeckDialogs;
 use super::panels::DataPanel;
-use super::profile::DeckFoot;
-use super::sections::{UnpricedEntry, WarningActions, WarningFixes};
+use super::profile::DeckWarnings;
+use super::sections::{UnpricedEntry, WarningActions, WarningFixes, warnings_count};
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_row::use_kept_card_overlays;
 use crate::inbound::cards::otag::use_otag_reveals;
@@ -54,10 +54,11 @@ pub fn DeckWidePage(
     fixed: ReadSignal<u32>,
     mut rows: Signal<Vec<DeckEntry>>,
     dialogs: DeckDialogs,
-    // On a phone, whether the Cards layer is open, what opens and closes it, and the Profile's
-    // dock before the cart and Cards.
-    cards_open: bool,
-    on_cards: Callback<bool>,
+    // Below the side column breakpoint, the view the route shows, what moves between the two,
+    // where the Cards layer's back arrow goes, and the Profile's dock before the cart.
+    deck_view: DeckView,
+    on_view: Callback<DeckView>,
+    on_leave: Callback<()>,
     profile_dock: Element,
     // Whether the deck's profile has loaded, which the Cards layer's Clone and Share wait for.
     profile_loaded: bool,
@@ -208,9 +209,11 @@ pub fn DeckWidePage(
         open: open_unpriced,
     };
     let name = held_profile.as_ref().map(|p| p.name.to_string());
+    // The head's warnings chip counts what the Warnings panel lists.
+    let warned = warnings_count(&warnings, Some(&unpriced));
     let facts = held_profile
         .as_ref()
-        .map(|p| DeckFacts::of_profile(p, metrics.as_ref(), shown));
+        .map(|p| DeckFacts::of_profile(p, metrics.as_ref(), shown).with_warnings(warned));
     let land_target = held_profile.as_ref().and_then(|p| p.land_target);
     let stats = held_profile.as_ref().map(StatsProfile::from);
     // On a phone, the Profile, read from the cards as edited here, as the wide page's facts are,
@@ -279,8 +282,9 @@ pub fn DeckWidePage(
             drawer_host: DeckRowHost { on_view_printing: None, ..row_host },
             overlays,
             examples,
-            cards_open,
-            on_cards,
+            shown: deck_view,
+            on_view,
+            on_leave,
             // The title's `?` over the Cards opens their hint.
             cards_hint: Callback::new(move |()| {
                 let mut hint_open = hint_open;
@@ -303,8 +307,8 @@ pub fn DeckWidePage(
             quick_add: rsx! {
                 QuickAdd { deck_id, entries, on_added: move |()| {} }
             },
-            foot: rsx! {
-                DeckFoot {
+            warnings: rsx! {
+                DeckWarnings {
                     loaded: loaded(),
                     warnings,
                     actions: Some(WarningActions {
@@ -313,13 +317,13 @@ pub fn DeckWidePage(
                         on_import: Callback::new(move |()| import_open.set(true)),
                     }),
                     unpriced,
-                    data: rsx! {
-                        DataPanel {
-                            on_import: Some(Callback::new(move |()| import_open.set(true))),
-                            on_export: Callback::new(move |()| export_open.set(true)),
-                            has_cards,
-                        }
-                    },
+                }
+            },
+            data: rsx! {
+                DataPanel {
+                    on_import: Some(Callback::new(move |()| import_open.set(true))),
+                    on_export: Callback::new(move |()| export_open.set(true)),
+                    has_cards,
                 }
             },
             // Add and remove, before the filter.

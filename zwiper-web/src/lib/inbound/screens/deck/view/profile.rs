@@ -1,5 +1,5 @@
-//! A deck's foot, the same for the owner's deck and a shared deck: Warnings and Data. A shared
-//! deck passes no warning actions, so its warnings read only, and its Data offers Export alone.
+//! A deck's Warnings panel, the same for the owner's deck and a shared deck. A shared deck passes
+//! no warning actions, so its warnings read only.
 
 use std::collections::HashSet;
 
@@ -7,7 +7,6 @@ use components::DeckFold;
 use dioxus::prelude::*;
 use zwipe_core::domain::deck::DeckWarning;
 
-use super::ghost::DeckFootGhost;
 use super::sections::{UnpricedEntry, WarningActions, WarningsBody, warnings_count};
 
 /// Whether the deck has had warnings this visit: true from the first render with any, and kept
@@ -22,32 +21,24 @@ fn use_warned(any: bool) -> bool {
     warned() || any
 }
 
-/// The wide page's foot: Warnings (with the owner's fixes) and the Data panel in a column. Until
-/// the deck is `loaded` it draws its ghost.
+/// Warnings, with the owner's fixes, once the deck is `loaded` and has had a warning this visit;
+/// nothing otherwise.
 #[component]
-pub(crate) fn DeckFoot(
+pub(crate) fn DeckWarnings(
     loaded: bool,
     warnings: Vec<DeckWarning>,
     actions: Option<WarningActions>,
     #[props(default)] unpriced: Option<UnpricedEntry>,
-    data: Element,
 ) -> Element {
     let count = warnings_count(&warnings, unpriced.as_ref());
     let warned = use_warned(count > 0);
     let folded: Signal<HashSet<String>> = components::use_kept("deck foot folded", HashSet::new);
-    if !loaded {
-        return rsx! {
-            DeckFootGhost {}
-        };
+    if !loaded || !warned {
+        return rsx! {};
     }
     rsx! {
-        div { class: "web-column",
-            if warned {
-                DeckFold { fold_key: "Warnings", title: "Warnings ({count})", folded,
-                    WarningsBody { warnings, actions, unpriced }
-                }
-            }
-            {data}
+        DeckFold { fold_key: "Warnings", title: "Warnings ({count})", folded,
+            WarningsBody { warnings, actions, unpriced }
         }
     }
 }

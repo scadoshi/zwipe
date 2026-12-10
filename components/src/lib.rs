@@ -260,17 +260,18 @@ pub use deck_entry::{DeckEntry, DeckGroups, DeckUngrouped};
 pub use deck_fold_ghost::{DeckBandsGhost, DeckFoldGhost, DeckProfileGhost};
 pub use deck_form::{DeckFields, DeckFormPickers, DeckFormSkeleton};
 pub use deck_group::DeckGroupSection;
-pub use deck_head_ghost::{DeckHeadGhost, GhostWords};
+pub use deck_head_ghost::{DeckHeadGhost, FeaturedRowGhost, GhostWords};
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
 pub use deck_list_controls::DeckListControls;
 pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost};
 pub use deck_page::{
-    DeckBand, DeckControls, DeckControlsGhost, DeckFacts, DeckFold, DeckHead, DeckPage,
-    DeckSection, FeaturedCard, GroupFold, NO_CARDS, sections,
+    DeckBand, DeckControls, DeckControlsGhost, DeckFacts, DeckFeatured, DeckFold, DeckHead,
+    DeckPage, DeckSection, DeckViewSwitch, DeckViewSwitchGhost, FeaturedCard, GroupFold, NO_CARDS,
+    sections,
 };
 pub use deck_stats::{
     BudgetBody, CurrencyChips, DeckStats, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody,
-    ProfileRows, StatHints, StatTopic, TagsBody, charted, draw_odds_hint, first_folded,
+    ProfileRows, StatHints, StatTopic, StatsOrder, TagsBody, charted, draw_odds_hint, first_folded,
     use_stat_hints,
 };
 pub use deck_warning_row::{DeckUnpricedRow, DeckWarningFix, DeckWarningRow, WarningRowKind};
@@ -307,8 +308,8 @@ pub use logout_dialog::LogoutDialog;
 pub use long_value::LongValue;
 pub use maybeboard_controls::{MaybeboardGhost, ShowArtRow, SortRow, SuggestedGhost};
 pub use media::{
-    COMPUTER_QUERY, KIT_MODAL_PX, POINTER_QUERY, STATS_COLUMN_PX, WIDE_PX, use_computer,
-    use_min_width, use_pointer, use_wide, use_wide_crossing,
+    COMPUTER_QUERY, DECK_SIDE_PX, KIT_MODAL_PX, POINTER_QUERY, STATS_COLUMN_PX, WIDE_PX,
+    use_computer, use_min_width, use_pointer, use_wide, use_wide_crossing,
 };
 pub use media_frame::{MediaFrame, MediaSize};
 pub use meld::{MeldFetch, MeldSource, MeldToggle, use_meld};
@@ -410,7 +411,7 @@ pub const GUIDES_CSS: &str = include_str!("../assets/guides.css");
 pub const MEDIA_FRAME_JS: &str = include_str!("../assets/media_frame.js");
 
 /// The deck page's cards on the two web sites: the wide page, the list's two columns from
-/// 1400px, the rows' rules and the Stacks view. Load it after [`MAGIC_CSS`] and the screen rules.
+/// 75rem, the rows' rules and the Stacks view. Load it after [`MAGIC_CSS`] and the screen rules.
 /// The phone apps draw their stacks with their own rules and leave it out.
 pub const DECK_PAGE_CSS: &str = include_str!("../assets/deck_page.css");
 

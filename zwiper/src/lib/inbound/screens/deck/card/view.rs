@@ -24,6 +24,7 @@ use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck::copies;
+use zwipe_ui::deck::view::DeckView;
 use zwipe_ui::deck_cards::keys::RowInfo;
 use zwipe_ui::deck_cards::stacks::{
     CardsView, DEAL_DURATION, DEAL_STAGGER_CAP, DealCue, Reveal, deal_delay,
@@ -1125,6 +1126,19 @@ pub fn View(deck_id: Uuid) -> Element {
                         div { class: "deck-cards-header",
                             div { class: "skeleton-bar skeleton-deck-list-title" }
                             span { class: "stat-chip ghost-box", "Commander" }
+                        }
+                    }
+
+                    // Under the header, the switch to the deck's Profile, which pushes its route
+                    // so the OS back returns here.
+                    if deck_name.is_empty() && !loaded {
+                        components::DeckViewSwitchGhost { shown: DeckView::Cards }
+                    } else {
+                        components::DeckViewSwitch {
+                            shown: DeckView::Cards,
+                            on_pick: move |view: DeckView| {
+                                navigator.push(Router::ViewDeck { deck_id, view: Some(view) });
+                            },
                         }
                     }
 
