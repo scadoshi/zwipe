@@ -149,3 +149,37 @@ fn only_wubrg_codes_count_as_data() {
         "a code outside WUBRG is no data"
     );
 }
+
+#[test]
+fn the_shares_round_each_count_against_the_total_and_skip_empty_colors() {
+    let counts = ColorCounts {
+        cards: [1, 0, 0, 0, 2],
+        colorless: 0,
+    };
+    let shares: Vec<(Option<Color>, u32)> = counts
+        .shares()
+        .into_iter()
+        .map(|share| (share.color, share.pct))
+        .collect();
+    assert_eq!(shares, [(Some(Color::White), 33), (Some(Color::Green), 67)]);
+    assert!(ColorCounts::default().shares().is_empty(), "no cards");
+}
+
+#[test]
+fn mostly_names_the_top_two_colors_and_leaves_colorless_out() {
+    let counts = |cards, colorless| ColorCounts { cards, colorless };
+    assert_eq!(
+        counts([5, 0, 1, 0, 3], 9).mostly().as_deref(),
+        Some("Mostly white and green")
+    );
+    assert_eq!(
+        counts([0, 0, 0, 4, 0], 0).mostly().as_deref(),
+        Some("Mostly red")
+    );
+    assert_eq!(
+        counts([2, 2, 2, 0, 0], 0).mostly().as_deref(),
+        Some("Mostly white and blue"),
+        "a tie goes to the earlier color"
+    );
+    assert_eq!(counts([0; 5], 3).mostly(), None);
+}

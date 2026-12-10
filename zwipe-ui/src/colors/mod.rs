@@ -46,6 +46,49 @@ impl ColorCounts {
             .collect()
     }
 
+    /// One share per color with cards, in WUBRG order then colorless: its count as a percent of every count together, rounded, for Home's colors bar.
+    #[must_use]
+    pub fn shares(&self) -> Vec<Share> {
+        let total = self
+            .cards
+            .iter()
+            .copied()
+            .chain([self.colorless])
+            .fold(0_u64, |sum, n| sum.saturating_add(u64::from(n)));
+        let share = |color: Option<Color>, count: u32| Share {
+            color,
+            count,
+            pct: share_pct(count, total),
+        };
+        Color::all()
+            .into_iter()
+            .zip(self.cards)
+            .map(|(color, count)| share(Some(color), count))
+            .chain([share(None, self.colorless)])
+            .filter(|share| share.count > 0)
+            .collect()
+    }
+
+    /// The line over Home's colors bar naming the two colors with the most cards, as "Mostly white and green", or the one there is; colorless is left out, and a tie goes to the earlier color in WUBRG. `None` with no colored card.
+    #[must_use]
+    pub fn mostly(&self) -> Option<String> {
+        let mut colored: Vec<(Color, u32)> = Color::all()
+            .into_iter()
+            .zip(self.cards)
+            .filter(|(_, count)| *count > 0)
+            .collect();
+        colored.sort_by(|a, b| b.1.cmp(&a.1));
+        let mut names = colored
+            .into_iter()
+            .take(2)
+            .map(|(color, _)| color.to_long_name().to_lowercase());
+        let first = names.next()?;
+        Some(match names.next() {
+            Some(second) => format!("Mostly {first} and {second}"),
+            None => format!("Mostly {first}"),
+        })
+    }
+
     /// Whether the counts have anything to draw: a colored or colorless card.
     #[must_use]
     pub fn has_cards(&self) -> bool {
@@ -96,6 +139,26 @@ fn bar_pct(count: u32, max: u32) -> u32 {
         .checked_div(max)
         .unwrap_or(0)
         .max(BAR_SLIVER_PCT)
+}
+
+/// `count` as a percent of `total`, rounded to the nearest whole; 0 when `total` is.
+fn share_pct(count: u32, total: u64) -> u32 {
+    let scaled = u64::from(count)
+        .saturating_mul(200)
+        .checked_div(total)
+        .unwrap_or(0);
+    u32::try_from(scaled.saturating_add(1) / 2).unwrap_or(100)
+}
+
+/// One color's segment of Home's colors bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Share {
+    /// The segment's color, `None` for colorless.
+    pub color: Option<Color>,
+    /// Cards whose color identity includes the color, or that have none.
+    pub count: u32,
+    /// The count as a percent of every count together, rounded.
+    pub pct: u32,
 }
 
 /// One color bar.
