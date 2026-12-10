@@ -498,7 +498,9 @@ button {
     border-radius: var(--chip-radius);
     font-family: inherit;
     font-weight: 500;
-    white-space: nowrap;
+    /* Kept spaces, so a space beside the bold part of a search match survives
+       the chip laying its text runs out as flex items. */
+    white-space: pre;
     color: var(--text-primary);
     background: color-mix(in srgb, var(--text-primary) 12%, transparent);
     cursor: pointer;
