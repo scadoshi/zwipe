@@ -3645,7 +3645,7 @@ html.keyboard-up .swipe-dock-pair {
 .deck-head-card-chips {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--space-1);
     margin-top: var(--space-2);
     min-width: 0;
@@ -3655,11 +3655,11 @@ html.keyboard-up .swipe-dock-pair {
    its own, the card's full width, wrapping inside the chip rather than
    cutting a long name short. */
 .featured-name {
-    align-self: stretch;
     min-width: 0;
+    max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
-    text-align: center;
+    text-align: left;
 }
 
 /* The line under a featured card's name: its role chip, then Flip and Meld
@@ -4459,7 +4459,9 @@ h3.group-heading {
     align-self: center;
 }
 
-.group-head .btn-action {
+/* A word button in a heading; an icon button keeps its square, or the side
+   padding would squeeze its icon. */
+.group-head .btn-action:not(.btn-icon) {
     padding: 0 0.75rem;
 }
 
@@ -5802,4 +5804,10 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 .stat-chip-zone {
     --tone: var(--color-command);
     --tone-ink: var(--ink-color-command, var(--color-command));
+}
+
+/* The dock's buttons sit as close as the nav's icon buttons, so the two
+   icon rows on a page share one spacing. */
+.action-dock {
+    gap: 2px;
 }

@@ -1729,12 +1729,13 @@ body {
     /* Quick add is as wide as its bar, as the deck page's is, so its results
        center and wrap under the field rather than across the page. */
     .web-maybeboard .quick-add {
-        width: fit-content;
-        max-width: 100%;
+        width: 100%;
     }
 
     .web-maybeboard .quick-add .input-clear-wrap:has(> #commander-maybeboard-search) {
-        width: var(--web-field-max);
+        flex: 1 1 auto;
+        width: auto;
+        max-width: none;
     }
 
     .web-maybeboard .quick-add > .quick-add-results {
@@ -1780,6 +1781,14 @@ body {
 
     .deck-main > .deck-controls .input-clear-wrap:has(> #quick-add) {
         max-width: none;
+    }
+}
+
+/* Beside two columns of rows, the controls are one column wide, so Quick
+   add's field ends where the rows under it end. */
+@media (min-width: 75rem) {
+    .deck-main > .deck-controls {
+        width: calc((100% - var(--space-4)) / 2);
     }
 }
 
