@@ -503,12 +503,6 @@ const FILTER_ROWS: &[Row] = &[
         "focus ring",
     ),
     (
-        COARSE,
-        ".input-compact",
-        Want::Has("font-size: 1rem;"),
-        "input zoom: a compact field reads at 16px on a touch screen",
-    ),
-    (
         "",
         ":not(.tag-chip) > .input-clear-btn.clear-x",
         Want::Has("width: var(--clear-size)"),

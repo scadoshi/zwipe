@@ -129,21 +129,6 @@
     border-radius: 0.2em;
 }
 
-.input-compact {
-    padding: var(--space-2);
-    margin-bottom: var(--space-2);
-    font-size: 0.875rem;
-    border-radius: var(--chip-radius);
-}
-
-/* On a touch screen a compact field reads at 16px, under which iOS zooms
-   the page into the field as it takes focus. */
-@media (pointer: coarse) {
-    .input-compact {
-        font-size: 1rem;
-    }
-}
-
 /* A compact field in the kit's clear wrap keeps the compact spacing under
    it. */
 .input-clear-wrap:has(> .input-compact) {
