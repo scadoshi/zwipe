@@ -155,6 +155,11 @@ body {
     overflow-y: auto;
 }
 
+/* Home's inspected hand card holds the screen still under its veil. */
+.web-main > .web-scroll-screen:has(.home-hand[data-inspect]) {
+    overflow-y: hidden;
+}
+
 .web-scroll-screen > .screen-content,
 .web-scroll-screen > .screen-content.card-swipe {
     order: 1;

@@ -4003,6 +4003,197 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
+/* An inspected card (data-inspect, set by home_hand.rs on the card's li and
+   the hand), the same at every width. The card's link leaves the hand for a
+   fixed box over its slot (--slot-left, --slot-top, --slot-width), then
+   moves (--inspect-x, --inspect-y) and grows (--inspect-scale) about its
+   bottom center to the middle of the window, upright, over the veil and the
+   header. The fixed box shares its first frame with the slot and the
+   link's transforms keep their list, so the move eases from where the card
+   was selected, pile or fan. The slot keeps its height. The hand stops
+   isolating, so the card (300), its chips (301), its button (302) and the
+   veil (299, the hand's next sibling) stack together in the page's
+   stacking context; the hand's clip never holds a fixed box.
+
+   The chips leave the card for a layer as wide as the window that ends
+   --space-4 over the card's top (--inspect-top), centered on one row: the
+   label keeps its words on one line, a name wraps to a second and then cuts
+   off. The button stands centered --space-4 under the card's bottom
+   (--inspect-bottom). Both fade in as the card arrives. Sent back
+   (data-inspect="back"), the card eases home with its chips and button
+   hidden and the veil fading; the veil takes presses until the card is
+   back, and they come in again as the selected card's. The veil is a
+   sheet's: the overlay wash and a blur. While a card is inspected, or on
+   its way back, nothing scrolls. */
+.home-hand[data-inspect] {
+    isolation: auto;
+}
+
+.home-hand-card[data-inspect] {
+    --lift-z: 300;
+    --lift-z-time: 0s;
+    aspect-ratio: 488 / 680;
+}
+
+.home-hand-card[data-inspect] > .home-hand-link {
+    position: fixed;
+    top: var(--slot-top);
+    left: var(--slot-left);
+    width: var(--slot-width);
+    margin: 0;
+    transition:
+        transform 320ms var(--lift-ease),
+        z-index 0s;
+}
+
+.home-hand-card[data-inspect="open"] > .home-hand-link {
+    --gather-x: 0px;
+    --gather-y: 0px;
+    --drag-x: var(--inspect-x);
+    --drag-y: var(--inspect-y);
+    --lift-turn: calc(-1 * var(--pose-turn));
+    --lift-rise: calc(-1 * var(--pose-drop));
+    --lift-scale: var(--inspect-scale);
+    touch-action: none;
+}
+
+/* The focus ring would grow with the card into a thick frame. */
+.home-hand-card[data-inspect] > .home-hand-link:focus-visible .home-hand-face {
+    outline: none;
+}
+
+.home-hand[data-inspect] > .home-hand-card[data-inspect="open"] > .home-hand-labels {
+    position: fixed;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    box-sizing: border-box;
+    height: calc(var(--inspect-top) - var(--space-4));
+    padding: 0 var(--space-4);
+    transform: none;
+    visibility: visible;
+    transition: none;
+}
+
+.home-hand[data-inspect] > .home-hand-card[data-inspect="open"] > .home-hand-labels > .home-hand-label-row {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    translate: none;
+    visibility: visible;
+    animation: home-hand-inspect-in 160ms ease 200ms both;
+}
+
+.home-hand[data-inspect] > .home-hand-card[data-inspect="open"] .home-hand-chip,
+.home-hand[data-inspect] > .home-hand-card[data-inspect="open"] .home-hand-countdown {
+    position: static;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    padding: var(--space-1) var(--space-3);
+    font-size: 0.875rem;
+    translate: none;
+    opacity: 1;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: none;
+}
+
+.home-hand[data-inspect] > .home-hand-card[data-inspect="open"] .home-hand-name {
+    display: -webkit-box;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: min(100%, 18rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.home-hand[data-inspect] > .home-hand-card[data-inspect="open"] .home-hand-chip-short {
+    display: none;
+}
+
+.home-hand[data-inspect] > .home-hand-card[data-inspect="open"] .home-hand-chip-full {
+    position: static;
+    width: auto;
+    max-width: none;
+    white-space: nowrap;
+    translate: none;
+    opacity: 1;
+    transition: none;
+}
+
+.home-hand[data-inspect] > .home-hand-card[data-inspect="open"] > .home-hand-go {
+    position: fixed;
+    inset: var(--inspect-bottom) 0 auto;
+    transform: none;
+}
+
+.home-hand[data-inspect] > .home-hand-card[data-inspect="open"] > .home-hand-go > .btn-action {
+    top: var(--space-4);
+    animation: home-hand-inspect-in 160ms ease 200ms both;
+}
+
+.home-hand[data-inspect] > .home-hand-card[data-inspect="back"] .home-hand-label-row,
+.home-hand[data-inspect] > .home-hand-card[data-inspect="back"] > .home-hand-go > .btn-action {
+    visibility: hidden;
+    animation: none;
+}
+
+.home-hand-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 299;
+    margin: 0;
+    visibility: hidden;
+    opacity: 0;
+    background: var(--bg-overlay);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    pointer-events: none;
+    /* iOS Safari sends a tap on a plain div to its click handler only when it shows a pointer. */
+    cursor: pointer;
+    touch-action: none;
+    transition:
+        opacity 320ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        visibility 0s linear 320ms;
+}
+
+.home-hand[data-inspect] + .home-hand-veil {
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+        opacity 320ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        visibility 0s;
+}
+
+.home-hand[data-inspect="open"] + .home-hand-veil {
+    opacity: 1;
+}
+
+:root:has(.home-hand[data-inspect]),
+:not(.web-scroll-screen) > .screen-content:has(.home-hand[data-inspect]) {
+    overflow-y: hidden;
+}
+
+@keyframes home-hand-inspect-in {
+    from {
+        opacity: 0;
+    }
+}
+
 @keyframes home-hand-go-in {
     from {
         opacity: 0;
@@ -5882,6 +6073,17 @@ h3.group-heading {
 
     .home-hand[data-selected] > .home-hand-card.lifted .home-hand-label-row,
     .home-hand[data-selected] > .home-hand-card.lifted > .home-hand-go > .btn-action {
+        animation: none;
+    }
+
+    .home-hand-card[data-inspect] > .home-hand-link,
+    .home-hand-veil,
+    .home-hand[data-inspect] + .home-hand-veil {
+        transition: none;
+    }
+
+    .home-hand[data-inspect] > .home-hand-card[data-inspect="open"] > .home-hand-labels > .home-hand-label-row,
+    .home-hand[data-inspect] > .home-hand-card[data-inspect="open"] > .home-hand-go > .btn-action {
         animation: none;
     }
 
