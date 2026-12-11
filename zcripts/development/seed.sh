@@ -2,7 +2,9 @@
 # Seeds accounts, decks, deck cards and swipes on a LOCAL database for testing
 # a branch before it merges: seed_tester gets a busy year of activity, the
 # numbered accounts the swipes that built their decks, and the pooled signal
-# tables the sum of them all. Refuses any database that isn't on this machine.
+# tables the sum of them all. Commanders with synergy data get stand-in
+# profiles so suggestions have something to rank. Refuses any database that
+# isn't on this machine.
 #
 # Usage: DATABASE_URL=postgres://user@localhost:5432/zwipe zcripts/development/seed.sh <small|load|reset> [--reset] [seed]
 #   small    the three test accounts and 40 users
@@ -53,3 +55,6 @@ ACTIVITY_SEED="$(printf '0.%03d' $((SEED % 1000)))"
 } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -v seed_user=seed_tester -v seed="$ACTIVITY_SEED"
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q < "$DIR/seed_pools.sql"
+
+# Commander profiles, so suggestions rank on a database no worker has filled.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q < "$DIR/seed_profiles.sql"
