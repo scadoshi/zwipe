@@ -981,19 +981,6 @@ fn a_resting_card_names_its_area_and_a_lifted_one_says_what_it_is() {
 }
 
 #[test]
-fn a_lifted_deck_or_set_card_names_its_deck_or_set() {
-    assert_eq!(
-        Area::LastDeck("Elves".to_owned()).lifted_label(),
-        "Last deck modified: Elves"
-    );
-    assert_eq!(
-        Area::NewestSet("Duskmourn".to_owned()).lifted_label(),
-        "Latest set: Duskmourn"
-    );
-    assert_eq!(Area::Suggested.lifted_label(), "Suggested commander");
-}
-
-#[test]
 fn the_hand_ghosts_until_homes_own_reply_lands() {
     let (mut state, effects) = load(cold());
     let _ = state.update(Action::DecksLoaded {

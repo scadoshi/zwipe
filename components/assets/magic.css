@@ -3529,9 +3529,6 @@ html.keyboard-up .swipe-dock-pair {
     top: 50%;
     left: 50%;
     width: max-content;
-    max-width: min(26rem, 100vw - 4 * var(--space-4));
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
     translate: -50% -50%;
     opacity: 0;
@@ -3619,6 +3616,22 @@ html.keyboard-up .swipe-dock-pair {
         translate 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
         opacity 100ms ease var(--full-delay, 0ms);
     font-variant-numeric: tabular-nums;
+}
+
+/* A deck's or a set's name, on the countdown's spot beside the label chip
+   and moving as it does, in the label chip's own colors. A long name cuts
+   off instead of stretching across the hand. */
+.home-hand-name {
+    --tone: var(--text-primary);
+    --tone-ink: var(--text-primary);
+    --tone-base: var(--bg-primary);
+    display: block;
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--tone-ink);
+    background-color: color-mix(in srgb, var(--tone) 12%, var(--tone-base));
+    font-variant-numeric: normal;
 }
 
 /* The first-deck card back: its line and Create deck low on the back. */

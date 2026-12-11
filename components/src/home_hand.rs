@@ -403,7 +403,7 @@ fn HandLink(
                 }
             }
             // One chip holding both wordings, so the lift reads as one chip changing its words.
-            span { class: if expires_at.is_some() { "home-hand-labels home-hand-timed" } else { "home-hand-labels" },
+            span { class: if expires_at.is_some() || card.area.subject().is_some() { "home-hand-labels home-hand-timed" } else { "home-hand-labels" },
                 span {
                     class: "stat-chip home-hand-chip",
                     "aria-hidden": "true",
@@ -411,7 +411,11 @@ fn HandLink(
                         document::eval(CHIP_FIT_JS);
                     },
                     span { class: "home-hand-chip-short", {card.area.short_label()} }
-                    span { class: "home-hand-chip-full", "{card.area.lifted_label()}" }
+                    span { class: "home-hand-chip-full", {card.area.label()} }
+                }
+                // The deck's or the set's name, on a chip of its own beside the label.
+                for subject in card.area.subject() {
+                    span { class: "stat-chip home-hand-countdown home-hand-name", "aria-hidden": "true", "{subject}" }
                 }
                 // Keyed by the expiry, so a new featured card counts down afresh.
                 for expires_at in expires_at {
@@ -499,7 +503,7 @@ mod tests {
         );
         assert!(
             html.contains(
-                r#"<span class="home-hand-chip-short">Deck</span><span class="home-hand-chip-full">Last deck modified: Elves</span>"#
+                r#"<span class="home-hand-chip-short">Deck</span><span class="home-hand-chip-full">Last deck modified</span></span><span class="stat-chip home-hand-countdown home-hand-name" aria-hidden="true">Elves</span>"#
             ),
             "{html}"
         );
