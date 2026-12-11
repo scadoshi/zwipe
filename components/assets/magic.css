@@ -3227,7 +3227,10 @@ html.keyboard-up .swipe-dock-pair {
    card's width, at Scryfall's 488 by 680), and its chip of one 0.75rem line
    (1.175rem with its border) sits 0.75rem over it, both grown 6%, so 3.6rem
    plus 0.084 of a card. Room below holds the outer cards' lowest corners:
-   the outer drop, half a card turned by the outer turn, and the shadow.
+   the outer drop, half a card turned by the outer turn, and the shadow,
+   and at least the selected card's button (--go-room: the card's bottom
+   sits 1.5rem over its slot's, the button --space-4 under it and 2.1875rem
+   tall), selected or not, so selecting moves nothing below the hand.
    --hand-strip is how much of a card shows past the one before it, in the
    card's own width. */
 .home-hand {
@@ -3236,12 +3239,13 @@ html.keyboard-up .swipe-dock-pair {
     /* The clear room on each side of the row of cards, measured by the hand's script: an end
        card's lifted chips may reach that far past the row to stay centered over their card. */
     --hand-free: 0px;
+    --go-room: calc(var(--space-4) + 2.1875rem - 1.5rem);
     isolation: isolate;
     display: flex;
     justify-content: center;
     margin: 0;
     padding: calc(3.6rem + var(--hand-w) * 0.084) var(--space-2)
-        calc(var(--fan-drop) + var(--hand-w) * 0.5 * sin(var(--fan-turn)) + var(--space-2));
+        calc(max(var(--fan-drop) + var(--hand-w) * 0.5 * sin(var(--fan-turn)), var(--go-room)) + var(--space-2));
     list-style: none;
     overflow-x: clip;
     overflow-y: visible;
@@ -3662,9 +3666,38 @@ html.keyboard-up .swipe-dock-pair {
     background-color: var(--bg-primary);
 }
 
-/* The button a phone's gathered card shows under it; never wider up. */
+/* The selected card's button: a box over the card's slot, its button
+   centered --space-4 under the card's bottom and drawn over the cards
+   around it, a hovered one included. Wide, the selected card's bottom sits
+   1.5rem over its slot's (--go-rise); on a phone a gathered hand moves the
+   box with the card (--gather-x, --gather-y resolve against the slot's
+   size as the card's do). Hidden it takes no focus or pointer; it comes in
+   as the card lifts and leaves at once when the card is put back. */
 .home-hand-go {
-    display: none;
+    --go-rise: -1.5rem;
+    position: absolute;
+    inset: 0;
+    z-index: calc(var(--lift-z, 0) + 2);
+    transform: translate(var(--gather-x, 0px), calc(var(--gather-y, 0px) + var(--go-rise)));
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.home-hand-go > .btn-action {
+    position: absolute;
+    top: calc(100% + var(--space-4));
+    left: 50%;
+    translate: -50% 0;
+    white-space: nowrap;
+}
+
+.home-hand[data-selected] > .home-hand-card.lifted > .home-hand-go {
+    visibility: visible;
+}
+
+.home-hand[data-selected] > .home-hand-card.lifted > .home-hand-go > .btn-action {
+    pointer-events: auto;
+    animation: home-hand-go-in 140ms ease 120ms both;
 }
 
 /* A phone's hand: two rows, the first four cards over the rest, each row
@@ -3837,8 +3870,8 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
-/* A phone's gathered hand (data-gathered, set by home_hand.rs while a tap
-   has lifted a card). The tapped card slides to the middle of the hand's
+/* A phone's gathered hand (data-selected, set by home_hand.rs while a card
+   is selected). The tapped card slides to the middle of the hand's
    lowest row, upright, and grows by --gather-scale about its bottom, so it
    stays inside the hand's box and nothing below moves. The other cards
    slide into a pile behind it at the same size, each turned --pile-turn
@@ -3866,7 +3899,7 @@ html.keyboard-up .swipe-dock-pair {
             visibility 0s linear 240ms;
     }
 
-    .home-hand[data-gathered] > .home-hand-card {
+    .home-hand[data-selected] > .home-hand-card {
         --gather-x: calc(
             -1 * (var(--gather-strips) * (var(--strip-base) - (100% * 680 / 488 - var(--chip-half)) * var(--lean))
                 + var(--gather-ch) * var(--label-char))
@@ -3877,31 +3910,31 @@ html.keyboard-up .swipe-dock-pair {
         --lift-scale: var(--gather-scale);
     }
 
-    .home-hand[data-gathered] > .home-hand-card.lifted {
+    .home-hand[data-selected] > .home-hand-card.lifted {
         --lift-turn: calc(-1 * var(--pose-turn));
     }
 
-    .home-hand[data-gathered] > .home-hand-card::before,
-    .home-hand[data-gathered] > .home-hand-card > .home-hand-face {
+    .home-hand[data-selected] > .home-hand-card::before,
+    .home-hand[data-selected] > .home-hand-card > .home-hand-face {
         pointer-events: none;
     }
 
     /* Seven shadows on one spot read as a dark pool over the chips and the
        button, so only the top card keeps its own. */
-    .home-hand[data-gathered] > .home-hand-card:not(.lifted) .home-hand-face {
+    .home-hand[data-selected] > .home-hand-card:not(.lifted) .home-hand-face {
         box-shadow: none;
     }
 
-    .home-hand[data-gathered] > .home-hand-card > .home-hand-labels {
+    .home-hand[data-selected] > .home-hand-card > .home-hand-labels {
         visibility: hidden;
         transition-delay: 0s;
     }
 
-    .home-hand[data-gathered] > .home-hand-card.lifted > .home-hand-labels {
+    .home-hand[data-selected] > .home-hand-card.lifted > .home-hand-labels {
         --lift-scale: 1;
     }
 
-    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-label-row {
+    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-label-row {
         position: absolute;
         bottom: calc(var(--gather-scale) * 100% + var(--space-4));
         left: 50%;
@@ -3916,8 +3949,8 @@ html.keyboard-up .swipe-dock-pair {
         animation: home-hand-focus-labels 140ms ease 120ms both;
     }
 
-    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-chip,
-    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-countdown {
+    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-chip,
+    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-countdown {
         position: static;
         flex: 0 0 auto;
         box-sizing: border-box;
@@ -3933,7 +3966,7 @@ html.keyboard-up .swipe-dock-pair {
         transition: none;
     }
 
-    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-name {
+    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-name {
         display: -webkit-box;
         flex: 0 1 auto;
         min-width: 0;
@@ -3946,11 +3979,11 @@ html.keyboard-up .swipe-dock-pair {
         line-clamp: 2;
     }
 
-    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-chip-short {
+    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-chip-short {
         display: none;
     }
 
-    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-chip-full {
+    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-chip-full {
         position: static;
         width: auto;
         max-width: none;
@@ -3960,41 +3993,13 @@ html.keyboard-up .swipe-dock-pair {
         transition: none;
     }
 
-    .home-hand[data-gathered] .home-hand-link:focus-visible .home-hand-face {
+    .home-hand[data-selected] .home-hand-link:focus-visible .home-hand-face {
         outline: none;
     }
 
-    /* The gathered card's button: a box over the card's slot that moves
-       with it (--gather-x, --gather-y resolve against the slot's size as
-       the card's do), its button centered --space-4 under the card's
-       bottom, which the gathering keeps on the slot's. Hidden it takes no
-       focus or pointer; it comes in as the label row does and leaves at
-       once when the hand fans back. */
+    /* The gathering keeps the selected card's bottom on its slot's. */
     .home-hand-go {
-        position: absolute;
-        inset: 0;
-        z-index: calc(var(--lift-z, 0) + 1);
-        display: block;
-        transform: translate(var(--gather-x, 0px), var(--gather-y, 0px));
-        visibility: hidden;
-        pointer-events: none;
-    }
-
-    .home-hand-go > .btn-action {
-        position: absolute;
-        top: calc(100% + var(--space-4));
-        left: 50%;
-        translate: -50% 0;
-        white-space: nowrap;
-    }
-
-    .home-hand[data-gathered] > .home-hand-card.lifted > .home-hand-go {
-        visibility: visible;
-    }
-
-    .home-hand[data-gathered] > .home-hand-card.lifted > .home-hand-go > .btn-action {
-        pointer-events: auto;
-        animation: home-hand-go-in 140ms ease 120ms both;
+        --go-rise: 0rem;
     }
 }
 
@@ -5875,8 +5880,8 @@ h3.group-heading {
         transition: none;
     }
 
-    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-label-row,
-    .home-hand[data-gathered] > .home-hand-card.lifted > .home-hand-go > .btn-action {
+    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-label-row,
+    .home-hand[data-selected] > .home-hand-card.lifted > .home-hand-go > .btn-action {
         animation: none;
     }
 

@@ -6,15 +6,17 @@
 //! drawn over the neighboring cards so its words always show. Under a mouse or keyboard focus a
 //! card eases out of the hand and straightens, and its chip travels to center above it and says
 //! what the card is ("Last deck modified", "Featured card"). Under a mouse the lifted card leans
-//! toward the pointer with the deck page's card tilt and its shine. A click or Enter goes there.
-//! On a phone a tapped card gathers the hand: it slides to the middle of the hand's lowest row,
-//! upright and a little larger, over a pile of the other cards, with its long label and the name
-//! or countdown centered above it and a button under it naming where it goes ("Open deck"). The
-//! button goes there; a tap on the card or anywhere else fans the hand back ([`AWAY_JS`]).
+//! toward the pointer with the deck page's card tilt and its shine.
+//!
+//! A click, a tap, Enter or Space selects a card, the same at every width: it stays lifted with
+//! its chips shown and a button under it naming where it goes ("Open deck"), the only way from a
+//! card to its page. Selecting it again, Escape, or a press anywhere else puts it back
+//! ([`AWAY_JS`]). On a phone a selected card also gathers the hand: it slides to the middle of the
+//! hand's lowest row, upright and a little larger, over a pile of the other cards, with its long
+//! label and the name or countdown centered above it.
 //! A mouse can also pick a card up and drag it about the window, and let go it springs back into
-//! its slot without going anywhere ([`DRAG_JS`]).
-//! On a wider touch screen the first tap lifts a card and the second goes. A hand of more than
-//! [`NARROW_HAND`] cards shows only its first [`NARROW_HAND`] on a phone. A user with no deck
+//! its slot without selecting it ([`DRAG_JS`]).
+//! A hand of more than [`NARROW_HAND`] cards shows only its first [`NARROW_HAND`] on a phone. A user with no deck
 //! finds a card back at the hand's end holding Create deck. The look is the `.home-hand*` rules
 //! in `magic.css`.
 
@@ -31,13 +33,6 @@ use zwipe_ui::screens::home::{
 use crate::card_lift::standard_back_url;
 use crate::card_tilt::use_card_tilt;
 use crate::sleep::sleep_ms;
-
-/// Whether the screen is a phone's, where a tapped card gathers the hand: the media query of the
-/// phone-only `.home-hand*` rules in `magic.css`. There a second tap on the gathered card blurs it,
-/// which fans the hand back, and answers `true`.
-const GATHERS_JS: &str = r"if (!matchMedia('(max-width: 599px)').matches) return false;
-document.activeElement?.blur();
-return true;";
 
 /// How often the featured card's countdown ticks, in milliseconds.
 const TICK_MS: u32 = 1000;
@@ -114,7 +109,7 @@ window.__zwipeHandChips();";
 /// window or the window losing focus sends it home: `data-drag="back"` while it springs back for
 /// `BACK` ms, then into the hand again. The click a drag ends in is eaten, so it never goes; a
 /// press without the move is a plain click. Touch, pen, other buttons, modifier keys, the
-/// first-deck card back, a gathered card's button and `prefers-reduced-motion` never drag.
+/// first-deck card back, a selected card's button and `prefers-reduced-motion` never drag.
 /// magic.css draws it.
 const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
   window.__zwipeHandDrag = true;
@@ -208,7 +203,7 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
   document.addEventListener('selectstart', (e) => { if (d) e.preventDefault(); });
 }";
 
-/// Fans a phone's gathered hand back when a press lands anywhere but its card, installed once per
+/// Puts the selected card back when a press lands anywhere but its card, installed once per
 /// page. The card's button sits in the card's list item, so a press on it is not one. The press
 /// lowers the card the way leaving its focus does: it blurs the card's link, or, when the link
 /// never took focus, sends the hand the focusout itself. The press then goes on to whatever it
@@ -216,35 +211,12 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
 const AWAY_JS: &str = r"if (!window.__zwipeHandAway) {
   window.__zwipeHandAway = true;
   document.addEventListener('pointerdown', (e) => {
-    const card = document.querySelector('ul.home-hand[data-gathered] > .lifted');
+    const card = document.querySelector('ul.home-hand[data-selected] > .lifted');
     if (!card || card.contains(e.target)) return;
     if (card.contains(document.activeElement)) document.activeElement.blur();
     else card.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
   }, true);
 }";
-
-/// What pressed a card: a finger or a pen lifts the card before it goes, a mouse or a key goes
-/// at once.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Press {
-    /// A mouse.
-    Mouse,
-    /// A finger or a pen.
-    Touch,
-    /// A key, as Enter on a focused card.
-    Key,
-}
-
-impl Press {
-    /// The press for a pointer of `pointer_type`, as a `PointerEvent` names it.
-    fn of(pointer_type: &str) -> Self {
-        if pointer_type == "mouse" {
-            Self::Mouse
-        } else {
-            Self::Touch
-        }
-    }
-}
 
 /// The custom properties that place a card at `index` in a hand of `count` whose places' labels
 /// hold `label_chars` characters each. Wide: its turn and drop, and how many cards sit to its left
@@ -313,13 +285,13 @@ fn hand_style(count: usize, label_chars: &[usize]) -> String {
 }
 
 /// The class of the card at `index`: the hand's card, past the phone's hand when it is, and
-/// lifted when tapped.
-fn card_class(index: usize, lifted: bool) -> String {
+/// lifted when selected.
+fn card_class(index: usize, selected: bool) -> String {
     let mut class = String::from("home-hand-card");
     if index >= NARROW_HAND {
         class.push_str(" home-hand-extra");
     }
-    if lifted {
+    if selected {
         class.push_str(" lifted");
     }
     class
@@ -340,11 +312,8 @@ pub fn HomeHand(
         document::eval(DRAG_JS);
         document::eval(AWAY_JS);
     });
-    // The card a touch has lifted, which the next tap on it opens. On a phone it gathers the hand,
-    // and the next tap on it lowers it instead.
-    let mut lifted: Signal<Option<usize>> = use_signal(|| None);
-    // What last pressed a card, cleared by the click it leads to, so an Enter after a touch goes.
-    let mut pressed: Signal<Option<Press>> = use_signal(|| None);
+    // The selected card, which stays lifted and shows its button. On a phone it gathers the hand.
+    let mut selected: Signal<Option<usize>> = use_signal(|| None);
     let count = hand.places();
     let labels = hand.label_chars();
     let Hand::Dealt { cards, first_deck } = hand else {
@@ -370,45 +339,25 @@ pub fn HomeHand(
             class: "home-hand",
             "aria-label": home::HAND,
             style: hand_style(count, &labels),
-            "data-gathered": lifted().map(|_| "true"),
-            onfocusout: move |_| lifted.set(None),
+            "data-selected": selected().map(|_| "true"),
+            onfocusout: move |_| selected.set(None),
             for (index, card) in cards.into_iter().enumerate() {
                 HandLink {
                     key: "{index}-{card.name}",
-                    class: card_class(index, lifted() == Some(index)),
+                    class: card_class(index, selected() == Some(index)),
                     style: pose_style(index, count, &labels),
                     href: href.call(card.destination.clone()),
+                    selected: selected() == Some(index),
                     card,
-                    onpress: move |press: Press| pressed.set(Some(press)),
+                    onselect: move |()| selected.set(Some(index)),
+                    onlower: move |()| selected.set(None),
                     ongo: move |destination: Destination| {
-                        let press = pressed();
-                        pressed.set(None);
-                        if press != Some(Press::Touch) {
-                            lifted.set(None);
-                            on_go.call(destination);
-                        } else if lifted() != Some(index) {
-                            lifted.set(Some(index));
-                        } else {
-                            spawn(async move {
-                                let gathered = document::eval(GATHERS_JS)
-                                    .join::<bool>()
-                                    .await
-                                    .unwrap_or(false);
-                                lifted.set(None);
-                                if !gathered {
-                                    on_go.call(destination);
-                                }
-                            });
-                        }
-                    },
-                    onopen: move |destination: Destination| {
-                        pressed.set(None);
-                        lifted.set(None);
+                        selected.set(None);
                         on_go.call(destination);
                     },
                     // Focus leaving the card for its button lowers the card through the hand's
-                    // focusout first; this lifts it again.
-                    onstay: move |()| lifted.set(Some(index)),
+                    // focusout first; this selects it again.
+                    onstay: move |()| selected.set(Some(index)),
                     on_flavor_expired,
                 }
             }
@@ -444,22 +393,24 @@ pub fn HomeHand(
 /// the link its label chip holding both wordings (the short one while it rests, the full one
 /// while lifted), followed on the featured card by its countdown, which shows beside the full
 /// wording while lifted. The chip sits outside the link so it can stack over the next card's
-/// face. The item takes the presses, since a resting card is
-/// caught by its posed shape on the item rather than by the link: `onpress` says what pressed
-/// it, and `ongo` is a click or Enter. A finger or a pen focuses the link and keeps it focused,
-/// so tapping elsewhere lowers the card again. After the chip comes the button a phone's gathered
-/// hand shows under the card, hidden otherwise: `onopen` is its click, which never reaches the
-/// item, and `onstay` fires when it takes focus. `on_flavor_expired` fires once when the
-/// countdown reaches zero.
+/// face. The item takes the presses, since a resting card is caught by its posed shape on the
+/// item rather than by the link. A click or a tap focuses the link and calls `onselect`, or, on
+/// the `selected` card, blurs it and calls `onlower`; Enter or Space on the link does the same
+/// without moving focus, and Escape anywhere in the item lowers the card and leaves focus on its
+/// link. A finger or a pen focuses the link on the press itself and keeps it focused. After the
+/// chip comes the button the selected card shows under it, hidden otherwise: `ongo` is its click,
+/// which never reaches the item, and `onstay` fires when it takes focus. `on_flavor_expired` fires
+/// once when the countdown reaches zero.
 #[component]
 fn HandLink(
     card: HandCard,
     class: String,
     style: String,
     href: String,
-    onpress: EventHandler<Press>,
+    selected: bool,
+    onselect: EventHandler,
+    onlower: EventHandler,
     ongo: EventHandler<Destination>,
-    onopen: EventHandler<Destination>,
     onstay: EventHandler,
     on_flavor_expired: EventHandler,
 ) -> Element {
@@ -468,7 +419,6 @@ fn HandLink(
     let mut link: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let name = card.accessible_name();
     let destination = card.destination.clone();
-    let opens = card.destination.clone();
     let expires_at = match card.area {
         Area::Featured(at) => Some(at),
         Area::LastDeck(_)
@@ -483,8 +433,7 @@ fn HandLink(
             class,
             style,
             onpointerdown: move |e: PointerEvent| {
-                let press = Press::of(&e.pointer_type());
-                if press == Press::Touch
+                if e.pointer_type() != "mouse"
                     && let Some(link) = link()
                 {
                     // No mouse events follow the touch, so none of them moves focus off the
@@ -495,17 +444,54 @@ fn HandLink(
                         let _ = link.set_focus(true).await;
                     });
                 }
-                onpress.call(press);
             },
-            onclick: move |_| ongo.call(destination.clone()),
+            // Focus moves before the selection does, so the focusout it sends the hand never
+            // undoes the new selection.
+            onclick: move |_| {
+                let link = link();
+                spawn(async move {
+                    if let Some(link) = link {
+                        let _ = link.set_focus(!selected).await;
+                    }
+                    if selected {
+                        onlower.call(());
+                    } else {
+                        onselect.call(());
+                    }
+                });
+            },
+            onkeydown: move |e: KeyboardEvent| {
+                if e.key() != Key::Escape || !selected {
+                    return;
+                }
+                let link = link();
+                spawn(async move {
+                    if let Some(link) = link {
+                        let _ = link.set_focus(true).await;
+                    }
+                    onlower.call(());
+                });
+            },
             a {
                 class: "home-hand-link",
                 href,
                 "aria-label": name,
                 draggable: false,
                 onmounted: move |e: MountedEvent| link.set(Some(e.data())),
-                onkeydown: move |_| onpress.call(Press::Key),
-                // The item goes; the link only keeps the browser from following it.
+                // Handled here rather than through the click Enter would send, so a keyboard's
+                // second press lowers the card without taking focus off it.
+                onkeydown: move |e: KeyboardEvent| {
+                    if e.key() != Key::Enter && e.key() != Key::Character(" ".into()) {
+                        return;
+                    }
+                    e.prevent_default();
+                    if selected {
+                        onlower.call(());
+                    } else {
+                        onselect.call(());
+                    }
+                },
+                // The item selects; the link only keeps the browser from following it.
                 onclick: move |e: MouseEvent| e.prevent_default(),
                 span { class: "home-hand-face",
                     match card.image.filter(|_| !failed()) {
@@ -558,7 +544,7 @@ fn HandLink(
                     variant: ButtonVariant::Action,
                     onclick: move |e: MouseEvent| {
                         e.stop_propagation();
-                        onopen.call(opens.clone());
+                        ongo.call(destination.clone());
                     },
                     {card.area.go_label()}
                 }
@@ -815,11 +801,11 @@ mod tests {
         });
         assert!(!html.contains("home-hand-veil"), "{html}");
         assert!(
-            !html.contains("data-gathered"),
-            "a hand nothing has lifted rests: {html}"
+            !html.contains("data-selected"),
+            "a hand with nothing selected rests: {html}"
         );
         assert!(
-            AWAY_JS.contains("ul.home-hand[data-gathered] > .lifted"),
+            AWAY_JS.contains("ul.home-hand[data-selected] > .lifted"),
             "{AWAY_JS}"
         );
     }
@@ -842,14 +828,6 @@ mod tests {
             "{html}"
         );
         assert!(html.contains(r#"class="home-hand-go""#), "{html}");
-        assert!(GATHERS_JS.contains("(max-width: 599px)"), "{GATHERS_JS}");
-    }
-
-    #[test]
-    fn only_a_finger_or_a_pen_lifts_before_it_goes() {
-        assert_eq!(Press::of("mouse"), Press::Mouse);
-        assert_eq!(Press::of("touch"), Press::Touch);
-        assert_eq!(Press::of("pen"), Press::Touch);
     }
 
     #[test]
