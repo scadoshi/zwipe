@@ -9,7 +9,7 @@ use zwipe_core::http::contracts::suggestions::{
     HttpClearedDismissals, HttpColorAffinity, HttpColorCards, HttpColorIdentityCount, HttpColorMap,
     HttpColorPair, HttpCommanderDeal, HttpCommanderDealPage, HttpCommanderSuggestion,
     HttpCommanderSuggestions, HttpDismissCommander, HttpHardPass, HttpHome, HttpLastAdded,
-    HttpOutcomeDay, HttpPetCard, HttpPlayStyleSummary, HttpProfileRole, HttpProfileTag,
+    HttpMostUsed, HttpOutcomeDay, HttpPlayStyleSummary, HttpProfileRole, HttpProfileTag,
     HttpRoleRates, HttpSharedTag, HttpStaple, HttpSuggestionReasons, HttpSwipeOutcomes,
     HttpTagRates, MAX_SUGGESTION_LIMIT,
 };
@@ -23,7 +23,7 @@ use crate::domain::deck::models::deck::commander_suggestions::{
     CommanderSuggestion, CommanderSuggestions, CommanderSuggestionsError,
     InvalidCommanderDismissal, PlayStyleSummary,
 };
-use crate::domain::deck::models::deck::home::{Home, LastAdded, OutcomeDay, PetCard};
+use crate::domain::deck::models::deck::home::{Home, LastAdded, MostUsed, OutcomeDay};
 use crate::domain::deck::ports::DeckService;
 use crate::inbound::http::middleware::AuthenticatedUser;
 use crate::inbound::http::{ApiError, AppState, To500};
@@ -160,7 +160,7 @@ impl From<Home> for HttpHome {
         Self {
             through: value.through,
             week: value.week.into_iter().map(HttpOutcomeDay::from).collect(),
-            pet_card: value.pet_card.map(HttpPetCard::from),
+            most_used: value.most_used.map(HttpMostUsed::from),
             last_added: value.last_added.map(HttpLastAdded::from),
         }
     }
@@ -175,8 +175,8 @@ impl From<OutcomeDay> for HttpOutcomeDay {
     }
 }
 
-impl From<PetCard> for HttpPetCard {
-    fn from(value: PetCard) -> Self {
+impl From<MostUsed> for HttpMostUsed {
+    fn from(value: MostUsed) -> Self {
         Self {
             card: value.card,
             decks: value.decks,

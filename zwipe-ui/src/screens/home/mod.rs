@@ -236,7 +236,7 @@ pub struct SetCard {
 
 /// The card on the most of the user's decks' mainboards, the hand's most used card.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PetCard {
+pub struct MostUsed {
     /// The card shown.
     pub card: Card,
     /// Decks with the card on their mainboard.
@@ -277,7 +277,7 @@ pub struct HeldHand {
     /// A card from the newest set.
     pub newest_set: Option<SetCard>,
     /// The card in the most of the user's decks.
-    pub pet: Option<PetCard>,
+    pub most_used: Option<MostUsed>,
     /// The deck card added most recently.
     pub last_added: Option<LastAdded>,
     /// The week's swipe outcomes, `None` when none ever arrived.
@@ -1103,7 +1103,7 @@ pub struct State {
     suggested: Slot<Card>,
     maybe: Slot<Card>,
     newest_set: Slot<SetCard>,
-    pet: Slot<PetCard>,
+    most_used: Slot<MostUsed>,
     last_added: Slot<LastAdded>,
     week: Option<Week>,
     week_failed: bool,
@@ -1238,7 +1238,7 @@ impl State {
                     let HttpHome {
                         through,
                         week,
-                        pet_card,
+                        most_used,
                         last_added,
                     } = *home;
                     self.week = Some(Week {
@@ -1246,10 +1246,10 @@ impl State {
                         days: week,
                     });
                     self.week_failed = false;
-                    self.pet = Slot::Settled(pet_card.map(|pet| PetCard {
-                        card: pet.card,
-                        decks: pet.decks,
-                        of_decks: pet.of_decks,
+                    self.most_used = Slot::Settled(most_used.map(|most_used| MostUsed {
+                        card: most_used.card,
+                        decks: most_used.decks,
+                        of_decks: most_used.of_decks,
                     }));
                     self.last_added = Slot::Settled(last_added.map(|last| LastAdded {
                         deck_id: last.deck_id,
@@ -1262,8 +1262,8 @@ impl State {
             Action::HomeFailed { ticket } => {
                 if self.generations.home.is_current(ticket) {
                     self.week_failed = true;
-                    if self.pet == Slot::Waiting {
-                        self.pet = Slot::Settled(None);
+                    if self.most_used == Slot::Waiting {
+                        self.most_used = Slot::Settled(None);
                     }
                     if self.last_added == Slot::Waiting {
                         self.last_added = Slot::Settled(None);
@@ -1327,7 +1327,7 @@ impl State {
                 self.suggested = Slot::Settled(held.suggested);
                 self.maybe = Slot::Settled(held.maybe);
                 self.newest_set = Slot::Settled(held.newest_set);
-                self.pet = Slot::Settled(held.pet);
+                self.most_used = Slot::Settled(held.most_used);
                 self.last_added = Slot::Settled(held.last_added);
                 self.week = held.week;
             }
@@ -1336,7 +1336,7 @@ impl State {
                 self.suggested = Slot::Waiting;
                 self.maybe = Slot::Waiting;
                 self.newest_set = Slot::Waiting;
-                self.pet = Slot::Waiting;
+                self.most_used = Slot::Waiting;
                 self.last_added = Slot::Waiting;
                 self.week = None;
             }
@@ -1370,7 +1370,7 @@ impl State {
             self.last_deck = Slot::Settled(None);
             self.suggested = Slot::Settled(None);
             self.maybe = Slot::Settled(None);
-            self.pet = Slot::Settled(None);
+            self.most_used = Slot::Settled(None);
             self.last_added = Slot::Settled(None);
         }
         effects.push(Effect::FetchNewestSet(
@@ -1409,14 +1409,14 @@ impl State {
             Slot::Settled(suggested),
             Slot::Settled(maybe),
             Slot::Settled(newest_set),
-            Slot::Settled(pet),
+            Slot::Settled(most_used),
             Slot::Settled(last_added),
         ) = (
             &self.last_deck,
             &self.suggested,
             &self.maybe,
             &self.newest_set,
-            &self.pet,
+            &self.most_used,
             &self.last_added,
         )
         else {
@@ -1430,7 +1430,7 @@ impl State {
             suggested: suggested.clone(),
             maybe: maybe.clone(),
             newest_set: newest_set.clone(),
-            pet: pet.clone(),
+            most_used: most_used.clone(),
             last_added: last_added.clone(),
             week: self.week.clone(),
         }))]
@@ -1543,7 +1543,7 @@ impl State {
             Some(last_deck),
             Some(suggested),
             Some(maybe),
-            Some(pet),
+            Some(most_used),
             Some(featured),
             Some(newest_set),
             Some(last_added),
@@ -1551,7 +1551,7 @@ impl State {
             self.last_deck.settled(),
             self.suggested.settled(),
             self.maybe.settled(),
-            self.pet.settled(),
+            self.most_used.settled(),
             featured,
             self.newest_set.settled(),
             self.last_added.settled(),
@@ -1582,7 +1582,9 @@ impl State {
             suggested.map(|card| HandCard::of(Area::Suggested, card, Destination::Commanders)),
             maybe
                 .map(|card| HandCard::of(Area::Maybeboard, card, Destination::CommanderMaybeboard)),
-            pet.map(|pet| HandCard::of(Area::MostUsed, &pet.card, Destination::Playstyle)),
+            most_used.map(|most_used| {
+                HandCard::of(Area::MostUsed, &most_used.card, Destination::Playstyle)
+            }),
             featured,
             newest_set.map(|set| {
                 HandCard::of(

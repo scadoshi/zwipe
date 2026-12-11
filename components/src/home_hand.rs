@@ -575,7 +575,6 @@ mod tests {
             assert!(html.contains(words), "{words}: {html}");
         }
         assert!(!html.contains("home-hand-timed"), "{html}");
-        assert!(!html.to_lowercase().contains("pet card"), "{html}");
     }
 
     #[test]

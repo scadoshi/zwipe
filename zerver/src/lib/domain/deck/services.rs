@@ -46,7 +46,7 @@ use crate::domain::deck::models::deck::delete_deck::DeleteDeckError;
 use crate::domain::deck::models::deck::get_deck::GetDeckError;
 use crate::domain::deck::models::deck::get_deck_profile::GetDeckProfileError;
 use crate::domain::deck::models::deck::get_deck_tokens::GetDeckTokensError;
-use crate::domain::deck::models::deck::home::{self, Home, LastAdded, PetCard};
+use crate::domain::deck::models::deck::home::{self, Home, LastAdded, MostUsed};
 use crate::domain::deck::models::deck::import_archidekt::{
     ArchidektDeck, OpenSlots, ProfileFill, ResolvedCommander,
 };
@@ -913,15 +913,15 @@ where
     async fn home(&self, user_id: Uuid) -> Result<Home, CommanderSuggestionsError> {
         let counts = self.deck_repo.fetch_home_counts(user_id).await?;
         let mainboard = self.deck_repo.fetch_mainboard_cards(user_id).await?;
-        let pet = commander_suggestions::rank_staples(&mainboard)
+        let most_used = commander_suggestions::rank_staples(&mainboard)
             .into_iter()
             .next();
-        let ids: ScryfallDataIds = pet
+        let ids: ScryfallDataIds = most_used
             .iter()
             .map(|staple| staple.scryfall_data_id)
             .chain(counts.last_added.iter().map(|row| row.scryfall_data_id))
             .collect();
-        let cards: HashMap<Uuid, Card> = if pet.is_none() && counts.last_added.is_none() {
+        let cards: HashMap<Uuid, Card> = if most_used.is_none() && counts.last_added.is_none() {
             HashMap::new()
         } else {
             self.card_repo
@@ -933,8 +933,8 @@ where
                 .collect()
         };
         // Both parts can name one printing, so each takes its own copy.
-        let pet_card = pet.and_then(|staple| {
-            Some(PetCard {
+        let most_used = most_used.and_then(|staple| {
+            Some(MostUsed {
                 card: cards.get(&staple.scryfall_data_id)?.clone(),
                 decks: staple.decks,
                 of_decks: home::mainboard_decks(&mainboard),
@@ -951,7 +951,7 @@ where
         Ok(Home {
             through: counts.through,
             week: counts.week,
-            pet_card,
+            most_used,
             last_added,
         })
     }

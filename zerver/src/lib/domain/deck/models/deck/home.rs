@@ -47,7 +47,7 @@ pub struct HomeCounts {
 
 /// The card in the most of the user's decks.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PetCard {
+pub struct MostUsed {
     /// The printing on the most recently updated deck that has the card.
     pub card: Card,
     /// Decks with the card on their mainboard.
@@ -78,7 +78,7 @@ pub struct Home {
     /// first.
     pub week: Vec<OutcomeDay>,
     /// The first staple, `None` when no card is in two decks.
-    pub pet_card: Option<PetCard>,
+    pub most_used: Option<MostUsed>,
     /// The deck card added most recently, `None` when no deck has a card.
     pub last_added: Option<LastAdded>,
 }

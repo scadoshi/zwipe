@@ -106,7 +106,7 @@ async fn a_new_account_has_an_empty_home(pool: sqlx::PgPool) {
         .unwrap();
     assert_eq!(body["through"], json!(today), "{body}");
     assert_eq!(body["week"], json!([]), "{body}");
-    assert_eq!(body["pet_card"], Value::Null, "{body}");
+    assert_eq!(body["most_used"], Value::Null, "{body}");
     assert_eq!(body["last_added"], Value::Null, "{body}");
 }
 
@@ -199,9 +199,9 @@ async fn a_usage_flush_shows_in_todays_outcomes(pool: sqlx::PgPool) {
 }
 
 #[sqlx::test]
-async fn the_pet_card_is_the_card_on_the_most_mainboards(pool: sqlx::PgPool) {
+async fn the_most_used_card_is_on_the_most_mainboards(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
-    let (token, _) = app.register_verified("petowner").await;
+    let (token, _) = app.register_verified("mostusedowner").await;
 
     let ring_old = card("Sol Ring").type_line("Artifact");
     let ring_oracle = ring_old.oracle_id().unwrap();
@@ -237,28 +237,40 @@ async fn the_pet_card_is_the_card_on_the_most_mainboards(pool: sqlx::PgPool) {
     set_updated_at(&pool, empty, 5).await;
 
     let body = home(&app, &token).await;
-    let pet = &body["pet_card"];
-    assert_eq!(pet["card"]["scryfall_data"]["name"], "Sol Ring", "{body}");
+    let most_used = &body["most_used"];
     assert_eq!(
-        pet["card"]["scryfall_data"]["id"],
+        most_used["card"]["scryfall_data"]["name"], "Sol Ring",
+        "{body}"
+    );
+    assert_eq!(
+        most_used["card"]["scryfall_data"]["id"],
         json!(new.0),
         "the printing in the most recently updated deck: {body}"
     );
-    assert_eq!(pet["decks"], 3, "basics and sideboards never win: {body}");
-    assert_eq!(pet["of_decks"], 3, "decks with a mainboard card: {body}");
+    assert_eq!(
+        most_used["decks"], 3,
+        "basics and sideboards never win: {body}"
+    );
+    assert_eq!(
+        most_used["of_decks"], 3,
+        "decks with a mainboard card: {body}"
+    );
 
     let (status, suggestions) = app.get(COMMANDER_SUGGESTIONS_ROUTE, Some(&token)).await;
     assert_eq!(status, StatusCode::OK, "{suggestions}");
     let staple = &suggestions["profile"]["staples"][0];
     assert_eq!(
-        (&pet["card"]["scryfall_data"]["id"], &pet["decks"]),
+        (
+            &most_used["card"]["scryfall_data"]["id"],
+            &most_used["decks"]
+        ),
         (&staple["card"]["scryfall_data"]["id"], &staple["decks"]),
         "Home's card is Playstyle's first staple: {suggestions}"
     );
 }
 
 #[sqlx::test]
-async fn no_card_in_two_decks_means_no_pet_card(pool: sqlx::PgPool) {
+async fn no_card_in_two_decks_means_no_most_used_card(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
     let (token, _) = app.register_verified("onedeck").await;
     let ring = card("Sol Ring").type_line("Artifact");
@@ -272,7 +284,7 @@ async fn no_card_in_two_decks_means_no_pet_card(pool: sqlx::PgPool) {
     add_card(&pool, two, s, "deck", 60).await;
 
     let body = home(&app, &token).await;
-    assert_eq!(body["pet_card"], Value::Null, "{body}");
+    assert_eq!(body["most_used"], Value::Null, "{body}");
     assert!(body["last_added"].is_object(), "{body}");
 }
 

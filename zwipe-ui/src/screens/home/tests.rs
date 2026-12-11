@@ -2,7 +2,7 @@ use chrono::{Duration, TimeZone};
 use zwipe_core::domain::user::{Email, Username};
 use zwipe_core::http::contracts::changelog::HttpRelease;
 use zwipe_core::http::contracts::suggestions::{
-    HttpColorCards, HttpColorMap, HttpLastAdded, HttpPetCard,
+    HttpColorCards, HttpColorMap, HttpLastAdded, HttpMostUsed,
 };
 
 use super::*;
@@ -196,7 +196,7 @@ fn home_reply(week: Vec<HttpOutcomeDay>) -> Box<HttpHome> {
     Box::new(HttpHome {
         through: december(16),
         week,
-        pet_card: Some(HttpPetCard {
+        most_used: Some(HttpMostUsed {
             card: card("Sol Ring"),
             decks: 3,
             of_decks: 4,
@@ -1024,7 +1024,7 @@ fn a_reply_with_neither_card_leaves_both_out() {
         home: Box::new(HttpHome {
             through: december(16),
             week: Vec::new(),
-            pet_card: None,
+            most_used: None,
             last_added: None,
         }),
     });
@@ -1043,7 +1043,7 @@ fn a_failed_home_fetch_deals_the_hand_without_its_two_cards() {
     });
     assert!(failed.is_empty(), "the other cards are still out");
     assert_eq!(state.week(), WeekView::Failed);
-    assert_eq!(state.pet, Slot::Settled(None));
+    assert_eq!(state.most_used, Slot::Settled(None));
     assert_eq!(state.last_added, Slot::Settled(None));
 }
 
@@ -1070,7 +1070,7 @@ fn a_failed_home_refetch_keeps_what_is_held() {
         ticket: ticket_of(&effects, home_ticket),
     });
     assert_eq!(state.week(), before);
-    assert!(matches!(state.pet, Slot::Settled(Some(_))));
+    assert!(matches!(state.most_used, Slot::Settled(Some(_))));
     assert!(matches!(state.last_added, Slot::Settled(Some(_))));
 }
 
@@ -1092,7 +1092,7 @@ fn a_late_home_reply_is_ignored() {
             .update(Action::HomeFailed { ticket: older })
             .is_empty()
     );
-    assert_eq!(state.pet, Slot::Waiting);
+    assert_eq!(state.most_used, Slot::Waiting);
     assert_eq!(state.week(), WeekView::Loading);
 }
 
@@ -1103,7 +1103,7 @@ fn a_signed_out_home_asks_for_no_home_data() {
         ..Cached::default()
     });
     assert!(!effects.iter().any(|e| home_ticket(e).is_some()));
-    assert_eq!(state.pet, Slot::Settled(None));
+    assert_eq!(state.most_used, Slot::Settled(None));
     assert_eq!(state.last_added, Slot::Settled(None));
 }
 

@@ -534,13 +534,13 @@ mod tests {
                     removed: 1,
                 },
             }],
-            pet_card: None,
+            most_used: None,
             last_added: None,
         };
         let json = serde_json::to_string(&home).unwrap();
         assert_eq!(
             json,
-            r#"{"through":"2026-12-11","week":[{"day":"2026-12-07","outcomes":{"added":4,"skipped":9,"maybed":2,"removed":1}}],"pet_card":null,"last_added":null}"#
+            r#"{"through":"2026-12-11","week":[{"day":"2026-12-07","outcomes":{"added":4,"skipped":9,"maybed":2,"removed":1}}],"most_used":null,"last_added":null}"#
         );
         let back: HttpHome = serde_json::from_str(&json).unwrap();
         assert_eq!(back, home);
@@ -735,7 +735,7 @@ pub struct HttpHome {
     /// The card on the most of the user's decks' mainboards, the first of
     /// [`HttpBuilderProfile::staples`]. `None` when no card is in
     /// [`STAPLE_MIN_DECKS`] decks.
-    pub pet_card: Option<HttpPetCard>,
+    pub most_used: Option<HttpMostUsed>,
     /// The deck card added most recently, on any board. `None` when no deck
     /// has a card.
     pub last_added: Option<HttpLastAdded>,
@@ -753,7 +753,7 @@ pub struct HttpOutcomeDay {
 
 /// The card in the most of the user's decks.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct HttpPetCard {
+pub struct HttpMostUsed {
     /// The printing on the most recently updated deck that has the card.
     pub card: Card,
     /// Decks with the card on their mainboard, counted once per deck.
