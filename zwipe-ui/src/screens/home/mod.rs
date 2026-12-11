@@ -1,4 +1,4 @@
-//! Home: one header line holding the title, the counts under their Activity heading with its You | All scope and the Playstyle colors bar, then the hand of cards, Recent decks beside Explore, the greeting and the first-login hint.
+//! Home: one header line holding the title, the counts under their Activity heading with its You | All scope and the Playstyle colors bar, then the hand of cards, Recent decks beside Explore, the week chart, the greeting and the first-login hint.
 //!
 //! Home's data outlives a visit: the client keeps the counters, the playstyle summary, the featured card, the decks, the hand's cards and the scope above its screens, so a return to Home draws them at once. The client hands what it holds to [`Action::Load`] as [`Cached`], the model asks for what is missing or old, and the client writes each reply to its own copy as well as handing it back. The figures come from [`crate::home`] and the colors bar's shares from [`crate::colors`].
 //!
@@ -7,7 +7,8 @@
 #[cfg(test)]
 mod tests;
 
-use std::{borrow::Cow, cmp::Reverse};
+use std::borrow::Cow;
+use std::cmp::{Ordering, Reverse};
 
 use chrono::{DateTime, Datelike, Days, NaiveDate, TimeDelta, Utc};
 use uuid::Uuid;
@@ -706,6 +707,201 @@ impl Week {
             this_week: total(monday, through),
             last_week: total(last_monday, last_through),
         }
+    }
+}
+
+/// The week chart's heading.
+pub const THIS_WEEK: &str = "This week";
+
+/// The week chart's one line while this week has no swipes.
+pub const NO_SWIPES: &str = "No swipes yet this week";
+
+/// The week chart's line when the week failed to load and none is held.
+pub const WEEK_FAILED: &str = "Couldn't load your week";
+
+/// Each day's letter under its bar, Monday first.
+const DAY_LETTERS: [&str; 7] = ["M", "T", "W", "T", "F", "S", "S"];
+
+/// Each day's short name at the head of its breakdown, Monday first.
+const DAY_NAMES: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/// One kind of swipe outcome, a segment of a day's bar on the week chart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Outcome {
+    /// Added to a deck.
+    Added,
+    /// Saved to a maybeboard.
+    Maybe,
+    /// Taken back out of a deck.
+    Removed,
+    /// Skipped.
+    Skipped,
+}
+
+impl Outcome {
+    /// Every outcome, in the order a bar stacks them from the bottom up and a breakdown lists them.
+    pub const ALL: [Self; 4] = [Self::Added, Self::Maybe, Self::Removed, Self::Skipped];
+
+    /// The word after the count in a day's breakdown: "12 added".
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Added => "added",
+            Self::Maybe => "maybe",
+            Self::Removed => "removed",
+            Self::Skipped => "skipped",
+        }
+    }
+
+    /// The outcome's name in the chart's key.
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Added => "Added",
+            Self::Maybe => "Maybe",
+            Self::Removed => "Removed",
+            Self::Skipped => "Skipped",
+        }
+    }
+
+    /// How many of `outcomes` were this one.
+    #[must_use]
+    pub fn count(self, outcomes: HttpSwipeOutcomes) -> u64 {
+        match self {
+            Self::Added => outcomes.added,
+            Self::Maybe => outcomes.maybed,
+            Self::Removed => outcomes.removed,
+            Self::Skipped => outcomes.skipped,
+        }
+    }
+}
+
+/// One outcome's part of a day's bar, sized by its count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Segment {
+    /// The outcome.
+    pub outcome: Outcome,
+    /// The day's swipes with that outcome, never zero.
+    pub count: u64,
+}
+
+/// What a day's place on the week chart holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DayFill {
+    /// The day is still to come.
+    ToCome,
+    /// Today or a day gone by with no swipes: its slot stays empty.
+    Empty,
+    /// The day's bar.
+    Swiped {
+        /// The bar's height in percent of the busiest day's, 1 to 100.
+        height_pct: u32,
+        /// The outcomes the day has any of, in [`Outcome::ALL`]'s order.
+        segments: Vec<Segment>,
+    },
+}
+
+/// One day on the week chart.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DayBar {
+    /// The day's letter under its bar, "M" for Monday.
+    pub letter: &'static str,
+    /// Whether the day is the server's today.
+    pub today: bool,
+    /// The bar, an empty slot, or nothing yet.
+    pub fill: DayFill,
+    /// The day's breakdown for its hover chip, "Wed: 12 added, 3 maybe, 40 skipped"; `None` for a day still to come.
+    pub detail: Option<String>,
+}
+
+impl WeekTotals {
+    /// The seven days, Monday first, each bar as tall as its share of the week's busiest day. Today is the last day that has come.
+    #[must_use]
+    pub fn bars(&self) -> Vec<DayBar> {
+        let busiest = self
+            .days
+            .iter()
+            .filter_map(|day| day.outcomes)
+            .map(outcome_total)
+            .max()
+            .unwrap_or(0);
+        let today = self.days.iter().rposition(|day| day.outcomes.is_some());
+        self.days
+            .iter()
+            .zip(DAY_LETTERS.into_iter().zip(DAY_NAMES))
+            .enumerate()
+            .map(|(index, (day, (letter, name)))| {
+                let (fill, detail) = match day.outcomes {
+                    Some(outcomes) => {
+                        (day_fill(outcomes, busiest), Some(breakdown(name, outcomes)))
+                    }
+                    None => (DayFill::ToCome, None),
+                };
+                DayBar {
+                    letter,
+                    today: today == Some(index),
+                    fill,
+                    detail,
+                }
+            })
+            .collect()
+    }
+
+    /// The line over the chart: the week's swipes against the same days last week, "312 swipes, 40 more than the same days last week", or [`NO_SWIPES`] while this week has none.
+    #[must_use]
+    pub fn summary(&self) -> String {
+        let this_week = self.this_week;
+        if this_week == 0 {
+            return NO_SWIPES.to_owned();
+        }
+        let swipes = if this_week == 1 { "swipe" } else { "swipes" };
+        let difference = this_week.abs_diff(self.last_week);
+        let against = match this_week.cmp(&self.last_week) {
+            Ordering::Greater => format!("{difference} more than"),
+            Ordering::Less => format!("{difference} fewer than"),
+            Ordering::Equal => "the same as".to_owned(),
+        };
+        format!("{this_week} {swipes}, {against} the same days last week")
+    }
+}
+
+/// A day's place on the chart from its `outcomes`, its bar scaled to `busiest`, the week's largest day total.
+fn day_fill(outcomes: HttpSwipeOutcomes, busiest: u64) -> DayFill {
+    let total = outcome_total(outcomes);
+    // Rounded up, so a day with a single swipe in a busy week still draws.
+    let height = total
+        .saturating_mul(100)
+        .saturating_add(busiest.saturating_sub(1))
+        .checked_div(busiest)
+        .filter(|_| total > 0);
+    let Some(height) = height else {
+        return DayFill::Empty;
+    };
+    DayFill::Swiped {
+        height_pct: u32::try_from(height).unwrap_or(100).min(100),
+        segments: Outcome::ALL
+            .into_iter()
+            .map(|outcome| Segment {
+                outcome,
+                count: outcome.count(outcomes),
+            })
+            .filter(|segment| segment.count > 0)
+            .collect(),
+    }
+}
+
+/// A day's breakdown under its short `name`, leaving out outcomes it has none of: "Wed: 12 added, 40 skipped", or "Wed: no swipes".
+fn breakdown(name: &str, outcomes: HttpSwipeOutcomes) -> String {
+    let parts: Vec<String> = Outcome::ALL
+        .into_iter()
+        .map(|outcome| (outcome, outcome.count(outcomes)))
+        .filter(|(_, count)| *count > 0)
+        .map(|(outcome, count)| format!("{count} {}", outcome.word()))
+        .collect();
+    if parts.is_empty() {
+        format!("{name}: no swipes")
+    } else {
+        format!("{name}: {}", parts.join(", "))
     }
 }
 

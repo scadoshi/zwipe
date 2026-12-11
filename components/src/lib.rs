@@ -15,7 +15,7 @@
 //! dock come through by name like the rest of the kit. The pieces the two
 //! clients' chrome shares sit here too: [`MenuSection`], the main menu's
 //! section list, and Home's [`HomePage`] with its parts ([`HomeCounts`], [`HomeHand`],
-//! [`HomeRecentDecks`], [`HomeExplore`] and [`HomeColors`]) and [`ColorsEmpty`], the line the
+//! [`HomeRecentDecks`], [`HomeExplore`], [`HomeColors`] and [`HomeWeek`]) and [`ColorsEmpty`], the line the
 //! colors show before any deck has a card.
 //! [`SiteFooter`] is zwipe.net's footer, which the web app draws too.
 //!
@@ -123,6 +123,7 @@ mod home_explore;
 mod home_hand;
 mod home_page;
 mod home_recent_decks;
+mod home_week;
 mod hover_stack;
 mod hover_tilt;
 mod identity_pips;
@@ -300,6 +301,7 @@ pub use home_explore::HomeExplore;
 pub use home_hand::HomeHand;
 pub use home_page::HomePage;
 pub use home_recent_decks::HomeRecentDecks;
+pub use home_week::HomeWeek;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
 pub use hover_tilt::{HOVER_TILT_CLASS, use_hover_tilt};
 pub use identity_pips::IdentityPips;

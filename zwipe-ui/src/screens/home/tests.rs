@@ -1191,3 +1191,153 @@ fn a_sunday_week_ends_today_and_a_monday_week_starts_today() {
     );
     assert_eq!((monday.this_week, monday.last_week), (0, 3));
 }
+
+/// The week of Monday the 14th through Wednesday the 16th: Monday busy, Tuesday quiet, Wednesday light.
+fn midweek() -> WeekTotals {
+    Week {
+        through: december(16),
+        days: vec![
+            outcome_day(7, [5, 0, 0, 0]),
+            outcome_day(14, [4, 9, 2, 1]),
+            outcome_day(16, [1, 1, 1, 0]),
+        ],
+    }
+    .totals()
+}
+
+#[test]
+fn the_bars_scale_to_the_busiest_day_and_stack_in_outcome_order() {
+    let bars = midweek().bars();
+    assert_eq!(
+        bars.iter().map(|bar| bar.letter).collect::<Vec<_>>(),
+        ["M", "T", "W", "T", "F", "S", "S"]
+    );
+    let monday = bars.first().unwrap();
+    assert_eq!(
+        monday.fill,
+        DayFill::Swiped {
+            height_pct: 100,
+            segments: vec![
+                Segment {
+                    outcome: Outcome::Added,
+                    count: 4
+                },
+                Segment {
+                    outcome: Outcome::Maybe,
+                    count: 2
+                },
+                Segment {
+                    outcome: Outcome::Removed,
+                    count: 1
+                },
+                Segment {
+                    outcome: Outcome::Skipped,
+                    count: 9
+                },
+            ],
+        },
+        "Monday is the busiest day"
+    );
+    assert_eq!(
+        monday.detail.as_deref(),
+        Some("Mon: 4 added, 2 maybe, 1 removed, 9 skipped")
+    );
+    let tuesday = bars.get(1).unwrap();
+    assert_eq!(tuesday.fill, DayFill::Empty);
+    assert_eq!(tuesday.detail.as_deref(), Some("Tue: no swipes"));
+    let wednesday = bars.get(2).unwrap();
+    assert_eq!(
+        wednesday.fill,
+        DayFill::Swiped {
+            height_pct: 19,
+            segments: vec![
+                Segment {
+                    outcome: Outcome::Added,
+                    count: 1
+                },
+                Segment {
+                    outcome: Outcome::Maybe,
+                    count: 1
+                },
+                Segment {
+                    outcome: Outcome::Skipped,
+                    count: 1
+                },
+            ],
+        },
+        "3 of 16 rounds up to 19%, and an outcome with none is left out"
+    );
+    assert_eq!(
+        wednesday.detail.as_deref(),
+        Some("Wed: 1 added, 1 maybe, 1 skipped")
+    );
+    for bar in bars.iter().skip(3) {
+        assert_eq!(
+            (&bar.fill, &bar.detail),
+            (&DayFill::ToCome, &None),
+            "{bar:?}"
+        );
+    }
+}
+
+#[test]
+fn today_is_the_last_day_that_has_come() {
+    let today: Vec<bool> = midweek().bars().iter().map(|bar| bar.today).collect();
+    assert_eq!(today, [false, false, true, false, false, false, false]);
+
+    let sunday = Week {
+        through: december(20),
+        days: Vec::new(),
+    }
+    .totals()
+    .bars();
+    assert!(sunday.last().unwrap().today, "{sunday:?}");
+    assert!(
+        sunday.iter().all(|bar| bar.fill == DayFill::Empty),
+        "a week with no swipes is all empty slots"
+    );
+}
+
+#[test]
+fn a_single_swipe_in_a_busy_week_still_draws() {
+    let bars = Week {
+        through: december(15),
+        days: vec![
+            outcome_day(14, [0, 1000, 0, 0]),
+            outcome_day(15, [1, 0, 0, 0]),
+        ],
+    }
+    .totals()
+    .bars();
+    let DayFill::Swiped { height_pct, .. } = bars.get(1).unwrap().fill else {
+        panic!("Tuesday has a bar: {bars:?}");
+    };
+    assert_eq!(height_pct, 1);
+}
+
+#[test]
+fn the_summary_weighs_the_week_against_the_same_days_last_week() {
+    let with = |this_week: u64, last_week: u64| {
+        WeekTotals {
+            this_week,
+            last_week,
+            ..midweek()
+        }
+        .summary()
+    };
+    assert_eq!(
+        with(312, 272),
+        "312 swipes, 40 more than the same days last week"
+    );
+    assert_eq!(
+        with(10, 12),
+        "10 swipes, 2 fewer than the same days last week"
+    );
+    assert_eq!(with(7, 7), "7 swipes, the same as the same days last week");
+    assert_eq!(with(1, 0), "1 swipe, 1 more than the same days last week");
+    assert_eq!(with(0, 30), NO_SWIPES, "no zeros while the week has none");
+    assert_eq!(
+        midweek().summary(),
+        "19 swipes, 14 more than the same days last week"
+    );
+}

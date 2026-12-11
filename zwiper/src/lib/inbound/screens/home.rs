@@ -1,5 +1,5 @@
 //! Home: the counts line, the hand of cards, Recent decks with What's new,
-//! and the Playstyle colors bar.
+//! the Playstyle colors bar and the week chart.
 //!
 //! What the screen knows and does is `zwipe_ui::screens::home`, and what it
 //! draws is `components::HomePage`, the web's Home too; this file performs
@@ -621,6 +621,7 @@ pub fn Home() -> Element {
     let hand = state.hand();
     let decks = state.recent_decks();
     let play_style = state.play_style();
+    let week = state.week();
     drop(state);
     let explore = home::explore(changelog.read().shown(), None);
 
@@ -635,6 +636,7 @@ pub fn Home() -> Element {
                     decks,
                     explore,
                     play_style,
+                    week,
                     href: Callback::new(href),
                     on_hint: move |()| first_login_hint_open.set(true),
                     on_go: move |destination| driver.dispatch(Action::Go(destination)),

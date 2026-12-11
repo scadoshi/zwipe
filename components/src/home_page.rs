@@ -1,14 +1,14 @@
 //! Home's page, which the app and the web draw alike: one header line holding the screen's title
 //! (left to the header bar where that carries it), the counts under their Activity heading with its You | All pair and the Playstyle colors bar,
-//! then the hand, then Recent decks with Explore beside it (under it on a phone). Sections are a
-//! heading and space, never boxes. The layout is the `.home-page` rules in `magic.css`.
+//! then the hand, then Recent decks with Explore beside it (under it on a phone), then the week
+//! chart. Sections are a heading and space, never boxes. The layout is the `.home-page` rules in `magic.css`.
 
 use dioxus::prelude::*;
 use zwipe_ui::home::{Figures, Scope};
-use zwipe_ui::screens::home::{self, Destination, Explore, Hand, PlayStyle, RecentDecks};
+use zwipe_ui::screens::home::{self, Destination, Explore, Hand, PlayStyle, RecentDecks, WeekView};
 
 use crate::{
-    HomeColors, HomeCounts, HomeExplore, HomeHand, HomeRecentDecks, ScreenTitle,
+    HomeColors, HomeCounts, HomeExplore, HomeHand, HomeRecentDecks, HomeWeek, ScreenTitle,
     use_title_in_header,
 };
 
@@ -27,6 +27,7 @@ pub fn HomePage(
     decks: RecentDecks,
     explore: Explore,
     play_style: PlayStyle,
+    week: WeekView,
     href: Callback<Destination, String>,
     on_hint: EventHandler,
     on_go: EventHandler<Destination>,
@@ -61,6 +62,7 @@ pub fn HomePage(
                     HomeExplore { explore, href, on_go }
                 }
             }
+            HomeWeek { week }
         }
     }
 }
@@ -82,6 +84,7 @@ mod tests {
                 decks: RecentDecks::Loading,
                 explore: Explore { guide: None, whats_new: None },
                 play_style,
+                week: WeekView::Loading,
                 href: Callback::new(|d: Destination| format!("{d:?}")),
                 on_hint: move |()| {},
                 on_go: move |_| {},
@@ -126,5 +129,13 @@ mod tests {
             head < title && title < counts && counts < colors && colors < hand,
             "{html}"
         );
+    }
+
+    #[test]
+    fn the_week_chart_closes_the_page_under_recent_decks_and_explore() {
+        let html = render(PlayStyle::Loading);
+        let split = html.find(r#"class="home-split""#);
+        let week = html.find(r#"class="home-week""#);
+        assert!(split.zip(week).is_some_and(|(s, w)| s < w), "{html}");
     }
 }

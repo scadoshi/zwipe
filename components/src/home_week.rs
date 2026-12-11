@@ -1,0 +1,246 @@
+//! Home's week chart, the page's last section: the "This week" heading, one line weighing the
+//! week's swipes against the same days last week, then a bar per day from Monday to Sunday, each
+//! stacked from its outcomes and scaled to the week's busiest day, with the day's letter under
+//! it and a one-line key. Hovering or focusing a day shows its breakdown in a chip over the line.
+//! A section is a heading and space, never a box. The look is the `.home-week*` rules in
+//! `magic.css`.
+
+use dioxus::prelude::*;
+use zwipe_ui::screens::home::{self, DayBar, DayFill, Outcome, WeekTotals, WeekView};
+
+/// How many days the chart holds, Monday to Sunday.
+const DAYS: usize = 7;
+
+/// The week chart for `week`: the chart, its ghost while the week loads, or one line when it
+/// failed with none held.
+#[component]
+pub fn HomeWeek(week: WeekView) -> Element {
+    rsx! {
+        section { class: "home-week",
+            div { class: "home-section-head",
+                h2 { {home::THIS_WEEK} }
+            }
+            match week {
+                WeekView::Loaded(totals) => chart(totals),
+                WeekView::Loading => ghost(),
+                WeekView::Failed => rsx! {
+                    div { class: "message-empty home-section-line",
+                        span { class: "chip-note", {home::WEEK_FAILED} }
+                    }
+                },
+            }
+        }
+    }
+}
+
+/// The summary line, the seven days and, once the week has a swipe, the key.
+fn chart(totals: WeekTotals) -> Element {
+    let has_swipes = totals.this_week > 0;
+    rsx! {
+        div { class: "home-week-body",
+            p { class: "home-week-line", {totals.summary()} }
+            div { class: "home-week-days", role: "list",
+                for (index, bar) in totals.bars().into_iter().enumerate() {
+                    Day { key: "{index}", index, bar }
+                }
+            }
+            if has_swipes {
+                div { class: "home-week-key",
+                    for outcome in Outcome::ALL {
+                        span { key: "{outcome.word()}", class: "home-week-key-item {tone(outcome)}",
+                            span { class: "home-week-swatch", "aria-hidden": "true" }
+                            {outcome.label()}
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One day: its slot with the bar in it, its letter, and its breakdown chip, shown while the day
+/// is hovered or focused. A day still to come has no slot to see and takes no focus.
+#[component]
+fn Day(index: usize, bar: DayBar) -> Element {
+    let DayBar {
+        letter,
+        today,
+        fill,
+        detail,
+    } = bar;
+    let mut class = String::from("home-week-day");
+    if today {
+        class.push_str(" today");
+    }
+    if fill == DayFill::ToCome {
+        class.push_str(" to-come");
+    }
+    let focusable = detail.as_ref().map(|_| "0");
+    let label = detail.clone();
+    rsx! {
+        div {
+            class,
+            role: "listitem",
+            style: "--day: {index};",
+            tabindex: focusable,
+            "aria-label": label,
+            div { class: "home-week-slot",
+                if let DayFill::Swiped { height_pct, segments } = fill {
+                    div { class: "home-week-bar", style: "--height: {height_pct};",
+                        for segment in segments {
+                            span {
+                                key: "{segment.outcome.word()}",
+                                class: "home-week-seg {tone(segment.outcome)}",
+                                style: "--count: {segment.count};",
+                            }
+                        }
+                    }
+                }
+            }
+            span { class: "home-week-letter", "aria-hidden": "true", {letter} }
+            if let Some(detail) = detail {
+                span { class: "stat-chip home-week-chip", "aria-hidden": "true", {detail} }
+            }
+        }
+    }
+}
+
+/// The class that colors an outcome's segment and key swatch.
+fn tone(outcome: Outcome) -> &'static str {
+    match outcome {
+        Outcome::Added => "home-week-added",
+        Outcome::Maybe => "home-week-maybe",
+        Outcome::Removed => "home-week-removed",
+        Outcome::Skipped => "home-week-skipped",
+    }
+}
+
+/// The chart's ghost while the week loads: the line, seven slots with their letters and the key,
+/// each a bare shape in its place.
+fn ghost() -> Element {
+    rsx! {
+        div { class: "home-week-body", "aria-hidden": "true",
+            span { class: "skeleton-bar ghost-text home-week-line-ghost" }
+            div { class: "home-week-days",
+                for index in 0..DAYS {
+                    div { key: "{index}", class: "home-week-day",
+                        span { class: "skeleton-bar home-week-slot" }
+                        span { class: "skeleton-bar home-week-letter" }
+                    }
+                }
+            }
+            span { class: "skeleton-bar ghost-text home-week-key-ghost" }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::NaiveDate;
+    use zwipe_core::http::contracts::suggestions::HttpSwipeOutcomes;
+    use zwipe_ui::screens::home::WeekDay;
+
+    use super::*;
+
+    /// Monday the 14th to Sunday the 20th of December 2026, through Wednesday: Monday with
+    /// swipes, Tuesday with none.
+    fn midweek(this_week: u64, last_week: u64) -> WeekView {
+        let mut next = NaiveDate::from_ymd_opt(2026, 12, 14);
+        let days = [0_u8, 1, 2, 3, 4, 5, 6].map(|index| {
+            let day = next.unwrap();
+            next = day.succ_opt();
+            WeekDay {
+                day,
+                outcomes: match index {
+                    0 => Some(HttpSwipeOutcomes {
+                        added: 4,
+                        skipped: 9,
+                        maybed: 2,
+                        removed: 1,
+                    }),
+                    1 | 2 => Some(HttpSwipeOutcomes::default()),
+                    _ => None,
+                },
+            }
+        });
+        WeekView::Loaded(WeekTotals {
+            days,
+            this_week,
+            last_week,
+        })
+    }
+
+    fn render(week: WeekView) -> String {
+        dioxus_ssr::render_element(rsx! {
+            HomeWeek { week }
+        })
+    }
+
+    #[test]
+    fn the_week_draws_its_heading_line_days_and_key() {
+        let html = render(midweek(16, 10));
+        assert!(html.contains("<h2>This week</h2>"), "{html}");
+        assert!(
+            html.contains("16 swipes, 6 more than the same days last week"),
+            "{html}"
+        );
+        assert_eq!(html.matches(r#"role="listitem""#).count(), 7, "{html}");
+        assert_eq!(
+            html.matches("class=\"home-week-bar\"").count(),
+            1,
+            "only Monday has a bar: {html}"
+        );
+        assert_eq!(html.matches("home-week-seg ").count(), 4, "{html}");
+        assert!(
+            html.contains("Mon: 4 added, 2 maybe, 1 removed, 9 skipped"),
+            "{html}"
+        );
+        assert!(html.contains("Tue: no swipes"), "{html}");
+        assert!(
+            html.contains(r#"class="home-week-day today""#),
+            "Wednesday is today: {html}"
+        );
+        assert_eq!(html.matches("home-week-day to-come").count(), 4, "{html}");
+        assert_eq!(
+            html.matches(r#"tabindex="0""#).count(),
+            3,
+            "only days that have come take focus: {html}"
+        );
+        assert!(html.contains("home-week-key"), "{html}");
+        assert!(!html.contains("skeleton"), "{html}");
+    }
+
+    #[test]
+    fn a_week_with_no_swipes_says_so_in_one_line_with_no_key() {
+        let html = render(midweek(0, 30));
+        assert!(html.contains(home::NO_SWIPES), "{html}");
+        assert!(
+            !html.contains("home-week-key"),
+            "no key without a swipe: {html}"
+        );
+        assert!(!html.contains("0 swipes"), "{html}");
+    }
+
+    #[test]
+    fn the_loading_chart_ghosts_with_no_words() {
+        let html = render(WeekView::Loading);
+        assert_eq!(
+            html.matches("skeleton-bar home-week-slot").count(),
+            DAYS,
+            "{html}"
+        );
+        assert!(html.contains("home-week-line-ghost"), "{html}");
+        assert!(!html.contains("swipe"), "{html}");
+        assert!(!html.contains("stat-chip"), "{html}");
+        for letter in ["M", "W", "F"] {
+            assert!(!html.contains(&format!(">{letter}<")), "{html}");
+        }
+    }
+
+    #[test]
+    fn a_failed_week_is_one_quiet_line() {
+        let html = render(WeekView::Failed);
+        assert!(html.contains(home::WEEK_FAILED), "{html}");
+        assert!(!html.contains("home-week-body"), "{html}");
+    }
+}

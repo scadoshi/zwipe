@@ -3833,6 +3833,205 @@ html.keyboard-up .swipe-dock-pair {
     flex-wrap: wrap;
 }
 
+/* The week chart, Home's last section: the summary line, then seven equal
+   columns, each a slot 4.5rem tall holding the day's bar over the day's
+   letter, then a one-line key. A bar's segments stack from the bottom
+   (added, maybe, removed, skipped), each as tall as its count, and the bar
+   is as tall as its share of the busiest day. A day that has come keeps a
+   faint slot; a day to come shows only its letter. The body stops at a
+   readable width on a wide page and takes the full width on a phone. */
+.home-week {
+    --home-week-gap: var(--space-2);
+    --home-week-slot-h: 4.5rem;
+    --home-week-line-h: 1.75rem;
+}
+
+.home-week-added {
+    --tone: var(--color-success);
+}
+
+.home-week-maybe {
+    --tone: var(--hue-blue, var(--hue-aqua, var(--accent-primary)));
+}
+
+.home-week-removed {
+    --tone: var(--color-error);
+}
+
+.home-week-skipped {
+    --tone: var(--text-muted);
+}
+
+/* The body is the container a day's chip measures against (cqi), so the
+   chip stays inside it at the first and last columns. */
+.home-week-body {
+    position: relative;
+    container-type: inline-size;
+    max-width: 36rem;
+}
+
+.home-week-line {
+    display: flex;
+    align-items: center;
+    min-height: var(--home-week-line-h);
+    margin: 0 0 var(--space-3);
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+.home-week-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    column-gap: var(--home-week-gap);
+}
+
+.home-week-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    outline: none;
+}
+
+.home-week-slot {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: 100%;
+    max-width: 2.5rem;
+    height: var(--home-week-slot-h);
+    overflow: hidden;
+    border-radius: calc(1.125rem * 14 / 36);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.home-week-day.to-come .home-week-slot {
+    background-color: transparent;
+}
+
+/* The bar's height is a share of the slot's; the smallest still shows. */
+.home-week-bar {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 1px;
+    height: calc(var(--height) * 1%);
+    min-height: 2px;
+    overflow: hidden;
+    border-radius: inherit;
+}
+
+.home-week-seg {
+    flex: var(--count) 1 0;
+    min-height: 1px;
+    background-color: var(--tone);
+}
+
+.home-week-letter {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: calc(1.5rem * 14 / 36);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+/* Today's letter, and the letter of the day under a mouse or focus, is a
+   filled square. */
+.home-week-day.today .home-week-letter,
+.home-week-day:focus .home-week-letter {
+    color: var(--on-accent-primary, var(--bg-primary));
+    background-color: var(--accent-primary);
+}
+
+/* A day's breakdown chip, over the summary line: centered on its column
+   and held inside the body. --day is the column's index. */
+.home-week-chip {
+    --tone: var(--text-primary);
+    --tone-ink: var(--text-primary);
+    --tone-base: var(--bg-primary);
+    --column: calc((100cqi - 6 * var(--home-week-gap)) / 7);
+    --center: calc(var(--day) * (var(--column) + var(--home-week-gap)) + var(--column) / 2);
+    position: absolute;
+    top: calc(var(--home-week-line-h) / 2);
+    left: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 100cqi;
+    line-height: 1.4;
+    translate: clamp(0px, calc(var(--center) - 50%), calc(100cqi - 100%)) -50%;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.home-week-day:focus .home-week-chip {
+    visibility: visible;
+}
+
+@media (hover: hover) {
+    .home-week-day:not(.to-come):hover .home-week-letter {
+        color: var(--on-accent-primary, var(--bg-primary));
+        background-color: var(--accent-primary);
+    }
+
+    .home-week-day:not(.to-come):hover .home-week-chip {
+        visibility: visible;
+    }
+}
+
+.home-week-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    margin-top: var(--space-3);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.home-week-key-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.home-week-swatch {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: calc(0.625rem * 14 / 36);
+    background-color: var(--tone);
+}
+
+/* The ghosts hold the line's, the slots', the letters' and the key's
+   places, so nothing moves when the week lands. */
+.skeleton-bar.home-week-line-ghost {
+    display: block;
+    width: min(100%, 18rem);
+    height: 0.875rem;
+    margin: calc((var(--home-week-line-h) - 0.875rem) / 2) 0
+        calc((var(--home-week-line-h) - 0.875rem) / 2 + var(--space-3));
+}
+
+.skeleton-bar.home-week-slot {
+    display: block;
+    height: var(--home-week-slot-h);
+    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+
+.skeleton-bar.home-week-letter {
+    display: block;
+    height: 1.5rem;
+    border-radius: calc(1.5rem * 14 / 36);
+}
+
+.skeleton-bar.home-week-key-ghost {
+    display: block;
+    width: min(100%, 16rem);
+    height: 0.75rem;
+    margin: calc(var(--space-3) + (0.75rem * 1.6 - 0.75rem) / 2) 0 calc((0.75rem * 1.6 - 0.75rem) / 2);
+}
+
 /* A color bar ghost's count (a 0.65rem bar) holds the count's text line,
    0.85rem at the page's 1.6 line height, so a ghost row is as tall as a
    real one. */
