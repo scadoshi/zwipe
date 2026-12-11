@@ -3662,6 +3662,11 @@ html.keyboard-up .swipe-dock-pair {
     background-color: var(--bg-primary);
 }
 
+/* The button a phone's gathered card shows under it; never wider up. */
+.home-hand-go {
+    display: none;
+}
+
 /* A phone's hand: two rows, the first four cards over the rest, each row
    centered and a fan of its own (--turn-narrow, --drop-narrow: a row of four
    turns its ends 8.4deg, a row of three 5.6deg, each card --fan-step-narrow,
@@ -3701,8 +3706,12 @@ html.keyboard-up .swipe-dock-pair {
        card grown 4% of its height up, plus a pixel. Room below holds the
        top row's outer drop (--fan-drop-narrow) and its corner turned by its
        turn, and the shadow; the second row turns and drops less, and a
-       lifted card's 4% below its drop stays inside that. */
+       lifted card's 4% below its drop stays inside that. It also holds,
+       gathered or not, the button under a gathered card (--go-room: a
+       .btn-action's 2.1875rem and the gap over it), so a tap moves nothing
+       below the hand. */
     .home-hand {
+        --go-room: calc(2.1875rem + var(--space-2));
         --label-char: calc(0.6875rem * 0.6);
         --strip-base: calc(3 * var(--space-1) + 5px);
         --chip-half: calc(0.6875rem * 0.7 + 1px);
@@ -3728,7 +3737,7 @@ html.keyboard-up .swipe-dock-pair {
         flex-wrap: wrap;
         margin: 0 calc(-1 * var(--space-4));
         padding: calc(var(--chip-half) * var(--lift-grow) + var(--hand-w) * 680 / 488 * (var(--lift-grow) - 1) / 2 + 1px) 0.625rem
-            calc(var(--fan-drop-narrow) + var(--hand-w) * 0.5 * sin(var(--fan-turn-narrow)) + var(--space-2));
+            calc(var(--fan-drop-narrow) + var(--hand-w) * 0.5 * sin(var(--fan-turn-narrow)) + var(--space-2) + var(--go-room));
     }
 
     .home-hand::before {
@@ -3946,6 +3955,46 @@ html.keyboard-up .swipe-dock-pair {
 
     .home-hand[data-gathered] .home-hand-link:focus-visible .home-hand-face {
         outline: none;
+    }
+
+    /* The gathered card's button: a box over the card's slot that moves
+       with it (--gather-x, --gather-y resolve against the slot's size as
+       the card's do), its button centered --space-2 under the card's
+       bottom, which the gathering keeps on the slot's. Hidden it takes no
+       focus or pointer; it comes in as the label row does and leaves at
+       once when the hand fans back. */
+    .home-hand-go {
+        position: absolute;
+        inset: 0;
+        z-index: calc(var(--lift-z, 0) + 1);
+        display: block;
+        transform: translate(var(--gather-x, 0px), var(--gather-y, 0px));
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    .home-hand-go > .btn-action {
+        position: absolute;
+        top: calc(100% + var(--space-2));
+        left: 50%;
+        translate: -50% 0;
+        white-space: nowrap;
+    }
+
+    .home-hand[data-gathered] > .home-hand-card.lifted > .home-hand-go {
+        visibility: visible;
+    }
+
+    .home-hand[data-gathered] > .home-hand-card.lifted > .home-hand-go > .btn-action {
+        pointer-events: auto;
+        animation: home-hand-go-in 140ms ease 120ms both;
+    }
+}
+
+@keyframes home-hand-go-in {
+    from {
+        opacity: 0;
+        translate: -50% calc(-1 * var(--space-2));
     }
 }
 
@@ -5819,7 +5868,8 @@ h3.group-heading {
         transition: none;
     }
 
-    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-label-row {
+    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-label-row,
+    .home-hand[data-gathered] > .home-hand-card.lifted > .home-hand-go > .btn-action {
         animation: none;
     }
 

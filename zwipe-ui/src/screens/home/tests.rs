@@ -1187,6 +1187,31 @@ fn a_resting_card_names_its_area_and_a_lifted_one_says_what_it_is() {
 }
 
 #[test]
+fn a_gathered_cards_button_names_where_it_goes() {
+    let areas = [
+        Area::LastDeck("Elves".to_owned()),
+        Area::Suggested,
+        Area::Maybeboard,
+        Area::Featured(noon()),
+        Area::NewestSet("Duskmourn".to_owned()),
+        Area::MostUsed,
+        Area::LastAdded,
+    ];
+    assert_eq!(
+        areas.each_ref().map(Area::go_label),
+        [
+            "Open deck",
+            "See commanders",
+            "Open maybeboard",
+            "Card details",
+            "View set",
+            "See playstyle",
+            "Open deck",
+        ]
+    );
+}
+
+#[test]
 fn the_hand_ghosts_until_homes_own_reply_lands() {
     let (mut state, effects) = load(cold());
     let _ = state.update(Action::DecksLoaded {
