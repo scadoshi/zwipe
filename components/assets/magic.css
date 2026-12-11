@@ -4405,7 +4405,7 @@ html.keyboard-up .swipe-dock-pair {
    on a phone. */
 .home-week {
     --home-week-gap: var(--space-2);
-    --home-week-slot-h: 4.5rem;
+    --home-week-slot-h: 8rem;
     --home-week-line-h: 1.75rem;
 }
 
@@ -4470,7 +4470,7 @@ html.keyboard-up .swipe-dock-pair {
     flex-direction: column;
     justify-content: flex-end;
     width: 100%;
-    max-width: 2.5rem;
+    max-width: 4rem;
     height: var(--home-week-slot-h);
     overflow: hidden;
     border-radius: calc(1.125rem * 14 / 36);
@@ -4485,16 +4485,16 @@ html.keyboard-up .swipe-dock-pair {
 .home-week-bar {
     display: flex;
     flex-direction: column-reverse;
-    gap: 1px;
+    gap: 2px;
     height: calc(var(--height) * 1%);
-    min-height: 2px;
+    min-height: 4px;
     overflow: hidden;
     border-radius: inherit;
 }
 
 .home-week-seg {
     flex: var(--count) 1 0;
-    min-height: 1px;
+    min-height: 4px;
     background-color: var(--tone);
 }
 
