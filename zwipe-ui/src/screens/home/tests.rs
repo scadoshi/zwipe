@@ -1025,39 +1025,15 @@ fn the_two_rows_count_the_labels_their_covered_cards_show() {
 }
 
 #[test]
-fn the_two_row_slots_sit_from_the_lowest_rows_middle_by_the_strips_and_labels_before_them() {
-    let labels = [4, 10, 10, 9, 4, 10, 8];
-    assert_eq!(
-        gather_offset(0, &labels),
-        Some(GatherOffset {
-            strips: -1.5,
-            chars: -12.0,
-            rows_below: 1
-        })
-    );
-    assert_eq!(
-        gather_offset(3, &labels),
-        Some(GatherOffset {
-            strips: 1.5,
-            chars: 12.0,
-            rows_below: 1
-        }),
-        "the top row's last card"
-    );
-    assert_eq!(
-        gather_offset(5, &labels),
-        Some(GatherOffset {
-            strips: 0.0,
-            chars: -3.0,
-            rows_below: 0
-        })
-    );
-    assert_eq!(gather_offset(7, &labels), None);
-    assert_eq!(
-        gather_offset(1, &[4, 10]).map(|offset| offset.rows_below),
-        Some(0),
-        "a hand of one row"
-    );
+fn a_gathered_top_row_card_moves_down_by_the_rows_under_it() {
+    assert_eq!(gather_rows(0, 7), Some(1));
+    assert_eq!(gather_rows(3, 7), Some(1), "the top row's last card");
+    assert_eq!(gather_rows(4, 7), Some(0), "the lowest row's first card");
+    assert_eq!(gather_rows(6, 7), Some(0));
+    assert_eq!(gather_rows(7, 7), None, "past the hand");
+    assert_eq!(gather_rows(7, 9), Some(0), "the last card two rows show");
+    assert_eq!(gather_rows(8, 9), None, "a card two rows hide");
+    assert_eq!(gather_rows(1, 2), Some(0), "a hand of one row");
 }
 
 #[test]

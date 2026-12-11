@@ -3750,6 +3750,15 @@ html.keyboard-up .swipe-dock-pair {
    runs wider than its card. Neighbor chips stand at least 7px apart: the
    3px and the next chip's inset.
 
+   A hand with room to spare spreads its rows: every strip grows by the
+   same --spread, up to 0.6 of a card, and one already wider keeps its
+   width. --spread is the smaller of the two rows' shares per strip of the
+   room between the row at its least and 3/4 of the hand, so both rows
+   grow by the same amount per strip and stay centered and inside the
+   hand, and the front row, holding no more strips, widens no faster than
+   the back until the back's strips reach the cap. A phone's rows already
+   take more than 3/4 of the hand, so they keep their least strips.
+
    A card is as wide as the row with the most label room leaves, 1px short
    of full so rounding never wraps a row. That room counts each end card's
    outer top corner, which a turn of t carries 680/488 sin t less
@@ -3792,6 +3801,15 @@ html.keyboard-up .swipe-dock-pair {
         )
     );
     --strip-lean: calc((var(--hand-w) * 680 / 488 - var(--chip-half)) * var(--lean));
+    --spread: max(
+        0px,
+        min(
+            (100% * 0.75 - var(--hand-w) * (1 + 2 * var(--overhang)) - var(--strips-a) * (var(--strip-base) - var(--strip-lean)) - var(--chars-a) * var(--label-char))
+                / max(1, var(--strips-a)),
+            (100% * 0.75 - var(--hand-w) * (1 + 2 * var(--overhang)) - var(--strips-b) * (var(--strip-base) - var(--strip-lean)) - var(--chars-b) * var(--label-char))
+                / max(1, var(--strips-b))
+        )
+    );
     flex-wrap: wrap;
     margin: 0 calc(-1 * var(--space-4));
     padding: calc(var(--chip-half) * var(--lift-grow) + var(--hand-w) * 680 / 488 * (var(--lift-grow) - 1) / 2 + 1px) 0.625rem
@@ -3811,7 +3829,8 @@ html.keyboard-up .swipe-dock-pair {
 :where(.home-hand[data-rows="2"]) .home-hand-card {
     --pose-turn: var(--turn-two);
     --pose-drop: var(--drop-two);
-    --strip: min(var(--hand-w), calc(var(--strip-base) + var(--strip-ch) * var(--label-char) - var(--strip-lean)));
+    --strip-least: calc(var(--strip-base) + var(--strip-ch) * var(--label-char) - var(--strip-lean));
+    --strip: min(var(--hand-w), max(var(--strip-least), min(var(--hand-w) * 0.6, var(--strip-least) + var(--spread))));
     order: calc(2 * var(--row-two));
     margin: calc(-1 * var(--row-two) * var(--tuck-two) * var(--hand-w) * 680 / 488)
         calc(var(--covered-two) * (var(--strip) - var(--hand-w))) 0 0;
@@ -3894,12 +3913,9 @@ html.keyboard-up .swipe-dock-pair {
    stays inside the hand's box and nothing below moves. The other cards
    slide into a pile behind it at the same size, each turned --pile-turn
    about its bottom so their top corners show past it. A slot's middle lies
-   --gather-strips covered cards' fixed parts and --gather-ch label
-   characters from its row's middle, which is the hand's, and --gather-rows
-   rows above the lowest, each adding 1 - --tuck-two of a card. Those
-   lengths are in the card's own size (% in a translate), since --hand-w
-   resolves against the hand only where a card's width does. A strip's
-   min() against the card's width is left out: no label is that long.
+   --gather-dx from the hand's, which is its rows', as the hand's script
+   measured it, and --gather-rows rows above the lowest, each adding
+   1 - --tuck-two of a card (in the card's own height, % in a translate).
 
    The piled cards' chips hide at once and their shapes and the card back's
    face take no pointer, so a tap there or anywhere off the gathered card
@@ -3917,10 +3933,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .home-hand:where([data-rows="2"])[data-selected] > .home-hand-card {
-    --gather-x: calc(
-        -1 * (var(--gather-strips) * (var(--strip-base) - (100% * 680 / 488 - var(--chip-half)) * var(--lean))
-            + var(--gather-ch) * var(--label-char))
-    );
+    --gather-x: var(--gather-dx, 0px);
     --gather-y: calc(var(--gather-rows) * (1 - var(--tuck-two)) * 100%);
     --lift-turn: calc(var(--pile-turn) - var(--pose-turn));
     --lift-rise: calc(-1 * var(--pose-drop));

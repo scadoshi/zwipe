@@ -34,7 +34,7 @@ use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
 use zwipe_ui::screens::home::{
     self, Area, Destination, FanPose, Hand, HandCard, ONE_ROW_LEAST_REM, ONE_ROW_MOST_REM,
-    TWO_ROW_HAND, TWO_ROW_LEN, TWO_ROW_TUCK, countdown, fan_pose, gather_offset, one_row_fit,
+    TWO_ROW_HAND, TWO_ROW_LEN, TWO_ROW_TUCK, countdown, fan_pose, gather_rows, one_row_fit,
     one_row_strip, two_row_labels, two_row_place, two_row_turn_step,
 };
 
@@ -104,7 +104,10 @@ window.__zwipeHandChips();";
 /// rows (`data-rows="2"`). The test reads only the parent and the labels, never what the layout
 /// it picks draws, so it cannot flip back and forth. Each card then takes how far it may reach
 /// past its slot on either side and stay `EDGE` px inside the hand (`--room-left`,
-/// `--room-right`), which bounds how far its lifted chips travel to stay centered.
+/// `--room-right`), which bounds how far its lifted chips travel to stay centered, and how far its
+/// slot's middle sits from the hand's (`--gather-dx`), which a gathered two-row hand moves it by.
+/// The two-row strips share the hand's spare width, a length only the hand's box resolves, so the
+/// slots are measured rather than worked out.
 ///
 /// A hand is fitted as it enters the page, from a mutation observer, so before the browser draws
 /// it; magic.css keeps a hand that has no `data-rows` yet hidden. It is fitted again when its
@@ -132,6 +135,7 @@ const ROWS_JS: &str = r"if (!window.__zwipeHandRows) {
       if (!c.width) continue;
       put(li, '--room-left', Math.max(0, Math.floor(c.left - r.left) - EDGE) + 'px');
       put(li, '--room-right', Math.max(0, Math.floor(r.right - c.right) - EDGE) + 'px');
+      put(li, '--gather-dx', Math.round((r.left + r.right - c.left - c.right) * 5) / 10 + 'px');
     }
   };
   const changes = new MutationObserver((records) => {
@@ -430,8 +434,8 @@ fn live_pick(hand: &Hand, pick: Option<&Pick>) -> Option<(usize, Held)> {
 /// covers it (`--covered`, 1 or 0) and its [`home::LeastStrip`] (`--least-a` of the card's width
 /// plus `--least-b`). In two rows: its turn and drop in its own row, the row, whether the next
 /// card in the row covers it (`--covered-two`) and so how many label characters its strip must
-/// show (`--strip-ch`), and what a gathered hand moves it by: its slot's [`home::GatherOffset`]
-/// (`--gather-strips`, `--gather-ch`, `--gather-rows`) and its turn in the pile (`--pile-turn`).
+/// show (`--strip-ch`), how many rows a gathered hand moves it down by (`--gather-rows`) and its
+/// turn in the pile (`--pile-turn`). How far it moves across, [`ROWS_JS`] measures.
 fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
     let FanPose { turn_deg, drop_rem } = fan_pose(index, count);
     let least = one_row_strip(index, label_chars);
@@ -443,10 +447,10 @@ fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
     } else {
         0
     };
-    let offset = gather_offset(index, label_chars).unwrap_or_default();
+    let rows_below = gather_rows(index, count).unwrap_or_default();
     let pile_turn = PILE_TURNS.get(index).copied().unwrap_or(0.0);
     format!(
-        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --covered: {}; --least-a: {:.4}; --least-b: {}; --turn-two: {:.2}deg; --drop-two: {:.2}rem; --row-two: {}; --covered-two: {}; --strip-ch: {strip_chars}; --gather-strips: {:.1}; --gather-ch: {:.1}; --gather-rows: {}; --pile-turn: {pile_turn:.1}deg;",
+        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --covered: {}; --least-a: {:.4}; --least-b: {}; --turn-two: {:.2}deg; --drop-two: {:.2}rem; --row-two: {}; --covered-two: {}; --strip-ch: {strip_chars}; --gather-rows: {rows_below}; --pile-turn: {pile_turn:.1}deg;",
         u8::from(least.is_some()),
         strip.per_card,
         strip.fixed,
@@ -454,9 +458,6 @@ fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
         two.pose.drop_rem,
         two.row,
         u8::from(covered_two),
-        offset.strips,
-        offset.chars,
-        offset.rows_below,
     )
 }
 
@@ -1103,6 +1104,7 @@ mod tests {
             "hand.dataset.rows = rows",
             "'--room-left'",
             "'--room-right'",
+            "'--gather-dx'",
             "addEventListener('resize'",
         ] {
             assert!(ROWS_JS.contains(needle), "{needle}: {ROWS_JS}");
