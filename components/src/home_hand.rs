@@ -1,9 +1,9 @@
 //! Home's hand: real cards fanned in an arc across the page, one per area, each a link into it.
 //! Where one row would draw them narrower than two rows do, the cards stand in two rows instead,
 //! the larger half over the rest, each row a fan of its own and the second reaching up over the top
-//! row's lower part; a hand of four or fewer stands there as a single strip. The hand's own width
-//! and its labels pick the layout ([`ROWS_JS`]), never the window's. A hand with no card draws
-//! nothing.
+//! row's lower part; a hand of four or fewer stands there as a single strip, or in two balanced
+//! rows where the strip would cut a label short. The hand's own width and its labels pick the
+//! layout ([`ROWS_JS`]), never the window's. A hand with no card draws nothing.
 //!
 //! Each card wears a small label chip naming its area, straddling the card's top edge at its left,
 //! drawn over the neighboring cards so its words always show. Under a mouse or keyboard focus a
@@ -38,9 +38,10 @@ use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
 use zwipe_ui::screens::home::{
     self, Area, CHIP_CHAR_EM, CHIP_FONT_REM, Destination, FanPose, Hand, HandCard,
-    ONE_ROW_MOST_REM, RemPx, TWO_ROW_BLEED_REM, TWO_ROW_FLOOR_REM, TWO_ROW_HAND, TWO_ROW_SHARE,
-    TWO_ROW_TUCK, countdown, fan_pose, fan_step, gather_head, gather_rows, one_row_fit,
-    one_row_strip, two_row_bounds, two_row_labels, two_row_place, two_row_top, two_row_turn_step,
+    ONE_ROW_MOST_REM, RemPx, TWO_ROW_BLEED_REM, TWO_ROW_CHIP_FONT_REM, TWO_ROW_FLOOR_REM,
+    TWO_ROW_HAND, TWO_ROW_SHARE, TWO_ROW_TUCK, TwoRowHand, countdown, fan_pose, fan_step,
+    gather_head, gather_rows, one_row_fit, one_row_strip, two_row_bounds, two_row_labels,
+    two_row_place, two_row_top, two_row_turn_step,
 };
 
 use crate::card_lift::standard_back_url;
@@ -109,14 +110,18 @@ window.__zwipeHandChips();";
 /// A hand stands in one row (`data-rows="1"` on the hand) when its cards there draw at least as
 /// wide as two rows aim to draw them, as [`home::rows`] works it out from `data-fit`
 /// ([`fit_data`]) and the width the hand's parent gives it, less the hand's own side padding.
-/// Otherwise it stands in two rows (`data-rows="2"`). The test reads only the parent and the
-/// labels, never what the layout it picks draws, so it cannot flip back and forth.
+/// Otherwise it stands in two rows (`data-rows="2"`). A hand whose `data-fit` carries a single
+/// strip's sum stands there as that strip, or split into two balanced rows (`data-split`) when the
+/// strip's labels would leave its cards under the floor, where it cuts them short
+/// ([`home::TwoRowHand::shows_labels`]). The tests read only the parent and the labels, never what
+/// the layout they pick draws, so it cannot flip back and forth.
 ///
 /// The labels' widths are taken from the words as drawn: a resting label wider than its
 /// characters at the assumed advance, by more than the pixel its measure rounds by, tells its
 /// card by how many em (`--label-over`, on a card the next one covers), and the hand how many em each row runs over (`--over-a` the one row or the
-/// top row, `--over-b` the second), which the stylesheet widens the strips by and the layout test
-/// counts. Each card the next one covers also takes the strip it shows (`--strip-px`), which caps
+/// top row, `--over-b` the second), which the stylesheet widens the strips by and the layout tests
+/// count. A split hand's cards say their row and whether the next card covers them as
+/// `--row-split` and `--covered-split`. Each card the next one covers also takes the strip it shows (`--strip-px`), which caps
 /// its resting label, so no face or theme lets a card cover a label.
 ///
 /// Each card then takes how far it may reach past its slot on either side and stay `EDGE` px
@@ -153,25 +158,30 @@ const ROWS_JS: &str = r"if (!window.__zwipeHandRows) {
     const box = hand.parentElement;
     if (!hand.isConnected || !box) return;
     const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const [perCard, fixedRem, fixedPx, least, most, share, bleed, charEm, font] = (hand.dataset.fit || '').split(' ').map(parseFloat);
+    const [perCard, fixedRem, fixedPx, least, most, share, bleed, charEm, font, stripPer, stripRem, stripPx, floor, fontTwo] = (hand.dataset.fit || '').split(' ').map(parseFloat);
     const room = box.clientWidth - sides(getComputedStyle(box)) - sides(getComputedStyle(hand));
     const over = new Map();
-    let row = 0;
+    let row = 0, strip = 0;
     for (const li of hand.children) {
       const em = excess(li, charEm);
       over.set(li, em);
       if (num(li, '--covered')) row += em;
+      if (num(li, '--covered-two')) strip += em;
     }
+    const wide = room + 2 * bleed * root;
     const card = (room - fixedRem * root - fixedPx - row * font * root) / perCard;
-    const aim = Math.min(most * root, Math.max(least * root, share * (room + 2 * bleed * root)));
+    const aim = Math.min(most * root, Math.max(least * root, share * wide));
     const rows = card >= aim ? '1' : '2';
+    const split = rows === '2' && stripPer > 0 && (wide - stripRem * root - stripPx - strip * fontTwo * root) / stripPer < floor * root;
     if (hand.dataset.rows !== rows) hand.dataset.rows = rows;
-    const flag = rows === '1' ? '--covered' : '--covered-two';
+    if (hand.hasAttribute('data-split') !== split) hand.toggleAttribute('data-split', split);
+    const flag = rows === '1' ? '--covered' : split ? '--covered-split' : '--covered-two';
+    const second = split ? '--row-split' : '--row-two';
     const sums = [0, 0];
     for (const [li, em] of over) {
       const covered = num(li, flag) > 0;
       put(li, '--label-over', covered && em ? em.toFixed(3) : null);
-      if (covered) sums[rows === '2' && num(li, '--row-two') ? 1 : 0] += em;
+      if (covered) sums[rows === '2' && num(li, second) ? 1 : 0] += em;
     }
     put(hand, '--over-a', sums[0] ? sums[0].toFixed(3) : null);
     put(hand, '--over-b', sums[1] ? sums[1].toFixed(3) : null);
@@ -506,6 +516,9 @@ fn css_length(length: RemPx) -> String {
 /// show (`--strip-ch`), how many rows a gathered hand moves it down by (`--gather-rows`) and its
 /// turn in the pile (`--pile-turn`). In both, how many characters its label holds (`--label-ch`),
 /// which [`ROWS_JS`] holds the drawn words against. How far it moves across, [`ROWS_JS`] measures.
+/// A card of a hand that can split ([`TwoRowHand::split`]) also carries its two-row numbers there
+/// (`--turn-split`, `--drop-split`, `--row-split`, `--covered-split`, `--strip-ch-split`,
+/// `--gather-rows-split`), which the stylesheet draws it by once the hand is split.
 fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
     let FanPose { turn_deg, drop_rem } = fan_pose(index, count);
     let least = one_row_strip(index, label_chars);
@@ -516,8 +529,22 @@ fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
     let strip_chars = if covered_two { chars } else { 0 };
     let rows_below = gather_rows(index, count).unwrap_or_default();
     let pile_turn = PILE_TURNS.get(index).copied().unwrap_or(0.0);
+    let split = TwoRowHand::split(count)
+        .map(|split| {
+            let place = split.place(index).unwrap_or_default();
+            let strip_chars = if place.covered() { chars } else { 0 };
+            format!(
+                " --turn-split: {:.2}deg; --drop-split: {:.2}rem; --row-split: {}; --covered-split: {}; --strip-ch-split: {strip_chars}; --gather-rows-split: {};",
+                place.pose.turn_deg,
+                place.pose.drop_rem,
+                place.row,
+                u8::from(place.covered()),
+                split.gather_rows(index).unwrap_or_default(),
+            )
+        })
+        .unwrap_or_default();
     format!(
-        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --covered: {}; --least-a: {:.4}; --least-b: {}; --turn-two: {:.2}deg; --drop-two: {:.2}rem; --row-two: {}; --covered-two: {}; --strip-ch: {strip_chars}; --gather-rows: {rows_below}; --pile-turn: {pile_turn:.1}deg; --label-ch: {chars};",
+        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --covered: {}; --least-a: {:.4}; --least-b: {}; --turn-two: {:.2}deg; --drop-two: {:.2}rem; --row-two: {}; --covered-two: {}; --strip-ch: {strip_chars}; --gather-rows: {rows_below}; --pile-turn: {pile_turn:.1}deg; --label-ch: {chars};{split}",
         u8::from(least.is_some()),
         strip.per_card,
         css_length(strip.fixed),
@@ -543,6 +570,8 @@ fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
 /// `--two-row-least` and `--two-row-most`, the least also the narrowest a one-row card draws),
 /// the share of the hand's width it takes between them, the floor under both
 /// (`--two-row-floor`) and how far the hand reaches past its box on each side (`--hand-bleed`).
+/// A hand that can split ([`TwoRowHand::split`]) also carries its two-row numbers there, each
+/// under its own name ending `-split`, which the stylesheet draws it by once the hand is split.
 fn hand_style(count: usize, label_chars: &[usize]) -> String {
     let outer = fan_pose(count.saturating_sub(1), count);
     let fit = one_row_fit(label_chars);
@@ -557,8 +586,31 @@ fn hand_style(count: usize, label_chars: &[usize]) -> String {
         GATHER_SCALE_TOP_ONLY
     };
     let bounds = two_row_bounds(count);
+    let split = TwoRowHand::split(count)
+        .map(|split| {
+            let end = split
+                .place(split.top().saturating_sub(1))
+                .unwrap_or_default()
+                .pose;
+            let rows = split.labels(label_chars);
+            let top = rows.first().copied().unwrap_or_default();
+            let bottom = rows.get(1).copied().unwrap_or_default();
+            format!(
+                " --fan-turn-split: {:.2}deg; --fan-drop-split: {:.2}rem; --fan-step-split: {:.2}deg; --strips-a-split: {}; --chars-a-split: {}; --strips-b-split: {}; --chars-b-split: {}; --gather-scale-split: {GATHER_SCALE:.2}; --gather-head-split: {:.2}; --two-row-least-split: {}rem;",
+                end.turn_deg,
+                end.drop_rem,
+                split.turn_step(),
+                top.strips,
+                top.chars,
+                bottom.strips,
+                bottom.chars,
+                split.gather_head(GATHER_SCALE),
+                split.bounds().least_rem,
+            )
+        })
+        .unwrap_or_default();
     format!(
-        "--fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --row-a: {:.4}; --row-b: {}; --row-strips: {}; --one-row-most: {ONE_ROW_MOST_REM}rem; --fan-turn-two: {:.2}deg; --fan-drop-two: {:.2}rem; --fan-step-two: {:.2}deg; --tuck-two: {TWO_ROW_TUCK:.2}; --strips-a: {}; --chars-a: {}; --strips-b: {}; --chars-b: {}; --gather-scale: {gather_scale:.2}; --gather-head: {:.2}; --fan-step: {:.2}deg; --two-row-least: {}rem; --two-row-most: {}rem; --two-row-share: {TWO_ROW_SHARE}; --two-row-floor: {TWO_ROW_FLOOR_REM}rem; --hand-bleed: {TWO_ROW_BLEED_REM}rem;",
+        "--fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --row-a: {:.4}; --row-b: {}; --row-strips: {}; --one-row-most: {ONE_ROW_MOST_REM}rem; --fan-turn-two: {:.2}deg; --fan-drop-two: {:.2}rem; --fan-step-two: {:.2}deg; --tuck-two: {TWO_ROW_TUCK:.2}; --strips-a: {}; --chars-a: {}; --strips-b: {}; --chars-b: {}; --gather-scale: {gather_scale:.2}; --gather-head: {:.2}; --fan-step: {:.2}deg; --two-row-least: {}rem; --two-row-most: {}rem; --two-row-share: {TWO_ROW_SHARE}; --two-row-floor: {TWO_ROW_FLOOR_REM}rem; --hand-bleed: {TWO_ROW_BLEED_REM}rem;{split}",
         outer.turn_deg,
         outer.drop_rem,
         fit.per_card,
@@ -582,12 +634,25 @@ fn hand_style(count: usize, label_chars: &[usize]) -> String {
 /// [`home::OneRowFit`] (card widths, then the fixed part's rem and px), the two-row hand's
 /// narrowest and widest card in rem ([`home::two_row_bounds`]), the share of its width a card
 /// takes between them, how far it reaches past its box on each side in rem, and the resting
-/// label's assumed character advance in em and type size in rem.
+/// label's assumed character advance in em and type size in rem. A hand that can split
+/// ([`TwoRowHand::split`]) adds what [`ROWS_JS`] splits it by: its single strip's
+/// [`home::RowFit`] (card widths, then the fixed part's rem and px), the narrowest a two-row card
+/// draws in rem, and the two-row label's type size in rem.
 fn fit_data(label_chars: &[usize]) -> String {
+    let count = label_chars.len();
     let fit = one_row_fit(label_chars);
-    let bounds = two_row_bounds(label_chars.len());
+    let bounds = two_row_bounds(count);
+    let strip = TwoRowHand::split(count)
+        .and_then(|_| TwoRowHand::of(count).fits(label_chars).first().copied())
+        .map(|strip| {
+            format!(
+                " {:.4} {:.3} {:.2} {TWO_ROW_FLOOR_REM} {TWO_ROW_CHIP_FONT_REM}",
+                strip.per_card, strip.fixed.rem, strip.fixed.px,
+            )
+        })
+        .unwrap_or_default();
     format!(
-        "{:.4} {:.3} {:.2} {} {} {TWO_ROW_SHARE} {TWO_ROW_BLEED_REM} {CHIP_CHAR_EM} {CHIP_FONT_REM}",
+        "{:.4} {:.3} {:.2} {} {} {TWO_ROW_SHARE} {TWO_ROW_BLEED_REM} {CHIP_CHAR_EM} {CHIP_FONT_REM}{strip}",
         fit.per_card, fit.fixed.rem, fit.fixed.px, bounds.least_rem, bounds.most_rem,
     )
 }
@@ -1071,6 +1136,62 @@ mod tests {
     }
 
     #[test]
+    fn a_hand_of_four_carries_its_split_beside_its_single_strip() {
+        let cards = (0..4)
+            .map(|_| card(Area::Suggested, Destination::Commanders))
+            .collect();
+        let html = render(Hand::Dealt {
+            cards,
+            first_deck: false,
+        });
+        assert!(
+            html.contains(
+                "--strips-a: 3; --chars-a: 30; --strips-b: 0; --chars-b: 0; --gather-scale: 1.00; --gather-head: 0.00;"
+            ),
+            "the hand's own numbers are the single strip's: {html}"
+        );
+        assert!(
+            html.contains(
+                " --fan-turn-split: 2.80deg; --fan-drop-split: 0.05rem; --fan-step-split: 5.60deg; --strips-a-split: 1; --chars-a-split: 10; --strips-b-split: 1; --chars-b-split: 10; --gather-scale-split: 1.30; --gather-head-split: 0.30; --two-row-least-split: 7rem;"
+            ),
+            "{html}"
+        );
+        assert!(
+            html.contains(
+                "--label-ch: 10; --turn-split: -2.80deg; --drop-split: 0.05rem; --row-split: 0; --covered-split: 1; --strip-ch-split: 10; --gather-rows-split: 1;"
+            ),
+            "the first card starts the split's top row: {html}"
+        );
+        assert!(
+            html.contains(
+                "--turn-split: 2.80deg; --drop-split: 0.05rem; --row-split: 1; --covered-split: 0; --strip-ch-split: 0; --gather-rows-split: 0;"
+            ),
+            "the last card ends its second row: {html}"
+        );
+        assert!(
+            html.contains(r#"0.24 1 0.6 0.75 0.9885 14.766 16.29 5.5 0.6875""#),
+            "the hand carries what its split is picked from: {html}"
+        );
+        assert!(
+            !html.contains("data-split"),
+            "the hand's script splits it: {html}"
+        );
+    }
+
+    #[test]
+    fn a_hand_of_five_carries_no_split() {
+        let cards = (0..5)
+            .map(|_| card(Area::Suggested, Destination::Commanders))
+            .collect();
+        let html = render(Hand::Dealt {
+            cards,
+            first_deck: false,
+        });
+        assert!(!html.contains("-split"), "{html}");
+        assert!(html.contains(r#"0.24 1 0.6 0.75""#), "{html}");
+    }
+
+    #[test]
     fn a_new_users_hand_ends_with_the_first_deck_card_back() {
         let html = render(Hand::Dealt {
             cards: vec![card(Area::Suggested, Destination::Commanders)],
@@ -1225,41 +1346,63 @@ mod tests {
             bleed,
             _,
             _,
-        ] = numbers[..]
+            strip @ ..,
+        ] = &numbers[..]
         else {
-            panic!("nine numbers: {fit}");
+            panic!("nine numbers or more: {fit}");
         };
+        let wide = room_px + 2.0 * bleed * root_px;
         let card = (room_px - fixed_rem * root_px - fixed_px) / per_card;
-        let aim =
-            (share * (room_px + 2.0 * bleed * root_px)).clamp(least * root_px, most * root_px);
+        let aim = (share * wide).clamp(least * root_px, most * root_px);
         if card >= aim {
-            home::Rows::One
-        } else {
-            home::Rows::Two
+            return home::Rows::One;
+        }
+        match strip {
+            [strip_per, strip_rem, strip_px, floor, _]
+                if (wide - strip_rem * root_px - strip_px) / strip_per < floor * root_px =>
+            {
+                home::Rows::Split
+            }
+            [] | [_, _, _, _, _] => home::Rows::Two,
+            _ => panic!("nine numbers or fourteen: {fit}"),
         }
     }
 
     #[test]
     fn the_hands_layout_follows_its_parents_width_and_its_labels_not_the_window() {
-        let hands: [&[usize]; 5] = [
+        let hands: [&[usize]; 8] = [
             &[4, 10, 10, 9, 8, 3, 10],
+            &[10, 10, 8, 3],
+            &[4, 10, 8, 3],
+            &[10, 10, 8, 0],
             &[10, 8, 3],
             &[8, 3, 0],
             &[8, 3],
             &[4],
         ];
+        let mut picks = Vec::new();
         for labels in hands {
             let fit = fit_data(labels);
             for room in (260..=1400_u32).step_by(7).map(f64::from) {
                 for root in [16.0, 20.0] {
+                    let pick = picked(&fit, room, root);
                     assert_eq!(
-                        picked(&fit, room, root),
+                        pick,
                         home::rows(labels, room, root),
                         "{labels:?} in {room}px at a {root}px root"
                     );
+                    picks.push(pick);
                 }
             }
         }
+        assert!(
+            picks.contains(&home::Rows::Split),
+            "a narrow hand of four long labels splits"
+        );
+        assert!(
+            ROWS_JS.contains("toggleAttribute('data-split', split)"),
+            "{ROWS_JS}"
+        );
         assert!(ROWS_JS.contains("hand.dataset.fit"), "{ROWS_JS}");
         assert!(!ROWS_JS.contains("innerWidth"), "{ROWS_JS}");
     }

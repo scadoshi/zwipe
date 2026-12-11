@@ -3793,8 +3793,9 @@ html.keyboard-up .swipe-dock-pair {
    three, five three over two), each row centered and a fan of its own
    (--turn-two, --drop-two: a row of four turns its ends 8.4deg, a row of
    three 5.6deg, a row of two 2.8deg, each card --fan-step-two, 5.6deg, past
-   the one before). A hand of four or fewer is a single strip, and one of
-   more than eight shows its first eight. The list keeps the hand's
+   the one before). A hand of four or fewer is a single strip, or split
+   into two balanced rows where the strip would cut a label short (see the
+   split rules below), and one of more than eight shows its first eight. The list keeps the hand's
    order: each card's row (--row-two) orders it before or after the hand's
    ::before, a full-width item that breaks the line between the rows. The
    second row reaches up over the lower --tuck-two (0.4) of the top row's
@@ -3840,10 +3841,10 @@ html.keyboard-up .swipe-dock-pair {
    that, a 390px screen holds 7rem cards in two rows and a 320px one
    5.5rem.
 
-   No card is narrower than --two-row-floor (5.5rem). A row whose labels
-   leave less than that, a single strip of four with long ones on a 320px
-   screen, keeps the floor
-   and gives up the difference from its strips instead, each by its share
+   No card is narrower than --two-row-floor (5.5rem). A single strip whose
+   labels leave less than that, four with long ones on a 320px screen,
+   splits into two rows instead. Any other row that short keeps the floor
+   and gives up the difference from its strips, each by its share
    of the row's label characters (--squeeze-a, --squeeze-b a character), so
    the short labels keep their words and the long ones cut off a little
    sooner where their strips end. */
@@ -3943,6 +3944,37 @@ html.keyboard-up .swipe-dock-pair {
 :where(.home-hand[data-rows="2"]) .home-hand-card.lifted {
     --lift-rise: 4%;
     --lift-scale: var(--lift-grow);
+}
+
+/* A single strip split into two balanced rows (data-split, set by
+   home_hand.rs when the strip's labels would leave its cards under
+   --two-row-floor): four stand two over two, three two over one, drawn by
+   every two-row rule as a bigger hand's rows are, its cards between
+   --two-row-least-split (7rem) and --two-row-most. The hand's and each
+   card's own style carry the single strip's numbers under the names those
+   rules read and the split's under names ending -split, so the split's
+   take their place here, marked important to outrank an element's own
+   style. */
+.home-hand:where([data-rows="2"][data-split]) {
+    --fan-turn-two: var(--fan-turn-split) !important;
+    --fan-drop-two: var(--fan-drop-split) !important;
+    --fan-step-two: var(--fan-step-split) !important;
+    --strips-a: var(--strips-a-split) !important;
+    --chars-a: var(--chars-a-split) !important;
+    --strips-b: var(--strips-b-split) !important;
+    --chars-b: var(--chars-b-split) !important;
+    --gather-scale: var(--gather-scale-split) !important;
+    --gather-head: var(--gather-head-split) !important;
+    --two-row-least: var(--two-row-least-split) !important;
+}
+
+:where(.home-hand[data-rows="2"][data-split]) > .home-hand-card {
+    --turn-two: var(--turn-split) !important;
+    --drop-two: var(--drop-split) !important;
+    --row-two: var(--row-split) !important;
+    --covered-two: var(--covered-split) !important;
+    --strip-ch: var(--strip-ch-split) !important;
+    --gather-rows: var(--gather-rows-split) !important;
 }
 
 /* Keyboard focus alone lifts nothing here, where a lifted card's long

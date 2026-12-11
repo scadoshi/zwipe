@@ -5,7 +5,7 @@
 
 use zwipe_ui::screens::home::{
     CHIP_BORDER_PX, CHIP_CHAR_EM, CHIP_FONT_REM, CHIP_INSET, CHIP_LINE_EM, CHIP_PAD_X_REM,
-    STRIP_MOST,
+    STRIP_MOST, TWO_ROW_CHIP_FONT_REM,
 };
 
 const MAGIC: &str = include_str!("../assets/magic.css");
@@ -87,6 +87,24 @@ fn the_hand_s_sheet_draws_a_resting_chip_as_the_model_places_it() {
         MAGIC,
         r#".home-hand:where([data-rows="2"])"#,
         &format!("--label-char: calc(var(--label-font) * {CHIP_CHAR_EM});"),
+    );
+    holds(
+        MAGIC,
+        r#".home-hand:where([data-rows="2"])"#,
+        &format!("--label-font: {TWO_ROW_CHIP_FONT_REM}rem;"),
+    );
+    holds(
+        MAGIC,
+        r#".home-hand:where([data-rows="2"])"#,
+        &format!(
+            "--chip-half: calc(var(--label-font) * {} + {CHIP_BORDER_PX}px);",
+            CHIP_LINE_EM / 2.0
+        ),
+    );
+    holds(
+        MAGIC,
+        r#".home-hand:where([data-rows="2"])"#,
+        "--strip-base: calc(3 * var(--space-1) + 5px);",
     );
 }
 

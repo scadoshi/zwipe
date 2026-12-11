@@ -960,7 +960,9 @@ fn a_hand_keeps_one_row_while_its_cards_there_are_no_narrower_than_two_rows_draw
                     one >= aim && one >= bounds.least_rem * ROOT,
                     "{labels:?} at {screen}: {one} in one row, {aim} in two"
                 ),
-                Rows::Two => assert!(one < aim, "{labels:?} at {screen}: {one}, {aim}"),
+                Rows::Two | Rows::Split => {
+                    assert!(one < aim, "{labels:?} at {screen}: {one}, {aim}");
+                }
             }
         }
     }
@@ -983,6 +985,256 @@ fn a_single_strip_keeps_the_widest_two_row_card_and_a_bigger_hand_takes_a_share_
     assert!((bounds.card(hand_room(600.0), ROOT) - TWO_ROW_SHARE * 580.0).abs() < 1e-9);
     assert!((bounds.card(hand_room(1440.0), ROOT) - TWO_ROW_MOST_REM * ROOT).abs() < 1e-9);
     assert!(TWO_ROW_FLOOR_REM < TWO_ROW_LEAST_REM);
+}
+
+/// Every hand the seven places deal, each as its resting labels in the hand's order, then every
+/// hand a user with no deck holds: some of the places that need no deck and the first-deck card
+/// back.
+fn every_hand() -> Vec<Vec<&'static str>> {
+    let places = [
+        DECK_SHORT,
+        COMMANDERS,
+        MAYBEBOARD,
+        MOST_USED_SHORT,
+        FEATURED_SHORT,
+        SET_SHORT,
+        LAST_ADDED_SHORT,
+    ];
+    let deckless = [COMMANDERS, MAYBEBOARD, FEATURED_SHORT, SET_SHORT];
+    let picks = |from: &[&'static str], mask: u32| -> Vec<&'static str> {
+        from.iter()
+            .enumerate()
+            .filter(|(index, _)| (mask >> index) & 1 == 1)
+            .map(|(_, label)| *label)
+            .collect()
+    };
+    let dealt = (1..1_u32 << places.len()).map(|mask| picks(&places, mask));
+    let new_user = (0..1_u32 << deckless.len()).map(|mask| {
+        let mut hand = picks(&deckless, mask);
+        hand.push("");
+        hand
+    });
+    dealt.chain(new_user).collect()
+}
+
+/// Why a resting label is cut in the layout [`rows`] picks for a hand of `labels` on a `screen`
+/// px wide screen, or `None` when every label shows in full: a covered card's strip holds its
+/// label once its row's labels leave the cards their least width, and every chip's words fit
+/// inside its card's sides less the chip's inset and padding on each.
+fn cut_label(labels: &[usize], screen: f64, root: f64) -> Option<String> {
+    let room = hand_room(screen);
+    let count = labels.len();
+    let longest = count_f64(labels.iter().copied().max().unwrap_or(0));
+    let layout = rows(labels, room, root);
+    let two = match layout {
+        Rows::One => {
+            let fit = one_row_fit(labels).card(room, root);
+            let least = two_row_bounds(count).least_rem * root;
+            let card = fit.min(ONE_ROW_MOST_REM * root);
+            let words = longest * CHIP_FONT_REM * CHIP_CHAR_EM * root;
+            let inside = card * (1.0 - 2.0 * CHIP_INSET) - 2.0 * CHIP_PAD_X_REM * root;
+            return (fit < least || words > inside)
+                .then(|| format!("one row: {fit} of {least}, {words} in {inside}"));
+        }
+        Rows::Two => TwoRowHand::of(count),
+        Rows::Split => TwoRowHand::split(count)?,
+    };
+    let card = two.card(labels, room, root);
+    let words = longest * TWO_ROW_CHIP_FONT_REM * CHIP_CHAR_EM * root;
+    // The two-row chip's inset and its padding are a quarter rem each.
+    let inside = card - root;
+    (!two.shows_labels(labels, room, root) || words > inside)
+        .then(|| format!("{layout:?}: {card}px cards, {words} in {inside}"))
+}
+
+#[test]
+fn no_resting_label_is_cut_in_any_hand_on_a_phone() {
+    const ROOT: f64 = 16.0;
+    let hands = every_hand();
+    assert_eq!(hands.len(), 127 + 16);
+    let cut: Vec<String> = hands
+        .iter()
+        .flat_map(|hand| [320.0, 360.0].map(|screen| (hand, screen)))
+        .filter_map(|(hand, screen)| {
+            cut_label(&chars(hand), screen, ROOT).map(|why| format!("{hand:?} at {screen}: {why}"))
+        })
+        .collect();
+    assert!(cut.is_empty(), "{cut:#?}");
+}
+
+#[test]
+fn a_single_strip_splits_into_balanced_rows_only_where_it_would_cut_a_label() {
+    const ROOT: f64 = 16.0;
+    let near = |a: f64, b: f64| (a - b).abs() < 0.05;
+    let long = chars(&[COMMANDERS, MAYBEBOARD, FEATURED_SHORT, SET_SHORT]);
+    let strip = TwoRowHand::of(4);
+    let split = TwoRowHand::split(4).unwrap();
+    for (screen, layout, card) in [
+        (320.0, Rows::Split, 112.0),
+        (360.0, Rows::Two, 101.8),
+        (390.0, Rows::Two, 132.2),
+        (430.0, Rows::Two, 160.0),
+    ] {
+        let room = hand_room(screen);
+        assert_eq!(rows(&long, room, ROOT), layout, "{screen}");
+        let drawn = if layout == Rows::Split { split } else { strip }.card(&long, room, ROOT);
+        assert!(near(drawn, card), "{screen}: {drawn}");
+    }
+    // On a 320px screen the strip's labels leave its cards 61px, so it draws them at the floor
+    // and cuts the labels.
+    let narrow = hand_room(320.0);
+    let left = strip.fits(&long).first().unwrap().card(narrow, ROOT);
+    assert!(near(left, 61.36), "{left}");
+    assert!(near(strip.card(&long, narrow, ROOT), 88.0));
+    assert!(!strip.shows_labels(&long, narrow, ROOT));
+    assert!(split.shows_labels(&long, narrow, ROOT));
+    let short = chars(&[DECK_SHORT, COMMANDERS, FEATURED_SHORT, SET_SHORT]);
+    for (screen, card) in [
+        (320.0, 101.4),
+        (360.0, 141.9),
+        (390.0, 160.0),
+        (430.0, 160.0),
+    ] {
+        let room = hand_room(screen);
+        assert_eq!(rows(&short, room, ROOT), Rows::Two, "{screen}");
+        let drawn = strip.card(&short, room, ROOT);
+        assert!(near(drawn, card), "{screen}: {drawn}");
+    }
+    let three = chars(&[COMMANDERS, FEATURED_SHORT, SET_SHORT]);
+    assert_eq!(rows(&three, narrow, ROOT), Rows::Two);
+    assert!(near(TwoRowHand::of(3).card(&three, narrow, ROOT), 145.2));
+    // A hand of three splits only past a 16px root: at 20px two ten-character labels leave a
+    // 320px screen's strip under the floor.
+    let wide_type = chars(&[COMMANDERS, MAYBEBOARD, SET_SHORT]);
+    assert_eq!(rows(&wide_type, 320.0 - 3.25 * 20.0, 20.0), Rows::Split);
+    assert_eq!(rows(&wide_type, narrow, ROOT), Rows::Two);
+}
+
+#[test]
+fn a_split_never_draws_a_card_narrower_than_the_strip_it_replaces() {
+    for hand in every_hand() {
+        let labels = chars(&hand);
+        let count = labels.len();
+        let strip = TwoRowHand::of(count);
+        for root in [16.0, 20.0, 24.0] {
+            for screen in (300..=1440_u32).step_by(5).map(f64::from) {
+                let room = screen - 3.25 * root;
+                let layout = rows(&labels, room, root);
+                let Some(split) = TwoRowHand::split(count) else {
+                    assert_ne!(layout, Rows::Split, "{hand:?} at {screen}");
+                    continue;
+                };
+                let fits = strip.shows_labels(&labels, room, root);
+                match layout {
+                    Rows::One => {}
+                    Rows::Two => assert!(fits, "{hand:?} at {screen}, root {root}"),
+                    Rows::Split => {
+                        let before = strip.card(&labels, room, root);
+                        let after = split.card(&labels, room, root);
+                        assert!(
+                            !fits && after >= before,
+                            "{hand:?} at {screen}, root {root}: {before} then {after}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_split_hand_stands_its_larger_half_over_the_rest_and_gathers_as_two_rows() {
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    for count in [0, 1, 2, 5, 7, TWO_ROW_HAND] {
+        assert_eq!(TwoRowHand::split(count), None, "{count}");
+    }
+    let places = |count: usize| -> Vec<(usize, usize, usize)> {
+        let split = TwoRowHand::split(count).unwrap();
+        (0..count)
+            .map(|index| split.place(index).unwrap())
+            .map(|place| (place.row, place.column, place.row_len))
+            .collect()
+    };
+    assert_eq!(places(4), vec![(0, 0, 2), (0, 1, 2), (1, 0, 2), (1, 1, 2)]);
+    assert_eq!(places(3), vec![(0, 0, 2), (0, 1, 2), (1, 0, 1)]);
+    for count in [3, 4] {
+        let split = TwoRowHand::split(count).unwrap();
+        assert_eq!((split.top(), split.rows()), (2, 2), "{count}");
+        assert_eq!(split.place(count), None, "past the hand");
+        assert!(near(split.turn_step(), 5.6), "{}", split.turn_step());
+        let first = split.place(0).unwrap();
+        assert!(
+            near(first.pose.turn_deg, -2.8) && near(first.pose.drop_rem, 0.048),
+            "{first:?}"
+        );
+        assert!(first.covered() && !split.place(1).unwrap().covered());
+        assert_eq!(split.gather_rows(0), Some(1));
+        assert_eq!(split.gather_rows(1), Some(1));
+        assert_eq!(split.gather_rows(2), Some(0));
+        assert!(near(split.gather_head(1.3), 0.3));
+        assert!(near(split.bounds().least_rem, TWO_ROW_LEAST_REM));
+    }
+    let lone = TwoRowHand::split(3).unwrap().place(2).unwrap();
+    assert!(!lone.covered() && near(lone.pose.turn_deg, 0.0), "{lone:?}");
+    assert_eq!(
+        TwoRowHand::split(4).unwrap().labels(&[10, 10, 8, 3]),
+        vec![
+            RowLabels {
+                strips: 1,
+                chars: 10
+            },
+            RowLabels {
+                strips: 1,
+                chars: 8
+            },
+        ]
+    );
+    assert_eq!(
+        TwoRowHand::split(3).unwrap().labels(&[10, 8, 3]),
+        vec![
+            RowLabels {
+                strips: 1,
+                chars: 10
+            },
+            RowLabels {
+                strips: 0,
+                chars: 0
+            },
+        ]
+    );
+    // The single strip keeps its own arrangement beside the split.
+    assert_eq!(TwoRowHand::of(4).rows(), 1);
+    assert_eq!(TwoRowHand::of(4).gather_rows(0), Some(0));
+}
+
+#[test]
+fn a_two_row_hands_rows_count_their_strips_their_end_cards_and_both_turned_corners() {
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-3;
+    let strip = TwoRowHand::of(4).fits(&[10, 10, 8, 3]);
+    let [row] = strip[..] else {
+        panic!("a single strip is one row: {strip:?}");
+    };
+    assert!(
+        near(row.per_card, 0.9885) && near(row.fixed.rem, 13.941) && near(row.fixed.px, 16.293),
+        "{row:?}"
+    );
+    let split = TwoRowHand::split(4).unwrap().fits(&[10, 10, 8, 3]);
+    let [top, bottom] = split[..] else {
+        panic!("a split is two rows: {split:?}");
+    };
+    assert!(
+        near(top.per_card, 0.9990) && near(top.fixed.rem, 4.922) && near(top.fixed.px, 6.098),
+        "{top:?}"
+    );
+    assert!(
+        near(bottom.per_card, top.per_card) && near(bottom.fixed.rem, 4.097),
+        "{bottom:?}"
+    );
+    // A 360px screen's two-row hand is 340px wide inside its side padding.
+    assert!(near(
+        row.card(hand_room(360.0), 16.0),
+        (340.0 - row.fixed.at(16.0)) / row.per_card
+    ));
 }
 
 /// A cold load answered by every source but `failed`, each with none to give but the featured

@@ -239,6 +239,17 @@ const TWO_ROW_TURN_SCALE: f64 = 0.8;
 /// on a circle that drops about that much, so the arc follows the turn.
 const TWO_ROW_DROP_SCALE: f64 = 0.3;
 
+/// The fewest cards a hand holds for its single strip to split into two balanced rows.
+pub const SPLIT_LEAST: usize = 3;
+
+/// The two-row hand's resting label chip: its type size in rem.
+pub const TWO_ROW_CHIP_FONT_REM: f64 = 0.6875;
+
+/// What a covered card's strip holds in the two-row hand besides its label's words: the chip's
+/// inset and its padding on each side (`--space-1` each), its border and 3px of clear room before
+/// the next card.
+const TWO_ROW_STRIP_BASE: RemPx = RemPx { rem: 0.75, px: 5.0 };
+
 /// How much of a card's height the two-row hand's second row reaches up over the top row. The top
 /// cards keep their upper part showing, their labels, name lines and most of their art.
 pub const TWO_ROW_TUCK: f64 = 0.4;
@@ -1291,15 +1302,7 @@ impl CardBounds {
 /// while its labels fit.
 #[must_use]
 pub fn two_row_bounds(count: usize) -> CardBounds {
-    let least_rem = if count <= TWO_ROW_LEN {
-        TWO_ROW_MOST_REM
-    } else {
-        TWO_ROW_LEAST_REM
-    };
-    CardBounds {
-        least_rem,
-        most_rem: TWO_ROW_MOST_REM,
-    }
+    TwoRowHand::of(count).bounds()
 }
 
 /// How many rows the hand stands in.
@@ -1307,20 +1310,35 @@ pub fn two_row_bounds(count: usize) -> CardBounds {
 pub enum Rows {
     /// One fanned row.
     One,
-    /// Two rows, or a single strip drawn as the two-row hand's rows are.
+    /// Two rows, or a single strip drawn as the two-row hand's rows are ([`TwoRowHand::of`]).
     Two,
+    /// A hand of one row's worth of cards in two balanced rows ([`TwoRowHand::split`]), where its
+    /// single strip would cut a label short.
+    Split,
 }
 
 /// The layout of a hand whose places' labels hold `label_chars` characters each, when the one-row
 /// hand would have `room_px` for its cards at a root font size of `root_px`: one row whenever its
 /// cards there draw at least as wide as two rows aim to draw them ([`CardBounds::card`]), so the
-/// switch to two rows never makes a card smaller. The page's script picks the layout by the same
-/// sum, with the labels' measured widths.
+/// switch to two rows never makes a card smaller. A hand that leaves one row for a single strip
+/// splits into two balanced rows only when the strip cannot show every label
+/// ([`TwoRowHand::shows_labels`]); the strip's cards are then at [`TWO_ROW_FLOOR_REM`], which no
+/// card of the split is narrower than. The page's script picks the layout by the same sums, with
+/// the labels' measured widths.
 #[must_use]
 pub fn rows(label_chars: &[usize], room_px: f64, root_px: f64) -> Rows {
+    let count = label_chars.len();
+    let strip = TwoRowHand::of(count);
     let one = one_row_fit(label_chars).card(room_px, root_px);
-    let two = two_row_bounds(label_chars.len()).card(room_px, root_px);
-    if one >= two { Rows::One } else { Rows::Two }
+    if one >= strip.bounds().card(room_px, root_px) {
+        Rows::One
+    } else if TwoRowHand::split(count).is_some()
+        && !strip.shows_labels(label_chars, room_px, root_px)
+    {
+        Rows::Split
+    } else {
+        Rows::Two
+    }
 }
 
 /// How the one-row hand fits, for a hand whose places' labels hold `label_chars` characters each,
@@ -1372,64 +1390,249 @@ impl RowPlace {
     }
 }
 
-/// How many cards stand in the top row of the two-row hand of `count`: every card of a hand of
-/// [`TWO_ROW_LEN`] or fewer, a single strip, and otherwise the larger half of the cards the two
-/// rows show, so the rows of a hand of seven hold four and three, of six three each, and of five
-/// three and two.
+/// How the two-row hand arranges its cards: how many it shows and how many of them stand in its
+/// top row, the rest in the second.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TwoRowHand {
+    /// How many cards the rows show.
+    shown: usize,
+    /// How many of them stand in the top row.
+    top: usize,
+}
+
+impl TwoRowHand {
+    /// The two-row hand of `count`: every card of a hand of [`TWO_ROW_LEN`] or fewer in the top
+    /// row, a single strip, and otherwise the larger half of the cards the two rows show there, so
+    /// the rows of a hand of seven hold four and three, of six three each, and of five three and
+    /// two.
+    #[must_use]
+    pub fn of(count: usize) -> Self {
+        let shown = count.min(TWO_ROW_HAND);
+        let top = if shown <= TWO_ROW_LEN {
+            shown
+        } else {
+            shown.div_ceil(2)
+        };
+        Self { shown, top }
+    }
+
+    /// A single strip's hand of `count` in two balanced rows instead, the larger half on top: four
+    /// stand two over two and three two over one. `None` for a hand of fewer than [`SPLIT_LEAST`]
+    /// or more than [`TWO_ROW_LEN`], which has no such arrangement.
+    #[must_use]
+    pub fn split(count: usize) -> Option<Self> {
+        (SPLIT_LEAST..=TWO_ROW_LEN).contains(&count).then(|| Self {
+            shown: count,
+            top: count.div_ceil(2),
+        })
+    }
+
+    /// How many cards stand in the top row.
+    #[must_use]
+    pub fn top(&self) -> usize {
+        self.top
+    }
+
+    /// How many rows hold a card: one for a single strip, none for an empty hand.
+    #[must_use]
+    pub fn rows(&self) -> usize {
+        usize::from(self.shown > 0).saturating_add(usize::from(self.shown > self.top))
+    }
+
+    /// The bounds of a card's width. A single strip has no second row to leave room for, so its
+    /// cards stay at the widest while its labels fit.
+    #[must_use]
+    pub fn bounds(&self) -> CardBounds {
+        let least_rem = if self.rows() > 1 {
+            TWO_ROW_LEAST_REM
+        } else {
+            TWO_ROW_MOST_REM
+        };
+        CardBounds {
+            least_rem,
+            most_rem: TWO_ROW_MOST_REM,
+        }
+    }
+
+    /// Where the card at `index` stands: the first [`Self::top`] cards in the top row and the rest
+    /// in the second, each row a fan of its own, the [`fan_pose`] of the card's place in its row,
+    /// its turn scaled by `TWO_ROW_TURN_SCALE` and its drop by `TWO_ROW_DROP_SCALE`. A card past
+    /// the ones the rows show has no place.
+    #[must_use]
+    pub fn place(&self, index: usize) -> Option<RowPlace> {
+        if index >= self.shown {
+            return None;
+        }
+        let (row, column, row_len) = if index < self.top {
+            (0, index, self.top)
+        } else {
+            (
+                1,
+                index.saturating_sub(self.top),
+                self.shown.saturating_sub(self.top),
+            )
+        };
+        let FanPose { turn_deg, drop_rem } = fan_pose(column, row_len);
+        Some(RowPlace {
+            row,
+            column,
+            row_len,
+            pose: FanPose {
+                turn_deg: turn_deg * TWO_ROW_TURN_SCALE,
+                drop_rem: drop_rem * TWO_ROW_DROP_SCALE,
+            },
+        })
+    }
+
+    /// How many degrees each card turns past the card before it in its row: the same in every row
+    /// of two or more cards, 0 when no row holds two.
+    #[must_use]
+    pub fn turn_step(&self) -> f64 {
+        self.place(0)
+            .zip(self.place(1))
+            .filter(|(first, second)| first.row == second.row)
+            .map_or(0.0, |(first, second)| {
+                second.pose.turn_deg - first.pose.turn_deg
+            })
+    }
+
+    /// The label room each row needs, top row first, for a hand whose places' labels hold
+    /// `label_chars` characters each, in the hand's order (as [`Hand::label_chars`] gives them).
+    /// Places past the ones the rows show count for nothing.
+    #[must_use]
+    pub fn labels(&self, label_chars: &[usize]) -> Vec<RowLabels> {
+        let shown = label_chars
+            .get(..label_chars.len().min(self.shown))
+            .unwrap_or_default();
+        let (top, bottom) = shown.split_at_checked(self.top).unwrap_or((shown, &[]));
+        [top, bottom]
+            .into_iter()
+            .filter(|row| !row.is_empty())
+            .map(|row| {
+                let covered = row.get(..row.len().saturating_sub(1)).unwrap_or_default();
+                RowLabels {
+                    strips: covered.len(),
+                    chars: covered.iter().sum(),
+                }
+            })
+            .collect()
+    }
+
+    /// How each row fits, top row first, for a hand whose places' labels hold `label_chars`
+    /// characters each. A covered card's strip holds `TWO_ROW_STRIP_BASE` and its label's words,
+    /// less the next card's lean: that card turns [`Self::turn_step`] further, so its left edge
+    /// leans away from the chip by the sine of the step for each pixel above its bottom, and the
+    /// chip's lower edge sits half a chip under the card's top. Every row counts the top row's end
+    /// cards' turned corners ([`turned_overhang`]), the widest in the hand, and a pixel so
+    /// rounding never wraps it.
+    #[must_use]
+    pub fn fits(&self, label_chars: &[usize]) -> Vec<RowFit> {
+        let lean = self.turn_step().to_radians().sin();
+        let outer = self
+            .place(self.top.saturating_sub(1))
+            .map_or(0.0, |end| end.pose.turn_deg);
+        let chip_half = RemPx {
+            rem: TWO_ROW_CHIP_FONT_REM * CHIP_LINE_EM / 2.0,
+            px: CHIP_BORDER_PX,
+        };
+        self.labels(label_chars)
+            .into_iter()
+            .map(|row| {
+                let strips = count_f64(row.strips);
+                RowFit {
+                    per_card: 1.0 + 2.0 * turned_overhang(outer) - strips * CARD_RATIO * lean,
+                    fixed: RemPx {
+                        rem: strips * (TWO_ROW_STRIP_BASE.rem + chip_half.rem * lean)
+                            + count_f64(row.chars) * TWO_ROW_CHIP_FONT_REM * CHIP_CHAR_EM,
+                        px: 1.0 + strips * (TWO_ROW_STRIP_BASE.px + chip_half.px * lean),
+                    },
+                }
+            })
+            .collect()
+    }
+
+    /// Whether every resting label shows in full, for a hand whose places' labels hold
+    /// `label_chars` characters each, when the one-row hand would have `room_px` for its cards at
+    /// a root font size of `root_px`: every row's labels leave its cards [`TWO_ROW_FLOOR_REM`] or
+    /// more. A row that leaves less keeps its cards at the floor and cuts its labels short.
+    #[must_use]
+    pub fn shows_labels(&self, label_chars: &[usize], room_px: f64, root_px: f64) -> bool {
+        self.fits(label_chars)
+            .iter()
+            .all(|row| row.card(room_px, root_px) >= TWO_ROW_FLOOR_REM * root_px)
+    }
+
+    /// How wide the cards draw, in CSS pixels, for a hand whose places' labels hold `label_chars`
+    /// characters each, when the one-row hand would have `room_px` for its cards at a root font
+    /// size of `root_px`: what the bounds aim for ([`CardBounds::card`]) or the narrowest any
+    /// row's labels leave, never under [`TWO_ROW_FLOOR_REM`].
+    #[must_use]
+    pub fn card(&self, label_chars: &[usize], room_px: f64, root_px: f64) -> f64 {
+        self.fits(label_chars)
+            .iter()
+            .map(|row| row.card(room_px, root_px))
+            .fold(self.bounds().card(room_px, root_px), f64::min)
+            .max(TWO_ROW_FLOOR_REM * root_px)
+    }
+
+    /// How much of a card's height the rows leave over a gathered card grown by `gather_scale`
+    /// about its bottom on the lowest row: the rows' height, each row after the first adding one
+    /// less [`TWO_ROW_TUCK`] of a card, less the grown card's. The hand's top padding makes up
+    /// what the gathered card's chips need past that.
+    #[must_use]
+    pub fn gather_head(&self, gather_scale: f64) -> f64 {
+        let below = count_f64(self.rows().max(1).saturating_sub(1));
+        (1.0 + below * (1.0 - TWO_ROW_TUCK) - gather_scale).max(0.0)
+    }
+
+    /// How many rows stand under the card at `index`, which a gathered hand moves it down by to
+    /// pile every card on the lowest row. A card the rows hide has none.
+    #[must_use]
+    pub fn gather_rows(&self, index: usize) -> Option<usize> {
+        let place = self.place(index)?;
+        Some(self.rows().saturating_sub(place.row).saturating_sub(1))
+    }
+}
+
+/// How wide a row of the two-row hand is with every covered card at its least strip: `per_card`
+/// card widths plus `fixed`.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct RowFit {
+    /// The part that scales with the card's width, in card widths.
+    pub per_card: f64,
+    /// The part that does not.
+    pub fixed: RemPx,
+}
+
+impl RowFit {
+    /// How wide the row's labels leave its cards, in CSS pixels, when the one-row hand would have
+    /// `room_px` for its cards at a root font size of `root_px`: the two-row hand is wider by
+    /// [`TWO_ROW_BLEED_REM`] on each side. Not held to any bound.
+    #[must_use]
+    pub fn card(&self, room_px: f64, root_px: f64) -> f64 {
+        let hand = room_px + 2.0 * TWO_ROW_BLEED_REM * root_px;
+        (hand - self.fixed.at(root_px)) / self.per_card
+    }
+}
+
+/// How many cards stand in the top row of the two-row hand of `count` ([`TwoRowHand::of`]).
 #[must_use]
 pub fn two_row_top(count: usize) -> usize {
-    let shown = count.min(TWO_ROW_HAND);
-    if shown <= TWO_ROW_LEN {
-        shown
-    } else {
-        shown.div_ceil(2)
-    }
+    TwoRowHand::of(count).top()
 }
 
-/// How many rows the two-row hand of `count` stands in: one for a single strip, none for an empty
-/// hand.
-fn two_row_count(count: usize) -> usize {
-    let shown = count.min(TWO_ROW_HAND);
-    usize::from(shown > 0).saturating_add(usize::from(shown > two_row_top(count)))
-}
-
-/// Where the card at `index` stands in the two-row hand of `count`: the first [`two_row_top`]
-/// cards in the top row and the rest in the second, each row a fan of its own, the [`fan_pose`] of
-/// the card's place in its row, its turn scaled by `TWO_ROW_TURN_SCALE` and its drop by
-/// `TWO_ROW_DROP_SCALE`. A card past the hand or past [`TWO_ROW_HAND`] has no place.
+/// Where the card at `index` stands in the two-row hand of `count` ([`TwoRowHand::place`]). A
+/// card past the hand or past [`TWO_ROW_HAND`] has no place.
 #[must_use]
 pub fn two_row_place(index: usize, count: usize) -> Option<RowPlace> {
-    let shown = count.min(TWO_ROW_HAND);
-    if index >= shown {
-        return None;
-    }
-    let top = two_row_top(count);
-    let (row, column, row_len) = if index < top {
-        (0, index, top)
-    } else {
-        (1, index.saturating_sub(top), shown.saturating_sub(top))
-    };
-    let FanPose { turn_deg, drop_rem } = fan_pose(column, row_len);
-    Some(RowPlace {
-        row,
-        column,
-        row_len,
-        pose: FanPose {
-            turn_deg: turn_deg * TWO_ROW_TURN_SCALE,
-            drop_rem: drop_rem * TWO_ROW_DROP_SCALE,
-        },
-    })
+    TwoRowHand::of(count).place(index)
 }
 
 /// How many degrees each card in the two-row hand of `count` turns past the card before it in its
 /// row: the same in every row of two or more cards, 0 when no row holds two.
 #[must_use]
 pub fn two_row_turn_step(count: usize) -> f64 {
-    two_row_place(0, count)
-        .zip(two_row_place(1, count))
-        .map_or(0.0, |(first, second)| {
-            second.pose.turn_deg - first.pose.turn_deg
-        })
+    TwoRowHand::of(count).turn_step()
 }
 
 /// How much label room a row of the two-row hand needs: how many of its cards are covered by the
@@ -1444,48 +1647,25 @@ pub struct RowLabels {
 }
 
 /// The label room each row of the two-row hand needs, top row first, for a hand whose places'
-/// labels hold `label_chars` characters each, in the hand's order (as [`Hand::label_chars`] gives
-/// them). Places past [`TWO_ROW_HAND`] are hidden in two rows and count for nothing.
+/// labels hold `label_chars` characters each ([`TwoRowHand::labels`]). Places past
+/// [`TWO_ROW_HAND`] are hidden in two rows and count for nothing.
 #[must_use]
 pub fn two_row_labels(label_chars: &[usize]) -> Vec<RowLabels> {
-    let shown = label_chars
-        .get(..label_chars.len().min(TWO_ROW_HAND))
-        .unwrap_or_default();
-    let (top, bottom) = shown
-        .split_at_checked(two_row_top(shown.len()))
-        .unwrap_or((shown, &[]));
-    [top, bottom]
-        .into_iter()
-        .filter(|row| !row.is_empty())
-        .map(|row| {
-            let covered = row.get(..row.len().saturating_sub(1)).unwrap_or_default();
-            RowLabels {
-                strips: covered.len(),
-                chars: covered.iter().sum(),
-            }
-        })
-        .collect()
+    TwoRowHand::of(label_chars.len()).labels(label_chars)
 }
 
 /// How much of a card's height the two-row hand of `count` leaves over a gathered card grown by
-/// `gather_scale` about its bottom on the lowest row: the rows' height, each row after the first
-/// adding one less [`TWO_ROW_TUCK`] of a card, less the grown card's. The hand's top padding makes
-/// up what the gathered card's chips need past that.
+/// `gather_scale` ([`TwoRowHand::gather_head`]).
 #[must_use]
 pub fn gather_head(count: usize, gather_scale: f64) -> f64 {
-    let rows = two_row_count(count).max(1);
-    let below = count_f64(rows.saturating_sub(1));
-    (1.0 + below * (1.0 - TWO_ROW_TUCK) - gather_scale).max(0.0)
+    TwoRowHand::of(count).gather_head(gather_scale)
 }
 
-/// How many rows of the two-row hand stand under the card at `index` in a hand of `count`, which
-/// a gathered hand moves it down by to pile every card on the lowest row. A card the two rows hide
-/// has none.
+/// How many rows of the two-row hand stand under the card at `index` in a hand of `count`
+/// ([`TwoRowHand::gather_rows`]). A card the two rows hide has none.
 #[must_use]
 pub fn gather_rows(index: usize, count: usize) -> Option<usize> {
-    let place = two_row_place(index, count)?;
-    let rows = two_row_count(count);
-    Some(rows.saturating_sub(place.row).saturating_sub(1))
+    TwoRowHand::of(count).gather_rows(index)
 }
 
 /// The most places a remembered hand may hold: every area's card and the first-deck card back.
