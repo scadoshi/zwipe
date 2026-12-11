@@ -5652,6 +5652,13 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
    Whole cards under a heading (CardResultsGrid): the several cards a name
    leads to, and the card search's results. */
 
+/* The line over the cards saying what they are, in a group's heading style.
+   A long search wraps rather than running off the screen. */
+.card-results-summary {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
 /* Each card floats under a mouse as the deck page's featured cards do: their
    float, at the defaults, rather than a stack card's toned-down one. */
 .card-list-results .card-stack-card {

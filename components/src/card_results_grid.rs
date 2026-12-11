@@ -13,11 +13,13 @@ use zwipe_ui::deck_cards::spot::Spot;
 use crate::{CardSkeleton, CardStack, ScreenHintButton, StackCard};
 
 /// `cards` under the screen's h1 `title`, its `?` from [`ScreenHint`] after it (none when the screen's title already names them), each calling `on_select` with its printing id and showing
-/// the face `faces` holds for it, else its front. The cards from `dealt_from` on, a next page
-/// that just landed, deal in a little apart, each by its place in that page.
+/// the face `faces` holds for it, else its front. `summary` is a plain line over the cards
+/// saying what they are, which wraps on a narrow screen. The cards from `dealt_from` on, a next
+/// page that just landed, deal in a little apart, each by its place in that page.
 #[component]
 pub fn CardResultsGrid(
     title: Option<String>,
+    #[props(default)] summary: Option<String>,
     cards: Vec<Card>,
     on_select: EventHandler<Uuid>,
     #[props(default)] faces: HashMap<Uuid, usize>,
@@ -29,6 +31,9 @@ pub fn CardResultsGrid(
                 h1 { class: "screen-title-text", "{title}" }
                 ScreenHintButton {}
             }
+        }
+        if let Some(summary) = summary {
+            p { class: "group-heading card-results-summary", "{summary}" }
         }
         div { class: "deck-stacks card-list-results", "data-cursor-grid": "",
             for (i, listed) in cards.into_iter().enumerate() {
@@ -100,5 +105,30 @@ mod tests {
             tag.contains(&format!(r#"{GRID_ATTR}="""#)),
             "the results grid carries the cursor's grid mark: {tag}"
         );
+    }
+
+    #[test]
+    fn the_summary_is_a_plain_line_over_the_cards_never_a_heading() {
+        fn app() -> Element {
+            let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+            let card: Card = serde_json::from_str(json).expect("the fixture card parses");
+            rsx! {
+                CardResultsGrid {
+                    title: None,
+                    summary: "Cards matching \u{201c}sol\u{201d}".to_owned(),
+                    cards: vec![card],
+                    on_select: |_: Uuid| {},
+                }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let line = html
+            .find(r#"<p class="group-heading card-results-summary">Cards matching"#)
+            .expect("the summary line");
+        let grid = html.find("card-list-results").expect("the results grid");
+        assert!(line < grid, "the line sits over the cards: {html}");
+        assert!(!html.contains("<h1"), "{html}");
     }
 }

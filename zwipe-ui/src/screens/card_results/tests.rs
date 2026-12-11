@@ -27,7 +27,7 @@ fn a_load_looks_up_the_trimmed_text_and_shows_loading() {
     assert_eq!(lookup.name().as_str(), "solemn");
     assert_eq!(state.query(), "solemn");
     assert_eq!(state.status(), Status::Loading);
-    assert_eq!(state.title(), "Cards matching “solemn”");
+    assert_eq!(state.summary(), "Cards matching “solemn”");
 }
 
 #[test]

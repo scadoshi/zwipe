@@ -40,7 +40,7 @@ pub const NO_MATCH: &str = card_search::NO_MATCH;
 pub const RATE_LIMITED: &str = "Too many searches, try again in a moment";
 /// The line when the lookup failed, beside Retry.
 pub const FAILED: &str = "Couldn't search";
-/// The page's header and nav title in every state; the grid's heading says what was searched.
+/// The page's title in every state, in the header, the nav and the tab.
 pub const SCREEN_TITLE: &str = "Search results";
 /// The line when a next page failed, beside Retry, past the last card swipe mode shows.
 pub const MORE_FAILED: &str = "Couldn't load more results";
@@ -194,9 +194,10 @@ impl State {
         }
     }
 
-    /// The page's heading and title.
+    /// The line at the top of the results saying what was searched. The screen's title is
+    /// always [`SCREEN_TITLE`].
     #[must_use]
-    pub fn title(&self) -> String {
+    pub fn summary(&self) -> String {
         format!("Cards matching “{}”", self.query)
     }
 

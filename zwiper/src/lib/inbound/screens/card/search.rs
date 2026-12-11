@@ -166,7 +166,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     let state = driver.model.read();
     let status = state.status();
     let cards = state.cards().to_vec();
-    let title = state.title();
+    let summary = state.summary();
     let has_more = state.has_more();
     let dealt_from = state.dealt_from();
     let view = BrowseView {
@@ -176,13 +176,6 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         failed: card_results::MORE_FAILED,
     };
     drop(state);
-
-    // The grid of several cards is named by its query; every other state by the screen.
-    let header_title = if !swiping && status == Status::Several {
-        title
-    } else {
-        card_results::SCREEN_TITLE.to_owned()
-    };
 
     let body = if swiping {
         rsx! {
@@ -202,6 +195,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                     NextPageOnEnd { on_end: move |()| dispatch(Action::LoadMore) }
                     CardResultsGrid {
                         title: None,
+                        summary,
                         cards,
                         on_select: move |id: Uuid| dispatch(Action::Pick(id)),
                         dealt_from,
@@ -243,7 +237,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         div { class: "screen",
             ScreenHeader {
                 back: move |()| navigator.go_back(),
-                title: header_title,
+                title: card_results::SCREEN_TITLE.to_owned(),
                 on_hint: move |()| hint_open.set(true),
             }
             {body}
