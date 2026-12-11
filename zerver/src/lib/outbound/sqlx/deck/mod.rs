@@ -41,6 +41,7 @@ use crate::domain::deck::models::deck::commander_suggestions::{
 use crate::domain::deck::models::deck::create_deck_profile::CreateDeckProfileError;
 use crate::domain::deck::models::deck::delete_deck::DeleteDeckError;
 use crate::domain::deck::models::deck::get_deck_profile::GetDeckProfileError;
+use crate::domain::deck::models::deck::home::{HomeCounts, LastAddedRow, OutcomeDay};
 use crate::domain::deck::models::deck::share_deck::ShareDeckError;
 use crate::domain::deck::models::deck::skip_deck_card::SkipDeckCardError;
 use crate::domain::deck::models::deck::update_deck_profile::UpdateDeckProfileError;
@@ -1248,6 +1249,63 @@ impl DeckRepository for Postgres {
             roles,
             tags,
             passes,
+        })
+    }
+
+    async fn fetch_home_counts(
+        &self,
+        user_id: uuid::Uuid,
+    ) -> Result<HomeCounts, CommanderSuggestionsError> {
+        let db = |e: sqlx::Error| CommanderSuggestionsError::Database(e.into());
+        let through = query_scalar!(r#"SELECT (now() AT TIME ZONE 'UTC')::date AS "through!""#)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(db)?;
+        // date_trunc's week starts on Monday. The cast to timestamp keeps the
+        // session's time zone out of it.
+        let week = query!(
+            r#"SELECT day, added, skipped, maybed, removed
+               FROM user_daily_activity
+               WHERE user_id = $1
+                 AND day >= date_trunc('week', $2::date::timestamp)::date - 7
+                 AND day <= $2::date
+                 AND added + skipped + maybed + removed > 0
+               ORDER BY day"#,
+            user_id,
+            through,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db)?
+        .into_iter()
+        .map(|row| OutcomeDay {
+            day: row.day,
+            outcomes: outcomes_of(row.added, row.skipped, row.maybed, row.removed),
+        })
+        .collect();
+        let last_added = query!(
+            r#"SELECT dc.deck_id, d.name AS deck_name, dc.scryfall_data_id,
+                      dc.created_at AS added_at
+               FROM decks d
+               JOIN deck_cards dc ON dc.deck_id = d.id
+               WHERE d.user_id = $1
+               ORDER BY dc.created_at DESC, dc.deck_id, dc.oracle_id
+               LIMIT 1"#,
+            user_id,
+        )
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(db)?
+        .map(|row| LastAddedRow {
+            deck_id: row.deck_id,
+            deck_name: row.deck_name,
+            scryfall_data_id: row.scryfall_data_id,
+            added_at: row.added_at,
+        });
+        Ok(HomeCounts {
+            through,
+            week,
+            last_added,
         })
     }
 

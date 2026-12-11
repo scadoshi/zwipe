@@ -400,6 +400,13 @@
    "as": "tester"
   },
   {
+   "name": "home",
+   "method": "GET",
+   "route": "/api/user/home",
+   "path": "/api/user/home",
+   "as": "tester"
+  },
+  {
    "name": "playstyle",
    "method": "GET",
    "route": "/api/deck/playstyle",

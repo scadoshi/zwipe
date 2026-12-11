@@ -39,6 +39,7 @@ use crate::domain::deck::models::deck::delete_deck::DeleteDeckError;
 use crate::domain::deck::models::deck::get_deck::GetDeckError;
 use crate::domain::deck::models::deck::get_deck_profile::GetDeckProfileError;
 use crate::domain::deck::models::deck::get_deck_tokens::GetDeckTokensError;
+use crate::domain::deck::models::deck::home::{Home, HomeCounts};
 use crate::domain::deck::models::deck::import_archidekt::ArchidektDeck;
 use crate::domain::deck::models::deck::search_deck_cards::{DeckCardServe, SearchDeckCardsError};
 use crate::domain::deck::models::deck::share_deck::{
@@ -242,6 +243,15 @@ pub trait DeckRepository: Clone + Send + Sync + 'static {
         &self,
         user_id: uuid::Uuid,
     ) -> impl Future<Output = Result<ActivityCounts, CommanderSuggestionsError>> + Send;
+
+    /// The database's UTC date, the user's days with any swipe outcome from
+    /// the Monday a week before that date's week on, oldest first, and the
+    /// deck card they added most recently on any board. Cards added in one
+    /// write share a time, and deck id then oracle id pick among them.
+    fn fetch_home_counts(
+        &self,
+        user_id: uuid::Uuid,
+    ) -> impl Future<Output = Result<HomeCounts, CommanderSuggestionsError>> + Send;
 
     /// Records a dismissal, restarting its clock when one exists.
     fn dismiss_commander(
@@ -473,6 +483,17 @@ pub trait DeckService: Clone + Send + Sync + 'static {
         &self,
         user_id: uuid::Uuid,
     ) -> impl Future<Output = Result<Activity, CommanderSuggestionsError>> + Send;
+
+    /// Home's own data: the repository's week and last card added, and the
+    /// first of the user's staples as [`commander_suggestions::rank_staples`]
+    /// orders them, each with its printing. A printing the fetch misses
+    /// leaves its part `None`.
+    ///
+    /// [`commander_suggestions::rank_staples`]: crate::domain::deck::models::deck::commander_suggestions::rank_staples
+    fn home(
+        &self,
+        user_id: uuid::Uuid,
+    ) -> impl Future<Output = Result<Home, CommanderSuggestionsError>> + Send;
 
     /// Hides a commander from the user's suggestions for a week.
     fn dismiss_commander(

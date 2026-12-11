@@ -24,6 +24,8 @@ pub mod get_deck;
 pub mod get_deck_profile;
 /// Get tokens produced by all cards in a deck.
 pub mod get_deck_tokens;
+/// Home's own data: the week's outcomes, the card in the most decks and the card added last.
+pub mod home;
 /// Import a deck from Archidekt.
 pub mod import_archidekt;
 /// Deck-aware card search (exclusion + synergy ordering).

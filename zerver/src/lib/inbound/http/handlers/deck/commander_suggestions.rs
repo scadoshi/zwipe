@@ -8,9 +8,10 @@ use zwipe_core::http::contracts::suggestions::{
     DEFAULT_SUGGESTION_LIMIT, HttpActivity, HttpActivityDay, HttpBuilderProfile,
     HttpClearedDismissals, HttpColorAffinity, HttpColorCards, HttpColorIdentityCount, HttpColorMap,
     HttpColorPair, HttpCommanderDeal, HttpCommanderDealPage, HttpCommanderSuggestion,
-    HttpCommanderSuggestions, HttpDismissCommander, HttpHardPass, HttpPlayStyleSummary,
-    HttpProfileRole, HttpProfileTag, HttpRoleRates, HttpSharedTag, HttpStaple,
-    HttpSuggestionReasons, HttpSwipeOutcomes, HttpTagRates, MAX_SUGGESTION_LIMIT,
+    HttpCommanderSuggestions, HttpDismissCommander, HttpHardPass, HttpHome, HttpLastAdded,
+    HttpOutcomeDay, HttpPetCard, HttpPlayStyleSummary, HttpProfileRole, HttpProfileTag,
+    HttpRoleRates, HttpSharedTag, HttpStaple, HttpSuggestionReasons, HttpSwipeOutcomes,
+    HttpTagRates, MAX_SUGGESTION_LIMIT,
 };
 
 use crate::domain::deck::models::deck::activity::{
@@ -22,6 +23,7 @@ use crate::domain::deck::models::deck::commander_suggestions::{
     CommanderSuggestion, CommanderSuggestions, CommanderSuggestionsError,
     InvalidCommanderDismissal, PlayStyleSummary,
 };
+use crate::domain::deck::models::deck::home::{Home, LastAdded, OutcomeDay, PetCard};
 use crate::domain::deck::ports::DeckService;
 use crate::inbound::http::middleware::AuthenticatedUser;
 use crate::inbound::http::{ApiError, AppState, To500};
@@ -149,6 +151,47 @@ impl From<HardPass> for HttpHardPass {
             card: value.card,
             skipped: value.skipped,
             commanders: value.commanders,
+        }
+    }
+}
+
+impl From<Home> for HttpHome {
+    fn from(value: Home) -> Self {
+        Self {
+            through: value.through,
+            week: value.week.into_iter().map(HttpOutcomeDay::from).collect(),
+            pet_card: value.pet_card.map(HttpPetCard::from),
+            last_added: value.last_added.map(HttpLastAdded::from),
+        }
+    }
+}
+
+impl From<OutcomeDay> for HttpOutcomeDay {
+    fn from(value: OutcomeDay) -> Self {
+        Self {
+            day: value.day,
+            outcomes: value.outcomes.into(),
+        }
+    }
+}
+
+impl From<PetCard> for HttpPetCard {
+    fn from(value: PetCard) -> Self {
+        Self {
+            card: value.card,
+            decks: value.decks,
+            of_decks: value.of_decks,
+        }
+    }
+}
+
+impl From<LastAdded> for HttpLastAdded {
+    fn from(value: LastAdded) -> Self {
+        Self {
+            card: value.card,
+            deck_id: value.deck_id,
+            deck_name: value.deck_name,
+            added_at: value.added_at,
         }
     }
 }
@@ -335,6 +378,24 @@ pub async fn get_activity(
         .await
         .map_err(ApiError::from)
         .map(|activity| (StatusCode::OK, Json(activity.into())))
+}
+
+/// Returns the authenticated user's week of swipe outcomes, most used card
+/// and last card added, for Home.
+///
+/// # Errors
+///
+/// Returns 500 on a database failure.
+pub async fn get_home(
+    user: AuthenticatedUser,
+    State(state): State<AppState>,
+) -> Result<(StatusCode, Json<HttpHome>), ApiError> {
+    state
+        .deck_service
+        .home(user.id)
+        .await
+        .map_err(ApiError::from)
+        .map(|home| (StatusCode::OK, Json(home.into())))
 }
 
 /// Hides a commander from the authenticated user's suggestions for a week.

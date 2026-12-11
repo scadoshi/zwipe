@@ -1,6 +1,6 @@
 //! Suggested commanders: the ranked list and its dismissals.
 
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -522,6 +522,31 @@ mod tests {
     }
 
     #[test]
+    fn home_round_trip() {
+        let home = HttpHome {
+            through: NaiveDate::from_ymd_opt(2026, 12, 11).unwrap(),
+            week: vec![HttpOutcomeDay {
+                day: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+                outcomes: HttpSwipeOutcomes {
+                    added: 4,
+                    skipped: 9,
+                    maybed: 2,
+                    removed: 1,
+                },
+            }],
+            pet_card: None,
+            last_added: None,
+        };
+        let json = serde_json::to_string(&home).unwrap();
+        assert_eq!(
+            json,
+            r#"{"through":"2026-12-11","week":[{"day":"2026-12-07","outcomes":{"added":4,"skipped":9,"maybed":2,"removed":1}}],"pet_card":null,"last_added":null}"#
+        );
+        let back: HttpHome = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, home);
+    }
+
+    #[test]
     fn play_style_summary_round_trip() {
         let summary = HttpPlayStyleSummary {
             deck_count: 5,
@@ -695,4 +720,57 @@ pub struct HttpHardPass {
     pub skipped: u32,
     /// The names of the commanders it was skipped under, by name.
     pub commanders: Vec<String>,
+}
+
+/// Response of `GET /api/user/home`: what Home shows that no other reply
+/// carries.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpHome {
+    /// The server's UTC date, today on the week chart.
+    pub through: NaiveDate,
+    /// Days with any outcome from the Monday a week before `through`'s week
+    /// through `through`, oldest first: this calendar week and the last, at
+    /// most 14. A day with none is left out.
+    pub week: Vec<HttpOutcomeDay>,
+    /// The card on the most of the user's decks' mainboards, the first of
+    /// [`HttpBuilderProfile::staples`]. `None` when no card is in
+    /// [`STAPLE_MIN_DECKS`] decks.
+    pub pet_card: Option<HttpPetCard>,
+    /// The deck card added most recently, on any board. `None` when no deck
+    /// has a card.
+    pub last_added: Option<HttpLastAdded>,
+}
+
+/// One UTC day's swipe outcomes.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HttpOutcomeDay {
+    /// The UTC date.
+    pub day: NaiveDate,
+    /// What that day's swipes on dealt cards came to. `removed` counts the
+    /// removals the Remove screen reports.
+    pub outcomes: HttpSwipeOutcomes,
+}
+
+/// The card in the most of the user's decks.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpPetCard {
+    /// The printing on the most recently updated deck that has the card.
+    pub card: Card,
+    /// Decks with the card on their mainboard, counted once per deck.
+    pub decks: u32,
+    /// Decks with any mainboard card, never fewer than `decks`.
+    pub of_decks: u32,
+}
+
+/// The deck card added most recently.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpLastAdded {
+    /// The printing the deck holds.
+    pub card: Card,
+    /// The deck it was added to.
+    pub deck_id: Uuid,
+    /// That deck's name.
+    pub deck_name: String,
+    /// When it was added.
+    pub added_at: DateTime<Utc>,
 }

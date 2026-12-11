@@ -46,6 +46,7 @@ use crate::domain::deck::models::deck::delete_deck::DeleteDeckError;
 use crate::domain::deck::models::deck::get_deck::GetDeckError;
 use crate::domain::deck::models::deck::get_deck_profile::GetDeckProfileError;
 use crate::domain::deck::models::deck::get_deck_tokens::GetDeckTokensError;
+use crate::domain::deck::models::deck::home::{self, Home, LastAdded, PetCard};
 use crate::domain::deck::models::deck::import_archidekt::{
     ArchidektDeck, OpenSlots, ProfileFill, ResolvedCommander,
 };
@@ -906,6 +907,52 @@ where
             roles: activity::rank_roles(counts.roles),
             tags: activity::rank_tags(counts.tags),
             passes,
+        })
+    }
+
+    async fn home(&self, user_id: Uuid) -> Result<Home, CommanderSuggestionsError> {
+        let counts = self.deck_repo.fetch_home_counts(user_id).await?;
+        let mainboard = self.deck_repo.fetch_mainboard_cards(user_id).await?;
+        let pet = commander_suggestions::rank_staples(&mainboard)
+            .into_iter()
+            .next();
+        let ids: ScryfallDataIds = pet
+            .iter()
+            .map(|staple| staple.scryfall_data_id)
+            .chain(counts.last_added.iter().map(|row| row.scryfall_data_id))
+            .collect();
+        let cards: HashMap<Uuid, Card> = if pet.is_none() && counts.last_added.is_none() {
+            HashMap::new()
+        } else {
+            self.card_repo
+                .fetch_cards(&ids)
+                .await
+                .map_err(|e| CommanderSuggestionsError::Database(e.into()))?
+                .into_iter()
+                .map(|card| (card.scryfall_data.id, card))
+                .collect()
+        };
+        // Both parts can name one printing, so each takes its own copy.
+        let pet_card = pet.and_then(|staple| {
+            Some(PetCard {
+                card: cards.get(&staple.scryfall_data_id)?.clone(),
+                decks: staple.decks,
+                of_decks: home::mainboard_decks(&mainboard),
+            })
+        });
+        let last_added = counts.last_added.and_then(|row| {
+            Some(LastAdded {
+                card: cards.get(&row.scryfall_data_id)?.clone(),
+                deck_id: row.deck_id,
+                deck_name: row.deck_name,
+                added_at: row.added_at,
+            })
+        });
+        Ok(Home {
+            through: counts.through,
+            week: counts.week,
+            pet_card,
+            last_added,
         })
     }
 
