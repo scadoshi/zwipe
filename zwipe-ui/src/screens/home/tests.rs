@@ -756,10 +756,135 @@ fn a_small_hand_keeps_its_step_and_a_big_one_reaches_the_bounds() {
 }
 
 #[test]
-fn a_phones_hand_stands_its_first_four_in_the_top_row_and_the_rest_below() {
+fn the_fan_steps_evenly_and_its_end_cards_reach_past_their_slots() {
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-4;
+    assert!(near(fan_step(7), 4.0), "{}", fan_step(7));
+    assert!(near(fan_step(2), 7.0), "{}", fan_step(2));
+    assert!(near(fan_step(1), 0.0), "{}", fan_step(1));
+    assert!(near(turned_overhang(0.0), 0.0));
+    assert!(
+        near(turned_overhang(12.0), 0.2788),
+        "{}",
+        turned_overhang(12.0)
+    );
+    assert!(near(turned_overhang(-12.0), turned_overhang(12.0)));
+}
+
+/// Where a point given from a card's bottom center (x right, y down, in px) lands once the card
+/// turns `turn_deg` about its bottom center and that center stands at `at`.
+fn posed(turn_deg: f64, at: (f64, f64), point: (f64, f64)) -> (f64, f64) {
+    let (sin, cos) = turn_deg.to_radians().sin_cos();
+    (
+        at.0 + point.0 * cos - point.1 * sin,
+        at.1 + point.0 * sin + point.1 * cos,
+    )
+}
+
+#[test]
+fn a_least_strip_clears_its_resting_chip_where_the_next_card_meets_it() {
+    const ROOT: f64 = 16.0;
+    for count in 2..=LOADING_PLACES {
+        for card_rem in [ONE_ROW_LEAST_REM, ONE_ROW_MOST_REM] {
+            for chars in 0..=10_usize {
+                let labels = vec![chars; count];
+                let w = card_rem * ROOT;
+                let h = w * CARD_RATIO;
+                let chip_w = count_f64(chars) * CHIP_FONT_REM * CHIP_CHAR_EM * ROOT
+                    + 2.0 * CHIP_PAD_X_REM * ROOT
+                    + 2.0 * CHIP_BORDER_PX;
+                let chip_half = (CHIP_FONT_REM * CHIP_LINE_EM * ROOT
+                    + 2.0 * CHIP_PAD_Y_REM * ROOT
+                    + 2.0 * CHIP_BORDER_PX)
+                    / 2.0;
+                for index in 0..count.saturating_sub(1) {
+                    let strip = one_row_strip(index, &labels).unwrap().to_px(w, ROOT);
+                    let card = fan_pose(index, count);
+                    let next = fan_pose(index + 1, count);
+                    // The chip's lower right corner, and the next card's left edge, foot to head,
+                    // both posed with their turns and drops.
+                    let corner = posed(
+                        card.turn_deg,
+                        (0.0, card.drop_rem * ROOT),
+                        (-w / 2.0 + CHIP_INSET * w + chip_w, -h + chip_half),
+                    );
+                    let next_at = (strip, next.drop_rem * ROOT);
+                    let foot = posed(next.turn_deg, next_at, (-w / 2.0, 0.0));
+                    let head = posed(next.turn_deg, next_at, (-w / 2.0, -h));
+                    let (ex, ey) = (head.0 - foot.0, head.1 - foot.1);
+                    let (vx, vy) = (corner.0 - foot.0, corner.1 - foot.1);
+                    let clear = (ey * vx - ex * vy) / ex.hypot(ey);
+                    assert!(
+                        clear > 2.0,
+                        "card {index} of {count} at {card_rem}rem, {chars} characters: {clear:.2}px"
+                    );
+                }
+            }
+        }
+    }
+    assert_eq!(one_row_strip(6, &[4; 7]), None, "the last card shows whole");
+    assert_eq!(one_row_strip(7, &[4; 7]), None, "past the hand");
+}
+
+#[test]
+fn the_one_row_hand_counts_every_least_strip_the_last_card_and_both_turned_corners() {
+    let labels = Hand::Loading.label_chars();
+    let count = labels.len();
+    let fit = one_row_fit(&labels);
+    assert_eq!(fit.strips, count - 1);
+    let (card_rem, root) = (12.0, 16.0);
+    let w = card_rem * root;
+    let strips: f64 = (0..count)
+        .filter_map(|index| one_row_strip(index, &labels))
+        .map(|strip| strip.to_px(w, root))
+        .sum();
+    let corners = 2.0 * turned_overhang(fan_pose(count - 1, count).turn_deg) * w;
+    let width = fit.width(card_rem).to_px(root);
+    assert!(
+        (width - (strips + w + corners)).abs() < 1e-9,
+        "{width} against {}",
+        strips + w + corners
+    );
+    assert_eq!(fit.need(), fit.width(ONE_ROW_LEAST_REM));
+    let lone = one_row_fit(&[10]);
+    assert_eq!(lone.strips, 0);
+    assert!(
+        (lone.need().to_px(root) - ONE_ROW_LEAST_REM * root).abs() < 1e-9,
+        "a lone card needs only itself: {:?}",
+        lone.need()
+    );
+}
+
+#[test]
+fn more_cards_or_longer_labels_need_more_room_for_one_row() {
+    let need = |labels: &[usize]| one_row_fit(labels).need().to_px(16.0);
+    for chars in [0, 4, 10] {
+        for count in 1..LOADING_PLACES {
+            assert!(
+                need(&vec![chars; count + 1]) > need(&vec![chars; count]),
+                "{count} cards of {chars} characters"
+            );
+        }
+    }
+    assert!(need(&[10; 7]) > need(&[4; 7]));
+    // A page 1rem in from each side of the screen, and the hand's own 0.625rem side padding.
+    let room = |screen: f64| screen - 2.0 * 16.0 - 2.0 * 10.0;
+    let full = Hand::Loading.label_chars();
+    assert!(need(&full) <= room(700.0), "{}", need(&full));
+    assert!(need(&full) > room(600.0), "{}", need(&full));
+}
+
+#[test]
+fn a_rem_and_px_length_writes_out_as_a_calc_and_resolves_at_a_root_size() {
+    let length = RemPx { rem: 1.75, px: 3.0 };
+    assert_eq!(length.to_string(), "calc(1.750rem + 3.00px)");
+    assert!((length.to_px(16.0) - 31.0).abs() < 1e-9);
+}
+
+#[test]
+fn the_two_row_hand_stands_its_first_four_in_the_top_row_and_the_rest_below() {
     let places = |count: usize| -> Vec<(usize, usize, usize)> {
         (0..count)
-            .map(|index| narrow_place(index, count).unwrap())
+            .map(|index| two_row_place(index, count).unwrap())
             .map(|place| (place.row, place.column, place.row_len))
             .collect()
     };
@@ -778,35 +903,35 @@ fn a_phones_hand_stands_its_first_four_in_the_top_row_and_the_rest_below() {
             (1, 2, 3),
         ]
     );
-    assert_eq!(places(NARROW_HAND).last(), Some(&(1, 3, 4)));
-    assert_eq!(narrow_place(3, 3), None, "past the hand");
+    assert_eq!(places(TWO_ROW_HAND).last(), Some(&(1, 3, 4)));
+    assert_eq!(two_row_place(3, 3), None, "past the hand");
     assert_eq!(
-        narrow_place(NARROW_HAND, NARROW_HAND + 1),
+        two_row_place(TWO_ROW_HAND, TWO_ROW_HAND + 1),
         None,
-        "past a phone's hand"
+        "past the two-row hand"
     );
 }
 
 #[test]
-fn each_row_of_a_phones_hand_is_its_own_shallow_fan() {
+fn each_row_of_the_two_row_hand_is_its_own_shallow_fan() {
     let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
-    for count in 1..=NARROW_HAND {
+    for count in 1..=TWO_ROW_HAND {
         for index in 0..count {
-            let place = narrow_place(index, count).unwrap();
+            let place = two_row_place(index, count).unwrap();
             let wide = fan_pose(place.column, place.row_len);
             assert!(
-                near(place.pose.turn_deg, wide.turn_deg * NARROW_TURN_SCALE)
-                    && near(place.pose.drop_rem, wide.drop_rem * NARROW_DROP_SCALE),
+                near(place.pose.turn_deg, wide.turn_deg * TWO_ROW_TURN_SCALE)
+                    && near(place.pose.drop_rem, wide.drop_rem * TWO_ROW_DROP_SCALE),
                 "card {index} of {count}: {place:?}"
             );
         }
     }
-    let top_right = narrow_place(3, 7).unwrap().pose;
+    let top_right = two_row_place(3, 7).unwrap().pose;
     assert!(
         near(top_right.turn_deg, 8.4) && near(top_right.drop_rem, 0.432),
         "{top_right:?}"
     );
-    let bottom_left = narrow_place(4, 7).unwrap().pose;
+    let bottom_left = two_row_place(4, 7).unwrap().pose;
     assert!(
         near(bottom_left.turn_deg, -5.6) && near(bottom_left.drop_rem, 0.192),
         "a bottom row card turns in its own row: {bottom_left:?}"
@@ -814,14 +939,14 @@ fn each_row_of_a_phones_hand_is_its_own_shallow_fan() {
 }
 
 #[test]
-fn every_card_in_a_phones_row_turns_one_step_past_the_card_before_it() {
+fn every_card_in_a_two_row_hands_row_turns_one_step_past_the_card_before_it() {
     let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
-    assert!(near(narrow_turn_step(7), 5.6), "{}", narrow_turn_step(7));
-    assert!(near(narrow_turn_step(1), 0.0), "{}", narrow_turn_step(1));
-    for count in 2..=NARROW_HAND {
-        let step = narrow_turn_step(count);
-        let places: Vec<NarrowPlace> = (0..count)
-            .filter_map(|index| narrow_place(index, count))
+    assert!(near(two_row_turn_step(7), 5.6), "{}", two_row_turn_step(7));
+    assert!(near(two_row_turn_step(1), 0.0), "{}", two_row_turn_step(1));
+    for count in 2..=TWO_ROW_HAND {
+        let step = two_row_turn_step(count);
+        let places: Vec<RowPlace> = (0..count)
+            .filter_map(|index| two_row_place(index, count))
             .collect();
         for pair in places.windows(2) {
             if let [before, card] = pair
@@ -837,27 +962,24 @@ fn every_card_in_a_phones_row_turns_one_step_past_the_card_before_it() {
 }
 
 #[test]
-fn a_phones_second_row_leaves_the_top_rows_upper_half_showing() {
-    assert!(
-        NARROW_ROW_TUCK > 0.0 && NARROW_ROW_TUCK < 0.5,
-        "{NARROW_ROW_TUCK}"
-    );
+fn the_second_row_leaves_the_top_rows_upper_half_showing() {
+    assert!(TWO_ROW_TUCK > 0.0 && TWO_ROW_TUCK < 0.5, "{TWO_ROW_TUCK}");
 }
 
 #[test]
 fn only_a_card_with_a_neighbor_to_its_right_in_its_row_is_covered() {
     let covered: Vec<bool> = (0..7)
-        .map(|index| narrow_place(index, 7).unwrap().covered())
+        .map(|index| two_row_place(index, 7).unwrap().covered())
         .collect();
     assert_eq!(covered, vec![true, true, true, false, true, true, false]);
     let rights: Vec<usize> = (0..7)
-        .map(|index| narrow_place(index, 7).unwrap().right())
+        .map(|index| two_row_place(index, 7).unwrap().right())
         .collect();
     assert_eq!(rights, vec![3, 2, 1, 0, 2, 1, 0]);
 }
 
 #[test]
-fn a_phones_rows_count_the_labels_their_covered_cards_show() {
+fn the_two_rows_count_the_labels_their_covered_cards_show() {
     let full = [
         DECK_SHORT,
         COMMANDERS,
@@ -869,53 +991,53 @@ fn a_phones_rows_count_the_labels_their_covered_cards_show() {
     ]
     .map(|label| label.chars().count());
     assert_eq!(
-        narrow_rows(&full),
+        two_row_labels(&full),
         vec![
-            NarrowRow {
+            RowLabels {
                 strips: 3,
                 chars: 24
             },
-            NarrowRow {
+            RowLabels {
                 strips: 2,
                 chars: 11
             },
         ]
     );
     assert_eq!(
-        narrow_rows(&[4, 10]),
-        vec![NarrowRow {
+        two_row_labels(&[4, 10]),
+        vec![RowLabels {
             strips: 1,
             chars: 4
         }]
     );
-    assert_eq!(narrow_rows(&[]), Vec::new());
+    assert_eq!(two_row_labels(&[]), Vec::new());
     assert_eq!(
-        narrow_rows(&[1; 9]),
+        two_row_labels(&[1; 9]),
         vec![
-            NarrowRow {
+            RowLabels {
                 strips: 3,
                 chars: 3
             };
             2
         ],
-        "a place past a phone's hand counts for nothing"
+        "a place past the two-row hand counts for nothing"
     );
 }
 
 #[test]
-fn a_phones_slots_sit_from_the_lowest_rows_middle_by_the_strips_and_labels_before_them() {
+fn the_two_row_slots_sit_from_the_lowest_rows_middle_by_the_strips_and_labels_before_them() {
     let labels = [4, 10, 10, 9, 4, 10, 8];
     assert_eq!(
-        narrow_offset(0, &labels),
-        Some(NarrowOffset {
+        gather_offset(0, &labels),
+        Some(GatherOffset {
             strips: -1.5,
             chars: -12.0,
             rows_below: 1
         })
     );
     assert_eq!(
-        narrow_offset(3, &labels),
-        Some(NarrowOffset {
+        gather_offset(3, &labels),
+        Some(GatherOffset {
             strips: 1.5,
             chars: 12.0,
             rows_below: 1
@@ -923,16 +1045,16 @@ fn a_phones_slots_sit_from_the_lowest_rows_middle_by_the_strips_and_labels_befor
         "the top row's last card"
     );
     assert_eq!(
-        narrow_offset(5, &labels),
-        Some(NarrowOffset {
+        gather_offset(5, &labels),
+        Some(GatherOffset {
             strips: 0.0,
             chars: -3.0,
             rows_below: 0
         })
     );
-    assert_eq!(narrow_offset(7, &labels), None);
+    assert_eq!(gather_offset(7, &labels), None);
     assert_eq!(
-        narrow_offset(1, &[4, 10]).map(|offset| offset.rows_below),
+        gather_offset(1, &[4, 10]).map(|offset| offset.rows_below),
         Some(0),
         "a hand of one row"
     );
@@ -955,10 +1077,21 @@ fn a_hands_labels_are_its_cards_short_labels_and_its_ghosts_stand_for_a_full_han
     let full =
         [DECK_SHORT, COMMANDERS, MAYBEBOARD, MOST_USED_SHORT].map(|label| label.chars().count());
     assert_eq!(
-        narrow_rows(&ghosts).first(),
-        narrow_rows(&full).first(),
+        two_row_labels(&ghosts).first(),
+        two_row_labels(&full).first(),
         "the ghost's top row is as wide as a full hand's"
     );
+    let all = [
+        DECK_SHORT,
+        COMMANDERS,
+        MAYBEBOARD,
+        MOST_USED_SHORT,
+        FEATURED_SHORT,
+        SET_SHORT,
+        LAST_ADDED_SHORT,
+    ]
+    .map(|label| label.chars().count());
+    assert_eq!(ghosts, all.to_vec(), "the ghost stands for a full hand");
 }
 
 #[test]

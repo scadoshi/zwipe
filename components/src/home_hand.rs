@@ -1,6 +1,7 @@
-//! Home's hand: real cards fanned in an arc across the page, one per area, each a link into it. On
-//! a phone the cards stand in two rows instead, the first four over the rest, each row a fan of its
-//! own and the second reaching up over the top row's lower part.
+//! Home's hand: real cards fanned in an arc across the page, one per area, each a link into it.
+//! Where one row cannot hold them, the cards stand in two rows instead, the first four over the
+//! rest, each row a fan of its own and the second reaching up over the top row's lower part. The
+//! hand's own width and its labels pick the layout ([`ROWS_JS`]), never the window's.
 //!
 //! Each card wears a small label chip naming its area, straddling the card's top edge at its left,
 //! drawn over the neighboring cards so its words always show. Under a mouse or keyboard focus a
@@ -10,7 +11,7 @@
 //!
 //! A click, a tap, Enter or Space selects a card, the same at every width: it stays lifted with
 //! its chips shown and a button under it naming where it goes ("Open deck"), the only way from a
-//! card to its page. Escape or a press anywhere else puts it back ([`AWAY_JS`]). On a phone a
+//! card to its page. Escape or a press anywhere else puts it back ([`AWAY_JS`]). In two rows a
 //! selected card also gathers the hand: it slides to the middle of the hand's lowest row, upright
 //! and a little larger, over a pile of the other cards, with its long label and the name or
 //! countdown centered above it.
@@ -21,8 +22,8 @@
 //! was selected, still selected.
 //!
 //! A mouse can also pick a card up and drag it about the window, and let go it springs back into
-//! its slot without selecting it ([`DRAG_JS`]). A hand of more than [`NARROW_HAND`] cards shows
-//! only its first [`NARROW_HAND`] on a phone. A user with no deck finds a card back at the hand's
+//! its slot without selecting it ([`DRAG_JS`]). A hand of more than [`TWO_ROW_HAND`] cards shows
+//! only its first [`TWO_ROW_HAND`] in two rows. A user with no deck finds a card back at the hand's
 //! end holding Create deck, which never selects. The look is the `.home-hand*` rules in
 //! `magic.css`.
 
@@ -32,8 +33,9 @@ use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
 use zwipe_ui::screens::home::{
-    self, Area, Destination, FanPose, Hand, HandCard, NARROW_HAND, NARROW_ROW, NARROW_ROW_TUCK,
-    countdown, fan_pose, narrow_offset, narrow_place, narrow_rows, narrow_turn_step,
+    self, Area, Destination, FanPose, Hand, HandCard, ONE_ROW_LEAST_REM, ONE_ROW_MOST_REM,
+    TWO_ROW_HAND, TWO_ROW_LEN, TWO_ROW_TUCK, countdown, fan_pose, gather_offset, one_row_fit,
+    one_row_strip, two_row_labels, two_row_place, two_row_turn_step,
 };
 
 use crate::card_lift::standard_back_url;
@@ -43,19 +45,19 @@ use crate::sleep::sleep_ms;
 /// How often the featured card's countdown ticks, in milliseconds.
 const TICK_MS: u32 = 1000;
 
-/// How much a phone's gathered card grows, in a hand of two rows. Its bottom stays on the lowest
+/// How much a gathered card grows in the two-row hand when both rows hold cards. Its bottom stays on the lowest
 /// row's, so it reaches 1.3 cards up into the 1.6 cards of height the two rows take (the second
 /// row tucks 0.4 of a card under the first), which leaves the room above it, with the hand's top
 /// padding, for a label chip of two lines at 0.75rem on a 320px screen.
 const GATHER_SCALE: f64 = 1.3;
 
-/// How much a phone's gathered card grows in a hand of one row: not at all, since one row leaves
-/// no height to grow into.
-const GATHER_SCALE_ONE_ROW: f64 = 1.0;
+/// How much a gathered card grows in the two-row hand when only its top row holds cards: not at
+/// all, since one row leaves no height to grow into.
+const GATHER_SCALE_TOP_ONLY: f64 = 1.0;
 
-/// How far each card in a phone's gathered pile turns about its bottom, in degrees, by its place in
+/// How far each card in the two-row hand's gathered pile turns about its bottom, in degrees, by its place in
 /// the hand, so their top corners fan out from behind the card on top as a loose stack does.
-const PILE_TURNS: [f64; NARROW_HAND] = [-2.0, 1.5, -1.0, 2.5, -1.5, 1.0, -2.5, 2.0];
+const PILE_TURNS: [f64; TWO_ROW_HAND] = [-2.0, 1.5, -1.0, 2.5, -1.5, 1.0, -2.5, 2.0];
 
 /// Sizes each label chip to its words, installed once per page as `window.__zwipeHandChips` and
 /// run again for each chip that mounts.
@@ -66,9 +68,8 @@ const PILE_TURNS: [f64; NARROW_HAND] = [-2.0, 1.5, -1.0, 2.5, -1.5, 1.0, -2.5, 2
 /// padding and border as `--chip-edge-x` and `--chip-edge-y`, and kept up to date as fonts load
 /// or the card resizes. Lifting a card then eases the chip from one size to the other. The
 /// featured card's countdown sits beside its chip in the same layer, so its width goes there too,
-/// as `--count-w`, to center the two as a pair (on a phone, to keep the stacked pair on the
-/// screen). The clear room beside the widest row of cards goes on the hand as `--hand-free`, which
-/// lets an end card keep its chips centered.
+/// as `--count-w`, to center the two as a pair (in two rows, to keep the stacked pair on the
+/// screen). The chips' type is smaller in two rows, so a switch of layout sizes them again.
 const CHIP_FIT_JS: &str = r"if (!window.__zwipeHandChips) {
   const px = (cs, a, b) => parseFloat(cs[a]) + parseFloat(cs[b]);
   const fit = (t) => {
@@ -87,23 +88,81 @@ const CHIP_FIT_JS: &str = r"if (!window.__zwipeHandChips) {
   };
   const ro = new ResizeObserver((entries) => { for (const e of entries) fit(e.target); });
   const seen = new WeakSet();
-  const room = (hand) => {
-    const lefts = [...hand.children].map((li) => li.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => r.left);
-    const free = lefts.length ? Math.min(...lefts) - hand.getBoundingClientRect().left : 0;
-    hand.style.setProperty('--hand-free', Math.max(0, Math.floor(free) - 8) + 'px');
-  };
-  const hands = new ResizeObserver((entries) => { for (const e of entries) room(e.target); });
   window.__zwipeHandChips = () => {
-    for (const hand of document.querySelectorAll('ul.home-hand')) {
-      if (!seen.has(hand)) { seen.add(hand); hands.observe(hand); }
-      room(hand);
-    }
     for (const t of document.querySelectorAll('.home-hand-chip-short, .home-hand-chip-full, .home-hand-countdown')) {
       if (!seen.has(t)) { seen.add(t); ro.observe(t); }
     }
   };
 }
 window.__zwipeHandChips();";
+
+/// Picks each hand's layout and measures its cards' side room, installed once per page.
+///
+/// A hand stands in one row (`data-rows="1"` on the hand) when the width its parent gives it,
+/// less the hand's own side padding, holds `data-one-row`: the least width its cards take in one
+/// row at their narrowest, as rem and px ([`home::OneRowFit::need`]). Otherwise it stands in two
+/// rows (`data-rows="2"`). The test reads only the parent and the labels, never what the layout
+/// it picks draws, so it cannot flip back and forth. Each card then takes how far it may reach
+/// past its slot on either side and stay `EDGE` px inside the hand (`--room-left`,
+/// `--room-right`), which bounds how far its lifted chips travel to stay centered.
+///
+/// A hand is fitted as it enters the page, from a mutation observer, so before the browser draws
+/// it; magic.css keeps a hand that has no `data-rows` yet hidden. It is fitted again when its
+/// cards or labels change, when the window resizes or turns, and when its parent's width changes.
+/// Every write is skipped when it would change nothing, so the observers settle.
+const ROWS_JS: &str = r"if (!window.__zwipeHandRows) {
+  window.__zwipeHandRows = true;
+  const EDGE = 8;
+  const hands = document.getElementsByClassName('home-hand');
+  const seen = new WeakSet(), widths = new WeakMap();
+  const put = (el, name, value) => { if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value); };
+  const fit = (hand) => {
+    const box = hand.parentElement;
+    if (!hand.isConnected || !box) return;
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const [rem, px] = (hand.dataset.oneRow || '0 0').split(' ').map(parseFloat);
+    const bs = getComputedStyle(box), hs = getComputedStyle(hand);
+    const room = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight)
+      - parseFloat(hs.paddingLeft) - parseFloat(hs.paddingRight);
+    const rows = room >= rem * root + px ? '1' : '2';
+    if (hand.dataset.rows !== rows) hand.dataset.rows = rows;
+    const r = hand.getBoundingClientRect();
+    for (const li of hand.children) {
+      const c = li.getBoundingClientRect();
+      if (!c.width) continue;
+      put(li, '--room-left', Math.max(0, Math.floor(c.left - r.left) - EDGE) + 'px');
+      put(li, '--room-right', Math.max(0, Math.floor(r.right - c.right) - EDGE) + 'px');
+    }
+  };
+  const changes = new MutationObserver((records) => {
+    const touched = new Set();
+    for (const m of records) {
+      const t = m.target;
+      if (t.classList?.contains('home-hand')) touched.add(t);
+      else if (t.parentElement?.classList.contains('home-hand')) touched.add(t.parentElement);
+    }
+    for (const hand of touched) fit(hand);
+  });
+  const boxes = new ResizeObserver((entries) => {
+    for (const e of entries) {
+      if (widths.get(e.target) === e.contentRect.width) continue;
+      widths.set(e.target, e.contentRect.width);
+      for (const hand of hands) if (hand.parentElement === e.target) fit(hand);
+    }
+  });
+  const scan = () => {
+    for (const hand of hands) {
+      if (seen.has(hand)) continue;
+      seen.add(hand);
+      changes.observe(hand, { attributes: true, attributeFilter: ['style', 'data-one-row'], childList: true, subtree: true });
+      if (hand.parentElement) boxes.observe(hand.parentElement);
+      fit(hand);
+    }
+  };
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  addEventListener('resize', () => { for (const hand of hands) fit(hand); });
+  scan();
+}";
 
 /// Lets a mouse grab a hand card and drag it about the window, installed once per page.
 ///
@@ -367,32 +426,34 @@ fn live_pick(hand: &Hand, pick: Option<&Pick>) -> Option<(usize, Held)> {
 }
 
 /// The custom properties that place a card at `index` in a hand of `count` whose places' labels
-/// hold `label_chars` characters each. Wide: its turn and drop, and how many cards sit to its left
-/// and right, which bound how far its lifted chip may reach past it. On a phone: the same within
-/// its row, the row, whether the next card covers it (`--covered`, 1 or 0) and so how many label
-/// characters its strip must show (`--strip-ch`), and what a gathered hand moves it by: its
-/// slot's [`home::NarrowOffset`] (`--gather-strips`, `--gather-ch`, `--gather-rows`) and its turn
-/// in the pile (`--pile-turn`).
+/// hold `label_chars` characters each. In one row: its turn and drop, whether the next card
+/// covers it (`--covered`, 1 or 0) and its [`home::LeastStrip`] (`--least-a` of the card's width
+/// plus `--least-b`). In two rows: its turn and drop in its own row, the row, whether the next
+/// card in the row covers it (`--covered-two`) and so how many label characters its strip must
+/// show (`--strip-ch`), and what a gathered hand moves it by: its slot's [`home::GatherOffset`]
+/// (`--gather-strips`, `--gather-ch`, `--gather-rows`) and its turn in the pile (`--pile-turn`).
 fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
     let FanPose { turn_deg, drop_rem } = fan_pose(index, count);
-    let right = count.saturating_sub(index).saturating_sub(1);
-    let narrow = narrow_place(index, count).unwrap_or_default();
-    let covered = narrow.covered();
-    let strip_chars = if covered {
+    let least = one_row_strip(index, label_chars);
+    let strip = least.unwrap_or_default();
+    let two = two_row_place(index, count).unwrap_or_default();
+    let covered_two = two.covered();
+    let strip_chars = if covered_two {
         label_chars.get(index).copied().unwrap_or(0)
     } else {
         0
     };
-    let offset = narrow_offset(index, label_chars).unwrap_or_default();
+    let offset = gather_offset(index, label_chars).unwrap_or_default();
     let pile_turn = PILE_TURNS.get(index).copied().unwrap_or(0.0);
     format!(
-        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --left: {index}; --right: {right}; --turn-narrow: {:.2}deg; --drop-narrow: {:.2}rem; --row-narrow: {}; --left-narrow: {}; --right-narrow: {}; --covered: {}; --strip-ch: {strip_chars}; --gather-strips: {:.1}; --gather-ch: {:.1}; --gather-rows: {}; --pile-turn: {pile_turn:.1}deg;",
-        narrow.pose.turn_deg,
-        narrow.pose.drop_rem,
-        narrow.row,
-        narrow.column,
-        narrow.right(),
-        u8::from(covered),
+        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --covered: {}; --least-a: {:.4}; --least-b: {}; --turn-two: {:.2}deg; --drop-two: {:.2}rem; --row-two: {}; --covered-two: {}; --strip-ch: {strip_chars}; --gather-strips: {:.1}; --gather-ch: {:.1}; --gather-rows: {}; --pile-turn: {pile_turn:.1}deg;",
+        u8::from(least.is_some()),
+        strip.per_card,
+        strip.fixed,
+        two.pose.turn_deg,
+        two.pose.drop_rem,
+        two.row,
+        u8::from(covered_two),
         offset.strips,
         offset.chars,
         offset.rows_below,
@@ -400,31 +461,39 @@ fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
 }
 
 /// The custom properties of a hand of `count` whose places' labels hold `label_chars` characters
-/// each: its count and its outer card's turn and drop, wide and on a phone (there the top row's
-/// right end, the most any card turns and drops), which size the room under the hand and a
-/// phone's end corners; on a phone how far each card turns past the one before it, which widens
-/// what a covered card shows toward its top, and how far the second row reaches up over the top
-/// one; each phone row's label room (`a` the top row, `b` the second, zero when there is none),
-/// which sizes a phone's cards; and how much a phone's gathered card grows (`--gather-scale`).
+/// each. In one row: its outer card's turn and drop, which size the room under the hand; its
+/// [`home::OneRowFit`] (`--row-a` card widths plus `--row-b`, over `--row-strips` covered cards,
+/// at least one so a lone card divides by something), which sizes its cards and their strips; and
+/// the narrowest and widest its cards draw (`--one-row-least`, `--one-row-most`), the narrowest
+/// also capping the two-row cards. In two rows: the top row's right end's turn and drop, the most
+/// any card turns and drops, which size the room under the hand and its end corners; how far each
+/// card turns past the one before it, which widens what a covered card shows toward its top; how
+/// far the second row reaches up over the top one; each row's label room (`a` the top row, `b`
+/// the second, zero when there is none), which sizes the cards; and how much a gathered card grows
+/// (`--gather-scale`).
 fn hand_style(count: usize, label_chars: &[usize]) -> String {
     let outer = fan_pose(count.saturating_sub(1), count);
-    let top_end = count.min(NARROW_ROW).saturating_sub(1);
-    let outer_narrow = narrow_place(top_end, count).unwrap_or_default().pose;
-    let rows = narrow_rows(label_chars);
+    let fit = one_row_fit(label_chars);
+    let top_end = count.min(TWO_ROW_LEN).saturating_sub(1);
+    let outer_two = two_row_place(top_end, count).unwrap_or_default().pose;
+    let rows = two_row_labels(label_chars);
     let top = rows.first().copied().unwrap_or_default();
     let bottom = rows.get(1).copied().unwrap_or_default();
     let gather_scale = if rows.len() > 1 {
         GATHER_SCALE
     } else {
-        GATHER_SCALE_ONE_ROW
+        GATHER_SCALE_TOP_ONLY
     };
     format!(
-        "--hand-count: {count}; --fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --fan-turn-narrow: {:.2}deg; --fan-drop-narrow: {:.2}rem; --fan-step-narrow: {:.2}deg; --tuck-narrow: {NARROW_ROW_TUCK:.2}; --strips-a: {}; --chars-a: {}; --strips-b: {}; --chars-b: {}; --gather-scale: {gather_scale:.2};",
+        "--fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --row-a: {:.4}; --row-b: {}; --row-strips: {}; --one-row-least: {ONE_ROW_LEAST_REM}rem; --one-row-most: {ONE_ROW_MOST_REM}rem; --fan-turn-two: {:.2}deg; --fan-drop-two: {:.2}rem; --fan-step-two: {:.2}deg; --tuck-two: {TWO_ROW_TUCK:.2}; --strips-a: {}; --chars-a: {}; --strips-b: {}; --chars-b: {}; --gather-scale: {gather_scale:.2};",
         outer.turn_deg,
         outer.drop_rem,
-        outer_narrow.turn_deg,
-        outer_narrow.drop_rem,
-        narrow_turn_step(count),
+        fit.per_card,
+        fit.fixed,
+        fit.strips.max(1),
+        outer_two.turn_deg,
+        outer_two.drop_rem,
+        two_row_turn_step(count),
         top.strips,
         top.chars,
         bottom.strips,
@@ -432,11 +501,17 @@ fn hand_style(count: usize, label_chars: &[usize]) -> String {
     )
 }
 
-/// The class of the card at `index`, `held` or resting: the hand's card, past the phone's hand
-/// when it is, and lifted when held.
+/// The least width the hand's cards need to stand in one row, for [`ROWS_JS`]: rem, then px.
+fn one_row_need(label_chars: &[usize]) -> String {
+    let need = one_row_fit(label_chars).need();
+    format!("{:.3}rem {:.2}px", need.rem, need.px)
+}
+
+/// The class of the card at `index`, `held` or resting: the hand's card, past what the two-row hand
+/// shows when it is, and lifted when held.
 fn card_class(index: usize, held: Option<Held>) -> String {
     let mut class = String::from("home-hand-card");
-    if index >= NARROW_HAND {
+    if index >= TWO_ROW_HAND {
         class.push_str(" home-hand-extra");
     }
     if held.is_some() {
@@ -457,11 +532,12 @@ pub fn HomeHand(
 ) -> Element {
     use_card_tilt();
     use_hook(|| {
+        document::eval(ROWS_JS);
         document::eval(DRAG_JS);
         document::eval(AWAY_JS);
     });
-    // The picked card and how it is held. Selected it stays lifted and shows its button, and on a
-    // phone gathers the hand; inspected it stands in the middle of the window over the veil.
+    // The picked card and how it is held. Selected it stays lifted and shows its button, and in
+    // two rows gathers the hand; inspected it stands in the middle of the window over the veil.
     let mut pick: Signal<Option<Pick>> = use_signal(|| None);
     let live = live_pick(&hand, pick.read().as_ref());
     // A pick whose card the hand no longer deals is dropped, so a card dealt into its place later
@@ -492,6 +568,7 @@ pub fn HomeHand(
             div {
                 class: "home-hand home-hand-ghost",
                 "aria-hidden": "true",
+                "data-one-row": one_row_need(&labels),
                 style: hand_style(count, &labels),
                 for index in 0..count {
                     div {
@@ -509,6 +586,7 @@ pub fn HomeHand(
         ul {
             class: "home-hand",
             "aria-label": home::HAND,
+            "data-one-row": one_row_need(&labels),
             style: hand_style(count, &labels),
             "data-selected": live.map(|_| "true"),
             // An inspected card keeps its pick until the card, the veil or Escape sends it back.
@@ -703,7 +781,7 @@ fn HandLink(
             }
             // One chip holding both wordings, so the lift reads as one chip changing its words.
             span { class: if expires_at.is_some() || card.area.subject().is_some() { "home-hand-labels home-hand-timed" } else { "home-hand-labels" },
-                // No box of its own, except as the row above a phone's gathered card or an
+                // No box of its own, except as the row above a gathered card in two rows or an
                 // inspected one.
                 span { class: "home-hand-label-row",
                     span {
@@ -848,29 +926,41 @@ mod tests {
         });
         assert!(
             html.contains(
-                "--hand-count: 7; --fan-turn: 12.00deg; --fan-drop: 2.00rem; --fan-turn-narrow: 8.40deg; --fan-drop-narrow: 0.43rem; --fan-step-narrow: 5.60deg; --tuck-narrow: 0.40; --strips-a: 3; --chars-a: 30; --strips-b: 2; --chars-b: 20;"
+                "--fan-turn: 12.00deg; --fan-drop: 2.00rem; --row-a: 1.1544; --row-b: calc(34.824rem + 12.42px); --row-strips: 6; --one-row-least: 10rem; --one-row-most: 15rem; --fan-turn-two: 8.40deg; --fan-drop-two: 0.43rem; --fan-step-two: 5.60deg; --tuck-two: 0.40; --strips-a: 3; --chars-a: 30; --strips-b: 2; --chars-b: 20;"
             ),
             "{html}"
         );
         assert!(
             html.contains(
-                "--turn: -12.00deg; --drop: 2.00rem; --left: 0; --right: 6; --turn-narrow: -8.40deg; --drop-narrow: 0.43rem; --row-narrow: 0; --left-narrow: 0; --right-narrow: 3; --covered: 1; --strip-ch: 10;"
+                "--turn: -12.00deg; --drop: 2.00rem; --covered: 1; --least-a: -0.0672; --least-b: calc(5.804rem + 2.07px); --turn-two: -8.40deg; --drop-two: 0.43rem; --row-two: 0; --covered-two: 1; --strip-ch: 10;"
             ),
             "{html}"
         );
         assert!(
             html.contains(
-                "--left: 3; --right: 3; --turn-narrow: 8.40deg; --drop-narrow: 0.43rem; --row-narrow: 0; --left-narrow: 3; --right-narrow: 0; --covered: 0; --strip-ch: 0;"
+                "--turn-two: 8.40deg; --drop-two: 0.43rem; --row-two: 0; --covered-two: 0; --strip-ch: 0;"
             ),
             "the top row's last card shows whole: {html}"
         );
         assert!(
             html.contains(
-                "--left: 4; --right: 2; --turn-narrow: -5.60deg; --drop-narrow: 0.19rem; --row-narrow: 1; --left-narrow: 0; --right-narrow: 2; --covered: 1; --strip-ch: 10;"
+                "--turn-two: -5.60deg; --drop-two: 0.19rem; --row-two: 1; --covered-two: 1; --strip-ch: 10;"
             ),
             "the fifth card starts the second row: {html}"
         );
-        assert!(html.contains("--left: 6; --right: 0;"), "{html}");
+        assert_eq!(
+            html.matches("--covered: 1;").count(),
+            6,
+            "every card but the last shows a strip in one row: {html}"
+        );
+        assert!(
+            html.contains(r#"data-one-row="46.368rem 12.42px""#),
+            "the hand carries the least width one row takes: {html}"
+        );
+        assert!(
+            !html.contains("data-rows"),
+            "the hand's script picks the layout: {html}"
+        );
         assert!(!html.contains("--step"), "{html}");
     }
 
@@ -955,8 +1045,12 @@ mod tests {
             "{html}"
         );
         assert!(
-            html.contains("--strips-a: 3; --chars-a: 24; --strips-b: 2; --chars-b: 16;"),
+            html.contains("--strips-a: 3; --chars-a: 24; --strips-b: 2; --chars-b: 11;"),
             "the ghost makes the room a full hand's labels take: {html}"
+        );
+        assert!(
+            html.contains(r#"data-one-row="39.168rem 12.42px""#),
+            "the ghost picks its layout as a full hand does: {html}"
         );
         assert!(!html.contains("<a "), "{html}");
         assert!(!html.contains("stat-chip"), "{html}");
@@ -1002,6 +1096,25 @@ mod tests {
     }
 
     #[test]
+    fn the_hands_layout_follows_its_parents_width_and_its_labels_not_the_window() {
+        for needle in [
+            "hand.dataset.oneRow",
+            "hand.parentElement",
+            "hand.dataset.rows = rows",
+            "'--room-left'",
+            "'--room-right'",
+            "addEventListener('resize'",
+        ] {
+            assert!(ROWS_JS.contains(needle), "{needle}: {ROWS_JS}");
+        }
+        assert!(!ROWS_JS.contains("innerWidth"), "{ROWS_JS}");
+        assert!(
+            !CHIP_FIT_JS.contains("--hand-free"),
+            "the side room is measured per card: {CHIP_FIT_JS}"
+        );
+    }
+
+    #[test]
     fn pressing_a_card_selects_then_inspects_then_selects_again() {
         assert_eq!(after_press(None), Held::Selected);
         assert_eq!(after_press(Some(Held::Selected)), Held::Inspected);
@@ -1036,8 +1149,8 @@ mod tests {
     }
 
     #[test]
-    fn a_hand_longer_than_a_phones_marks_the_rest_to_hide_on_a_phone() {
-        let cards = (0..=NARROW_HAND)
+    fn a_hand_longer_than_two_rows_hold_marks_the_rest_to_hide_in_two_rows() {
+        let cards = (0..=TWO_ROW_HAND)
             .map(|_| card(Area::Suggested, Destination::Commanders))
             .collect();
         let html = render(Hand::Dealt {

@@ -8,6 +8,7 @@
 mod tests;
 
 use std::cmp::{Ordering, Reverse};
+use std::fmt;
 
 use chrono::{DateTime, Datelike, Days, NaiveDate, TimeDelta, Utc};
 use uuid::Uuid;
@@ -139,21 +140,28 @@ pub const GO_CARD: &str = "Card details";
 /// The button under a selected latest set card.
 pub const GO_SET: &str = "View set";
 
-/// How many cards stand in a row of a phone's hand: the top row holds the hand's first ones, the
-/// second row the rest.
-pub const NARROW_ROW: usize = 4;
+/// How many cards stand in each row of the two-row hand: the top row holds the hand's first ones,
+/// the second row the rest.
+pub const TWO_ROW_LEN: usize = 4;
 
-/// How many cards a phone's hand shows, in two rows of [`NARROW_ROW`]: the first ones in the
-/// hand's order. A hand of more than this many hides the rest on a phone.
-pub const NARROW_HAND: usize = 2 * NARROW_ROW;
+/// How many cards the two-row hand shows, in two rows of [`TWO_ROW_LEN`]: the first ones in the
+/// hand's order. A hand of more than this many hides the rest in two rows.
+pub const TWO_ROW_HAND: usize = 2 * TWO_ROW_LEN;
 
 /// How many card shapes the hand ghosts while it loads: one per area.
 pub const LOADING_PLACES: usize = 7;
 
-/// How many label characters each card shape stands for while the hand loads, so a phone's ghost
-/// rows come out the size a full hand's do: a full hand's top row shows the labels of its first
-/// three cards ("Deck", "Commanders", "Maybeboard"), eight characters each on average.
-pub const GHOST_LABEL_CHARS: usize = 8;
+/// The resting labels the card shapes stand for while the hand loads: a full hand's, in its order,
+/// so the ghost takes the room and the layout a full hand does.
+const GHOST_LABELS: [&str; LOADING_PLACES] = [
+    DECK_SHORT,
+    COMMANDERS,
+    MAYBEBOARD,
+    MOST_USED_SHORT,
+    FEATURED_SHORT,
+    SET_SHORT,
+    LAST_ADDED_SHORT,
+];
 
 /// How far each card in a small hand turns from the one beside it, in degrees.
 const FAN_STEP_DEG: f64 = 7.0;
@@ -167,19 +175,53 @@ const FAN_MAX_TURN_DEG: f64 = 12.0;
 /// The most an outer card drops below the middle, in rem, however many cards the hand holds.
 const FAN_MAX_DROP_REM: f64 = 2.0;
 
-/// How much of the [`fan_pose`] turn each row of a phone's hand keeps: a row of four turns its
+/// How a card's height stands to its width, at Scryfall's 488 by 680 image.
+const CARD_RATIO: f64 = 680.0 / 488.0;
+
+/// The widest a card in the one-row hand draws, in rem.
+pub const ONE_ROW_MOST_REM: f64 = 15.0;
+
+/// The narrowest a card in the one-row hand draws, in rem, and the widest the two-row hand draws,
+/// so the cards never grow when the hand switches from one row to two.
+pub const ONE_ROW_LEAST_REM: f64 = 10.0;
+
+/// The one-row hand's resting label chip, as magic.css draws it: its type size in rem.
+const CHIP_FONT_REM: f64 = 0.75;
+
+/// How wide one label character is, in em: the labels are set in a monospace face.
+const CHIP_CHAR_EM: f64 = 0.6;
+
+/// The label chip's line height, in em.
+const CHIP_LINE_EM: f64 = 1.4;
+
+/// The label chip's padding on each side, in rem (`--space-2`).
+const CHIP_PAD_X_REM: f64 = 0.5;
+
+/// The label chip's padding above and below, in rem (`--space-1`).
+const CHIP_PAD_Y_REM: f64 = 0.25;
+
+/// The label chip's border, in CSS pixels.
+const CHIP_BORDER_PX: f64 = 1.0;
+
+/// How far the label chip sits in from its card's left edge, in card widths (`3cqi`).
+const CHIP_INSET: f64 = 0.03;
+
+/// The clear room between a resting label chip and the next card in the one-row hand, in rem.
+const STRIP_GAP_REM: f64 = 0.25;
+
+/// How much of the [`fan_pose`] turn each row of the two-row hand keeps: a row of four turns its
 /// outer cards 8.4 degrees, a row of three 5.6, and every card in a row turns 5.6 degrees past the
 /// one before it.
-const NARROW_TURN_SCALE: f64 = 0.8;
+const TWO_ROW_TURN_SCALE: f64 = 0.8;
 
-/// How much of the [`fan_pose`] drop each row of a phone's hand keeps: a row of four drops its
-/// outer cards 0.432rem, a row of three 0.192rem. Cards a phone's size at those turns stand on a
+/// How much of the [`fan_pose`] drop each row of the two-row hand keeps: a row of four drops its
+/// outer cards 0.432rem, a row of three 0.192rem. Cards of the two-row size at those turns stand on a
 /// circle that drops about that much, so the arc follows the turn.
-const NARROW_DROP_SCALE: f64 = 0.3;
+const TWO_ROW_DROP_SCALE: f64 = 0.3;
 
-/// How much of a card's height a phone's second row reaches up over the top row. The top cards
+/// How much of a card's height the two-row hand's second row reaches up over the top row. The top cards
 /// keep their upper part showing, their labels, name lines and most of their art.
-pub const NARROW_ROW_TUCK: f64 = 0.4;
+pub const TWO_ROW_TUCK: f64 = 0.4;
 
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -996,12 +1038,15 @@ impl Hand {
     }
 
     /// How many characters each place's resting label holds, in the hand's order: each card's short
-    /// label, none on the first-deck card back, and [`GHOST_LABEL_CHARS`] on each card shape while
-    /// the hand loads. The labels are set in a monospace face, so this is their width.
+    /// label, none on the first-deck card back, and a full hand's labels on the card shapes while the
+    /// hand loads. The labels are set in a monospace face, so this is their width.
     #[must_use]
     pub fn label_chars(&self) -> Vec<usize> {
         match self {
-            Self::Loading => vec![GHOST_LABEL_CHARS; LOADING_PLACES],
+            Self::Loading => GHOST_LABELS
+                .iter()
+                .map(|label| label.chars().count())
+                .collect(),
             Self::Dealt { cards, first_deck } => cards
                 .iter()
                 .map(|card| card.area.short_label().chars().count())
@@ -1049,9 +1094,152 @@ pub fn fan_pose(index: usize, count: usize) -> FanPose {
     }
 }
 
-/// Where a card stands in a phone's hand: its row, its place in the row and its pose there.
+/// How many degrees each card in a hand of `count` turns past the card before it in the fanned row:
+/// the same between every two neighbors, 0 when the hand holds fewer than two.
+#[must_use]
+pub fn fan_step(count: usize) -> f64 {
+    fan_pose(1, count).turn_deg - fan_pose(0, count).turn_deg
+}
+
+/// How far a card turned `turn_deg` about its bottom center reaches past its unturned slot on the
+/// side it leans to, in card widths. Its top corner swings out by the card's height times the sine
+/// of the turn, and the turn draws that corner in by half the card's width times one less the
+/// cosine, so 0.279 of a card at 12 degrees.
+#[must_use]
+pub fn turned_overhang(turn_deg: f64) -> f64 {
+    let turn = turn_deg.abs().to_radians();
+    CARD_RATIO * turn.sin() - (1.0 - turn.cos()) / 2.0
+}
+
+/// A length the page resolves at its own root size: `rem` root ems plus `px` CSS pixels. Written
+/// out, it is a CSS `calc()`.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct NarrowPlace {
+pub struct RemPx {
+    /// The part that scales with the root font size, in rem.
+    pub rem: f64,
+    /// The part that stays put, in CSS pixels.
+    pub px: f64,
+}
+
+impl RemPx {
+    /// The length in CSS pixels at a root font size of `root_px`.
+    #[must_use]
+    pub fn to_px(self, root_px: f64) -> f64 {
+        self.rem * root_px + self.px
+    }
+}
+
+impl fmt::Display for RemPx {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "calc({:.3}rem + {:.2}px)", self.rem, self.px)
+    }
+}
+
+/// The least strip a covered card shows in the one-row hand, past the card before the next one:
+/// `per_card` of the card's width plus `fixed`. That much clears its resting label chip by a
+/// quarter rem where the chip's lower edge meets the next card.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct LeastStrip {
+    /// The part that scales with the card's width, in card widths. Negative when the next card's
+    /// lean gives back more than the chip's inset takes.
+    pub per_card: f64,
+    /// The part that does not.
+    pub fixed: RemPx,
+}
+
+impl LeastStrip {
+    /// The strip in CSS pixels for a card `card_px` wide at a root font size of `root_px`.
+    #[must_use]
+    pub fn to_px(self, card_px: f64, root_px: f64) -> f64 {
+        self.per_card * card_px + self.fixed.to_px(root_px)
+    }
+}
+
+/// The least strip of the card at `index` in the one-row hand, for a hand whose places' labels
+/// hold `label_chars` characters each. The strip holds the chip's inset, padding, border and
+/// words and the clear room after it, less the next card's lean: that card turns [`fan_step`] further,
+/// so its left edge leans away from the chip by the sine of the step for each pixel above its
+/// bottom, and the chip's lower edge sits half a chip under the card's top. The last card shows
+/// whole and has no strip, nor does a place past the hand.
+#[must_use]
+pub fn one_row_strip(index: usize, label_chars: &[usize]) -> Option<LeastStrip> {
+    let chars = *label_chars.get(index)?;
+    if index.saturating_add(1) >= label_chars.len() {
+        return None;
+    }
+    let lean = fan_step(label_chars.len()).to_radians().sin();
+    let chip_half = RemPx {
+        rem: CHIP_FONT_REM * CHIP_LINE_EM / 2.0 + CHIP_PAD_Y_REM,
+        px: CHIP_BORDER_PX,
+    };
+    Some(LeastStrip {
+        per_card: CHIP_INSET - CARD_RATIO * lean,
+        fixed: RemPx {
+            rem: 2.0 * CHIP_PAD_X_REM
+                + count_f64(chars) * CHIP_FONT_REM * CHIP_CHAR_EM
+                + STRIP_GAP_REM
+                + chip_half.rem * lean,
+            px: 2.0 * CHIP_BORDER_PX + chip_half.px * lean,
+        },
+    })
+}
+
+/// How wide the one-row hand is with every covered card at its [`LeastStrip`]: `per_card` card
+/// widths plus `fixed`. The widths count the last card whole and the end cards' turned top
+/// corners ([`turned_overhang`] of the outer turn, on each side), so a hand that wide clips
+/// nothing.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct OneRowFit {
+    /// How many cards show only a strip.
+    pub strips: usize,
+    /// The part that scales with the card's width, in card widths.
+    pub per_card: f64,
+    /// The part that does not.
+    pub fixed: RemPx,
+}
+
+impl OneRowFit {
+    /// The row's least width with its cards `card_rem` wide.
+    #[must_use]
+    pub fn width(&self, card_rem: f64) -> RemPx {
+        RemPx {
+            rem: self.per_card * card_rem + self.fixed.rem,
+            px: self.fixed.px,
+        }
+    }
+
+    /// The least width the hand's cards need to stand in one row: the row's least width with its
+    /// cards at [`ONE_ROW_LEAST_REM`]. Narrower, the hand takes two rows.
+    #[must_use]
+    pub fn need(&self) -> RemPx {
+        self.width(ONE_ROW_LEAST_REM)
+    }
+}
+
+/// How the one-row hand fits, for a hand whose places' labels hold `label_chars` characters each,
+/// in the hand's order (as [`Hand::label_chars`] gives them).
+#[must_use]
+pub fn one_row_fit(label_chars: &[usize]) -> OneRowFit {
+    let count = label_chars.len();
+    let outer = fan_pose(count.saturating_sub(1), count).turn_deg;
+    let strips: Vec<LeastStrip> = (0..count)
+        .filter_map(|index| one_row_strip(index, label_chars))
+        .collect();
+    OneRowFit {
+        strips: strips.len(),
+        per_card: 1.0
+            + 2.0 * turned_overhang(outer)
+            + strips.iter().map(|strip| strip.per_card).sum::<f64>(),
+        fixed: RemPx {
+            rem: strips.iter().map(|strip| strip.fixed.rem).sum(),
+            px: strips.iter().map(|strip| strip.fixed.px).sum(),
+        },
+    }
+}
+
+/// Where a card stands in the two-row hand: its row, its place in the row and its pose there.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct RowPlace {
     /// The card's row, 0 for the top one.
     pub row: usize,
     /// The card's place in its row, 0 for the leftmost.
@@ -1062,7 +1250,7 @@ pub struct NarrowPlace {
     pub pose: FanPose,
 }
 
-impl NarrowPlace {
+impl RowPlace {
     /// How many cards stand to its right in its row.
     #[must_use]
     pub fn right(&self) -> usize {
@@ -1077,68 +1265,68 @@ impl NarrowPlace {
     }
 }
 
-/// Where the card at `index` stands in a phone's hand of `count`: the first [`NARROW_ROW`] cards
+/// Where the card at `index` stands in the two-row hand of `count`: the first [`TWO_ROW_LEN`] cards
 /// in the top row and the rest in the second, each row a fan of its own, the [`fan_pose`] of the
-/// card's place in its row, its turn scaled by `NARROW_TURN_SCALE` and its drop by
-/// `NARROW_DROP_SCALE`. A card past the hand or past [`NARROW_HAND`] has no place.
+/// card's place in its row, its turn scaled by `TWO_ROW_TURN_SCALE` and its drop by
+/// `TWO_ROW_DROP_SCALE`. A card past the hand or past [`TWO_ROW_HAND`] has no place.
 #[must_use]
-pub fn narrow_place(index: usize, count: usize) -> Option<NarrowPlace> {
-    let count = count.min(NARROW_HAND);
+pub fn two_row_place(index: usize, count: usize) -> Option<RowPlace> {
+    let count = count.min(TWO_ROW_HAND);
     if index >= count {
         return None;
     }
-    let row = index.checked_div(NARROW_ROW)?;
-    let column = index.checked_rem(NARROW_ROW)?;
+    let row = index.checked_div(TWO_ROW_LEN)?;
+    let column = index.checked_rem(TWO_ROW_LEN)?;
     let row_len = count
-        .saturating_sub(row.saturating_mul(NARROW_ROW))
-        .min(NARROW_ROW);
+        .saturating_sub(row.saturating_mul(TWO_ROW_LEN))
+        .min(TWO_ROW_LEN);
     let FanPose { turn_deg, drop_rem } = fan_pose(column, row_len);
-    Some(NarrowPlace {
+    Some(RowPlace {
         row,
         column,
         row_len,
         pose: FanPose {
-            turn_deg: turn_deg * NARROW_TURN_SCALE,
-            drop_rem: drop_rem * NARROW_DROP_SCALE,
+            turn_deg: turn_deg * TWO_ROW_TURN_SCALE,
+            drop_rem: drop_rem * TWO_ROW_DROP_SCALE,
         },
     })
 }
 
-/// How many degrees each card in a phone's hand of `count` turns past the card before it in its
+/// How many degrees each card in the two-row hand of `count` turns past the card before it in its
 /// row: the same in every row of two or more cards, 0 when no row holds two.
 #[must_use]
-pub fn narrow_turn_step(count: usize) -> f64 {
-    narrow_place(0, count)
-        .zip(narrow_place(1, count))
+pub fn two_row_turn_step(count: usize) -> f64 {
+    two_row_place(0, count)
+        .zip(two_row_place(1, count))
         .map_or(0.0, |(first, second)| {
             second.pose.turn_deg - first.pose.turn_deg
         })
 }
 
-/// How much label room a row of a phone's hand needs: how many of its cards are covered by the
+/// How much label room a row of the two-row hand needs: how many of its cards are covered by the
 /// next one, each showing a strip that holds its label, and how many characters those labels hold
 /// together. The row's last card shows whole, so its label needs no room.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct NarrowRow {
+pub struct RowLabels {
     /// How many of the row's cards show only a strip.
     pub strips: usize,
     /// How many characters the labels on those strips hold together.
     pub chars: usize,
 }
 
-/// The label room each row of a phone's hand needs, top row first, for a hand whose places' labels
+/// The label room each row of the two-row hand needs, top row first, for a hand whose places' labels
 /// hold `label_chars` characters each, in the hand's order (as [`Hand::label_chars`] gives them).
-/// Places past [`NARROW_HAND`] are hidden on a phone and count for nothing.
+/// Places past [`TWO_ROW_HAND`] are hidden in two rows and count for nothing.
 #[must_use]
-pub fn narrow_rows(label_chars: &[usize]) -> Vec<NarrowRow> {
+pub fn two_row_labels(label_chars: &[usize]) -> Vec<RowLabels> {
     let shown = label_chars
-        .get(..label_chars.len().min(NARROW_HAND))
+        .get(..label_chars.len().min(TWO_ROW_HAND))
         .unwrap_or_default();
     shown
-        .chunks(NARROW_ROW)
+        .chunks(TWO_ROW_LEN)
         .map(|row| {
             let covered = row.get(..row.len().saturating_sub(1)).unwrap_or_default();
-            NarrowRow {
+            RowLabels {
                 strips: covered.len(),
                 chars: covered.iter().sum(),
             }
@@ -1146,13 +1334,13 @@ pub fn narrow_rows(label_chars: &[usize]) -> Vec<NarrowRow> {
         .collect()
 }
 
-/// How far a card's slot in a phone's hand sits from the middle of the hand's lowest row, which a
+/// How far a card's slot in the two-row hand sits from the middle of the hand's lowest row, which a
 /// gathered hand moves it back by to pile every card there. A row is centered, so a slot's middle
 /// lies half its row's width from the row's middle less the strips before it; strips and
 /// characters are counted apart since a strip's fixed part and a character's width are lengths
 /// only the page knows.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct NarrowOffset {
+pub struct GatherOffset {
     /// Covered cards' fixed parts between the slot's middle and its row's, negative to the left.
     pub strips: f64,
     /// Label characters between the slot's middle and its row's, negative to the left.
@@ -1161,16 +1349,17 @@ pub struct NarrowOffset {
     pub rows_below: usize,
 }
 
-/// Where the card at `index` sits from the middle of a phone's lowest row, in a hand whose places'
-/// labels hold `label_chars` characters each, in the hand's order. A card a phone hides has none.
+/// Where the card at `index` sits from the middle of the two-row hand's lowest row, in a hand whose
+/// places' labels hold `label_chars` characters each, in the hand's order. A card the two rows hide
+/// has none.
 #[must_use]
-pub fn narrow_offset(index: usize, label_chars: &[usize]) -> Option<NarrowOffset> {
-    let place = narrow_place(index, label_chars.len())?;
-    let rows = narrow_rows(label_chars);
+pub fn gather_offset(index: usize, label_chars: &[usize]) -> Option<GatherOffset> {
+    let place = two_row_place(index, label_chars.len())?;
+    let rows = two_row_labels(label_chars);
     let row = rows.get(place.row)?;
-    let start = place.row.checked_mul(NARROW_ROW)?;
+    let start = place.row.checked_mul(TWO_ROW_LEN)?;
     let before: usize = label_chars.get(start..index)?.iter().sum();
-    Some(NarrowOffset {
+    Some(GatherOffset {
         strips: less_half(place.column, row.strips),
         chars: less_half(before, row.chars),
         rows_below: rows.len().saturating_sub(place.row).saturating_sub(1),
@@ -1179,8 +1368,12 @@ pub fn narrow_offset(index: usize, label_chars: &[usize]) -> Option<NarrowOffset
 
 /// `part` less half of `whole`.
 fn less_half(part: usize, whole: usize) -> f64 {
-    let float = |n: usize| u32::try_from(n).map_or(f64::from(u32::MAX), f64::from);
-    float(part) - float(whole) / 2.0
+    count_f64(part) - count_f64(whole) / 2.0
+}
+
+/// A count as a float, saturating past `u32::MAX`.
+fn count_f64(n: usize) -> f64 {
+    u32::try_from(n).map_or_else(|_| f64::from(u32::MAX), f64::from)
 }
 
 /// The featured card's countdown to `expires_at` from `now`, as `mm:ss`, `00:00` once it has passed.

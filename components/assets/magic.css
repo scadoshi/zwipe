@@ -3215,12 +3215,24 @@ html.keyboard-up .swipe-dock-pair {
     font-size: 0.75rem;
 }
 
-/* The hand: the cards side by side, each overlapping the one before by two
-   fifths of its width, sized so the whole hand fits the page's width, never
-   wider than a card at 15rem. A card stands on its bottom center, turned
-   and dropped along the arc by its own --turn and --drop. The sides clip
-   only the outer cards' turned corners, so nothing scrolls sideways. The
-   hand is its own stacking context, so its raised chips stay inside it.
+/* The hand in one row (data-rows="1", set by home_hand.rs), the cards
+   side by side, each the next one covers (--covered) showing a strip of
+   itself past the one before. A card stands on its bottom center, turned
+   and dropped along the arc by its own --turn and --drop. The hand is its
+   own stacking context, so its raised chips stay inside it, and it clips
+   sideways only as a guard: the sizes below keep every card inside it.
+
+   The row's width is --row-a card widths plus --row-b with every strip at
+   its least, end cards' turned top corners counted (home_hand.rs works
+   both out from the labels). A card is as wide as that leaves, at most
+   --one-row-most and at least --one-row-least; the hand's script switches
+   to two rows before a card would need to be narrower. Each strip is its
+   least (--least-a of a card plus --least-b, which clears its resting chip
+   where the next card meets it) plus an even share of the room left over
+   (--row-extra), and at most three fifths of a card, so a narrower hand
+   slides its cards further over each other, the ones with shorter labels
+   first, and never covers a label. Until the script has measured the hand
+   it stays hidden, so it never shows in the wrong layout.
 
    Room above holds a lifted card and its chip, since a lift never moves the
    page: the card rises 1.5rem and grows 6% from its bottom (0.084 of a
@@ -3230,25 +3242,26 @@ html.keyboard-up .swipe-dock-pair {
    the outer drop, half a card turned by the outer turn, and the shadow,
    and at least the selected card's button (--go-room: the card's bottom
    sits 1.5rem over its slot's, the button --space-4 under it and 2.1875rem
-   tall), selected or not, so selecting moves nothing below the hand.
-   --hand-strip is how much of a card shows past the one before it, in the
-   card's own width. */
+   tall), selected or not, so selecting moves nothing below the hand. The
+   sides hold 0.625rem for the shadows, the same in both layouts, since
+   the hand's script measures against it. */
 .home-hand {
-    --hand-w: min(15rem, calc(100% / (0.6 * var(--hand-count) + 0.4)));
-    --hand-strip: 60cqi;
-    /* The clear room on each side of the row of cards, measured by the hand's script: an end
-       card's lifted chips may reach that far past the row to stay centered over their card. */
-    --hand-free: 0px;
+    --hand-w: clamp(var(--one-row-least), (100% - var(--row-b)) / var(--row-a), var(--one-row-most));
+    --row-extra: calc((100% - var(--row-a) * var(--hand-w) - var(--row-b)) / var(--row-strips));
     --go-room: calc(var(--space-4) + 2.1875rem - 1.5rem);
     isolation: isolate;
     display: flex;
     justify-content: center;
     margin: 0;
-    padding: calc(3.6rem + var(--hand-w) * 0.084) var(--space-2)
+    padding: calc(3.6rem + var(--hand-w) * 0.084) 0.625rem
         calc(max(var(--fan-drop) + var(--hand-w) * 0.5 * sin(var(--fan-turn)), var(--go-room)) + var(--space-2));
     list-style: none;
     overflow-x: clip;
     overflow-y: visible;
+}
+
+.home-hand:not([data-rows]) {
+    visibility: hidden;
 }
 
 .home-hand-ghost {
@@ -3263,17 +3276,12 @@ html.keyboard-up .swipe-dock-pair {
 .home-hand-card {
     --pose-turn: var(--turn);
     --pose-drop: var(--drop);
-    --pose-left: var(--left);
-    --pose-right: var(--right);
+    --strip: min(var(--hand-w) * 0.6, var(--least-a) * var(--hand-w) + var(--least-b) + var(--row-extra));
     position: relative;
     flex: none;
     width: var(--hand-w);
-    margin: 0 0 0 calc(var(--hand-w) * -0.4);
+    margin: 0 calc(var(--covered) * (var(--strip) - var(--hand-w))) 0 0;
     pointer-events: none;
-}
-
-.home-hand-card:first-child {
-    margin-left: 0;
 }
 
 /* The resting card's shape, which stays put while the card lifts, so the
@@ -3333,8 +3341,8 @@ html.keyboard-up .swipe-dock-pair {
    lifted card and over the resting ones, and drops to its place in the
    hand only once it has landed. The first three transforms are a mouse's
    drag (home_hand.rs): how far the card has moved, and its lean about the
-   point it was grabbed at, all nothing at rest. The first also carries a
-   phone's gathered hand (--gather-x, --gather-y). */
+   point it was grabbed at, all nothing at rest. The first also carries the
+   two-row hand's gathering (--gather-x, --gather-y). */
 .home-hand-link,
 .home-hand-labels,
 .home-hand-card > .home-hand-face {
@@ -3475,9 +3483,10 @@ html.keyboard-up .swipe-dock-pair {
    runs the same way back. The chip's size is its words' size (--short-w,
    --short-h, --full-w, --full-h, measured in home_hand.rs), so it eases
    from one to the other. A lifted chip reaches past its card only as far as
-   the cards beside it (--pose-left, --pose-right, each --hand-strip), so an outer
-   card's chip stays inside the hand. Lengths are in the card's own width
-   (cqi) or the chip's (%), so the move is a translate. The featured card's
+   the room the hand's script measured beside its slot (--room-left,
+   --room-right), so an outer card's chip stays inside the hand. Lengths are
+   in the card's own width (cqi) or the chip's (%), so the move is a
+   translate. The featured card's
    countdown rides beside its chip (home-hand-timed): the chip and the
    countdown center as one pair (--pair-extra is the countdown and the gap
    before it), under the same side limits. */
@@ -3502,9 +3511,9 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-chip {
     --chip-lifted: clamp(
-            calc(var(--pose-left) * -1 * var(--hand-strip) - var(--hand-free, 0px)),
+            calc(-1 * var(--room-left, 0px)),
             calc(50cqi - 50% - var(--pair-extra) / 2),
-            calc(100cqi - 100% - var(--pair-extra) + var(--pose-right) * var(--hand-strip) + var(--hand-free, 0px))
+            calc(100cqi - 100% - var(--pair-extra) + var(--room-right, 0px))
         )
         calc(-100% - var(--chip-gap));
     --tone: var(--text-primary);
@@ -3607,9 +3616,9 @@ html.keyboard-up .swipe-dock-pair {
     --pair-w: calc(var(--chip-w) + var(--pair-gap) + var(--count-w, 0px));
     --count-lifted: calc(
             clamp(
-                calc(var(--pose-left) * -1 * var(--hand-strip) - var(--hand-free, 0px)),
+                calc(-1 * var(--room-left, 0px)),
                 calc(50cqi - var(--pair-w) / 2),
-                calc(100cqi - var(--pair-w) + var(--pose-right) * var(--hand-strip) + var(--hand-free, 0px))
+                calc(100cqi - var(--pair-w) + var(--room-right, 0px))
             ) + var(--chip-w) + var(--pair-gap)
         )
         calc(-100% - var(--chip-gap));
@@ -3668,10 +3677,10 @@ html.keyboard-up .swipe-dock-pair {
 
 /* The selected card's button: a box over the card's slot, its button
    centered --space-4 under the card's bottom and drawn over the cards
-   around it, a hovered one included. Wide, the selected card's bottom sits
-   1.5rem over its slot's (--go-rise); on a phone a gathered hand moves the
-   box with the card (--gather-x, --gather-y resolve against the slot's
-   size as the card's do). Hidden it takes no focus or pointer; it comes in
+   around it, a hovered one included. In one row the selected card's bottom
+   sits 1.5rem over its slot's (--go-rise); in two rows a gathered hand
+   moves the box with the card (--gather-x, --gather-y resolve against the
+   slot's size as the card's do). Hidden it takes no focus or pointer; it comes in
    as the card lifts and leaves at once when the card is put back. */
 .home-hand-go {
     --go-rise: -1.5rem;
@@ -3714,23 +3723,26 @@ html.keyboard-up .swipe-dock-pair {
     animation: home-hand-go-in 140ms ease 120ms both;
 }
 
-/* A phone's hand: two rows, the first four cards over the rest, each row
-   centered and a fan of its own (--turn-narrow, --drop-narrow: a row of four
-   turns its ends 8.4deg, a row of three 5.6deg, each card --fan-step-narrow,
-   5.6deg, past the one before). A hand of more than eight shows its first
-   eight. The list keeps the hand's order: each card's row (--row-narrow)
-   orders it before or after the hand's ::before, a full-width item that
-   breaks the line between the rows. The second row reaches up over the
-   lower --tuck-narrow (0.4) of the top row's cards, and later cards draw
-   over earlier ones, so each top card keeps its name line and most of its
-   art.
+/* The hand in two rows (data-rows="2", set by home_hand.rs when one row
+   cannot hold its cards at --one-row-least with every label showing): the
+   first four cards over the rest, each row centered and a fan of its own
+   (--turn-two, --drop-two: a row of four turns its ends 8.4deg, a row of
+   three 5.6deg, each card --fan-step-two, 5.6deg, past the one before). A
+   hand of more than eight shows its first eight. The list keeps the hand's
+   order: each card's row (--row-two) orders it before or after the hand's
+   ::before, a full-width item that breaks the line between the rows. The
+   second row reaches up over the lower --tuck-two (0.4) of the top row's
+   cards, and later cards draw over earlier ones, so each top card keeps its
+   name line and most of its art. The rules add no weight to their
+   selectors (:where), so they win over the one-row rules by order alone, as
+   the rules after them win over them.
 
    A resting chip stays on its own card's top edge and no card covers it: a
-   card the next one covers (--covered) shows a strip that clears its chip
-   by 3px where the chip's lower edge meets the next card. A strip is the
-   chip's inset, padding and border and the 3px (--strip-base) plus its
+   card the next one covers (--covered-two) shows a strip that clears its
+   chip by 3px where the chip's lower edge meets the next card. A strip is
+   the chip's inset, padding and border and the 3px (--strip-base) plus its
    words, --strip-ch characters of the 0.6875rem monospace type at 0.6em
-   each, less the fan's lean: the next card turns --fan-step-narrow further,
+   each, less the fan's lean: the next card turns --fan-step-two further,
    so its left edge leans away from the chip by the sine of that step for
    each pixel above its bottom, and the chip's lower edge sits half a chip
    (--chip-half) under the card's top, 680/488 of a card up (--strip-lean,
@@ -3738,153 +3750,145 @@ html.keyboard-up .swipe-dock-pair {
    runs wider than its card. Neighbor chips stand at least 7px apart: the
    3px and the next chip's inset.
 
-   A card is as wide as the row with the most label room leaves, at most
-   7rem, 1px short of full so rounding never wraps a row. That room counts
-   each end card's outer top corner, which a turn of t carries 680/488 sin t
-   less (1 - cos t) / 2 of a card past its slot (--overhang, 0.198 of a card
-   at 8.4deg, 22px at 7rem), so the corners stay inside the side padding.
-   With that, a 390px screen holds 7rem cards and a 320px one 5.5rem. */
-@media (max-width: 599px) {
-    /* The hand reaches over the page's side padding, its cards' corners at
-       least 0.625rem from the screen's edges, room for their shadows. A
-       focused card does not rise: it straightens, comes to the front and
-       grows 8% (--lift-grow) about its center. Room above holds only that:
-       a chip reaching half its height over its card's top, grown 8%, and a
-       card grown 4% of its height up, plus a pixel. Room below holds the
-       top row's outer drop (--fan-drop-narrow) and its corner turned by its
-       turn, and the shadow; the second row turns and drops less, and a
-       lifted card's 4% below its drop stays inside that. It also holds,
-       gathered or not, the button under a gathered card (--go-room: a
-       .btn-action's 2.1875rem and the gap over it, which stands in for the
-       shadow's room), so a tap moves nothing
-       below the hand. */
-    .home-hand {
-        --go-room: calc(2.1875rem + var(--space-4));
-        --label-char: calc(0.6875rem * 0.6);
-        --strip-base: calc(3 * var(--space-1) + 5px);
-        --chip-half: calc(0.6875rem * 0.7 + 1px);
-        --lift-grow: 1.08;
-        --lean: sin(var(--fan-step-narrow));
-        --overhang: calc(680 / 488 * sin(var(--fan-turn-narrow)) - 0.5 + 0.5 * cos(var(--fan-turn-narrow)));
-        --hand-w: min(
-            7rem,
-            calc(
-                (100% - 1px - var(--strips-a) * (var(--strip-base) + var(--chip-half) * var(--lean)) - var(--chars-a) * var(--label-char))
-                / (1 + 2 * var(--overhang) - var(--strips-a) * 680 / 488 * var(--lean))
-            ),
-            calc(
-                (100% - 1px - var(--strips-b) * (var(--strip-base) + var(--chip-half) * var(--lean)) - var(--chars-b) * var(--label-char))
-                / (1 + 2 * var(--overhang) - var(--strips-b) * 680 / 488 * var(--lean))
-            )
-        );
-        --strip-lean: calc((var(--hand-w) * 680 / 488 - var(--chip-half)) * var(--lean));
-        /* The narrowest strip a card beside another may show, a three-letter label's, in the
-           card's own width (cqi, read inside its chip's layer), which bounds how far a lifted
-           card's chips may reach past it. */
-        --hand-strip: calc(var(--strip-base) + 3 * var(--label-char) - (100cqi * 680 / 488 - var(--chip-half)) * var(--lean));
-        flex-wrap: wrap;
-        margin: 0 calc(-1 * var(--space-4));
-        padding: calc(var(--chip-half) * var(--lift-grow) + var(--hand-w) * 680 / 488 * (var(--lift-grow) - 1) / 2 + 1px) 0.625rem
-            calc(var(--fan-drop-narrow) + var(--hand-w) * 0.5 * sin(var(--fan-turn-narrow)) + var(--go-room));
-    }
+   A card is as wide as the row with the most label room leaves, 1px short
+   of full so rounding never wraps a row. That room counts each end card's
+   outer top corner, which a turn of t carries 680/488 sin t less
+   (1 - cos t) / 2 of a card past its slot (--overhang, 0.198 of a card at
+   8.4deg, 22px at 7rem), so the corners stay inside the side padding. It
+   is at most 24% of the hand, never under 7rem nor over --one-row-least,
+   so a phone's cards stay 7rem and a wider hand's grow to meet the one-row
+   cards' narrowest. With that, a 390px screen holds 7rem cards and a 320px
+   one 5.5rem. */
+/* The hand reaches over the page's side padding, its cards' corners at
+   least 0.625rem from its edges, room for their shadows; that side padding
+   is the one-row hand's too, which the hand's script counts on. A focused
+   card does not rise: it straightens, comes to the front and grows 8%
+   (--lift-grow) about its center. Room above holds only that: a chip
+   reaching half its height over its card's top, grown 8%, and a card grown
+   4% of its height up, plus a pixel. Room below holds the top row's outer
+   drop (--fan-drop-two) and its corner turned by its turn, and the shadow;
+   the second row turns and drops less, and a lifted card's 4% below its
+   drop stays inside that. It also holds, gathered or not, the button under
+   a gathered card (--go-room: a .btn-action's 2.1875rem and the gap over
+   it, which stands in for the shadow's room), so a tap moves nothing below
+   the hand. */
+.home-hand:where([data-rows="2"]) {
+    --go-room: calc(2.1875rem + var(--space-4));
+    --label-char: calc(0.6875rem * 0.6);
+    --strip-base: calc(3 * var(--space-1) + 5px);
+    --chip-half: calc(0.6875rem * 0.7 + 1px);
+    --lift-grow: 1.08;
+    --lean: sin(var(--fan-step-two));
+    --overhang: calc(680 / 488 * sin(var(--fan-turn-two)) - 0.5 + 0.5 * cos(var(--fan-turn-two)));
+    --hand-w: min(
+        clamp(7rem, 100% * 0.24, var(--one-row-least)),
+        calc(
+            (100% - 1px - var(--strips-a) * (var(--strip-base) + var(--chip-half) * var(--lean)) - var(--chars-a) * var(--label-char))
+            / (1 + 2 * var(--overhang) - var(--strips-a) * 680 / 488 * var(--lean))
+        ),
+        calc(
+            (100% - 1px - var(--strips-b) * (var(--strip-base) + var(--chip-half) * var(--lean)) - var(--chars-b) * var(--label-char))
+            / (1 + 2 * var(--overhang) - var(--strips-b) * 680 / 488 * var(--lean))
+        )
+    );
+    --strip-lean: calc((var(--hand-w) * 680 / 488 - var(--chip-half)) * var(--lean));
+    flex-wrap: wrap;
+    margin: 0 calc(-1 * var(--space-4));
+    padding: calc(var(--chip-half) * var(--lift-grow) + var(--hand-w) * 680 / 488 * (var(--lift-grow) - 1) / 2 + 1px) 0.625rem
+        calc(var(--fan-drop-two) + var(--hand-w) * 0.5 * sin(var(--fan-turn-two)) + var(--go-room));
+}
 
-    .home-hand::before {
-        content: "";
-        order: 1;
-        flex-basis: 100%;
-        height: 0;
-    }
+.home-hand:where([data-rows="2"])::before {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+    height: 0;
+}
 
-    /* The second row's line starts under the top row's and each of its
-       cards reaches up by --tuck-narrow of a card's height, so the line
-       holds only what shows below the top row. */
-    .home-hand-card {
-        --pose-turn: var(--turn-narrow);
-        --pose-drop: var(--drop-narrow);
-        --pose-left: var(--left-narrow);
-        --pose-right: var(--right-narrow);
-        --strip: min(var(--hand-w), calc(var(--strip-base) + var(--strip-ch) * var(--label-char) - var(--strip-lean)));
-        order: calc(2 * var(--row-narrow));
-        margin: calc(-1 * var(--row-narrow) * var(--tuck-narrow) * var(--hand-w) * 680 / 488)
-            calc(var(--covered) * (var(--strip) - var(--hand-w))) 0 0;
-    }
+/* The second row's line starts under the top row's and each of its
+   cards reaches up by --tuck-two of a card's height, so the line
+   holds only what shows below the top row. */
+:where(.home-hand[data-rows="2"]) .home-hand-card {
+    --pose-turn: var(--turn-two);
+    --pose-drop: var(--drop-two);
+    --strip: min(var(--hand-w), calc(var(--strip-base) + var(--strip-ch) * var(--label-char) - var(--strip-lean)));
+    order: calc(2 * var(--row-two));
+    margin: calc(-1 * var(--row-two) * var(--tuck-two) * var(--hand-w) * 680 / 488)
+        calc(var(--covered-two) * (var(--strip) - var(--hand-w))) 0 0;
+}
 
-    .home-hand-card.lifted,
-    .home-hand-card:focus-within {
+:where(.home-hand[data-rows="2"]) .home-hand-card.lifted,
+:where(.home-hand[data-rows="2"]) .home-hand-card:focus-within {
+    --lift-rise: 4%;
+    --lift-scale: var(--lift-grow);
+}
+
+@media (hover: hover) {
+    :where(.home-hand[data-rows="2"]) .home-hand-card:hover {
         --lift-rise: 4%;
         --lift-scale: var(--lift-grow);
     }
-
-    @media (hover: hover) {
-        .home-hand-card:hover {
-            --lift-rise: 4%;
-            --lift-scale: var(--lift-grow);
-        }
-    }
-
-    /* A lifted card's chip keeps its place on the card's top-left corner
-       and its top edge where it was, growing right and down into the long
-       words; the deck's or set's name or the countdown sits under it,
-       left-aligned, --pair-gap below. The two move left together only as
-       far as the wider of them needs to stay on the screen: the cards
-       beside it (--pose-left, --pose-right, each at least --hand-strip)
-       and the clear room beside the widest row (--hand-free, which keeps
-       8px from the screen's edge) bound it, divided by --lift-grow since
-       the card grows about its center. A name stops at that room, and never
-       past the screen less the page's padding. */
-    .home-hand-labels {
-        --chip-inset: var(--space-1);
-        --room-left: calc(var(--pose-left) * var(--hand-strip) + var(--hand-free, 0px));
-        --room-right: calc(var(--pose-right) * var(--hand-strip) + var(--hand-free, 0px));
-        --pair-w: max(calc(var(--full-w, 0px) + var(--chip-edge-x, 0px)), var(--count-w, 0px));
-        --pair-x: clamp(
-            calc(50cqi - (50cqi + var(--room-left)) / var(--lift-grow)),
-            var(--chip-inset),
-            calc(50cqi + (50cqi + var(--room-right)) / var(--lift-grow) - var(--pair-w))
-        );
-        --pair-top: calc(-0.5 * (var(--short-h, 0px) + var(--chip-edge-y, 0px)));
-    }
-
-    .home-hand-extra {
-        display: none;
-    }
-
-    /* The chip's long words wrap to a second line, past 8rem. */
-    .home-hand-chip,
-    .home-hand-countdown {
-        padding: 0 var(--space-1);
-        font-size: 0.6875rem;
-    }
-
-    .home-hand-chip {
-        --chip-lifted: var(--pair-x) var(--pair-top);
-    }
-
-    .home-hand-countdown {
-        --count-lifted: var(--pair-x)
-            calc(var(--pair-top) + var(--full-h, 0px) + var(--chip-edge-y, 0px) + var(--pair-gap));
-        height: var(--short-h, auto);
-        translate: var(--chip-inset) calc(var(--pair-top) + var(--short-h, 0px) + var(--chip-edge-y, 0px) + var(--pair-gap));
-    }
-
-    .home-hand-chip-short {
-        max-width: calc(100cqi - 2 * var(--chip-inset) - 2 * var(--space-1));
-    }
-
-    .home-hand-chip-full {
-        max-width: 8rem;
-        white-space: normal;
-    }
-
-    .home-hand-name {
-        max-width: calc(
-            min(100vw - 2 * var(--space-4), 100cqi + var(--room-left) + var(--room-right)) / var(--lift-grow)
-                - 2 * var(--space-1) - 2px
-        );
-    }
 }
 
-/* A phone's gathered hand (data-selected, set by home_hand.rs while a card
+/* A lifted card's chip keeps its place on the card's top-left corner
+   and its top edge where it was, growing right and down into the long
+   words; the deck's or set's name or the countdown sits under it,
+   left-aligned, --pair-gap below. The two move left together only as
+   far as the wider of them needs to stay on the screen: the room the
+   hand's script measured beside the card's slot (--room-left,
+   --room-right, which keep 8px from the hand's edge) bounds it, divided
+   by --lift-grow since the card grows about its center. A name stops at
+   that room, and never past the screen less the page's padding. */
+:where(.home-hand[data-rows="2"]) .home-hand-labels {
+    --chip-inset: var(--space-1);
+    --pair-w: max(calc(var(--full-w, 0px) + var(--chip-edge-x, 0px)), var(--count-w, 0px));
+    --pair-x: clamp(
+        calc(50cqi - (50cqi + var(--room-left, 0px)) / var(--lift-grow)),
+        var(--chip-inset),
+        calc(50cqi + (50cqi + var(--room-right, 0px)) / var(--lift-grow) - var(--pair-w))
+    );
+    --pair-top: calc(-0.5 * (var(--short-h, 0px) + var(--chip-edge-y, 0px)));
+}
+
+:where(.home-hand[data-rows="2"]) .home-hand-extra {
+    display: none;
+}
+
+/* The chip's long words wrap to a second line, past 8rem. */
+:where(.home-hand[data-rows="2"]) .home-hand-chip,
+:where(.home-hand[data-rows="2"]) .home-hand-countdown {
+    padding: 0 var(--space-1);
+    font-size: 0.6875rem;
+}
+
+:where(.home-hand[data-rows="2"]) .home-hand-chip {
+    --chip-lifted: var(--pair-x) var(--pair-top);
+}
+
+:where(.home-hand[data-rows="2"]) .home-hand-countdown {
+    --count-lifted: var(--pair-x)
+        calc(var(--pair-top) + var(--full-h, 0px) + var(--chip-edge-y, 0px) + var(--pair-gap));
+    height: var(--short-h, auto);
+    translate: var(--chip-inset) calc(var(--pair-top) + var(--short-h, 0px) + var(--chip-edge-y, 0px) + var(--pair-gap));
+}
+
+:where(.home-hand[data-rows="2"]) .home-hand-chip-short {
+    max-width: calc(100cqi - 2 * var(--chip-inset) - 2 * var(--space-1));
+}
+
+:where(.home-hand[data-rows="2"]) .home-hand-chip-full {
+    max-width: 8rem;
+    white-space: normal;
+}
+
+:where(.home-hand[data-rows="2"]) .home-hand-name {
+    max-width: calc(
+        min(100vw - 2 * var(--space-4), 100cqi + var(--room-left, 0px) + var(--room-right, 0px)) / var(--lift-grow)
+            - 2 * var(--space-1) - 2px
+    );
+}
+
+/* The two-row hand gathered (data-selected, set by home_hand.rs while a card
    is selected). The tapped card slides to the middle of the hand's
    lowest row, upright, and grows by --gather-scale about its bottom, so it
    stays inside the hand's box and nothing below moves. The other cards
@@ -3892,7 +3896,7 @@ html.keyboard-up .swipe-dock-pair {
    about its bottom so their top corners show past it. A slot's middle lies
    --gather-strips covered cards' fixed parts and --gather-ch label
    characters from its row's middle, which is the hand's, and --gather-rows
-   rows above the lowest, each adding 1 - --tuck-narrow of a card. Those
+   rows above the lowest, each adding 1 - --tuck-two of a card. Those
    lengths are in the card's own size (% in a translate), since --hand-w
    resolves against the hand only where a card's width does. A strip's
    min() against the card's width is left out: no label is that long.
@@ -3905,122 +3909,120 @@ html.keyboard-up .swipe-dock-pair {
    countdown centered side by side, fading in as the card arrives. The
    label keeps one line; a name wraps to a second and then cuts off. Fanned
    back, every chip stays hidden until the cards have landed. */
-@media (max-width: 599px) {
-    .home-hand-labels {
-        transition:
-            transform 240ms var(--lift-ease),
-            z-index var(--lift-z-time, 240ms) linear(0.5, 0.5 100%, 1 100%),
-            visibility 0s linear 240ms;
-    }
+:where(.home-hand[data-rows="2"]) .home-hand-labels {
+    transition:
+        transform 240ms var(--lift-ease),
+        z-index var(--lift-z-time, 240ms) linear(0.5, 0.5 100%, 1 100%),
+        visibility 0s linear 240ms;
+}
 
-    .home-hand[data-selected] > .home-hand-card {
-        --gather-x: calc(
-            -1 * (var(--gather-strips) * (var(--strip-base) - (100% * 680 / 488 - var(--chip-half)) * var(--lean))
-                + var(--gather-ch) * var(--label-char))
-        );
-        --gather-y: calc(var(--gather-rows) * (1 - var(--tuck-narrow)) * 100%);
-        --lift-turn: calc(var(--pile-turn) - var(--pose-turn));
-        --lift-rise: calc(-1 * var(--pose-drop));
-        --lift-scale: var(--gather-scale);
-    }
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card {
+    --gather-x: calc(
+        -1 * (var(--gather-strips) * (var(--strip-base) - (100% * 680 / 488 - var(--chip-half)) * var(--lean))
+            + var(--gather-ch) * var(--label-char))
+    );
+    --gather-y: calc(var(--gather-rows) * (1 - var(--tuck-two)) * 100%);
+    --lift-turn: calc(var(--pile-turn) - var(--pose-turn));
+    --lift-rise: calc(-1 * var(--pose-drop));
+    --lift-scale: var(--gather-scale);
+}
 
-    .home-hand[data-selected] > .home-hand-card.lifted {
-        --lift-turn: calc(-1 * var(--pose-turn));
-    }
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card.lifted {
+    --lift-turn: calc(-1 * var(--pose-turn));
+}
 
-    .home-hand[data-selected] > .home-hand-card::before,
-    .home-hand[data-selected] > .home-hand-card > .home-hand-face {
-        pointer-events: none;
-    }
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card::before,
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card > .home-hand-face {
+    pointer-events: none;
+}
 
-    /* Seven shadows on one spot read as a dark pool over the chips and the
-       button, so only the top card keeps its own. */
-    .home-hand[data-selected] > .home-hand-card:not(.lifted) .home-hand-face {
-        box-shadow: none;
-    }
+/* Seven shadows on one spot read as a dark pool over the chips and the
+   button, so only the top card keeps its own. */
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card:not(.lifted) .home-hand-face {
+    box-shadow: none;
+}
 
-    .home-hand[data-selected] > .home-hand-card > .home-hand-labels {
-        visibility: hidden;
-        transition-delay: 0s;
-    }
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card > .home-hand-labels {
+    visibility: hidden;
+    transition-delay: 0s;
+}
 
-    .home-hand[data-selected] > .home-hand-card.lifted > .home-hand-labels {
-        --lift-scale: 1;
-    }
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card.lifted > .home-hand-labels {
+    --lift-scale: 1;
+}
 
-    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-label-row {
-        position: absolute;
-        bottom: calc(var(--gather-scale) * 100% + var(--space-4));
-        left: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: var(--space-2);
-        box-sizing: border-box;
-        width: calc(100vw - 2 * var(--space-4));
-        translate: -50% 0;
-        visibility: visible;
-        animation: home-hand-fade-in 140ms ease 120ms both;
-    }
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card.lifted .home-hand-label-row {
+    position: absolute;
+    bottom: calc(var(--gather-scale) * 100% + var(--space-4));
+    left: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: calc(100vw - 2 * var(--space-4));
+    translate: -50% 0;
+    visibility: visible;
+    animation: home-hand-fade-in 140ms ease 120ms both;
+}
 
-    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-chip,
-    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-countdown {
-        position: static;
-        flex: 0 0 auto;
-        box-sizing: border-box;
-        width: auto;
-        height: auto;
-        max-width: 100%;
-        padding: var(--space-1) var(--space-2);
-        font-size: 0.75rem;
-        translate: none;
-        opacity: 1;
-        pointer-events: auto;
-        cursor: pointer;
-        transition: none;
-    }
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card.lifted .home-hand-chip,
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card.lifted .home-hand-countdown {
+    position: static;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    padding: var(--space-1) var(--space-2);
+    font-size: 0.75rem;
+    translate: none;
+    opacity: 1;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: none;
+}
 
-    /* Not while the card is inspected: there the name is a chip of one line,
-       boxed as the label chip is. */
-    .home-hand[data-selected]:not([data-inspect]) > .home-hand-card.lifted .home-hand-name {
-        display: -webkit-box;
-        flex: 0 1 auto;
-        min-width: 0;
-        max-width: 100%;
-        white-space: normal;
-        overflow-wrap: anywhere;
-        text-align: center;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
-        /* A clamped box still draws its cut line inside its padding, so the
-           chip's top and bottom room is border, which clips it. */
-        padding-block: 0;
-        border-block: var(--space-1) solid transparent;
-    }
+/* Not while the card is inspected: there the name is a chip of one line,
+   boxed as the label chip is. */
+.home-hand:where([data-rows="2"])[data-selected]:not([data-inspect]) > .home-hand-card.lifted .home-hand-name {
+    display: -webkit-box;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    /* A clamped box still draws its cut line inside its padding, so the
+       chip's top and bottom room is border, which clips it. */
+    padding-block: 0;
+    border-block: var(--space-1) solid transparent;
+}
 
-    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-chip-short {
-        display: none;
-    }
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card.lifted .home-hand-chip-short {
+    display: none;
+}
 
-    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-chip-full {
-        position: static;
-        width: auto;
-        max-width: none;
-        white-space: nowrap;
-        translate: none;
-        opacity: 1;
-        transition: none;
-    }
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card.lifted .home-hand-chip-full {
+    position: static;
+    width: auto;
+    max-width: none;
+    white-space: nowrap;
+    translate: none;
+    opacity: 1;
+    transition: none;
+}
 
-    .home-hand[data-selected] .home-hand-link:focus-visible .home-hand-face {
-        outline: none;
-    }
+.home-hand:where([data-rows="2"])[data-selected] .home-hand-link:focus-visible .home-hand-face {
+    outline: none;
+}
 
-    /* The gathering keeps the selected card's bottom on its slot's. */
-    .home-hand-go {
-        --go-rise: 0rem;
-    }
+/* The gathering keeps the selected card's bottom on its slot's. */
+:where(.home-hand[data-rows="2"]) .home-hand-go {
+    --go-rise: 0rem;
 }
 
 /* An inspected card (data-inspect, set by home_hand.rs on the card's li and
