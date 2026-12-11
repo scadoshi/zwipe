@@ -3580,11 +3580,13 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* The featured card's countdown, a read-only chip just right of its label
-   chip, centered on the chip's line. It travels with the chip and fades with
-   its long words: in over the lift's last 100ms, out first on the way down,
-   never shown at rest. Its place comes from the chip's measured size
-   (--short-w, --full-w, --full-h and the chip's padding and border,
-   --chip-edge-x and --chip-edge-y), since the two are siblings. */
+   chip, on the chip's row. It travels with the chip and fades with its long
+   words: in over the lift's last 100ms, out first on the way down, never
+   shown at rest. It is boxed as the lifted chip is (content box, the long
+   words' height, the same line height and padding), so the two are one
+   height and their tops line up. Its place comes from the chip's measured
+   size (--short-w, --full-w and the chip's padding and border,
+   --chip-edge-x), since the two are siblings. */
 .home-hand-countdown {
     --chip-w: calc(var(--full-w, 0px) + var(--chip-edge-x, 0px));
     --pair-w: calc(var(--chip-w) + var(--pair-gap) + var(--count-w, 0px));
@@ -3595,10 +3597,15 @@ html.keyboard-up .swipe-dock-pair {
                 calc(100cqi - var(--pair-w) + var(--pose-right) * 60cqi)
             ) + var(--chip-w) + var(--pair-gap)
         )
-        calc(-50% - var(--chip-gap) - (var(--full-h, 0px) + var(--chip-edge-y, 0px)) / 2);
+        calc(-100% - var(--chip-gap));
     position: absolute;
     top: 0;
     left: 0;
+    display: grid;
+    place-items: center;
+    box-sizing: content-box;
+    height: var(--full-h, auto);
+    line-height: 1.4;
     white-space: nowrap;
     translate: calc(var(--chip-inset) + var(--short-w, 0px) + var(--chip-edge-x, 0px) + var(--pair-gap)) -50%;
     color: var(--ink-hue-blue, var(--hue-blue, var(--accent-primary)));
@@ -3653,7 +3660,8 @@ html.keyboard-up .swipe-dock-pair {
 
     /* A phone's card is narrow: the chip at its smallest, its long words
        wrapping to a second line, centered, past 8rem. */
-    .home-hand-chip {
+    .home-hand-chip,
+    .home-hand-countdown {
         padding: 0 var(--space-1);
         font-size: 0.625rem;
     }
