@@ -5713,9 +5713,13 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
    leads to, and the card search's results. */
 
 /* The line over the cards saying what they are, in a group's heading style.
-   A long search wraps rather than running off the screen. */
+   A long search wraps rather than running off the screen. Its margin adds to
+   the results column's space-2 gap for the space-3 a section heading keeps
+   over its content, as Home's sections do; the column's top padding above
+   it is never less. */
 .card-results-summary {
     display: block;
+    margin-bottom: var(--space-1);
     overflow-wrap: anywhere;
 }
 
