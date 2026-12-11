@@ -1,9 +1,9 @@
 //! Home's week chart, the page's last section: the "This week" heading, one line weighing the
 //! week's swipes against the same days last week, then a bar per day from Monday to Sunday, each
 //! stacked from its outcomes and scaled to the week's busiest day, with the day's letter under
-//! it and a one-line key. Hovering or focusing a day shows its breakdown in a chip over the line.
-//! A section is a heading and space, never a box. The look is the `.home-week*` rules in
-//! `magic.css`.
+//! it and a one-line key. While a day is hovered or focused its breakdown takes the summary line's
+//! place, in the same row. Signed out, the section is not drawn. A section is a heading and
+//! space, never a box. The look is the `.home-week*` rules in `magic.css`.
 
 use dioxus::prelude::*;
 use zwipe_ui::screens::home::{self, DayBar, DayFill, Outcome, WeekTotals, WeekView};
@@ -11,36 +11,57 @@ use zwipe_ui::screens::home::{self, DayBar, DayFill, Outcome, WeekTotals, WeekVi
 /// How many days the chart holds, Monday to Sunday.
 const DAYS: usize = 7;
 
-/// The week chart for `week`: the chart, its ghost while the week loads, or one line when it
-/// failed with none held.
+/// The week chart for `week`: the chart, its ghost while the week loads, one line when it
+/// failed with none held, or nothing at all signed out.
 #[component]
 pub fn HomeWeek(week: WeekView) -> Element {
+    let body = match week {
+        WeekView::SignedOut => return rsx! {},
+        WeekView::Loaded(totals) => chart(totals),
+        WeekView::Loading => ghost(),
+        WeekView::Failed => rsx! {
+            div { class: "message-empty home-section-line",
+                span { class: "chip-note", {home::WEEK_FAILED} }
+            }
+        },
+    };
     rsx! {
         section { class: "home-week",
             div { class: "home-section-head",
                 h2 { {home::THIS_WEEK} }
             }
-            match week {
-                WeekView::Loaded(totals) => chart(totals),
-                WeekView::Loading => ghost(),
-                WeekView::Failed => rsx! {
-                    div { class: "message-empty home-section-line",
-                        span { class: "chip-note", {home::WEEK_FAILED} }
-                    }
-                },
-            }
+            {body}
         }
     }
 }
 
-/// The summary line, the seven days and, once the week has a swipe, the key.
+/// The summary line with each day's breakdown stacked in its row, the seven days and, once the
+/// week has a swipe, the key. A breakdown and its day carry the same `data-day`, which is how
+/// the style sheet shows the one for the day under the mouse or focus.
 fn chart(totals: WeekTotals) -> Element {
     let has_swipes = totals.this_week > 0;
+    let bars = totals.bars();
+    let details: Vec<(usize, String)> = bars
+        .iter()
+        .enumerate()
+        .filter_map(|(index, bar)| Some((index, bar.detail.clone()?)))
+        .collect();
     rsx! {
         div { class: "home-week-body",
-            p { class: "home-week-line", {totals.summary()} }
+            div { class: "home-week-head",
+                p { class: "home-week-line", {totals.summary()} }
+                for (index, detail) in details {
+                    span {
+                        key: "{index}",
+                        class: "home-week-detail",
+                        "data-day": "{index}",
+                        "aria-hidden": "true",
+                        {detail}
+                    }
+                }
+            }
             div { class: "home-week-days", role: "list",
-                for (index, bar) in totals.bars().into_iter().enumerate() {
+                for (index, bar) in bars.into_iter().enumerate() {
                     Day { key: "{index}", index, bar }
                 }
             }
@@ -58,8 +79,8 @@ fn chart(totals: WeekTotals) -> Element {
     }
 }
 
-/// One day: its slot with the bar in it, its letter, and its breakdown chip, shown while the day
-/// is hovered or focused. A day still to come has no slot to see and takes no focus.
+/// One day: its slot with the bar in it and its letter, with its breakdown as its label. A day
+/// still to come has no slot to see and takes no focus.
 #[component]
 fn Day(index: usize, bar: DayBar) -> Element {
     let DayBar {
@@ -76,14 +97,13 @@ fn Day(index: usize, bar: DayBar) -> Element {
         class.push_str(" to-come");
     }
     let focusable = detail.as_ref().map(|_| "0");
-    let label = detail.clone();
     rsx! {
         div {
             class,
             role: "listitem",
-            style: "--day: {index};",
+            "data-day": "{index}",
             tabindex: focusable,
-            "aria-label": label,
+            "aria-label": detail,
             div { class: "home-week-slot",
                 if let DayFill::Swiped { height_pct, segments } = fill {
                     div { class: "home-week-bar", style: "--height: {height_pct};",
@@ -98,9 +118,6 @@ fn Day(index: usize, bar: DayBar) -> Element {
                 }
             }
             span { class: "home-week-letter", "aria-hidden": "true", {letter} }
-            if let Some(detail) = detail {
-                span { class: "stat-chip home-week-chip", "aria-hidden": "true", {detail} }
-            }
         }
     }
 }
@@ -192,10 +209,10 @@ mod tests {
         );
         assert_eq!(html.matches("home-week-seg ").count(), 4, "{html}");
         assert!(
-            html.contains("Mon: 4 added, 2 maybe, 1 removed, 9 skipped"),
+            html.contains(r#"aria-label="Mon: 4 added, 2 maybe, 1 removed, 9 skipped""#),
             "{html}"
         );
-        assert!(html.contains("Tue: no swipes"), "{html}");
+        assert!(html.contains(r#"aria-label="Tue: no swipes""#), "{html}");
         assert!(
             html.contains(r#"class="home-week-day today""#),
             "Wednesday is today: {html}"
@@ -208,6 +225,42 @@ mod tests {
         );
         assert!(html.contains("home-week-key"), "{html}");
         assert!(!html.contains("skeleton"), "{html}");
+    }
+
+    #[test]
+    fn each_day_that_has_come_stacks_its_breakdown_in_the_summary_row() {
+        let html = render(midweek(16, 10));
+        let head = html.find(r#"class="home-week-head""#).unwrap();
+        let days = html.find(r#"class="home-week-days""#).unwrap();
+        let row = html.get(head..days).unwrap();
+        assert!(row.contains("home-week-line"), "{row}");
+        assert_eq!(
+            row.matches(r#"class="home-week-detail""#).count(),
+            3,
+            "Monday to Wednesday: {row}"
+        );
+        for (day, words) in [
+            (0, "Mon: 4 added, 2 maybe, 1 removed, 9 skipped"),
+            (1, "Tue: no swipes"),
+            (2, "Wed: no swipes"),
+        ] {
+            let detail = format!(r#"data-day="{day}" aria-hidden="true">{words}</span>"#);
+            assert!(row.contains(&detail), "{detail}: {row}");
+            let chart = html.get(days..).unwrap();
+            assert_eq!(
+                chart.matches(&format!(r#"data-day="{day}""#)).count(),
+                1,
+                "the day its breakdown answers to: {chart}"
+            );
+        }
+        assert!(!html.contains("stat-chip"), "no floating chip: {html}");
+    }
+
+    #[test]
+    fn signed_out_the_chart_is_not_drawn() {
+        let html = render(WeekView::SignedOut);
+        assert!(!html.contains("home-week"), "{html}");
+        assert!(!html.contains(home::THIS_WEEK), "{html}");
     }
 
     #[test]
@@ -231,7 +284,7 @@ mod tests {
         );
         assert!(html.contains("home-week-line-ghost"), "{html}");
         assert!(!html.contains("swipe"), "{html}");
-        assert!(!html.contains("stat-chip"), "{html}");
+        assert!(!html.contains("home-week-detail"), "{html}");
         for letter in ["M", "W", "F"] {
             assert!(!html.contains(&format!(">{letter}<")), "{html}");
         }

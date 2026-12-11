@@ -643,6 +643,8 @@ pub struct WeekTotals {
 /// What the week chart draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WeekView {
+    /// Nobody is signed in, so no week is asked for and the chart is not drawn.
+    SignedOut,
     /// The week is out and none is held.
     Loading,
     /// The fetch failed and none is held.
@@ -658,15 +660,22 @@ fn outcome_total(outcomes: HttpSwipeOutcomes) -> u64 {
         .fold(outcomes.added, u64::saturating_add)
 }
 
+/// The Monday of `day`'s Monday-to-Sunday week.
+fn monday_of(day: NaiveDate) -> NaiveDate {
+    day.checked_sub_days(Days::new(u64::from(day.weekday().num_days_from_monday())))
+        .unwrap_or(day)
+}
+
 impl Week {
+    /// Whether the week holding `through` ended before the week holding `today` began.
+    fn ended_before(&self, today: NaiveDate) -> bool {
+        monday_of(self.through) < monday_of(today)
+    }
+
     /// The week holding `through`, Monday to Sunday, with last week's total over the same days.
     fn totals(&self) -> WeekTotals {
         let through = self.through;
-        let monday = through
-            .checked_sub_days(Days::new(u64::from(
-                through.weekday().num_days_from_monday(),
-            )))
-            .unwrap_or(through);
+        let monday = monday_of(through);
         let last_monday = monday.checked_sub_days(Days::new(7)).unwrap_or(monday);
         let last_through = through.checked_sub_days(Days::new(7)).unwrap_or(through);
         let on = |day: NaiveDate| {
@@ -799,7 +808,7 @@ pub struct DayBar {
     pub today: bool,
     /// The bar, an empty slot, or nothing yet.
     pub fill: DayFill,
-    /// The day's breakdown for its hover chip, "Wed: 12 added, 3 maybe, 40 skipped"; `None` for a day still to come.
+    /// The day's breakdown, which takes the summary line's place while the day is hovered or focused, "Wed: 12 added, 3 maybe, 40 skipped"; `None` for a day still to come.
     pub detail: Option<String>,
 }
 
@@ -836,7 +845,7 @@ impl WeekTotals {
             .collect()
     }
 
-    /// The line over the chart: the week's swipes against the same days last week, "312 swipes, 40 more than the same days last week", or [`NO_SWIPES`] while this week has none.
+    /// The line over the chart: the week's swipes against the same days last week, "312 swipes, 40 more than the same days last week", the count alone ("312 swipes") when those days had none, or [`NO_SWIPES`] while this week has none.
     #[must_use]
     pub fn summary(&self) -> String {
         let this_week = self.this_week;
@@ -844,13 +853,19 @@ impl WeekTotals {
             return NO_SWIPES.to_owned();
         }
         let swipes = if this_week == 1 { "swipe" } else { "swipes" };
+        if self.last_week == 0 {
+            return format!("{this_week} {swipes}");
+        }
         let difference = this_week.abs_diff(self.last_week);
-        let against = match this_week.cmp(&self.last_week) {
-            Ordering::Greater => format!("{difference} more than"),
-            Ordering::Less => format!("{difference} fewer than"),
-            Ordering::Equal => "the same as".to_owned(),
-        };
-        format!("{this_week} {swipes}, {against} the same days last week")
+        match this_week.cmp(&self.last_week) {
+            Ordering::Greater => {
+                format!("{this_week} {swipes}, {difference} more than the same days last week")
+            }
+            Ordering::Less => {
+                format!("{this_week} {swipes}, {difference} fewer than the same days last week")
+            }
+            Ordering::Equal => format!("{this_week} {swipes}, same as last week by this day"),
+        }
     }
 }
 
@@ -1106,6 +1121,8 @@ pub struct State {
     most_used: Slot<MostUsed>,
     last_added: Slot<LastAdded>,
     week: Option<Week>,
+    /// Whether `week` arrived on this visit. A week carried over from an earlier visit can be from a calendar week gone by.
+    week_fresh: bool,
     week_failed: bool,
     generations: Generations,
 }
@@ -1245,6 +1262,7 @@ impl State {
                         through,
                         days: week,
                     });
+                    self.week_fresh = true;
                     self.week_failed = false;
                     self.most_used = Slot::Settled(most_used.map(|most_used| MostUsed {
                         card: most_used.card,
@@ -1341,6 +1359,7 @@ impl State {
                 self.week = None;
             }
         }
+        self.week_fresh = false;
         self.week_failed = false;
 
         let mut effects = Vec::new();
@@ -1502,10 +1521,17 @@ impl State {
         }
     }
 
-    /// What the week chart draws. A week held shows even after a failed refetch.
+    /// What the week chart draws on `today`, the UTC date now. A week held shows even after a failed refetch, unless it is carried over from a visit in an earlier calendar week: that one is no longer this week, so it counts as none held.
     #[must_use]
-    pub fn week(&self) -> WeekView {
-        match (&self.week, self.week_failed) {
+    pub fn week(&self, today: NaiveDate) -> WeekView {
+        if self.user.is_none() {
+            return WeekView::SignedOut;
+        }
+        let shown = self
+            .week
+            .as_ref()
+            .filter(|week| self.week_fresh || !week.ended_before(today));
+        match (shown, self.week_failed) {
             (Some(week), _) => WeekView::Loaded(week.totals()),
             (None, true) => WeekView::Failed,
             (None, false) => WeekView::Loading,

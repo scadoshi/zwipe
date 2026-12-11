@@ -3851,8 +3851,10 @@ html.keyboard-up .swipe-dock-pair {
    letter, then a one-line key. A bar's segments stack from the bottom
    (added, maybe, removed, skipped), each as tall as its count, and the bar
    is as tall as its share of the busiest day. A day that has come keeps a
-   faint slot; a day to come shows only its letter. The body stops at a
-   readable width on a wide page and takes the full width on a phone. */
+   faint slot; a day to come shows only its letter. While a day is under a
+   mouse or focus its breakdown stands in the summary line's place. The
+   body stops at a readable width on a wide page and takes the full width
+   on a phone. */
 .home-week {
     --home-week-gap: var(--space-2);
     --home-week-slot-h: 4.5rem;
@@ -3875,21 +3877,30 @@ html.keyboard-up .swipe-dock-pair {
     --tone: var(--text-muted);
 }
 
-/* The body is the container a day's chip measures against (cqi), so the
-   chip stays inside it at the first and last columns. */
 .home-week-body {
-    position: relative;
-    container-type: inline-size;
     max-width: 36rem;
 }
 
-.home-week-line {
-    display: flex;
+/* The summary line and every day's breakdown share one grid cell, so the
+   row is as tall as the tallest of them and nothing moves when a
+   breakdown takes the summary's place. */
+.home-week-head {
+    display: grid;
     align-items: center;
     min-height: var(--home-week-line-h);
     margin: 0 0 var(--space-3);
     color: var(--text-muted);
     font-size: 0.875rem;
+}
+
+.home-week-line,
+.home-week-detail {
+    grid-area: 1 / 1;
+    margin: 0;
+}
+
+.home-week-detail {
+    visibility: hidden;
 }
 
 .home-week-days {
@@ -3958,28 +3969,19 @@ html.keyboard-up .swipe-dock-pair {
     background-color: var(--accent-primary);
 }
 
-/* A day's breakdown chip, over the summary line: centered on its column
-   and held inside the body. --day is the column's index. */
-.home-week-chip {
-    --tone: var(--text-primary);
-    --tone-ink: var(--text-primary);
-    --tone-base: var(--bg-primary);
-    --column: calc((100cqi - 6 * var(--home-week-gap)) / 7);
-    --center: calc(var(--day) * (var(--column) + var(--home-week-gap)) + var(--column) / 2);
-    position: absolute;
-    top: calc(var(--home-week-line-h) / 2);
-    left: 0;
-    z-index: 1;
-    box-sizing: border-box;
-    width: max-content;
-    max-width: 100cqi;
-    line-height: 1.4;
-    translate: clamp(0px, calc(var(--center) - 50%), calc(100cqi - 100%)) -50%;
+/* The focused day's breakdown takes the summary's place. A breakdown and
+   its day carry the same data-day. */
+.home-week-body:has(.home-week-day:focus) .home-week-line {
     visibility: hidden;
-    pointer-events: none;
 }
 
-.home-week-day:focus .home-week-chip {
+.home-week-body:has(.home-week-day[data-day="0"]:focus) .home-week-detail[data-day="0"],
+.home-week-body:has(.home-week-day[data-day="1"]:focus) .home-week-detail[data-day="1"],
+.home-week-body:has(.home-week-day[data-day="2"]:focus) .home-week-detail[data-day="2"],
+.home-week-body:has(.home-week-day[data-day="3"]:focus) .home-week-detail[data-day="3"],
+.home-week-body:has(.home-week-day[data-day="4"]:focus) .home-week-detail[data-day="4"],
+.home-week-body:has(.home-week-day[data-day="5"]:focus) .home-week-detail[data-day="5"],
+.home-week-body:has(.home-week-day[data-day="6"]:focus) .home-week-detail[data-day="6"] {
     visibility: visible;
 }
 
@@ -3989,7 +3991,24 @@ html.keyboard-up .swipe-dock-pair {
         background-color: var(--accent-primary);
     }
 
-    .home-week-day:not(.to-come):hover .home-week-chip {
+    .home-week-body:has(.home-week-day:not(.to-come):hover) .home-week-line {
+        visibility: hidden;
+    }
+
+    /* The day under the mouse wins over a focused one: this hides every
+       breakdown with the weight of the focus rule above, and the rule
+       after it shows the hovered day's. */
+    .home-week-body:has(.home-week-day:not(.to-come):hover) .home-week-head > .home-week-detail {
+        visibility: hidden;
+    }
+
+    .home-week-body:has(.home-week-day[data-day="0"]:not(.to-come):hover) .home-week-detail[data-day="0"],
+    .home-week-body:has(.home-week-day[data-day="1"]:not(.to-come):hover) .home-week-detail[data-day="1"],
+    .home-week-body:has(.home-week-day[data-day="2"]:not(.to-come):hover) .home-week-detail[data-day="2"],
+    .home-week-body:has(.home-week-day[data-day="3"]:not(.to-come):hover) .home-week-detail[data-day="3"],
+    .home-week-body:has(.home-week-day[data-day="4"]:not(.to-come):hover) .home-week-detail[data-day="4"],
+    .home-week-body:has(.home-week-day[data-day="5"]:not(.to-come):hover) .home-week-detail[data-day="5"],
+    .home-week-body:has(.home-week-day[data-day="6"]:not(.to-come):hover) .home-week-detail[data-day="6"] {
         visibility: visible;
     }
 }

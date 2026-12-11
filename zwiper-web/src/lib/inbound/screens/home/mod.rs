@@ -586,7 +586,7 @@ pub fn Home() -> Element {
     let hand = state.hand();
     let decks = state.recent_decks();
     let play_style = state.play_style();
-    let week = state.week();
+    let week = state.week(Utc::now().date_naive());
     drop(state);
     let explore = home::explore(changelog.read().shown(), Some(Utc::now().date_naive()));
 

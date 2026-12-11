@@ -1042,7 +1042,7 @@ fn a_failed_home_fetch_deals_the_hand_without_its_two_cards() {
         ticket: ticket_of(&effects, home_ticket),
     });
     assert!(failed.is_empty(), "the other cards are still out");
-    assert_eq!(state.week(), WeekView::Failed);
+    assert_eq!(state.week(december(16)), WeekView::Failed);
     assert_eq!(state.most_used, Slot::Settled(None));
     assert_eq!(state.last_added, Slot::Settled(None));
 }
@@ -1059,17 +1059,21 @@ fn a_failed_home_refetch_keeps_what_is_held() {
         panic!("the settled hand is kept: {kept:?}");
     };
     assert!(held.week.is_some(), "the week is kept with the hand");
-    let before = state.week();
+    let before = state.week(december(16));
 
     let (mut state, effects) = load(Cached {
         hand: Some(*held.clone()),
         ..cold()
     });
-    assert_eq!(state.week(), before, "drawn at once from the copy held");
+    assert_eq!(
+        state.week(december(16)),
+        before,
+        "drawn at once from the copy held"
+    );
     let _ = state.update(Action::HomeFailed {
         ticket: ticket_of(&effects, home_ticket),
     });
-    assert_eq!(state.week(), before);
+    assert_eq!(state.week(december(16)), before);
     assert!(matches!(state.most_used, Slot::Settled(Some(_))));
     assert!(matches!(state.last_added, Slot::Settled(Some(_))));
 }
@@ -1093,7 +1097,7 @@ fn a_late_home_reply_is_ignored() {
             .is_empty()
     );
     assert_eq!(state.most_used, Slot::Waiting);
-    assert_eq!(state.week(), WeekView::Loading);
+    assert_eq!(state.week(december(16)), WeekView::Loading);
 }
 
 #[test]
@@ -1108,9 +1112,57 @@ fn a_signed_out_home_asks_for_no_home_data() {
 }
 
 #[test]
+fn a_signed_out_home_draws_no_week_chart() {
+    let (mut state, _) = load(Cached {
+        now: noon(),
+        ..Cached::default()
+    });
+    assert_eq!(state.week(december(16)), WeekView::SignedOut);
+
+    let _ = state.update(Action::Load(Box::new(cold())));
+    assert_eq!(
+        state.week(december(16)),
+        WeekView::Loading,
+        "signed in, the week is on its way"
+    );
+}
+
+#[test]
+fn a_week_held_from_an_earlier_calendar_week_is_not_this_week() {
+    let (mut state, effects) = load(cold());
+    let kept = deal(&mut state, &effects, Vec::new(), None);
+    let [Effect::KeepHand(held)] = kept.as_slice() else {
+        panic!("the settled hand is kept: {kept:?}");
+    };
+    assert!(
+        matches!(state.week(december(21)), WeekView::Loaded(_)),
+        "a week that arrived on this visit stays"
+    );
+
+    let (mut state, effects) = load(Cached {
+        hand: Some(*held.clone()),
+        ..cold()
+    });
+    assert!(
+        matches!(state.week(december(20)), WeekView::Loaded(_)),
+        "Sunday the 20th closes the week of Wednesday the 16th"
+    );
+    assert_eq!(
+        state.week(december(21)),
+        WeekView::Loading,
+        "Monday the 21st starts a new week"
+    );
+    let _ = state.update(Action::HomeFailed {
+        ticket: ticket_of(&effects, home_ticket),
+    });
+    assert_eq!(state.week(december(21)), WeekView::Failed);
+    assert!(matches!(state.week(december(20)), WeekView::Loaded(_)));
+}
+
+#[test]
 fn the_week_runs_monday_to_sunday_with_days_to_come_empty() {
     let (mut state, effects) = load(cold());
-    assert_eq!(state.week(), WeekView::Loading);
+    assert_eq!(state.week(december(16)), WeekView::Loading);
     let _ = state.update(Action::HomeLoaded {
         ticket: ticket_of(&effects, home_ticket),
         home: home_reply(vec![
@@ -1121,7 +1173,7 @@ fn the_week_runs_monday_to_sunday_with_days_to_come_empty() {
             outcome_day(16, [1, 1, 1, 0]),
         ]),
     });
-    let WeekView::Loaded(week) = state.week() else {
+    let WeekView::Loaded(week) = state.week(december(16)) else {
         panic!("the week landed");
     };
     assert_eq!(
@@ -1320,8 +1372,9 @@ fn the_summary_weighs_the_week_against_the_same_days_last_week() {
         with(10, 12),
         "10 swipes, 2 fewer than the same days last week"
     );
-    assert_eq!(with(7, 7), "7 swipes, the same as the same days last week");
-    assert_eq!(with(1, 0), "1 swipe, 1 more than the same days last week");
+    assert_eq!(with(7, 7), "7 swipes, same as last week by this day");
+    assert_eq!(with(1, 0), "1 swipe", "nothing to weigh against");
+    assert_eq!(with(101, 0), "101 swipes", "nothing to weigh against");
     assert_eq!(with(0, 30), NO_SWIPES, "no zeros while the week has none");
     assert_eq!(
         midweek().summary(),
