@@ -3875,9 +3875,8 @@ html.keyboard-up .swipe-dock-pair {
     position: fixed;
     inset: 0 0 auto;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
+    align-items: flex-end;
+    justify-content: center;
     gap: var(--space-2);
     box-sizing: border-box;
     height: var(--full-card-top);
@@ -3890,6 +3889,7 @@ html.keyboard-up .swipe-dock-pair {
 .home-hand-card[data-full="open"] .home-hand-chip,
 .home-hand-card[data-full="open"] .home-hand-countdown {
     position: static;
+    flex: 0 0 auto;
     box-sizing: border-box;
     width: auto;
     height: auto;
@@ -3901,6 +3901,18 @@ html.keyboard-up .swipe-dock-pair {
     transition: none;
 }
 
+/* The name gives way first on the one row: it shrinks and cuts off, the
+   label beside it keeps its words. */
+.home-hand-card[data-full="open"] .home-hand-name {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+/* The focus ring would grow with the card into a thick frame. */
+.home-hand-card[data-full="open"] > .home-hand-link:focus-visible .home-hand-face {
+    outline: none;
+}
+
 .home-hand-card[data-full="open"] .home-hand-chip-short {
     display: none;
 }
@@ -3909,7 +3921,7 @@ html.keyboard-up .swipe-dock-pair {
     position: static;
     width: auto;
     max-width: none;
-    white-space: normal;
+    white-space: nowrap;
     text-align: center;
     translate: none;
     opacity: 1;
