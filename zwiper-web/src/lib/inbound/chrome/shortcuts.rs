@@ -86,7 +86,7 @@ pub enum ShortcutsScreen {
     CardRows(ListLayout),
     /// The Commanders screen: its Maybeboard and Suggested lists of card rows side by side, with
     /// its filter and Quick add.
-    CommanderMaybeboard,
+    Commanders,
     /// A deck's Edit: the keys every page has, and Esc going back to the deck once nothing is open.
     EditDeck,
     /// A card page showing one card: `p` for its Printings, Shift+P for its Send to and `/` for
@@ -201,7 +201,7 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
         ShortcutsScreen::EditDeck => shortcuts::going_back_groups(),
         ShortcutsScreen::CardPage => card_page_groups(),
         ShortcutsScreen::CardRows(layout) => card_rows_groups(*layout),
-        ShortcutsScreen::CommanderMaybeboard => commander_maybeboard_groups(),
+        ShortcutsScreen::Commanders => commander_maybeboard_groups(),
         ShortcutsScreen::SearchResults => search_results_groups(),
         ShortcutsScreen::Sets => shortcuts::sets_groups(),
         ShortcutsScreen::DeckList => shortcuts::deck_list_groups(),
@@ -242,7 +242,7 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
         | ShortcutsScreen::DeckCards
         | ShortcutsScreen::Examples
         | ShortcutsScreen::CardRows(_)
-        | ShortcutsScreen::CommanderMaybeboard
+        | ShortcutsScreen::Commanders
         | ShortcutsScreen::SearchResults
         | ShortcutsScreen::SetCards
         | ShortcutsScreen::BrowseSwipe

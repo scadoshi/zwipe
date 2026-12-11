@@ -519,9 +519,9 @@ fn route(destination: Destination) -> Option<Router> {
             view: None,
         },
         Destination::CreateDeck => Router::CreateDeck,
-        // The Commanders screen is the maybeboard with the suggested list under it; the route named for suggested commanders is Playstyle.
-        Destination::Commanders | Destination::CommanderMaybeboard => Router::CommanderMaybeboard {},
-        Destination::Playstyle => Router::SuggestedCommanders {},
+        // Commanders holds both the maybeboard and the suggested list, so both cards open it.
+        Destination::Commanders | Destination::CommanderMaybeboard => Router::Commanders {},
+        Destination::Playstyle => Router::Playstyle {},
         Destination::Activity => Router::Activity {},
         Destination::Card { slug, id } => Router::CardPrinting { slug, id },
         Destination::Set(code) => Router::SetCards { code, swipe: None },
@@ -673,15 +673,12 @@ mod tests {
                 }),
             ),
             (Destination::CreateDeck, Some(Router::CreateDeck)),
-            (
-                Destination::Commanders,
-                Some(Router::CommanderMaybeboard {}),
-            ),
+            (Destination::Commanders, Some(Router::Commanders {})),
             (
                 Destination::CommanderMaybeboard,
-                Some(Router::CommanderMaybeboard {}),
+                Some(Router::Commanders {}),
             ),
-            (Destination::Playstyle, Some(Router::SuggestedCommanders {})),
+            (Destination::Playstyle, Some(Router::Playstyle {})),
             (Destination::Activity, Some(Router::Activity {})),
             (
                 Destination::Card {

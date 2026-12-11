@@ -115,7 +115,7 @@ fn is_open(route: &Route) -> bool {
         | Route::Config {}
         | Route::Activity {}
         | Route::DeckList {}
-        | Route::CommanderMaybeboard {}
+        | Route::Commanders {}
         | Route::Playstyle {}
         | Route::CreateDeck {}
         | Route::EditDeck { .. }
@@ -282,7 +282,7 @@ mod tests {
             Route::Config {},
             Route::Activity {},
             Route::DeckList {},
-            Route::CommanderMaybeboard {},
+            Route::Commanders {},
             Route::Playstyle {},
             Route::CreateDeck {},
             Route::EditDeck { deck_id: id },

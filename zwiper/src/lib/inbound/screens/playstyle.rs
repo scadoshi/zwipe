@@ -36,7 +36,6 @@ use zwipe_ui::screens::playstyle::{
     self as model, Action, Destination, Effect, Section, State, Status,
 };
 
-use super::components::skeletons::BuilderProfileSkeleton;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
@@ -50,6 +49,7 @@ use crate::inbound::screens::deck::card::components::card_row::{
 };
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
+use crate::inbound::screens::deck::components::skeletons::BuilderProfileSkeleton;
 use crate::inbound::screens::deck::create::CreateDeckCommanderSeed;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 
@@ -442,7 +442,7 @@ impl Driver {
 
 /// Screen summing up the user's playstyle: the profile sections, then the staples.
 #[component]
-pub fn SuggestedCommanders() -> Element {
+pub fn Playstyle() -> Element {
     let driver = Driver {
         model: use_signal(State::new),
         navigator: use_navigator(),

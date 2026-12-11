@@ -46,7 +46,7 @@ pub fn return_route(path: &str) -> Option<Route> {
         | Route::Config {}
         | Route::Activity {}
         | Route::DeckList {}
-        | Route::CommanderMaybeboard {}
+        | Route::Commanders {}
         | Route::Playstyle {}
         | Route::CreateDeck {}
         | Route::EditDeck { .. }

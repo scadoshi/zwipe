@@ -20,11 +20,11 @@ use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::commander_maybeboard as maybeboard_model;
 use zwipe_ui::screens::suggested_commanders::{self as model, Action, Effect, Page, State};
 
-use super::suggested_commanders::SuggestionRow;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::telemetry::vocabulary::Screen;
 use crate::inbound::components::ui_toast;
 use crate::inbound::screens::deck::card::components::card_row::ShowRowArt;
+use crate::inbound::screens::playstyle::SuggestionRow;
 
 /// How deep the suggestions route is asked for: no list, only the deck count the reasons count
 /// against, since the list deals from the merged ranking.

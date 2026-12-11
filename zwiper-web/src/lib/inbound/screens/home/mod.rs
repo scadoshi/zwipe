@@ -500,7 +500,7 @@ fn route(destination: Destination) -> Route {
             view: None,
         },
         Destination::CreateDeck => Route::CreateDeck {},
-        Destination::Commanders | Destination::CommanderMaybeboard => Route::CommanderMaybeboard {},
+        Destination::Commanders | Destination::CommanderMaybeboard => Route::Commanders {},
         Destination::Playstyle => Route::Playstyle {},
         Destination::Activity => Route::Activity {},
         Destination::Card { slug, id } => Route::CardPrinting {
@@ -647,11 +647,8 @@ mod tests {
                 },
             ),
             (Destination::CreateDeck, Route::CreateDeck {}),
-            (Destination::Commanders, Route::CommanderMaybeboard {}),
-            (
-                Destination::CommanderMaybeboard,
-                Route::CommanderMaybeboard {},
-            ),
+            (Destination::Commanders, Route::Commanders {}),
+            (Destination::CommanderMaybeboard, Route::Commanders {}),
             (Destination::Playstyle, Route::Playstyle {}),
             (Destination::Activity, Route::Activity {}),
             (

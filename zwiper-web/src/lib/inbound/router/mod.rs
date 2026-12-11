@@ -21,7 +21,7 @@ use crate::inbound::screens::auth::forgot_password::ForgotPassword;
 use crate::inbound::screens::auth::login::Login;
 use crate::inbound::screens::auth::register::Register;
 use crate::inbound::screens::card::{CardNamed, CardPrinting};
-use crate::inbound::screens::commanders::CommanderMaybeboard;
+use crate::inbound::screens::commanders::Commanders;
 use crate::inbound::screens::config::Config;
 use crate::inbound::screens::deck::cards::add::AddDeckCard;
 use crate::inbound::screens::deck::cards::remove::RemoveDeckCard;
@@ -54,7 +54,7 @@ use crate::inbound::shell::{AuthFrame, OpenFrame};
 pub enum Route {
     #[redirect("/changelog", || Route::About {})]
     #[redirect("/config", || Route::Config {})]
-    #[redirect("/maybeboard", || Route::CommanderMaybeboard {})]
+    #[redirect("/maybeboard", || Route::Commanders {})]
     #[redirect("/decks/:deck_id/cards", |deck_id: Uuid| Route::ViewDeck { deck_id, view: Some(DeckView::Cards) })]
     // == public: Home instead, for a load with a live session ==
     #[layout(SignedOutGate)]
@@ -128,7 +128,7 @@ pub enum Route {
         /// Commanders: the maybeboard and the suggested commanders. The old
         /// `/maybeboard` redirects here.
         #[route("/commanders")]
-        CommanderMaybeboard {},
+        Commanders {},
         /// What the user builds, with suggested commanders.
         #[route("/playstyle")]
         Playstyle {},
@@ -215,7 +215,7 @@ mod tests {
             (Route::Config {}, "/settings".to_string()),
             (Route::Activity {}, "/activity".to_string()),
             (Route::DeckList {}, "/decks".to_string()),
-            (Route::CommanderMaybeboard {}, "/commanders".to_string()),
+            (Route::Commanders {}, "/commanders".to_string()),
             (Route::Playstyle {}, "/playstyle".to_string()),
             (Route::CreateDeck {}, "/decks/new".to_string()),
             (

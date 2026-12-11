@@ -203,7 +203,7 @@ mod tests {
             Some(id)
         );
         assert_eq!(deck_of(&Route::AddDeckCard { deck_id: id }), Some(id));
-        assert_eq!(deck_of(&Route::CommanderMaybeboard {}), None);
+        assert_eq!(deck_of(&Route::Commanders {}), None);
         assert_eq!(deck_of(&Route::Home {}), None);
     }
 }

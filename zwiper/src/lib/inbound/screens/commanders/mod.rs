@@ -12,6 +12,9 @@
 //! Suggested list's `zwipe_ui::screens::suggested_commanders`; this file draws their state and
 //! performs the Maybeboard's effects.
 
+/// The Suggested list under the Maybeboard.
+pub(crate) mod suggested;
+
 use std::collections::HashSet;
 
 use components::{
@@ -36,8 +39,7 @@ use zwipe_ui::screens::commander_maybeboard::{
 };
 use zwipe_ui::screens::suggested_commanders;
 
-use super::commanders_suggested::SuggestedSection;
-use super::components::swipe_select::{SwipeMode, SwipeSelect};
+use self::suggested::SuggestedSection;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::catalog_cache::CatalogCache;
@@ -53,6 +55,7 @@ use crate::inbound::screens::deck::card::components::card_row::{
 };
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
+use crate::inbound::screens::deck::components::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::screens::deck::create::CreateDeckCommanderSeed;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 use crate::outbound::{maybeboard_sort_store, timer};
@@ -265,7 +268,7 @@ impl Driver {
 /// The Commanders screen: the Maybeboard, with search-to-add, its own commander Swipe overlay and
 /// per-entry Create deck and Remove, then the Suggested list.
 #[component]
-pub fn CommanderMaybeboard() -> Element {
+pub fn Commanders() -> Element {
     let driver = Driver {
         model: use_signal(|| State::with_sort(maybeboard_sort_store::restored())),
         navigator: use_navigator(),

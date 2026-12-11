@@ -12,6 +12,8 @@ pub mod activity;
 pub mod auth;
 /// The card page and the card search's results page.
 pub mod card;
+/// The Commanders screen: the commander maybeboard, then the suggested commanders.
+pub mod commanders;
 /// Appearance and card settings (theme, app icon, Universes Beyond).
 pub mod config;
 /// Deck builder and card management screens.
@@ -24,5 +26,8 @@ pub mod legal;
 pub mod oracle_tag_dictionary;
 /// Oracle-tag example cards (deck-free swipe browse of a tag's cards).
 pub mod oracle_tag_examples;
+/// Playstyle screen: the user's decks summed up over suggested
+/// commanders ranked against them.
+pub mod playstyle;
 /// The Sets page and a set's page.
 pub mod sets;

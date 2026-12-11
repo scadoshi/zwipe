@@ -43,7 +43,7 @@ impl Back {
             Route::DeckList {}
             | Route::Activity {}
             | Route::Playstyle {}
-            | Route::CommanderMaybeboard {}
+            | Route::Commanders {}
             | Route::Account {}
             | Route::Config {}
             | Route::About {}
@@ -102,7 +102,7 @@ pub const fn route_of(section: Section) -> Route {
         Section::Home => Route::Home {},
         Section::Decks => Route::DeckList {},
         Section::Playstyle => Route::Playstyle {},
-        Section::Maybeboard => Route::CommanderMaybeboard {},
+        Section::Maybeboard => Route::Commanders {},
         Section::Activity => Route::Activity {},
         Section::Sets => Route::Sets {},
         Section::Account => Route::Account {},
@@ -126,7 +126,7 @@ pub const fn section_of(route: &Route) -> Option<Section> {
         Route::Activity {} => Some(Section::Activity),
         Route::Sets {} | Route::SetCards { .. } => Some(Section::Sets),
         Route::Playstyle {} => Some(Section::Playstyle),
-        Route::CommanderMaybeboard {} => Some(Section::Maybeboard),
+        Route::Commanders {} => Some(Section::Maybeboard),
         Route::Account {} => Some(Section::Account),
         Route::Config {} => Some(Section::Config),
         Route::PrivacyPolicy {} | Route::About {} => Some(Section::About),

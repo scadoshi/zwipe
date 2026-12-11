@@ -6,4 +6,4 @@ mod maybeboard;
 mod screen;
 mod suggested;
 
-pub use self::screen::{CommanderMaybeboard, TITLE};
+pub use self::screen::{Commanders, TITLE};

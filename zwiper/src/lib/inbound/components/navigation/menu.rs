@@ -39,8 +39,8 @@ pub const fn route_of(section: Section) -> Router {
     match section {
         Section::Home => Router::Home {},
         Section::Decks => Router::DeckList {},
-        Section::Playstyle => Router::SuggestedCommanders {},
-        Section::Maybeboard => Router::CommanderMaybeboard {},
+        Section::Playstyle => Router::Playstyle {},
+        Section::Maybeboard => Router::Commanders {},
         Section::Activity => Router::Activity {},
         Section::Sets => Router::Sets {},
         Section::Account => Router::Account {},
@@ -61,8 +61,8 @@ pub const fn section_of(route: &Router) -> Option<Section> {
         | Router::ViewDeck { .. }
         | Router::AddDeckCard { .. }
         | Router::RemoveDeckCard { .. } => Some(Section::Decks),
-        Router::SuggestedCommanders {} => Some(Section::Playstyle),
-        Router::CommanderMaybeboard {} => Some(Section::Maybeboard),
+        Router::Playstyle {} => Some(Section::Playstyle),
+        Router::Commanders {} => Some(Section::Maybeboard),
         Router::Activity {} => Some(Section::Activity),
         Router::Sets {} | Router::SetCards { .. } => Some(Section::Sets),
         Router::Account {} => Some(Section::Account),

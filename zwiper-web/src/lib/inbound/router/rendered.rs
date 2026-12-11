@@ -456,7 +456,7 @@ async fn clone_and_share_wait_for_the_deck() {
 
 #[tokio::test]
 async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_and_show_more() {
-    let html = page(true, Route::CommanderMaybeboard {});
+    let html = page(true, Route::Commanders {});
     let (maybeboard, suggested) = html.split_once("web-suggested").unwrap();
     let maybeboard = maybeboard.split_once("web-maybeboard").unwrap().1;
     // Show and its one Art chip, selected, as the loaded row holds.

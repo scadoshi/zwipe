@@ -156,8 +156,8 @@ const fn host_screen(route: &Router) -> Screen {
         Router::Config {} => Screen::Profile(ProfileScreen::Settings),
         Router::Activity {} => Screen::Activity,
         Router::DeckList {} => Screen::Deck(DeckScreen::List),
-        Router::CommanderMaybeboard {} => Screen::CommanderMaybeboard,
-        Router::SuggestedCommanders {} => Screen::SuggestedCommanders,
+        Router::Commanders {} => Screen::CommanderMaybeboard,
+        Router::Playstyle {} => Screen::SuggestedCommanders,
         Router::CreateDeck => Screen::Deck(DeckScreen::Create),
         Router::EditDeck { .. } => Screen::Deck(DeckScreen::Edit),
         Router::ViewDeck { .. } => Screen::Deck(DeckScreen::View),
@@ -199,7 +199,7 @@ mod tests {
         );
         assert_eq!(deck_of(&Router::AddDeckCard { deck_id: id }), Some(id));
         assert_eq!(deck_of(&Router::RemoveDeckCard { deck_id: id }), Some(id));
-        assert_eq!(deck_of(&Router::CommanderMaybeboard {}), None);
+        assert_eq!(deck_of(&Router::Commanders {}), None);
         assert_eq!(deck_of(&Router::Home {}), None);
     }
 }

@@ -521,7 +521,7 @@ mod tests {
             },
             Route::DeckList {},
             Route::Config {},
-            Route::CommanderMaybeboard {},
+            Route::Commanders {},
             Route::Home {},
         ] {
             assert!(!esc_goes_back(&route), "{route:?}");

@@ -24,17 +24,17 @@ use crate::inbound::screens::auth::login::Login;
 use crate::inbound::screens::auth::register::Register;
 use crate::inbound::screens::card::search::Search;
 use crate::inbound::screens::card::{CardNamed, CardPrinting};
+use crate::inbound::screens::commanders::Commanders;
 use crate::inbound::screens::config::Config;
 use crate::inbound::screens::deck::card::add::Add as AddDeckCard;
 use crate::inbound::screens::deck::card::remove::Remove as RemoveDeckCard;
-use crate::inbound::screens::deck::commander_maybeboard::CommanderMaybeboard;
 use crate::inbound::screens::deck::create::CreateDeck;
 use crate::inbound::screens::deck::edit::EditDeck;
 use crate::inbound::screens::deck::list::DeckList;
-use crate::inbound::screens::deck::suggested_commanders::SuggestedCommanders;
 use crate::inbound::screens::deck::view::ViewDeck;
 use crate::inbound::screens::home::Home;
 use crate::inbound::screens::legal::privacy_policy::PrivacyPolicy;
+use crate::inbound::screens::playstyle::Playstyle;
 use crate::inbound::screens::sets::{SetCards, Sets};
 
 /// Application routes mapping URLs to screen components.
@@ -112,15 +112,15 @@ pub enum Router {
     /// List all user's decks with name, format, and card count.
     #[route("/deck")]
     DeckList {},
-    /// Commander maybeboard: per-user "maybe this commander" list saved by
-    /// up-swiping during commander Zwipe-select.
-    #[route("/deck/commander-maybeboard")]
-    CommanderMaybeboard {},
+    /// Commanders: the per-user "maybe this commander" list saved by
+    /// up-swiping during commander Zwipe-select, then the suggested commanders.
+    #[route("/commanders")]
+    Commanders {},
     /// Playstyle: what the user builds across every deck, over the top
     /// 10 commanders ranked against those decks, with a Swipe overlay going
-    /// deeper. The route keeps its suggested commanders path.
-    #[route("/deck/suggested-commanders")]
-    SuggestedCommanders {},
+    /// deeper.
+    #[route("/playstyle")]
+    Playstyle {},
     /// Create a new deck: name, format, commander selection.
     #[route("/deck/create")]
     CreateDeck,

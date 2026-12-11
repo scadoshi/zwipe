@@ -5,7 +5,7 @@
 //! card is the one under the cursor, else the one whose details are open.
 //! Shift+H lists them ([`ShortcutsScreen::CardRows`]), with the cursor's keys for the screen's
 //! [`ListLayout`], or a screen's own sheet where it has keys of its own (the Commander
-//! maybeboard's [`ShortcutsScreen::CommanderMaybeboard`]).
+//! maybeboard's [`ShortcutsScreen::Commanders`]).
 
 use components::keys::use_page_keys_through;
 use components::{MeldSource, MeldToggle};

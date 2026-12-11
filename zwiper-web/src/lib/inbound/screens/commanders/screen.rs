@@ -54,7 +54,7 @@ fn screen_key(key: &str) -> Option<ScreenKey> {
 
 /// The Commanders screen, at `/commanders`.
 #[component]
-pub fn CommanderMaybeboard() -> Element {
+pub fn Commanders() -> Element {
     telemetry::use_telemetry_screen(Screen::CommanderMaybeboard);
     let hint_open = use_one_time_hint(OneTimeHint::Commanders);
     // The one filter over both lists, and whether its sheet is open.
@@ -87,7 +87,7 @@ pub fn CommanderMaybeboard() -> Element {
     use_card_row_keys_and(
         listed_cards,
         expanded_card,
-        ShortcutsScreen::CommanderMaybeboard,
+        ShortcutsScreen::Commanders,
         Some(screen_keys),
     );
     // The arrow keys and h, j, k and l move a cursor through the rows: h and l cross between
@@ -183,7 +183,7 @@ mod tests {
 
     #[test]
     fn shift_h_lists_the_filter_and_quick_add_keys_that_work_here() {
-        let listed: Vec<&str> = shortcuts::sheet_rows(&ShortcutsScreen::CommanderMaybeboard)
+        let listed: Vec<&str> = shortcuts::sheet_rows(&ShortcutsScreen::Commanders)
             .into_iter()
             .flat_map(|(keys, _)| keys.iter().copied())
             .collect();
