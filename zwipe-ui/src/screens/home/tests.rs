@@ -784,8 +784,10 @@ fn posed(turn_deg: f64, at: (f64, f64), point: (f64, f64)) -> (f64, f64) {
 fn a_least_strip_clears_its_resting_chip_where_the_next_card_meets_it() {
     const ROOT: f64 = 16.0;
     for count in 2..=LOADING_PLACES {
-        for card_rem in [ONE_ROW_LEAST_REM, ONE_ROW_MOST_REM] {
-            for chars in 0..=10_usize {
+        for card_rem in [TWO_ROW_LEAST_REM, TWO_ROW_MOST_REM, ONE_ROW_MOST_REM] {
+            // Past a real label's ten characters, a least strip is wider than the most a strip
+            // otherwise shows.
+            for chars in 0..=20_usize {
                 let labels = vec![chars; count];
                 let w = card_rem * ROOT;
                 let h = w * CARD_RATIO;
@@ -797,7 +799,17 @@ fn a_least_strip_clears_its_resting_chip_where_the_next_card_meets_it() {
                     + 2.0 * CHIP_BORDER_PX)
                     / 2.0;
                 for index in 0..count.saturating_sub(1) {
-                    let strip = one_row_strip(index, &labels).unwrap().to_px(w, ROOT);
+                    let least = one_row_strip(index, &labels).unwrap();
+                    // A hand with no width to spare draws the narrowest strips it ever does.
+                    let strip = least.drawn(w, ROOT, 0.0);
+                    assert!(
+                        strip >= least.least(w, ROOT).min(w),
+                        "card {index} of {count} at {card_rem}rem, {chars} characters: {strip}"
+                    );
+                    // A label wider than its card is cut to the card, so no strip clears it.
+                    if least.least(w, ROOT) > w {
+                        continue;
+                    }
                     let card = fan_pose(index, count);
                     let next = fan_pose(index + 1, count);
                     // The chip's lower right corner, and the next card's left edge, foot to head,
@@ -835,28 +847,32 @@ fn the_one_row_hand_counts_every_least_strip_the_last_card_and_both_turned_corne
     let w = card_rem * root;
     let strips: f64 = (0..count)
         .filter_map(|index| one_row_strip(index, &labels))
-        .map(|strip| strip.to_px(w, root))
+        .map(|strip| strip.least(w, root))
         .sum();
     let corners = 2.0 * turned_overhang(fan_pose(count - 1, count).turn_deg) * w;
-    let width = fit.width(card_rem).to_px(root);
+    let width = fit.width(card_rem).at(root);
     assert!(
         (width - (strips + w + corners)).abs() < 1e-9,
         "{width} against {}",
         strips + w + corners
     );
-    assert_eq!(fit.need(), fit.width(ONE_ROW_LEAST_REM));
+    assert!(
+        (fit.card(width, root) - w).abs() < 1e-9,
+        "a row given its least width draws the cards it was sized for: {}",
+        fit.card(width, root)
+    );
     let lone = one_row_fit(&[10]);
     assert_eq!(lone.strips, 0);
     assert!(
-        (lone.need().to_px(root) - ONE_ROW_LEAST_REM * root).abs() < 1e-9,
-        "a lone card needs only itself: {:?}",
-        lone.need()
+        (lone.card(200.0, root) - 200.0).abs() < 1e-9,
+        "a lone card takes the whole room: {}",
+        lone.card(200.0, root)
     );
 }
 
 #[test]
 fn more_cards_or_longer_labels_need_more_room_for_one_row() {
-    let need = |labels: &[usize]| one_row_fit(labels).need().to_px(16.0);
+    let need = |labels: &[usize]| one_row_fit(labels).width(TWO_ROW_MOST_REM).at(16.0);
     for chars in [0, 4, 10] {
         for count in 1..LOADING_PLACES {
             assert!(
@@ -874,10 +890,110 @@ fn more_cards_or_longer_labels_need_more_room_for_one_row() {
 }
 
 #[test]
-fn a_rem_and_px_length_writes_out_as_a_calc_and_resolves_at_a_root_size() {
+fn a_rem_and_px_length_resolves_at_a_root_size() {
     let length = RemPx { rem: 1.75, px: 3.0 };
-    assert_eq!(length.to_string(), "calc(1.750rem + 3.00px)");
-    assert!((length.to_px(16.0) - 31.0).abs() < 1e-9);
+    assert!((length.at(16.0) - 31.0).abs() < 1e-9);
+    assert!((length.at(20.0) - 38.0).abs() < 1e-9);
+}
+
+#[test]
+fn a_drawn_strip_takes_its_share_of_spare_width_between_its_least_and_three_fifths_of_a_card() {
+    let (w, root) = (160.0, 16.0);
+    let short = one_row_strip(0, &[3; 7]).unwrap();
+    let least = short.least(w, root);
+    assert!((short.drawn(w, root, 0.0) - least).abs() < 1e-9);
+    assert!((short.drawn(w, root, 10.0) - (least + 10.0)).abs() < 1e-9);
+    assert!((short.drawn(w, root, 500.0) - STRIP_MOST * w).abs() < 1e-9);
+    let long = one_row_strip(0, &[14; 7]).unwrap();
+    let least = long.least(w, root);
+    assert!(least > STRIP_MOST * w && least < w, "{least}");
+    assert!(
+        (long.drawn(w, root, 500.0) - least).abs() < 1e-9,
+        "a label too long for three fifths of a card keeps its least strip: {}",
+        long.drawn(w, root, 500.0)
+    );
+    let huge = one_row_strip(0, &[40; 7]).unwrap();
+    assert!((huge.drawn(w, root, 0.0) - w).abs() < 1e-9);
+}
+
+/// The room the one-row hand's cards have on a screen `screen` px wide: the page stands 1rem in
+/// from each side, and the hand pads each side 0.625rem.
+fn hand_room(screen: f64) -> f64 {
+    screen - 2.0 * 16.0 - 2.0 * 10.0
+}
+
+fn chars(labels: &[&str]) -> Vec<usize> {
+    labels.iter().map(|label| label.chars().count()).collect()
+}
+
+#[test]
+fn a_hand_keeps_one_row_while_its_cards_there_are_no_narrower_than_two_rows_draw_them() {
+    const ROOT: f64 = 16.0;
+    let full = Hand::Loading.label_chars();
+    for (screen, want) in [
+        (1440.0, Rows::One),
+        (900.0, Rows::One),
+        (700.0, Rows::One),
+        (600.0, Rows::Two),
+        (390.0, Rows::Two),
+    ] {
+        assert_eq!(rows(&full, hand_room(screen), ROOT), want, "7 at {screen}");
+    }
+    let new_user = chars(&[FEATURED_SHORT, SET_SHORT, ""]);
+    assert_eq!(rows(&new_user, hand_room(390.0), ROOT), Rows::One);
+    assert_eq!(rows(&new_user, hand_room(320.0), ROOT), Rows::Two);
+    let three = chars(&[COMMANDERS, FEATURED_SHORT, SET_SHORT]);
+    assert_eq!(rows(&three, hand_room(390.0), ROOT), Rows::Two);
+    assert_eq!(rows(&three, hand_room(420.0), ROOT), Rows::One);
+    let pair = chars(&[FEATURED_SHORT, SET_SHORT]);
+    assert_eq!(rows(&pair, hand_room(320.0), ROOT), Rows::One);
+    // At every width, a hand that leaves one row had cards there narrower than two rows aim for,
+    // and one that keeps it has cards no narrower than the narrowest two rows draw.
+    for labels in [&full, &new_user, &three, &pair] {
+        let bounds = two_row_bounds(labels.len());
+        for screen in (320..=1440_u32).step_by(10).map(f64::from) {
+            let room = hand_room(screen);
+            let one = one_row_fit(labels).card(room, ROOT);
+            let aim = bounds.card(room, ROOT);
+            match rows(labels, room, ROOT) {
+                Rows::One => assert!(
+                    one >= aim && one >= bounds.least_rem * ROOT,
+                    "{labels:?} at {screen}: {one} in one row, {aim} in two"
+                ),
+                Rows::Two => assert!(one < aim, "{labels:?} at {screen}: {one}, {aim}"),
+            }
+        }
+    }
+}
+
+#[test]
+fn a_single_strip_keeps_the_widest_two_row_card_and_a_bigger_hand_takes_a_share_of_the_width() {
+    const ROOT: f64 = 16.0;
+    for count in 1..=TWO_ROW_LEN {
+        let bounds = two_row_bounds(count);
+        assert!(
+            (bounds.least_rem - TWO_ROW_MOST_REM).abs() < 1e-9,
+            "{count}"
+        );
+        assert!((bounds.card(hand_room(320.0), ROOT) - TWO_ROW_MOST_REM * ROOT).abs() < 1e-9);
+    }
+    let bounds = two_row_bounds(7);
+    assert!((bounds.card(hand_room(390.0), ROOT) - TWO_ROW_LEAST_REM * ROOT).abs() < 1e-9);
+    // A 600px screen's two-row hand is 580px wide inside its side padding.
+    assert!((bounds.card(hand_room(600.0), ROOT) - TWO_ROW_SHARE * 580.0).abs() < 1e-9);
+    assert!((bounds.card(hand_room(1440.0), ROOT) - TWO_ROW_MOST_REM * ROOT).abs() < 1e-9);
+    assert!(TWO_ROW_FLOOR_REM < TWO_ROW_LEAST_REM);
+}
+
+#[test]
+fn a_gathered_card_has_the_height_the_rows_leave_over_it() {
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    assert!(near(gather_head(7, 1.3), 0.3), "{}", gather_head(7, 1.3));
+    assert!(near(gather_head(5, 1.3), 0.3), "{}", gather_head(5, 1.3));
+    assert!(near(gather_head(4, 1.0), 0.0), "a single strip leaves none");
+    assert!(near(gather_head(1, 1.0), 0.0));
+    assert!(near(gather_head(3, 1.3), 0.0), "never less than none");
+    assert!(near(gather_head(12, 1.3), 0.3), "hidden cards add no row");
 }
 
 #[test]

@@ -3224,15 +3224,19 @@ html.keyboard-up .swipe-dock-pair {
 
    The row's width is --row-a card widths plus --row-b with every strip at
    its least, end cards' turned top corners counted (home_hand.rs works
-   both out from the labels). A card is as wide as that leaves, at most
-   --one-row-most and at least --one-row-least; the hand's script switches
-   to two rows before a card would need to be narrower. Each strip is its
-   least (--least-a of a card plus --least-b, which clears its resting chip
-   where the next card meets it) plus an even share of the room left over
-   (--row-extra), and at most three fifths of a card, so a narrower hand
-   slides its cards further over each other, the ones with shorter labels
-   first, and never covers a label. Until the script has measured the hand
-   it stays hidden, so it never shows in the wrong layout.
+   both out from the labels), plus what the script found the drawn labels
+   to run over their assumed widths (--over-a, in em of the label's type).
+   A card is as wide as that leaves, at most --one-row-most and at least
+   --two-row-least; the hand's script switches to two rows before a card
+   would be narrower than two rows draw it. Each strip is its least
+   (--least-a of a card plus --least-b, which clears its resting chip where
+   the next card meets it, plus its own label's overrun) plus an even share
+   of the room left over (--row-extra), up to three fifths of a card but
+   never under its least nor over a card, so a narrower hand slides its
+   cards further over each other, the ones with shorter labels first, and
+   never covers a label. Until the script has measured the hand it stays
+   hidden, so it never shows in the wrong layout; a hand the script never
+   reaches shows itself after a second.
 
    Room above holds a lifted card and its chip, since a lift never moves the
    page: the card rises 1.5rem and grows 6% from its bottom (0.084 of a
@@ -3246,8 +3250,14 @@ html.keyboard-up .swipe-dock-pair {
    sides hold 0.625rem for the shadows, the same in both layouts, since
    the hand's script measures against it. */
 .home-hand {
-    --hand-w: clamp(var(--one-row-least), (100% - var(--row-b)) / var(--row-a), var(--one-row-most));
-    --row-extra: calc((100% - var(--row-a) * var(--hand-w) - var(--row-b)) / var(--row-strips));
+    --lift-grow: 1.06;
+    --label-font: 0.75rem;
+    --chip-pad: var(--space-2);
+    --chip-half: calc(var(--label-font) * 0.7 + var(--space-1) + 1px);
+    --lean: sin(var(--fan-step));
+    --over: calc(var(--over-a, 0) * var(--label-font));
+    --hand-w: clamp(var(--two-row-least), (100% - var(--row-b) - var(--over)) / var(--row-a), var(--one-row-most));
+    --row-extra: calc((100% - var(--row-a) * var(--hand-w) - var(--row-b) - var(--over)) / var(--row-strips));
     --go-room: calc(var(--space-4) + 2.1875rem - 1.5rem);
     isolation: isolate;
     display: flex;
@@ -3261,7 +3271,13 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .home-hand:not([data-rows]) {
-    visibility: hidden;
+    animation: home-hand-wait 1s step-end;
+}
+
+@keyframes home-hand-wait {
+    from {
+        visibility: hidden;
+    }
 }
 
 .home-hand-ghost {
@@ -3276,7 +3292,8 @@ html.keyboard-up .swipe-dock-pair {
 .home-hand-card {
     --pose-turn: var(--turn);
     --pose-drop: var(--drop);
-    --strip: min(var(--hand-w) * 0.6, var(--least-a) * var(--hand-w) + var(--least-b) + var(--row-extra));
+    --least: calc(var(--least-a) * var(--hand-w) + var(--least-b) + var(--label-over, 0) * var(--label-font));
+    --strip: min(var(--hand-w), max(var(--least), min(var(--hand-w) * 0.6, var(--least) + var(--row-extra))));
     position: relative;
     flex: none;
     width: var(--hand-w);
@@ -3309,7 +3326,7 @@ html.keyboard-up .swipe-dock-pair {
 .home-hand-card:focus-within {
     --lift-turn: calc(-1 * var(--pose-turn));
     --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
-    --lift-scale: 1.06;
+    --lift-scale: var(--lift-grow);
     --lift-z: 4;
     --lift-z-time: 0s;
     --short-delay: 0ms;
@@ -3325,7 +3342,7 @@ html.keyboard-up .swipe-dock-pair {
     .home-hand-card:hover {
         --lift-turn: calc(-1 * var(--pose-turn));
         --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
-        --lift-scale: 1.06;
+        --lift-scale: var(--lift-grow);
         --lift-z: 4;
         --lift-z-time: 0s;
         --short-delay: 0ms;
@@ -3447,6 +3464,12 @@ html.keyboard-up .swipe-dock-pair {
     outline-offset: 2px;
 }
 
+/* A card focused by a tap or a click (data-pressed, set by home_hand.rs)
+   wears no ring: the ring is the keyboard's. */
+.home-hand-card[data-pressed] > .home-hand-link:focus-visible .home-hand-face {
+    outline: none;
+}
+
 /* The image eases in once its bytes arrive, over the face's fill. */
 .home-hand-img {
     display: block;
@@ -3484,17 +3507,28 @@ html.keyboard-up .swipe-dock-pair {
    --short-h, --full-w, --full-h, measured in home_hand.rs), so it eases
    from one to the other. A lifted chip reaches past its card only as far as
    the room the hand's script measured beside its slot (--room-left,
-   --room-right), so an outer card's chip stays inside the hand. Lengths are
-   in the card's own width (cqi) or the chip's (%), so the move is a
-   translate. The featured card's
-   countdown rides beside its chip (home-hand-timed): the chip and the
-   countdown center as one pair (--pair-extra is the countdown and the gap
-   before it), under the same side limits. */
+   --room-right), so an outer card's chip stays inside the hand: the layer
+   grows with the lifted card about its middle (--lift-grow), so the room
+   on each side counts for that much less in the layer's own lengths
+   (--lift-left, --lift-right the bounds, --lift-room the width between
+   them). Lengths are in the card's own width (cqi) or the chip's (%), so
+   the move is a translate. The featured card's countdown rides beside its
+   chip (home-hand-timed): the chip and the countdown center as one pair
+   (--pair-extra is the countdown and the gap before it), under the same
+   side limits. Words too long for the room cut off.
+
+   A resting chip never runs under the next card: its words stop where the
+   strip the script measured (--strip-px) ends, counting the next card's
+   lean away from the chip's lower edge and 1.5px of clear room, so a wider
+   face or a squeezed strip shortens the words instead. */
 .home-hand-labels {
     --chip-inset: 3cqi;
     --chip-gap: 0.75rem;
     --pair-gap: var(--space-1);
     --pair-extra: 0px;
+    --lift-left: calc(50cqi - (50cqi + var(--room-left, 0px)) / var(--lift-grow));
+    --lift-right: calc(50cqi + (50cqi + var(--room-right, 0px)) / var(--lift-grow));
+    --lift-room: calc((100cqi + var(--room-left, 0px) + var(--room-right, 0px)) / var(--lift-grow));
     position: absolute;
     inset: 0;
     container-type: inline-size;
@@ -3511,9 +3545,9 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-chip {
     --chip-lifted: clamp(
-            calc(-1 * var(--room-left, 0px)),
+            var(--lift-left),
             calc(50cqi - 50% - var(--pair-extra) / 2),
-            calc(100cqi - 100% - var(--pair-extra) + var(--room-right, 0px))
+            calc(var(--lift-right) - 100% - var(--pair-extra))
         )
         calc(-100% - var(--chip-gap));
     --tone: var(--text-primary);
@@ -3541,7 +3575,13 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-chip-short {
     grid-area: 1 / 1;
-    max-width: calc(100cqi - 2 * var(--chip-inset) - 2 * var(--space-2));
+    max-width: min(
+        calc(100cqi - 2 * var(--chip-inset) - 2 * var(--chip-pad)),
+        calc(
+            var(--strip-px, 200cqi) + (100cqi * 680 / 488 - var(--chip-half)) * var(--lean) - var(--chip-inset)
+                - (var(--chip-edge-x, 2 * var(--chip-pad) + 2px)) - 1.5px
+        )
+    );
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -3553,6 +3593,9 @@ html.keyboard-up .swipe-dock-pair {
     top: 50%;
     left: 50%;
     width: max-content;
+    max-width: calc(var(--lift-room) - var(--chip-edge-x, 0px));
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     translate: -50% -50%;
     opacity: 0;
@@ -3616,9 +3659,9 @@ html.keyboard-up .swipe-dock-pair {
     --pair-w: calc(var(--chip-w) + var(--pair-gap) + var(--count-w, 0px));
     --count-lifted: calc(
             clamp(
-                calc(-1 * var(--room-left, 0px)),
+                var(--lift-left),
                 calc(50cqi - var(--pair-w) / 2),
-                calc(100cqi - var(--pair-w) + var(--room-right, 0px))
+                calc(var(--lift-right) - var(--pair-w))
             ) + var(--chip-w) + var(--pair-gap)
         )
         calc(-100% - var(--chip-gap));
@@ -3644,13 +3687,15 @@ html.keyboard-up .swipe-dock-pair {
 
 /* A deck's or a set's name, on the countdown's spot beside the label chip
    and moving as it does, in the label chip's own colors. A long name cuts
-   off instead of stretching across the hand. */
+   off where the room beside the lifted card ends (--lift-room, less the
+   label chip, the gap and the name's own padding and border, which are the
+   label chip's), and never runs past 18rem. */
 .home-hand-name {
     --tone: var(--text-primary);
     --tone-ink: var(--text-primary);
     --tone-base: var(--bg-primary);
     display: block;
-    max-width: 18rem;
+    max-width: min(18rem, max(0px, var(--lift-room) - var(--chip-w) - var(--pair-gap) - var(--chip-edge-x, 0px)));
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--tone-ink);
@@ -3658,21 +3703,38 @@ html.keyboard-up .swipe-dock-pair {
     font-variant-numeric: normal;
 }
 
-/* The first-deck card back: its line and Create deck low on the back. */
+/* The first-deck card back: its line and Create deck low on the back. Both
+   are sized to the card (the face is their container), so each keeps one
+   line inside a small card's edges: the line's type shrinks until its 15
+   characters, 0.6em each, fit between the body's side padding, and the
+   button's until its 11 fit inside its own padding and border, which
+   narrows too. A card 10rem wide or more draws both at their own sizes. */
+.home-hand-back > .home-hand-face {
+    container-type: inline-size;
+}
+
 .home-hand-back-body {
     position: absolute;
     inset: auto 0 12% 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-2);
+    gap: min(var(--space-2), 5cqi);
     padding: 0 var(--space-2);
 }
 
 .home-hand-back-line {
     max-width: 100%;
+    font-size: min(1em, (100cqi - 2 * var(--space-2)) / 9.1);
+    white-space: nowrap;
     color: var(--text-primary);
     background-color: var(--bg-primary);
+}
+
+.home-hand-back-body > .btn-action {
+    max-width: 100%;
+    padding-inline: min(var(--space-3), 7.5cqi);
+    font-size: min(0.8rem, (100cqi - 2 * var(--space-2) - 2 * min(var(--space-3), 7.5cqi) - 2px) / 6.7);
 }
 
 /* The selected card's button: a box over the card's slot, its button
@@ -3724,8 +3786,8 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* The hand in two rows (data-rows="2", set by home_hand.rs when one row
-   cannot hold its cards at --one-row-least with every label showing): the
-   first four cards over the rest, each row centered and a fan of its own
+   would draw its cards narrower than these rows do): the first four cards
+   over the rest, each row centered and a fan of its own
    (--turn-two, --drop-two: a row of four turns its ends 8.4deg, a row of
    three 5.6deg, each card --fan-step-two, 5.6deg, past the one before). A
    hand of more than eight shows its first eight. The list keeps the hand's
@@ -3742,7 +3804,9 @@ html.keyboard-up .swipe-dock-pair {
    chip by 3px where the chip's lower edge meets the next card. A strip is
    the chip's inset, padding and border and the 3px (--strip-base) plus its
    words, --strip-ch characters of the 0.6875rem monospace type at 0.6em
-   each, less the fan's lean: the next card turns --fan-step-two further,
+   each and what the script found the drawn words to run over that
+   (--label-over, in em), less the fan's lean: the next card turns
+   --fan-step-two further,
    so its left edge leans away from the chip by the sine of that step for
    each pixel above its bottom, and the chip's lower edge sits half a chip
    (--chip-half) under the card's top, 680/488 of a card up (--strip-lean,
@@ -3764,17 +3828,32 @@ html.keyboard-up .swipe-dock-pair {
    outer top corner, which a turn of t carries 680/488 sin t less
    (1 - cos t) / 2 of a card past its slot (--overhang, 0.198 of a card at
    8.4deg, 22px at 7rem), so the corners stay inside the side padding. It
-   is at most 24% of the hand, never under 7rem nor over --one-row-least,
-   so a phone's cards stay 7rem and a wider hand's grow to meet the one-row
-   cards' narrowest. With that, a 390px screen holds 7rem cards and a 320px
-   one 5.5rem. */
+   is at most --two-row-share (24%) of the hand, never under
+   --two-row-least (7rem) nor over --two-row-most (10rem), so a phone's
+   cards stay 7rem and a wider hand's grow to meet the one-row cards'
+   narrowest. A hand of four or fewer, a single strip, has both bounds at
+   10rem, so its cards are as wide as its labels leave up to that. With
+   that, a 390px screen holds 7rem cards in two rows and a 320px one
+   5.5rem.
+
+   No card is narrower than --two-row-floor (5.5rem). A row whose labels
+   leave less than that, four long ones on a 320px screen, keeps the floor
+   and gives up the difference from its strips instead, each by its share
+   of the row's label characters (--squeeze-a, --squeeze-b a character), so
+   the short labels keep their words and the long ones cut off a little
+   sooner where their strips end. */
 /* The hand reaches over the page's side padding, its cards' corners at
    least 0.625rem from its edges, room for their shadows; that side padding
    is the one-row hand's too, which the hand's script counts on. A focused
    card does not rise: it straightens, comes to the front and grows 8%
-   (--lift-grow) about its center. Room above holds only that: a chip
-   reaching half its height over its card's top, grown 8%, and a card grown
-   4% of its height up, plus a pixel. Room below holds the top row's outer
+   (--lift-grow) about its center. Room above holds that: a chip reaching
+   half its height over its card's top, grown 8%, and a card grown 4% of
+   its height up, plus a pixel. It also holds, gathered or not, the chips
+   over a gathered card (--label-rise: the gap under them, a name of two
+   0.75rem lines and its padding, and 2px), less the height the rows leave
+   over that card (--gather-head of a card: 0.3 with two rows, none with a
+   single strip), so the chips never climb out of the hand and a tap moves
+   nothing. Room below holds the top row's outer
    drop (--fan-drop-two) and its corner turned by its turn, and the shadow;
    the second row turns and drops less, and a lifted card's 4% below its
    drop stays inside that. It also holds, gathered or not, the button under
@@ -3783,36 +3862,50 @@ html.keyboard-up .swipe-dock-pair {
    the hand. */
 .home-hand:where([data-rows="2"]) {
     --go-room: calc(2.1875rem + var(--space-4));
-    --label-char: calc(0.6875rem * 0.6);
+    --label-font: 0.6875rem;
+    --label-char: calc(var(--label-font) * 0.6);
+    --chip-pad: var(--space-1);
     --strip-base: calc(3 * var(--space-1) + 5px);
-    --chip-half: calc(0.6875rem * 0.7 + 1px);
+    --chip-half: calc(var(--label-font) * 0.7 + 1px);
+    --label-rise: calc(var(--space-4) + 2 * 1.4 * 0.75rem + 2 * var(--space-1) + 2px);
     --lift-grow: 1.08;
     --lean: sin(var(--fan-step-two));
     --overhang: calc(680 / 488 * sin(var(--fan-turn-two)) - 0.5 + 0.5 * cos(var(--fan-turn-two)));
-    --hand-w: min(
-        clamp(7rem, 100% * 0.24, var(--one-row-least)),
-        calc(
-            (100% - 1px - var(--strips-a) * (var(--strip-base) + var(--chip-half) * var(--lean)) - var(--chars-a) * var(--label-char))
-            / (1 + 2 * var(--overhang) - var(--strips-a) * 680 / 488 * var(--lean))
-        ),
-        calc(
-            (100% - 1px - var(--strips-b) * (var(--strip-base) + var(--chip-half) * var(--lean)) - var(--chars-b) * var(--label-char))
-            / (1 + 2 * var(--overhang) - var(--strips-b) * 680 / 488 * var(--lean))
+    --labels-a: calc(var(--chars-a) * var(--label-char) + var(--over-a, 0) * var(--label-font));
+    --labels-b: calc(var(--chars-b) * var(--label-char) + var(--over-b, 0) * var(--label-font));
+    --hand-w: max(
+        var(--two-row-floor),
+        min(
+            clamp(var(--two-row-least), 100% * var(--two-row-share), var(--two-row-most)),
+            calc(
+                (100% - 1px - var(--strips-a) * (var(--strip-base) + var(--chip-half) * var(--lean)) - var(--labels-a))
+                / (1 + 2 * var(--overhang) - var(--strips-a) * 680 / 488 * var(--lean))
+            ),
+            calc(
+                (100% - 1px - var(--strips-b) * (var(--strip-base) + var(--chip-half) * var(--lean)) - var(--labels-b))
+                / (1 + 2 * var(--overhang) - var(--strips-b) * 680 / 488 * var(--lean))
+            )
         )
     );
     --strip-lean: calc((var(--hand-w) * 680 / 488 - var(--chip-half)) * var(--lean));
+    --need-a: calc(var(--hand-w) * (1 + 2 * var(--overhang)) + var(--strips-a) * (var(--strip-base) - var(--strip-lean)) + var(--labels-a));
+    --need-b: calc(var(--hand-w) * (1 + 2 * var(--overhang)) + var(--strips-b) * (var(--strip-base) - var(--strip-lean)) + var(--labels-b));
     --spread: max(
         0px,
         min(
-            (100% * 0.75 - var(--hand-w) * (1 + 2 * var(--overhang)) - var(--strips-a) * (var(--strip-base) - var(--strip-lean)) - var(--chars-a) * var(--label-char))
-                / max(1, var(--strips-a)),
-            (100% * 0.75 - var(--hand-w) * (1 + 2 * var(--overhang)) - var(--strips-b) * (var(--strip-base) - var(--strip-lean)) - var(--chars-b) * var(--label-char))
-                / max(1, var(--strips-b))
+            (100% * 0.75 - var(--need-a)) / max(1, var(--strips-a)),
+            (100% * 0.75 - var(--need-b)) / max(1, var(--strips-b))
         )
     );
+    --squeeze-a: max(0px, (var(--need-a) - 100% + 1px) / max(1, var(--chars-a)));
+    --squeeze-b: max(0px, (var(--need-b) - 100% + 1px) / max(1, var(--chars-b)));
     flex-wrap: wrap;
-    margin: 0 calc(-1 * var(--space-4));
-    padding: calc(var(--chip-half) * var(--lift-grow) + var(--hand-w) * 680 / 488 * (var(--lift-grow) - 1) / 2 + 1px) 0.625rem
+    margin: 0 calc(-1 * var(--hand-bleed));
+    padding: max(
+            calc(var(--chip-half) * var(--lift-grow) + var(--hand-w) * 680 / 488 * (var(--lift-grow) - 1) / 2 + 1px),
+            calc(var(--label-rise) - var(--gather-head) * var(--hand-w) * 680 / 488)
+        )
+        0.625rem
         calc(var(--fan-drop-two) + var(--hand-w) * 0.5 * sin(var(--fan-turn-two)) + var(--go-room));
 }
 
@@ -3829,8 +3922,14 @@ html.keyboard-up .swipe-dock-pair {
 :where(.home-hand[data-rows="2"]) .home-hand-card {
     --pose-turn: var(--turn-two);
     --pose-drop: var(--drop-two);
-    --strip-least: calc(var(--strip-base) + var(--strip-ch) * var(--label-char) - var(--strip-lean));
-    --strip: min(var(--hand-w), max(var(--strip-least), min(var(--hand-w) * 0.6, var(--strip-least) + var(--spread))));
+    --strip-least: calc(
+        var(--strip-base) + var(--strip-ch) * var(--label-char) + var(--label-over, 0) * var(--label-font) - var(--strip-lean)
+    );
+    --squeeze: calc(var(--strip-ch) * ((1 - var(--row-two)) * var(--squeeze-a) + var(--row-two) * var(--squeeze-b)));
+    --strip: calc(
+        min(var(--hand-w), max(var(--strip-least), min(var(--hand-w) * 0.6, var(--strip-least) + var(--spread))))
+            - var(--squeeze)
+    );
     order: calc(2 * var(--row-two));
     margin: calc(-1 * var(--row-two) * var(--tuck-two) * var(--hand-w) * 680 / 488)
         calc(var(--covered-two) * (var(--strip) - var(--hand-w))) 0 0;
@@ -3876,8 +3975,8 @@ html.keyboard-up .swipe-dock-pair {
 /* The chip's long words wrap to a second line, past 8rem. */
 :where(.home-hand[data-rows="2"]) .home-hand-chip,
 :where(.home-hand[data-rows="2"]) .home-hand-countdown {
-    padding: 0 var(--space-1);
-    font-size: 0.6875rem;
+    padding: 0 var(--chip-pad);
+    font-size: var(--label-font);
 }
 
 :where(.home-hand[data-rows="2"]) .home-hand-chip {
@@ -3889,10 +3988,6 @@ html.keyboard-up .swipe-dock-pair {
         calc(var(--pair-top) + var(--full-h, 0px) + var(--chip-edge-y, 0px) + var(--pair-gap));
     height: var(--short-h, auto);
     translate: var(--chip-inset) calc(var(--pair-top) + var(--short-h, 0px) + var(--chip-edge-y, 0px) + var(--pair-gap));
-}
-
-:where(.home-hand[data-rows="2"]) .home-hand-chip-short {
-    max-width: calc(100cqi - 2 * var(--chip-inset) - 2 * var(--space-1));
 }
 
 :where(.home-hand[data-rows="2"]) .home-hand-chip-full {

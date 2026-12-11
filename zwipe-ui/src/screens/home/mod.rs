@@ -8,7 +8,6 @@
 mod tests;
 
 use std::cmp::{Ordering, Reverse};
-use std::fmt;
 
 use chrono::{DateTime, Datelike, Days, NaiveDate, TimeDelta, Utc};
 use uuid::Uuid;
@@ -166,7 +165,8 @@ const GHOST_LABELS: [&str; LOADING_PLACES] = [
 /// How far each card in a small hand turns from the one beside it, in degrees.
 const FAN_STEP_DEG: f64 = 7.0;
 
-/// How far a card in a small hand drops for each half step it sits from the hand's middle, squared, in rem, so the cards follow an arc.
+/// How far a card in a small hand drops for each half step it sits from the hand's middle,
+/// squared, in rem, so the cards follow an arc.
 const FAN_DROP_REM: f64 = 0.16;
 
 /// The most an outer card turns, in degrees, however many cards the hand holds.
@@ -181,33 +181,53 @@ const CARD_RATIO: f64 = 680.0 / 488.0;
 /// The widest a card in the one-row hand draws, in rem.
 pub const ONE_ROW_MOST_REM: f64 = 15.0;
 
-/// The narrowest a card in the one-row hand draws, in rem, and the widest the two-row hand draws,
-/// so the cards never grow when the hand switches from one row to two.
-pub const ONE_ROW_LEAST_REM: f64 = 10.0;
+/// The widest a card in the two-row hand draws, in rem. A hand leaves one row only once its cards
+/// there would be narrower than two rows draw them, so the cards never shrink on the switch.
+pub const TWO_ROW_MOST_REM: f64 = 10.0;
 
-/// The one-row hand's resting label chip, as magic.css draws it: its type size in rem.
-const CHIP_FONT_REM: f64 = 0.75;
+/// The narrowest a card in the two-row hand draws while its rows' labels fit, in rem.
+pub const TWO_ROW_LEAST_REM: f64 = 7.0;
 
-/// How wide one label character is, in em: the labels are set in a monospace face.
-const CHIP_CHAR_EM: f64 = 0.6;
+/// How much of the two-row hand's width a card takes between [`TWO_ROW_LEAST_REM`] and
+/// [`TWO_ROW_MOST_REM`].
+pub const TWO_ROW_SHARE: f64 = 0.24;
+
+/// The narrowest a card in the two-row hand ever draws, in rem. A row whose labels need more than
+/// that leaves shortens its labels instead.
+pub const TWO_ROW_FLOOR_REM: f64 = 5.5;
+
+/// How far the two-row hand reaches past the one-row hand's box on each side, in rem: the page's
+/// side padding.
+pub const TWO_ROW_BLEED_REM: f64 = 1.0;
+
+/// The most of a card a covered card's strip shows, in card widths, unless its label needs more.
+pub const STRIP_MOST: f64 = 0.6;
+
+/// The one-row hand's resting label chip, as the kit's `.stat-chip` draws it: its type size in
+/// rem.
+pub const CHIP_FONT_REM: f64 = 0.75;
+
+/// How wide one label character is taken to be, in em: the default face is monospace at this
+/// advance. The page measures the words it draws and widens a strip whose label runs longer.
+pub const CHIP_CHAR_EM: f64 = 0.6;
 
 /// The label chip's line height, in em.
-const CHIP_LINE_EM: f64 = 1.4;
+pub const CHIP_LINE_EM: f64 = 1.4;
 
 /// The label chip's padding on each side, in rem (`--space-2`).
-const CHIP_PAD_X_REM: f64 = 0.5;
+pub const CHIP_PAD_X_REM: f64 = 0.5;
 
 /// The label chip's padding above and below, in rem (`--space-1`).
-const CHIP_PAD_Y_REM: f64 = 0.25;
+pub const CHIP_PAD_Y_REM: f64 = 0.25;
 
 /// The label chip's border, in CSS pixels.
-const CHIP_BORDER_PX: f64 = 1.0;
+pub const CHIP_BORDER_PX: f64 = 1.0;
 
 /// How far the label chip sits in from its card's left edge, in card widths (`3cqi`).
-const CHIP_INSET: f64 = 0.03;
+pub const CHIP_INSET: f64 = 0.03;
 
 /// The clear room between a resting label chip and the next card in the one-row hand, in rem.
-const STRIP_GAP_REM: f64 = 0.25;
+pub const STRIP_GAP_REM: f64 = 0.25;
 
 /// How much of the [`fan_pose`] turn each row of the two-row hand keeps: a row of four turns its
 /// outer cards 8.4 degrees, a row of three 5.6, and every card in a row turns 5.6 degrees past the
@@ -215,12 +235,12 @@ const STRIP_GAP_REM: f64 = 0.25;
 const TWO_ROW_TURN_SCALE: f64 = 0.8;
 
 /// How much of the [`fan_pose`] drop each row of the two-row hand keeps: a row of four drops its
-/// outer cards 0.432rem, a row of three 0.192rem. Cards of the two-row size at those turns stand on a
-/// circle that drops about that much, so the arc follows the turn.
+/// outer cards 0.432rem, a row of three 0.192rem. Cards of the two-row size at those turns stand
+/// on a circle that drops about that much, so the arc follows the turn.
 const TWO_ROW_DROP_SCALE: f64 = 0.3;
 
-/// How much of a card's height the two-row hand's second row reaches up over the top row. The top cards
-/// keep their upper part showing, their labels, name lines and most of their art.
+/// How much of a card's height the two-row hand's second row reaches up over the top row. The top
+/// cards keep their upper part showing, their labels, name lines and most of their art.
 pub const TWO_ROW_TUCK: f64 = 0.4;
 
 /// Where an action sends the user. The client maps each to its own route.
@@ -1037,9 +1057,10 @@ impl Hand {
         }
     }
 
-    /// How many characters each place's resting label holds, in the hand's order: each card's short
-    /// label, none on the first-deck card back, and a full hand's labels on the card shapes while the
-    /// hand loads. The labels are set in a monospace face, so this is their width.
+    /// How many characters each place's resting label holds, in the hand's order: each card's
+    /// short label, none on the first-deck card back, and a full hand's labels on the card shapes
+    /// while the hand loads. The default face is monospace, so this stands for their width until
+    /// the page measures the words.
     #[must_use]
     pub fn label_chars(&self) -> Vec<usize> {
         match self {
@@ -1111,8 +1132,7 @@ pub fn turned_overhang(turn_deg: f64) -> f64 {
     CARD_RATIO * turn.sin() - (1.0 - turn.cos()) / 2.0
 }
 
-/// A length the page resolves at its own root size: `rem` root ems plus `px` CSS pixels. Written
-/// out, it is a CSS `calc()`.
+/// A length the page resolves at its own root size: `rem` root ems plus `px` CSS pixels.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct RemPx {
     /// The part that scales with the root font size, in rem.
@@ -1124,14 +1144,8 @@ pub struct RemPx {
 impl RemPx {
     /// The length in CSS pixels at a root font size of `root_px`.
     #[must_use]
-    pub fn to_px(self, root_px: f64) -> f64 {
+    pub fn at(self, root_px: f64) -> f64 {
         self.rem * root_px + self.px
-    }
-}
-
-impl fmt::Display for RemPx {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "calc({:.3}rem + {:.2}px)", self.rem, self.px)
     }
 }
 
@@ -1150,17 +1164,29 @@ pub struct LeastStrip {
 impl LeastStrip {
     /// The strip in CSS pixels for a card `card_px` wide at a root font size of `root_px`.
     #[must_use]
-    pub fn to_px(self, card_px: f64, root_px: f64) -> f64 {
-        self.per_card * card_px + self.fixed.to_px(root_px)
+    pub fn least(self, card_px: f64, root_px: f64) -> f64 {
+        self.per_card * card_px + self.fixed.at(root_px)
+    }
+
+    /// The strip the hand draws, in CSS pixels, for a card `card_px` wide at a root font size of
+    /// `root_px` when each strip's share of the row's spare width is `spare_px`: the least strip
+    /// plus the share, up to [`STRIP_MOST`] of the card, never under the least strip and never
+    /// wider than the card.
+    #[must_use]
+    pub fn drawn(self, card_px: f64, root_px: f64, spare_px: f64) -> f64 {
+        let least = self.least(card_px, root_px);
+        least
+            .max((least + spare_px).min(STRIP_MOST * card_px))
+            .min(card_px)
     }
 }
 
 /// The least strip of the card at `index` in the one-row hand, for a hand whose places' labels
 /// hold `label_chars` characters each. The strip holds the chip's inset, padding, border and
-/// words and the clear room after it, less the next card's lean: that card turns [`fan_step`] further,
-/// so its left edge leans away from the chip by the sine of the step for each pixel above its
-/// bottom, and the chip's lower edge sits half a chip under the card's top. The last card shows
-/// whole and has no strip, nor does a place past the hand.
+/// words and the clear room after it, less the next card's lean: that card turns [`fan_step`]
+/// further, so its left edge leans away from the chip by the sine of the step for each pixel above
+/// its bottom, and the chip's lower edge sits half a chip under the card's top. The last card
+/// shows whole and has no strip, nor does a place past the hand.
 #[must_use]
 pub fn one_row_strip(index: usize, label_chars: &[usize]) -> Option<LeastStrip> {
     let chars = *label_chars.get(index)?;
@@ -1208,12 +1234,70 @@ impl OneRowFit {
         }
     }
 
-    /// The least width the hand's cards need to stand in one row: the row's least width with its
-    /// cards at [`ONE_ROW_LEAST_REM`]. Narrower, the hand takes two rows.
+    /// How wide the row's cards draw, in CSS pixels, when the hand gives them `room_px` at a root
+    /// font size of `root_px`, with every strip at its least. Not capped at
+    /// [`ONE_ROW_MOST_REM`]; negative when the strips alone need more than the room.
     #[must_use]
-    pub fn need(&self) -> RemPx {
-        self.width(ONE_ROW_LEAST_REM)
+    pub fn card(&self, room_px: f64, root_px: f64) -> f64 {
+        (room_px - self.fixed.at(root_px)) / self.per_card
     }
+}
+
+/// The narrowest and the widest a card in the two-row hand draws while its labels fit, in rem.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CardBounds {
+    /// The narrowest, in rem.
+    pub least_rem: f64,
+    /// The widest, in rem.
+    pub most_rem: f64,
+}
+
+impl CardBounds {
+    /// How wide the two-row hand aims to draw its cards, in CSS pixels, when the one-row hand
+    /// would have `room_px` for its cards at a root font size of `root_px`: [`TWO_ROW_SHARE`] of
+    /// its own width, which is wider by [`TWO_ROW_BLEED_REM`] on each side, within the bounds.
+    #[must_use]
+    pub fn card(&self, room_px: f64, root_px: f64) -> f64 {
+        let hand = room_px + 2.0 * TWO_ROW_BLEED_REM * root_px;
+        (TWO_ROW_SHARE * hand).clamp(self.least_rem * root_px, self.most_rem * root_px)
+    }
+}
+
+/// The bounds of a card in the two-row hand of `count`. A hand of one row's worth of cards stands
+/// there as a single strip, with no second row to leave room for, so its cards stay at the widest
+/// while its labels fit.
+#[must_use]
+pub fn two_row_bounds(count: usize) -> CardBounds {
+    let least_rem = if count <= TWO_ROW_LEN {
+        TWO_ROW_MOST_REM
+    } else {
+        TWO_ROW_LEAST_REM
+    };
+    CardBounds {
+        least_rem,
+        most_rem: TWO_ROW_MOST_REM,
+    }
+}
+
+/// How many rows the hand stands in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Rows {
+    /// One fanned row.
+    One,
+    /// Two rows, or a single strip drawn as the two-row hand's rows are.
+    Two,
+}
+
+/// The layout of a hand whose places' labels hold `label_chars` characters each, when the one-row
+/// hand would have `room_px` for its cards at a root font size of `root_px`: one row whenever its
+/// cards there draw at least as wide as two rows aim to draw them ([`CardBounds::card`]), so the
+/// switch to two rows never makes a card smaller. The page's script picks the layout by the same
+/// sum, with the labels' measured widths.
+#[must_use]
+pub fn rows(label_chars: &[usize], room_px: f64, root_px: f64) -> Rows {
+    let one = one_row_fit(label_chars).card(room_px, root_px);
+    let two = two_row_bounds(label_chars.len()).card(room_px, root_px);
+    if one >= two { Rows::One } else { Rows::Two }
 }
 
 /// How the one-row hand fits, for a hand whose places' labels hold `label_chars` characters each,
@@ -1314,9 +1398,9 @@ pub struct RowLabels {
     pub chars: usize,
 }
 
-/// The label room each row of the two-row hand needs, top row first, for a hand whose places' labels
-/// hold `label_chars` characters each, in the hand's order (as [`Hand::label_chars`] gives them).
-/// Places past [`TWO_ROW_HAND`] are hidden in two rows and count for nothing.
+/// The label room each row of the two-row hand needs, top row first, for a hand whose places'
+/// labels hold `label_chars` characters each, in the hand's order (as [`Hand::label_chars`] gives
+/// them). Places past [`TWO_ROW_HAND`] are hidden in two rows and count for nothing.
 #[must_use]
 pub fn two_row_labels(label_chars: &[usize]) -> Vec<RowLabels> {
     let shown = label_chars
@@ -1332,6 +1416,17 @@ pub fn two_row_labels(label_chars: &[usize]) -> Vec<RowLabels> {
             }
         })
         .collect()
+}
+
+/// How much of a card's height the two-row hand of `count` leaves over a gathered card grown by
+/// `gather_scale` about its bottom on the lowest row: the rows' height, each row after the first
+/// adding one less [`TWO_ROW_TUCK`] of a card, less the grown card's. The hand's top padding makes
+/// up what the gathered card's chips need past that.
+#[must_use]
+pub fn gather_head(count: usize, gather_scale: f64) -> f64 {
+    let rows = count.min(TWO_ROW_HAND).div_ceil(TWO_ROW_LEN).max(1);
+    let below = count_f64(rows.saturating_sub(1));
+    (1.0 + below * (1.0 - TWO_ROW_TUCK) - gather_scale).max(0.0)
 }
 
 /// How many rows of the two-row hand stand under the card at `index` in a hand of `count`, which
