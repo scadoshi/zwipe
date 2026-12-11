@@ -30,22 +30,32 @@ const TICK_MS: u32 = 1000;
 /// run again for each chip that mounts.
 ///
 /// A chip draws both its wordings on top of each other, so its own size is set rather than
-/// taken from its words: each wording's box goes on the chip as `--short-w`, `--short-h`,
-/// `--full-w` and `--full-h` (layout pixels, untouched by the lift's scale), and kept up to date
-/// as fonts load or the card resizes. Lifting a card then eases the chip from one size to the
-/// other.
+/// taken from its words: each wording's box goes on the chip's layer as `--short-w`, `--short-h`,
+/// `--full-w` and `--full-h` (layout pixels, untouched by the lift's scale), with the chip's
+/// padding and border as `--chip-edge-x` and `--chip-edge-y`, and kept up to date as fonts load
+/// or the card resizes. Lifting a card then eases the chip from one size to the other. The
+/// featured card's countdown sits beside its chip in the same layer, so its width goes there too,
+/// as `--count-w`, to center the two as a pair.
 const CHIP_FIT_JS: &str = r"if (!window.__zwipeHandChips) {
+  const px = (cs, a, b) => parseFloat(cs[a]) + parseFloat(cs[b]);
   const fit = (t) => {
-    const chip = t.parentElement;
-    if (!t.isConnected || !chip) { ro.unobserve(t); return; }
+    const layer = t.closest('.home-hand-labels');
+    if (!t.isConnected || !layer) { ro.unobserve(t); return; }
+    if (t.classList.contains('home-hand-countdown')) {
+      layer.style.setProperty('--count-w', t.offsetWidth + 'px');
+      return;
+    }
     const key = t.classList.contains('home-hand-chip-full') ? 'full' : 'short';
-    chip.style.setProperty('--' + key + '-w', t.offsetWidth + 'px');
-    chip.style.setProperty('--' + key + '-h', t.offsetHeight + 'px');
+    layer.style.setProperty('--' + key + '-w', t.offsetWidth + 'px');
+    layer.style.setProperty('--' + key + '-h', t.offsetHeight + 'px');
+    const cs = getComputedStyle(t.parentElement);
+    layer.style.setProperty('--chip-edge-x', px(cs, 'paddingLeft', 'paddingRight') + px(cs, 'borderLeftWidth', 'borderRightWidth') + 'px');
+    layer.style.setProperty('--chip-edge-y', px(cs, 'paddingTop', 'paddingBottom') + px(cs, 'borderTopWidth', 'borderBottomWidth') + 'px');
   };
   const ro = new ResizeObserver((entries) => { for (const e of entries) fit(e.target); });
   const seen = new WeakSet();
   window.__zwipeHandChips = () => {
-    for (const t of document.querySelectorAll('.home-hand-chip-short, .home-hand-chip-full')) {
+    for (const t of document.querySelectorAll('.home-hand-chip-short, .home-hand-chip-full, .home-hand-countdown')) {
       if (!seen.has(t)) { seen.add(t); ro.observe(t); }
     }
   };
@@ -202,10 +212,11 @@ pub fn HomeHand(
 }
 
 /// One card in the hand: a list item holding a link named for what the card is and its card, deck
-/// or set, with its image (the card's name in the card's shape when the image fails) and the
-/// featured card's countdown under it, and beside the link its label chip holding both wordings
-/// (the short one while it rests, the full one while lifted). The chip sits outside the link so
-/// it can stack over the next card's face. The item takes the presses, since a resting card is
+/// or set, with its image (the card's name in the card's shape when the image fails), and beside
+/// the link its label chip holding both wordings (the short one while it rests, the full one
+/// while lifted), followed on the featured card by its countdown, which shows beside the full
+/// wording while lifted. The chip sits outside the link so it can stack over the next card's
+/// face. The item takes the presses, since a resting card is
 /// caught by its posed shape on the item rather than by the link: `onpress` says what pressed
 /// it, and `ongo` is a click or Enter. A finger or a pen focuses the link and keeps it focused,
 /// so tapping elsewhere lowers the card again. `on_flavor_expired` fires once when the countdown reaches zero.
@@ -278,13 +289,9 @@ fn HandLink(
                         },
                     }
                 }
-                // Keyed by the expiry, so a new featured card counts down afresh.
-                for expires_at in expires_at {
-                    Countdown { key: "{expires_at}", expires_at, on_expired: on_flavor_expired }
-                }
             }
             // One chip holding both wordings, so the lift reads as one chip changing its words.
-            span { class: "home-hand-labels",
+            span { class: if expires_at.is_some() { "home-hand-labels home-hand-timed" } else { "home-hand-labels" },
                 span {
                     class: "stat-chip home-hand-chip",
                     "aria-hidden": "true",
@@ -293,6 +300,10 @@ fn HandLink(
                     },
                     span { class: "home-hand-chip-short", {card.area.short_label()} }
                     span { class: "home-hand-chip-full", {card.area.label()} }
+                }
+                // Keyed by the expiry, so a new featured card counts down afresh.
+                for expires_at in expires_at {
+                    Countdown { key: "{expires_at}", expires_at, on_expired: on_flavor_expired }
                 }
             }
         }
@@ -429,13 +440,40 @@ mod tests {
     }
 
     #[test]
-    fn the_featured_card_carries_its_countdown() {
+    fn the_featured_card_carries_its_countdown_beside_its_chip() {
         let html = render(Hand::Dealt {
             cards: vec![card(Area::Featured(Utc::now()), Destination::Commanders)],
             first_deck: false,
         });
-        assert!(html.contains("home-hand-countdown"), "{html}");
         assert!(html.contains("00:00"), "{html}");
+        let labels = html
+            .find(r#"class="home-hand-labels home-hand-timed""#)
+            .expect("the featured card's labels make room for its countdown");
+        let chip = html
+            .find("home-hand-chip-full")
+            .expect("a card has its chip");
+        let countdown = html
+            .find("home-hand-countdown")
+            .expect("the featured card counts down");
+        assert!(
+            labels < chip && chip < countdown,
+            "the countdown follows the chip in its layer: {html}"
+        );
+        assert!(
+            html.find("</a>").expect("a card's link closes") < countdown,
+            "the countdown sits outside the link: {html}"
+        );
+    }
+
+    #[test]
+    fn only_the_featured_card_makes_room_for_a_countdown() {
+        let html = render(Hand::Dealt {
+            cards: vec![card(Area::Suggested, Destination::Commanders)],
+            first_deck: false,
+        });
+        assert!(html.contains(r#"class="home-hand-labels""#), "{html}");
+        assert!(!html.contains("home-hand-timed"), "{html}");
+        assert!(!html.contains("home-hand-countdown"), "{html}");
     }
 
     #[test]

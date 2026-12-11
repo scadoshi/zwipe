@@ -3414,21 +3414,30 @@ html.keyboard-up .swipe-dock-pair {
    from one to the other. A lifted chip reaches past its card only as far as
    the cards beside it (--pose-left, --pose-right, each 60cqi), so an outer
    card's chip stays inside the hand. Lengths are in the card's own width
-   (cqi) or the chip's (%), so the move is a translate. */
+   (cqi) or the chip's (%), so the move is a translate. The featured card's
+   countdown rides beside its chip (home-hand-timed): the chip and the
+   countdown center as one pair (--pair-extra is the countdown and the gap
+   before it), under the same side limits. */
 .home-hand-labels {
+    --chip-inset: 3cqi;
+    --chip-gap: 0.75rem;
+    --pair-gap: var(--space-1);
+    --pair-extra: 0px;
     position: absolute;
     inset: 0;
     container-type: inline-size;
     pointer-events: none;
 }
 
+.home-hand-labels.home-hand-timed {
+    --pair-extra: calc(var(--count-w, 0px) + var(--pair-gap));
+}
+
 .home-hand-chip {
-    --chip-inset: 3cqi;
-    --chip-gap: 0.75rem;
     --chip-lifted: clamp(
             calc(var(--pose-left) * -60cqi),
-            calc(50cqi - 50%),
-            calc(100cqi - 100% + var(--pose-right) * 60cqi)
+            calc(50cqi - 50% - var(--pair-extra) / 2),
+            calc(100cqi - 100% - var(--pair-extra) + var(--pose-right) * 60cqi)
         )
         calc(-100% - var(--chip-gap));
     --tone: var(--text-primary);
@@ -3493,6 +3502,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-card.lifted .home-hand-countdown,
 .home-hand-card:focus-within .home-hand-countdown {
+    translate: var(--count-lifted);
     opacity: 1;
 }
 
@@ -3512,22 +3522,40 @@ html.keyboard-up .swipe-dock-pair {
     }
 
     .home-hand-card:hover .home-hand-countdown {
+        translate: var(--count-lifted);
         opacity: 1;
     }
 }
 
-/* The featured card's countdown, a read-only chip under it, shown with the
-   label chip while the card is lifted. */
+/* The featured card's countdown, a read-only chip just right of its label
+   chip, centered on the chip's line. It travels with the chip and fades with
+   its long words: in over the lift's last 100ms, out first on the way down,
+   never shown at rest. Its place comes from the chip's measured size
+   (--short-w, --full-w, --full-h and the chip's padding and border,
+   --chip-edge-x and --chip-edge-y), since the two are siblings. */
 .home-hand-countdown {
+    --chip-w: calc(var(--full-w, 0px) + var(--chip-edge-x, 0px));
+    --pair-w: calc(var(--chip-w) + var(--pair-gap) + var(--count-w, 0px));
+    --count-lifted: calc(
+            clamp(
+                calc(var(--pose-left) * -60cqi),
+                calc(50cqi - var(--pair-w) / 2),
+                calc(100cqi - var(--pair-w) + var(--pose-right) * 60cqi)
+            ) + var(--chip-w) + var(--pair-gap)
+        )
+        calc(-50% - var(--chip-gap) - (var(--full-h, 0px) + var(--chip-edge-y, 0px)) / 2);
     position: absolute;
-    top: 100%;
-    left: 50%;
-    translate: -50% 0.5rem;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    translate: calc(var(--chip-inset) + var(--short-w, 0px) + var(--chip-edge-x, 0px) + var(--pair-gap)) -50%;
     color: var(--ink-hue-blue, var(--hue-blue, var(--accent-primary)));
     background-color: color-mix(in srgb, var(--hue-blue, var(--accent-primary)) 16%, var(--bg-primary));
     opacity: 0;
     pointer-events: none;
-    transition: opacity 180ms ease;
+    transition:
+        translate 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 100ms ease var(--full-delay, 0ms);
     font-variant-numeric: tabular-nums;
 }
 
@@ -5229,6 +5257,7 @@ h3.group-heading {
     .home-hand-chip,
     .home-hand-chip-short,
     .home-hand-chip-full,
+    .home-hand-countdown,
     .card-stack.tap .card-stack-slot {
         transition: none;
     }
