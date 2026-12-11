@@ -3991,6 +3991,10 @@ html.keyboard-up .swipe-dock-pair {
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         line-clamp: 2;
+        /* A clamped box still draws its cut line inside its padding, so the
+           chip's top and bottom room is border, which clips it. */
+        padding-block: 0;
+        border-block: var(--space-1) solid transparent;
     }
 
     .home-hand[data-selected] > .home-hand-card.lifted .home-hand-chip-short {
@@ -4030,9 +4034,9 @@ html.keyboard-up .swipe-dock-pair {
    stacking context; the hand's clip never holds a fixed box.
 
    The chips leave the card for a layer as wide as the window that ends
-   --space-4 over the card's top (--inspect-top), centered on one row: the
-   label keeps its words on one line, a name wraps to a second and then cuts
-   off. The button stands centered --space-4 under the card's bottom
+   clear over the card's top (--inspect-top), centered on one row: the
+   label keeps its words, and a name too long for the row cuts off on its
+   one line. The button stands centered --space-4 under the card's bottom
    (--inspect-bottom). Both fade in as the card arrives. Sent back
    (data-inspect="back"), the card eases home with its chips and button
    hidden and the veil fading; the veil takes presses until the card is
@@ -4083,7 +4087,7 @@ html.keyboard-up .swipe-dock-pair {
     align-items: flex-end;
     justify-content: center;
     box-sizing: border-box;
-    height: calc(var(--inspect-top) - var(--space-4));
+    height: calc(var(--inspect-top) - var(--space-4) - var(--space-2));
     padding: 0 var(--space-4);
     transform: none;
     visibility: visible;
@@ -4123,16 +4127,13 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .home-hand[data-inspect] > .home-hand-card[data-inspect="open"] .home-hand-name {
-    display: -webkit-box;
+    display: block;
     flex: 0 1 auto;
     min-width: 0;
-    max-width: min(100%, 18rem);
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-align: center;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    max-width: min(100%, 24rem);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .home-hand[data-inspect] > .home-hand-card[data-inspect="open"] .home-hand-chip-short {
