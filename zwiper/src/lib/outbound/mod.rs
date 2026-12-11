@@ -25,6 +25,8 @@ pub mod crash_store;
 pub mod device_store;
 /// The Font pick, kept across launches.
 pub mod font_store;
+/// The places of the hand Home last dealt, kept across launches.
+pub mod hand_places_store;
 /// Platform keyring entry (v1 wrapper on desktop, keyring-core + protected
 /// store on iOS), shared by `session` + `theme_store`.
 #[cfg(not(target_os = "android"))]

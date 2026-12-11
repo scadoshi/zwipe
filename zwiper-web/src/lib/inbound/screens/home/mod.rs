@@ -6,6 +6,7 @@
 
 pub mod hero;
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::{DateTime, Utc};
@@ -23,8 +24,8 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::Figures;
 use zwipe_ui::screens::home::{
-    self, Action, Age, Cached, CachedFigures, Destination, Effect, FlavorCard, HeldHand, SetCard,
-    State,
+    self, Action, Age, Cached, CachedFigures, Destination, Effect, FlavorCard, Hand, HeldHand,
+    SetCard, State,
 };
 use zwipe_ui::telemetry::vocabulary::Screen;
 
@@ -39,6 +40,7 @@ use crate::inbound::session::settings_sync;
 use crate::inbound::shell::{DeckOpener, ScreenFrame};
 use crate::inbound::telemetry;
 use crate::outbound::counts_store::CountsStore;
+use crate::outbound::hand_places_store::HandPlacesStore;
 use crate::outbound::scope_store::ScopeStore;
 use crate::outbound::session_store::SessionStore;
 
@@ -113,6 +115,7 @@ impl Caches {
             flavor: self.flavor.peek().clone(),
             decks,
             hand,
+            places: remembered_places(user),
             now,
         }
     }
@@ -491,6 +494,36 @@ impl Driver {
     }
 }
 
+/// The places this page load last read from or wrote to the store, with their user, so a visit
+/// reads the store once and one that deals the same hand writes nothing.
+static KEPT_PLACES: Mutex<Option<(Option<Uuid>, Vec<usize>)>> = Mutex::new(None);
+
+/// The places of the hand `user` was last dealt, from this page load's copy or else the store.
+fn remembered_places(user: Option<Uuid>) -> Option<Vec<usize>> {
+    let mut kept = KEPT_PLACES.lock().ok()?;
+    if let Some((owner, places)) = kept.as_ref()
+        && *owner == user
+    {
+        return Some(places.clone());
+    }
+    let places = HandPlacesStore::browser().load(user)?;
+    *kept = Some((user, places.clone()));
+    Some(places)
+}
+
+/// Remembers `places` as the hand `user` was last dealt, for the next visit's loading hand.
+fn remember_places(user: Option<Uuid>, places: Vec<usize>) {
+    let Ok(mut kept) = KEPT_PLACES.lock() else {
+        return;
+    };
+    let next = (user, places);
+    if kept.as_ref() == Some(&next) {
+        return;
+    }
+    HandPlacesStore::browser().save(next.0, &next.1);
+    *kept = Some(next);
+}
+
 /// The web's route for a place Home sends the user. The suggested commanders
 /// and the maybeboard share the Commanders page.
 fn route(destination: Destination) -> Route {
@@ -588,6 +621,13 @@ pub fn Home() -> Element {
     let play_style = state.play_style();
     let week = state.week(Utc::now().date_naive());
     drop(state);
+    // The hand just dealt is what the next visit's loading hand stands for.
+    let dealt = matches!(hand, Hand::Dealt { .. }).then(|| hand.label_chars());
+    use_effect(use_reactive!(|dealt| {
+        if let Some(places) = dealt {
+            remember_places(session.peek().as_ref().map(|s| s.user.id), places);
+        }
+    }));
     let explore = home::explore(changelog.read().shown(), Some(Utc::now().date_naive()));
 
     // `?` opens the welcome, Home's own hint.

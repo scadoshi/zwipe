@@ -986,6 +986,51 @@ fn a_single_strip_keeps_the_widest_two_row_card_and_a_bigger_hand_takes_a_share_
 }
 
 #[test]
+fn a_loading_hand_ghosts_as_the_hand_last_dealt_when_the_client_remembers_it() {
+    let (state, _) = load(Cached {
+        places: Some(vec![8, 3, 0]),
+        ..cold()
+    });
+    let hand = state.hand();
+    assert_eq!(hand, Hand::Remembered(vec![8, 3, 0]));
+    assert_eq!(hand.places(), 3);
+    assert_eq!(hand.label_chars(), vec![8, 3, 0]);
+    let (state, _) = load(cold());
+    assert_eq!(state.hand(), Hand::Loading, "nothing remembered");
+}
+
+#[test]
+fn a_hands_places_read_back_from_their_stored_line_for_the_user_they_were_dealt_to() {
+    let user = Some(Uuid::from_u128(7));
+    for owner in [user, None] {
+        for places in [vec![4, 10, 10, 9, 8, 3, 10], vec![8, 3, 0], Vec::new()] {
+            assert_eq!(
+                places_from_line(&places_line(owner, &places), owner),
+                Some(places.clone()),
+                "{owner:?}: {places:?}"
+            );
+        }
+    }
+    let line = places_line(user, &[8, 3, 0]);
+    assert_eq!(places_from_line(&line, Some(Uuid::from_u128(8))), None);
+    assert_eq!(places_from_line(&line, None), None, "signed out");
+    assert_eq!(places_line(None, &[8, 3, 0]), "|8 3 0");
+    assert_eq!(places_from_line("8 3 0", None), None, "no owner");
+    assert_eq!(places_from_line("|8 x 0", None), None, "not a count");
+    assert_eq!(places_from_line("|8 -3", None), None, "not a count");
+    assert_eq!(
+        places_from_line("|1 1 1 1 1 1 1 1 1", None),
+        None,
+        "too many"
+    );
+    assert_eq!(
+        places_from_line("|400", None),
+        None,
+        "no label is that long"
+    );
+}
+
+#[test]
 fn a_gathered_card_has_the_height_the_rows_leave_over_it() {
     let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
     assert!(near(gather_head(7, 1.3), 0.3), "{}", gather_head(7, 1.3));

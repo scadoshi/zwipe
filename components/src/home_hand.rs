@@ -1161,6 +1161,22 @@ mod tests {
     }
 
     #[test]
+    fn a_remembered_hand_ghosts_as_its_own_places() {
+        let html = render(Hand::Remembered(vec![8, 3, 0]));
+        assert_eq!(
+            html.matches("home-hand-face skeleton-bar").count(),
+            3,
+            "{html}"
+        );
+        assert!(
+            html.contains("--strips-a: 2; --chars-a: 11; --strips-b: 0; --chars-b: 0;"),
+            "the ghost makes the room the remembered labels take: {html}"
+        );
+        assert!(!html.contains("stat-chip"), "{html}");
+        assert!(!render(Hand::Remembered(Vec::new())).contains("home-hand"));
+    }
+
+    #[test]
     fn a_mouse_drags_only_a_card_with_a_link() {
         let html = render(Hand::Dealt {
             cards: vec![card(Area::Suggested, Destination::Commanders)],

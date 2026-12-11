@@ -6,6 +6,7 @@
 //! the model's effects, keeping the caches above the router current as
 //! replies land, and maps its destinations to the app's routes.
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::Utc;
@@ -24,7 +25,7 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{
-    self, Action, Age, Cached, CachedFigures, Destination, Effect, HeldHand, SetCard, State,
+    self, Action, Age, Cached, CachedFigures, Destination, Effect, Hand, HeldHand, SetCard, State,
 };
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -41,6 +42,7 @@ use crate::inbound::components::{settings_sync, ui_toast};
 use crate::inbound::router::Router;
 use crate::outbound::count_scope_store::CountScope;
 use crate::outbound::counts_store::PersistCounts;
+use crate::outbound::hand_places_store;
 
 /// Whether this launch has already greeted. Home remounts on every navigation
 /// back to it, so the greeting needs somewhere to remember itself that
@@ -113,6 +115,7 @@ impl Caches {
             flavor,
             decks,
             hand,
+            places: remembered_places(user),
             now: Utc::now(),
         }
     }
@@ -546,6 +549,36 @@ fn scope_of(scope: CountScope) -> Scope {
     }
 }
 
+/// The places this launch last read from or wrote to the store, with their user, so a visit
+/// reads the store once and one that deals the same hand writes nothing.
+static KEPT_PLACES: Mutex<Option<(Option<Uuid>, Vec<usize>)>> = Mutex::new(None);
+
+/// The places of the hand `user` was last dealt, from this launch's copy or else the store.
+fn remembered_places(user: Option<Uuid>) -> Option<Vec<usize>> {
+    let mut kept = KEPT_PLACES.lock().ok()?;
+    if let Some((owner, places)) = kept.as_ref()
+        && *owner == user
+    {
+        return Some(places.clone());
+    }
+    let places = hand_places_store::restored(user)?;
+    *kept = Some((user, places.clone()));
+    Some(places)
+}
+
+/// Remembers `places` as the hand `user` was last dealt, for the next visit's loading hand.
+fn remember_places(user: Option<Uuid>, places: Vec<usize>) {
+    let Ok(mut kept) = KEPT_PLACES.lock() else {
+        return;
+    };
+    let next = (user, places);
+    if kept.as_ref() == Some(&next) {
+        return;
+    }
+    hand_places_store::infallible_save(next.0, &next.1);
+    *kept = Some(next);
+}
+
 /// The app's stored scope for the model's.
 fn count_scope(scope: Scope) -> CountScope {
     match scope {
@@ -624,6 +657,13 @@ pub fn Home() -> Element {
     let play_style = state.play_style();
     let week = state.week(Utc::now().date_naive());
     drop(state);
+    // The hand just dealt is what the next visit's loading hand stands for.
+    let dealt = matches!(hand, Hand::Dealt { .. }).then(|| hand.label_chars());
+    use_effect(use_reactive!(|dealt| {
+        if let Some(places) = dealt {
+            remember_places(session.peek().as_ref().map(|s| s.user.id), places);
+        }
+    }));
     let explore = home::explore(changelog.read().shown(), None);
 
     rsx! {

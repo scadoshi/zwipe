@@ -410,6 +410,8 @@ pub struct Cached {
     pub decks: Option<Vec<DeckProfile>>,
     /// The signed-in user's hand from the last visit, if a copy of theirs is held. Another user's copy is left out.
     pub hand: Option<HeldHand>,
+    /// The places of the hand this user was last dealt ([`Hand::label_chars`]), if the client remembers them, for the card shapes to stand for while the hand loads. Another user's are left out.
+    pub places: Option<Vec<usize>>,
     /// The time Home opens, for the featured card's expiry.
     pub now: DateTime<Utc>,
 }
@@ -1033,8 +1035,12 @@ fn breakdown(name: &str, outcomes: HttpSwipeOutcomes) -> String {
 /// What the hand draws.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Hand {
-    /// Some card is still on its way: the hand ghosts as card shapes.
+    /// Some card is still on its way: the hand ghosts as a full hand's card shapes.
     Loading,
+    /// Some card is still on its way and the hand last dealt is remembered: the hand ghosts as
+    /// that hand's places, each given as how many characters its resting label holds, so the
+    /// hand that lands takes the room its ghost held.
+    Remembered(Vec<usize>),
     /// Every card has settled.
     Dealt {
         /// The cards in the hand's order.
@@ -1045,12 +1051,13 @@ pub enum Hand {
 }
 
 impl Hand {
-    /// How many places the hand fans: its cards plus the first-deck card back, or
-    /// [`LOADING_PLACES`] card shapes while it loads.
+    /// How many places the hand fans: its cards plus the first-deck card back, or while it loads
+    /// the remembered hand's card shapes, [`LOADING_PLACES`] of them when none is remembered.
     #[must_use]
     pub fn places(&self) -> usize {
         match self {
             Self::Loading => LOADING_PLACES,
+            Self::Remembered(places) => places.len(),
             Self::Dealt { cards, first_deck } => {
                 cards.len().saturating_add(usize::from(*first_deck))
             }
@@ -1058,9 +1065,9 @@ impl Hand {
     }
 
     /// How many characters each place's resting label holds, in the hand's order: each card's
-    /// short label, none on the first-deck card back, and a full hand's labels on the card shapes
-    /// while the hand loads. The default face is monospace, so this stands for their width until
-    /// the page measures the words.
+    /// short label, none on the first-deck card back, and while the hand loads the remembered
+    /// hand's, or a full hand's when none is remembered. The default face is monospace, so this
+    /// stands for their width until the page measures the words.
     #[must_use]
     pub fn label_chars(&self) -> Vec<usize> {
         match self {
@@ -1068,6 +1075,7 @@ impl Hand {
                 .iter()
                 .map(|label| label.chars().count())
                 .collect(),
+            Self::Remembered(places) => places.clone(),
             Self::Dealt { cards, first_deck } => cards
                 .iter()
                 .map(|card| card.area.short_label().chars().count())
@@ -1439,6 +1447,39 @@ pub fn gather_rows(index: usize, count: usize) -> Option<usize> {
     Some(rows.saturating_sub(place.row).saturating_sub(1))
 }
 
+/// The most places a remembered hand may hold: every area's card and the first-deck card back.
+const REMEMBERED_PLACES_MOST: usize = LOADING_PLACES + 1;
+
+/// The most characters a remembered place's label may hold. No resting label is as long.
+const REMEMBERED_LABEL_MOST: usize = 32;
+
+/// A dealt hand's places ([`Hand::label_chars`]) and the user it was dealt to, signed out when
+/// `None`, as one line for a client's store: the user's id, a bar, then the counts a space apart.
+#[must_use]
+pub fn places_line(user: Option<Uuid>, places: &[usize]) -> String {
+    let owner = user.map(|id| id.to_string()).unwrap_or_default();
+    let counts: Vec<String> = places.iter().map(usize::to_string).collect();
+    format!("{owner}|{}", counts.join(" "))
+}
+
+/// The places a [`places_line`] holds for `user`, or `None` when the line is another user's or
+/// is not one: no bar, something that is not a count, more places than a hand deals, or a label
+/// longer than any the hand wears.
+#[must_use]
+pub fn places_from_line(line: &str, user: Option<Uuid>) -> Option<Vec<usize>> {
+    let (owner, counts) = line.split_once('|')?;
+    if owner != user.map(|id| id.to_string()).unwrap_or_default() {
+        return None;
+    }
+    let places: Vec<usize> = counts
+        .split_whitespace()
+        .map(|count| count.parse().ok())
+        .collect::<Option<_>>()?;
+    let fits = places.len() <= REMEMBERED_PLACES_MOST
+        && places.iter().all(|&chars| chars <= REMEMBERED_LABEL_MOST);
+    fits.then_some(places)
+}
+
 /// A count as a float, saturating past `u32::MAX`.
 fn count_f64(n: usize) -> f64 {
     u32::try_from(n).map_or_else(|_| f64::from(u32::MAX), f64::from)
@@ -1593,6 +1634,8 @@ pub struct State {
     /// Whether `week` arrived on this visit. A week carried over from an earlier visit can be from a calendar week gone by.
     week_fresh: bool,
     week_failed: bool,
+    /// The places of the hand last dealt, which the card shapes stand for while this one loads.
+    ghost: Option<Vec<usize>>,
     generations: Generations,
 }
 
@@ -1794,6 +1837,7 @@ impl State {
             flavor,
             decks,
             hand,
+            places,
             now,
         } = cached;
         let mine_fresh = mine.is_some_and(|m| m.age == Age::Fresh);
@@ -1808,6 +1852,7 @@ impl State {
         self.flavor_fetch = FlavorFetch::Idle;
         self.decks = decks;
         self.decks_failed = false;
+        self.ghost = places;
         match hand {
             Some(held) => {
                 self.last_deck = Slot::Settled(held.last_deck);
@@ -2052,7 +2097,7 @@ impl State {
             self.last_added.settled(),
         )
         else {
-            return Hand::Loading;
+            return self.ghost.clone().map_or(Hand::Loading, Hand::Remembered);
         };
         let featured = featured.and_then(|flavor| {
             let data = &flavor.card.scryfall_data;

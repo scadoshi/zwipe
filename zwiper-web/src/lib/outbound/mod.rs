@@ -5,6 +5,7 @@ pub mod browser;
 pub mod cards_view_store;
 pub mod counts_store;
 pub mod deck_sort_store;
+pub mod hand_places_store;
 pub mod maybeboard_sort_store;
 pub mod pending_logout;
 pub mod scope_store;
