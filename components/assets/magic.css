@@ -3707,12 +3707,12 @@ html.keyboard-up .swipe-dock-pair {
        top row's outer drop (--fan-drop-narrow) and its corner turned by its
        turn, and the shadow; the second row turns and drops less, and a
        lifted card's 4% below its drop stays inside that. It also holds,
-       gathered or not, the chips under a gathered card (--go-room: a
-       two-line name chip and the gap over it, less the fan's drop it sits
-       in), so a tap moves nothing
+       gathered or not, the button under a gathered card (--go-room: a
+       .btn-action's 2.1875rem and the gap over it, which stands in for the
+       shadow's room), so a tap moves nothing
        below the hand. */
     .home-hand {
-        --go-room: calc(2.75rem + var(--space-2));
+        --go-room: calc(2.1875rem + var(--space-4));
         --label-char: calc(0.6875rem * 0.6);
         --strip-base: calc(3 * var(--space-1) + 5px);
         --chip-half: calc(0.6875rem * 0.7 + 1px);
@@ -3853,7 +3853,7 @@ html.keyboard-up .swipe-dock-pair {
    The piled cards' chips hide at once and their shapes and the card back's
    face take no pointer, so a tap there or anywhere off the gathered card
    fans the hand back. The gathered card's label layer follows it without
-   growing, and its row (home-hand-label-row) hangs under the grown card
+   growing, and its row (home-hand-label-row) stands above the grown card
    as wide as the screen less the page's padding, the label and the name or
    countdown centered side by side, fading in as the card arrives. The
    label keeps one line; a name wraps to a second and then cuts off. Fanned
@@ -3903,10 +3903,10 @@ html.keyboard-up .swipe-dock-pair {
 
     .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-label-row {
         position: absolute;
-        top: calc(100% + var(--space-4));
+        bottom: calc(var(--gather-scale) * 100% + var(--space-4));
         left: 50%;
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: center;
         gap: var(--space-2);
         box-sizing: border-box;
@@ -3966,8 +3966,8 @@ html.keyboard-up .swipe-dock-pair {
 
     /* The gathered card's button: a box over the card's slot that moves
        with it (--gather-x, --gather-y resolve against the slot's size as
-       the card's do), its button centered --space-4 over the grown
-       card's top. Hidden it takes no
+       the card's do), its button centered --space-4 under the card's
+       bottom, which the gathering keeps on the slot's. Hidden it takes no
        focus or pointer; it comes in as the label row does and leaves at
        once when the hand fans back. */
     .home-hand-go {
@@ -3982,7 +3982,7 @@ html.keyboard-up .swipe-dock-pair {
 
     .home-hand-go > .btn-action {
         position: absolute;
-        bottom: calc(var(--gather-scale) * 100% + var(--space-4));
+        top: calc(100% + var(--space-4));
         left: 50%;
         translate: -50% 0;
         white-space: nowrap;
@@ -4001,7 +4001,7 @@ html.keyboard-up .swipe-dock-pair {
 @keyframes home-hand-go-in {
     from {
         opacity: 0;
-        translate: -50% var(--space-2);
+        translate: -50% calc(-1 * var(--space-2));
     }
 }
 
