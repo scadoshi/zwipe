@@ -2,14 +2,14 @@
 //!
 //! Home's data outlives a visit: the client keeps the counters, the playstyle summary, the featured card, the decks, the hand's cards and the scope above its screens, so a return to Home draws them at once. The client hands what it holds to [`Action::Load`] as [`Cached`], the model asks for what is missing or old, and the client writes each reply to its own copy as well as handing it back. The figures come from [`crate::home`] and the colors bar's shares from [`crate::colors`].
 //!
-//! The hand is one card per area, each a link into it: the last deck touched (its commander), a suggested commander, the newest commander maybeboard entry, the featured card and a card from the newest set. A card whose data the user has none of is left out, and a user with no deck ends the hand with a card back that creates the first one.
+//! The hand is one card per area, each a link into it: the last deck touched (its commander), a suggested commander, the newest commander maybeboard entry, the card in the most of the user's decks, the featured card, a card from the newest set and the deck card added last. A card whose data the user has none of is left out, and a user with no deck ends the hand with a card back that creates the first one.
 
 #[cfg(test)]
 mod tests;
 
 use std::cmp::Reverse;
 
-use chrono::{DateTime, Datelike, NaiveDate, TimeDelta, Utc};
+use chrono::{DateTime, Datelike, Days, NaiveDate, TimeDelta, Utc};
 use uuid::Uuid;
 use zwipe_core::content::guides::GUIDES;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
@@ -19,7 +19,9 @@ use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::domain::user::User;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::changelog::HttpChangelog;
-use zwipe_core::http::contracts::suggestions::HttpPlayStyleSummary;
+use zwipe_core::http::contracts::suggestions::{
+    HttpHome, HttpOutcomeDay, HttpPlayStyleSummary, HttpSwipeOutcomes,
+};
 
 use crate::colors::{ColorCounts, Share};
 use crate::generation::{Generation, Ticket};
@@ -92,6 +94,12 @@ pub const DECK_SHORT: &str = "Deck";
 /// The newest set's card's short label, on the card while it rests in the hand.
 pub const SET_SHORT: &str = "Set";
 
+/// The most used card's short label, on the card while it rests in the hand.
+pub const MOST_USED_SHORT: &str = "Most used";
+
+/// The last card added's short label, on the card while it rests in the hand.
+pub const LAST_ADDED_SHORT: &str = "Last added";
+
 /// What the last deck's card is, over it while it is lifted.
 pub const LAST_DECK: &str = "Last deck modified";
 
@@ -106,6 +114,12 @@ pub const FEATURED: &str = "Featured card";
 
 /// What the newest set's card is, over it while it is lifted.
 pub const LATEST_SET: &str = "Latest set";
+
+/// What the card in the most of the user's decks is, over it while it is lifted.
+pub const MOST_USED: &str = "Your most used card";
+
+/// What the deck card added most recently is, over it while it is lifted.
+pub const LAST_ADDED: &str = "Last card added";
 
 /// How many cards a phone's hand shows: the first ones in the hand's order. A hand of more than this many fans only these on a phone and hides the rest.
 pub const NARROW_HAND: usize = 5;
@@ -220,7 +234,38 @@ pub struct SetCard {
     pub card: Card,
 }
 
-/// The hand's cards a client keeps for the next visit, each `None` when the user has none.
+/// The card on the most of the user's decks' mainboards, the hand's most used card.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PetCard {
+    /// The card shown.
+    pub card: Card,
+    /// Decks with the card on their mainboard.
+    pub decks: u32,
+    /// Decks with any mainboard card, never fewer than `decks`.
+    pub of_decks: u32,
+}
+
+/// The deck card added most recently and its deck, the hand's last card.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LastAdded {
+    /// The deck the card opens.
+    pub deck_id: Uuid,
+    /// The deck's name.
+    pub deck_name: String,
+    /// The card shown.
+    pub card: Card,
+}
+
+/// The days with a swipe outcome that the server sent, this calendar week's and the last's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Week {
+    /// The server's UTC date when it answered, today on the chart.
+    pub through: NaiveDate,
+    /// The days with any outcome, oldest first. A day with none is absent.
+    pub days: Vec<HttpOutcomeDay>,
+}
+
+/// What Home keeps for the next visit once the hand has settled: the hand's cards, each `None` when the user has none, and the week that arrived with them.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct HeldHand {
     /// The last deck touched and its commander.
@@ -231,6 +276,12 @@ pub struct HeldHand {
     pub maybe: Option<Card>,
     /// A card from the newest set.
     pub newest_set: Option<SetCard>,
+    /// The card in the most of the user's decks.
+    pub pet: Option<PetCard>,
+    /// The deck card added most recently.
+    pub last_added: Option<LastAdded>,
+    /// The week's swipe outcomes, `None` when none ever arrived.
+    pub week: Option<Week>,
 }
 
 /// What the client holds as Home opens, from its caches above the screens.
@@ -367,6 +418,18 @@ pub enum Action {
         /// The set and its card.
         set: Option<Box<SetCard>>,
     },
+    /// Home's own data arrived for the fetch holding `ticket`: the week's outcomes, the most used card and the last card added.
+    HomeLoaded {
+        /// The ticket from the [`Effect::FetchHome`] this answers.
+        ticket: Ticket,
+        /// What the server answered.
+        home: Box<HttpHome>,
+    },
+    /// The fetch of Home's own data holding `ticket` failed. A week and cards already held stay; with none held, the two cards are left out of the hand.
+    HomeFailed {
+        /// The ticket from the [`Effect::FetchHome`] this answers.
+        ticket: Ticket,
+    },
     /// Fetches the decks again after a failed load, from Recent decks' Retry.
     RetryDecks,
     /// Fetches the playstyle summary again after a failed load, from the colors bar's Retry.
@@ -414,6 +477,8 @@ pub enum Effect {
     FetchMaybeboard(Ticket),
     /// Reads the set catalog, fetching it if the client holds none, picks the set with [`newest_set`], fetches its most played card and answers with [`Action::NewestSetLoaded`] carrying this ticket and the set with its card.
     FetchNewestSet(Ticket),
+    /// Fetches Home's own data and answers with [`Action::HomeLoaded`] or [`Action::HomeFailed`] carrying this ticket.
+    FetchHome(Ticket),
     /// Keeps the hand for the next visit, once every card of it has settled.
     KeepHand(Box<HeldHand>),
     /// Opens this one-time hint if the user hasn't seen it, and records it as seen.
@@ -472,6 +537,10 @@ pub enum Area {
     Featured(DateTime<Utc>),
     /// The newest set, with its name.
     NewestSet(String),
+    /// Playstyle, from the card in the most of the user's decks.
+    MostUsed,
+    /// The deck the last card was added to.
+    LastAdded,
 }
 
 impl Area {
@@ -484,6 +553,8 @@ impl Area {
             Self::Maybeboard => LAST_MAYBE,
             Self::Featured(_) => FEATURED,
             Self::NewestSet(_) => LATEST_SET,
+            Self::MostUsed => MOST_USED,
+            Self::LastAdded => LAST_ADDED,
         }
     }
 
@@ -492,7 +563,11 @@ impl Area {
     pub fn subject(&self) -> Option<&str> {
         match self {
             Self::LastDeck(name) | Self::NewestSet(name) => Some(name),
-            Self::Suggested | Self::Maybeboard | Self::Featured(_) => None,
+            Self::Suggested
+            | Self::Maybeboard
+            | Self::Featured(_)
+            | Self::MostUsed
+            | Self::LastAdded => None,
         }
     }
 
@@ -505,6 +580,8 @@ impl Area {
             Self::Maybeboard => MAYBEBOARD,
             Self::Featured(_) => FEATURED_SHORT,
             Self::NewestSet(_) => SET_SHORT,
+            Self::MostUsed => MOST_USED_SHORT,
+            Self::LastAdded => LAST_ADDED_SHORT,
         }
     }
 }
@@ -540,6 +617,85 @@ impl HandCard {
         let label = self.area.label();
         let subject = self.area.subject().unwrap_or(&self.name);
         format!("{label}: {subject}")
+    }
+}
+
+/// One day of the week chart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WeekDay {
+    /// The UTC date.
+    pub day: NaiveDate,
+    /// What the day's swipes came to, all zero for a day with none. `None` for a day still to come.
+    pub outcomes: Option<HttpSwipeOutcomes>,
+}
+
+/// This week's swipe outcomes, Monday to Sunday, beside last week's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WeekTotals {
+    /// The seven days, Monday first.
+    pub days: [WeekDay; 7],
+    /// Every outcome of this week so far.
+    pub this_week: u64,
+    /// Every outcome of last week over the same days, Monday up to today's weekday.
+    pub last_week: u64,
+}
+
+/// What the week chart draws.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WeekView {
+    /// The week is out and none is held.
+    Loading,
+    /// The fetch failed and none is held.
+    Failed,
+    /// The week, held or fresh.
+    Loaded(WeekTotals),
+}
+
+/// Every outcome of one day.
+fn outcome_total(outcomes: HttpSwipeOutcomes) -> u64 {
+    [outcomes.skipped, outcomes.maybed, outcomes.removed]
+        .into_iter()
+        .fold(outcomes.added, u64::saturating_add)
+}
+
+impl Week {
+    /// The week holding `through`, Monday to Sunday, with last week's total over the same days.
+    fn totals(&self) -> WeekTotals {
+        let through = self.through;
+        let monday = through
+            .checked_sub_days(Days::new(u64::from(
+                through.weekday().num_days_from_monday(),
+            )))
+            .unwrap_or(through);
+        let last_monday = monday.checked_sub_days(Days::new(7)).unwrap_or(monday);
+        let last_through = through.checked_sub_days(Days::new(7)).unwrap_or(through);
+        let on = |day: NaiveDate| {
+            self.days
+                .iter()
+                .find(|held| held.day == day)
+                .map(|held| held.outcomes)
+        };
+        let mut next = Some(monday);
+        let days = [(); 7].map(|()| {
+            let day = next.unwrap_or(NaiveDate::MAX);
+            next = day.succ_opt();
+            WeekDay {
+                day,
+                outcomes: (day <= through).then(|| on(day).unwrap_or_default()),
+            }
+        });
+        let total = |from: NaiveDate, to: NaiveDate| {
+            self.days
+                .iter()
+                .filter(|held| (from..=to).contains(&held.day))
+                .map(|held| outcome_total(held.outcomes))
+                .fold(0, u64::saturating_add)
+        };
+        WeekTotals {
+            days,
+            this_week: total(monday, through),
+            last_week: total(last_monday, last_through),
+        }
     }
 }
 
@@ -710,6 +866,7 @@ struct Generations {
     suggested: Generation,
     maybe: Generation,
     newest_set: Generation,
+    home: Generation,
 }
 
 /// A part with a Retry.
@@ -751,6 +908,10 @@ pub struct State {
     suggested: Slot<Card>,
     maybe: Slot<Card>,
     newest_set: Slot<SetCard>,
+    pet: Slot<PetCard>,
+    last_added: Slot<LastAdded>,
+    week: Option<Week>,
+    week_failed: bool,
     generations: Generations,
 }
 
@@ -877,6 +1038,44 @@ impl State {
                     return self.keep_hand();
                 }
             }
+            Action::HomeLoaded { ticket, home } => {
+                if self.generations.home.is_current(ticket) {
+                    let HttpHome {
+                        through,
+                        week,
+                        pet_card,
+                        last_added,
+                    } = *home;
+                    self.week = Some(Week {
+                        through,
+                        days: week,
+                    });
+                    self.week_failed = false;
+                    self.pet = Slot::Settled(pet_card.map(|pet| PetCard {
+                        card: pet.card,
+                        decks: pet.decks,
+                        of_decks: pet.of_decks,
+                    }));
+                    self.last_added = Slot::Settled(last_added.map(|last| LastAdded {
+                        deck_id: last.deck_id,
+                        deck_name: last.deck_name,
+                        card: last.card,
+                    }));
+                    return self.keep_hand();
+                }
+            }
+            Action::HomeFailed { ticket } => {
+                if self.generations.home.is_current(ticket) {
+                    self.week_failed = true;
+                    if self.pet == Slot::Waiting {
+                        self.pet = Slot::Settled(None);
+                    }
+                    if self.last_added == Slot::Waiting {
+                        self.last_added = Slot::Settled(None);
+                    }
+                    return self.keep_hand();
+                }
+            }
             Action::RetryDecks => return self.retry(Part::Decks).into_iter().collect(),
             Action::RetryPlayStyle => return self.retry(Part::PlayStyle).into_iter().collect(),
             Action::PickScope {
@@ -933,14 +1132,21 @@ impl State {
                 self.suggested = Slot::Settled(held.suggested);
                 self.maybe = Slot::Settled(held.maybe);
                 self.newest_set = Slot::Settled(held.newest_set);
+                self.pet = Slot::Settled(held.pet);
+                self.last_added = Slot::Settled(held.last_added);
+                self.week = held.week;
             }
             None => {
                 self.last_deck = Slot::Waiting;
                 self.suggested = Slot::Waiting;
                 self.maybe = Slot::Waiting;
                 self.newest_set = Slot::Waiting;
+                self.pet = Slot::Waiting;
+                self.last_added = Slot::Waiting;
+                self.week = None;
             }
         }
+        self.week_failed = false;
 
         let mut effects = Vec::new();
         if user.is_some() {
@@ -964,10 +1170,13 @@ impl State {
             effects.push(Effect::FetchMaybeboard(
                 self.generations.maybe.next_ticket(),
             ));
+            effects.push(Effect::FetchHome(self.generations.home.next_ticket()));
         } else {
             self.last_deck = Slot::Settled(None);
             self.suggested = Slot::Settled(None);
             self.maybe = Slot::Settled(None);
+            self.pet = Slot::Settled(None);
+            self.last_added = Slot::Settled(None);
         }
         effects.push(Effect::FetchNewestSet(
             self.generations.newest_set.next_ticket(),
@@ -1005,11 +1214,15 @@ impl State {
             Slot::Settled(suggested),
             Slot::Settled(maybe),
             Slot::Settled(newest_set),
+            Slot::Settled(pet),
+            Slot::Settled(last_added),
         ) = (
             &self.last_deck,
             &self.suggested,
             &self.maybe,
             &self.newest_set,
+            &self.pet,
+            &self.last_added,
         )
         else {
             return Vec::new();
@@ -1022,6 +1235,9 @@ impl State {
             suggested: suggested.clone(),
             maybe: maybe.clone(),
             newest_set: newest_set.clone(),
+            pet: pet.clone(),
+            last_added: last_added.clone(),
+            week: self.week.clone(),
         }))]
     }
 
@@ -1091,6 +1307,16 @@ impl State {
         }
     }
 
+    /// What the week chart draws. A week held shows even after a failed refetch.
+    #[must_use]
+    pub fn week(&self) -> WeekView {
+        match (&self.week, self.week_failed) {
+            (Some(week), _) => WeekView::Loaded(week.totals()),
+            (None, true) => WeekView::Failed,
+            (None, false) => WeekView::Loading,
+        }
+    }
+
     /// What the colors bar draws. A summary held shows even after a failed refetch.
     #[must_use]
     pub fn play_style(&self) -> PlayStyle {
@@ -1110,7 +1336,7 @@ impl State {
         }
     }
 
-    /// The hand: the last deck's commander, the suggested commander, the newest maybeboard entry, the featured card and the newest set's card, each only when the user has one, then the first-deck card back for a user with no deck. It ghosts until every card has settled.
+    /// The hand: the last deck's commander, the suggested commander, the newest maybeboard entry, the most used card, the featured card, the newest set's card and the last card added, each only when the user has one, then the first-deck card back for a user with no deck. It ghosts until every card has settled.
     #[must_use]
     pub fn hand(&self) -> Hand {
         let featured = match (&self.flavor, self.flavor_fetch) {
@@ -1118,13 +1344,24 @@ impl State {
             (None, FlavorFetch::Failed) => Some(None),
             (None, FlavorFetch::Idle | FlavorFetch::Out) => None,
         };
-        let (Some(last_deck), Some(suggested), Some(maybe), Some(featured), Some(newest_set)) = (
+        let (
+            Some(last_deck),
+            Some(suggested),
+            Some(maybe),
+            Some(pet),
+            Some(featured),
+            Some(newest_set),
+            Some(last_added),
+        ) = (
             self.last_deck.settled(),
             self.suggested.settled(),
             self.maybe.settled(),
+            self.pet.settled(),
             featured,
             self.newest_set.settled(),
-        ) else {
+            self.last_added.settled(),
+        )
+        else {
             return Hand::Loading;
         };
         let featured = featured.and_then(|flavor| {
@@ -1150,6 +1387,7 @@ impl State {
             suggested.map(|card| HandCard::of(Area::Suggested, card, Destination::Commanders)),
             maybe
                 .map(|card| HandCard::of(Area::Maybeboard, card, Destination::CommanderMaybeboard)),
+            pet.map(|pet| HandCard::of(Area::MostUsed, &pet.card, Destination::Playstyle)),
             featured,
             newest_set.map(|set| {
                 HandCard::of(
@@ -1157,6 +1395,9 @@ impl State {
                     &set.card,
                     Destination::Set(set.code.clone()),
                 )
+            }),
+            last_added.map(|last| {
+                HandCard::of(Area::LastAdded, &last.card, Destination::Deck(last.deck_id))
             }),
         ]
         .into_iter()

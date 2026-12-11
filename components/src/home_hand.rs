@@ -344,7 +344,12 @@ fn HandLink(
     let destination = card.destination.clone();
     let expires_at = match card.area {
         Area::Featured(at) => Some(at),
-        Area::LastDeck(_) | Area::Suggested | Area::Maybeboard | Area::NewestSet(_) => None,
+        Area::LastDeck(_)
+        | Area::Suggested
+        | Area::Maybeboard
+        | Area::NewestSet(_)
+        | Area::MostUsed
+        | Area::LastAdded => None,
     };
     rsx! {
         li {
@@ -544,6 +549,29 @@ mod tests {
         assert!(html.contains(home::FIRST_DECK), "{html}");
         assert!(html.contains(home::NEW_DECK), "{html}");
         assert!(html.contains("backs.scryfall.io"), "{html}");
+    }
+
+    #[test]
+    fn the_most_used_and_last_added_cards_wear_both_wordings_and_no_countdown() {
+        let html = render(Hand::Dealt {
+            cards: vec![
+                card(Area::MostUsed, Destination::Playstyle),
+                card(Area::LastAdded, Destination::Deck(Uuid::nil())),
+            ],
+            first_deck: false,
+        });
+        for words in [
+            home::MOST_USED_SHORT,
+            home::MOST_USED,
+            home::LAST_ADDED_SHORT,
+            home::LAST_ADDED,
+            "aria-label=\"Your most used card: Atraxa\"",
+            "aria-label=\"Last card added: Atraxa\"",
+        ] {
+            assert!(html.contains(words), "{words}: {html}");
+        }
+        assert!(!html.contains("home-hand-timed"), "{html}");
+        assert!(!html.to_lowercase().contains("pet card"), "{html}");
     }
 
     #[test]

@@ -176,6 +176,7 @@ impl Driver {
             Effect::FetchCommander { ticket, card_id } => self.fetch_commander(ticket, card_id),
             Effect::FetchSuggested(ticket) => self.fetch_suggested(ticket),
             Effect::FetchMaybeboard(ticket) => self.fetch_maybeboard(ticket),
+            Effect::FetchHome(ticket) => self.fetch_home(ticket),
             Effect::FetchNewestSet(ticket) => self.fetch_newest_set(ticket),
             Effect::KeepHand(held) => self.keep_hand(*held),
             Effect::OfferHint(hint) => {
@@ -430,6 +431,23 @@ impl Driver {
                 .and_then(|cards| cards.into_iter().next())
                 .map(Box::new);
             self.dispatch(Action::MaybeboardLoaded { ticket, card });
+        });
+    }
+
+    /// Fetches the week's swipe outcomes, the most used card and the last card added.
+    fn fetch_home(self, ticket: Ticket) {
+        let authed = self.authed;
+        spawn(async move {
+            let reply = authed
+                .run_quiet("home_own", |c, s| async move { c.home(&s).await })
+                .await;
+            self.dispatch(match reply {
+                Some(home) => Action::HomeLoaded {
+                    ticket,
+                    home: Box::new(home),
+                },
+                None => Action::HomeFailed { ticket },
+            });
         });
     }
 

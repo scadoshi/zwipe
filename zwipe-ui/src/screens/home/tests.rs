@@ -1,7 +1,9 @@
 use chrono::{Duration, TimeZone};
 use zwipe_core::domain::user::{Email, Username};
 use zwipe_core::http::contracts::changelog::HttpRelease;
-use zwipe_core::http::contracts::suggestions::{HttpColorCards, HttpColorMap};
+use zwipe_core::http::contracts::suggestions::{
+    HttpColorCards, HttpColorMap, HttpLastAdded, HttpPetCard,
+};
 
 use super::*;
 use crate::test_support::{card, deck_profile};
@@ -158,6 +160,56 @@ fn maybe_ticket(e: &Effect) -> Option<Ticket> {
     }
 }
 
+fn home_ticket(e: &Effect) -> Option<Ticket> {
+    if let Effect::FetchHome(t) = e {
+        Some(*t)
+    } else {
+        None
+    }
+}
+
+/// The deck Home's last card was added to.
+fn brews() -> Uuid {
+    Uuid::from_u128(42)
+}
+
+/// A UTC date of December 2026, whose 7th and 14th are Mondays.
+fn december(day: u32) -> NaiveDate {
+    NaiveDate::from_ymd_opt(2026, 12, day).unwrap()
+}
+
+/// One day's outcomes as the server sends them.
+fn outcome_day(day: u32, [added, skipped, maybed, removed]: [u64; 4]) -> HttpOutcomeDay {
+    HttpOutcomeDay {
+        day: december(day),
+        outcomes: HttpSwipeOutcomes {
+            added,
+            skipped,
+            maybed,
+            removed,
+        },
+    }
+}
+
+/// Home's own reply on Wednesday the 16th: Sol Ring in three of four decks, Counterspell added last to Brews, and `week`.
+fn home_reply(week: Vec<HttpOutcomeDay>) -> Box<HttpHome> {
+    Box::new(HttpHome {
+        through: december(16),
+        week,
+        pet_card: Some(HttpPetCard {
+            card: card("Sol Ring"),
+            decks: 3,
+            of_decks: 4,
+        }),
+        last_added: Some(HttpLastAdded {
+            card: card("Counterspell"),
+            deck_id: brews(),
+            deck_name: "Brews".to_owned(),
+            added_at: noon(),
+        }),
+    })
+}
+
 fn set_ticket(e: &Effect) -> Option<Ticket> {
     if let Effect::FetchNewestSet(t) = e {
         Some(*t)
@@ -174,7 +226,7 @@ fn commander_ticket(e: &Effect) -> Option<Ticket> {
     }
 }
 
-/// Answers every fetch of a cold load: `decks`, then the last deck's commander when asked for, the top suggestion, the newest maybeboard entry, the featured card and the newest set's card. Returns the effects of the last reply.
+/// Answers every fetch of a cold load: `decks`, then the last deck's commander when asked for, the top suggestion, the newest maybeboard entry, Home's own reply, the featured card and the newest set's card. Returns the effects of the last reply.
 fn deal(
     state: &mut State,
     effects: &[Effect],
@@ -198,6 +250,10 @@ fn deal(
     let _ = state.update(Action::MaybeboardLoaded {
         ticket: ticket_of(effects, maybe_ticket),
         card: Some(Box::new(card("Ezuri, Renegade Leader"))),
+    });
+    let _ = state.update(Action::HomeLoaded {
+        ticket: ticket_of(effects, home_ticket),
+        home: home_reply(Vec::new()),
     });
     let _ = state.update(Action::FlavorLoaded {
         ticket: ticket_of(effects, flavor_ticket),
@@ -248,6 +304,7 @@ fn a_cold_load_asks_for_everything_then_offers_the_hint() {
         Effect::FetchDecks(_),
         Effect::FetchSuggested(_),
         Effect::FetchMaybeboard(_),
+        Effect::FetchHome(_),
         Effect::FetchNewestSet(_),
         Effect::FetchFlavor(_),
         Effect::OfferHint(OneTimeHint::FirstLogin),
@@ -509,8 +566,10 @@ fn the_hand_deals_one_card_per_area_in_order_once_every_card_settles() {
                 "Elves".to_owned(),
                 SUGGESTED.to_owned(),
                 LAST_MAYBE.to_owned(),
+                MOST_USED.to_owned(),
                 FEATURED.to_owned(),
                 "Duskmourn: House of Horror".to_owned(),
+                LAST_ADDED.to_owned(),
             ],
             false
         )
@@ -530,12 +589,26 @@ fn the_hand_deals_one_card_per_area_in_order_once_every_card_settles() {
             Destination::Deck(elves.id),
             Destination::Commanders,
             Destination::CommanderMaybeboard,
+            Destination::Playstyle,
             Destination::Card {
                 slug: "llanowar-elves".to_owned(),
                 id: featured_id,
             },
             Destination::Set("dsk".to_owned()),
+            Destination::Deck(brews()),
         ]
+    );
+    let names: Vec<String> = cards.iter().map(HandCard::accessible_name).collect();
+    assert_eq!(
+        (
+            names.get(3).map(String::as_str),
+            names.last().map(String::as_str)
+        ),
+        (
+            Some("Your most used card: Sol Ring"),
+            Some("Last card added: Counterspell")
+        ),
+        "neither names a deck: the card's own name follows"
     );
     assert_eq!(
         cards.first().map(HandCard::accessible_name).as_deref(),
@@ -888,6 +961,8 @@ fn a_resting_card_names_its_area_and_a_lifted_one_says_what_it_is() {
         Area::Maybeboard,
         Area::Featured(noon()),
         Area::NewestSet("Duskmourn".to_owned()),
+        Area::MostUsed,
+        Area::LastAdded,
     ];
     assert_eq!(
         areas
@@ -899,6 +974,207 @@ fn a_resting_card_names_its_area_and_a_lifted_one_says_what_it_is() {
             ("Maybeboard", "Last commander added to maybeboard"),
             ("Featured", "Featured card"),
             ("Set", "Latest set"),
+            ("Most used", "Your most used card"),
+            ("Last added", "Last card added"),
         ]
     );
+}
+
+#[test]
+fn the_hand_ghosts_until_homes_own_reply_lands() {
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::DecksLoaded {
+        ticket: ticket_of(&effects, decks_ticket),
+        decks: Vec::new(),
+    });
+    let _ = state.update(Action::SuggestedLoaded {
+        ticket: ticket_of(&effects, suggested_ticket),
+        card: None,
+    });
+    let _ = state.update(Action::MaybeboardLoaded {
+        ticket: ticket_of(&effects, maybe_ticket),
+        card: None,
+    });
+    let _ = state.update(Action::FlavorLoaded {
+        ticket: ticket_of(&effects, flavor_ticket),
+        flavor: Box::new(flavor("Llanowar Elves")),
+    });
+    let _ = state.update(Action::NewestSetLoaded {
+        ticket: ticket_of(&effects, set_ticket),
+        set: None,
+    });
+    assert_eq!(state.hand(), Hand::Loading, "the two cards are still out");
+    let kept = state.update(Action::HomeLoaded {
+        ticket: ticket_of(&effects, home_ticket),
+        home: home_reply(Vec::new()),
+    });
+    assert!(matches!(kept.as_slice(), [Effect::KeepHand(_)]), "{kept:?}");
+    assert_eq!(
+        labels(&state.hand()).0,
+        [MOST_USED, FEATURED, LAST_ADDED].map(str::to_owned)
+    );
+}
+
+#[test]
+fn a_reply_with_neither_card_leaves_both_out() {
+    let (mut state, effects) = load(cold());
+    let _ = deal(&mut state, &effects, Vec::new(), None);
+    let _ = state.update(Action::HomeLoaded {
+        ticket: ticket_of(&effects, home_ticket),
+        home: Box::new(HttpHome {
+            through: december(16),
+            week: Vec::new(),
+            pet_card: None,
+            last_added: None,
+        }),
+    });
+    let (labels, _) = labels(&state.hand());
+    assert!(
+        !labels.iter().any(|l| l == MOST_USED || l == LAST_ADDED),
+        "{labels:?}"
+    );
+}
+
+#[test]
+fn a_failed_home_fetch_deals_the_hand_without_its_two_cards() {
+    let (mut state, effects) = load(cold());
+    let failed = state.update(Action::HomeFailed {
+        ticket: ticket_of(&effects, home_ticket),
+    });
+    assert!(failed.is_empty(), "the other cards are still out");
+    assert_eq!(state.week(), WeekView::Failed);
+    assert_eq!(state.pet, Slot::Settled(None));
+    assert_eq!(state.last_added, Slot::Settled(None));
+}
+
+#[test]
+fn a_failed_home_refetch_keeps_what_is_held() {
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::HomeLoaded {
+        ticket: ticket_of(&effects, home_ticket),
+        home: home_reply(vec![outcome_day(14, [1, 2, 3, 4])]),
+    });
+    let kept = deal(&mut state, &effects, Vec::new(), None);
+    let [Effect::KeepHand(held)] = kept.as_slice() else {
+        panic!("the settled hand is kept: {kept:?}");
+    };
+    assert!(held.week.is_some(), "the week is kept with the hand");
+    let before = state.week();
+
+    let (mut state, effects) = load(Cached {
+        hand: Some(*held.clone()),
+        ..cold()
+    });
+    assert_eq!(state.week(), before, "drawn at once from the copy held");
+    let _ = state.update(Action::HomeFailed {
+        ticket: ticket_of(&effects, home_ticket),
+    });
+    assert_eq!(state.week(), before);
+    assert!(matches!(state.pet, Slot::Settled(Some(_))));
+    assert!(matches!(state.last_added, Slot::Settled(Some(_))));
+}
+
+#[test]
+fn a_late_home_reply_is_ignored() {
+    let (mut state, effects) = load(cold());
+    let older = ticket_of(&effects, home_ticket);
+    let _ = state.update(Action::Load(Box::new(cold())));
+    assert!(
+        state
+            .update(Action::HomeLoaded {
+                ticket: older,
+                home: home_reply(Vec::new()),
+            })
+            .is_empty()
+    );
+    assert!(
+        state
+            .update(Action::HomeFailed { ticket: older })
+            .is_empty()
+    );
+    assert_eq!(state.pet, Slot::Waiting);
+    assert_eq!(state.week(), WeekView::Loading);
+}
+
+#[test]
+fn a_signed_out_home_asks_for_no_home_data() {
+    let (state, effects) = load(Cached {
+        now: noon(),
+        ..Cached::default()
+    });
+    assert!(!effects.iter().any(|e| home_ticket(e).is_some()));
+    assert_eq!(state.pet, Slot::Settled(None));
+    assert_eq!(state.last_added, Slot::Settled(None));
+}
+
+#[test]
+fn the_week_runs_monday_to_sunday_with_days_to_come_empty() {
+    let (mut state, effects) = load(cold());
+    assert_eq!(state.week(), WeekView::Loading);
+    let _ = state.update(Action::HomeLoaded {
+        ticket: ticket_of(&effects, home_ticket),
+        home: home_reply(vec![
+            outcome_day(7, [10, 0, 0, 0]),
+            outcome_day(9, [0, 5, 0, 0]),
+            outcome_day(10, [100, 100, 100, 100]),
+            outcome_day(14, [4, 9, 2, 1]),
+            outcome_day(16, [1, 1, 1, 0]),
+        ]),
+    });
+    let WeekView::Loaded(week) = state.week() else {
+        panic!("the week landed");
+    };
+    assert_eq!(
+        week.days.map(|d| d.day),
+        [14, 15, 16, 17, 18, 19, 20].map(december),
+        "Monday first"
+    );
+    let zero = HttpSwipeOutcomes::default();
+    assert_eq!(
+        week.days.map(|d| d.outcomes),
+        [
+            Some(outcome_day(14, [4, 9, 2, 1]).outcomes),
+            Some(zero),
+            Some(outcome_day(16, [1, 1, 1, 0]).outcomes),
+            None,
+            None,
+            None,
+            None,
+        ],
+        "a day with no row is zero, a day past today is none"
+    );
+    assert_eq!(week.this_week, 19);
+    assert_eq!(
+        week.last_week, 15,
+        "last week's Monday to Wednesday, not its Thursday"
+    );
+}
+
+#[test]
+fn a_sunday_week_ends_today_and_a_monday_week_starts_today() {
+    let week_on = |through: u32, days: Vec<HttpOutcomeDay>| {
+        Week {
+            through: december(through),
+            days,
+        }
+        .totals()
+    };
+    let sunday = week_on(
+        20,
+        vec![outcome_day(13, [1, 0, 0, 0]), outcome_day(20, [0, 0, 2, 0])],
+    );
+    assert_eq!(sunday.days.map(|d| d.day).first(), Some(&december(14)));
+    assert!(sunday.days.iter().all(|d| d.outcomes.is_some()));
+    assert_eq!((sunday.this_week, sunday.last_week), (2, 1));
+
+    let monday = week_on(
+        14,
+        vec![outcome_day(7, [3, 0, 0, 0]), outcome_day(8, [9, 9, 9, 9])],
+    );
+    assert_eq!(monday.days.map(|d| d.day).first(), Some(&december(14)));
+    assert_eq!(
+        monday.days.iter().filter(|d| d.outcomes.is_some()).count(),
+        1
+    );
+    assert_eq!((monday.this_week, monday.last_week), (0, 3));
 }
