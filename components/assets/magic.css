@@ -3822,6 +3822,142 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
+/* A phone's full-screen card (data-full, set by home_hand.rs): a tapped card
+   leaves the hand for a fixed box over its slot (--slot-left, --slot-top,
+   --slot-width), then moves (--full-x, --full-y) and grows (--full-scale)
+   about its bottom center to the middle of the screen, upright, over the
+   header and the veil. The fixed box shares its first frame with the slot
+   and the card's transforms keep their list, so the move eases from where
+   the card was. The slot keeps its height. The hand stops isolating, so the
+   card (300), its labels (301) and the veil (299, the hand's next sibling)
+   stack together in the page's stacking context; the hand's clip and the
+   label layer's container never hold a fixed box, since neither makes one.
+   The labels leave the card for a layer as wide as the screen and as tall
+   as the room above the card (--full-card-top), stacked at its foot and
+   centered at a chip's usual size, fading in as the card arrives; a long
+   name ends in an ellipsis at the screen's padding. Lowered
+   (data-full="back"), the card eases home with its labels hidden and the
+   veil fading, and the veil takes taps until the card is back, so a tap
+   meant for it never lands on the page. The veil is a sheet's: the overlay
+   wash and a blur. While a card is open nothing scrolls. */
+.home-hand:has(> .home-hand-card[data-full]) {
+    isolation: auto;
+}
+
+.home-hand-card[data-full] {
+    --lift-z: 300;
+    --lift-z-time: 0s;
+    aspect-ratio: 488 / 680;
+}
+
+.home-hand-card[data-full] > .home-hand-link {
+    position: fixed;
+    top: var(--slot-top);
+    left: var(--slot-left);
+    width: var(--slot-width);
+    margin: 0;
+}
+
+.home-hand-card[data-full="open"] > .home-hand-link {
+    --drag-x: var(--full-x);
+    --drag-y: var(--full-y);
+    --lift-turn: calc(-1 * var(--pose-turn));
+    --lift-rise: calc(-1 * var(--pose-drop));
+    --lift-scale: var(--full-scale);
+    touch-action: none;
+}
+
+.home-hand-card[data-full="back"] > .home-hand-labels {
+    visibility: hidden;
+}
+
+.home-hand-card[data-full="open"] > .home-hand-labels {
+    position: fixed;
+    inset: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    height: var(--full-card-top);
+    padding: 0 var(--space-4) var(--space-3);
+    transform: none;
+    transition: none;
+    animation: home-hand-full-labels 140ms ease 120ms both;
+}
+
+.home-hand-card[data-full="open"] .home-hand-chip,
+.home-hand-card[data-full="open"] .home-hand-countdown {
+    position: static;
+    box-sizing: border-box;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    padding: var(--space-1) var(--space-3);
+    font-size: 0.875rem;
+    translate: none;
+    opacity: 1;
+    transition: none;
+}
+
+.home-hand-card[data-full="open"] .home-hand-chip-short {
+    display: none;
+}
+
+.home-hand-card[data-full="open"] .home-hand-chip-full {
+    position: static;
+    width: auto;
+    max-width: none;
+    white-space: normal;
+    text-align: center;
+    translate: none;
+    opacity: 1;
+    transition: none;
+}
+
+.home-hand-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 299;
+    margin: 0;
+    visibility: hidden;
+    opacity: 0;
+    background: var(--bg-overlay);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    pointer-events: none;
+    /* iOS Safari sends a tap on a plain div to its click handler only when it shows a pointer. */
+    cursor: pointer;
+    touch-action: none;
+    transition:
+        opacity 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        visibility 0s linear 240ms;
+}
+
+.home-hand:has(> .home-hand-card[data-full]) + .home-hand-veil {
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+        opacity 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        visibility 0s;
+}
+
+.home-hand:has(> .home-hand-card[data-full="open"]) + .home-hand-veil {
+    opacity: 1;
+}
+
+:root:has(.home-hand-card[data-full="open"]),
+.screen-content:has(.home-hand-card[data-full="open"]) {
+    overflow-y: hidden;
+}
+
+@keyframes home-hand-full-labels {
+    from {
+        opacity: 0;
+    }
+}
+
 /* Recent decks beside Explore, tops aligned; one column under 900px, the
    decks first. */
 .home-split {
@@ -5682,8 +5818,14 @@ h3.group-heading {
     .home-hand-chip-short,
     .home-hand-chip-full,
     .home-hand-countdown,
-    .card-stack.tap .card-stack-slot {
+    .card-stack.tap .card-stack-slot,
+    .home-hand-veil,
+    .home-hand:has(> .home-hand-card[data-full]) + .home-hand-veil {
         transition: none;
+    }
+
+    .home-hand-card[data-full="open"] > .home-hand-labels {
+        animation: none;
     }
 
     .action-dock:not(.sheet-dock),

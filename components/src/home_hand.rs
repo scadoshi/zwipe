@@ -7,8 +7,9 @@
 //! card eases out of the hand and straightens, and its chip travels to center above it and says
 //! what the card is ("Last deck modified", "Featured card"). Under a mouse the lifted card leans
 //! toward the pointer with the deck page's card tilt and its shine. A click or Enter goes there.
-//! On a phone a lifted card does not rise: it straightens, comes to the front and grows a little
-//! where it stands, and its chip widens in place on its corner with the name or countdown under it.
+//! On a phone a tapped card leaves the hand for the middle of the screen, upright and as large as
+//! fits, over a veil that blurs and dims the page, with its long label and the name or countdown
+//! centered above it ([`FULL_JS`]). A tap on it goes there; a tap on the veil puts it back.
 //! A mouse can also pick a card up and drag it about the window, and let go it springs back into
 //! its slot without going anywhere ([`DRAG_JS`]).
 //! On a touch screen the first tap lifts a card and the second goes. A hand of more than
@@ -183,6 +184,68 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
   document.addEventListener('selectstart', (e) => { if (d) e.preventDefault(); });
 }";
 
+/// Puts a card a phone has lifted in the middle of the screen, installed once per page as
+/// `window.__zwipeHandFull` and called with the lifted card's index, or -1 when none is.
+///
+/// Under 600px the lifted card's link goes on a fixed box over its slot (`--slot-left`,
+/// `--slot-top`, `--slot-width`) marked `data-full="open"`, and moves and grows about its bottom
+/// center by `--full-x`, `--full-y` and `--full-scale` to `FILL` of the screen's width, or less so
+/// the card and `LABEL_REM` of label room above it fit between `MARGIN` px edges. The card and
+/// its label room sit centered on the screen together. Its label layer fills the screen above the
+/// card's top (`--full-card-top`). Lowered, the card is marked `data-full="back"`, loses focus so
+/// the in-place lift lets go too, and eases home for `BACK` ms before it rejoins the hand; under
+/// `prefers-reduced-motion` it rejoins at once. Wider screens never open. magic.css draws it and
+/// the veil behind it.
+const FULL_JS: &str = r"if (!window.__zwipeHandFull) {
+  const PHONE = '(max-width: 599px)', BACK = 260, FILL = 0.86, MARGIN = 16, LABEL_REM = 5.5;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const parts = (li) => [li.querySelector(':scope > .home-hand-link'), li.querySelector(':scope > .home-hand-labels')];
+  const timers = new WeakMap();
+  const lower = (li) => {
+    const [link, labels] = parts(li);
+    li.dataset.full = 'back';
+    if (li.contains(document.activeElement)) document.activeElement.blur();
+    for (const v of ['--full-x', '--full-y', '--full-scale']) link?.style.removeProperty(v);
+    clearTimeout(timers.get(li));
+    timers.set(li, setTimeout(() => {
+      if (li.dataset.full !== 'back') return;
+      delete li.dataset.full;
+      for (const v of ['--slot-left', '--slot-top', '--slot-width']) link?.style.removeProperty(v);
+      labels?.style.removeProperty('--full-card-top');
+    }, still() ? 0 : BACK));
+  };
+  const raise = (li) => {
+    const [link, labels] = parts(li);
+    if (!link || !labels) return;
+    clearTimeout(timers.get(li));
+    const r = li.getBoundingClientRect();
+    if (!r.width) return;
+    const h = link.offsetHeight || r.width * 680 / 488;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const vw = document.documentElement.clientWidth, vh = innerHeight, room = LABEL_REM * rem;
+    const w = Math.max(r.width, Math.min(vw * FILL, (vh - 2 * MARGIN - room) * 488 / 680));
+    const ch = w * 680 / 488;
+    const top = Math.max(MARGIN + room, (vh - room - ch) / 2 + room);
+    const s = link.style;
+    s.setProperty('--slot-left', r.left + 'px');
+    s.setProperty('--slot-top', r.top + 'px');
+    s.setProperty('--slot-width', r.width + 'px');
+    s.setProperty('--full-x', vw / 2 - (r.left + r.width / 2) + 'px');
+    s.setProperty('--full-y', top + ch - (r.top + h) + 'px');
+    s.setProperty('--full-scale', String(w / r.width));
+    labels.style.setProperty('--full-card-top', top + 'px');
+    li.dataset.full = 'open';
+  };
+  window.__zwipeHandFull = (index) => requestAnimationFrame(() => {
+    const hand = document.querySelector('ul.home-hand');
+    if (!hand) return;
+    const li = index >= 0 && matchMedia(PHONE).matches ? hand.children[index] : null;
+    const target = li?.classList.contains('home-hand-card') ? li : null;
+    for (const open of hand.querySelectorAll(':scope > [data-full=open]')) if (open !== target) lower(open);
+    if (target && target.dataset.full !== 'open') raise(target);
+  });
+}";
+
 /// What pressed a card: a finger or a pen lifts the card before it goes, a mouse or a key goes
 /// at once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -289,6 +352,11 @@ pub fn HomeHand(
     });
     // The card a touch has lifted, which the next tap on it opens.
     let mut lifted: Signal<Option<usize>> = use_signal(|| None);
+    // On a phone the lifted card fills the screen, which the script follows from here.
+    use_effect(move || {
+        let index = lifted().map_or_else(|| "-1".to_owned(), |index| index.to_string());
+        document::eval(&format!("{FULL_JS}\nwindow.__zwipeHandFull({index});"));
+    });
     // What last pressed a card, cleared by the click it leads to, so an Enter after a touch goes.
     let mut pressed: Signal<Option<Press>> = use_signal(|| None);
     let count = hand.places();
@@ -361,6 +429,13 @@ pub fn HomeHand(
                     }
                 }
             }
+        }
+        // Blurs and dims the page behind a card a phone has lifted to fill the screen; a tap on it
+        // puts the card back. It must follow the hand, whose open card its rules look for.
+        div {
+            class: "home-hand-veil",
+            "aria-hidden": "true",
+            onclick: move |_| lifted.set(None),
         }
     }
 }
@@ -710,6 +785,23 @@ mod tests {
             html.matches("home-hand-link").count(),
             1,
             "the card has its link and the card back has none: {html}"
+        );
+    }
+
+    #[test]
+    fn the_veil_follows_the_hand_for_a_phones_full_screen_card() {
+        let html = render(Hand::Dealt {
+            cards: vec![card(Area::Suggested, Destination::Commanders)],
+            first_deck: false,
+        });
+        let hand_end = html.find("</ul>").expect("the hand closes");
+        let veil = html
+            .find(r#"<div class="home-hand-veil" aria-hidden="true">"#)
+            .expect("the hand has its veil");
+        assert_eq!(hand_end + "</ul>".len(), veil, "{html}");
+        assert!(
+            FULL_JS.contains("(max-width: 599px)"),
+            "only a phone opens a card: {FULL_JS}"
         );
     }
 
