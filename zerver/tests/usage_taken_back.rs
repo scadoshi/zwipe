@@ -326,3 +326,157 @@ async fn an_undo_across_midnight_takes_back_from_the_week_and_day_the_add_counte
         "Activity's ADDED, the week's swipes, the day's and the platform's are all back: {totals:?}"
     );
 }
+
+/// One card's signal in `deck` with every outcome given.
+fn signal_in(card: Uuid, deck: Uuid, [added, skipped, maybed, removed]: [u32; 4]) -> Value {
+    json!({
+        "card_oracle_id": card, "deck_id": deck,
+        "shown": added.saturating_add(skipped).saturating_add(maybed),
+        "added": added, "skipped": skipped, "maybed": maybed, "removed": removed
+    })
+}
+
+/// The account's added, skipped, maybed and removed counts on the database's
+/// UTC day.
+const TODAY: &str = "SELECT COALESCE(SUM(added), 0)::int8, COALESCE(SUM(skipped), 0)::int8,
+            COALESCE(SUM(maybed), 0)::int8, COALESCE(SUM(removed), 0)::int8
+     FROM user_daily_activity
+     WHERE user_id = $1 AND day = (NOW() AT TIME ZONE 'UTC')::date";
+
+/// The account's added, skipped, maybed and removed counts over every day.
+const EVERY_DAY: &str = "SELECT COALESCE(SUM(added), 0)::int8, COALESCE(SUM(skipped), 0)::int8,
+            COALESCE(SUM(maybed), 0)::int8, COALESCE(SUM(removed), 0)::int8
+     FROM user_daily_activity WHERE user_id = $1";
+
+/// Runs `counts`, one of [`TODAY`] and [`EVERY_DAY`], for the fixture's account.
+async fn day_outcomes(f: &Fixture, counts: &'static str) -> (i64, i64, i64, i64) {
+    sqlx::query_as(counts)
+        .bind(f.user_id)
+        .fetch_one(&f.pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test]
+async fn a_flush_counts_its_signals_as_the_days_outcomes(pool: sqlx::PgPool) {
+    let f = Fixture::new(pool, "dayoutcomes").await;
+    f.flush(3, json!([]), json!([]), json!({})).await;
+    assert_eq!(
+        day_outcomes(&f, TODAY).await,
+        (0, 0, 0, 0),
+        "swipes with no signal are no outcome"
+    );
+
+    f.flush(
+        2,
+        json!([signal_in(f.bolt, f.deck_id, [2, 1, 1, 1])]),
+        json!([]),
+        json!({}),
+    )
+    .await;
+    assert_eq!(day_outcomes(&f, TODAY).await, (2, 1, 1, 1));
+
+    f.flush(
+        1,
+        json!([signal_in(f.bolt, f.deck_id, [1, 0, 2, 0])]),
+        json!([]),
+        json!({}),
+    )
+    .await;
+    assert_eq!(
+        day_outcomes(&f, TODAY).await,
+        (3, 1, 3, 1),
+        "a second flush adds to the day"
+    );
+    let week: (i64, i64, i64, i64) = sqlx::query_as(
+        "SELECT added::int8, skipped::int8, maybed::int8, removed::int8
+         FROM user_week_signal WHERE user_id = $1",
+    )
+    .bind(f.user_id)
+    .fetch_one(&f.pool)
+    .await
+    .unwrap();
+    assert_eq!(week, (3, 1, 3, 1), "the day's outcomes are the week's");
+}
+
+#[sqlx::test]
+async fn an_undo_takes_the_days_outcomes_back_and_stops_at_zero(pool: sqlx::PgPool) {
+    let f = Fixture::new(pool, "dayundo").await;
+    f.flush(
+        2,
+        json!([signal_in(f.bolt, f.deck_id, [2, 1, 1, 1])]),
+        json!([]),
+        json!({}),
+    )
+    .await;
+
+    f.flush(
+        0,
+        json!([]),
+        json!([]),
+        json!({ "signals": [signal_in(f.bolt, f.deck_id, [1, 0, 1, 1])] }),
+    )
+    .await;
+    assert_eq!(
+        day_outcomes(&f, TODAY).await,
+        (1, 1, 0, 0),
+        "what the undo took back is off the day"
+    );
+
+    f.flush(
+        0,
+        json!([]),
+        json!([]),
+        json!({ "signals": [signal_in(f.bolt, f.deck_id, [5, 5, 5, 5])] }),
+    )
+    .await;
+    assert_eq!(
+        day_outcomes(&f, TODAY).await,
+        (0, 0, 0, 0),
+        "every outcome stops at zero"
+    );
+}
+
+#[sqlx::test]
+async fn an_undo_across_midnight_takes_the_outcome_back_from_yesterday(pool: sqlx::PgPool) {
+    let f = Fixture::new(pool, "dayundomidnight").await;
+    f.flush(
+        2,
+        json!([signal_in(f.bolt, f.deck_id, [2, 1, 0, 0])]),
+        json!([]),
+        json!({}),
+    )
+    .await;
+    // The swipes counted before the day rolled over.
+    sqlx::query("UPDATE user_daily_activity SET day = day - 1 WHERE user_id = $1")
+        .bind(f.user_id)
+        .execute(&f.pool)
+        .await
+        .unwrap();
+    f.flush(
+        1,
+        json!([signal_in(f.bolt, f.deck_id, [1, 0, 0, 0])]),
+        json!([]),
+        json!({}),
+    )
+    .await;
+
+    // Two adds come back: today's one first, then one of yesterday's two.
+    f.flush(
+        0,
+        json!([]),
+        json!([]),
+        json!({ "signals": [signal_in(f.bolt, f.deck_id, [2, 0, 0, 0])] }),
+    )
+    .await;
+    assert_eq!(
+        day_outcomes(&f, TODAY).await,
+        (0, 0, 0, 0),
+        "today gives up its add first"
+    );
+    assert_eq!(
+        day_outcomes(&f, EVERY_DAY).await,
+        (1, 1, 0, 0),
+        "yesterday gives up the rest and keeps what was not taken back"
+    );
+}

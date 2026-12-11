@@ -179,8 +179,11 @@ LEFT JOIN seed_swipes s ON s.day = d.day
 WHERE d.swipes > 0 OR d.searches > 0
 GROUP BY d.day, d.searches;
 
-INSERT INTO user_daily_activity (user_id, day, swipes_right, swipes_left, swipes_up, swipes_down, searches)
-SELECT (SELECT id FROM seed_user), day, right_, left_, up_, 0, searches
+INSERT INTO user_daily_activity
+    (user_id, day, swipes_right, swipes_left, swipes_up, swipes_down, searches,
+     added, skipped, maybed, removed)
+SELECT (SELECT id FROM seed_user), day, right_, left_, up_, 0, searches,
+       added, skipped, maybed, removed
 FROM seed_daily;
 
 INSERT INTO user_week_signal
