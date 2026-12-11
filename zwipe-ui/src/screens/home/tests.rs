@@ -756,44 +756,141 @@ fn a_small_hand_keeps_its_step_and_a_big_one_reaches_the_bounds() {
 }
 
 #[test]
-fn a_phones_hand_steps_each_card_one_step_below_the_one_before_whatever_its_size() {
-    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
-    for count in 1..=NARROW_HAND {
-        let first = narrow_stair_pose(0, count);
-        assert!(near(first.drop_rem, 0.0), "{count}: {first:?}");
-        for index in 1..count {
-            let before = narrow_stair_pose(index.saturating_sub(1), count);
-            let card = narrow_stair_pose(index, count);
-            assert!(
-                near(card.drop_rem - before.drop_rem, NARROW_CARD_STEP_REM),
-                "card {index} of {count}: {before:?} then {card:?}"
-            );
-        }
-    }
+fn a_phones_hand_stands_its_first_four_in_the_top_row_and_the_rest_below() {
+    let places = |count: usize| -> Vec<(usize, usize, usize)> {
+        (0..count)
+            .map(|index| narrow_place(index, count).unwrap())
+            .map(|place| (place.row, place.column, place.row_len))
+            .collect()
+    };
+    assert_eq!(places(3), vec![(0, 0, 3), (0, 1, 3), (0, 2, 3)]);
+    assert_eq!(places(4), vec![(0, 0, 4), (0, 1, 4), (0, 2, 4), (0, 3, 4)]);
+    assert_eq!(places(5).last(), Some(&(1, 0, 1)));
+    assert_eq!(
+        places(7),
+        vec![
+            (0, 0, 4),
+            (0, 1, 4),
+            (0, 2, 4),
+            (0, 3, 4),
+            (1, 0, 3),
+            (1, 1, 3),
+            (1, 2, 3),
+        ]
+    );
+    assert_eq!(places(NARROW_HAND).last(), Some(&(1, 3, 4)));
+    assert_eq!(narrow_place(3, 3), None, "past the hand");
+    assert_eq!(
+        narrow_place(NARROW_HAND, NARROW_HAND + 1),
+        None,
+        "past a phone's hand"
+    );
 }
 
 #[test]
-fn a_phones_hand_turns_a_little_along_the_fan() {
+fn each_row_of_a_phones_hand_is_its_own_shallow_fan() {
     let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
     for count in 1..=NARROW_HAND {
         for index in 0..count {
-            let wide = fan_pose(index, count);
-            let narrow = narrow_stair_pose(index, count);
+            let place = narrow_place(index, count).unwrap();
+            let wide = fan_pose(place.column, place.row_len);
             assert!(
-                near(narrow.turn_deg, wide.turn_deg * NARROW_TURN_SCALE)
-                    && narrow.turn_deg.abs() <= 3.0 + 1e-9,
-                "card {index} of {count}: {narrow:?}"
+                near(place.pose.turn_deg, wide.turn_deg * NARROW_FAN_SCALE)
+                    && near(place.pose.drop_rem, wide.drop_rem * NARROW_FAN_SCALE),
+                "card {index} of {count}: {place:?}"
             );
         }
     }
-    let outer = narrow_stair_pose(NARROW_HAND.saturating_sub(1), NARROW_HAND);
+    let top_right = narrow_place(3, 7).unwrap().pose;
     assert!(
-        near(outer.turn_deg, 3.0) && near(outer.drop_rem, 9.0),
-        "{outer:?}"
+        near(top_right.turn_deg, 3.15) && near(top_right.drop_rem, 0.432),
+        "{top_right:?}"
+    );
+    let bottom_left = narrow_place(4, 7).unwrap().pose;
+    assert!(
+        near(bottom_left.turn_deg, -2.1) && near(bottom_left.drop_rem, 0.192),
+        "a bottom row card turns in its own row: {bottom_left:?}"
+    );
+}
+
+#[test]
+fn only_a_card_with_a_neighbor_to_its_right_in_its_row_is_covered() {
+    let covered: Vec<bool> = (0..7)
+        .map(|index| narrow_place(index, 7).unwrap().covered())
+        .collect();
+    assert_eq!(covered, vec![true, true, true, false, true, true, false]);
+    let rights: Vec<usize> = (0..7)
+        .map(|index| narrow_place(index, 7).unwrap().right())
+        .collect();
+    assert_eq!(rights, vec![3, 2, 1, 0, 2, 1, 0]);
+}
+
+#[test]
+fn a_phones_rows_count_the_labels_their_covered_cards_show() {
+    let full = [
+        DECK_SHORT,
+        COMMANDERS,
+        MAYBEBOARD,
+        MOST_USED_SHORT,
+        FEATURED_SHORT,
+        SET_SHORT,
+        LAST_ADDED_SHORT,
+    ]
+    .map(|label| label.chars().count());
+    assert_eq!(
+        narrow_rows(&full),
+        vec![
+            NarrowRow {
+                strips: 3,
+                chars: 24
+            },
+            NarrowRow {
+                strips: 2,
+                chars: 11
+            },
+        ]
     );
     assert_eq!(
-        narrow_stair_pose(NARROW_HAND, NARROW_HAND),
-        FanPose::default()
+        narrow_rows(&[4, 10]),
+        vec![NarrowRow {
+            strips: 1,
+            chars: 4
+        }]
+    );
+    assert_eq!(narrow_rows(&[]), Vec::new());
+    assert_eq!(
+        narrow_rows(&[1; 9]),
+        vec![
+            NarrowRow {
+                strips: 3,
+                chars: 3
+            };
+            2
+        ],
+        "a place past a phone's hand counts for nothing"
+    );
+}
+
+#[test]
+fn a_hands_labels_are_its_cards_short_labels_and_its_ghosts_stand_for_a_full_hands() {
+    let hand = Hand::Dealt {
+        cards: vec![HandCard {
+            area: Area::Suggested,
+            name: "Atraxa".to_owned(),
+            image: None,
+            destination: Destination::Commanders,
+        }],
+        first_deck: true,
+    };
+    assert_eq!(hand.label_chars(), vec![COMMANDERS.chars().count(), 0]);
+    let ghosts = Hand::Loading.label_chars();
+    assert_eq!(ghosts.len(), Hand::Loading.places());
+    let full =
+        [DECK_SHORT, COMMANDERS, MAYBEBOARD, MOST_USED_SHORT].map(|label| label.chars().count());
+    assert_eq!(
+        narrow_rows(&ghosts).first(),
+        narrow_rows(&full).first(),
+        "the ghost's top row is as wide as a full hand's"
     );
 }
 

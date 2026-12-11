@@ -121,8 +121,21 @@ pub const MOST_USED: &str = "Your most used card";
 /// What the deck card added most recently is, over it while it is lifted.
 pub const LAST_ADDED: &str = "Last card added";
 
-/// How many cards a phone's hand shows: the first ones in the hand's order. A hand of more than this many fans only these on a phone and hides the rest.
-pub const NARROW_HAND: usize = 7;
+/// How many cards stand in a row of a phone's hand: the top row holds the hand's first ones, the
+/// second row the rest.
+pub const NARROW_ROW: usize = 4;
+
+/// How many cards a phone's hand shows, in two rows of [`NARROW_ROW`]: the first ones in the
+/// hand's order. A hand of more than this many hides the rest on a phone.
+pub const NARROW_HAND: usize = 2 * NARROW_ROW;
+
+/// How many card shapes the hand ghosts while it loads: one per area.
+pub const LOADING_PLACES: usize = 7;
+
+/// How many label characters each card shape stands for while the hand loads, so a phone's ghost
+/// rows come out the size a full hand's do: a full hand's top row shows the labels of its first
+/// three cards ("Deck", "Commanders", "Maybeboard"), eight characters each on average.
+pub const GHOST_LABEL_CHARS: usize = 8;
 
 /// How far each card in a small hand turns from the one beside it, in degrees.
 const FAN_STEP_DEG: f64 = 7.0;
@@ -136,15 +149,9 @@ const FAN_MAX_TURN_DEG: f64 = 12.0;
 /// The most an outer card drops below the middle, in rem, however many cards the hand holds.
 const FAN_MAX_DROP_REM: f64 = 2.0;
 
-/// How much of the fan's turn a phone's hand keeps, so its staircase still reads as a hand: at
-/// most 3 degrees at the ends.
-const NARROW_TURN_SCALE: f64 = 0.25;
-
-/// How far each card in a phone's hand sits below the one before it, in rem: a resting label's
-/// height (one 0.6875rem line and its border, about 1.09rem) and a gap. A label straddles its
-/// card's top edge and later cards draw over earlier ones, so a card one step lower keeps both its
-/// top edge and its own label clear under the label before it.
-const NARROW_CARD_STEP_REM: f64 = 1.5;
+/// How much of the [`fan_pose`] arc each row of a phone's hand keeps: a row of four turns its outer
+/// cards 3.15 degrees and drops them 0.432rem, a small held hand.
+const NARROW_FAN_SCALE: f64 = 0.3;
 
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -935,14 +942,29 @@ pub enum Hand {
 
 impl Hand {
     /// How many places the hand fans: its cards plus the first-deck card back, or
-    /// [`NARROW_HAND`] card shapes while it loads.
+    /// [`LOADING_PLACES`] card shapes while it loads.
     #[must_use]
     pub fn places(&self) -> usize {
         match self {
-            Self::Loading => NARROW_HAND,
+            Self::Loading => LOADING_PLACES,
             Self::Dealt { cards, first_deck } => {
                 cards.len().saturating_add(usize::from(*first_deck))
             }
+        }
+    }
+
+    /// How many characters each place's resting label holds, in the hand's order: each card's short
+    /// label, none on the first-deck card back, and [`GHOST_LABEL_CHARS`] on each card shape while
+    /// the hand loads. The labels are set in a monospace face, so this is their width.
+    #[must_use]
+    pub fn label_chars(&self) -> Vec<usize> {
+        match self {
+            Self::Loading => vec![GHOST_LABEL_CHARS; LOADING_PLACES],
+            Self::Dealt { cards, first_deck } => cards
+                .iter()
+                .map(|card| card.area.short_label().chars().count())
+                .chain(first_deck.then_some(0))
+                .collect(),
         }
     }
 }
@@ -985,18 +1007,90 @@ pub fn fan_pose(index: usize, count: usize) -> FanPose {
     }
 }
 
-/// The pose of the card at `index` in a phone's hand of `count`: a staircase falling left to right,
-/// each card `NARROW_CARD_STEP_REM` below the one before, turned a little along the [`fan_pose`]
-/// arc (`NARROW_TURN_SCALE` of its turn). A card past the hand gets no pose.
-#[must_use]
-pub fn narrow_stair_pose(index: usize, count: usize) -> FanPose {
-    let Some(steps) = u32::try_from(index).ok().filter(|_| index < count) else {
-        return FanPose::default();
-    };
-    FanPose {
-        turn_deg: fan_pose(index, count).turn_deg * NARROW_TURN_SCALE,
-        drop_rem: f64::from(steps) * NARROW_CARD_STEP_REM,
+/// Where a card stands in a phone's hand: its row, its place in the row and its pose there.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct NarrowPlace {
+    /// The card's row, 0 for the top one.
+    pub row: usize,
+    /// The card's place in its row, 0 for the leftmost.
+    pub column: usize,
+    /// How many cards its row holds.
+    pub row_len: usize,
+    /// The card's turn and drop in its row's own small fan.
+    pub pose: FanPose,
+}
+
+impl NarrowPlace {
+    /// How many cards stand to its right in its row.
+    #[must_use]
+    pub fn right(&self) -> usize {
+        self.row_len.saturating_sub(self.column).saturating_sub(1)
     }
+
+    /// Whether the next card in its row lies over it from the right, so the card shows only a
+    /// strip, which has to hold its label.
+    #[must_use]
+    pub fn covered(&self) -> bool {
+        self.right() > 0
+    }
+}
+
+/// Where the card at `index` stands in a phone's hand of `count`: the first [`NARROW_ROW`] cards
+/// in the top row and the rest in the second, each row a fan of its own, the [`fan_pose`] of the
+/// card's place in its row made shallower by `NARROW_FAN_SCALE`. A card past the hand or past
+/// [`NARROW_HAND`] has no place.
+#[must_use]
+pub fn narrow_place(index: usize, count: usize) -> Option<NarrowPlace> {
+    let count = count.min(NARROW_HAND);
+    if index >= count {
+        return None;
+    }
+    let row = index.checked_div(NARROW_ROW)?;
+    let column = index.checked_rem(NARROW_ROW)?;
+    let row_len = count
+        .saturating_sub(row.saturating_mul(NARROW_ROW))
+        .min(NARROW_ROW);
+    let FanPose { turn_deg, drop_rem } = fan_pose(column, row_len);
+    Some(NarrowPlace {
+        row,
+        column,
+        row_len,
+        pose: FanPose {
+            turn_deg: turn_deg * NARROW_FAN_SCALE,
+            drop_rem: drop_rem * NARROW_FAN_SCALE,
+        },
+    })
+}
+
+/// How much label room a row of a phone's hand needs: how many of its cards are covered by the
+/// next one, each showing a strip that holds its label, and how many characters those labels hold
+/// together. The row's last card shows whole, so its label needs no room.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct NarrowRow {
+    /// How many of the row's cards show only a strip.
+    pub strips: usize,
+    /// How many characters the labels on those strips hold together.
+    pub chars: usize,
+}
+
+/// The label room each row of a phone's hand needs, top row first, for a hand whose places' labels
+/// hold `label_chars` characters each, in the hand's order (as [`Hand::label_chars`] gives them).
+/// Places past [`NARROW_HAND`] are hidden on a phone and count for nothing.
+#[must_use]
+pub fn narrow_rows(label_chars: &[usize]) -> Vec<NarrowRow> {
+    let shown = label_chars
+        .get(..label_chars.len().min(NARROW_HAND))
+        .unwrap_or_default();
+    shown
+        .chunks(NARROW_ROW)
+        .map(|row| {
+            let covered = row.get(..row.len().saturating_sub(1)).unwrap_or_default();
+            NarrowRow {
+                strips: covered.len(),
+                chars: covered.iter().sum(),
+            }
+        })
+        .collect()
 }
 
 /// The featured card's countdown to `expires_at` from `now`, as `mm:ss`, `00:00` once it has passed.

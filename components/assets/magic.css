@@ -3657,36 +3657,75 @@ html.keyboard-up .swipe-dock-pair {
     background-color: var(--bg-primary);
 }
 
-/* A phone's hand: a hand of more than seven shows its first seven, as a
-   staircase falling left to right: each card 1.5rem below the one before
-   (--drop-narrow) and turned at most 3deg (--turn-narrow). The cards are
-   big and close: each shows 36% of itself past the one before, so seven
-   take about a third of the hand's width each, and a hand of few stops at
-   9rem a card. A resting chip keeps its place on its card's top edge. The
-   step is that chip's height (one 0.6875rem line, 1.09rem with its border)
-   and a gap, and later cards draw over earlier ones, so each chip sits
-   clear above the next card's top edge and above the next card's chip. */
+/* A phone's hand: two rows, the first four cards over the rest, each row
+   centered and a small fan of its own (--turn-narrow, --drop-narrow, at most
+   3.15deg and 0.43rem). A hand of more than eight shows its first eight.
+   The list keeps the hand's order: each card's row (--row-narrow) orders
+   it before or after the hand's ::before, a full-width item that breaks
+   the line between the rows.
+
+   A resting chip stays on its own card's top edge and nothing covers it:
+   a card the next one covers (--covered) shows a strip as wide as its own
+   chip and a 3px gap, and a row's last card shows whole. A strip is the
+   chip's inset and its padding and border (--strip-base) plus its words,
+   --strip-ch characters of the 0.6875rem monospace type at 0.6em each.
+   The fan only widens the gap: each card in a row turns further right than
+   the one before, and a turn carries a card's upper part sideways in step
+   with its height. A card is as wide as the row with the most label room
+   leaves, at most 7rem, 1px short of full so rounding never wraps a row. */
 @media (max-width: 599px) {
-    /* Side room is 5% of the page's width each side: an outer card's
-       corner, turned 3deg, reaches 0.073 of a card past its slot, about 2%
-       of the page. Room above holds a lifted card and its chip of two lines
-       (2.05rem with its border): the card rises 1.5rem over the top step and
-       grows 6%, and its chip sits 0.75rem over it, both grown 6%, so 4.5rem
-       plus 0.084 of a card. Room below holds the lowest step
-       (--fan-drop-narrow), the last card's corner turned by its turn, and
-       the shadow. */
+    /* The hand reaches over the page's side padding, its cards 0.625rem from
+       the screen's edges, room for an outer card's top corner, which turns
+       out 0.077 of a card (0.54rem at 7rem). It reaches up into the gap over
+       it too, 0.5rem under the Playstyle bar: room above holds only a lifted
+       card and its chip of two lines (2.05rem with its border). The card
+       rises 1.5rem and grows 6%, and its chip sits 0.75rem over it, both
+       grown 6%, so 4.5rem plus 0.084 of a card. Room below holds the top
+       row's outer drop (--fan-drop-narrow), its corner turned by its turn,
+       and the shadow; the second row turns and drops no further. Lifted
+       chips reach past their card by at least a three-letter label's strip
+       for each card beside it (--hand-strip). */
     .home-hand {
-        --hand-w: min(9rem, calc(100% / (0.36 * var(--hand-count-narrow) + 0.64)));
-        --hand-strip: 36cqi;
-        padding: calc(4.5rem + var(--hand-w) * 0.084) 5%
+        --label-char: calc(0.6875rem * 0.6);
+        --strip-base: calc(3 * var(--space-1) + 5px);
+        --hand-w: min(
+            7rem,
+            calc(100% - var(--strips-a) * var(--strip-base) - var(--chars-a) * var(--label-char) - 1px),
+            calc(100% - var(--strips-b) * var(--strip-base) - var(--chars-b) * var(--label-char) - 1px)
+        );
+        --hand-strip: calc(var(--strip-base) + 3 * var(--label-char));
+        flex-wrap: wrap;
+        margin: calc(var(--space-2) - var(--space-6)) calc(-1 * var(--space-4)) 0;
+        padding: calc(4.5rem + var(--hand-w) * 0.084) 0.625rem
             calc(var(--fan-drop-narrow) + var(--hand-w) * 0.5 * sin(var(--fan-turn-narrow)) + var(--space-2));
     }
 
+    .home-hand::before {
+        content: "";
+        order: 1;
+        flex-basis: 100%;
+        height: 0;
+    }
+
+    /* The second row stands clear under the first: below the first row's
+       lowest corner (its outer drop and half a card turned by its turn), its
+       chips' tops (half a chip, 0.545rem, and half a card turned by its own
+       turn, no more than the first row's) and a gap. A strip never runs
+       wider than its card, so a label cut short on a tiny screen leaves no
+       hole between the cards. */
     .home-hand-card {
         --pose-turn: var(--turn-narrow);
         --pose-drop: var(--drop-narrow);
+        --pose-left: var(--left-narrow);
         --pose-right: var(--right-narrow);
-        margin-left: calc(var(--hand-w) * -0.64);
+        --strip: min(var(--hand-w), calc(var(--strip-base) + var(--strip-ch) * var(--label-char)));
+        order: calc(2 * var(--row-narrow));
+        margin: calc(var(--row-narrow) * (var(--fan-drop-narrow) + var(--hand-w) * sin(var(--fan-turn-narrow)) + 0.75rem))
+            calc(var(--covered) * (var(--strip) - var(--hand-w))) 0 0;
+    }
+
+    .home-hand-labels {
+        --chip-inset: var(--space-1);
     }
 
     .home-hand-extra {

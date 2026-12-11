@@ -1,5 +1,5 @@
 //! Home's hand: real cards fanned in an arc across the page, one per area, each a link into it. On
-//! a phone the cards stand in a staircase instead, each a step below the one before.
+//! a phone the cards stand in two rows instead, the first four over the rest, each row a small fan.
 //!
 //! Each card wears a small label chip naming its area, straddling the card's top edge at its left,
 //! drawn over the neighboring cards so its words always show. Under a mouse or keyboard focus a
@@ -19,8 +19,8 @@ use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
 use zwipe_ui::screens::home::{
-    self, Area, Destination, FanPose, Hand, HandCard, NARROW_HAND, countdown, fan_pose,
-    narrow_stair_pose,
+    self, Area, Destination, FanPose, Hand, HandCard, NARROW_HAND, NARROW_ROW, countdown, fan_pose,
+    narrow_place, narrow_rows,
 };
 
 use crate::card_lift::standard_back_url;
@@ -39,8 +39,8 @@ const TICK_MS: u32 = 1000;
 /// padding and border as `--chip-edge-x` and `--chip-edge-y`, and kept up to date as fonts load
 /// or the card resizes. Lifting a card then eases the chip from one size to the other. The
 /// featured card's countdown sits beside its chip in the same layer, so its width goes there too,
-/// as `--count-w`, to center the two as a pair. The clear room beside the row of cards goes on
-/// the hand as `--hand-free`, which lets an end card keep its chips centered.
+/// as `--count-w`, to center the two as a pair. The clear room beside the widest row of cards goes
+/// on the hand as `--hand-free`, which lets an end card keep its chips centered.
 const CHIP_FIT_JS: &str = r"if (!window.__zwipeHandChips) {
   const px = (cs, a, b) => parseFloat(cs[a]) + parseFloat(cs[b]);
   const fit = (t) => {
@@ -60,8 +60,8 @@ const CHIP_FIT_JS: &str = r"if (!window.__zwipeHandChips) {
   const ro = new ResizeObserver((entries) => { for (const e of entries) fit(e.target); });
   const seen = new WeakSet();
   const room = (hand) => {
-    const first = hand.querySelector(':scope > li');
-    const free = first ? first.getBoundingClientRect().left - hand.getBoundingClientRect().left : 0;
+    const lefts = [...hand.children].map((li) => li.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => r.left);
+    const free = lefts.length ? Math.min(...lefts) - hand.getBoundingClientRect().left : 0;
     hand.style.setProperty('--hand-free', Math.max(0, Math.floor(free) - 8) + 'px');
   };
   const hands = new ResizeObserver((entries) => { for (const e of entries) room(e.target); });
@@ -202,32 +202,54 @@ impl Press {
     }
 }
 
-/// The custom properties that place a card at `index` in a hand of `count`, wide and on a phone:
-/// its turn and drop (on a phone, its turn and its step down the staircase), and how many cards
-/// sit to its left and right, which bound how far its lifted chip may reach past it.
-fn pose_style(index: usize, count: usize) -> String {
-    let narrow_count = count.min(NARROW_HAND);
-    let wide = fan_pose(index, count);
-    let narrow = narrow_stair_pose(index, narrow_count);
-    let FanPose { turn_deg, drop_rem } = wide;
+/// The custom properties that place a card at `index` in a hand of `count` whose places' labels
+/// hold `label_chars` characters each. Wide: its turn and drop, and how many cards sit to its left
+/// and right, which bound how far its lifted chip may reach past it. On a phone: the same within
+/// its row, the row, whether the next card covers it (`--covered`, 1 or 0) and so how many label
+/// characters its strip must show (`--strip-ch`).
+fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
+    let FanPose { turn_deg, drop_rem } = fan_pose(index, count);
     let right = count.saturating_sub(index).saturating_sub(1);
-    let right_narrow = narrow_count.saturating_sub(index).saturating_sub(1);
+    let narrow = narrow_place(index, count).unwrap_or_default();
+    let covered = narrow.covered();
+    let strip_chars = if covered {
+        label_chars.get(index).copied().unwrap_or(0)
+    } else {
+        0
+    };
     format!(
-        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --turn-narrow: {:.2}deg; --drop-narrow: {:.2}rem; --left: {index}; --right: {right}; --right-narrow: {right_narrow};",
-        narrow.turn_deg, narrow.drop_rem
+        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --left: {index}; --right: {right}; --turn-narrow: {:.2}deg; --drop-narrow: {:.2}rem; --row-narrow: {}; --left-narrow: {}; --right-narrow: {}; --covered: {}; --strip-ch: {strip_chars};",
+        narrow.pose.turn_deg,
+        narrow.pose.drop_rem,
+        narrow.row,
+        narrow.column,
+        narrow.right(),
+        u8::from(covered),
     )
 }
 
-/// The custom properties of a hand of `count`: its counts wide and on a phone, and its outer
-/// card's turn and drop on each (on a phone, its last card's, the lowest step), which size the
-/// room under the hand.
-fn hand_style(count: usize) -> String {
-    let narrow = count.min(NARROW_HAND);
+/// The custom properties of a hand of `count` whose places' labels hold `label_chars` characters
+/// each: its count and its outer card's turn and drop, wide and on a phone (there the top row's
+/// right end, the most any card turns and drops), which size the room under the hand and between
+/// a phone's rows; and each phone row's label room (`a` the top row, `b` the second, zero when
+/// there is none), which sizes a phone's cards.
+fn hand_style(count: usize, label_chars: &[usize]) -> String {
     let outer = fan_pose(count.saturating_sub(1), count);
-    let outer_narrow = narrow_stair_pose(narrow.saturating_sub(1), narrow);
+    let top_end = count.min(NARROW_ROW).saturating_sub(1);
+    let outer_narrow = narrow_place(top_end, count).unwrap_or_default().pose;
+    let rows = narrow_rows(label_chars);
+    let top = rows.first().copied().unwrap_or_default();
+    let bottom = rows.get(1).copied().unwrap_or_default();
     format!(
-        "--hand-count: {count}; --hand-count-narrow: {narrow}; --fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --fan-turn-narrow: {:.2}deg; --fan-drop-narrow: {:.2}rem;",
-        outer.turn_deg, outer.drop_rem, outer_narrow.turn_deg, outer_narrow.drop_rem
+        "--hand-count: {count}; --fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --fan-turn-narrow: {:.2}deg; --fan-drop-narrow: {:.2}rem; --strips-a: {}; --chars-a: {}; --strips-b: {}; --chars-b: {};",
+        outer.turn_deg,
+        outer.drop_rem,
+        outer_narrow.turn_deg,
+        outer_narrow.drop_rem,
+        top.strips,
+        top.chars,
+        bottom.strips,
+        bottom.chars,
     )
 }
 
@@ -263,14 +285,18 @@ pub fn HomeHand(
     // What last pressed a card, cleared by the click it leads to, so an Enter after a touch goes.
     let mut pressed: Signal<Option<Press>> = use_signal(|| None);
     let count = hand.places();
+    let labels = hand.label_chars();
     let Hand::Dealt { cards, first_deck } = hand else {
         return rsx! {
             div {
                 class: "home-hand home-hand-ghost",
                 "aria-hidden": "true",
-                style: hand_style(count),
+                style: hand_style(count, &labels),
                 for index in 0..count {
-                    div { key: "{index}", class: "home-hand-card", style: pose_style(index, count),
+                    div {
+                        key: "{index}",
+                        class: "home-hand-card",
+                        style: pose_style(index, count, &labels),
                         span { class: "home-hand-face skeleton-bar" }
                     }
                 }
@@ -282,13 +308,13 @@ pub fn HomeHand(
         ul {
             class: "home-hand",
             "aria-label": home::HAND,
-            style: hand_style(count),
+            style: hand_style(count, &labels),
             onfocusout: move |_| lifted.set(None),
             for (index, card) in cards.into_iter().enumerate() {
                 HandLink {
                     key: "{index}-{card.name}",
                     class: card_class(index, lifted() == Some(index)),
-                    style: pose_style(index, count),
+                    style: pose_style(index, count, &labels),
                     href: href.call(card.destination.clone()),
                     card,
                     onpress: move |press: Press| pressed.set(Some(press)),
@@ -308,7 +334,7 @@ pub fn HomeHand(
             if first_deck {
                 li {
                     class: "{card_class(back_index, false)} home-hand-back",
-                    style: pose_style(back_index, count),
+                    style: pose_style(back_index, count, &labels),
                     span { class: "home-hand-face",
                         img {
                             class: "home-hand-img",
@@ -547,24 +573,28 @@ mod tests {
             first_deck: false,
         });
         assert!(
-            html.contains("--fan-turn: 12.00deg; --fan-drop: 2.00rem;"),
-            "{html}"
-        );
-        assert!(
-            html.contains("--fan-turn-narrow: 3.00deg; --fan-drop-narrow: 9.00rem;"),
-            "{html}"
-        );
-        assert!(
             html.contains(
-                "--turn-narrow: -3.00deg; --drop-narrow: 0.00rem; --left: 0; --right: 6; --right-narrow: 6;"
+                "--hand-count: 7; --fan-turn: 12.00deg; --fan-drop: 2.00rem; --fan-turn-narrow: 3.15deg; --fan-drop-narrow: 0.43rem; --strips-a: 3; --chars-a: 30; --strips-b: 2; --chars-b: 20;"
             ),
             "{html}"
         );
         assert!(
             html.contains(
-                "--turn-narrow: 1.00deg; --drop-narrow: 6.00rem; --left: 4; --right: 2; --right-narrow: 2;"
+                "--turn: -12.00deg; --drop: 2.00rem; --left: 0; --right: 6; --turn-narrow: -3.15deg; --drop-narrow: 0.43rem; --row-narrow: 0; --left-narrow: 0; --right-narrow: 3; --covered: 1; --strip-ch: 10;"
             ),
             "{html}"
+        );
+        assert!(
+            html.contains(
+                "--left: 3; --right: 3; --turn-narrow: 3.15deg; --drop-narrow: 0.43rem; --row-narrow: 0; --left-narrow: 3; --right-narrow: 0; --covered: 0; --strip-ch: 0;"
+            ),
+            "the top row's last card shows whole: {html}"
+        );
+        assert!(
+            html.contains(
+                "--left: 4; --right: 2; --turn-narrow: -2.10deg; --drop-narrow: 0.19rem; --row-narrow: 1; --left-narrow: 0; --right-narrow: 2; --covered: 1; --strip-ch: 10;"
+            ),
+            "the fifth card starts the second row: {html}"
         );
         assert!(html.contains("--left: 6; --right: 0;"), "{html}");
         assert!(!html.contains("--step"), "{html}");
@@ -647,8 +677,12 @@ mod tests {
         assert!(html.contains(r#"aria-hidden="true""#), "{html}");
         assert_eq!(
             html.matches("home-hand-face skeleton-bar").count(),
-            NARROW_HAND,
+            home::LOADING_PLACES,
             "{html}"
+        );
+        assert!(
+            html.contains("--strips-a: 3; --chars-a: 24; --strips-b: 2; --chars-b: 16;"),
+            "the ghost makes the room a full hand's labels take: {html}"
         );
         assert!(!html.contains("<a "), "{html}");
         assert!(!html.contains("stat-chip"), "{html}");
@@ -681,7 +715,7 @@ mod tests {
 
     #[test]
     fn a_hand_longer_than_a_phones_marks_the_rest_to_hide_on_a_phone() {
-        let cards = (0..8)
+        let cards = (0..=NARROW_HAND)
             .map(|_| card(Area::Suggested, Destination::Commanders))
             .collect();
         let html = render(Hand::Dealt {
@@ -690,8 +724,8 @@ mod tests {
         });
         assert_eq!(html.matches("home-hand-extra").count(), 1, "{html}");
         assert!(
-            html.contains("--hand-count: 8; --hand-count-narrow: 7; --fan-turn"),
-            "{html}"
+            html.contains("--strips-a: 3; --chars-a: 30; --strips-b: 3; --chars-b: 30;"),
+            "the hidden card makes no room: {html}"
         );
     }
 }
