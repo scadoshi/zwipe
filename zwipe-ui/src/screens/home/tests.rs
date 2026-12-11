@@ -903,6 +903,42 @@ fn a_phones_rows_count_the_labels_their_covered_cards_show() {
 }
 
 #[test]
+fn a_phones_slots_sit_from_the_lowest_rows_middle_by_the_strips_and_labels_before_them() {
+    let labels = [4, 10, 10, 9, 4, 10, 8];
+    assert_eq!(
+        narrow_offset(0, &labels),
+        Some(NarrowOffset {
+            strips: -1.5,
+            chars: -12.0,
+            rows_below: 1
+        })
+    );
+    assert_eq!(
+        narrow_offset(3, &labels),
+        Some(NarrowOffset {
+            strips: 1.5,
+            chars: 12.0,
+            rows_below: 1
+        }),
+        "the top row's last card"
+    );
+    assert_eq!(
+        narrow_offset(5, &labels),
+        Some(NarrowOffset {
+            strips: 0.0,
+            chars: -3.0,
+            rows_below: 0
+        })
+    );
+    assert_eq!(narrow_offset(7, &labels), None);
+    assert_eq!(
+        narrow_offset(1, &[4, 10]).map(|offset| offset.rows_below),
+        Some(0),
+        "a hand of one row"
+    );
+}
+
+#[test]
 fn a_hands_labels_are_its_cards_short_labels_and_its_ghosts_stand_for_a_full_hands() {
     let hand = Hand::Dealt {
         cards: vec![HandCard {

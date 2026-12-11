@@ -7,9 +7,10 @@
 //! card eases out of the hand and straightens, and its chip travels to center above it and says
 //! what the card is ("Last deck modified", "Featured card"). Under a mouse the lifted card leans
 //! toward the pointer with the deck page's card tilt and its shine. A click or Enter goes there.
-//! On a phone a tapped card leaves the hand for the middle of the screen, upright and as large as
-//! fits, over a veil that blurs and dims the page, with its long label and the name or countdown
-//! centered above it ([`FULL_JS`]). A tap on it goes there; a tap on the veil puts it back.
+//! On a phone a tapped card gathers the hand: it slides to the middle of the hand's lowest row,
+//! upright and a little larger, over a pile of the other cards, with its long label and the name
+//! or countdown centered above it. A tap on it goes there; a tap anywhere else fans the hand back
+//! ([`AWAY_JS`]).
 //! A mouse can also pick a card up and drag it about the window, and let go it springs back into
 //! its slot without going anywhere ([`DRAG_JS`]).
 //! On a touch screen the first tap lifts a card and the second goes. A hand of more than
@@ -24,7 +25,7 @@ use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
 use zwipe_ui::screens::home::{
     self, Area, Destination, FanPose, Hand, HandCard, NARROW_HAND, NARROW_ROW, NARROW_ROW_TUCK,
-    countdown, fan_pose, narrow_place, narrow_rows, narrow_turn_step,
+    countdown, fan_pose, narrow_offset, narrow_place, narrow_rows, narrow_turn_step,
 };
 
 use crate::card_lift::standard_back_url;
@@ -33,6 +34,20 @@ use crate::sleep::sleep_ms;
 
 /// How often the featured card's countdown ticks, in milliseconds.
 const TICK_MS: u32 = 1000;
+
+/// How much a phone's gathered card grows, in a hand of two rows. Its bottom stays on the lowest
+/// row's, so it reaches 1.3 cards up into the 1.6 cards of height the two rows take (the second
+/// row tucks 0.4 of a card under the first), which leaves the room above it, with the hand's top
+/// padding, for a label chip of two lines at 0.75rem on a 320px screen.
+const GATHER_SCALE: f64 = 1.3;
+
+/// How much a phone's gathered card grows in a hand of one row: not at all, since one row leaves
+/// no height to grow into.
+const GATHER_SCALE_ONE_ROW: f64 = 1.0;
+
+/// How far each card in a phone's gathered pile turns about its bottom, in degrees, by its place in
+/// the hand, so their top corners fan out from behind the card on top as a loose stack does.
+const PILE_TURNS: [f64; NARROW_HAND] = [-2.0, 1.5, -1.0, 2.5, -1.5, 1.0, -2.5, 2.0];
 
 /// Sizes each label chip to its words, installed once per page as `window.__zwipeHandChips` and
 /// run again for each chip that mounts.
@@ -184,66 +199,18 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
   document.addEventListener('selectstart', (e) => { if (d) e.preventDefault(); });
 }";
 
-/// Puts a card a phone has lifted in the middle of the screen, installed once per page as
-/// `window.__zwipeHandFull` and called with the lifted card's index, or -1 when none is.
-///
-/// Under 600px the lifted card's link goes on a fixed box over its slot (`--slot-left`,
-/// `--slot-top`, `--slot-width`) marked `data-full="open"`, and moves and grows about its bottom
-/// center by `--full-x`, `--full-y` and `--full-scale` to `FILL` of the screen's width, or less so
-/// the card and `LABEL_REM` of label room above it fit between `MARGIN` px edges. The card and
-/// its label room sit centered on the screen together. Its label layer fills the screen above the
-/// card's top (`--full-card-top`). Lowered, the card is marked `data-full="back"`, loses focus so
-/// the in-place lift lets go too, and eases home for `BACK` ms before it rejoins the hand; under
-/// `prefers-reduced-motion` it rejoins at once. Wider screens never open. magic.css draws it and
-/// the veil behind it.
-const FULL_JS: &str = r"if (!window.__zwipeHandFull) {
-  const PHONE = '(max-width: 599px)', BACK = 260, FILL = 0.86, MARGIN = 16, LABEL_REM = 5.5;
-  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const parts = (li) => [li.querySelector(':scope > .home-hand-link'), li.querySelector(':scope > .home-hand-labels')];
-  const timers = new WeakMap();
-  const lower = (li) => {
-    const [link, labels] = parts(li);
-    li.dataset.full = 'back';
-    if (li.contains(document.activeElement)) document.activeElement.blur();
-    for (const v of ['--full-x', '--full-y', '--full-scale']) link?.style.removeProperty(v);
-    clearTimeout(timers.get(li));
-    timers.set(li, setTimeout(() => {
-      if (li.dataset.full !== 'back') return;
-      delete li.dataset.full;
-      for (const v of ['--slot-left', '--slot-top', '--slot-width']) link?.style.removeProperty(v);
-      labels?.style.removeProperty('--full-card-top');
-    }, still() ? 0 : BACK));
-  };
-  const raise = (li) => {
-    const [link, labels] = parts(li);
-    if (!link || !labels) return;
-    clearTimeout(timers.get(li));
-    const r = li.getBoundingClientRect();
-    if (!r.width) return;
-    const h = link.offsetHeight || r.width * 680 / 488;
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const vw = document.documentElement.clientWidth, vh = innerHeight, room = LABEL_REM * rem;
-    const w = Math.max(r.width, Math.min(vw * FILL, (vh - 2 * MARGIN - room) * 488 / 680));
-    const ch = w * 680 / 488;
-    const top = Math.max(MARGIN + room, (vh - room - ch) / 2 + room);
-    const s = link.style;
-    s.setProperty('--slot-left', r.left + 'px');
-    s.setProperty('--slot-top', r.top + 'px');
-    s.setProperty('--slot-width', r.width + 'px');
-    s.setProperty('--full-x', vw / 2 - (r.left + r.width / 2) + 'px');
-    s.setProperty('--full-y', top + ch - (r.top + h) + 'px');
-    s.setProperty('--full-scale', String(w / r.width));
-    labels.style.setProperty('--full-card-top', top + 'px');
-    li.dataset.full = 'open';
-  };
-  window.__zwipeHandFull = (index) => requestAnimationFrame(() => {
-    const hand = document.querySelector('ul.home-hand');
-    if (!hand) return;
-    const li = index >= 0 && matchMedia(PHONE).matches ? hand.children[index] : null;
-    const target = li?.classList.contains('home-hand-card') ? li : null;
-    for (const open of hand.querySelectorAll(':scope > [data-full=open]')) if (open !== target) lower(open);
-    if (target && target.dataset.full !== 'open') raise(target);
-  });
+/// Fans a phone's gathered hand back when a press lands anywhere but its card, installed once per
+/// page. The press lowers the card the way leaving its focus does: it blurs the card's link, or,
+/// when the link never took focus, sends the hand the focusout itself. The press then goes on to
+/// whatever it landed on.
+const AWAY_JS: &str = r"if (!window.__zwipeHandAway) {
+  window.__zwipeHandAway = true;
+  document.addEventListener('pointerdown', (e) => {
+    const card = document.querySelector('ul.home-hand[data-gathered] > .lifted');
+    if (!card || card.contains(e.target)) return;
+    if (card.contains(document.activeElement)) document.activeElement.blur();
+    else card.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  }, true);
 }";
 
 /// What pressed a card: a finger or a pen lifts the card before it goes, a mouse or a key goes
@@ -273,7 +240,9 @@ impl Press {
 /// hold `label_chars` characters each. Wide: its turn and drop, and how many cards sit to its left
 /// and right, which bound how far its lifted chip may reach past it. On a phone: the same within
 /// its row, the row, whether the next card covers it (`--covered`, 1 or 0) and so how many label
-/// characters its strip must show (`--strip-ch`).
+/// characters its strip must show (`--strip-ch`), and what a gathered hand moves it by: its
+/// slot's [`home::NarrowOffset`] (`--gather-strips`, `--gather-ch`, `--gather-rows`) and its turn
+/// in the pile (`--pile-turn`).
 fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
     let FanPose { turn_deg, drop_rem } = fan_pose(index, count);
     let right = count.saturating_sub(index).saturating_sub(1);
@@ -284,14 +253,19 @@ fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
     } else {
         0
     };
+    let offset = narrow_offset(index, label_chars).unwrap_or_default();
+    let pile_turn = PILE_TURNS.get(index).copied().unwrap_or(0.0);
     format!(
-        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --left: {index}; --right: {right}; --turn-narrow: {:.2}deg; --drop-narrow: {:.2}rem; --row-narrow: {}; --left-narrow: {}; --right-narrow: {}; --covered: {}; --strip-ch: {strip_chars};",
+        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --left: {index}; --right: {right}; --turn-narrow: {:.2}deg; --drop-narrow: {:.2}rem; --row-narrow: {}; --left-narrow: {}; --right-narrow: {}; --covered: {}; --strip-ch: {strip_chars}; --gather-strips: {:.1}; --gather-ch: {:.1}; --gather-rows: {}; --pile-turn: {pile_turn:.1}deg;",
         narrow.pose.turn_deg,
         narrow.pose.drop_rem,
         narrow.row,
         narrow.column,
         narrow.right(),
         u8::from(covered),
+        offset.strips,
+        offset.chars,
+        offset.rows_below,
     )
 }
 
@@ -300,8 +274,8 @@ fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
 /// right end, the most any card turns and drops), which size the room under the hand and a
 /// phone's end corners; on a phone how far each card turns past the one before it, which widens
 /// what a covered card shows toward its top, and how far the second row reaches up over the top
-/// one; and each phone row's label room (`a` the top row, `b` the second, zero when there is
-/// none), which sizes a phone's cards.
+/// one; each phone row's label room (`a` the top row, `b` the second, zero when there is none),
+/// which sizes a phone's cards; and how much a phone's gathered card grows (`--gather-scale`).
 fn hand_style(count: usize, label_chars: &[usize]) -> String {
     let outer = fan_pose(count.saturating_sub(1), count);
     let top_end = count.min(NARROW_ROW).saturating_sub(1);
@@ -309,8 +283,13 @@ fn hand_style(count: usize, label_chars: &[usize]) -> String {
     let rows = narrow_rows(label_chars);
     let top = rows.first().copied().unwrap_or_default();
     let bottom = rows.get(1).copied().unwrap_or_default();
+    let gather_scale = if rows.len() > 1 {
+        GATHER_SCALE
+    } else {
+        GATHER_SCALE_ONE_ROW
+    };
     format!(
-        "--hand-count: {count}; --fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --fan-turn-narrow: {:.2}deg; --fan-drop-narrow: {:.2}rem; --fan-step-narrow: {:.2}deg; --tuck-narrow: {NARROW_ROW_TUCK:.2}; --strips-a: {}; --chars-a: {}; --strips-b: {}; --chars-b: {};",
+        "--hand-count: {count}; --fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --fan-turn-narrow: {:.2}deg; --fan-drop-narrow: {:.2}rem; --fan-step-narrow: {:.2}deg; --tuck-narrow: {NARROW_ROW_TUCK:.2}; --strips-a: {}; --chars-a: {}; --strips-b: {}; --chars-b: {}; --gather-scale: {gather_scale:.2};",
         outer.turn_deg,
         outer.drop_rem,
         outer_narrow.turn_deg,
@@ -349,14 +328,10 @@ pub fn HomeHand(
     use_card_tilt();
     use_hook(|| {
         document::eval(DRAG_JS);
+        document::eval(AWAY_JS);
     });
-    // The card a touch has lifted, which the next tap on it opens.
+    // The card a touch has lifted, which the next tap on it opens. On a phone it gathers the hand.
     let mut lifted: Signal<Option<usize>> = use_signal(|| None);
-    // On a phone the lifted card fills the screen, which the script follows from here.
-    use_effect(move || {
-        let index = lifted().map_or_else(|| "-1".to_owned(), |index| index.to_string());
-        document::eval(&format!("{FULL_JS}\nwindow.__zwipeHandFull({index});"));
-    });
     // What last pressed a card, cleared by the click it leads to, so an Enter after a touch goes.
     let mut pressed: Signal<Option<Press>> = use_signal(|| None);
     let count = hand.places();
@@ -384,6 +359,7 @@ pub fn HomeHand(
             class: "home-hand",
             "aria-label": home::HAND,
             style: hand_style(count, &labels),
+            "data-gathered": lifted().map(|_| "true"),
             onfocusout: move |_| lifted.set(None),
             for (index, card) in cards.into_iter().enumerate() {
                 HandLink {
@@ -429,13 +405,6 @@ pub fn HomeHand(
                     }
                 }
             }
-        }
-        // Blurs and dims the page behind a card a phone has lifted to fill the screen; a tap on it
-        // puts the card back. It must follow the hand, whose open card its rules look for.
-        div {
-            class: "home-hand-veil",
-            "aria-hidden": "true",
-            onclick: move |_| lifted.set(None),
         }
     }
 }
@@ -526,22 +495,25 @@ fn HandLink(
             }
             // One chip holding both wordings, so the lift reads as one chip changing its words.
             span { class: if expires_at.is_some() || card.area.subject().is_some() { "home-hand-labels home-hand-timed" } else { "home-hand-labels" },
-                span {
-                    class: "stat-chip home-hand-chip",
-                    "aria-hidden": "true",
-                    onmounted: move |_| {
-                        document::eval(CHIP_FIT_JS);
-                    },
-                    span { class: "home-hand-chip-short", {card.area.short_label()} }
-                    span { class: "home-hand-chip-full", {card.area.label()} }
-                }
-                // The deck's or the set's name, on a chip of its own beside the label.
-                for subject in card.area.subject() {
-                    span { class: "stat-chip home-hand-countdown home-hand-name", "aria-hidden": "true", "{subject}" }
-                }
-                // Keyed by the expiry, so a new featured card counts down afresh.
-                for expires_at in expires_at {
-                    Countdown { key: "{expires_at}", expires_at, on_expired: on_flavor_expired }
+                // No box of its own, except as the row above a phone's gathered card.
+                span { class: "home-hand-label-row",
+                    span {
+                        class: "stat-chip home-hand-chip",
+                        "aria-hidden": "true",
+                        onmounted: move |_| {
+                            document::eval(CHIP_FIT_JS);
+                        },
+                        span { class: "home-hand-chip-short", {card.area.short_label()} }
+                        span { class: "home-hand-chip-full", {card.area.label()} }
+                    }
+                    // The deck's or the set's name, on a chip of its own beside the label.
+                    for subject in card.area.subject() {
+                        span { class: "stat-chip home-hand-countdown home-hand-name", "aria-hidden": "true", "{subject}" }
+                    }
+                    // Keyed by the expiry, so a new featured card counts down afresh.
+                    for expires_at in expires_at {
+                        Countdown { key: "{expires_at}", expires_at, on_expired: on_flavor_expired }
+                    }
                 }
             }
         }
@@ -789,19 +761,19 @@ mod tests {
     }
 
     #[test]
-    fn the_veil_follows_the_hand_for_a_phones_full_screen_card() {
+    fn a_tapped_card_gathers_the_hand_with_no_veil() {
         let html = render(Hand::Dealt {
             cards: vec![card(Area::Suggested, Destination::Commanders)],
             first_deck: false,
         });
-        let hand_end = html.find("</ul>").expect("the hand closes");
-        let veil = html
-            .find(r#"<div class="home-hand-veil" aria-hidden="true">"#)
-            .expect("the hand has its veil");
-        assert_eq!(hand_end + "</ul>".len(), veil, "{html}");
+        assert!(!html.contains("home-hand-veil"), "{html}");
         assert!(
-            FULL_JS.contains("(max-width: 599px)"),
-            "only a phone opens a card: {FULL_JS}"
+            !html.contains("data-gathered"),
+            "a hand nothing has lifted rests: {html}"
+        );
+        assert!(
+            AWAY_JS.contains("ul.home-hand[data-gathered] > .lifted"),
+            "{AWAY_JS}"
         );
     }
 

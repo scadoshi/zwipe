@@ -3329,14 +3329,15 @@ html.keyboard-up .swipe-dock-pair {
    lifted card and over the resting ones, and drops to its place in the
    hand only once it has landed. The first three transforms are a mouse's
    drag (home_hand.rs): how far the card has moved, and its lean about the
-   point it was grabbed at, all nothing at rest. */
+   point it was grabbed at, all nothing at rest. The first also carries a
+   phone's gathered hand (--gather-x, --gather-y). */
 .home-hand-link,
 .home-hand-labels,
 .home-hand-card > .home-hand-face {
     --lift-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
     z-index: var(--lift-z, 0);
     transform-origin: 50% 100%;
-    transform: translate(calc(var(--drag-x, 0px) + var(--grab-x, 0px)), calc(var(--drag-y, 0px) + var(--grab-y, 0px)))
+    transform: translate(calc(var(--drag-x, 0px) + var(--grab-x, 0px) + var(--gather-x, 0px)), calc(var(--drag-y, 0px) + var(--grab-y, 0px) + var(--gather-y, 0px)))
         rotate(var(--drag-lean, 0deg)) translate(calc(-1 * var(--grab-x, 0px)), calc(-1 * var(--grab-y, 0px)))
         translateY(var(--pose-drop)) rotate(var(--pose-turn))
         rotate(var(--lift-turn, 0deg)) translateY(var(--lift-rise, 0rem)) scale(var(--lift-scale, 1));
@@ -3485,6 +3486,10 @@ html.keyboard-up .swipe-dock-pair {
     inset: 0;
     container-type: inline-size;
     pointer-events: none;
+}
+
+.home-hand-label-row {
+    display: contents;
 }
 
 .home-hand-labels.home-hand-timed {
@@ -3690,7 +3695,7 @@ html.keyboard-up .swipe-dock-pair {
 @media (max-width: 599px) {
     /* The hand reaches over the page's side padding, its cards' corners at
        least 0.625rem from the screen's edges, room for their shadows. A
-       tapped card does not rise: it straightens, comes to the front and
+       focused card does not rise: it straightens, comes to the front and
        grows 8% (--lift-grow) about its center. Room above holds only that:
        a chip reaching half its height over its card's top, grown 8%, and a
        card grown 4% of its height up, plus a pixel. Room below holds the
@@ -3822,149 +3827,129 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
-/* A phone's full-screen card (data-full, set by home_hand.rs): a tapped card
-   leaves the hand for a fixed box over its slot (--slot-left, --slot-top,
-   --slot-width), then moves (--full-x, --full-y) and grows (--full-scale)
-   about its bottom center to the middle of the screen, upright, over the
-   header and the veil. The fixed box shares its first frame with the slot
-   and the card's transforms keep their list, so the move eases from where
-   the card was. The slot keeps its height. The hand stops isolating, so the
-   card (300), its labels (301) and the veil (299, the hand's next sibling)
-   stack together in the page's stacking context; the hand's clip and the
-   label layer's container never hold a fixed box, since neither makes one.
-   The labels leave the card for a layer as wide as the screen and as tall
-   as the room above the card (--full-card-top), stacked at its foot and
-   centered at a chip's usual size, fading in as the card arrives; a long
-   name ends in an ellipsis at the screen's padding. Lowered
-   (data-full="back"), the card eases home with its labels hidden and the
-   veil fading, and the veil takes taps until the card is back, so a tap
-   meant for it never lands on the page. The veil is a sheet's: the overlay
-   wash and a blur. While a card is open nothing scrolls. */
-.home-hand:has(> .home-hand-card[data-full]) {
-    isolation: auto;
+/* A phone's gathered hand (data-gathered, set by home_hand.rs while a tap
+   has lifted a card). The tapped card slides to the middle of the hand's
+   lowest row, upright, and grows by --gather-scale about its bottom, so it
+   stays inside the hand's box and nothing below moves. The other cards
+   slide into a pile behind it at the same size, each turned --pile-turn
+   about its bottom so their top corners show past it. A slot's middle lies
+   --gather-strips covered cards' fixed parts and --gather-ch label
+   characters from its row's middle, which is the hand's, and --gather-rows
+   rows above the lowest, each adding 1 - --tuck-narrow of a card. Those
+   lengths are in the card's own size (% in a translate), since --hand-w
+   resolves against the hand only where a card's width does. A strip's
+   min() against the card's width is left out: no label is that long.
+
+   The piled cards' chips hide at once and their shapes and the card back's
+   face take no pointer, so a tap there or anywhere off the gathered card
+   fans the hand back. The gathered card's label layer follows it without
+   growing, and its row (home-hand-label-row) stands above the grown card
+   as wide as the screen less the page's padding, the label and the name or
+   countdown centered side by side, fading in as the card arrives. The
+   label keeps one line; a name wraps to a second and then cuts off. Fanned
+   back, every chip stays hidden until the cards have landed. */
+@media (max-width: 599px) {
+    .home-hand-labels {
+        transition:
+            transform 240ms var(--lift-ease),
+            z-index var(--lift-z-time, 240ms) linear(0.5, 0.5 100%, 1 100%),
+            visibility 0s linear 240ms;
+    }
+
+    .home-hand[data-gathered] > .home-hand-card {
+        --gather-x: calc(
+            -1 * (var(--gather-strips) * (var(--strip-base) - (100% * 680 / 488 - var(--chip-half)) * var(--lean))
+                + var(--gather-ch) * var(--label-char))
+        );
+        --gather-y: calc(var(--gather-rows) * (1 - var(--tuck-narrow)) * 100%);
+        --lift-turn: calc(var(--pile-turn) - var(--pose-turn));
+        --lift-rise: calc(-1 * var(--pose-drop));
+        --lift-scale: var(--gather-scale);
+    }
+
+    .home-hand[data-gathered] > .home-hand-card.lifted {
+        --lift-turn: calc(-1 * var(--pose-turn));
+    }
+
+    .home-hand[data-gathered] > .home-hand-card::before,
+    .home-hand[data-gathered] > .home-hand-card > .home-hand-face {
+        pointer-events: none;
+    }
+
+    .home-hand[data-gathered] > .home-hand-card > .home-hand-labels {
+        visibility: hidden;
+        transition-delay: 0s;
+    }
+
+    .home-hand[data-gathered] > .home-hand-card.lifted > .home-hand-labels {
+        --lift-scale: 1;
+    }
+
+    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-label-row {
+        position: absolute;
+        bottom: calc(var(--gather-scale) * 100% + var(--space-2));
+        left: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        box-sizing: border-box;
+        width: calc(100vw - 2 * var(--space-4));
+        translate: -50% 0;
+        visibility: visible;
+        animation: home-hand-focus-labels 140ms ease 120ms both;
+    }
+
+    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-chip,
+    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-countdown {
+        position: static;
+        flex: 0 0 auto;
+        box-sizing: border-box;
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        padding: var(--space-1) var(--space-2);
+        font-size: 0.75rem;
+        translate: none;
+        opacity: 1;
+        pointer-events: auto;
+        cursor: pointer;
+        transition: none;
+    }
+
+    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-name {
+        display: -webkit-box;
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: center;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+
+    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-chip-short {
+        display: none;
+    }
+
+    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-chip-full {
+        position: static;
+        width: auto;
+        max-width: none;
+        white-space: nowrap;
+        translate: none;
+        opacity: 1;
+        transition: none;
+    }
+
+    .home-hand[data-gathered] .home-hand-link:focus-visible .home-hand-face {
+        outline: none;
+    }
 }
 
-.home-hand-card[data-full] {
-    --lift-z: 300;
-    --lift-z-time: 0s;
-    aspect-ratio: 488 / 680;
-}
-
-.home-hand-card[data-full] > .home-hand-link {
-    position: fixed;
-    top: var(--slot-top);
-    left: var(--slot-left);
-    width: var(--slot-width);
-    margin: 0;
-}
-
-.home-hand-card[data-full="open"] > .home-hand-link {
-    --drag-x: var(--full-x);
-    --drag-y: var(--full-y);
-    --lift-turn: calc(-1 * var(--pose-turn));
-    --lift-rise: calc(-1 * var(--pose-drop));
-    --lift-scale: var(--full-scale);
-    touch-action: none;
-}
-
-.home-hand-card[data-full="back"] > .home-hand-labels {
-    visibility: hidden;
-}
-
-.home-hand-card[data-full="open"] > .home-hand-labels {
-    position: fixed;
-    inset: 0 0 auto;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: var(--space-2);
-    box-sizing: border-box;
-    height: var(--full-card-top);
-    padding: 0 var(--space-4) var(--space-3);
-    transform: none;
-    transition: none;
-    animation: home-hand-full-labels 140ms ease 120ms both;
-}
-
-.home-hand-card[data-full="open"] .home-hand-chip,
-.home-hand-card[data-full="open"] .home-hand-countdown {
-    position: static;
-    flex: 0 0 auto;
-    box-sizing: border-box;
-    width: auto;
-    height: auto;
-    max-width: 100%;
-    padding: var(--space-1) var(--space-3);
-    font-size: 0.875rem;
-    translate: none;
-    opacity: 1;
-    transition: none;
-}
-
-/* The name gives way first on the one row: it shrinks and cuts off, the
-   label beside it keeps its words. */
-.home-hand-card[data-full="open"] .home-hand-name {
-    flex: 0 1 auto;
-    min-width: 0;
-}
-
-/* The focus ring would grow with the card into a thick frame. */
-.home-hand-card[data-full="open"] > .home-hand-link:focus-visible .home-hand-face {
-    outline: none;
-}
-
-.home-hand-card[data-full="open"] .home-hand-chip-short {
-    display: none;
-}
-
-.home-hand-card[data-full="open"] .home-hand-chip-full {
-    position: static;
-    width: auto;
-    max-width: none;
-    white-space: nowrap;
-    text-align: center;
-    translate: none;
-    opacity: 1;
-    transition: none;
-}
-
-.home-hand-veil {
-    position: fixed;
-    inset: 0;
-    z-index: 299;
-    margin: 0;
-    visibility: hidden;
-    opacity: 0;
-    background: var(--bg-overlay);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    pointer-events: none;
-    /* iOS Safari sends a tap on a plain div to its click handler only when it shows a pointer. */
-    cursor: pointer;
-    touch-action: none;
-    transition:
-        opacity 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
-        visibility 0s linear 240ms;
-}
-
-.home-hand:has(> .home-hand-card[data-full]) + .home-hand-veil {
-    visibility: visible;
-    pointer-events: auto;
-    transition:
-        opacity 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
-        visibility 0s;
-}
-
-.home-hand:has(> .home-hand-card[data-full="open"]) + .home-hand-veil {
-    opacity: 1;
-}
-
-:root:has(.home-hand-card[data-full="open"]),
-.screen-content:has(.home-hand-card[data-full="open"]) {
-    overflow-y: hidden;
-}
-
-@keyframes home-hand-full-labels {
+@keyframes home-hand-focus-labels {
     from {
         opacity: 0;
     }
@@ -5830,13 +5815,11 @@ h3.group-heading {
     .home-hand-chip-short,
     .home-hand-chip-full,
     .home-hand-countdown,
-    .card-stack.tap .card-stack-slot,
-    .home-hand-veil,
-    .home-hand:has(> .home-hand-card[data-full]) + .home-hand-veil {
+    .card-stack.tap .card-stack-slot {
         transition: none;
     }
 
-    .home-hand-card[data-full="open"] > .home-hand-labels {
+    .home-hand[data-gathered] > .home-hand-card.lifted .home-hand-label-row {
         animation: none;
     }
 

@@ -1114,6 +1114,43 @@ pub fn narrow_rows(label_chars: &[usize]) -> Vec<NarrowRow> {
         .collect()
 }
 
+/// How far a card's slot in a phone's hand sits from the middle of the hand's lowest row, which a
+/// gathered hand moves it back by to pile every card there. A row is centered, so a slot's middle
+/// lies half its row's width from the row's middle less the strips before it; strips and
+/// characters are counted apart since a strip's fixed part and a character's width are lengths
+/// only the page knows.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct NarrowOffset {
+    /// Covered cards' fixed parts between the slot's middle and its row's, negative to the left.
+    pub strips: f64,
+    /// Label characters between the slot's middle and its row's, negative to the left.
+    pub chars: f64,
+    /// How many rows stand under the card's row.
+    pub rows_below: usize,
+}
+
+/// Where the card at `index` sits from the middle of a phone's lowest row, in a hand whose places'
+/// labels hold `label_chars` characters each, in the hand's order. A card a phone hides has none.
+#[must_use]
+pub fn narrow_offset(index: usize, label_chars: &[usize]) -> Option<NarrowOffset> {
+    let place = narrow_place(index, label_chars.len())?;
+    let rows = narrow_rows(label_chars);
+    let row = rows.get(place.row)?;
+    let start = place.row.checked_mul(NARROW_ROW)?;
+    let before: usize = label_chars.get(start..index)?.iter().sum();
+    Some(NarrowOffset {
+        strips: less_half(place.column, row.strips),
+        chars: less_half(before, row.chars),
+        rows_below: rows.len().saturating_sub(place.row).saturating_sub(1),
+    })
+}
+
+/// `part` less half of `whole`.
+fn less_half(part: usize, whole: usize) -> f64 {
+    let float = |n: usize| u32::try_from(n).map_or(f64::from(u32::MAX), f64::from);
+    float(part) - float(whole) / 2.0
+}
+
 /// The featured card's countdown to `expires_at` from `now`, as `mm:ss`, `00:00` once it has passed.
 #[must_use]
 pub fn countdown(expires_at: DateTime<Utc>, now: DateTime<Utc>) -> String {
