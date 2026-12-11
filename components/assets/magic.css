@@ -4220,8 +4220,9 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* Recent decks, This week and Explore side by side in equal columns, tops
-   aligned, as many columns as are drawn; under 1100px they stack in that
-   order. */
+   aligned, as many columns as are drawn. Under 1100px the decks and the
+   week share a row and Explore runs under both; under 700px all three
+   stack in that order. */
 .home-split {
     display: grid;
     grid-auto-flow: column;
@@ -4248,6 +4249,16 @@ html.keyboard-up .swipe-dock-pair {
 @media (max-width: 1099px) {
     .home-split {
         grid-auto-flow: row;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .home-split:has(> .home-week) > .home-split-side {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 699px) {
+    .home-split {
         grid-template-columns: minmax(0, 1fr);
     }
 }
