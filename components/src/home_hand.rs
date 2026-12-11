@@ -1,11 +1,14 @@
 //! Home's hand: real cards fanned in an arc across the page, one per area, each a link into it. On
-//! a phone the cards stand in two rows instead, the first four over the rest, each row a small fan.
+//! a phone the cards stand in two rows instead, the first four over the rest, each row a fan of its
+//! own and the second reaching up over the top row's lower part.
 //!
 //! Each card wears a small label chip naming its area, straddling the card's top edge at its left,
 //! drawn over the neighboring cards so its words always show. Under a mouse or keyboard focus a
 //! card eases out of the hand and straightens, and its chip travels to center above it and says
 //! what the card is ("Last deck modified", "Featured card"). Under a mouse the lifted card leans
 //! toward the pointer with the deck page's card tilt and its shine. A click or Enter goes there.
+//! On a phone a lifted card does not rise: it straightens, comes to the front and grows a little
+//! where it stands, and its chip widens in place on its corner with the name or countdown under it.
 //! A mouse can also pick a card up and drag it about the window, and let go it springs back into
 //! its slot without going anywhere ([`DRAG_JS`]).
 //! On a touch screen the first tap lifts a card and the second goes. A hand of more than
@@ -19,8 +22,8 @@ use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
 use zwipe_ui::screens::home::{
-    self, Area, Destination, FanPose, Hand, HandCard, NARROW_HAND, NARROW_ROW, countdown, fan_pose,
-    narrow_place, narrow_rows,
+    self, Area, Destination, FanPose, Hand, HandCard, NARROW_HAND, NARROW_ROW, NARROW_ROW_TUCK,
+    countdown, fan_pose, narrow_place, narrow_rows, narrow_turn_step,
 };
 
 use crate::card_lift::standard_back_url;
@@ -39,8 +42,9 @@ const TICK_MS: u32 = 1000;
 /// padding and border as `--chip-edge-x` and `--chip-edge-y`, and kept up to date as fonts load
 /// or the card resizes. Lifting a card then eases the chip from one size to the other. The
 /// featured card's countdown sits beside its chip in the same layer, so its width goes there too,
-/// as `--count-w`, to center the two as a pair. The clear room beside the widest row of cards goes
-/// on the hand as `--hand-free`, which lets an end card keep its chips centered.
+/// as `--count-w`, to center the two as a pair (on a phone, to keep the stacked pair on the
+/// screen). The clear room beside the widest row of cards goes on the hand as `--hand-free`, which
+/// lets an end card keep its chips centered.
 const CHIP_FIT_JS: &str = r"if (!window.__zwipeHandChips) {
   const px = (cs, a, b) => parseFloat(cs[a]) + parseFloat(cs[b]);
   const fit = (t) => {
@@ -230,9 +234,11 @@ fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
 
 /// The custom properties of a hand of `count` whose places' labels hold `label_chars` characters
 /// each: its count and its outer card's turn and drop, wide and on a phone (there the top row's
-/// right end, the most any card turns and drops), which size the room under the hand and between
-/// a phone's rows; and each phone row's label room (`a` the top row, `b` the second, zero when
-/// there is none), which sizes a phone's cards.
+/// right end, the most any card turns and drops), which size the room under the hand and a
+/// phone's end corners; on a phone how far each card turns past the one before it, which widens
+/// what a covered card shows toward its top, and how far the second row reaches up over the top
+/// one; and each phone row's label room (`a` the top row, `b` the second, zero when there is
+/// none), which sizes a phone's cards.
 fn hand_style(count: usize, label_chars: &[usize]) -> String {
     let outer = fan_pose(count.saturating_sub(1), count);
     let top_end = count.min(NARROW_ROW).saturating_sub(1);
@@ -241,11 +247,12 @@ fn hand_style(count: usize, label_chars: &[usize]) -> String {
     let top = rows.first().copied().unwrap_or_default();
     let bottom = rows.get(1).copied().unwrap_or_default();
     format!(
-        "--hand-count: {count}; --fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --fan-turn-narrow: {:.2}deg; --fan-drop-narrow: {:.2}rem; --strips-a: {}; --chars-a: {}; --strips-b: {}; --chars-b: {};",
+        "--hand-count: {count}; --fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --fan-turn-narrow: {:.2}deg; --fan-drop-narrow: {:.2}rem; --fan-step-narrow: {:.2}deg; --tuck-narrow: {NARROW_ROW_TUCK:.2}; --strips-a: {}; --chars-a: {}; --strips-b: {}; --chars-b: {};",
         outer.turn_deg,
         outer.drop_rem,
         outer_narrow.turn_deg,
         outer_narrow.drop_rem,
+        narrow_turn_step(count),
         top.strips,
         top.chars,
         bottom.strips,
@@ -574,25 +581,25 @@ mod tests {
         });
         assert!(
             html.contains(
-                "--hand-count: 7; --fan-turn: 12.00deg; --fan-drop: 2.00rem; --fan-turn-narrow: 3.15deg; --fan-drop-narrow: 0.43rem; --strips-a: 3; --chars-a: 30; --strips-b: 2; --chars-b: 20;"
+                "--hand-count: 7; --fan-turn: 12.00deg; --fan-drop: 2.00rem; --fan-turn-narrow: 8.40deg; --fan-drop-narrow: 0.43rem; --fan-step-narrow: 5.60deg; --tuck-narrow: 0.40; --strips-a: 3; --chars-a: 30; --strips-b: 2; --chars-b: 20;"
             ),
             "{html}"
         );
         assert!(
             html.contains(
-                "--turn: -12.00deg; --drop: 2.00rem; --left: 0; --right: 6; --turn-narrow: -3.15deg; --drop-narrow: 0.43rem; --row-narrow: 0; --left-narrow: 0; --right-narrow: 3; --covered: 1; --strip-ch: 10;"
+                "--turn: -12.00deg; --drop: 2.00rem; --left: 0; --right: 6; --turn-narrow: -8.40deg; --drop-narrow: 0.43rem; --row-narrow: 0; --left-narrow: 0; --right-narrow: 3; --covered: 1; --strip-ch: 10;"
             ),
             "{html}"
         );
         assert!(
             html.contains(
-                "--left: 3; --right: 3; --turn-narrow: 3.15deg; --drop-narrow: 0.43rem; --row-narrow: 0; --left-narrow: 3; --right-narrow: 0; --covered: 0; --strip-ch: 0;"
+                "--left: 3; --right: 3; --turn-narrow: 8.40deg; --drop-narrow: 0.43rem; --row-narrow: 0; --left-narrow: 3; --right-narrow: 0; --covered: 0; --strip-ch: 0;"
             ),
             "the top row's last card shows whole: {html}"
         );
         assert!(
             html.contains(
-                "--left: 4; --right: 2; --turn-narrow: -2.10deg; --drop-narrow: 0.19rem; --row-narrow: 1; --left-narrow: 0; --right-narrow: 2; --covered: 1; --strip-ch: 10;"
+                "--left: 4; --right: 2; --turn-narrow: -5.60deg; --drop-narrow: 0.19rem; --row-narrow: 1; --left-narrow: 0; --right-narrow: 2; --covered: 1; --strip-ch: 10;"
             ),
             "the fifth card starts the second row: {html}"
         );

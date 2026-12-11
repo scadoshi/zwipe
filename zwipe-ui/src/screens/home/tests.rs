@@ -795,21 +795,52 @@ fn each_row_of_a_phones_hand_is_its_own_shallow_fan() {
             let place = narrow_place(index, count).unwrap();
             let wide = fan_pose(place.column, place.row_len);
             assert!(
-                near(place.pose.turn_deg, wide.turn_deg * NARROW_FAN_SCALE)
-                    && near(place.pose.drop_rem, wide.drop_rem * NARROW_FAN_SCALE),
+                near(place.pose.turn_deg, wide.turn_deg * NARROW_TURN_SCALE)
+                    && near(place.pose.drop_rem, wide.drop_rem * NARROW_DROP_SCALE),
                 "card {index} of {count}: {place:?}"
             );
         }
     }
     let top_right = narrow_place(3, 7).unwrap().pose;
     assert!(
-        near(top_right.turn_deg, 3.15) && near(top_right.drop_rem, 0.432),
+        near(top_right.turn_deg, 8.4) && near(top_right.drop_rem, 0.432),
         "{top_right:?}"
     );
     let bottom_left = narrow_place(4, 7).unwrap().pose;
     assert!(
-        near(bottom_left.turn_deg, -2.1) && near(bottom_left.drop_rem, 0.192),
+        near(bottom_left.turn_deg, -5.6) && near(bottom_left.drop_rem, 0.192),
         "a bottom row card turns in its own row: {bottom_left:?}"
+    );
+}
+
+#[test]
+fn every_card_in_a_phones_row_turns_one_step_past_the_card_before_it() {
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    assert!(near(narrow_turn_step(7), 5.6), "{}", narrow_turn_step(7));
+    assert!(near(narrow_turn_step(1), 0.0), "{}", narrow_turn_step(1));
+    for count in 2..=NARROW_HAND {
+        let step = narrow_turn_step(count);
+        let places: Vec<NarrowPlace> = (0..count)
+            .filter_map(|index| narrow_place(index, count))
+            .collect();
+        for pair in places.windows(2) {
+            if let [before, card] = pair
+                && before.row == card.row
+            {
+                assert!(
+                    near(card.pose.turn_deg - before.pose.turn_deg, step),
+                    "{count}: {before:?} then {card:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_phones_second_row_leaves_the_top_rows_upper_half_showing() {
+    assert!(
+        NARROW_ROW_TUCK > 0.0 && NARROW_ROW_TUCK < 0.5,
+        "{NARROW_ROW_TUCK}"
     );
 }
 

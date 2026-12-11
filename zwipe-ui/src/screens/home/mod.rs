@@ -149,9 +149,19 @@ const FAN_MAX_TURN_DEG: f64 = 12.0;
 /// The most an outer card drops below the middle, in rem, however many cards the hand holds.
 const FAN_MAX_DROP_REM: f64 = 2.0;
 
-/// How much of the [`fan_pose`] arc each row of a phone's hand keeps: a row of four turns its outer
-/// cards 3.15 degrees and drops them 0.432rem, a small held hand.
-const NARROW_FAN_SCALE: f64 = 0.3;
+/// How much of the [`fan_pose`] turn each row of a phone's hand keeps: a row of four turns its
+/// outer cards 8.4 degrees, a row of three 5.6, and every card in a row turns 5.6 degrees past the
+/// one before it.
+const NARROW_TURN_SCALE: f64 = 0.8;
+
+/// How much of the [`fan_pose`] drop each row of a phone's hand keeps: a row of four drops its
+/// outer cards 0.432rem, a row of three 0.192rem. Cards a phone's size at those turns stand on a
+/// circle that drops about that much, so the arc follows the turn.
+const NARROW_DROP_SCALE: f64 = 0.3;
+
+/// How much of a card's height a phone's second row reaches up over the top row. The top cards
+/// keep their upper part showing, their labels, name lines and most of their art.
+pub const NARROW_ROW_TUCK: f64 = 0.4;
 
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -1037,8 +1047,8 @@ impl NarrowPlace {
 
 /// Where the card at `index` stands in a phone's hand of `count`: the first [`NARROW_ROW`] cards
 /// in the top row and the rest in the second, each row a fan of its own, the [`fan_pose`] of the
-/// card's place in its row made shallower by `NARROW_FAN_SCALE`. A card past the hand or past
-/// [`NARROW_HAND`] has no place.
+/// card's place in its row, its turn scaled by `NARROW_TURN_SCALE` and its drop by
+/// `NARROW_DROP_SCALE`. A card past the hand or past [`NARROW_HAND`] has no place.
 #[must_use]
 pub fn narrow_place(index: usize, count: usize) -> Option<NarrowPlace> {
     let count = count.min(NARROW_HAND);
@@ -1056,10 +1066,21 @@ pub fn narrow_place(index: usize, count: usize) -> Option<NarrowPlace> {
         column,
         row_len,
         pose: FanPose {
-            turn_deg: turn_deg * NARROW_FAN_SCALE,
-            drop_rem: drop_rem * NARROW_FAN_SCALE,
+            turn_deg: turn_deg * NARROW_TURN_SCALE,
+            drop_rem: drop_rem * NARROW_DROP_SCALE,
         },
     })
+}
+
+/// How many degrees each card in a phone's hand of `count` turns past the card before it in its
+/// row: the same in every row of two or more cards, 0 when no row holds two.
+#[must_use]
+pub fn narrow_turn_step(count: usize) -> f64 {
+    narrow_place(0, count)
+        .zip(narrow_place(1, count))
+        .map_or(0.0, |(first, second)| {
+            second.pose.turn_deg - first.pose.turn_deg
+        })
 }
 
 /// How much label room a row of a phone's hand needs: how many of its cards are covered by the
