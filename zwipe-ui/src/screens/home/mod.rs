@@ -47,7 +47,7 @@ pub const NO_DECKS: &str = "Your decks show here";
 pub const DECKS_FAILED: &str = "Couldn't load your decks";
 
 /// How many decks Recent decks lists, the most recently changed first.
-pub const LATEST_DECKS: usize = 4;
+pub const LATEST_DECKS: usize = 3;
 
 /// Explore's heading.
 pub const EXPLORE: &str = "Explore";

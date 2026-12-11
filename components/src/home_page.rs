@@ -58,11 +58,11 @@ pub fn HomePage(
                 div { class: "home-split-main",
                     HomeRecentDecks { decks, href, on_go, on_retry: on_retry_decks }
                 }
+                HomeWeek { week }
                 div { class: "home-split-side",
                     HomeExplore { explore, href, on_go }
                 }
             }
-            HomeWeek { week }
         }
     }
 }
