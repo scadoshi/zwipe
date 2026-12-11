@@ -3657,22 +3657,28 @@ html.keyboard-up .swipe-dock-pair {
     background-color: var(--bg-primary);
 }
 
-/* A phone's hand: a hand of more than seven shows its first seven, on a
-   shallower arc (--turn-narrow, --drop-narrow). The cards are big and
-   close: each shows 36% of itself past the one before, so seven take
-   about a third of the hand's width each, and a hand of few stops at 9rem
-   a card. */
+/* A phone's hand: a hand of more than seven shows its first seven, as a
+   staircase falling left to right: each card 1.5rem below the one before
+   (--drop-narrow) and turned at most 3deg (--turn-narrow). The cards are
+   big and close: each shows 36% of itself past the one before, so seven
+   take about a third of the hand's width each, and a hand of few stops at
+   9rem a card. A resting chip keeps its place on its card's top edge. The
+   step is that chip's height (one 0.6875rem line, 1.09rem with its border)
+   and a gap, and later cards draw over earlier ones, so each chip sits
+   clear above the next card's top edge and above the next card's chip. */
 @media (max-width: 599px) {
     /* Side room is 5% of the page's width each side: an outer card's
-       corner, turned at most 4.8deg, reaches 0.12 of a card past its slot,
-       about 3.5% of the page. The room above holds the stepped chips (two
-       steps and half a chip). A lifted card's chip of two lines reaches
-       about 1.25rem higher than that, into the page's gap over the hand. */
+       corner, turned 3deg, reaches 0.073 of a card past its slot, about 2%
+       of the page. Room above holds a lifted card and its chip of two lines
+       (2.05rem with its border): the card rises 1.5rem over the top step and
+       grows 6%, and its chip sits 0.75rem over it, both grown 6%, so 4.5rem
+       plus 0.084 of a card. Room below holds the lowest step
+       (--fan-drop-narrow), the last card's corner turned by its turn, and
+       the shadow. */
     .home-hand {
         --hand-w: min(9rem, calc(100% / (0.36 * var(--hand-count-narrow) + 0.64)));
         --hand-strip: 36cqi;
-        --label-step: 1.5rem;
-        padding: calc(2 * var(--label-step) + 0.75rem) 5%
+        padding: calc(4.5rem + var(--hand-w) * 0.084) 5%
             calc(var(--fan-drop-narrow) + var(--hand-w) * 0.5 * sin(var(--fan-turn-narrow)) + var(--space-2));
     }
 
@@ -3685,21 +3691,6 @@ html.keyboard-up .swipe-dock-pair {
 
     .home-hand-extra {
         display: none;
-    }
-
-    /* A resting chip rises --step steps over its card's top edge (0, 1 or 2,
-       from home_hand.rs), so two chips at one height sit three cards apart.
-       A chip is never wider than its card and three cards' strips are wider
-       than a card, so no two chips meet. The countdown rests at its chip's
-       height, so a lift moves the two as one. A lifted chip's place is set
-       by the lift's rules, which ignore the step. */
-    .home-hand-chip {
-        translate: var(--chip-inset) calc(-50% - var(--step, 0) * var(--label-step));
-    }
-
-    .home-hand-countdown {
-        translate: calc(var(--chip-inset) + var(--short-w, 0px) + var(--chip-edge-x, 0px) + var(--pair-gap))
-            calc(-50% - var(--step, 0) * var(--label-step));
     }
 
     /* The chip's long words wrap to a second line, centered, past 8rem. A

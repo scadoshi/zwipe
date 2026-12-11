@@ -756,40 +756,45 @@ fn a_small_hand_keeps_its_step_and_a_big_one_reaches_the_bounds() {
 }
 
 #[test]
-fn a_phones_fan_is_the_same_arc_made_shallower() {
+fn a_phones_hand_steps_each_card_one_step_below_the_one_before_whatever_its_size() {
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    for count in 1..=NARROW_HAND {
+        let first = narrow_stair_pose(0, count);
+        assert!(near(first.drop_rem, 0.0), "{count}: {first:?}");
+        for index in 1..count {
+            let before = narrow_stair_pose(index.saturating_sub(1), count);
+            let card = narrow_stair_pose(index, count);
+            assert!(
+                near(card.drop_rem - before.drop_rem, NARROW_CARD_STEP_REM),
+                "card {index} of {count}: {before:?} then {card:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_phones_hand_turns_a_little_along_the_fan() {
     let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
     for count in 1..=NARROW_HAND {
         for index in 0..count {
             let wide = fan_pose(index, count);
-            let narrow = narrow_fan_pose(index, count);
+            let narrow = narrow_stair_pose(index, count);
             assert!(
-                near(narrow.turn_deg, wide.turn_deg * NARROW_FAN_SCALE)
-                    && near(narrow.drop_rem, wide.drop_rem * NARROW_FAN_SCALE),
+                near(narrow.turn_deg, wide.turn_deg * NARROW_TURN_SCALE)
+                    && narrow.turn_deg.abs() <= 3.0 + 1e-9,
                 "card {index} of {count}: {narrow:?}"
             );
         }
     }
-    let outer = narrow_fan_pose(NARROW_HAND.saturating_sub(1), NARROW_HAND);
+    let outer = narrow_stair_pose(NARROW_HAND.saturating_sub(1), NARROW_HAND);
     assert!(
-        near(outer.turn_deg, 4.8) && near(outer.drop_rem, 0.8),
+        near(outer.turn_deg, 3.0) && near(outer.drop_rem, 9.0),
         "{outer:?}"
     );
-}
-
-#[test]
-fn a_phones_labels_step_apart_beside_each_other_and_repeat_every_third_card() {
-    let steps: Vec<usize> = (0..NARROW_HAND).map(label_step).collect();
-    assert_eq!(steps, vec![0, 1, 2, 0, 1, 2, 0]);
-    for index in 0..NARROW_HAND {
-        assert!(label_step(index) < LABEL_STEPS, "card {index}");
-        for gap in 1..LABEL_STEPS {
-            assert_ne!(
-                label_step(index),
-                label_step(index.saturating_add(gap)),
-                "cards {index} and {gap} on"
-            );
-        }
-    }
+    assert_eq!(
+        narrow_stair_pose(NARROW_HAND, NARROW_HAND),
+        FanPose::default()
+    );
 }
 
 #[test]
