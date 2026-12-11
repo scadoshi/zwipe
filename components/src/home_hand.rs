@@ -111,8 +111,8 @@ window.__zwipeHandChips();";
 /// labels, never what the layout it picks draws, so it cannot flip back and forth.
 ///
 /// The labels' widths are taken from the words as drawn: a resting label wider than its
-/// characters at the assumed advance tells its card by how many em (`--label-over`, on a card the
-/// next one covers), and the hand how many em each row runs over (`--over-a` the one row or the
+/// characters at the assumed advance, by more than the pixel its measure rounds by, tells its
+/// card by how many em (`--label-over`, on a card the next one covers), and the hand how many em each row runs over (`--over-a` the one row or the
 /// top row, `--over-b` the second), which the stylesheet widens the strips by and the layout test
 /// counts. Each card the next one covers also takes the strip it shows (`--strip-px`), which caps
 /// its resting label, so no face or theme lets a card cover a label.
@@ -144,7 +144,7 @@ const ROWS_JS: &str = r"if (!window.__zwipeHandRows) {
   const excess = (li, charEm) => {
     const words = li.querySelector('.home-hand-chip-short');
     const size = words ? parseFloat(getComputedStyle(words).fontSize) : 0;
-    if (size && words.scrollWidth) inks.set(li, Math.max(0, (words.scrollWidth - 0.5) / size - num(li, '--label-ch') * charEm));
+    if (size && words.scrollWidth) inks.set(li, Math.max(0, (words.scrollWidth - 1) / size - num(li, '--label-ch') * charEm));
     return inks.get(li) || 0;
   };
   const place = (hand) => {
