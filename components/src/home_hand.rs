@@ -556,7 +556,6 @@ fn HandLink(
             div { class: "home-hand-go", onfocusin: move |_| onstay.call(()),
                 Button {
                     variant: ButtonVariant::Action,
-                    primary: true,
                     onclick: move |e: MouseEvent| {
                         e.stop_propagation();
                         onopen.call(opens.clone());
