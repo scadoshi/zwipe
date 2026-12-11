@@ -1,6 +1,6 @@
 //! Home's hand: real cards fanned in an arc across the page, one per area, each a link into it.
 //! Where one row would draw them narrower than two rows do, the cards stand in two rows instead,
-//! the first four over the rest, each row a fan of its own and the second reaching up over the top
+//! the larger half over the rest, each row a fan of its own and the second reaching up over the top
 //! row's lower part; a hand of four or fewer stands there as a single strip. The hand's own width
 //! and its labels pick the layout ([`ROWS_JS`]), never the window's. A hand with no card draws
 //! nothing.
@@ -9,7 +9,9 @@
 //! drawn over the neighboring cards so its words always show. Under a mouse or keyboard focus a
 //! card eases out of the hand and straightens, and its chip travels to center above it and says
 //! what the card is ("Last deck modified", "Featured card"). Under a mouse the lifted card leans
-//! toward the pointer with the deck page's card tilt and its shine.
+//! toward the pointer with the deck page's card tilt and its shine. In two rows keyboard focus
+//! alone lifts nothing: the card keeps its place and its short label, comes over the faces after
+//! it and wears the focus ring, so every resting label still reads.
 //!
 //! A click, a tap, Enter or Space selects a card, the same at every width: it stays lifted with
 //! its chips shown and a button under it naming where it goes ("Open deck"), the only way from a
@@ -36,9 +38,9 @@ use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
 use zwipe_ui::screens::home::{
     self, Area, CHIP_CHAR_EM, CHIP_FONT_REM, Destination, FanPose, Hand, HandCard,
-    ONE_ROW_MOST_REM, RemPx, TWO_ROW_BLEED_REM, TWO_ROW_FLOOR_REM, TWO_ROW_HAND, TWO_ROW_LEN,
-    TWO_ROW_SHARE, TWO_ROW_TUCK, countdown, fan_pose, fan_step, gather_head, gather_rows,
-    one_row_fit, one_row_strip, two_row_bounds, two_row_labels, two_row_place, two_row_turn_step,
+    ONE_ROW_MOST_REM, RemPx, TWO_ROW_BLEED_REM, TWO_ROW_FLOOR_REM, TWO_ROW_HAND, TWO_ROW_SHARE,
+    TWO_ROW_TUCK, countdown, fan_pose, fan_step, gather_head, gather_rows, one_row_fit,
+    one_row_strip, two_row_bounds, two_row_labels, two_row_place, two_row_top, two_row_turn_step,
 };
 
 use crate::card_lift::standard_back_url;
@@ -544,7 +546,7 @@ fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
 fn hand_style(count: usize, label_chars: &[usize]) -> String {
     let outer = fan_pose(count.saturating_sub(1), count);
     let fit = one_row_fit(label_chars);
-    let top_end = count.min(TWO_ROW_LEN).saturating_sub(1);
+    let top_end = two_row_top(count).saturating_sub(1);
     let outer_two = two_row_place(top_end, count).unwrap_or_default().pose;
     let rows = two_row_labels(label_chars);
     let top = rows.first().copied().unwrap_or_default();

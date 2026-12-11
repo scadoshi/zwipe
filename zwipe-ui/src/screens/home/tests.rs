@@ -985,6 +985,145 @@ fn a_single_strip_keeps_the_widest_two_row_card_and_a_bigger_hand_takes_a_share_
     assert!(TWO_ROW_FLOOR_REM < TWO_ROW_LEAST_REM);
 }
 
+/// A cold load answered by every source but `failed`, each with none to give but the featured
+/// card, so the hand deals whatever failed.
+fn answered_but(failed: &str) -> State {
+    let (mut state, effects) = load(cold());
+    let ticket = ticket_of(&effects, decks_ticket);
+    let _ = state.update(if failed == "decks" {
+        Action::DecksFailed { ticket }
+    } else {
+        Action::DecksLoaded {
+            ticket,
+            decks: Vec::new(),
+        }
+    });
+    let ticket = ticket_of(&effects, suggested_ticket);
+    let _ = state.update(if failed == "suggested" {
+        Action::SuggestedFailed { ticket }
+    } else {
+        Action::SuggestedLoaded { ticket, card: None }
+    });
+    let ticket = ticket_of(&effects, maybe_ticket);
+    let _ = state.update(if failed == "maybe" {
+        Action::MaybeboardFailed { ticket }
+    } else {
+        Action::MaybeboardLoaded { ticket, card: None }
+    });
+    let ticket = ticket_of(&effects, set_ticket);
+    let _ = state.update(if failed == "set" {
+        Action::NewestSetFailed { ticket }
+    } else {
+        Action::NewestSetLoaded { ticket, set: None }
+    });
+    let ticket = ticket_of(&effects, flavor_ticket);
+    let _ = state.update(if failed == "flavor" {
+        Action::FlavorFailed { ticket }
+    } else {
+        Action::FlavorLoaded {
+            ticket,
+            flavor: Box::new(flavor("Llanowar Elves")),
+        }
+    });
+    let ticket = ticket_of(&effects, home_ticket);
+    let _ = state.update(if failed == "home" {
+        Action::HomeFailed { ticket }
+    } else {
+        Action::HomeLoaded {
+            ticket,
+            home: home_reply(Vec::new()),
+        }
+    });
+    state
+}
+
+#[test]
+fn a_hand_is_remembered_once_every_source_has_answered_even_with_none_to_give() {
+    let (state, _) = load(cold());
+    assert_eq!(state.dealt_places(), None, "nothing has answered");
+    let state = answered_but("");
+    let hand = state.hand();
+    assert!(matches!(hand, Hand::Dealt { .. }), "{hand:?}");
+    assert_eq!(state.dealt_places(), Some(hand.label_chars()));
+}
+
+#[test]
+fn a_hand_short_of_a_failed_source_is_not_remembered() {
+    for failed in ["decks", "suggested", "maybe", "set", "flavor", "home"] {
+        let state = answered_but(failed);
+        let hand = state.hand();
+        assert!(matches!(hand, Hand::Dealt { .. }), "{failed}: {hand:?}");
+        assert_eq!(state.dealt_places(), None, "{failed} failed");
+    }
+}
+
+#[test]
+fn a_failed_commander_fetch_keeps_the_hand_from_being_remembered() {
+    let commander = card("Lathril, Blade of the Elves");
+    let decks = vec![deck("Elves", 5, Some(&commander))];
+    let (mut state, effects) = load(cold());
+    let _ = deal(&mut state, &effects, decks.clone(), None);
+    assert!(matches!(state.hand(), Hand::Dealt { .. }));
+    assert_eq!(state.dealt_places(), None, "the commander never came");
+    let (mut state, effects) = load(cold());
+    let _ = deal(&mut state, &effects, decks, Some(commander));
+    assert_eq!(state.dealt_places(), Some(state.hand().label_chars()));
+}
+
+#[test]
+fn a_hand_held_from_an_earlier_visit_is_not_remembered_until_this_visit_answers() {
+    let (mut state, effects) = load(Cached {
+        hand: Some(HeldHand::default()),
+        flavor: Some(flavor("Llanowar Elves")),
+        ..cold()
+    });
+    assert!(
+        matches!(state.hand(), Hand::Dealt { .. }),
+        "the held hand deals at once"
+    );
+    assert_eq!(state.dealt_places(), None, "every fetch is still out");
+    let _ = state.update(Action::DecksLoaded {
+        ticket: ticket_of(&effects, decks_ticket),
+        decks: Vec::new(),
+    });
+    let _ = state.update(Action::SuggestedLoaded {
+        ticket: ticket_of(&effects, suggested_ticket),
+        card: None,
+    });
+    let _ = state.update(Action::MaybeboardLoaded {
+        ticket: ticket_of(&effects, maybe_ticket),
+        card: None,
+    });
+    let _ = state.update(Action::NewestSetLoaded {
+        ticket: ticket_of(&effects, set_ticket),
+        set: None,
+    });
+    assert_eq!(state.dealt_places(), None, "Home's own reply is still out");
+    let _ = state.update(Action::HomeLoaded {
+        ticket: ticket_of(&effects, home_ticket),
+        home: home_reply(Vec::new()),
+    });
+    assert_eq!(state.dealt_places(), Some(state.hand().label_chars()));
+}
+
+#[test]
+fn a_signed_out_hand_waits_only_on_the_sources_it_asks() {
+    let (mut state, effects) = load(Cached {
+        user: None,
+        ..cold()
+    });
+    let _ = state.update(Action::FlavorLoaded {
+        ticket: ticket_of(&effects, flavor_ticket),
+        flavor: Box::new(flavor("Llanowar Elves")),
+    });
+    assert_eq!(state.dealt_places(), None, "the newest set is still out");
+    let _ = state.update(Action::NewestSetLoaded {
+        ticket: ticket_of(&effects, set_ticket),
+        set: Some(Box::new(set_card())),
+    });
+    assert_eq!(state.dealt_places(), Some(state.hand().label_chars()));
+}
+
 #[test]
 fn a_loading_hand_ghosts_as_the_hand_last_dealt_when_the_client_remembers_it() {
     let (state, _) = load(Cached {
@@ -1042,7 +1181,7 @@ fn a_gathered_card_has_the_height_the_rows_leave_over_it() {
 }
 
 #[test]
-fn the_two_row_hand_stands_its_first_four_in_the_top_row_and_the_rest_below() {
+fn the_two_row_hand_stands_its_larger_half_in_the_top_row_and_the_rest_below() {
     let places = |count: usize| -> Vec<(usize, usize, usize)> {
         (0..count)
             .map(|index| two_row_place(index, count).unwrap())
@@ -1051,7 +1190,21 @@ fn the_two_row_hand_stands_its_first_four_in_the_top_row_and_the_rest_below() {
     };
     assert_eq!(places(3), vec![(0, 0, 3), (0, 1, 3), (0, 2, 3)]);
     assert_eq!(places(4), vec![(0, 0, 4), (0, 1, 4), (0, 2, 4), (0, 3, 4)]);
-    assert_eq!(places(5).last(), Some(&(1, 0, 1)));
+    assert_eq!(
+        places(5),
+        vec![(0, 0, 3), (0, 1, 3), (0, 2, 3), (1, 0, 2), (1, 1, 2)]
+    );
+    assert_eq!(
+        places(6),
+        vec![
+            (0, 0, 3),
+            (0, 1, 3),
+            (0, 2, 3),
+            (1, 0, 3),
+            (1, 1, 3),
+            (1, 2, 3),
+        ]
+    );
     assert_eq!(
         places(7),
         vec![
@@ -1066,6 +1219,17 @@ fn the_two_row_hand_stands_its_first_four_in_the_top_row_and_the_rest_below() {
     );
     assert_eq!(places(TWO_ROW_HAND).last(), Some(&(1, 3, 4)));
     assert_eq!(two_row_place(3, 3), None, "past the hand");
+    for count in 0..=TWO_ROW_HAND + 2 {
+        let shown = count.min(TWO_ROW_HAND);
+        let top = two_row_top(count);
+        let bottom = shown - top;
+        assert!(top <= TWO_ROW_LEN && bottom <= top, "{count}: {top}");
+        assert!(
+            bottom == 0 || top - bottom <= 1,
+            "{count}: {top} over {bottom}"
+        );
+        assert_eq!(bottom == 0, shown <= TWO_ROW_LEN, "{count}");
+    }
     assert_eq!(
         two_row_place(TWO_ROW_HAND, TWO_ROW_HAND + 1),
         None,
@@ -1137,6 +1301,16 @@ fn only_a_card_with_a_neighbor_to_its_right_in_its_row_is_covered() {
         .map(|index| two_row_place(index, 7).unwrap().right())
         .collect();
     assert_eq!(rights, vec![3, 2, 1, 0, 2, 1, 0]);
+    for (count, want) in [
+        (6, vec![true, true, false, true, true, false]),
+        (5, vec![true, true, false, true, false]),
+        (4, vec![true, true, true, false]),
+    ] {
+        let covered: Vec<bool> = (0..count)
+            .map(|index| two_row_place(index, count).unwrap().covered())
+            .collect();
+        assert_eq!(covered, want, "{count}");
+    }
 }
 
 #[test]
@@ -1173,6 +1347,34 @@ fn the_two_rows_count_the_labels_their_covered_cards_show() {
     );
     assert_eq!(two_row_labels(&[]), Vec::new());
     assert_eq!(
+        two_row_labels(&full[1..]),
+        vec![
+            RowLabels {
+                strips: 2,
+                chars: 20
+            },
+            RowLabels {
+                strips: 2,
+                chars: 11
+            },
+        ],
+        "six split three and three"
+    );
+    assert_eq!(
+        two_row_labels(&[10, 10, 9, 8, 10]),
+        vec![
+            RowLabels {
+                strips: 2,
+                chars: 20
+            },
+            RowLabels {
+                strips: 1,
+                chars: 8
+            },
+        ],
+        "five split three and two"
+    );
+    assert_eq!(
         two_row_labels(&[1; 9]),
         vec![
             RowLabels {
@@ -1195,6 +1397,10 @@ fn a_gathered_top_row_card_moves_down_by_the_rows_under_it() {
     assert_eq!(gather_rows(7, 9), Some(0), "the last card two rows show");
     assert_eq!(gather_rows(8, 9), None, "a card two rows hide");
     assert_eq!(gather_rows(1, 2), Some(0), "a hand of one row");
+    assert_eq!(gather_rows(2, 6), Some(1), "the top row of three");
+    assert_eq!(gather_rows(3, 6), Some(0));
+    assert_eq!(gather_rows(2, 5), Some(1));
+    assert_eq!(gather_rows(3, 5), Some(0));
 }
 
 #[test]

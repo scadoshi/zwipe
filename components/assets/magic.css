@@ -3316,14 +3316,16 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* Lifted: out of the hand, upright and over its neighbors and their chips,
-   under a mouse, with keyboard focus, or while selected. What lifts is
+   under a mouse, with keyboard focus in one row, or while selected. What
+   lifts is
    what the li holds (the link, the chip's layer, the card back's face): it
    undoes the pose, rises 1.5rem and grows 6%, and comes to the top at once.
    Every state draws the same list of transforms, so each one eases on its
    own. A lifted link takes the pointer too, so the card stays lifted where
-   it now is. */
+   it now is. In two rows focus alone lifts nothing (see the two-row rules),
+   so the focus selectors here leave that layout out, at no added weight. */
 .home-hand-card.lifted,
-.home-hand-card:focus-within {
+:where(.home-hand:not([data-rows="2"])) .home-hand-card:focus-within {
     --lift-turn: calc(-1 * var(--pose-turn));
     --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
     --lift-scale: var(--lift-grow);
@@ -3334,7 +3336,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .home-hand-card.lifted > .home-hand-link,
-.home-hand-card:focus-within > .home-hand-link {
+:where(.home-hand:not([data-rows="2"])) .home-hand-card:focus-within > .home-hand-link {
     pointer-events: auto;
 }
 
@@ -3603,24 +3605,24 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .home-hand-card.lifted .home-hand-chip,
-.home-hand-card:focus-within .home-hand-chip {
+:where(.home-hand:not([data-rows="2"])) .home-hand-card:focus-within .home-hand-chip {
     width: var(--full-w, auto);
     height: var(--full-h, auto);
     translate: var(--chip-lifted);
 }
 
 .home-hand-card.lifted .home-hand-chip-short,
-.home-hand-card:focus-within .home-hand-chip-short {
+:where(.home-hand:not([data-rows="2"])) .home-hand-card:focus-within .home-hand-chip-short {
     opacity: 0;
 }
 
 .home-hand-card.lifted .home-hand-chip-full,
-.home-hand-card:focus-within .home-hand-chip-full {
+:where(.home-hand:not([data-rows="2"])) .home-hand-card:focus-within .home-hand-chip-full {
     opacity: 1;
 }
 
 .home-hand-card.lifted .home-hand-countdown,
-.home-hand-card:focus-within .home-hand-countdown {
+:where(.home-hand:not([data-rows="2"])) .home-hand-card:focus-within .home-hand-countdown {
     translate: var(--count-lifted);
     opacity: 1;
 }
@@ -3786,11 +3788,13 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* The hand in two rows (data-rows="2", set by home_hand.rs when one row
-   would draw its cards narrower than these rows do): the first four cards
-   over the rest, each row centered and a fan of its own
+   would draw its cards narrower than these rows do): the larger half of
+   the cards over the rest (seven stand four over three, six three over
+   three, five three over two), each row centered and a fan of its own
    (--turn-two, --drop-two: a row of four turns its ends 8.4deg, a row of
-   three 5.6deg, each card --fan-step-two, 5.6deg, past the one before). A
-   hand of more than eight shows its first eight. The list keeps the hand's
+   three 5.6deg, a row of two 2.8deg, each card --fan-step-two, 5.6deg, past
+   the one before). A hand of four or fewer is a single strip, and one of
+   more than eight shows its first eight. The list keeps the hand's
    order: each card's row (--row-two) orders it before or after the hand's
    ::before, a full-width item that breaks the line between the rows. The
    second row reaches up over the lower --tuck-two (0.4) of the top row's
@@ -3837,16 +3841,17 @@ html.keyboard-up .swipe-dock-pair {
    5.5rem.
 
    No card is narrower than --two-row-floor (5.5rem). A row whose labels
-   leave less than that, four long ones on a 320px screen, keeps the floor
+   leave less than that, a single strip of four with long ones on a 320px
+   screen, keeps the floor
    and gives up the difference from its strips instead, each by its share
    of the row's label characters (--squeeze-a, --squeeze-b a character), so
    the short labels keep their words and the long ones cut off a little
    sooner where their strips end. */
 /* The hand reaches over the page's side padding, its cards' corners at
    least 0.625rem from its edges, room for their shadows; that side padding
-   is the one-row hand's too, which the hand's script counts on. A focused
-   card does not rise: it straightens, comes to the front and grows 8%
-   (--lift-grow) about its center. Room above holds that: a chip reaching
+   is the one-row hand's too, which the hand's script counts on. A card
+   under a mouse does not rise: it straightens, comes to the front and
+   grows 8% (--lift-grow) about its center. Room above holds that: a chip reaching
    half its height over its card's top, grown 8%, and a card grown 4% of
    its height up, plus a pixel. It also holds, gathered or not, the chips
    over a gathered card (--label-rise: the gap under them, a name of two
@@ -3855,7 +3860,7 @@ html.keyboard-up .swipe-dock-pair {
    single strip), so the chips never climb out of the hand and a tap moves
    nothing. Room below holds the top row's outer
    drop (--fan-drop-two) and its corner turned by its turn, and the shadow;
-   the second row turns and drops less, and a lifted card's 4% below its
+   the second row turns and drops no more, and a lifted card's 4% below its
    drop stays inside that. It also holds, gathered or not, the button under
    a gathered card (--go-room: a .btn-action's 2.1875rem and the gap over
    it, which stands in for the shadow's room), so a tap moves nothing below
@@ -3935,10 +3940,26 @@ html.keyboard-up .swipe-dock-pair {
         calc(var(--covered-two) * (var(--strip) - var(--hand-w))) 0 0;
 }
 
-:where(.home-hand[data-rows="2"]) .home-hand-card.lifted,
-:where(.home-hand[data-rows="2"]) .home-hand-card:focus-within {
+:where(.home-hand[data-rows="2"]) .home-hand-card.lifted {
     --lift-rise: 4%;
     --lift-scale: var(--lift-grow);
+}
+
+/* Keyboard focus alone lifts nothing here, where a lifted card's long
+   words would lie over its neighbors' labels: the card keeps its pose and
+   its short label and comes over the faces after it, under their chips,
+   which are later in the hand and stack no lower, so its ring shows whole
+   and every resting label still reads. The ring hugs the face, inside the
+   room that keeps the card before it clear of that card's chip. Enter or
+   Space selects the card, which gathers the hand and shows its long words.
+   A card under a mouse or focused by a press keeps the lift's own order. */
+:where(.home-hand[data-rows="2"]) .home-hand-card:focus-within:where(:not(.lifted, :hover, [data-pressed])) {
+    --lift-z: 1;
+    --lift-z-time: 0s;
+}
+
+:where(.home-hand[data-rows="2"]) .home-hand-card:where(:not(.lifted)) > .home-hand-link:focus-visible .home-hand-face {
+    outline-offset: 0;
 }
 
 @media (hover: hover) {

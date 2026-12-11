@@ -139,11 +139,11 @@ pub const GO_CARD: &str = "Card details";
 /// The button under a selected latest set card.
 pub const GO_SET: &str = "View set";
 
-/// How many cards stand in each row of the two-row hand: the top row holds the hand's first ones,
-/// the second row the rest.
+/// The most cards a row of the two-row hand holds. A hand of no more than this many stands there
+/// as a single strip.
 pub const TWO_ROW_LEN: usize = 4;
 
-/// How many cards the two-row hand shows, in two rows of [`TWO_ROW_LEN`]: the first ones in the
+/// How many cards the two-row hand shows, at most [`TWO_ROW_LEN`] to a row: the first ones in the
 /// hand's order. A hand of more than this many hides the rest in two rows.
 pub const TWO_ROW_HAND: usize = 2 * TWO_ROW_LEN;
 
@@ -230,12 +230,12 @@ pub const CHIP_INSET: f64 = 0.03;
 pub const STRIP_GAP_REM: f64 = 0.25;
 
 /// How much of the [`fan_pose`] turn each row of the two-row hand keeps: a row of four turns its
-/// outer cards 8.4 degrees, a row of three 5.6, and every card in a row turns 5.6 degrees past the
-/// one before it.
+/// outer cards 8.4 degrees, a row of three 5.6, a row of two 2.8, and every card in a row turns
+/// 5.6 degrees past the one before it.
 const TWO_ROW_TURN_SCALE: f64 = 0.8;
 
 /// How much of the [`fan_pose`] drop each row of the two-row hand keeps: a row of four drops its
-/// outer cards 0.432rem, a row of three 0.192rem. Cards of the two-row size at those turns stand
+/// outer cards 0.432rem, a row of three 0.192rem, a row of two 0.048rem. Cards of the two-row size at those turns stand
 /// on a circle that drops about that much, so the arc follows the turn.
 const TWO_ROW_DROP_SCALE: f64 = 0.3;
 
@@ -506,26 +506,41 @@ pub enum Action {
         /// The commander.
         card: Option<Box<Card>>,
     },
-    /// The suggested commanders arrived for the fetch holding `ticket`: the top one, `None` when there is none or the fetch failed.
+    /// The suggested commanders arrived for the fetch holding `ticket`: the top one, `None` when the server has none to suggest.
     SuggestedLoaded {
         /// The ticket from the [`Effect::FetchSuggested`] this answers.
         ticket: Ticket,
         /// The top suggestion.
         card: Option<Box<Card>>,
     },
-    /// The commander maybeboard arrived for the fetch holding `ticket`: its newest entry, `None` when it is empty or the fetch failed.
+    /// The suggested commanders fetch holding `ticket` failed. The card is left out of the hand.
+    SuggestedFailed {
+        /// The ticket from the [`Effect::FetchSuggested`] this answers.
+        ticket: Ticket,
+    },
+    /// The commander maybeboard arrived for the fetch holding `ticket`: its newest entry, `None` when it is empty.
     MaybeboardLoaded {
         /// The ticket from the [`Effect::FetchMaybeboard`] this answers.
         ticket: Ticket,
         /// The newest entry.
         card: Option<Box<Card>>,
     },
-    /// The newest set's card arrived for the fetch holding `ticket`, `None` when there is none or a fetch failed.
+    /// The commander maybeboard fetch holding `ticket` failed. The card is left out of the hand.
+    MaybeboardFailed {
+        /// The ticket from the [`Effect::FetchMaybeboard`] this answers.
+        ticket: Ticket,
+    },
+    /// The newest set's card arrived for the fetch holding `ticket`, `None` when the catalog has no such set or the set no card.
     NewestSetLoaded {
         /// The ticket from the [`Effect::FetchNewestSet`] this answers.
         ticket: Ticket,
         /// The set and its card.
         set: Option<Box<SetCard>>,
+    },
+    /// The set catalog or the newest set's card could not be fetched, for the fetch holding `ticket`. The card is left out of the hand.
+    NewestSetFailed {
+        /// The ticket from the [`Effect::FetchNewestSet`] this answers.
+        ticket: Ticket,
     },
     /// Home's own data arrived for the fetch holding `ticket`: the week's outcomes, the most used card and the last card added.
     HomeLoaded {
@@ -580,11 +595,11 @@ pub enum Effect {
         /// The commander's printing.
         card_id: Uuid,
     },
-    /// Fetches the commander suggestions, at most one, and answers with [`Action::SuggestedLoaded`] carrying this ticket.
+    /// Fetches the commander suggestions, at most one, and answers with [`Action::SuggestedLoaded`] or [`Action::SuggestedFailed`] carrying this ticket.
     FetchSuggested(Ticket),
-    /// Fetches the commander maybeboard and answers with [`Action::MaybeboardLoaded`] carrying this ticket and its first, newest, card.
+    /// Fetches the commander maybeboard and answers with [`Action::MaybeboardLoaded`] carrying this ticket and its first, newest, card, or with [`Action::MaybeboardFailed`].
     FetchMaybeboard(Ticket),
-    /// Reads the set catalog, fetching it if the client holds none, picks the set with [`newest_set`], fetches its most played card and answers with [`Action::NewestSetLoaded`] carrying this ticket and the set with its card.
+    /// Reads the set catalog, fetching it if the client holds none, picks the set with [`newest_set`], fetches its most played card and answers with [`Action::NewestSetLoaded`] carrying this ticket and the set with its card, or with [`Action::NewestSetFailed`] when either fetch failed.
     FetchNewestSet(Ticket),
     /// Fetches Home's own data and answers with [`Action::HomeLoaded`] or [`Action::HomeFailed`] carrying this ticket.
     FetchHome(Ticket),
@@ -1357,21 +1372,43 @@ impl RowPlace {
     }
 }
 
-/// Where the card at `index` stands in the two-row hand of `count`: the first [`TWO_ROW_LEN`] cards
-/// in the top row and the rest in the second, each row a fan of its own, the [`fan_pose`] of the
-/// card's place in its row, its turn scaled by `TWO_ROW_TURN_SCALE` and its drop by
+/// How many cards stand in the top row of the two-row hand of `count`: every card of a hand of
+/// [`TWO_ROW_LEN`] or fewer, a single strip, and otherwise the larger half of the cards the two
+/// rows show, so the rows of a hand of seven hold four and three, of six three each, and of five
+/// three and two.
+#[must_use]
+pub fn two_row_top(count: usize) -> usize {
+    let shown = count.min(TWO_ROW_HAND);
+    if shown <= TWO_ROW_LEN {
+        shown
+    } else {
+        shown.div_ceil(2)
+    }
+}
+
+/// How many rows the two-row hand of `count` stands in: one for a single strip, none for an empty
+/// hand.
+fn two_row_count(count: usize) -> usize {
+    let shown = count.min(TWO_ROW_HAND);
+    usize::from(shown > 0).saturating_add(usize::from(shown > two_row_top(count)))
+}
+
+/// Where the card at `index` stands in the two-row hand of `count`: the first [`two_row_top`]
+/// cards in the top row and the rest in the second, each row a fan of its own, the [`fan_pose`] of
+/// the card's place in its row, its turn scaled by `TWO_ROW_TURN_SCALE` and its drop by
 /// `TWO_ROW_DROP_SCALE`. A card past the hand or past [`TWO_ROW_HAND`] has no place.
 #[must_use]
 pub fn two_row_place(index: usize, count: usize) -> Option<RowPlace> {
-    let count = count.min(TWO_ROW_HAND);
-    if index >= count {
+    let shown = count.min(TWO_ROW_HAND);
+    if index >= shown {
         return None;
     }
-    let row = index.checked_div(TWO_ROW_LEN)?;
-    let column = index.checked_rem(TWO_ROW_LEN)?;
-    let row_len = count
-        .saturating_sub(row.saturating_mul(TWO_ROW_LEN))
-        .min(TWO_ROW_LEN);
+    let top = two_row_top(count);
+    let (row, column, row_len) = if index < top {
+        (0, index, top)
+    } else {
+        (1, index.saturating_sub(top), shown.saturating_sub(top))
+    };
     let FanPose { turn_deg, drop_rem } = fan_pose(column, row_len);
     Some(RowPlace {
         row,
@@ -1414,8 +1451,12 @@ pub fn two_row_labels(label_chars: &[usize]) -> Vec<RowLabels> {
     let shown = label_chars
         .get(..label_chars.len().min(TWO_ROW_HAND))
         .unwrap_or_default();
-    shown
-        .chunks(TWO_ROW_LEN)
+    let (top, bottom) = shown
+        .split_at_checked(two_row_top(shown.len()))
+        .unwrap_or((shown, &[]));
+    [top, bottom]
+        .into_iter()
+        .filter(|row| !row.is_empty())
         .map(|row| {
             let covered = row.get(..row.len().saturating_sub(1)).unwrap_or_default();
             RowLabels {
@@ -1432,7 +1473,7 @@ pub fn two_row_labels(label_chars: &[usize]) -> Vec<RowLabels> {
 /// up what the gathered card's chips need past that.
 #[must_use]
 pub fn gather_head(count: usize, gather_scale: f64) -> f64 {
-    let rows = count.min(TWO_ROW_HAND).div_ceil(TWO_ROW_LEN).max(1);
+    let rows = two_row_count(count).max(1);
     let below = count_f64(rows.saturating_sub(1));
     (1.0 + below * (1.0 - TWO_ROW_TUCK) - gather_scale).max(0.0)
 }
@@ -1443,7 +1484,7 @@ pub fn gather_head(count: usize, gather_scale: f64) -> f64 {
 #[must_use]
 pub fn gather_rows(index: usize, count: usize) -> Option<usize> {
     let place = two_row_place(index, count)?;
-    let rows = count.min(TWO_ROW_HAND).div_ceil(TWO_ROW_LEN);
+    let rows = two_row_count(count);
     Some(rows.saturating_sub(place.row).saturating_sub(1))
 }
 
@@ -1559,7 +1600,8 @@ enum Slot<T> {
     /// It is on its way.
     #[default]
     Waiting,
-    /// It arrived: the card, or `None` when the user has none or the fetch failed.
+    /// It arrived: the card, or `None` when the user has none or the fetch failed, which
+    /// [`Replies`] tells apart.
     Settled(Option<T>),
 }
 
@@ -1570,6 +1612,48 @@ impl<T> Slot<T> {
             Self::Waiting => None,
             Self::Settled(held) => Some(held.as_ref()),
         }
+    }
+}
+
+/// Where a source the hand deals from stands on this visit.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum Reply {
+    /// Its fetch is out, or waits on another's reply.
+    #[default]
+    Pending,
+    /// It answered, with a card or with none to give, or the visit asks it for nothing.
+    Answered,
+    /// Its fetch failed.
+    Failed,
+}
+
+/// Where each source the hand deals from stands on this visit. A card held from an earlier visit
+/// deals at once, so a card settling says nothing about its source; this does.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct Replies {
+    decks: Reply,
+    commander: Reply,
+    suggested: Reply,
+    maybe: Reply,
+    newest_set: Reply,
+    home: Reply,
+    flavor: Reply,
+}
+
+impl Replies {
+    /// Whether every source answered.
+    fn all_answered(self) -> bool {
+        [
+            self.decks,
+            self.commander,
+            self.suggested,
+            self.maybe,
+            self.newest_set,
+            self.home,
+            self.flavor,
+        ]
+        .into_iter()
+        .all(|reply| reply == Reply::Answered)
     }
 }
 
@@ -1636,6 +1720,7 @@ pub struct State {
     week_failed: bool,
     /// The places of the hand last dealt, which the card shapes stand for while this one loads.
     ghost: Option<Vec<usize>>,
+    replies: Replies,
     generations: Generations,
 }
 
@@ -1708,12 +1793,14 @@ impl State {
                 if self.generations.decks.is_current(ticket) {
                     self.decks = Some(decks);
                     self.decks_failed = false;
+                    self.replies.decks = Reply::Answered;
                     return self.find_last_deck();
                 }
             }
             Action::DecksFailed { ticket } => {
                 if self.generations.decks.is_current(ticket) {
                     self.decks_failed = true;
+                    self.replies.decks = Reply::Failed;
                     // The hand still deals its last deck from the decks held, if any.
                     if self.last_deck == Slot::Waiting {
                         return self.find_last_deck();
@@ -1725,15 +1812,22 @@ impl State {
                 if self.generations.flavor.is_current(ticket) {
                     self.flavor = Some(*flavor);
                     self.flavor_fetch = FlavorFetch::Idle;
+                    self.replies.flavor = Reply::Answered;
                 }
             }
             Action::FlavorFailed { ticket } => {
                 if self.generations.flavor.is_current(ticket) {
                     self.flavor_fetch = FlavorFetch::Failed;
+                    self.replies.flavor = Reply::Failed;
                 }
             }
             Action::CommanderLoaded { ticket, card } => {
                 if self.generations.commander.is_current(ticket) {
+                    self.replies.commander = if card.is_some() {
+                        Reply::Answered
+                    } else {
+                        Reply::Failed
+                    };
                     let deck = self.decks.as_deref().and_then(last_commander_deck);
                     self.last_deck =
                         Slot::Settled(deck.zip(card).map(|((deck, _), card)| DeckCommander {
@@ -1747,18 +1841,42 @@ impl State {
             Action::SuggestedLoaded { ticket, card } => {
                 if self.generations.suggested.is_current(ticket) {
                     self.suggested = Slot::Settled(card.map(|card| *card));
+                    self.replies.suggested = Reply::Answered;
+                    return self.keep_hand();
+                }
+            }
+            Action::SuggestedFailed { ticket } => {
+                if self.generations.suggested.is_current(ticket) {
+                    self.suggested = Slot::Settled(None);
+                    self.replies.suggested = Reply::Failed;
                     return self.keep_hand();
                 }
             }
             Action::MaybeboardLoaded { ticket, card } => {
                 if self.generations.maybe.is_current(ticket) {
                     self.maybe = Slot::Settled(card.map(|card| *card));
+                    self.replies.maybe = Reply::Answered;
+                    return self.keep_hand();
+                }
+            }
+            Action::MaybeboardFailed { ticket } => {
+                if self.generations.maybe.is_current(ticket) {
+                    self.maybe = Slot::Settled(None);
+                    self.replies.maybe = Reply::Failed;
                     return self.keep_hand();
                 }
             }
             Action::NewestSetLoaded { ticket, set } => {
                 if self.generations.newest_set.is_current(ticket) {
                     self.newest_set = Slot::Settled(set.map(|set| *set));
+                    self.replies.newest_set = Reply::Answered;
+                    return self.keep_hand();
+                }
+            }
+            Action::NewestSetFailed { ticket } => {
+                if self.generations.newest_set.is_current(ticket) {
+                    self.newest_set = Slot::Settled(None);
+                    self.replies.newest_set = Reply::Failed;
                     return self.keep_hand();
                 }
             }
@@ -1776,6 +1894,7 @@ impl State {
                     });
                     self.week_fresh = true;
                     self.week_failed = false;
+                    self.replies.home = Reply::Answered;
                     self.most_used = Slot::Settled(most_used.map(|most_used| MostUsed {
                         card: most_used.card,
                         decks: most_used.decks,
@@ -1792,6 +1911,7 @@ impl State {
             Action::HomeFailed { ticket } => {
                 if self.generations.home.is_current(ticket) {
                     self.week_failed = true;
+                    self.replies.home = Reply::Failed;
                     if self.most_used == Slot::Waiting {
                         self.most_used = Slot::Settled(None);
                     }
@@ -1875,6 +1995,22 @@ impl State {
         }
         self.week_fresh = false;
         self.week_failed = false;
+        // A signed-out visit asks the user's own sources for nothing, and a featured card held
+        // and not expired is its source's answer.
+        let own = if user.is_some() {
+            Reply::Pending
+        } else {
+            Reply::Answered
+        };
+        self.replies = Replies {
+            decks: own,
+            commander: own,
+            suggested: own,
+            maybe: own,
+            newest_set: Reply::Pending,
+            home: own,
+            flavor: Reply::Answered,
+        };
 
         let mut effects = Vec::new();
         if user.is_some() {
@@ -1918,6 +2054,7 @@ impl State {
     fn find_last_deck(&mut self) -> Vec<Effect> {
         let Some((deck, card_id)) = self.decks.as_deref().and_then(last_commander_deck) else {
             self.last_deck = Slot::Settled(None);
+            self.replies.commander = Reply::Answered;
             return self.keep_hand();
         };
         let (deck_id, deck_name) = (deck.id, deck.name.to_string());
@@ -1926,9 +2063,11 @@ impl State {
             && held.card.scryfall_data.id == card_id
         {
             held.deck_name = deck_name;
+            self.replies.commander = Reply::Answered;
             return self.keep_hand();
         }
         self.last_deck = Slot::Waiting;
+        self.replies.commander = Reply::Pending;
         vec![Effect::FetchCommander {
             ticket: self.generations.commander.next_ticket(),
             card_id,
@@ -1982,6 +2121,7 @@ impl State {
             return None;
         }
         self.flavor_fetch = FlavorFetch::Out;
+        self.replies.flavor = Reply::Pending;
         Some(Effect::FetchFlavor(self.generations.flavor.next_ticket()))
     }
 
@@ -1991,6 +2131,7 @@ impl State {
         match part {
             Part::Decks => {
                 self.decks_failed = false;
+                self.replies.decks = Reply::Pending;
                 Some(Effect::FetchDecks(self.generations.decks.next_ticket()))
             }
             Part::PlayStyle => {
@@ -2144,6 +2285,16 @@ impl State {
             cards,
             first_deck: self.decks.as_ref().is_some_and(Vec::is_empty),
         }
+    }
+
+    /// The places of the hand dealt ([`Hand::label_chars`]), for the client to remember as what the next visit's loading hand stands for. `None` until the hand is dealt and every source it deals from has answered on this visit: a source that failed, or whose fetch is still out behind a card held from an earlier visit, leaves the hand short of what the user has, and a short hand remembered would ghost the next visit wrong.
+    #[must_use]
+    pub fn dealt_places(&self) -> Option<Vec<usize>> {
+        if !self.replies.all_answered() {
+            return None;
+        }
+        let hand = self.hand();
+        matches!(hand, Hand::Dealt { .. }).then(|| hand.label_chars())
     }
 }
 

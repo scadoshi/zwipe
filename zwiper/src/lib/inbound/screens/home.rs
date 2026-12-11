@@ -25,7 +25,7 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{
-    self, Action, Age, Cached, CachedFigures, Destination, Effect, Hand, HeldHand, SetCard, State,
+    self, Action, Age, Cached, CachedFigures, Destination, Effect, HeldHand, SetCard, State,
 };
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -411,14 +411,22 @@ impl Driver {
     fn fetch_suggested(self, ticket: Ticket) {
         let authed = self.authed;
         spawn(async move {
-            let card = authed
+            let reply = authed
                 .run_quiet("home_suggestion", |c, s| async move {
                     c.commander_suggestions(1, &s).await
                 })
-                .await
-                .and_then(|reply| reply.suggestions.into_iter().next())
-                .map(|suggestion| Box::new(suggestion.card));
-            self.dispatch(Action::SuggestedLoaded { ticket, card });
+                .await;
+            self.dispatch(match reply {
+                Some(reply) => Action::SuggestedLoaded {
+                    ticket,
+                    card: reply
+                        .suggestions
+                        .into_iter()
+                        .next()
+                        .map(|suggestion| Box::new(suggestion.card)),
+                },
+                None => Action::SuggestedFailed { ticket },
+            });
         });
     }
 
@@ -426,14 +434,18 @@ impl Driver {
     fn fetch_maybeboard(self, ticket: Ticket) {
         let authed = self.authed;
         spawn(async move {
-            let card = authed
+            let reply = authed
                 .run_quiet("home_maybeboard", |c, s| async move {
                     c.fetch_commander_maybeboard(&s).await
                 })
-                .await
-                .and_then(|cards| cards.into_iter().next())
-                .map(Box::new);
-            self.dispatch(Action::MaybeboardLoaded { ticket, card });
+                .await;
+            self.dispatch(match reply {
+                Some(cards) => Action::MaybeboardLoaded {
+                    ticket,
+                    card: cards.into_iter().next().map(Box::new),
+                },
+                None => Action::MaybeboardFailed { ticket },
+            });
         });
     }
 
@@ -465,13 +477,14 @@ impl Driver {
 
     /// Fetches the newest set's card for the ticket waiting, once the set catalog has answered.
     fn deal_newest_set(self) {
+        // `None` when the catalog could not be fetched, `Some(None)` when it lists no such set.
         let Some(newest) = self
             .catalog
             .0
             .peek()
             .set_catalog
             .answer()
-            .map(|catalog| catalog.and_then(|sets| home::newest_set(sets)).cloned())
+            .map(|catalog| catalog.map(|sets| home::newest_set(sets).cloned()))
         else {
             return;
         };
@@ -483,23 +496,27 @@ impl Driver {
         let client = self.client;
         spawn(async move {
             let http = client();
-            let set = match newest {
-                Some(set) => http
-                    .fetch_set_top_card(&set)
-                    .await
-                    .inspect_err(|e| tracing::warn!("newest set card not fetched: {e}"))
-                    .ok()
-                    .flatten()
-                    .map(|card| {
-                        Box::new(SetCard {
-                            code: set.code,
-                            name: set.name,
-                            card,
-                        })
-                    }),
-                None => None,
+            let action = match newest {
+                Some(Some(set)) => match http.fetch_set_top_card(&set).await {
+                    Ok(card) => Action::NewestSetLoaded {
+                        ticket,
+                        set: card.map(|card| {
+                            Box::new(SetCard {
+                                code: set.code,
+                                name: set.name,
+                                card,
+                            })
+                        }),
+                    },
+                    Err(e) => {
+                        tracing::warn!("newest set card not fetched: {e}");
+                        Action::NewestSetFailed { ticket }
+                    }
+                },
+                Some(None) => Action::NewestSetLoaded { ticket, set: None },
+                None => Action::NewestSetFailed { ticket },
             };
-            self.dispatch(Action::NewestSetLoaded { ticket, set });
+            self.dispatch(action);
         });
     }
 
@@ -656,9 +673,10 @@ pub fn Home() -> Element {
     let decks = state.recent_decks();
     let play_style = state.play_style();
     let week = state.week(Utc::now().date_naive());
+    // The hand just dealt is what the next visit's loading hand stands for, once every source
+    // of it has answered: a failed or unfinished load is not remembered as a short hand.
+    let dealt = state.dealt_places();
     drop(state);
-    // The hand just dealt is what the next visit's loading hand stands for.
-    let dealt = matches!(hand, Hand::Dealt { .. }).then(|| hand.label_chars());
     use_effect(use_reactive!(|dealt| {
         if let Some(places) = dealt {
             remember_places(session.peek().as_ref().map(|s| s.user.id), places);
