@@ -1187,7 +1187,7 @@ fn a_resting_card_names_its_area_and_a_lifted_one_says_what_it_is() {
 }
 
 #[test]
-fn a_gathered_cards_button_names_where_it_goes() {
+fn a_selected_cards_button_names_where_it_goes() {
     let areas = [
         Area::LastDeck("Elves".to_owned()),
         Area::Suggested,

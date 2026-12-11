@@ -3291,7 +3291,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* Lifted: out of the hand, upright and over its neighbors and their chips,
-   under a mouse, with keyboard focus, or after a first tap. What lifts is
+   under a mouse, with keyboard focus, or while selected. What lifts is
    what the li holds (the link, the chip's layer, the card back's face): it
    undoes the pose, rises 1.5rem and grows 6%, and comes to the top at once.
    Every state draws the same list of transforms, so each one eases on its
@@ -3960,7 +3960,7 @@ html.keyboard-up .swipe-dock-pair {
         width: calc(100vw - 2 * var(--space-4));
         translate: -50% 0;
         visibility: visible;
-        animation: home-hand-focus-labels 140ms ease 120ms both;
+        animation: home-hand-fade-in 140ms ease 120ms both;
     }
 
     .home-hand[data-selected] > .home-hand-card.lifted .home-hand-chip,
@@ -3980,7 +3980,9 @@ html.keyboard-up .swipe-dock-pair {
         transition: none;
     }
 
-    .home-hand[data-selected] > .home-hand-card.lifted .home-hand-name {
+    /* Not while the card is inspected: there the name is a chip of one line,
+       boxed as the label chip is. */
+    .home-hand[data-selected]:not([data-inspect]) > .home-hand-card.lifted .home-hand-name {
         display: -webkit-box;
         flex: 0 1 auto;
         min-width: 0;
@@ -4026,7 +4028,8 @@ html.keyboard-up .swipe-dock-pair {
    fixed box over its slot (--slot-left, --slot-top, --slot-width), then
    moves (--inspect-x, --inspect-y) and grows (--inspect-scale) about its
    bottom center to the middle of the window, upright, over the veil and the
-   header. The fixed box shares its first frame with the slot and the
+   header. It shrinks instead where the window is too short for it at its
+   own size. The fixed box shares its first frame with the slot and the
    link's transforms keep their list, so the move eases from where the card
    was selected, pile or fan. The slot keeps its height. The hand stops
    isolating, so the card (300), its chips (301), its button (302) and the
@@ -4106,7 +4109,7 @@ html.keyboard-up .swipe-dock-pair {
     max-width: 100%;
     translate: none;
     visibility: visible;
-    animation: home-hand-inspect-in 160ms ease 200ms both;
+    animation: home-hand-fade-in 160ms ease 200ms both;
 }
 
 .home-hand[data-inspect] > .home-hand-card[data-inspect="open"] .home-hand-chip,
@@ -4158,7 +4161,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand[data-inspect] > .home-hand-card[data-inspect="open"] > .home-hand-go > .btn-action {
     top: var(--space-4);
-    animation: home-hand-inspect-in 160ms ease 200ms both;
+    animation: home-hand-fade-in 160ms ease 200ms both;
 }
 
 .home-hand[data-inspect] > .home-hand-card[data-inspect="back"] .home-hand-label-row,
@@ -4203,7 +4206,7 @@ html.keyboard-up .swipe-dock-pair {
     overflow-y: hidden;
 }
 
-@keyframes home-hand-inspect-in {
+@keyframes home-hand-fade-in {
     from {
         opacity: 0;
     }
@@ -4213,12 +4216,6 @@ html.keyboard-up .swipe-dock-pair {
     from {
         opacity: 0;
         translate: -50% calc(-1 * var(--space-2));
-    }
-}
-
-@keyframes home-hand-focus-labels {
-    from {
-        opacity: 0;
     }
 }
 

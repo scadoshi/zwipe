@@ -121,22 +121,22 @@ pub const MOST_USED: &str = "Your most used card";
 /// What the deck card added most recently is, over it while it is lifted.
 pub const LAST_ADDED: &str = "Last card added";
 
-/// The button under a phone's gathered deck card (last deck modified, last card added).
+/// The button under a selected deck card (last deck modified, last card added).
 pub const GO_DECK: &str = "Open deck";
 
-/// The button under a phone's gathered suggested commander.
+/// The button under a selected suggested commander.
 pub const GO_COMMANDERS: &str = "See commanders";
 
-/// The button under a phone's gathered maybeboard card.
+/// The button under a selected maybeboard card.
 pub const GO_MAYBEBOARD: &str = "Open maybeboard";
 
-/// The button under a phone's gathered most used card.
+/// The button under a selected most used card.
 pub const GO_PLAYSTYLE: &str = "See playstyle";
 
-/// The button under a phone's gathered featured card.
+/// The button under a selected featured card.
 pub const GO_CARD: &str = "Card details";
 
-/// The button under a phone's gathered latest set card.
+/// The button under a selected latest set card.
 pub const GO_SET: &str = "View set";
 
 /// How many cards stand in a row of a phone's hand: the top row holds the hand's first ones, the
@@ -616,8 +616,8 @@ impl Area {
         }
     }
 
-    /// The words on the button under the card when a phone gathers the hand under it, which goes
-    /// where the card does: "Open deck", "See commanders".
+    /// The words on the button under the card while it is selected, which goes where the card
+    /// does: "Open deck", "See commanders".
     #[must_use]
     pub fn go_label(&self) -> &'static str {
         match self {
