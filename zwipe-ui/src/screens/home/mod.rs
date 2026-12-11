@@ -122,7 +122,7 @@ pub const MOST_USED: &str = "Your most used card";
 pub const LAST_ADDED: &str = "Last card added";
 
 /// How many cards a phone's hand shows: the first ones in the hand's order. A hand of more than this many fans only these on a phone and hides the rest.
-pub const NARROW_HAND: usize = 5;
+pub const NARROW_HAND: usize = 7;
 
 /// How far each card in a small hand turns from the one beside it, in degrees.
 const FAN_STEP_DEG: f64 = 7.0;
