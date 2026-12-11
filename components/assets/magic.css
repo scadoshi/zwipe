@@ -3233,6 +3233,9 @@ html.keyboard-up .swipe-dock-pair {
 .home-hand {
     --hand-w: min(15rem, calc(100% / (0.6 * var(--hand-count) + 0.4)));
     --hand-strip: 60cqi;
+    /* The clear room on each side of the row of cards, measured by the hand's script: an end
+       card's lifted chips may reach that far past the row to stay centered over their card. */
+    --hand-free: 0px;
     isolation: isolate;
     display: flex;
     justify-content: center;
@@ -3490,9 +3493,9 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-chip {
     --chip-lifted: clamp(
-            calc(var(--pose-left) * -1 * var(--hand-strip)),
+            calc(var(--pose-left) * -1 * var(--hand-strip) - var(--hand-free, 0px)),
             calc(50cqi - 50% - var(--pair-extra) / 2),
-            calc(100cqi - 100% - var(--pair-extra) + var(--pose-right) * var(--hand-strip))
+            calc(100cqi - 100% - var(--pair-extra) + var(--pose-right) * var(--hand-strip) + var(--hand-free, 0px))
         )
         calc(-100% - var(--chip-gap));
     --tone: var(--text-primary);
@@ -3595,9 +3598,9 @@ html.keyboard-up .swipe-dock-pair {
     --pair-w: calc(var(--chip-w) + var(--pair-gap) + var(--count-w, 0px));
     --count-lifted: calc(
             clamp(
-                calc(var(--pose-left) * -1 * var(--hand-strip)),
+                calc(var(--pose-left) * -1 * var(--hand-strip) - var(--hand-free, 0px)),
                 calc(50cqi - var(--pair-w) / 2),
-                calc(100cqi - var(--pair-w) + var(--pose-right) * var(--hand-strip))
+                calc(100cqi - var(--pair-w) + var(--pose-right) * var(--hand-strip) + var(--hand-free, 0px))
             ) + var(--chip-w) + var(--pair-gap)
         )
         calc(-100% - var(--chip-gap));

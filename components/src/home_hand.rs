@@ -38,7 +38,8 @@ const TICK_MS: u32 = 1000;
 /// padding and border as `--chip-edge-x` and `--chip-edge-y`, and kept up to date as fonts load
 /// or the card resizes. Lifting a card then eases the chip from one size to the other. The
 /// featured card's countdown sits beside its chip in the same layer, so its width goes there too,
-/// as `--count-w`, to center the two as a pair.
+/// as `--count-w`, to center the two as a pair. The clear room beside the row of cards goes on
+/// the hand as `--hand-free`, which lets an end card keep its chips centered.
 const CHIP_FIT_JS: &str = r"if (!window.__zwipeHandChips) {
   const px = (cs, a, b) => parseFloat(cs[a]) + parseFloat(cs[b]);
   const fit = (t) => {
@@ -57,7 +58,17 @@ const CHIP_FIT_JS: &str = r"if (!window.__zwipeHandChips) {
   };
   const ro = new ResizeObserver((entries) => { for (const e of entries) fit(e.target); });
   const seen = new WeakSet();
+  const room = (hand) => {
+    const first = hand.querySelector(':scope > li');
+    const free = first ? first.getBoundingClientRect().left - hand.getBoundingClientRect().left : 0;
+    hand.style.setProperty('--hand-free', Math.max(0, Math.floor(free) - 8) + 'px');
+  };
+  const hands = new ResizeObserver((entries) => { for (const e of entries) room(e.target); });
   window.__zwipeHandChips = () => {
+    for (const hand of document.querySelectorAll('ul.home-hand')) {
+      if (!seen.has(hand)) { seen.add(hand); hands.observe(hand); }
+      room(hand);
+    }
     for (const t of document.querySelectorAll('.home-hand-chip-short, .home-hand-chip-full, .home-hand-countdown')) {
       if (!seen.has(t)) { seen.add(t); ro.observe(t); }
     }
