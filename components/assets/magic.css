@@ -3529,6 +3529,9 @@ html.keyboard-up .swipe-dock-pair {
     top: 50%;
     left: 50%;
     width: max-content;
+    max-width: min(26rem, 100vw - 4 * var(--space-4));
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     translate: -50% -50%;
     opacity: 0;

@@ -7,7 +7,7 @@
 #[cfg(test)]
 mod tests;
 
-use std::cmp::Reverse;
+use std::{borrow::Cow, cmp::Reverse};
 
 use chrono::{DateTime, Datelike, Days, NaiveDate, TimeDelta, Utc};
 use uuid::Uuid;
@@ -544,7 +544,7 @@ pub enum Area {
 }
 
 impl Area {
-    /// What the card is, on its label chip while the card is lifted: "Last deck modified", "Featured card".
+    /// What the card is: "Last deck modified", "Featured card".
     #[must_use]
     pub fn label(&self) -> &'static str {
         match self {
@@ -555,6 +555,16 @@ impl Area {
             Self::NewestSet(_) => LATEST_SET,
             Self::MostUsed => MOST_USED,
             Self::LastAdded => LAST_ADDED,
+        }
+    }
+
+    /// The lifted card's label chip: what the card is, then its deck's or set's name for the areas that have one. "Latest set: Duskmourn", "Featured card".
+    #[must_use]
+    pub fn lifted_label(&self) -> Cow<'static, str> {
+        let label = self.label();
+        match self.subject() {
+            Some(subject) => Cow::Owned(format!("{label}: {subject}")),
+            None => Cow::Borrowed(label),
         }
     }
 

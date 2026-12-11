@@ -411,7 +411,7 @@ fn HandLink(
                         document::eval(CHIP_FIT_JS);
                     },
                     span { class: "home-hand-chip-short", {card.area.short_label()} }
-                    span { class: "home-hand-chip-full", {card.area.label()} }
+                    span { class: "home-hand-chip-full", "{card.area.lifted_label()}" }
                 }
                 // Keyed by the expiry, so a new featured card counts down afresh.
                 for expires_at in expires_at {
@@ -499,7 +499,7 @@ mod tests {
         );
         assert!(
             html.contains(
-                r#"<span class="home-hand-chip-short">Deck</span><span class="home-hand-chip-full">Last deck modified</span>"#
+                r#"<span class="home-hand-chip-short">Deck</span><span class="home-hand-chip-full">Last deck modified: Elves</span>"#
             ),
             "{html}"
         );
