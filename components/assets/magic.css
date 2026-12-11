@@ -3683,6 +3683,20 @@ html.keyboard-up .swipe-dock-pair {
     pointer-events: none;
 }
 
+/* The kit's gray is see-through, and this button lies over its neighbors'
+   corners, so the gray is drawn over the page's own color. */
+.home-hand .home-hand-go > .btn-action.btn-action {
+    background-color: var(--bg-primary);
+    background-image: linear-gradient(var(--fill), var(--fill));
+}
+
+@media (hover: hover) {
+    .home-hand .home-hand-go > .btn-action.btn-action:hover {
+        --fill: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
+        background-color: var(--bg-primary);
+    }
+}
+
 .home-hand-go > .btn-action {
     position: absolute;
     top: calc(100% + var(--space-4));
