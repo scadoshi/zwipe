@@ -756,6 +756,43 @@ fn a_small_hand_keeps_its_step_and_a_big_one_reaches_the_bounds() {
 }
 
 #[test]
+fn a_phones_fan_is_the_same_arc_made_shallower() {
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    for count in 1..=NARROW_HAND {
+        for index in 0..count {
+            let wide = fan_pose(index, count);
+            let narrow = narrow_fan_pose(index, count);
+            assert!(
+                near(narrow.turn_deg, wide.turn_deg * NARROW_FAN_SCALE)
+                    && near(narrow.drop_rem, wide.drop_rem * NARROW_FAN_SCALE),
+                "card {index} of {count}: {narrow:?}"
+            );
+        }
+    }
+    let outer = narrow_fan_pose(NARROW_HAND.saturating_sub(1), NARROW_HAND);
+    assert!(
+        near(outer.turn_deg, 4.8) && near(outer.drop_rem, 0.8),
+        "{outer:?}"
+    );
+}
+
+#[test]
+fn a_phones_labels_step_apart_beside_each_other_and_repeat_every_third_card() {
+    let steps: Vec<usize> = (0..NARROW_HAND).map(label_step).collect();
+    assert_eq!(steps, vec![0, 1, 2, 0, 1, 2, 0]);
+    for index in 0..NARROW_HAND {
+        assert!(label_step(index) < LABEL_STEPS, "card {index}");
+        for gap in 1..LABEL_STEPS {
+            assert_ne!(
+                label_step(index),
+                label_step(index.saturating_add(gap)),
+                "cards {index} and {gap} on"
+            );
+        }
+    }
+}
+
+#[test]
 fn the_countdown_reads_minutes_and_seconds_and_stops_at_zero() {
     let at = noon() + Duration::seconds(65);
     assert_eq!(countdown(at, noon()), "01:05");

@@ -3227,9 +3227,12 @@ html.keyboard-up .swipe-dock-pair {
    card's width, at Scryfall's 488 by 680), and its chip of one 0.75rem line
    (1.175rem with its border) sits 0.75rem over it, both grown 6%, so 3.6rem
    plus 0.084 of a card. Room below holds the outer cards' lowest corners:
-   the outer drop, half a card turned by the outer turn, and the shadow. */
+   the outer drop, half a card turned by the outer turn, and the shadow.
+   --hand-strip is how much of a card shows past the one before it, in the
+   card's own width. */
 .home-hand {
     --hand-w: min(15rem, calc(100% / (0.6 * var(--hand-count) + 0.4)));
+    --hand-strip: 60cqi;
     isolation: isolate;
     display: flex;
     justify-content: center;
@@ -3464,7 +3467,7 @@ html.keyboard-up .swipe-dock-pair {
    runs the same way back. The chip's size is its words' size (--short-w,
    --short-h, --full-w, --full-h, measured in home_hand.rs), so it eases
    from one to the other. A lifted chip reaches past its card only as far as
-   the cards beside it (--pose-left, --pose-right, each 60cqi), so an outer
+   the cards beside it (--pose-left, --pose-right, each --hand-strip), so an outer
    card's chip stays inside the hand. Lengths are in the card's own width
    (cqi) or the chip's (%), so the move is a translate. The featured card's
    countdown rides beside its chip (home-hand-timed): the chip and the
@@ -3487,9 +3490,9 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-chip {
     --chip-lifted: clamp(
-            calc(var(--pose-left) * -60cqi),
+            calc(var(--pose-left) * -1 * var(--hand-strip)),
             calc(50cqi - 50% - var(--pair-extra) / 2),
-            calc(100cqi - 100% - var(--pair-extra) + var(--pose-right) * 60cqi)
+            calc(100cqi - 100% - var(--pair-extra) + var(--pose-right) * var(--hand-strip))
         )
         calc(-100% - var(--chip-gap));
     --tone: var(--text-primary);
@@ -3592,9 +3595,9 @@ html.keyboard-up .swipe-dock-pair {
     --pair-w: calc(var(--chip-w) + var(--pair-gap) + var(--count-w, 0px));
     --count-lifted: calc(
             clamp(
-                calc(var(--pose-left) * -60cqi),
+                calc(var(--pose-left) * -1 * var(--hand-strip)),
                 calc(50cqi - var(--pair-w) / 2),
-                calc(100cqi - var(--pair-w) + var(--pose-right) * 60cqi)
+                calc(100cqi - var(--pair-w) + var(--pose-right) * var(--hand-strip))
             ) + var(--chip-w) + var(--pair-gap)
         )
         calc(-100% - var(--chip-gap));
@@ -3651,16 +3654,22 @@ html.keyboard-up .swipe-dock-pair {
     background-color: var(--bg-primary);
 }
 
-/* A phone's hand: a hand of more than five shows its first five, fanned
-   as a hand of five. */
+/* A phone's hand: a hand of more than seven shows its first seven, on a
+   shallower arc (--turn-narrow, --drop-narrow). The cards are big and
+   close: each shows 36% of itself past the one before, so seven take
+   about a third of the hand's width each, and a hand of few stops at 9rem
+   a card. */
 @media (max-width: 599px) {
-    /* Side room for the outer cards' turned corners, so no card is cut at
-       the screen's edge. A lifted chip may take two 0.625rem lines here
-       (1.875rem with its border), so the room above is 4.3rem plus 0.084 of
-       a card. */
+    /* Side room is 5% of the page's width each side: an outer card's
+       corner, turned at most 4.8deg, reaches 0.12 of a card past its slot,
+       about 3.5% of the page. The room above holds the stepped chips (two
+       steps and half a chip). A lifted card's chip of two lines reaches
+       about 1.25rem higher than that, into the page's gap over the hand. */
     .home-hand {
-        --hand-w: min(15rem, calc(100% / (0.6 * var(--hand-count-narrow) + 0.4)));
-        padding: calc(4.3rem + var(--hand-w) * 0.084) 1.75rem
+        --hand-w: min(9rem, calc(100% / (0.36 * var(--hand-count-narrow) + 0.64)));
+        --hand-strip: 36cqi;
+        --label-step: 1.5rem;
+        padding: calc(2 * var(--label-step) + 0.75rem) 5%
             calc(var(--fan-drop-narrow) + var(--hand-w) * 0.5 * sin(var(--fan-turn-narrow)) + var(--space-2));
     }
 
@@ -3668,18 +3677,35 @@ html.keyboard-up .swipe-dock-pair {
         --pose-turn: var(--turn-narrow);
         --pose-drop: var(--drop-narrow);
         --pose-right: var(--right-narrow);
+        margin-left: calc(var(--hand-w) * -0.64);
     }
 
     .home-hand-extra {
         display: none;
     }
 
-    /* A phone's card is narrow: the chip at its smallest, its long words
-       wrapping to a second line, centered, past 8rem. */
+    /* A resting chip rises --step steps over its card's top edge (0, 1 or 2,
+       from home_hand.rs), so two chips at one height sit three cards apart.
+       A chip is never wider than its card and three cards' strips are wider
+       than a card, so no two chips meet. The countdown rests at its chip's
+       height, so a lift moves the two as one. A lifted chip's place is set
+       by the lift's rules, which ignore the step. */
+    .home-hand-chip {
+        translate: var(--chip-inset) calc(-50% - var(--step, 0) * var(--label-step));
+    }
+
+    .home-hand-countdown {
+        translate: calc(var(--chip-inset) + var(--short-w, 0px) + var(--chip-edge-x, 0px) + var(--pair-gap))
+            calc(-50% - var(--step, 0) * var(--label-step));
+    }
+
+    /* The chip's long words wrap to a second line, centered, past 8rem. A
+       deck's or set's name stops at 7.5rem, so it and the longest label
+       beside it fit a 320px screen's hand. */
     .home-hand-chip,
     .home-hand-countdown {
         padding: 0 var(--space-1);
-        font-size: 0.625rem;
+        font-size: 0.6875rem;
     }
 
     .home-hand-chip-short {
@@ -3689,6 +3715,10 @@ html.keyboard-up .swipe-dock-pair {
     .home-hand-chip-full {
         max-width: 8rem;
         white-space: normal;
+    }
+
+    .home-hand-name {
+        max-width: 7.5rem;
     }
 }
 

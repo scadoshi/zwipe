@@ -18,7 +18,8 @@ use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
 use zwipe_ui::screens::home::{
-    self, Area, Destination, FanPose, Hand, HandCard, NARROW_HAND, countdown, fan_pose,
+    self, Area, Destination, FanPose, Hand, HandCard, NARROW_HAND, countdown, fan_pose, label_step,
+    narrow_fan_pose,
 };
 
 use crate::card_lift::standard_back_url;
@@ -190,17 +191,18 @@ impl Press {
 }
 
 /// The custom properties that place a card at `index` in a hand of `count`, wide and on a phone:
-/// its turn and drop, and how many cards sit to its left and right, which bound how far its
-/// lifted chip may reach past it.
+/// its turn and drop, how many cards sit to its left and right, which bound how far its lifted
+/// chip may reach past it, and the step its resting chip sits at on a phone.
 fn pose_style(index: usize, count: usize) -> String {
     let narrow_count = count.min(NARROW_HAND);
     let wide = fan_pose(index, count);
-    let narrow = fan_pose(index, narrow_count);
+    let narrow = narrow_fan_pose(index, narrow_count);
     let FanPose { turn_deg, drop_rem } = wide;
     let right = count.saturating_sub(index).saturating_sub(1);
     let right_narrow = narrow_count.saturating_sub(index).saturating_sub(1);
+    let step = label_step(index);
     format!(
-        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --turn-narrow: {:.2}deg; --drop-narrow: {:.2}rem; --left: {index}; --right: {right}; --right-narrow: {right_narrow};",
+        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --turn-narrow: {:.2}deg; --drop-narrow: {:.2}rem; --left: {index}; --right: {right}; --right-narrow: {right_narrow}; --step: {step};",
         narrow.turn_deg, narrow.drop_rem
     )
 }
@@ -210,7 +212,7 @@ fn pose_style(index: usize, count: usize) -> String {
 fn hand_style(count: usize) -> String {
     let narrow = count.min(NARROW_HAND);
     let outer = fan_pose(count.saturating_sub(1), count);
-    let outer_narrow = fan_pose(narrow.saturating_sub(1), narrow);
+    let outer_narrow = narrow_fan_pose(narrow.saturating_sub(1), narrow);
     format!(
         "--hand-count: {count}; --hand-count-narrow: {narrow}; --fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --fan-turn-narrow: {:.2}deg; --fan-drop-narrow: {:.2}rem;",
         outer.turn_deg, outer.drop_rem, outer_narrow.turn_deg, outer_narrow.drop_rem
@@ -537,7 +539,15 @@ mod tests {
             "{html}"
         );
         assert!(
-            html.contains("--left: 0; --right: 6; --right-narrow: 4;"),
+            html.contains("--fan-turn-narrow: 4.80deg; --fan-drop-narrow: 0.80rem;"),
+            "{html}"
+        );
+        assert!(
+            html.contains("--left: 0; --right: 6; --right-narrow: 6; --step: 0;"),
+            "{html}"
+        );
+        assert!(
+            html.contains("--left: 4; --right: 2; --right-narrow: 2; --step: 1;"),
             "{html}"
         );
         assert!(html.contains("--left: 6; --right: 0;"), "{html}");
@@ -653,8 +663,8 @@ mod tests {
     }
 
     #[test]
-    fn a_hand_longer_than_five_marks_the_rest_to_hide_on_a_phone() {
-        let cards = (0..6)
+    fn a_hand_longer_than_a_phones_marks_the_rest_to_hide_on_a_phone() {
+        let cards = (0..8)
             .map(|_| card(Area::Suggested, Destination::Commanders))
             .collect();
         let html = render(Hand::Dealt {
@@ -663,7 +673,7 @@ mod tests {
         });
         assert_eq!(html.matches("home-hand-extra").count(), 1, "{html}");
         assert!(
-            html.contains("--hand-count: 6; --hand-count-narrow: 5; --fan-turn"),
+            html.contains("--hand-count: 8; --hand-count-narrow: 7; --fan-turn"),
             "{html}"
         );
     }

@@ -136,6 +136,16 @@ const FAN_MAX_TURN_DEG: f64 = 12.0;
 /// The most an outer card drops below the middle, in rem, however many cards the hand holds.
 const FAN_MAX_DROP_REM: f64 = 2.0;
 
+/// How much of the fan's turn and drop a phone's hand keeps. Its cards are wide and close, so a
+/// shallow arc keeps the outer cards' corners on the screen and each card's label over the strip
+/// of it that shows.
+const NARROW_FAN_SCALE: f64 = 0.4;
+
+/// How many heights a phone's resting labels step through. A label is never wider than its card,
+/// and a phone's card shows a little over a third of its width past the one before, so two labels
+/// at one height sit at least three cards apart and never meet.
+pub const LABEL_STEPS: usize = 3;
+
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Destination {
@@ -973,6 +983,25 @@ pub fn fan_pose(index: usize, count: usize) -> FanPose {
         turn_deg: reach * outer_turn,
         drop_rem: reach * reach * outer_drop,
     }
+}
+
+/// The pose of the card at `index` in a phone's hand of `count`: the [`fan_pose`] arc made
+/// shallower by [`NARROW_FAN_SCALE`].
+#[must_use]
+pub fn narrow_fan_pose(index: usize, count: usize) -> FanPose {
+    let FanPose { turn_deg, drop_rem } = fan_pose(index, count);
+    FanPose {
+        turn_deg: turn_deg * NARROW_FAN_SCALE,
+        drop_rem: drop_rem * NARROW_FAN_SCALE,
+    }
+}
+
+/// The height, from 0 (on its card's top edge) up to one under [`LABEL_STEPS`], that the resting
+/// label of the card at `index` sits at in a phone's hand. Cards beside each other always step
+/// apart, and the steps repeat every [`LABEL_STEPS`] cards.
+#[must_use]
+pub fn label_step(index: usize) -> usize {
+    index.checked_rem(LABEL_STEPS).unwrap_or(0)
 }
 
 /// The featured card's countdown to `expires_at` from `now`, as `mm:ss`, `00:00` once it has passed.
