@@ -857,6 +857,29 @@ impl MetricsRepository for Postgres {
         .execute(&mut *tx)
         .await
         .map_err(db)?;
+        // The day's outcomes, beside its swipe directions: the same sums the
+        // week takes, on the row this flush's daily upsert wrote above.
+        if [added_sum, skipped_sum, maybed_sum, removed_sum]
+            .iter()
+            .any(|&sum| sum > 0)
+        {
+            query!(
+                r#"UPDATE user_daily_activity
+                   SET added   = added   + $2,
+                       skipped = skipped + $3,
+                       maybed  = maybed  + $4,
+                       removed = removed + $5
+                   WHERE user_id = $1 AND day = (NOW() AT TIME ZONE 'UTC')::date"#,
+                user_id,
+                added_sum,
+                skipped_sum,
+                maybed_sum,
+                removed_sum,
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+        }
         if taking_back {
             let mut week = CardTally::default();
             for sig in &back_signals {
@@ -891,6 +914,33 @@ impl MetricsRepository for Postgres {
                 back_right,
                 back_left,
                 back_up,
+                week.added,
+                week.skipped,
+                week.maybed,
+                week.removed,
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+            query!(
+                r#"WITH newer AS (
+                       SELECT day,
+                              COALESCE(SUM(added)   OVER w, 0) AS added_newer,
+                              COALESCE(SUM(skipped) OVER w, 0) AS skipped_newer,
+                              COALESCE(SUM(maybed)  OVER w, 0) AS maybed_newer,
+                              COALESCE(SUM(removed) OVER w, 0) AS removed_newer
+                       FROM user_daily_activity
+                       WHERE user_id = $1 AND day >= (NOW() AT TIME ZONE 'UTC')::date - 1
+                       WINDOW w AS (ORDER BY day DESC ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
+                   )
+                   UPDATE user_daily_activity a
+                   SET added   = a.added   - LEAST(a.added,   GREATEST($2::int8 - n.added_newer,   0)),
+                       skipped = a.skipped - LEAST(a.skipped, GREATEST($3::int8 - n.skipped_newer, 0)),
+                       maybed  = a.maybed  - LEAST(a.maybed,  GREATEST($4::int8 - n.maybed_newer,  0)),
+                       removed = a.removed - LEAST(a.removed, GREATEST($5::int8 - n.removed_newer, 0))
+                   FROM newer n
+                   WHERE a.user_id = $1 AND a.day = n.day"#,
+                user_id,
                 week.added,
                 week.skipped,
                 week.maybed,
