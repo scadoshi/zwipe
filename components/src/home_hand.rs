@@ -5,6 +5,8 @@
 //! card eases out of the hand and straightens, and its chip travels to center above it and says
 //! what the card is ("Last deck modified", "Featured card"). Under a mouse the lifted card leans
 //! toward the pointer with the deck page's card tilt and its shine. A click or Enter goes there.
+//! A mouse can also pick a card up and drag it about the window, and let go it springs back into
+//! its slot without going anywhere ([`DRAG_JS`]).
 //! On a touch screen the first tap lifts a card and the second goes. A hand of more than
 //! [`NARROW_HAND`] cards shows only its first [`NARROW_HAND`] on a phone. A user with no deck
 //! finds a card back at the hand's end holding Create deck. The look is the `.home-hand*` rules
@@ -61,6 +63,108 @@ const CHIP_FIT_JS: &str = r"if (!window.__zwipeHandChips) {
   };
 }
 window.__zwipeHandChips();";
+
+/// Lets a mouse grab a hand card and drag it about the window, installed once per page.
+///
+/// Pressing a linked card and moving past `START` px picks it up: the card goes on a fixed box
+/// over its slot (`--drag-left`, `--drag-top`, `--drag-width`) marked `data-drag="held"`, and
+/// follows the pointer as `--drag-x` and `--drag-y`, held at the point it was grabbed
+/// (`--grab-x`, `--grab-y`, from the card's bottom center), leaning with the pointer's sideways
+/// speed as `--drag-lean`, at most `MOST` degrees. Letting go, Escape, a cancel, leaving the
+/// window or the window losing focus sends it home: `data-drag="back"` while it springs back for
+/// `BACK` ms, then into the hand again. The click a drag ends in is eaten, so it never goes; a
+/// press without the move is a plain click. Touch, pen, other buttons, modifier keys, the
+/// first-deck card back and `prefers-reduced-motion` never drag. magic.css draws it.
+const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
+  window.__zwipeHandDrag = true;
+  const START = 6, MOST = 8, BACK = 440, ROOT = document.documentElement;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let d = null, eat = false, flying = 0;
+  const hold = (e) => e.preventDefault();
+  const frame = () => {
+    d.raf = 0;
+    d.v *= 0.8;
+    d.lean += (Math.max(-MOST, Math.min(MOST, d.v * 6)) - d.lean) * 0.25;
+    const s = d.link.style;
+    s.setProperty('--drag-x', d.x - d.x0 + 'px');
+    s.setProperty('--drag-y', d.y - d.y0 + 'px');
+    s.setProperty('--drag-lean', d.lean.toFixed(2) + 'deg');
+    if (Math.abs(d.lean) > 0.05 || Math.abs(d.v) > 0.01) d.raf = requestAnimationFrame(frame);
+  };
+  const pick = () => {
+    const { li, link } = d, r = li.getBoundingClientRect(), s = link.style;
+    s.setProperty('--drag-left', r.left + 'px');
+    s.setProperty('--drag-top', r.top + 'px');
+    s.setProperty('--drag-width', r.width + 'px');
+    s.setProperty('--grab-x', d.x0 - r.left - r.width / 2 + 'px');
+    s.setProperty('--grab-y', d.y0 - r.bottom + 'px');
+    if (li.contains(document.activeElement)) document.activeElement.blur();
+    getSelection()?.removeAllRanges();
+    li.dataset.drag = 'held';
+    ROOT.classList.add('home-hand-dragging');
+    try { d.hand.setPointerCapture(d.id); } catch {}
+    addEventListener('wheel', hold, { passive: false });
+    d.held = true;
+  };
+  const home = () => {
+    if (!d) return;
+    const { li, link, hand, id, held, raf } = d;
+    d = null;
+    if (!held) return;
+    eat = true;
+    flying++;
+    cancelAnimationFrame(raf);
+    try { hand.releasePointerCapture(id); } catch {}
+    ROOT.classList.remove('home-hand-dragging');
+    li.dataset.drag = 'back';
+    for (const v of ['--drag-x', '--drag-y', '--drag-lean']) link.style.removeProperty(v);
+    setTimeout(() => {
+      flying--;
+      if (!flying && !d?.held) removeEventListener('wheel', hold);
+      delete li.dataset.drag;
+      for (const v of ['--drag-left', '--drag-top', '--drag-width', '--grab-x', '--grab-y']) link.style.removeProperty(v);
+    }, BACK);
+  };
+  document.addEventListener('pointerdown', (e) => {
+    eat = false;
+    if (d || e.pointerType !== 'mouse' || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || still()) return;
+    const li = e.target instanceof Element ? e.target.closest('.home-hand-card') : null;
+    const link = li?.querySelector(':scope > .home-hand-link');
+    if (!link || li.dataset.drag) return;
+    d = { li, link, hand: li.parentElement, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0, lean: 0, held: false, raf: 0 };
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!d || e.pointerId !== d.id) return;
+    if (!d.held) {
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) <= START) return;
+      pick();
+    }
+    if (e.clientX < 0 || e.clientY < 0 || e.clientX >= innerWidth || e.clientY >= innerHeight) { home(); return; }
+    d.v = d.v * 0.5 + (e.clientX - d.x) / Math.max(1, e.timeStamp - d.t) * 0.5;
+    d.x = e.clientX;
+    d.y = e.clientY;
+    d.t = e.timeStamp;
+    if (!d.raf) d.raf = requestAnimationFrame(frame);
+  });
+  document.addEventListener('pointerup', (e) => {
+    if (d && e.pointerId === d.id) home();
+    if (eat) setTimeout(() => { eat = false; });
+  });
+  document.addEventListener('pointercancel', home);
+  addEventListener('blur', home);
+  document.addEventListener('keydown', (e) => {
+    if (!d?.held) return;
+    e.preventDefault();
+    if (e.key === 'Escape') home();
+  }, true);
+  addEventListener('click', (e) => {
+    if (!eat) return;
+    eat = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  document.addEventListener('selectstart', (e) => { if (d) e.preventDefault(); });
+}";
 
 /// What pressed a card: a finger or a pen lifts the card before it goes, a mouse or a key goes
 /// at once.
@@ -137,6 +241,9 @@ pub fn HomeHand(
     on_flavor_expired: EventHandler,
 ) -> Element {
     use_card_tilt();
+    use_hook(|| {
+        document::eval(DRAG_JS);
+    });
     // The card a touch has lifted, which the next tap on it opens.
     let mut lifted: Signal<Option<usize>> = use_signal(|| None);
     // What last pressed a card, cleared by the click it leads to, so an Enter after a touch goes.
@@ -487,6 +594,24 @@ mod tests {
         );
         assert!(!html.contains("<a "), "{html}");
         assert!(!html.contains("stat-chip"), "{html}");
+    }
+
+    #[test]
+    fn a_mouse_drags_only_a_card_with_a_link() {
+        let html = render(Hand::Dealt {
+            cards: vec![card(Area::Suggested, Destination::Commanders)],
+            first_deck: true,
+        });
+        assert!(DRAG_JS.contains("closest('.home-hand-card')"), "{DRAG_JS}");
+        assert!(
+            DRAG_JS.contains("':scope > .home-hand-link'"),
+            "only a card with a link drags, so the first-deck card back stays put: {DRAG_JS}"
+        );
+        assert_eq!(
+            html.matches("home-hand-link").count(),
+            1,
+            "the card has its link and the card back has none: {html}"
+        );
     }
 
     #[test]

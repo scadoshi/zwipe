@@ -3321,14 +3321,18 @@ html.keyboard-up .swipe-dock-pair {
 
 /* Lowered, a card eases back over the same 240ms, a step under a newly
    lifted card and over the resting ones, and drops to its place in the
-   hand only once it has landed. */
+   hand only once it has landed. The first three transforms are a mouse's
+   drag (home_hand.rs): how far the card has moved, and its lean about the
+   point it was grabbed at, all nothing at rest. */
 .home-hand-link,
 .home-hand-labels,
 .home-hand-card > .home-hand-face {
     --lift-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
     z-index: var(--lift-z, 0);
     transform-origin: 50% 100%;
-    transform: translateY(var(--pose-drop)) rotate(var(--pose-turn))
+    transform: translate(calc(var(--drag-x, 0px) + var(--grab-x, 0px)), calc(var(--drag-y, 0px) + var(--grab-y, 0px)))
+        rotate(var(--drag-lean, 0deg)) translate(calc(-1 * var(--grab-x, 0px)), calc(-1 * var(--grab-y, 0px)))
+        translateY(var(--pose-drop)) rotate(var(--pose-turn))
         rotate(var(--lift-turn, 0deg)) translateY(var(--lift-rise, 0rem)) scale(var(--lift-scale, 1));
     transition:
         transform 240ms var(--lift-ease),
@@ -3337,6 +3341,54 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-labels {
     z-index: calc(var(--lift-z, 0) + 1);
+}
+
+/* A card a mouse drags (data-drag, set by home_hand.rs) leaves the hand for
+   a fixed box over its slot (--drag-left, --drag-top, --drag-width), so it
+   moves over the whole window, header included, unclipped and without
+   scrolling anything. The slot keeps its height. Held, it stays upright at
+   its lifted size and follows the pointer at once; let go, it springs back
+   over 420ms with a slight overshoot, settling as the hover says, and only
+   then returns to the hand. Its chip hides until it lands. */
+.home-hand:has(> .home-hand-card[data-drag]) {
+    isolation: auto;
+}
+
+.home-hand-card[data-drag] {
+    --lift-z: 300;
+    --lift-z-time: 0s;
+    aspect-ratio: 488 / 680;
+}
+
+.home-hand-card[data-drag="held"] {
+    --lift-turn: calc(-1 * var(--pose-turn));
+    --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+    --lift-scale: 1.06;
+}
+
+.home-hand-card[data-drag] > .home-hand-link {
+    position: fixed;
+    top: var(--drag-top);
+    left: var(--drag-left);
+    width: var(--drag-width);
+    pointer-events: none;
+    transition:
+        transform 420ms cubic-bezier(0.3, 1.3, 0.5, 1),
+        z-index 0s;
+}
+
+.home-hand-card[data-drag="held"] > .home-hand-link {
+    transition: none;
+}
+
+.home-hand-card[data-drag] > .home-hand-labels {
+    visibility: hidden;
+}
+
+.home-hand-dragging,
+.home-hand-dragging * {
+    cursor: grabbing;
+    user-select: none;
 }
 
 /* A card back's face takes the pointer at rest, for its Create deck. */
