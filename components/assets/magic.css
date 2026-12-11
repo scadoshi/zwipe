@@ -3218,67 +3218,130 @@ html.keyboard-up .swipe-dock-pair {
 /* The hand: the cards side by side, each overlapping the one before by two
    fifths of its width, sized so the whole hand fits the page's width, never
    wider than a card at 15rem. A card stands on its bottom center, turned
-   and dropped along the arc by its own --turn and --drop. Room above holds
-   a lifted card and its chip, room below the arc's drop, and the sides clip
+   and dropped along the arc by its own --turn and --drop. The sides clip
    only the outer cards' turned corners, so nothing scrolls sideways. The
-   hand is its own stacking context, so its raised chips stay inside it. */
+   hand is its own stacking context, so its raised chips stay inside it.
+
+   Room above holds a lifted card and its chip, since a lift never moves the
+   page: the card rises 1.5rem and grows 6% from its bottom (0.084 of a
+   card's width, at Scryfall's 488 by 680), and its chip of one 0.75rem line
+   (1.175rem with its border) sits 0.75rem over it, both grown 6%, so 3.6rem
+   plus 0.084 of a card. Room below holds the outer cards' lowest corners:
+   the outer drop, half a card turned by the outer turn, and the shadow. */
 .home-hand {
     --hand-w: min(15rem, calc(100% / (0.6 * var(--hand-count) + 0.4)));
     isolation: isolate;
     display: flex;
     justify-content: center;
     margin: 0;
-    padding: 2.5rem var(--space-2) 3rem;
+    padding: calc(3.6rem + var(--hand-w) * 0.084) var(--space-2)
+        calc(var(--fan-drop) + var(--hand-w) * 0.5 * sin(var(--fan-turn)) + var(--space-2));
     list-style: none;
     overflow-x: clip;
     overflow-y: visible;
 }
 
+.home-hand-ghost {
+    pointer-events: none;
+}
+
 /* The card's li holds its place in the row, unturned, so it is no stacking
-   context of its own: the chips in it can stack over later cards. The
-   pose goes on what it holds (the link, the chips' layer, a bare face). */
+   context of its own: its chip can stack over later cards. The pose goes on
+   what it holds (the link, the chip's layer, a bare face). The li itself
+   takes no pointer: a resting card is caught by its posed shape (::before),
+   so the pointer lifts it only over the face it can see. */
 .home-hand-card {
     --pose-turn: var(--turn);
     --pose-drop: var(--drop);
+    --pose-left: var(--left);
+    --pose-right: var(--right);
     position: relative;
     flex: none;
     width: var(--hand-w);
     margin: 0 0 0 calc(var(--hand-w) * -0.4);
+    pointer-events: none;
 }
 
 .home-hand-card:first-child {
     margin-left: 0;
 }
 
+/* The resting card's shape, which stays put while the card lifts, so the
+   pointer that lifted it keeps it lifted however the card moves away from
+   under it. Later cards' shapes and faces lie over it as their faces do. */
+.home-hand:not(.home-hand-ghost) > .home-hand-card:not(.home-hand-back)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 5% / 3.6%;
+    transform-origin: 50% 100%;
+    transform: translateY(var(--pose-drop)) rotate(var(--pose-turn));
+    pointer-events: auto;
+    cursor: pointer;
+}
+
 /* Lifted: out of the hand, upright and over its neighbors and their chips,
-   under a mouse, with keyboard focus, or after a first tap. The card's li
-   stays put, so the spot under the pointer stays the card's while it lifts;
-   what lifts is what it holds (the link, the chips' layer, the card back's
-   face), which undoes the pose and rises. The countdown rides inside the
-   link. */
+   under a mouse, with keyboard focus, or after a first tap. What lifts is
+   what the li holds (the link, the chip's layer, the card back's face): it
+   undoes the pose, rises 1.5rem and grows 6%, and comes to the top at once.
+   Every state draws the same list of transforms, so each one eases on its
+   own. A lifted link takes the pointer too, so the card stays lifted where
+   it now is. */
 .home-hand-card.lifted,
 .home-hand-card:focus-within {
-    z-index: 2;
-    --lift: rotate(calc(-1 * var(--pose-turn)))
-        translateY(calc(-1 * var(--pose-drop) - 1.5rem)) scale(1.06);
+    --lift-turn: calc(-1 * var(--pose-turn));
+    --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+    --lift-scale: 1.06;
+    --lift-z: 4;
+    --lift-z-time: 0s;
+    --short-delay: 0ms;
+    --full-delay: 140ms;
+}
+
+.home-hand-card.lifted > .home-hand-link,
+.home-hand-card:focus-within > .home-hand-link {
+    pointer-events: auto;
 }
 
 @media (hover: hover) {
     .home-hand-card:hover {
-        z-index: 2;
-        --lift: rotate(calc(-1 * var(--pose-turn)))
-            translateY(calc(-1 * var(--pose-drop) - 1.5rem)) scale(1.06);
+        --lift-turn: calc(-1 * var(--pose-turn));
+        --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+        --lift-scale: 1.06;
+        --lift-z: 4;
+        --lift-z-time: 0s;
+        --short-delay: 0ms;
+        --full-delay: 140ms;
+    }
+
+    .home-hand-card:hover > .home-hand-link {
+        pointer-events: auto;
     }
 }
 
+/* Lowered, a card eases back over the same 240ms, a step under a newly
+   lifted card and over the resting ones, and drops to its place in the
+   hand only once it has landed. */
 .home-hand-link,
 .home-hand-labels,
 .home-hand-card > .home-hand-face {
+    --lift-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+    z-index: var(--lift-z, 0);
     transform-origin: 50% 100%;
-    transform: translateY(var(--pose-drop)) rotate(var(--pose-turn)) var(--lift,);
+    transform: translateY(var(--pose-drop)) rotate(var(--pose-turn))
+        rotate(var(--lift-turn, 0deg)) translateY(var(--lift-rise, 0rem)) scale(var(--lift-scale, 1));
     transition:
-        transform 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
-        rotate 200ms ease-out;
+        transform 240ms var(--lift-ease),
+        z-index var(--lift-z-time, 240ms) linear(0.5, 0.5 100%, 1 100%);
+}
+
+.home-hand-labels {
+    z-index: calc(var(--lift-z, 0) + 1);
+}
+
+/* A card back's face takes the pointer at rest, for its Create deck. */
+.home-hand:not(.home-hand-ghost) > .home-hand-card > .home-hand-face {
+    pointer-events: auto;
 }
 
 .home-hand-link {
@@ -3290,7 +3353,8 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* The card itself, at Scryfall's image ratio with a card's rounded corners.
-   The hover tilt turns it with `rotate`, apart from the lift. */
+   A lifted card's face leans toward the mouse with its shine, by the card
+   tilt's rules. */
 .home-hand-face {
     position: relative;
     display: block;
@@ -3300,7 +3364,6 @@ html.keyboard-up .swipe-dock-pair {
     overflow: hidden;
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
     box-shadow: var(--shadow-md);
-    transition: rotate 200ms ease-out;
 }
 
 .skeleton-bar.home-hand-face {
@@ -3339,53 +3402,82 @@ html.keyboard-up .swipe-dock-pair {
     border-radius: inherit;
 }
 
-/* The label chips, in a layer the card's size posed as the card is. The
-   short one names the card's area, straddling the card's top edge at its
-   left, as wide as its words up to the card's width. The layer stacks over
-   every resting card's face, so a later card never hides a chip's words;
-   a lifted card still rises over them all. The full one rests under the
-   short one, unseen. A lifted card moves both to center above it and
-   crossfades to the full one, which says more where there is more to say.
-   Every length is in the card's own width (cqi) or the chip's (%), so the
-   move is a translate. */
+/* The label chip, in a layer the card's size posed as the card is. Resting,
+   it straddles the card's top edge at its left and says the card's area in
+   a word or two; the layer stacks over every resting card's face, so a
+   later card never hides its words, and a lifted card still rises over
+   them. Lifted, the one chip travels to center above the card and resizes
+   to say what the card is, the short words fading out over the first 100ms
+   and the long ones in over the last 100ms, never both at once. Lowered, it
+   runs the same way back. The chip's size is its words' size (--short-w,
+   --short-h, --full-w, --full-h, measured in home_hand.rs), so it eases
+   from one to the other. A lifted chip reaches past its card only as far as
+   the cards beside it (--pose-left, --pose-right, each 60cqi), so an outer
+   card's chip stays inside the hand. Lengths are in the card's own width
+   (cqi) or the chip's (%), so the move is a translate. */
 .home-hand-labels {
     position: absolute;
     inset: 0;
-    z-index: 1;
     container-type: inline-size;
     pointer-events: none;
 }
 
 .home-hand-chip {
     --chip-inset: 3cqi;
-    --chip-lifted: calc(50cqi - 50%) calc(-100% - 0.5rem);
+    --chip-gap: 0.75rem;
+    --chip-lifted: clamp(
+            calc(var(--pose-left) * -60cqi),
+            calc(50cqi - 50%),
+            calc(100cqi - 100% + var(--pose-right) * 60cqi)
+        )
+        calc(-100% - var(--chip-gap));
     --tone: var(--text-primary);
     --tone-ink: var(--text-primary);
     --tone-base: var(--bg-primary);
     position: absolute;
     top: 0;
     left: 0;
-    z-index: 1;
-    box-sizing: border-box;
-    max-width: calc(100cqi - 2 * var(--chip-inset));
+    display: grid;
+    place-items: center;
+    box-sizing: content-box;
+    width: var(--short-w, auto);
+    height: var(--short-h, auto);
+    max-width: none;
     overflow: hidden;
     line-height: 1.4;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     translate: var(--chip-inset) -50%;
-    pointer-events: none;
+    pointer-events: auto;
+    cursor: pointer;
     transition:
         translate 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
-        opacity 180ms ease;
+        width 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        height 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.home-hand-chip-short {
+    grid-area: 1 / 1;
+    max-width: calc(100cqi - 2 * var(--chip-inset) - 2 * var(--space-2));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: opacity 100ms ease var(--short-delay, 140ms);
 }
 
 .home-hand-chip-full {
-    max-width: 14rem;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max-content;
+    white-space: nowrap;
+    translate: -50% -50%;
     opacity: 0;
+    transition: opacity 100ms ease var(--full-delay, 0ms);
 }
 
 .home-hand-card.lifted .home-hand-chip,
 .home-hand-card:focus-within .home-hand-chip {
+    width: var(--full-w, auto);
+    height: var(--full-h, auto);
     translate: var(--chip-lifted);
 }
 
@@ -3394,13 +3486,20 @@ html.keyboard-up .swipe-dock-pair {
     opacity: 0;
 }
 
-.home-hand-card.lifted :is(.home-hand-chip-full, .home-hand-countdown),
-.home-hand-card:focus-within :is(.home-hand-chip-full, .home-hand-countdown) {
+.home-hand-card.lifted .home-hand-chip-full,
+.home-hand-card:focus-within .home-hand-chip-full {
+    opacity: 1;
+}
+
+.home-hand-card.lifted .home-hand-countdown,
+.home-hand-card:focus-within .home-hand-countdown {
     opacity: 1;
 }
 
 @media (hover: hover) {
     .home-hand-card:hover .home-hand-chip {
+        width: var(--full-w, auto);
+        height: var(--full-h, auto);
         translate: var(--chip-lifted);
     }
 
@@ -3408,15 +3507,12 @@ html.keyboard-up .swipe-dock-pair {
         opacity: 0;
     }
 
-    .home-hand-card:hover :is(.home-hand-chip-full, .home-hand-countdown) {
+    .home-hand-card:hover .home-hand-chip-full {
         opacity: 1;
     }
-}
 
-/* Without motion the chips swap in place of travelling. */
-@media (prefers-reduced-motion: reduce) {
-    .home-hand-chip {
-        transition: none;
+    .home-hand-card:hover .home-hand-countdown {
+        opacity: 1;
     }
 }
 
@@ -3456,26 +3552,39 @@ html.keyboard-up .swipe-dock-pair {
    as a hand of five. */
 @media (max-width: 599px) {
     /* Side room for the outer cards' turned corners, so no card is cut at
-       the screen's edge. */
+       the screen's edge. A lifted chip may take two 0.625rem lines here
+       (1.875rem with its border), so the room above is 4.3rem plus 0.084 of
+       a card. */
     .home-hand {
-        padding-left: 1.75rem;
-        padding-right: 1.75rem;
         --hand-w: min(15rem, calc(100% / (0.6 * var(--hand-count-narrow) + 0.4)));
+        padding: calc(4.3rem + var(--hand-w) * 0.084) 1.75rem
+            calc(var(--fan-drop-narrow) + var(--hand-w) * 0.5 * sin(var(--fan-turn-narrow)) + var(--space-2));
     }
 
     .home-hand-card {
         --pose-turn: var(--turn-narrow);
         --pose-drop: var(--drop-narrow);
+        --pose-right: var(--right-narrow);
     }
 
     .home-hand-extra {
         display: none;
     }
 
-    /* A phone's card is narrow: the chips at their smallest. */
+    /* A phone's card is narrow: the chip at its smallest, its long words
+       wrapping to a second line, centered, past 8rem. */
     .home-hand-chip {
         padding: 0 var(--space-1);
         font-size: 0.625rem;
+    }
+
+    .home-hand-chip-short {
+        max-width: calc(100cqi - 2 * var(--chip-inset) - 2 * var(--space-1));
+    }
+
+    .home-hand-chip-full {
+        max-width: 8rem;
+        white-space: normal;
     }
 }
 
@@ -4657,26 +4766,29 @@ footer.site-footer .site-footer-note {
     animation-play-state: paused;
 }
 
-/* A deck page stack card, or a featured card's image in the head, under a
-   mouse leans toward the pointer (CardTilt's --tilt-rx and --tilt-ry, at
+/* A deck page stack card, a featured card's image in the head, or a lifted
+   card in Home's hand, under a mouse leans toward the pointer (CardTilt's --tilt-rx and --tilt-ry, at
    most 6 degrees), rises 0.35rem and wears a soft shine at the pointer
    (--tilt-px, --tilt-py). It follows the pointer quickly and eases back over
    450ms when it leaves. A prototype. */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .deck-stack .card-stack:not(.tap) .card-stack-card,
-    .deck-head-card > .deck-head-card-image {
+    .deck-head-card > .deck-head-card-image,
+    .home-hand-link > .home-hand-face {
         transform: perspective(60rem) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) translateY(calc(var(--tilt-rise, 0) * -0.35rem));
         transition: transform 450ms var(--ease-enter);
     }
 
     .deck-stack .card-stack:not(.tap) .card-stack-card.tilting,
-    .deck-head-card > .deck-head-card-image.tilting {
+    .deck-head-card > .deck-head-card-image.tilting,
+    .home-hand-link > .home-hand-face.tilting {
         --tilt-rise: 1;
         transition-duration: 120ms;
     }
 
     .deck-stack .card-stack:not(.tap) .card-stack-card::after,
-    .deck-head-card > .deck-head-card-image::after {
+    .deck-head-card > .deck-head-card-image::after,
+    .home-hand-link > .home-hand-face::after {
         content: "";
         position: absolute;
         inset: 0;
@@ -4687,7 +4799,8 @@ footer.site-footer .site-footer-note {
     }
 
     .deck-stack .card-stack:not(.tap) .card-stack-card.tilting::after,
-    .deck-head-card > .deck-head-card-image.tilting::after {
+    .deck-head-card > .deck-head-card-image.tilting::after,
+    .home-hand-link > .home-hand-face.tilting::after {
         opacity: 1;
         transition-duration: 160ms;
     }
@@ -5109,10 +5222,13 @@ h3.group-heading {
     .hover-stack,
     .card-flip-button,
     .home-hand-link,
+    .home-hand-labels,
     .home-hand-face,
-    .home-hand-back > .home-hand-face,
+    .home-hand-card > .home-hand-face,
     .home-hand-img,
     .home-hand-chip,
+    .home-hand-chip-short,
+    .home-hand-chip-full,
     .card-stack.tap .card-stack-slot {
         transition: none;
     }

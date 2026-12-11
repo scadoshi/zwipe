@@ -209,13 +209,17 @@ fn deal(
     })
 }
 
-/// The labels on a dealt hand's chips, and whether it ends with the card back.
+/// Each dealt card's deck or set name, else its lifted label, and whether the hand ends with the
+/// card back.
 fn labels(hand: &Hand) -> (Vec<String>, bool) {
     let Hand::Dealt { cards, first_deck } = hand else {
         panic!("the hand is still loading");
     };
     (
-        cards.iter().map(|c| c.area.label().to_owned()).collect(),
+        cards
+            .iter()
+            .map(|c| c.area.subject().unwrap_or(c.area.label()).to_owned())
+            .collect(),
         *first_deck,
     )
 }
@@ -503,8 +507,8 @@ fn the_hand_deals_one_card_per_area_in_order_once_every_card_settles() {
         (
             vec![
                 "Elves".to_owned(),
-                COMMANDERS.to_owned(),
-                MAYBEBOARD.to_owned(),
+                SUGGESTED.to_owned(),
+                LAST_MAYBE.to_owned(),
                 FEATURED.to_owned(),
                 "Duskmourn: House of Horror".to_owned(),
             ],
@@ -535,7 +539,7 @@ fn the_hand_deals_one_card_per_area_in_order_once_every_card_settles() {
     );
     assert_eq!(
         cards.first().map(HandCard::accessible_name).as_deref(),
-        Some("Elves: Lathril, Blade of the Elves")
+        Some("Last deck modified: Elves")
     );
 }
 
@@ -547,7 +551,7 @@ fn a_new_user_gets_the_cards_that_exist_and_the_first_deck_card_back() {
     assert!(first_deck, "no deck yet");
     assert_eq!(
         labels.first().map(String::as_str),
-        Some(COMMANDERS),
+        Some(SUGGESTED),
         "no last deck"
     );
 }
@@ -567,7 +571,7 @@ fn a_failed_part_leaves_its_card_out() {
     });
     let (labels, first_deck) = labels(&state.hand());
     assert!(!first_deck);
-    assert!(!labels.iter().any(|l| l == COMMANDERS), "{labels:?}");
+    assert!(!labels.iter().any(|l| l == SUGGESTED), "{labels:?}");
     assert!(!labels.iter().any(|l| l == "No commander"), "{labels:?}");
 }
 
@@ -624,20 +628,58 @@ fn a_late_hand_reply_is_ignored() {
 
 #[test]
 fn the_fan_turns_and_drops_from_the_middle_out() {
-    let poses: Vec<(f64, f64)> = (0..5)
-        .map(|i| {
-            let pose = fan_pose(i, 5);
-            (pose.turn_deg, pose.drop_rem)
-        })
-        .collect();
-    assert_eq!(poses.get(2), Some(&(0.0, 0.0)), "the middle card stands");
-    let (left, right) = (poses.first().unwrap(), poses.last().unwrap());
-    assert!(left.0 < 0.0 && right.0 > 0.0);
-    assert!((left.0 + right.0).abs() < f64::EPSILON, "symmetric");
-    assert!(left.1 > poses.get(1).unwrap().1, "the edges drop the most");
-    assert_eq!(fan_pose(5, 5).turn_deg, 0.0, "past the hand");
-    let even = fan_pose(0, 4);
-    assert!((even.turn_deg + fan_pose(3, 4).turn_deg).abs() < f64::EPSILON);
+    for count in 1..=7_usize {
+        let poses: Vec<FanPose> = (0..count).map(|i| fan_pose(i, count)).collect();
+        for (i, pose) in poses.iter().enumerate() {
+            let mirror = fan_pose(count.saturating_sub(1).saturating_sub(i), count);
+            assert!(
+                (pose.turn_deg + mirror.turn_deg).abs() < 1e-9
+                    && (pose.drop_rem - mirror.drop_rem).abs() < 1e-9,
+                "symmetric: card {i} of {count}"
+            );
+            assert!(
+                pose.turn_deg.abs() <= FAN_MAX_TURN_DEG + 1e-9,
+                "turn bound: card {i} of {count}"
+            );
+            assert!(
+                (0.0..=FAN_MAX_DROP_REM + 1e-9).contains(&pose.drop_rem),
+                "drop bound: card {i} of {count}"
+            );
+        }
+        for pair in poses.windows(2) {
+            let [left, right] = pair else { continue };
+            assert!(
+                left.turn_deg < right.turn_deg,
+                "turns rise left to right in {count}"
+            );
+        }
+        let right_half: Vec<f64> = poses.iter().skip(count / 2).map(|p| p.drop_rem).collect();
+        for pair in right_half.windows(2) {
+            let [inner, outer] = pair else { continue };
+            assert!(inner < outer, "drops grow outward in {count}");
+        }
+        assert_eq!(fan_pose(count, count), FanPose::default(), "past the hand");
+    }
+    assert_eq!(fan_pose(0, 1), FanPose::default(), "a lone card stands");
+    let odd = fan_pose(3, 7);
+    assert_eq!(odd, FanPose::default(), "the middle card stands");
+}
+
+#[test]
+fn a_small_hand_keeps_its_step_and_a_big_one_reaches_the_bounds() {
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    let four = fan_pose(3, 4);
+    assert!(
+        near(four.turn_deg, 10.5) && near(four.drop_rem, 1.44),
+        "{four:?}"
+    );
+    for count in 5..=7_usize {
+        let outer = fan_pose(count.saturating_sub(1), count);
+        assert!(
+            near(outer.turn_deg, FAN_MAX_TURN_DEG) && near(outer.drop_rem, FAN_MAX_DROP_REM),
+            "{count}: {outer:?}"
+        );
+    }
 }
 
 #[test]
@@ -839,7 +881,7 @@ fn the_copy_reads_as_designed() {
 }
 
 #[test]
-fn a_resting_card_names_its_area_and_a_lifted_one_says_more() {
+fn a_resting_card_names_its_area_and_a_lifted_one_says_what_it_is() {
     let areas = [
         Area::LastDeck("Elves".to_owned()),
         Area::Suggested,
@@ -852,11 +894,11 @@ fn a_resting_card_names_its_area_and_a_lifted_one_says_more() {
             .each_ref()
             .map(|area| (area.short_label(), area.label())),
         [
-            ("Deck", "Elves"),
-            ("Commanders", "Commanders"),
-            ("Maybeboard", "Maybeboard"),
+            ("Deck", "Last deck modified"),
+            ("Commanders", "Suggested commander"),
+            ("Maybeboard", "Last commander added to maybeboard"),
             ("Featured", "Featured card"),
-            ("Set", "Duskmourn"),
+            ("Set", "Latest set"),
         ]
     );
 }

@@ -2,13 +2,15 @@
 //!
 //! Each card wears a small label chip naming its area, straddling the card's top edge at its left,
 //! drawn over the neighboring cards so its words always show. Under a mouse or keyboard focus a
-//! card lifts out of the hand and straightens, leans toward the pointer with the shared hover
-//! tilt, and its chip moves to center above it, saying more where there is more to say (the
-//! deck's name, the set's name, "Featured card"). A click or Enter goes there. On a
-//! touch screen the first tap lifts a card and the second goes. A hand of more than
+//! card eases out of the hand and straightens, and its chip travels to center above it and says
+//! what the card is ("Last deck modified", "Featured card"). Under a mouse the lifted card leans
+//! toward the pointer with the deck page's card tilt and its shine. A click or Enter goes there.
+//! On a touch screen the first tap lifts a card and the second goes. A hand of more than
 //! [`NARROW_HAND`] cards shows only its first [`NARROW_HAND`] on a phone. A user with no deck
 //! finds a card back at the hand's end holding Create deck. The look is the `.home-hand*` rules
 //! in `magic.css`.
+
+use std::rc::Rc;
 
 use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
@@ -18,11 +20,37 @@ use zwipe_ui::screens::home::{
 };
 
 use crate::card_lift::standard_back_url;
+use crate::card_tilt::use_card_tilt;
 use crate::sleep::sleep_ms;
-use crate::use_hover_tilt;
 
 /// How often the featured card's countdown ticks, in milliseconds.
 const TICK_MS: u32 = 1000;
+
+/// Sizes each label chip to its words, installed once per page as `window.__zwipeHandChips` and
+/// run again for each chip that mounts.
+///
+/// A chip draws both its wordings on top of each other, so its own size is set rather than
+/// taken from its words: each wording's box goes on the chip as `--short-w`, `--short-h`,
+/// `--full-w` and `--full-h` (layout pixels, untouched by the lift's scale), and kept up to date
+/// as fonts load or the card resizes. Lifting a card then eases the chip from one size to the
+/// other.
+const CHIP_FIT_JS: &str = r"if (!window.__zwipeHandChips) {
+  const fit = (t) => {
+    const chip = t.parentElement;
+    if (!t.isConnected || !chip) { ro.unobserve(t); return; }
+    const key = t.classList.contains('home-hand-chip-full') ? 'full' : 'short';
+    chip.style.setProperty('--' + key + '-w', t.offsetWidth + 'px');
+    chip.style.setProperty('--' + key + '-h', t.offsetHeight + 'px');
+  };
+  const ro = new ResizeObserver((entries) => { for (const e of entries) fit(e.target); });
+  const seen = new WeakSet();
+  window.__zwipeHandChips = () => {
+    for (const t of document.querySelectorAll('.home-hand-chip-short, .home-hand-chip-full')) {
+      if (!seen.has(t)) { seen.add(t); ro.observe(t); }
+    }
+  };
+}
+window.__zwipeHandChips();";
 
 /// What pressed a card: a finger or a pen lifts the card before it goes, a mouse or a key goes
 /// at once.
@@ -47,14 +75,31 @@ impl Press {
     }
 }
 
-/// The custom properties that place a card at `index` in a hand of `count`, wide and on a phone.
+/// The custom properties that place a card at `index` in a hand of `count`, wide and on a phone:
+/// its turn and drop, and how many cards sit to its left and right, which bound how far its
+/// lifted chip may reach past it.
 fn pose_style(index: usize, count: usize) -> String {
+    let narrow_count = count.min(NARROW_HAND);
     let wide = fan_pose(index, count);
-    let narrow = fan_pose(index, count.min(NARROW_HAND));
+    let narrow = fan_pose(index, narrow_count);
     let FanPose { turn_deg, drop_rem } = wide;
+    let right = count.saturating_sub(index).saturating_sub(1);
+    let right_narrow = narrow_count.saturating_sub(index).saturating_sub(1);
     format!(
-        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --turn-narrow: {:.2}deg; --drop-narrow: {:.2}rem;",
+        "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --turn-narrow: {:.2}deg; --drop-narrow: {:.2}rem; --left: {index}; --right: {right}; --right-narrow: {right_narrow};",
         narrow.turn_deg, narrow.drop_rem
+    )
+}
+
+/// The custom properties of a hand of `count`: its counts wide and on a phone, and its outer
+/// card's turn and drop on each, which size the room under the hand.
+fn hand_style(count: usize) -> String {
+    let narrow = count.min(NARROW_HAND);
+    let outer = fan_pose(count.saturating_sub(1), count);
+    let outer_narrow = fan_pose(narrow.saturating_sub(1), narrow);
+    format!(
+        "--hand-count: {count}; --hand-count-narrow: {narrow}; --fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --fan-turn-narrow: {:.2}deg; --fan-drop-narrow: {:.2}rem;",
+        outer.turn_deg, outer.drop_rem, outer_narrow.turn_deg, outer_narrow.drop_rem
     )
 }
 
@@ -81,19 +126,18 @@ pub fn HomeHand(
     on_go: EventHandler<Destination>,
     on_flavor_expired: EventHandler,
 ) -> Element {
-    use_hover_tilt();
+    use_card_tilt();
     // The card a touch has lifted, which the next tap on it opens.
     let mut lifted: Signal<Option<usize>> = use_signal(|| None);
     // What last pressed a card, cleared by the click it leads to, so an Enter after a touch goes.
     let mut pressed: Signal<Option<Press>> = use_signal(|| None);
     let count = hand.places();
-    let narrow = count.min(NARROW_HAND);
     let Hand::Dealt { cards, first_deck } = hand else {
         return rsx! {
             div {
                 class: "home-hand home-hand-ghost",
                 "aria-hidden": "true",
-                style: "--hand-count: {count}; --hand-count-narrow: {narrow};",
+                style: hand_style(count),
                 for index in 0..count {
                     div { key: "{index}", class: "home-hand-card", style: pose_style(index, count),
                         span { class: "home-hand-face skeleton-bar" }
@@ -107,7 +151,7 @@ pub fn HomeHand(
         ul {
             class: "home-hand",
             "aria-label": home::HAND,
-            style: "--hand-count: {count}; --hand-count-narrow: {narrow};",
+            style: hand_style(count),
             onfocusout: move |_| lifted.set(None),
             for (index, card) in cards.into_iter().enumerate() {
                 HandLink {
@@ -157,12 +201,14 @@ pub fn HomeHand(
     }
 }
 
-/// One card in the hand: a list item holding a link named for its area and card, with its image
-/// (the card's name in the card's shape when the image fails) and the featured card's countdown
-/// under it, and beside the link its label chip in both wordings (the short one while it rests,
-/// the full one while lifted). The chips sit outside the link so they can stack over the next
-/// card's face. `onpress` says what pressed it; `ongo` is a click or
-/// Enter. `on_flavor_expired` fires once when the countdown reaches zero.
+/// One card in the hand: a list item holding a link named for what the card is and its card, deck
+/// or set, with its image (the card's name in the card's shape when the image fails) and the
+/// featured card's countdown under it, and beside the link its label chip holding both wordings
+/// (the short one while it rests, the full one while lifted). The chip sits outside the link so
+/// it can stack over the next card's face. The item takes the presses, since a resting card is
+/// caught by its posed shape on the item rather than by the link: `onpress` says what pressed
+/// it, and `ongo` is a click or Enter. A finger or a pen focuses the link and keeps it focused,
+/// so tapping elsewhere lowers the card again. `on_flavor_expired` fires once when the countdown reaches zero.
 #[component]
 fn HandLink(
     card: HandCard,
@@ -175,6 +221,7 @@ fn HandLink(
 ) -> Element {
     let mut failed = use_signal(|| false);
     let mut loaded = use_signal(|| false);
+    let mut link: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let name = card.accessible_name();
     let destination = card.destination.clone();
     let expires_at = match card.area {
@@ -182,18 +229,34 @@ fn HandLink(
         Area::LastDeck(_) | Area::Suggested | Area::Maybeboard | Area::NewestSet(_) => None,
     };
     rsx! {
-        li { class, style,
+        li {
+            class,
+            style,
+            onpointerdown: move |e: PointerEvent| {
+                let press = Press::of(&e.pointer_type());
+                if press == Press::Touch
+                    && let Some(link) = link()
+                {
+                    // No mouse events follow the touch, so none of them moves focus off the
+                    // link; the click still comes.
+                    e.prevent_default();
+                    spawn(async move {
+                        // A link that cannot take focus still lifts through the tap.
+                        let _ = link.set_focus(true).await;
+                    });
+                }
+                onpress.call(press);
+            },
+            onclick: move |_| ongo.call(destination.clone()),
             a {
                 class: "home-hand-link",
                 href,
                 "aria-label": name,
                 draggable: false,
-                onpointerdown: move |e: PointerEvent| onpress.call(Press::of(&e.pointer_type())),
+                onmounted: move |e: MountedEvent| link.set(Some(e.data())),
                 onkeydown: move |_| onpress.call(Press::Key),
-                onclick: move |e: MouseEvent| {
-                    e.prevent_default();
-                    ongo.call(destination.clone());
-                },
+                // The item goes; the link only keeps the browser from following it.
+                onclick: move |e: MouseEvent| e.prevent_default(),
                 span { class: "home-hand-face",
                     match card.image.filter(|_| !failed()) {
                         Some(url) => rsx! {
@@ -220,17 +283,16 @@ fn HandLink(
                     Countdown { key: "{expires_at}", expires_at, on_expired: on_flavor_expired }
                 }
             }
-            // Both wordings are drawn, so the lift crossfades them without a relayout.
+            // One chip holding both wordings, so the lift reads as one chip changing its words.
             span { class: "home-hand-labels",
                 span {
-                    class: "stat-chip home-hand-chip home-hand-chip-short",
+                    class: "stat-chip home-hand-chip",
                     "aria-hidden": "true",
-                    {card.area.short_label()}
-                }
-                span {
-                    class: "stat-chip home-hand-chip home-hand-chip-full",
-                    "aria-hidden": "true",
-                    {card.area.label()}
+                    onmounted: move |_| {
+                        document::eval(CHIP_FIT_JS);
+                    },
+                    span { class: "home-hand-chip-short", {card.area.short_label()} }
+                    span { class: "home-hand-chip-full", {card.area.label()} }
                 }
             }
         }
@@ -298,35 +360,60 @@ mod tests {
             first_deck: false,
         });
         assert!(
-            html.contains(r#"aria-label="Commanders: Atraxa""#),
+            html.contains(r#"aria-label="Suggested commander: Atraxa""#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"aria-label="Last deck modified: Elves""#),
             "{html}"
         );
         assert!(html.contains(r#"href="Commanders""#), "{html}");
         assert!(
-            html.contains(r#"class="stat-chip home-hand-chip home-hand-chip-short" aria-hidden="true">Commanders<"#),
-            "{html}"
-        );
-        assert!(
             html.contains(
-                r#"class="stat-chip home-hand-chip home-hand-chip-short" aria-hidden="true">Deck<"#
+                r#"<span class="home-hand-chip-short">Commanders</span><span class="home-hand-chip-full">Suggested commander</span>"#
             ),
             "{html}"
         );
         assert!(
             html.contains(
-                r#"class="stat-chip home-hand-chip home-hand-chip-full" aria-hidden="true">Elves<"#
+                r#"<span class="home-hand-chip-short">Deck</span><span class="home-hand-chip-full">Last deck modified</span>"#
             ),
             "{html}"
+        );
+        assert_eq!(
+            html.matches(r#"class="stat-chip home-hand-chip""#).count(),
+            2,
+            "one chip per card: {html}"
         );
         assert_eq!(html.matches("<a ").count(), 2, "{html}");
         assert_eq!(html.matches("<li ").count(), 2, "{html}");
         let link_end = html.find("</a>").expect("a card's link closes");
-        let labels = html.find("home-hand-labels").expect("a card has its chips");
+        let labels = html.find("home-hand-labels").expect("a card has its chip");
         assert!(
             link_end < labels,
-            "the chips sit beside the link, outside it: {html}"
+            "the chip sits beside the link, outside it: {html}"
         );
         assert!(!html.contains("home-hand-back"), "{html}");
+    }
+
+    #[test]
+    fn each_card_and_the_hand_carry_the_numbers_their_room_is_sized_by() {
+        let cards = (0..7)
+            .map(|_| card(Area::Suggested, Destination::Commanders))
+            .collect();
+        let html = render(Hand::Dealt {
+            cards,
+            first_deck: false,
+        });
+        assert!(
+            html.contains("--fan-turn: 12.00deg; --fan-drop: 2.00rem;"),
+            "{html}"
+        );
+        assert!(
+            html.contains("--left: 0; --right: 6; --right-narrow: 4;"),
+            "{html}"
+        );
+        assert!(html.contains("--left: 6; --right: 0;"), "{html}");
     }
 
     #[test]
@@ -382,7 +469,7 @@ mod tests {
         });
         assert_eq!(html.matches("home-hand-extra").count(), 1, "{html}");
         assert!(
-            html.contains("--hand-count: 6; --hand-count-narrow: 5;"),
+            html.contains("--hand-count: 6; --hand-count-narrow: 5; --fan-turn"),
             "{html}"
         );
     }

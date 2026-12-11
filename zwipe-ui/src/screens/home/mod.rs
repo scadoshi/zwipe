@@ -77,32 +77,50 @@ pub const WHOSE_COUNTS: &str = "Whose counts";
 /// The hand's accessible name.
 pub const HAND: &str = "Your hand";
 
-/// The label chip over the suggested commander.
+/// The suggested commander's short label, on the card while it rests in the hand.
 pub const COMMANDERS: &str = "Commanders";
 
-/// The label chip over the newest commander maybeboard entry.
+/// The newest commander maybeboard entry's short label, on the card while it rests in the hand.
 pub const MAYBEBOARD: &str = "Maybeboard";
-
-/// The label chip over the featured card.
-pub const FEATURED: &str = "Featured card";
 
 /// The featured card's short label, on the card while it rests in the hand.
 pub const FEATURED_SHORT: &str = "Featured";
 
-/// The last deck's card's short label, on the card while it rests in the hand; lifted, the chip names the deck.
+/// The last deck's card's short label, on the card while it rests in the hand.
 pub const DECK_SHORT: &str = "Deck";
 
-/// The newest set's card's short label, on the card while it rests in the hand; lifted, the chip names the set.
+/// The newest set's card's short label, on the card while it rests in the hand.
 pub const SET_SHORT: &str = "Set";
+
+/// What the last deck's card is, over it while it is lifted.
+pub const LAST_DECK: &str = "Last deck modified";
+
+/// What the suggested commander's card is, over it while it is lifted.
+pub const SUGGESTED: &str = "Suggested commander";
+
+/// What the newest commander maybeboard entry's card is, over it while it is lifted.
+pub const LAST_MAYBE: &str = "Last commander added to maybeboard";
+
+/// What the featured card is, over it while it is lifted.
+pub const FEATURED: &str = "Featured card";
+
+/// What the newest set's card is, over it while it is lifted.
+pub const LATEST_SET: &str = "Latest set";
 
 /// How many cards a phone's hand shows: the first ones in the hand's order. A hand of more than this many fans only these on a phone and hides the rest.
 pub const NARROW_HAND: usize = 5;
 
-/// How far each card in the hand turns from the one beside it, in degrees.
+/// How far each card in a small hand turns from the one beside it, in degrees.
 const FAN_STEP_DEG: f64 = 7.0;
 
-/// How far a card drops for each half step it sits from the hand's middle, squared, in rem, so the cards follow an arc.
+/// How far a card in a small hand drops for each half step it sits from the hand's middle, squared, in rem, so the cards follow an arc.
 const FAN_DROP_REM: f64 = 0.16;
+
+/// The most an outer card turns, in degrees, however many cards the hand holds.
+const FAN_MAX_TURN_DEG: f64 = 12.0;
+
+/// The most an outer card drops below the middle, in rem, however many cards the hand holds.
+const FAN_MAX_DROP_REM: f64 = 2.0;
 
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -444,7 +462,7 @@ pub enum PlayStyle {
 /// The area a hand card opens, which its label chip names.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Area {
-    /// The last deck touched, labeled with its name.
+    /// The last deck touched, with its name.
     LastDeck(String),
     /// The suggested commanders.
     Suggested,
@@ -452,19 +470,29 @@ pub enum Area {
     Maybeboard,
     /// The featured card, with when the server picks the next one.
     Featured(DateTime<Utc>),
-    /// The newest set, labeled with its name.
+    /// The newest set, with its name.
     NewestSet(String),
 }
 
 impl Area {
-    /// The words on the card's label chip while the card is lifted, and the area in its link's name: the deck's or the set's name, else the area.
+    /// What the card is, on its label chip while the card is lifted: "Last deck modified", "Featured card".
     #[must_use]
-    pub fn label(&self) -> &str {
+    pub fn label(&self) -> &'static str {
         match self {
-            Self::LastDeck(name) | Self::NewestSet(name) => name,
-            Self::Suggested => COMMANDERS,
-            Self::Maybeboard => MAYBEBOARD,
+            Self::LastDeck(_) => LAST_DECK,
+            Self::Suggested => SUGGESTED,
+            Self::Maybeboard => LAST_MAYBE,
             Self::Featured(_) => FEATURED,
+            Self::NewestSet(_) => LATEST_SET,
+        }
+    }
+
+    /// The deck's or the set's name, for the areas that have one.
+    #[must_use]
+    pub fn subject(&self) -> Option<&str> {
+        match self {
+            Self::LastDeck(name) | Self::NewestSet(name) => Some(name),
+            Self::Suggested | Self::Maybeboard | Self::Featured(_) => None,
         }
     }
 
@@ -506,10 +534,12 @@ impl HandCard {
         }
     }
 
-    /// The link's accessible name, the area then the card: "Commanders: Atraxa, Praetors' Voice".
+    /// The link's accessible name, what the card is then its deck's or set's name, else the card's: "Suggested commander: Atraxa, Praetors' Voice", "Last deck modified: Elves".
     #[must_use]
     pub fn accessible_name(&self) -> String {
-        format!("{}: {}", self.area.label(), self.name)
+        let label = self.area.label();
+        let subject = self.area.subject().unwrap_or(&self.name);
+        format!("{label}: {subject}")
     }
 }
 
@@ -550,7 +580,7 @@ pub struct FanPose {
     pub drop_rem: f64,
 }
 
-/// The pose of the card at `index` in a hand of `count`: the middle card upright, each card out turning [`FAN_STEP_DEG`] more and dropping along an arc. A card past the hand stands upright.
+/// The pose of the card at `index` in a hand of `count`: the middle card upright, the cards out from it turning and dropping along an arc. A small hand steps [`FAN_STEP_DEG`] from card to card; a bigger one spreads the same arc thinner, so its outer cards never turn past [`FAN_MAX_TURN_DEG`] or drop past [`FAN_MAX_DROP_REM`]. A card past the hand stands upright.
 #[must_use]
 pub fn fan_pose(index: usize, count: usize) -> FanPose {
     let Some((index, count)) = i32::try_from(index)
@@ -560,13 +590,22 @@ pub fn fan_pose(index: usize, count: usize) -> FanPose {
     else {
         return FanPose::default();
     };
-    // Half steps from the middle, so an even hand stays symmetric in whole numbers.
+    // Half steps from the middle, so an even hand stays symmetric in whole numbers; the outer
+    // cards sit `outer` half steps out.
     let half_steps = index
         .saturating_mul(2)
         .saturating_sub(count.saturating_sub(1));
+    let outer = count.saturating_sub(1);
+    if outer == 0 {
+        return FanPose::default();
+    }
+    let outer_turn = (f64::from(outer) * FAN_STEP_DEG / 2.0).min(FAN_MAX_TURN_DEG);
+    let outer_drop = (f64::from(outer.saturating_mul(outer)) * FAN_DROP_REM).min(FAN_MAX_DROP_REM);
+    // Where the card sits between the middle (0) and an outer card (1 or -1).
+    let reach = f64::from(half_steps) / f64::from(outer);
     FanPose {
-        turn_deg: f64::from(half_steps) * FAN_STEP_DEG / 2.0,
-        drop_rem: f64::from(half_steps.saturating_mul(half_steps)) * FAN_DROP_REM,
+        turn_deg: reach * outer_turn,
+        drop_rem: reach * reach * outer_drop,
     }
 }
 
