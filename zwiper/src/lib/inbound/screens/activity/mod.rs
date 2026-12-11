@@ -9,7 +9,7 @@
 /// The screen's sections and hard passes group.
 pub(crate) mod sections;
 
-use components::{ActivityRatesGhost, ActivityYearGhost, CardListFoldGhost, ScreenTitle};
+use components::{ActivityRatesGhost, ActivityYearGhost, CardListFoldGhost};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -163,12 +163,15 @@ pub fn Activity() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader {
+                back: move |()| driver.dispatch(Action::Back),
+                title: model::TITLE,
+                on_hint: move |()| hint_open.set(true),
+            }
 
             OneTimeHintDialog { open: hint_open, hint: OneTimeHint::Activity }
 
             div { class: "screen-content",
-                ScreenTitle { title: model::TITLE, on_hint: move |()| hint_open.set(true) }
                 // Bounded like Playstyle: screen-content centers its children,
                 // so an unbounded column would grow to content width.
                 div {

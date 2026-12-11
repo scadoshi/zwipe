@@ -15,7 +15,9 @@
 use components::hint::ContentHintDialog;
 use components::list_end::{ListEnd, NextPageOnEnd};
 use components::results_place::{self, KeptPlace, use_results_scroll, use_submits};
-use components::{CardResultsGrid, CardResultsGridGhost, LoadFailed, focus_card_search};
+use components::{
+    CardResultsGrid, CardResultsGridGhost, LoadFailed, focus_card_search, use_title_in_header,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -169,6 +171,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         send_to,
     );
     let mut hint_open = use_signal(|| false);
+    let in_header = use_title_in_header();
 
     // Back from a card finds the results it kept, every page loaded, scrolled where they were;
     // anything else looks the text up.
@@ -282,8 +285,9 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                     }
                     // The list's end, scrolled to or reached with End, loads the next page.
                     NextPageOnEnd { on_end: move |()| dispatch(Action::LoadMore) }
+                    // The header names the results while it carries the title.
                     CardResultsGrid {
-                        title,
+                        title: (!in_header).then(|| title.clone()),
                         cards,
                         faces: grid.faces(),
                         on_select: move |id: Uuid| dispatch(Action::Pick(id)),
@@ -322,7 +326,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
 
     rsx! {
         ScreenFrame {
-            title: card_results::SCREEN_TITLE.to_owned(),
+            title: screen_title(swiping, status, title),
             titled: draws_own_title(swiping, status),
             on_back: swiping.then(|| Callback::new(move |()| driver.back_to_grid())),
             on_hint: move |()| hint_open.set(true),
@@ -342,9 +346,37 @@ fn draws_own_title(swiping: bool, status: Status) -> bool {
     !swiping && status == Status::Several
 }
 
+/// The screen's title: the grid of several cards is named by its query (`title`), which the
+/// header carries where the grid's own heading gives way to it; every other state is the
+/// screen's.
+fn screen_title(swiping: bool, status: Status, title: String) -> String {
+    if draws_own_title(swiping, status) {
+        title
+    } else {
+        card_results::SCREEN_TITLE.to_owned()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_results_grid_is_named_by_its_query_and_every_other_state_by_the_screen() {
+        let query = "Cards matching \u{201c}sol\u{201d}".to_owned();
+        assert_eq!(
+            screen_title(/* swiping */ false, Status::Several, query.clone()),
+            query
+        );
+        assert_eq!(
+            screen_title(/* swiping */ true, Status::Several, query.clone()),
+            card_results::SCREEN_TITLE
+        );
+        assert_eq!(
+            screen_title(/* swiping */ false, Status::Loading, query),
+            card_results::SCREEN_TITLE
+        );
+    }
 
     #[test]
     fn only_the_results_grid_titles_itself_and_every_other_state_takes_the_frame_s_title() {

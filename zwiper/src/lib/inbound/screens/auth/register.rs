@@ -1,9 +1,7 @@
 //! Create account: the shared form under the screen's title, Check your email in its place once
 //! the account went in.
 
-use components::{
-    AuthPress, CheckEmail, RegisterErrors, RegisterForm, ScreenTitle, Toasts, use_toast,
-};
+use components::{AuthPress, CheckEmail, RegisterErrors, RegisterForm, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::{ClientError, ZwipeClient};
@@ -158,9 +156,8 @@ pub fn Register() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader {}
+            ScreenHeader { title }
             div { class: "screen-content content-enter",
-                ScreenTitle { title }
                 if let Some(line) = sent_line {
                     CheckEmail { line, on: move |_| driver.dispatch(Action::Back) }
                 } else {

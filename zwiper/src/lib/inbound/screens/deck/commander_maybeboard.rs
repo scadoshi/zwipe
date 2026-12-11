@@ -16,7 +16,7 @@ use std::collections::HashSet;
 
 use components::{
     Button, ButtonVariant, CardListFold, DockFilter, HeldConfirmDialog, ListMore, MoreGhostRows,
-    MoreMenu, MoreMenuItem, ScreenTitle, Toasts, use_toast,
+    MoreMenu, MoreMenuItem, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -395,12 +395,15 @@ pub fn CommanderMaybeboard() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader {
+                back: move |()| driver.dispatch(Action::Back),
+                title: model::SCREEN_TITLE,
+                on_hint: move |()| hint_open.set(true),
+            }
 
             OneTimeHintDialog { open: hint_open, hint: OneTimeHint::Commanders }
 
             div { class: "screen-content",
-                ScreenTitle { title: model::SCREEN_TITLE, on_hint: move |()| hint_open.set(true) }
                 // Bounded like the deck cards screen: screen-content centers
                 // its children, so an unbounded column would grow to content
                 // width and overflow the viewport on long rows.

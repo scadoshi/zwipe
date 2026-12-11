@@ -17,7 +17,7 @@ use zwipe_ui::hint::KeyIcon;
 use crate::hint::KeyGlyph;
 use crate::keys::use_scoped_keys;
 use crate::media_frame::MediaFrame;
-use crate::{CompactField, ScreenHintButton};
+use crate::{CompactField, ScreenHintButton, use_title_in_header};
 
 /// The rows' deal-in stagger per row, in milliseconds.
 const DEAL_STAGGER_MS: usize = 35;
@@ -209,7 +209,8 @@ fn replace_search_js(search: &str) -> String {
     )
 }
 
-/// The guides index: the page's heading, the filter row, and a row per
+/// The guides index: the page's heading (left to the header bar where that
+/// carries it, [`TitleInHeader`](crate::TitleInHeader)), the filter row, and a row per
 /// guide that passes it, each linking to `href` of its slug. With none, a
 /// line saying so and a chip that clears the filter.
 ///
@@ -251,9 +252,12 @@ pub fn GuideIndex(
     });
     let hits = guides::hits(selected(), &query(), surface);
     let typed = query().trim().to_owned();
+    let in_header = use_title_in_header();
     rsx! {
         div { class: "guide-index-head",
-            h1 { "Guides" }
+            if !in_header {
+                h1 { "Guides" }
+            }
             p { class: "tagline", "How Zwipe works, one feature at a time." }
         }
         GuideFilter { query, selected }

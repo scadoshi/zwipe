@@ -7,8 +7,8 @@ pub mod app_icon_sheet;
 
 use app_icon_sheet::AppIconSheet;
 use components::{
-    DarkModeButton, Exception, Font, IconButton, Loaded, ScreenTitle, SettingRow, SettingsLists,
-    Shown, ThemeConfig, ToastOptions, Toasts, icons, use_toast,
+    DarkModeButton, Exception, Font, IconButton, Loaded, SettingRow, SettingsLists, Shown,
+    ThemeConfig, ToastOptions, Toasts, icons, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -278,10 +278,13 @@ pub fn Config() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader {
+                back: move |()| driver.dispatch(Action::Back),
+                title: model::TITLE,
+                on_hint: move |()| config_hint_open.set(true),
+            }
             OneTimeHintDialog { open: config_hint_open, hint: OneTimeHint::Config }
             div { class: "screen-content content-enter",
-                ScreenTitle { title: model::TITLE, on_hint: move |()| config_hint_open.set(true) }
                 SettingsLists {
                     shown,
                     loaded,

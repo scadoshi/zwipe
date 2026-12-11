@@ -208,6 +208,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
             // holds that place while the deck loads, and the dead end names itself in its card's.
             // Only a failed load shows the screen's title, over its retry.
             titled: !failed,
+            named: true,
             div { class: "screen-content",
             match &*result.read() {
                 None => rsx! { SharedDeckView { deck: None, shown, on_view, on_leave: back_out, on_hint } },

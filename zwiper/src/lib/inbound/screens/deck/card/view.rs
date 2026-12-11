@@ -5,7 +5,7 @@ use components::icons::{self};
 use components::{
     Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckRowHost, DeckSection,
     DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog, GroupFold, PickedCopy,
-    ScreenTitle, TailPlace, Toasts, group_tail, use_group_buy, use_settle, use_stack_details,
+    TailPlace, Toasts, group_tail, use_group_buy, use_settle, use_stack_details,
     use_stack_details_sync, use_toast,
 };
 use dioxus::core::spawn_forever;
@@ -1095,10 +1095,13 @@ pub fn View(deck_id: Uuid) -> Element {
                 // A tap off every card closes the reveal, of a stack card or a featured card; a
                 // card's own tap stops at the card.
                 onclick: move |_| stack_details.dismiss(),
-                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader {
+                    back: move |()| driver.dispatch(Action::Back),
+                    title: deck_cards::TITLE,
+                    on_hint: move |()| deck_cards_hint_open.set(true),
+                }
 
                 div { class: "screen-content",
-                    ScreenTitle { title: deck_cards::TITLE, on_hint: move |()| deck_cards_hint_open.set(true) }
 
                 div { class: "deck-cards-column", style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
                     // Deck identity: name + format/power/tag chips in one

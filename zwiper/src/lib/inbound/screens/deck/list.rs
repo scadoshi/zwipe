@@ -15,7 +15,7 @@
 use std::collections::HashSet;
 
 use components::icons::{self};
-use components::{DeckGroups, DeckListControls, DockAction, LoadFailed, ScreenTitle};
+use components::{DeckGroups, DeckListControls, DockAction, LoadFailed};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -191,14 +191,17 @@ pub fn DeckList() -> Element {
 
     rsx! {
             div { class: "screen",
-                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader {
+                    back: move |()| driver.dispatch(Action::Back),
+                    title: deck_list::TITLE,
+                    on_hint: move |()| decks_hint_open.set(true),
+                }
 
                 // Auto-opens once per account (HINT_DECK_LIST) when the model
                 // offers it; the title's ? reopens it on demand.
                 OneTimeHintDialog { open: decks_hint_open, hint: OneTimeHint::DeckList }
 
                 div { class: "screen-content",
-                    ScreenTitle { title: deck_list::TITLE, on_hint: move |()| decks_hint_open.set(true) }
                 div { class: "flex-col deck-list-stack",
                     // Same wrapper as the deck cards and maybeboard screens,
                     // so the console starts at the same distance from the

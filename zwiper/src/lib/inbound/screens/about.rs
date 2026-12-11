@@ -17,7 +17,7 @@
 //! draws its state and performs its effects.
 
 use components::hint::HintButton;
-use components::{Button, ButtonVariant, Changelog as ChangelogView, ScreenTitle, icons};
+use components::{Button, ButtonVariant, Changelog as ChangelogView, icons};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_core::legal::{FAN_CONTENT_HTML, SCRYFALL_CREDIT_HTML};
@@ -92,10 +92,13 @@ pub fn About() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader {
+                back: move |()| driver.dispatch(Action::Back),
+                title: about::TITLE,
+                on_hint: move |()| hint_open.set(true),
+            }
 
             div { class: "screen-content content-enter",
-                ScreenTitle { title: about::TITLE, on_hint: move |()| hint_open.set(true) }
                 div { class: "settings-feed",
                     section {
                         div { class: "settings-row",

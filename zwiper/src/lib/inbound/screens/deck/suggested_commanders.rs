@@ -15,8 +15,8 @@
 use components::hint::HintButton;
 use components::{
     Bar, BarChart, BarOrientation, CardListFold, CardListFoldGhost, ColorBars, LoadFailed,
-    RoleTags, ScreenTitle, StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows,
-    TagTable, Toasts, use_toast,
+    RoleTags, StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts,
+    use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -516,12 +516,15 @@ pub fn SuggestedCommanders() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader {
+                back: move |()| driver.dispatch(Action::Back),
+                title: model::TITLE,
+                on_hint: move |()| hint_open.set(true),
+            }
 
             OneTimeHintDialog { open: hint_open, hint: OneTimeHint::SuggestedCommanders }
 
             div { class: "screen-content",
-                ScreenTitle { title: model::TITLE, on_hint: move |()| hint_open.set(true) }
                 // Bounded like the commander maybeboard: screen-content centers
                 // its children, so an unbounded column would grow to content
                 // width and overflow the viewport on long rows.

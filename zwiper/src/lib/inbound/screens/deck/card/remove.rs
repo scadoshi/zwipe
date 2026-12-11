@@ -11,7 +11,7 @@ use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
     DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, Mounted, REMOVE_LABELS,
-    RootModel, ScreenTitle, ToastOptions, Toasts, use_back_online, use_mounted, use_toast,
+    RootModel, ToastOptions, Toasts, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -591,10 +591,13 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     let control = use_swipe_control();
     rsx! {
             div { class: "screen",
-                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader {
+                    back: move |()| driver.dispatch(Action::Back),
+                    title: remove_cards::TITLE,
+                    on_hint: move |()| swipe_hint_open.set(true),
+                }
 
                 div { class: "screen-content card-swipe content-enter",
-                    ScreenTitle { title: remove_cards::TITLE, on_hint: move |()| swipe_hint_open.set(true) }
                 // From and a chip per board on their own line above the card,
                 // the current one picked. The last swipe's chips take the
                 // line's right end.

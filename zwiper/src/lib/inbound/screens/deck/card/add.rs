@@ -10,7 +10,7 @@ use components::icons::{self, BoltIcon, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
     ADD_LABELS, DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, LoadFailed, Mounted,
-    ScreenTitle, ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted, use_toast,
+    ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -802,10 +802,13 @@ fn AddFor(deck_id: Uuid) -> Element {
     };
     rsx! {
             div { class: "screen",
-                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+                ScreenHeader {
+                    back: move |()| driver.dispatch(Action::Back),
+                    title: add_cards::TITLE,
+                    on_hint: move |()| driver.hint_open.set(true),
+                }
 
                 div { class: "screen-content card-swipe content-enter",
-                    ScreenTitle { title: add_cards::TITLE, on_hint: move |()| driver.hint_open.set(true) }
                 // From and a chip per source on their own line above the card,
                 // the current one picked. The last swipe's chips take the
                 // line's right end.

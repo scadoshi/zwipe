@@ -348,7 +348,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     };
 
     rsx! {
-        ScreenFrame { title, titled, on_hint: move |()| hint_open.set(true), {body} }
+        ScreenFrame { title, titled, named: true, on_hint: move |()| hint_open.set(true), {body} }
         ContentHintDialog { open: hint_open, content: hint_copy::content(signed_in()) }
         OtagExamplesHost { examples }
         if signed_in() {

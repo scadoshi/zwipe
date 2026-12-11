@@ -2,12 +2,13 @@
 //!
 //! Every screen opens with the same bar, the kit's `NavBar` folded into its
 //! menu drawer: a back arrow on the left on every screen but Home and the
-//! auth screens, then the card search's chip, and the hamburger on the right
-//! opens the [main menu](crate::inbound::components::navigation::menu). The
-//! bar carries no title: the screen puts `components::ScreenTitle`, with its
-//! `?`, at the top of its content.
+//! auth screens, then the card search's chip, a section's title with its `?`
+//! in the middle, and the hamburger on the right opens the
+//! [main menu](crate::inbound::components::navigation::menu). A screen named
+//! for what it shows (a card, a set) leaves the middle empty and puts
+//! `components::ScreenTitle` at the top of its content.
 
-use components::{BackArrow, NavBar, NavFold};
+use components::{BackArrow, HeaderTitle, NavBar, NavFold};
 use dioxus::prelude::*;
 
 use crate::inbound::components::card_search::HeaderSearch;
@@ -21,8 +22,17 @@ use crate::inbound::router::Router;
 /// the card search's chip out, for a picker that opens as a screen over
 /// another, whose own header stays mounted under it: that header's drawer
 /// opens on a signal of its own, so the hamburger never opens both.
+///
+/// `title` is the screen's section title, its one `h1`, centered in the bar
+/// with the `?` (`on_hint`) after it ([`HeaderTitle`]); the screen then puts
+/// no title on the page.
 #[component]
-pub fn ScreenHeader(back: Option<Callback<()>>, #[props(default = true)] search: bool) -> Element {
+pub fn ScreenHeader(
+    back: Option<Callback<()>>,
+    #[props(default = true)] search: bool,
+    #[props(default, into)] title: Option<String>,
+    #[props(default)] on_hint: Option<Callback<()>>,
+) -> Element {
     let route: Router = use_route();
     let shared = use_context::<MenuOpen>().0;
     let own = use_signal(|| false);
@@ -53,6 +63,9 @@ pub fn ScreenHeader(back: Option<Callback<()>>, #[props(default = true)] search:
                         HeaderSearch {}
                     }
                 },
+                persistent: title.map(|title| rsx! {
+                    HeaderTitle { title, on_hint }
+                }),
                 links: rsx! {
                     MenuLinks { open, route }
                 },

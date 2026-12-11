@@ -612,6 +612,24 @@ const BASE_ROWS: &[Row] = &[
         Want::Has("width: 6ch;"),
         "aa224f7c3: the loading dock holds the count's width, so it lands at its size",
     ),
+    (
+        "",
+        ".header-title-text",
+        Want::Has("text-overflow: ellipsis;"),
+        "a long section title in the header ends in an ellipsis and never pushes the buttons",
+    ),
+    (
+        "",
+        ".header-title > .info-button",
+        Want::Has("flex: none;"),
+        "the header title's ? keeps its size beside a long title",
+    ),
+    (
+        "",
+        ".nav-wrapper nav > .nav-persistent:has(> .header-title)",
+        Want::Has("grid-column: 2;"),
+        "the header title takes the middle column even where the left corner is empty",
+    ),
 ];
 
 const SCREENS_A_ROWS: &[Row] = &[

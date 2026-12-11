@@ -23,7 +23,7 @@ use components::hint::ContentHintDialog;
 use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DockAction, DockFilter, FromRow, LoadFailed, SELECT_LABELS, ScreenTitle, ToastOptions, Toasts,
+    DockAction, DockFilter, FromRow, LoadFailed, SELECT_LABELS, ToastOptions, Toasts,
     spawn_in_order, use_overlay_back, use_toast,
 };
 use dioxus::prelude::*;
@@ -518,10 +518,14 @@ pub(crate) fn SwipeSelect(
     rsx! {
         div { class: "{screen_class}", style: layer().map(|z| format!("--overlay-z: {z};")),
             if open() {
-                ScreenHeader { back: move |()| driver.dispatch(Action::Back), search: false }
+                ScreenHeader {
+                    back: move |()| driver.dispatch(Action::Back),
+                    search: false,
+                    title,
+                    on_hint: move |()| hint_open.set(true),
+                }
 
                 div { class: "screen-content card-swipe content-enter",
-                    ScreenTitle { title, on_hint: move |()| hint_open.set(true) }
                     // Where the pile has sources, From and a chip per source on their own line
                     // above the card, the last swipe's chips at the line's right end.
                     if let Some(source) = source {

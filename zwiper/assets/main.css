@@ -87,6 +87,12 @@ body {
     opacity: var(--header-fade, 1);
 }
 
+/* A section's title (HeaderTitle) stays in the bar on a window past the
+   kit's fold too, where the kit hides the persistent slot. */
+.app-nav .nav-wrapper nav > .nav-persistent:has(> .header-title) {
+    display: flex;
+}
+
 /* The left column is the back square's, the right one the hamburger's. */
 .app-nav .nav-wrapper nav {
     grid-template-columns: 2.25rem minmax(0, 1fr) 2.6rem;

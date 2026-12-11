@@ -15,7 +15,7 @@
 
 use components::icons::EyeIcon;
 use components::swipe_stack::{Swipe, SwipeDock, use_swipe_control};
-use components::{ScreenTitle, Toasts, use_overlay_back, use_toast};
+use components::{Toasts, use_overlay_back, use_toast};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -183,12 +183,15 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
         div {
             class: "screen examples-overlay",
             style: layer().map(|z| format!("--overlay-z: {z};")),
-            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader {
+                back: move |()| driver.dispatch(Action::Back),
+                title: model::TITLE,
+                on_hint: move |()| examples_hint_open.set(true),
+            }
 
             OneTimeHintDialog { open: examples_hint_open, hint: OneTimeHint::OtagExamples }
 
             div { class: "screen-content card-swipe content-enter",
-                ScreenTitle { title: model::TITLE, on_hint: move |()| examples_hint_open.set(true) }
                 div { class: "form-container",
                     match status {
                         Status::Showing => rsx! {

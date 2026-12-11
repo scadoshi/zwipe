@@ -182,6 +182,8 @@ fn App() -> Element {
     // The menu's Themes sheet, raised from any screen's header and drawn
     // beside the router.
     use_context_provider(|| ThemeSheetOpen(Signal::new(false)));
+    // A phone's header carries every section's title, so a shared page drops its own.
+    use_context_provider(|| components::TitleInHeader(Signal::new(true).into()));
     // The deck page's stat panels open the hints from their `?`.
     components::use_stat_hints();
     // The face the words are set in, this device's pick from Settings.

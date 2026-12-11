@@ -14,7 +14,7 @@ pub fn NotFound(segments: Vec<String>) -> Element {
     let _ = segments;
     rsx! {
         // The dead end's card names the page in its own h1.
-        ScreenFrame { title: "Page not found", titled: true,
+        ScreenFrame { title: "Page not found", titled: true, named: true,
             div { class: "screen-content",
                 DeadEnd {
                     title: "Page not found",

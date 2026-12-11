@@ -1,5 +1,5 @@
-//! Home's page, which the app and the web draw alike: one header line holding the screen's title,
-//! the counts under their Activity heading with its You | All pair and the Playstyle colors bar,
+//! Home's page, which the app and the web draw alike: one header line holding the screen's title
+//! (left to the header bar where that carries it), the counts under their Activity heading with its You | All pair and the Playstyle colors bar,
 //! then the hand, then Recent decks with Explore beside it (under it on a phone). Sections are a
 //! heading and space, never boxes. The layout is the `.home-page` rules in `magic.css`.
 
@@ -7,10 +7,15 @@ use dioxus::prelude::*;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{self, Destination, Explore, Hand, PlayStyle, RecentDecks};
 
-use crate::{HomeColors, HomeCounts, HomeExplore, HomeHand, HomeRecentDecks, ScreenTitle};
+use crate::{
+    HomeColors, HomeCounts, HomeExplore, HomeHand, HomeRecentDecks, ScreenTitle,
+    use_title_in_header,
+};
 
 /// Home's page from its model's parts, the screen's one `h1` included, so the host draws no title
-/// of its own. `on_hint` is the title's "?". `href` gives a destination's address for each link
+/// of its own on the page; where the header bar carries the title
+/// ([`TitleInHeader`](crate::TitleInHeader)) the line starts with the counts and the host puts the
+/// title in the bar. `on_hint` is the title's "?". `href` gives a destination's address for each link
 /// and `on_go` goes there; `on_scope` picks the counts' scope, `on_retry_decks` and
 /// `on_retry_play_style` fetch a failed part again, `on_colors_info` opens the colors bar's
 /// hint, and `on_flavor_expired` fires once when the featured card's countdown reaches zero.
@@ -31,10 +36,13 @@ pub fn HomePage(
     on_colors_info: EventHandler,
     on_flavor_expired: EventHandler,
 ) -> Element {
+    let in_header = use_title_in_header();
     rsx! {
         div { class: "home-page",
             div { class: "home-head",
-                ScreenTitle { title: home::TITLE, on_hint: move |()| on_hint.call(()) }
+                if !in_header {
+                    ScreenTitle { title: home::TITLE, on_hint: move |()| on_hint.call(()) }
+                }
                 HomeCounts { figures, scope, href, on_go, on_scope }
                 HomeColors {
                     play_style,
@@ -62,7 +70,11 @@ mod tests {
     use super::*;
 
     fn render(play_style: PlayStyle) -> String {
-        dioxus_ssr::render_element(rsx! {
+        dioxus_ssr::render_element(page(play_style))
+    }
+
+    fn page(play_style: PlayStyle) -> Element {
+        rsx! {
             HomePage {
                 figures: Figures::ZERO,
                 scope: Scope::OnlyMe,
@@ -79,7 +91,22 @@ mod tests {
                 on_colors_info: move |()| {},
                 on_flavor_expired: move |()| {},
             }
-        })
+        }
+    }
+
+    #[test]
+    fn where_the_header_carries_the_title_the_line_starts_with_the_counts() {
+        let mut dom = VirtualDom::new(|| {
+            let held = use_signal(|| true);
+            use_context_provider(|| crate::TitleInHeader(held.into()));
+            page(PlayStyle::Loading)
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(!html.contains("<h1"), "{html}");
+        let head = html.find(r#"class="home-head""#);
+        let counts = html.find(r#"class="home-counts""#);
+        assert!(head.zip(counts).is_some_and(|(h, c)| h < c), "{html}");
     }
 
     #[test]

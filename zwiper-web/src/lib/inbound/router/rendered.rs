@@ -375,6 +375,44 @@ async fn the_not_found_page_names_itself_once() {
 }
 
 #[tokio::test]
+async fn a_phone_s_header_carries_a_section_s_title_and_its_page_holds_no_title_row() {
+    // Off the browser the window reads as a phone's, so the nav is the folded header.
+    let routes = [
+        Route::Home {},
+        Route::DeckList {},
+        Route::Config {},
+        Route::Guides {},
+        Route::Sets {},
+    ];
+    for (path, html) in pages(true, routes) {
+        assert!(
+            !html.contains(r#"class="screen-title""#),
+            "{path}: the page spends no row on the title: {html}"
+        );
+        let headings = html.matches("<h1").count();
+        let in_header = html.matches(r#"<h1 class="header-title-text">"#).count();
+        assert!(
+            headings == in_header && in_header <= 1,
+            "{path}: the header's title is the page's one h1: {html}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_card_s_page_keeps_its_title_on_the_page_and_the_header_s_middle_empty() {
+    let html = page(
+        true,
+        Route::CardNamed {
+            slug: "sol-ring".to_owned(),
+            open: None,
+            printing: None,
+        },
+    );
+    assert!(html.contains(r#"class="screen-title""#), "{html}");
+    assert!(!html.contains("header-title"), "{html}");
+}
+
+#[tokio::test]
 async fn a_phone_draws_the_shared_deck_page() {
     // Off the browser the window reads as a phone's.
     let html = page(

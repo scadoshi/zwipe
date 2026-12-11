@@ -382,7 +382,10 @@ pub use screen_task::{
     Mounted, SETTLE_WAIT, spawn_deck_write, spawn_in_order, spawn_write, spawn_write_in_order,
     use_mounted, writes_settled,
 };
-pub use screen_title::{ScreenHint, ScreenHintButton, ScreenTitle, use_screen_hint};
+pub use screen_title::{
+    HeaderTitle, ScreenHint, ScreenHintButton, ScreenTitle, TitleInHeader, use_screen_hint,
+    use_title_in_header,
+};
 pub use send_to::{SEND_TO_ACTION, SendTo, SendToButton, SendToPopup};
 pub use set_cards::{PileEnd, SetCardsGrid, SwipePile};
 pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetSymbol, SetsGlyph};

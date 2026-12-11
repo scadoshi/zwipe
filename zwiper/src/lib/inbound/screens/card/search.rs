@@ -8,10 +8,7 @@
 use components::hint::ContentHintDialog;
 use components::list_end::{ListEnd, NextPageOnEnd};
 use components::results_place::{self, KeptPlace, use_results_scroll, use_submits};
-use components::{
-    CardResultsGrid, CardResultsGridGhost, LoadFailed, ScreenTitle, SendTo, Toasts,
-    use_screen_hint, use_toast,
-};
+use components::{CardResultsGrid, CardResultsGridGhost, LoadFailed, SendTo, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -163,9 +160,8 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         }
     });
 
-    // The results' `?`, after their title.
+    // The results' `?`, after their title in the header.
     let mut hint_open = use_signal(|| false);
-    use_screen_hint(hint_open);
 
     let state = driver.model.read();
     let status = state.status();
@@ -181,9 +177,15 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     };
     drop(state);
 
+    // The grid of several cards is named by its query; every other state by the screen.
+    let header_title = if !swiping && status == Status::Several {
+        title
+    } else {
+        card_results::SCREEN_TITLE.to_owned()
+    };
+
     let body = if swiping {
         rsx! {
-            h1 { class: "sr-only", {card_results::SCREEN_TITLE} }
             BrowseSwipe {
                 view,
                 entering: driver.entering,
@@ -199,7 +201,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                 div { class: "screen-content content-enter card-page-list",
                     NextPageOnEnd { on_end: move |()| dispatch(Action::LoadMore) }
                     CardResultsGrid {
-                        title,
+                        title: None,
                         cards,
                         on_select: move |id: Uuid| dispatch(Action::Pick(id)),
                         dealt_from,
@@ -212,13 +214,11 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
             },
             Status::Loading => rsx! {
                 div { class: "screen-content card-page-list",
-                    ScreenTitle { title: card_results::SCREEN_TITLE, on_hint: move |()| hint_open.set(true) }
                     CardResultsGridGhost {}
                 }
             },
             Status::NoMatch => rsx! {
                 div { class: "screen-content card-page-list",
-                    ScreenTitle { title: card_results::SCREEN_TITLE, on_hint: move |()| hint_open.set(true) }
                     p { class: "card-page-message",
                         span { class: "chip-note", {card_results::NO_MATCH} }
                     }
@@ -232,7 +232,6 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                 };
                 rsx! {
                     div { class: "screen-content",
-                        ScreenTitle { title: card_results::SCREEN_TITLE, on_hint: move |()| hint_open.set(true) }
                         LoadFailed { message, on_retry: move |()| dispatch(Action::Retry) }
                     }
                 }
@@ -242,7 +241,11 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { back: move |()| navigator.go_back() }
+            ScreenHeader {
+                back: move |()| navigator.go_back(),
+                title: header_title,
+                on_hint: move |()| hint_open.set(true),
+            }
             {body}
         }
         ContentHintDialog { open: hint_open, content: hint_copy::content() }

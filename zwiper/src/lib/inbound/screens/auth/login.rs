@@ -1,7 +1,7 @@
 //! Login: the shared Log in form under the screen's title.
 
 use components::{
-    AuthPress, LoginForm, ScreenTitle, TOAST_NORMAL, ThemeConfig, ToastOptions, Toasts, use_toast,
+    AuthPress, LoginForm, TOAST_NORMAL, ThemeConfig, ToastOptions, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -163,9 +163,8 @@ pub fn Login() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader {}
+            ScreenHeader { title: login::TITLE }
             div { class: "screen-content content-enter",
-                ScreenTitle { title: login::TITLE }
                 LoginForm {
                     identifier: driver.identifier,
                     password: driver.password,

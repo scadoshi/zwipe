@@ -76,7 +76,7 @@ pub fn GuidePage(slug: String) -> Element {
     )));
     let Some(guide) = guide else {
         return rsx! {
-            ScreenFrame { title: "Guide not found", titled: true,
+            ScreenFrame { title: "Guide not found", titled: true, named: true,
                 div { class: "screen-content content-enter",
                     div { class: "web-guides", GuideMissing { index: Route::Guides {}.to_string() } }
                 }
@@ -84,7 +84,7 @@ pub fn GuidePage(slug: String) -> Element {
         };
     };
     rsx! {
-        ScreenFrame { title: guide.title, titled: true,
+        ScreenFrame { title: guide.title, titled: true, named: true,
             div { class: "screen-content content-enter",
                 div { class: "web-guides guide-page",
                     GuideArticle {

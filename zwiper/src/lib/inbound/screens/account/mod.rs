@@ -16,7 +16,7 @@ mod components;
 /// The model with the handles that perform its effects.
 mod driver;
 
-use ::components::{AccountLists, AccountShown, ScreenTitle};
+use ::components::{AccountLists, AccountShown};
 use change_field::ChangeFieldSheet;
 use change_password::ChangePasswordSheet;
 use chrono::Utc;
@@ -57,10 +57,13 @@ pub fn Account() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+            ScreenHeader {
+                back: move |()| driver.dispatch(Action::Back),
+                title: model::TITLE,
+                on_hint: move |()| account_hint_open.set(true),
+            }
             OneTimeHintDialog { open: account_hint_open, hint: OneTimeHint::Profile }
             div { class: "screen-content content-enter",
-                ScreenTitle { title: model::TITLE, on_hint: move |()| account_hint_open.set(true) }
                 if let Some(shown) = shown {
                     AccountLists {
                         shown,

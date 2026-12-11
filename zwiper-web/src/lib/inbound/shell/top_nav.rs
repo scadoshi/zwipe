@@ -1,18 +1,22 @@
-//! The top nav over every screen, the kit's `NavBar`, navigation only: the
-//! screen's title and `?` sit at the top of its content. On a wide window it
-//! is zite's bar: the Z mark home and the back square on the left and the
-//! screens on the right. Below the breakpoint it is the app's header: the
-//! back square on every screen but Home and the auth screens, the card
-//! search, and the hamburger on the right, which opens the kit's menu drawer.
-//! The header follows the scroll there (`assets/header_hide.js`).
+//! The top nav over every screen, the kit's `NavBar`. On a wide window it is
+//! zite's bar, navigation only: the Z mark home and the back square on the
+//! left and the screens on the right, the screen's title and `?` at the top
+//! of its content. Below the breakpoint ([`NAV_FULL_PX`]) it is the app's
+//! header: the back square on every screen but Home and the auth screens,
+//! the card search, a section's title with its `?` in the middle, and the
+//! hamburger on the right, which opens the kit's menu drawer. The header
+//! follows the scroll there (`assets/header_hide.js`).
 
-use components::{BackArrow, Decode, NavBar, NavFold, ScreenHint};
+use components::{
+    BackArrow, Decode, HeaderTitle, NavBar, NavFold, ScreenHint, TitleInHeader, use_min_width,
+};
 use dioxus::prelude::*;
 use zwipe_core::domain::logo;
 
 use crate::inbound::app::EscBack;
 use crate::inbound::cards::card_search::NavSearch;
 use crate::inbound::chrome::leave_guard::LeaveDialog;
+use crate::inbound::chrome::media::NAV_FULL_PX;
 use crate::inbound::router::Route;
 use crate::inbound::shell::deck_opener::DeckOpener;
 use crate::inbound::shell::menu_footer::MenuFooter;
@@ -20,12 +24,15 @@ use crate::inbound::shell::menu_theme::{MenuThemeSheet, ThemeSheetOpen};
 use crate::inbound::shell::nav::{self, Back, MenuOpen, Section, label_of, route_of, section_of};
 
 /// The screen on view's title, `?` and back override, which its frame sets.
-/// The nav's back square and a titled screen's `?` ([`ScreenHint`]) follow
-/// it, or the newest overlay's ([`OverlayTitles`]).
+/// The nav's back square, the header's title and a titled screen's `?`
+/// ([`ScreenHint`]) follow it, or the newest overlay's ([`OverlayTitles`]).
 #[derive(Clone, PartialEq)]
 pub(super) struct PageTitle {
     /// The screen's title.
     pub(super) title: String,
+    /// Whether the title names a section, which the folded header shows; a
+    /// name (a deck's, a card's) and an overlay's title stay on the page.
+    pub(super) section: bool,
     /// Opens the screen's hint, when it has one.
     pub(super) on_hint: Option<Callback<()>>,
     /// What the back arrow does in place of leaving the screen: an overlay
@@ -74,6 +81,7 @@ pub fn use_overlay_nav(
         if open() && !held {
             titles.write().push(PageTitle {
                 title: title.clone(),
+                section: false,
                 on_hint: Some(on_hint),
                 on_back: Some(on_back),
             });
@@ -103,6 +111,32 @@ pub(super) fn use_shown_title(page: Signal<Option<PageTitle>>) -> Memo<Option<Pa
     })
 }
 
+/// Provides [`TitleInHeader`]: true while the nav is folded into the header,
+/// below [`NAV_FULL_PX`], and the header shows the screen's section title.
+pub(super) fn use_title_in_header_provider() -> ReadSignal<bool> {
+    let full = use_min_width(NAV_FULL_PX);
+    let held = use_memo(move || !full());
+    use_context_provider(|| TitleInHeader(held.into())).0
+}
+
+/// The header's middle: the title of what is on view with its `?`
+/// ([`HeaderTitle`]) while the header carries it (`held`) and the title
+/// names a section; empty otherwise, a name or an overlay's title staying on
+/// its page.
+#[component]
+fn NavTitle(page: Memo<Option<PageTitle>>, held: ReadSignal<bool>) -> Element {
+    let shown = page
+        .read()
+        .as_ref()
+        .filter(|p| p.section && held())
+        .map(|p| (p.title.clone(), p.on_hint));
+    rsx! {
+        if let Some((title, on_hint)) = shown {
+            HeaderTitle { title, on_hint }
+        }
+    }
+}
+
 /// Provides the `?` of what is on view, the newest overlay's or the page's,
 /// as [`ScreenHint`], for a screen that draws its own `h1`. Called above the
 /// screen's outlet, since a context reaches only the caller's descendants.
@@ -126,6 +160,7 @@ pub fn Shell() -> Element {
     use_context_provider(|| OverlayTitles(Signal::new(Vec::new())));
     let page = use_shown_title(own);
     use_screen_hint(page);
+    let held = use_title_in_header_provider();
     use_effect(|| {
         document::eval(NAV_HEIGHT_JS);
     });
@@ -141,6 +176,9 @@ pub fn Shell() -> Element {
                         NavMark { open }
                         BackButton { back: Back::of(&route), page, open }
                         NavSearch {}
+                    },
+                    persistent: rsx! {
+                        NavTitle { page, held }
                     },
                     links: rsx! {
                         for section in Section::LISTED {
@@ -195,6 +233,7 @@ pub fn PublicNav() -> Element {
     let themes = use_context_provider(|| ThemeSheetOpen(Signal::new(false))).0;
     let own: Signal<Option<PageTitle>> = use_context();
     let page = use_shown_title(own);
+    let TitleInHeader(held) = use_context();
     // Each link with whether it is lit: its own page, a guide under Guides,
     // a set under Sets.
     let links = public_links().map(|(to, label)| {
@@ -211,6 +250,9 @@ pub fn PublicNav() -> Element {
                     NavMark { open }
                     BackButton { back: Back::of(&route), page, open }
                     NavSearch {}
+                },
+                persistent: rsx! {
+                    NavTitle { page, held }
                 },
                 links: rsx! {
                     for (to, label, lit) in links {

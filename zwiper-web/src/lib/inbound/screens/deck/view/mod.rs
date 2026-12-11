@@ -326,6 +326,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
             // The deck's head names it in its own h1, and its ghost holds that place while the
             // deck loads; only a failed load shows the screen's title.
             titled: !matches!(loaded_profile, Some(Err(()))),
+            named: true,
             div { class: "screen-content",
                 match loaded_profile {
                     Some(Err(())) => rsx! {

@@ -1,7 +1,7 @@
 //! The frames screens draw in.
 
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
-use components::{Opening, ScreenTitle, SiteFooter};
+use components::{Opening, ScreenTitle, SiteFooter, use_title_in_header};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -11,6 +11,7 @@ use crate::inbound::chrome::shortcuts_sheet::use_global_keys;
 use crate::inbound::router::Route;
 use crate::inbound::shell::top_nav::{
     OverlayTitles, PageTitle, PublicNav, Shell, use_screen_hint, use_shown_title,
+    use_title_in_header_provider,
 };
 
 /// zwipe.net's Community page, which the footer links out to.
@@ -34,11 +35,13 @@ pub fn AuthFrame() -> Element {
 #[component]
 pub fn PublicFrame() -> Element {
     // Provided here, over both the nav and the screen, so the nav's back and
-    // a titled screen's `?` follow the screen and the overlays over it.
+    // title and a titled screen's `?` follow the screen and the overlays over
+    // it, and the screen knows whether the header carries its title.
     let own = use_context_provider(|| Signal::new(None::<PageTitle>));
     use_context_provider(|| OverlayTitles(Signal::new(Vec::new())));
     let page = use_shown_title(own);
     use_screen_hint(page);
+    use_title_in_header_provider();
     rsx! {
         div { class: "web-shell web-public",
             PublicNav {}
@@ -122,13 +125,18 @@ fn is_open(route: &Route) -> bool {
     }
 }
 
-/// A screen under the top nav. `title` is the screen's one h1, at the top of
-/// its content at every width with the `?` (`on_hint`) right after it
-/// ([`ScreenTitle`]), and names the browser tab. The screen scrolls as one
+/// A screen under the top nav. `title` is the screen's one h1 with the `?`
+/// (`on_hint`) right after it, and names the browser tab. A section's title
+/// sits at the top of the content ([`ScreenTitle`]) on a wide window and in
+/// the folded header below the nav's breakpoint, where the page spends no row
+/// on it ([`TitleInHeader`](components::TitleInHeader)). `named` says the
+/// title is a name (a card's, a set's, a deck's), which stays on the page at
+/// every width and leaves the header's middle empty. The screen scrolls as one
 /// column, and a wide window ends it with zwipe.net's footer; a swipe screen
 /// fills the window, so its footer starts below the fold. `titled` says the
 /// screen draws its own h1, and puts the `?` after it from the shell's
-/// [`ScreenHint`](components::ScreenHint). `on_back` gives the screen a back arrow of its own, in
+/// [`ScreenHint`](components::ScreenHint); a section's screen drops its own
+/// h1 while the header carries the title. `on_back` gives the screen a back arrow of its own, in
 /// place of the one its route has (or the empty slot where the route has
 /// none).
 /// While `covered`, a screen of its own is over it (a form's picker on a
@@ -139,6 +147,7 @@ pub fn ScreenFrame(
     title: String,
     #[props(default)] on_hint: Option<Callback<()>>,
     #[props(default)] titled: bool,
+    #[props(default)] named: bool,
     #[props(default)] on_back: Option<Callback<()>>,
     #[props(default)] covered: bool,
     children: Element,
@@ -152,11 +161,13 @@ pub fn ScreenFrame(
     let page = try_use_context::<Signal<Option<PageTitle>>>();
     // `?` opens the same hint the `?` button does.
     use_global_keys(on_hint);
+    let in_header = use_title_in_header() && !named;
     let page_title = title.clone();
-    use_effect(use_reactive!(|page_title, on_hint, on_back| {
+    use_effect(use_reactive!(|page_title, named, on_hint, on_back| {
         if let Some(mut page) = page {
             page.set(Some(PageTitle {
                 title: page_title,
+                section: !named,
                 on_hint,
                 on_back,
             }));
@@ -173,8 +184,8 @@ pub fn ScreenFrame(
             class: if covered { "screen web-screen web-scroll-screen {UNDER_LAYER}" } else { "screen web-screen web-scroll-screen" },
             "inert": covered.then_some(""),
             // A titled screen draws its own h1, with the `?` after it from the
-            // shell's ScreenHint.
-            if !titled {
+            // shell's ScreenHint; the header draws a section's while it carries it.
+            if !titled && !in_header {
                 ScreenTitle { title, on_hint }
             }
             {children}

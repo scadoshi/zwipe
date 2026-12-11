@@ -731,6 +731,45 @@ button {
     letter-spacing: 0;
 }
 
+/* A section's title in the header bar (HeaderTitle), in the NavBar's
+   persistent slot, which shows only while the bar is folded. The slot takes
+   the middle column by name, since a bar with an empty left corner would
+   otherwise place it there. The title pads both sides by the card search
+   chip and its gap, so it clears the chip and stays centered on the bar; a
+   long one ends in an ellipsis and the ? keeps its size. */
+.nav-wrapper nav > .nav-persistent:has(> .header-title) {
+    grid-column: 2;
+    justify-self: stretch;
+    min-width: 0;
+}
+
+.header-title {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding-inline: calc(2.25rem + var(--space-2));
+}
+
+.header-title-text {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--text-primary);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0;
+}
+
+.header-title > .info-button {
+    flex: none;
+}
+
 /* The card page (CardColumn): its title is the card's name, so two lines are
    held for it in every state and a longer name stops at two; a name that
    lands after the loading title moves nothing. The card is as wide as its

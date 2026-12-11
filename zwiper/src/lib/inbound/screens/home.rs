@@ -608,7 +608,7 @@ pub fn Home() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader {}
+            ScreenHeader { title: home::TITLE, on_hint: move |()| first_login_hint_open.set(true) }
             div { class: "screen-content",
                 HomePage {
                     figures,

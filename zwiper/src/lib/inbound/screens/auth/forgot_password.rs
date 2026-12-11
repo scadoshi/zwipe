@@ -2,7 +2,7 @@
 //! a link went out.
 
 use components::{
-    AuthPress, CheckEmail, ForgotForm, ScreenTitle, TOAST_NORMAL, ToastOptions, Toasts, use_toast,
+    AuthPress, CheckEmail, ForgotForm, TOAST_NORMAL, ToastOptions, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -104,9 +104,8 @@ pub fn ForgotPassword() -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader {}
+            ScreenHeader { title }
             div { class: "screen-content content-enter",
-                ScreenTitle { title }
                 if let Some(line) = sent_line {
                     CheckEmail { line, on: move |_| driver.dispatch(Action::Back) }
                 } else {

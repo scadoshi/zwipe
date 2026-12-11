@@ -56,10 +56,13 @@ pub fn Sets() -> Element {
         .body(Catalog::from(&*cache.0.read()), &search.read());
     rsx! {
         div { class: "screen",
-            ScreenHeader { back: move |()| navigator.go_back() }
+            ScreenHeader {
+                back: move |()| navigator.go_back(),
+                title: set_list::TITLE,
+                on_hint: move |()| hint_open.set(true),
+            }
             OneTimeHintDialog { open: hint_open, hint: OneTimeHint::SetList }
             div { class: "screen-content content-enter",
-                ScreenTitle { title: set_list::TITLE, on_hint: move |()| hint_open.set(true) }
                 SetList { body, class: "app-set-list", years_open, search, on_action: dispatch }
             }
         }
