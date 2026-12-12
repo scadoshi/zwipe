@@ -1316,10 +1316,10 @@ button.set-chip:focus-visible {
     text-overflow: ellipsis;
 }
 
-/* Printings' actions: docks side by side, as a page pairs its docks. The
-   steps at the left, then at the right the finish toggles with Image and
-   Flip, and the pick alone in the last. A row too short for them all puts
-   the right-hand docks on a line of their own, still at the right. */
+/* Printings' actions: docks side by side at the right, where a right
+   thumb reaches them: the steps, then the finish toggles with Image and
+   Flip, and the pick alone in the last. A row too short for them all wraps,
+   still at the right. */
 .printing-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1333,10 +1333,6 @@ button.set-chip:focus-visible {
     position: static;
     flex: none;
     margin: 0;
-}
-
-.printing-actions > .action-dock.printing-steps {
-    margin-right: auto;
 }
 
 /* The place between the steps keeps its width as it changes. */
