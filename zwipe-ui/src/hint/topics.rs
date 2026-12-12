@@ -506,7 +506,7 @@ impl HintTopic {
                 ]),
                 bullet(vec![
                     key("Removed"),
-                    text(" is the share of added cards you later took out"),
+                    text(" is the share of added cards you later took out. Select a row's bars for the exact percents"),
                 ]),
                 bullet(vec![text(
                     "The roles you add most come first. Select a role to see the tags you swiped under it. A gray role has none yet",
@@ -527,7 +527,7 @@ impl HintTopic {
                     key("Maybeboard"),
                     text(". "),
                     key("Removed"),
-                    text(" is the share of added cards you later took out"),
+                    text(" is the share of added cards you later took out. Select a row's bars for the exact percents"),
                 ]),
                 bullet(vec![text(
                     "A tag everyone passes on shows only after a lot of skips. Select a tag to see what it means",
