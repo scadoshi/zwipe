@@ -1325,6 +1325,13 @@
   Playstyle activity heatmap
 =========================== */
 
+/* A year is wider than a phone's column, so the heatmap scrolls sideways
+   and the kit's script opens it on the current week at the right edge. */
+.heat-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: none;
+}
+
 /* The Rates section: its chip row inset like the charts under it. */
 .activity-rates {
     display: flex;
