@@ -85,7 +85,8 @@ impl Popout {
         )
     }
 
-    fn call_js(self, method: &str) -> String {
+    /// The script call that runs `method` (open or close) on this popout.
+    pub(crate) fn call_js(self, method: &str) -> String {
         format!(
             "window.__zwipePopout && window.__zwipePopout.{method}({:?});",
             self.id
@@ -155,10 +156,22 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     if (e.key !== 'Escape') return;
     for (const S of Object.values(P.all)) if (out(S)) P.close(S.id);
   }, true);
+  // A body list that scrolls ends in the gap above its first row of chips that wouldn't show
+  // whole, so it never stops on half a row. Measured in the list's own frame, scrolled or not.
+  // Mid-morph the box is still growing, so the fit waits for the morph to end.
+  const fitRows = (pop, list) => {
+    if (pop.classList.contains('popout-morphing')) { pop.fitLater = true; return; }
+    pop.style.removeProperty('--popout-fit');
+    if (!list || list.scrollHeight <= list.clientHeight + 1) return;
+    const top = list.getBoundingClientRect().top - list.scrollTop, view = list.clientHeight;
+    const cut = [...list.querySelectorAll('.chip')].map((c) => c.getBoundingClientRect()).find((c) => c.bottom - top > view);
+    if (cut && cut.top - top < view) pop.style.setProperty('--popout-fit', (pop.offsetHeight - (view - (cut.top - top))) + 'px');
+  };
   // Places the popout on its source; null once it isn't open. Fixed boxes inside a transformed
   // ancestor sit in that ancestor's frame, so the box is measured once placed and moved by however
-  // far it missed.
-  const place = (S, pop) => {
+  // far it missed. `fit` sizes its list to whole rows again, as it opens and on a resize; a scroll
+  // only moves it, so the list's own scroll never shifts under the reader.
+  const place = (S, pop, fit) => {
     if (!pop.isConnected || !pop.parentElement.classList.contains('nav-dropdown-open')) return null;
     const start = S.align === 'start';
     const vw = document.documentElement.clientWidth, vh = innerHeight;
@@ -183,6 +196,7 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     pop.classList.toggle('popout-start', start);
     pop.classList.toggle('popout-up', up);
     pop.style.setProperty('--popout-room', Math.max(120, Math.floor(room)) + 'px');
+    if (fit) fitRows(pop, list);
     const set = (dx, dy) => {
       if (start) { pop.style.left = (left - dx) + 'px'; pop.style.right = 'auto'; }
       else { pop.style.left = 'auto'; pop.style.right = (vw - left - w + dx) + 'px'; }
@@ -263,6 +277,7 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
       copy.remove();
       body.style.width = ''; body.style.height = '';
       pop.classList.remove('popout-morphing');
+      if (pop.fitLater) { pop.fitLater = false; fitRows(pop, pop.querySelector(S.body + ' > .panel-body')); }
       if (!opening) { pop.classList.remove('popout-closing', 'popout-placed'); if (S.source) land(S.source); }
       if (S.end === end) S.end = null;
     };
@@ -298,8 +313,8 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
   P.open = (id) => {
     const S = P.all[id], pop = document.getElementById(id);
     if (!S || !pop) return;
-    const follow = () => { if (!place(S, pop)) { removeEventListener('resize', follow); removeEventListener('scroll', follow, true); if (S.follow === follow) S.follow = null; } };
-    if (pop.classList.contains('popout-placed') && !pop.classList.contains('popout-closing')) { place(S, pop); return; }
+    const follow = (e) => { if (!place(S, pop, e.type === 'resize')) { removeEventListener('resize', follow); removeEventListener('scroll', follow, true); if (S.follow === follow) S.follow = null; } };
+    if (pop.classList.contains('popout-placed') && !pop.classList.contains('popout-closing')) { place(S, pop, true); return; }
     if (S.end) S.end();
     const pressed = S.anchor;
     let button = pressed.el && performance.now() - pressed.at < 2000 && onScreen(pressed.el) ? pressed.el : null;
@@ -309,7 +324,7 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     S.follow = follow;
     addEventListener('resize', follow);
     addEventListener('scroll', follow, true);
-    const at = place(S, pop);
+    const at = place(S, pop, true);
     pop.classList.add('popout-placed');
     if (S.drop) { drop(S, pop, at, 'open'); return; }
     if (!at || !at.r || reduced()) { if (S.source) S.source.classList.add('popout-source'); return; }

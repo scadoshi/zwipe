@@ -148,6 +148,10 @@ pub fn SendToPopup(
     use_effect(use_reactive!(|listed| {
         if let Some(listed) = listed {
             document::eval(RECORD_JS);
+            // Decks that land while it is out change its height, so it places and fits again.
+            if *open.peek() {
+                document::eval(&POPUP.call_js("open"));
+            }
             if *LISTED.peek() != Some(listed) {
                 *LISTED.write() = Some(listed);
             }
