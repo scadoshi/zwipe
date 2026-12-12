@@ -1214,10 +1214,10 @@ body {
 }
 
 /* A wide window draws Summary in the page's first row, so the profile
-   column leaves it out. The panels pair up in rows of two: Summary beside
-   Color map, Card roles beside Oracle tags, then Suggested commanders
-   beside Staples, and the Danger zone last across both columns, so it
-   follows whichever column runs longer. */
+   column leaves it out. Summary is one line across the page, its figures
+   side by side and wrapping when they run out of room. Under it Colors
+   sits beside Card roles with Oracle tags across the page below them, and
+   from 1200px the three share one row. Staples is last, across the page. */
 @media (min-width: 900px) {
     .web-playstyle-summary-inline {
         display: none;
@@ -1258,14 +1258,42 @@ body {
         flex-direction: column;
     }
 
-    .web-playstyle-summary-hero { order: 1; }
+    .web-playstyle-summary-hero {
+        order: 1;
+        grid-column: 1 / -1;
+    }
+
+    .web-playstyle-summary-hero .flex-col {
+        flex-direction: row;
+        flex-wrap: wrap;
+        column-gap: var(--space-8);
+    }
+
+    .web-playstyle-summary-hero .settings-row.info-row-stacked {
+        flex: none;
+        width: auto;
+    }
+
     .web-playstyle-colors { order: 2; }
     .web-playstyle-roles { order: 3; }
-    .web-playstyle-tags { order: 4; }
+    .web-playstyle-tags {
+        order: 4;
+        grid-column: 1 / -1;
+    }
     /* Staples is the last row, across the page, under the profile's pairs. */
     .web-playstyle-staples {
         order: 5;
         grid-column: 1 / -1;
+    }
+}
+
+@media (min-width: 1200px) {
+    .web-playstyle-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .web-playstyle-tags {
+        grid-column: auto;
     }
 }
 
