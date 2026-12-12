@@ -1310,9 +1310,12 @@ button.set-chip:focus-visible {
 }
 
 /* The set's dock, its symbol, name and code as text closer to the dock's
-   edges. Where the row is short the name ends in an ellipsis and the code
-   stays whole, so the buttons beside it keep their places. */
+   edges. Where the row is short the set takes a line of its own above the
+   buttons, and where even that line is short the name ends in an ellipsis
+   and the code stays whole. */
 .printing-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
     min-width: 0;
 }
 
