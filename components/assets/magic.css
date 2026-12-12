@@ -6863,17 +6863,20 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 .flex-col.summary-figures {
     flex-direction: row;
     flex-wrap: wrap;
-    column-gap: var(--space-3);
+    column-gap: var(--space-4);
+    padding-inline: var(--space-4);
 }
 
+/* The line holds the side padding once, so only the gap parts two figures. */
 .summary-figures > .settings-row.info-row-stacked {
     flex: none;
     width: auto;
+    padding-inline: 0;
 }
 
 @media (min-width: 900px) {
     .flex-col.summary-figures {
-        column-gap: var(--space-7);
+        column-gap: 5rem;
     }
 }
 
