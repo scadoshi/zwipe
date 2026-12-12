@@ -64,15 +64,30 @@ fn dealt(i: usize, from: Option<usize>) -> Option<usize> {
     i.checked_sub(from?)
 }
 
-/// How many card ghosts [`CardResultsGridGhost`] draws: one row on a wide window, two on a phone.
-const GHOST_CARDS: usize = 4;
+/// How many card ghosts [`CardResultsGridGhost`] lays out: more than the grid has columns at any
+/// width, so its one row is always full.
+const GHOST_CARDS: usize = 8;
 
-/// [`CardResultsGrid`] while its cards load: card ghosts in the same grid, with no text, so
-/// nothing moves when the cards land. The screen's own title stands over them.
+/// How wide the summary line's ghost is, in characters: about `Cards matching` and a short name.
+const SUMMARY_GHOST_CHARS: usize = 24;
+
+/// [`CardResultsGrid`] while its cards load: one row of card ghosts in the same grid, as many as
+/// it has columns, with no text, so nothing moves when the cards land. With `summary`, a ghost
+/// line stands in for the summary over them. The screen's own title stands over both.
 #[component]
-pub fn CardResultsGridGhost() -> Element {
+pub fn CardResultsGridGhost(#[props(default)] summary: bool) -> Element {
     rsx! {
-        div { class: "deck-stacks card-list-results", "aria-busy": "true",
+        if summary {
+            p { class: "group-heading card-results-summary",
+                span {
+                    class: "skeleton-bar ghost-text",
+                    style: "width: {SUMMARY_GHOST_CHARS}ch;",
+                }
+            }
+        }
+        div {
+            class: "deck-stacks card-list-results card-list-ghost",
+            "aria-busy": "true",
             for i in 0..GHOST_CARDS {
                 div { key: "{i}", CardSkeleton {} }
             }

@@ -6750,6 +6750,16 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     border-radius: 0.75rem;
 }
 
+/* The ghost grid shows its first row only: the ghosts that wrap past it
+   fall into rows of no height and are clipped, so the row holds as many as
+   the grid has columns at any width. */
+.deck-stacks.card-list-results.card-list-ghost {
+    grid-template-rows: auto;
+    grid-auto-rows: 0;
+    row-gap: 0;
+    overflow: hidden;
+}
+
 /* ---- Data table (table.data-table) ----
    A regular table any screen can use: a header row of plain column names
    in the muted ink over a thin rule, then rows of cells with no rules

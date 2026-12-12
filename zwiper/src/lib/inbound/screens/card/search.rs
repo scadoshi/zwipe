@@ -209,7 +209,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
             },
             Status::Loading => rsx! {
                 div { class: "screen-content card-page-list",
-                    CardResultsGridGhost {}
+                    CardResultsGridGhost { summary: true }
                 }
             },
             Status::NoQuery => rsx! {

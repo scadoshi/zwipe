@@ -298,7 +298,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                 }
             },
             Status::Loading => rsx! {
-                div { class: "screen-content web-card-list", CardResultsGridGhost {} }
+                div { class: "screen-content web-card-list", CardResultsGridGhost { summary: true } }
             },
             Status::NoQuery => rsx! {
                 div { class: "screen-content",
