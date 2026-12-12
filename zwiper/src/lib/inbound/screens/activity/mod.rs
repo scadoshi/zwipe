@@ -1,7 +1,7 @@
-//! The Activity screen: how the user picks, read from their swipes. A
-//! heatmap of the last year, what their swipes came to, their rates by card
-//! role and oracle tag, and the cards they keep passing on. Reached from
-//! the Home counters.
+//! The Activity screen: how the user picks, read from their swipes. What
+//! their swipes came to, their rates by card role and oracle tag, the cards
+//! they keep passing on, and a heatmap of the last year. Reached from the
+//! Home counters.
 //!
 //! What the screen knows and does is `zwipe_ui::screens::activity`; this
 //! file draws its state and performs its effects.
@@ -9,7 +9,9 @@
 /// The screen's sections and hard passes group.
 pub(crate) mod sections;
 
-use components::{ActivityRatesGhost, ActivityYearGhost, CardRowGhost, PlainSectionGhost};
+use components::{
+    ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost, CardRowGhost, PlainSectionGhost,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -22,7 +24,7 @@ use zwipe_ui::screens::activity::{
     self as model, Action, Destination, Effect, Section, State, Status,
 };
 
-use self::sections::{ActivitySections, HardPassesPanel};
+use self::sections::{ActivitySections, ActivityYear, HardPassesPanel};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog;
@@ -95,14 +97,14 @@ impl Driver {
 const PASS_GHOST_ROWS: usize = 10;
 
 /// The screen while its first fetch is out, every section open as it
-/// arrives: the year ([`ActivityYearGhost`]), Card roles and Oracle tags
-/// ([`ActivityRatesGhost`]), then the Most skipped group, its rows a thumb
-/// and a bar.
+/// arrives: Totals ([`ActivityTotalsGhost`]), Card roles and Oracle tags
+/// ([`ActivityRatesGhost`]), the Most skipped group, its rows a thumb and a
+/// bar, then the year ([`ActivityYearGhost`]).
 #[component]
 fn ActivitySkeleton() -> Element {
     rsx! {
         div { style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
-            ActivityYearGhost {}
+            ActivityTotalsGhost {}
             for section in [Section::Roles, Section::Tags] {
                 ActivityRatesGhost { key: "{section.title()}", section }
             }
@@ -111,12 +113,14 @@ fn ActivitySkeleton() -> Element {
                     CardRowGhost { key: "{i}" }
                 }
             }
+            ActivityYearGhost {}
         }
     }
 }
 
-/// How the user picks: the year with no heading, the Card roles and Oracle
-/// tags sections, each always open, then their hard passes as card rows. A
+/// How the user picks: Totals with no heading, the Card roles and Oracle
+/// tags sections, each always open, their hard passes as card rows, then the
+/// year. A
 /// failed first fetch says so; an account with nothing swiped yet gets one
 /// line.
 #[component]
@@ -210,6 +214,7 @@ pub fn Activity() -> Element {
                                     printing_open.set(true);
                                 },
                             }
+                            ActivityYear { model: driver.model }
                         }
                     }
                 }

@@ -426,12 +426,6 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::Activity => content(
             "Activity",
             vec![
-                bullet(vec![text(
-                    "Your swipes and searches each day over the last year, a darker square for a busier day",
-                )]),
-                bullet(vec![text(
-                    "A lit square is one of your biggest days. Select a square to see its counts",
-                )]),
                 bullet(vec![
                     key("Totals"),
                     text(" is what the cards dealt to your decks came to: "),
@@ -462,6 +456,13 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     key("Most skipped"),
                     text(" lists cards you skip that other players usually keep"),
                 ]),
+                bullet(vec![
+                    key("Last year"),
+                    text(" is your swipes and searches each day, a darker square for a busier day"),
+                ]),
+                bullet(vec![text(
+                    "A lit square is one of your biggest days. Select a square to see its counts",
+                )]),
                 line(vec![
                     text("Each section's "),
                     key("?"),

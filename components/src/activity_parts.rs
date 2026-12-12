@@ -1,5 +1,5 @@
 //! Activity's pieces, the same on the web and in the app: the year's heatmap and the Show row over
-//! the role and tag charts, and the sections' ghosts while the screen loads.
+//! the role and tag charts, and Totals' and the sections' ghosts while the screen loads.
 
 use dioxus::prelude::*;
 use zwipe_ui::activity::{self, HeatLayout, RateKind, WEEKDAY_LABELS};
@@ -25,12 +25,37 @@ const TOTALS_GHOST_HEIGHTS: [u8; 4] = [70, 100, 20, 35];
 /// The Totals chart's ghost labels, as wide as the four outcomes' labels.
 const TOTALS_GHOST_LABELS: [u16; 4] = [5, 7, 10, 7];
 
-/// The year while it loads, with no heading as when loaded: the heatmap's cells and its readout
-/// tags, then the Totals chart's columns and labels.
+/// Totals while it loads, under the counts with no heading as when loaded: the chart's title,
+/// columns and labels.
+#[component]
+pub fn ActivityTotalsGhost() -> Element {
+    rsx! {
+        div { class: "row-enter activity-ghost-chart",
+            div { class: "chart-label",
+                span { class: "chart-title ghost-box", {model::TOTALS} }
+            }
+            div { class: "activity-ghost-bars",
+                for (i, pct) in TOTALS_GHOST_HEIGHTS.into_iter().enumerate() {
+                    div { key: "{i}", class: "activity-ghost-column",
+                        div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;" }
+                    }
+                }
+            }
+            div { class: "activity-ghost-labels",
+                for (i, chars) in TOTALS_GHOST_LABELS.into_iter().enumerate() {
+                    span { key: "{i}", class: "activity-ghost-label", GhostText { chars } }
+                }
+            }
+        }
+    }
+}
+
+/// The year while it loads, the screen's last section: its heading, then the heatmap's cells and
+/// its readout tags.
 #[component]
 pub fn ActivityYearGhost() -> Element {
     rsx! {
-        div { class: "row-enter web-activity-year-body",
+        PlainSectionGhost { chars: model::Section::Year.title().len(), class: "row-enter",
             div { class: "web-activity-heat",
                 HeatCellsGhost { columns: ACTIVITY_GHOST_COLUMNS }
                 div { class: "heat-readout",
@@ -38,23 +63,6 @@ pub fn ActivityYearGhost() -> Element {
                         for words in model::READOUT_GHOST_TAGS {
                             span { key: "{words}", class: "tag heat-readout-tag ghost-box", {words} }
                         }
-                    }
-                }
-            }
-            div { class: "activity-outcomes activity-ghost-chart",
-                div { class: "chart-label",
-                    span { class: "chart-title ghost-box", {model::TOTALS} }
-                }
-                div { class: "activity-ghost-bars",
-                    for (i, pct) in TOTALS_GHOST_HEIGHTS.into_iter().enumerate() {
-                        div { key: "{i}", class: "activity-ghost-column",
-                            div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;" }
-                        }
-                    }
-                }
-                div { class: "activity-ghost-labels",
-                    for (i, chars) in TOTALS_GHOST_LABELS.into_iter().enumerate() {
-                        span { key: "{i}", class: "activity-ghost-label", GhostText { chars } }
                     }
                 }
             }
@@ -68,7 +76,7 @@ pub fn ActivityYearGhost() -> Element {
 #[component]
 pub fn ActivityRatesGhost(section: model::Section) -> Element {
     let chips = match section {
-        model::Section::Activity | model::Section::Roles => ROLE_GHOST_CHIPS.to_vec(),
+        model::Section::Roles | model::Section::Year => ROLE_GHOST_CHIPS.to_vec(),
         model::Section::Tags => TAG_GHOST_CHIPS.to_vec(),
     };
     rsx! {
@@ -187,13 +195,21 @@ mod tests {
     }
 
     #[test]
-    fn the_year_ghost_holds_the_heatmap_its_tags_and_totals() {
+    fn the_year_ghost_holds_its_heading_the_heatmap_and_its_tags() {
         let html = render(|| rsx! { ActivityYearGhost {} });
+        assert!(html.contains("home-section-head"), "{html}");
         assert_eq!(
             html.matches("heat-readout-tag").count(),
             model::READOUT_GHOST_TAGS.len(),
             "{html}"
         );
+        assert!(!html.contains("activity-ghost-column"), "{html}");
+    }
+
+    #[test]
+    fn the_totals_ghost_draws_a_column_per_outcome_and_no_heading() {
+        let html = render(|| rsx! { ActivityTotalsGhost {} });
+        assert!(!html.contains("home-section-head"), "{html}");
         assert_eq!(
             html.matches("activity-ghost-column").count(),
             TOTALS_GHOST_HEIGHTS.len(),

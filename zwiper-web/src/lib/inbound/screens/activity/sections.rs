@@ -1,5 +1,5 @@
-//! Activity's parts: the year's heatmap with the totals, the rates per card
-//! role and per oracle tag, and the cards the user keeps passing on. Every
+//! Activity's parts: the totals, the rates per card role and per oracle
+//! tag, the cards the user keeps passing on, and the year's heatmap. Every
 //! number comes from zwipe-ui's `activity`; this module draws it.
 
 use components::hint::HintButton;
@@ -9,7 +9,7 @@ use components::{
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
-use zwipe_core::http::contracts::suggestions::{HttpActivity, HttpHardPass};
+use zwipe_core::http::contracts::suggestions::{HttpActivity, HttpHardPass, HttpSwipeOutcomes};
 use zwipe_ui::activity::{self, NONE_REMOVED, PASSES_EMPTY, ROLES_EMPTY, RateKind, TAGS_EMPTY};
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::activity::{PASSES_TITLE, Section};
@@ -17,30 +17,31 @@ use zwipe_ui::screens::activity::{PASSES_TITLE, Section};
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 
-/// The year's heatmap over the Totals columns, under the counts with no heading of its own,
-/// left out with nothing to show.
+/// The Totals columns, under the counts with no heading of their own, left
+/// out before any swipe came to anything.
+#[component]
+pub fn ActivityTotals(outcomes: HttpSwipeOutcomes) -> Element {
+    rsx! {
+        if activity::has_outcomes(&outcomes) {
+            div { class: "row-enter",
+                BarChart { label: zwipe_ui::screens::activity::TOTALS, bars: activity::outcome_bars(&outcomes), label_case: LabelCase::AsIs }
+            }
+        }
+    }
+}
+
+/// The year's heatmap under its heading, the page's last section, left out
+/// with no day to show.
 #[component]
 pub fn ActivityYear(activity: HttpActivity) -> Element {
-    let has_days = !activity.days.is_empty();
-    let outcomes = activity.outcomes;
-    let has_outcomes = activity::has_outcomes(&outcomes);
     rsx! {
-        if has_days || has_outcomes {
-            div { class: "web-activity-year",
-                div { class: "row-enter web-activity-year-body",
-                    if has_days {
-                        div { class: "web-activity-heat",
-                            ActivityHeatmap {
-                                layout: activity::heat_layout(activity.through, &activity.days),
-                                rest: activity::year_tags(&activity.days).to_vec(),
-                                label: activity::year_line(&activity.days),
-                            }
-                        }
-                    }
-                    if has_outcomes {
-                        div { class: "activity-outcomes",
-                            BarChart { label: zwipe_ui::screens::activity::TOTALS, bars: activity::outcome_bars(&outcomes), label_case: LabelCase::AsIs }
-                        }
+        if !activity.days.is_empty() {
+            PlainSection { title: Section::Year.title(), class: "row-enter",
+                div { class: "web-activity-heat",
+                    ActivityHeatmap {
+                        layout: activity::heat_layout(activity.through, &activity.days),
+                        rest: activity::year_tags(&activity.days).to_vec(),
+                        label: activity::year_line(&activity.days),
                     }
                 }
             }
@@ -49,7 +50,8 @@ pub fn ActivityYear(activity: HttpActivity) -> Element {
 }
 
 /// Card roles and Oracle tags: a rate chart each over one shared `Show`
-/// pick. Both stay with nothing to show, with a line saying what fills them.
+/// pick, side by side on a wide window. Both stay with nothing to show, with
+/// a line saying what fills them.
 #[component]
 pub fn ActivityRates(activity: HttpActivity) -> Element {
     let mut kind = use_signal(RateKind::default);
@@ -81,32 +83,34 @@ pub fn ActivityRates(activity: HttpActivity) -> Element {
         selected_tag.set(next);
     });
     rsx! {
-        div { class: "web-activity-rates",
-            PlainSection {
-                title: Section::Roles.title(),
-                class: "row-enter",
-                hint: rsx! { HintButton { topic: HintTopic::RoleRates } },
-                if activity.roles.is_empty() {
-                    div { class: "activity-total",
-                        span { class: "chip-note", "{ROLES_EMPTY}" }
-                    }
-                } else {
-                    div { class: "activity-rates",
-                        RateChips { rate: kind(), on_pick: move |rate| kind.set(rate) }
-                        for rate in [kind().label()] {
-                            div { key: "{rate}",
-                                if role_bars.is_empty() {
-                                    div { class: "activity-total",
-                                        span { class: "chip-note", "{NONE_REMOVED}" }
-                                    }
-                                } else {
-                                    BarChart {
-                                        bars: role_bars.clone(),
-                                        orientation: BarOrientation::Horizontal,
-                                        on_bar: toggle_role,
-                                        selected: selected_role(),
-                                        reveal: role_reveal,
-                                        count_suffix: "%",
+        div { class: "web-columns",
+            div { class: "web-column",
+                PlainSection {
+                    title: Section::Roles.title(),
+                    class: "row-enter",
+                    hint: rsx! { HintButton { topic: HintTopic::RoleRates } },
+                    if activity.roles.is_empty() {
+                        div { class: "activity-total",
+                            span { class: "chip-note", "{ROLES_EMPTY}" }
+                        }
+                    } else {
+                        div { class: "activity-rates",
+                            RateChips { rate: kind(), on_pick: move |rate| kind.set(rate) }
+                            for rate in [kind().label()] {
+                                div { key: "{rate}",
+                                    if role_bars.is_empty() {
+                                        div { class: "activity-total",
+                                            span { class: "chip-note", "{NONE_REMOVED}" }
+                                        }
+                                    } else {
+                                        BarChart {
+                                            bars: role_bars.clone(),
+                                            orientation: BarOrientation::Horizontal,
+                                            on_bar: toggle_role,
+                                            selected: selected_role(),
+                                            reveal: role_reveal,
+                                            count_suffix: "%",
+                                        }
                                     }
                                 }
                             }
@@ -114,31 +118,33 @@ pub fn ActivityRates(activity: HttpActivity) -> Element {
                     }
                 }
             }
-            PlainSection {
-                title: Section::Tags.title(),
-                class: "row-enter",
-                hint: rsx! { HintButton { topic: HintTopic::TagRates } },
-                if activity.tags.is_empty() {
-                    div { class: "activity-total",
-                        span { class: "chip-note", "{TAGS_EMPTY}" }
-                    }
-                } else {
-                    div { class: "activity-rates",
-                        RateChips { rate: kind(), on_pick: move |rate| kind.set(rate) }
-                        for rate in [kind().label()] {
-                            div { key: "{rate}",
-                                if tag_bars.is_empty() {
-                                    div { class: "activity-total",
-                                        span { class: "chip-note", "{tag_empty}" }
-                                    }
-                                } else {
-                                    BarChart {
-                                        bars: tag_bars.clone(),
-                                        orientation: BarOrientation::Horizontal,
-                                        on_bar: toggle_tag,
-                                        selected: selected_tag(),
-                                        reveal: tag_reveal,
-                                        count_suffix: "%",
+            div { class: "web-column",
+                PlainSection {
+                    title: Section::Tags.title(),
+                    class: "row-enter",
+                    hint: rsx! { HintButton { topic: HintTopic::TagRates } },
+                    if activity.tags.is_empty() {
+                        div { class: "activity-total",
+                            span { class: "chip-note", "{TAGS_EMPTY}" }
+                        }
+                    } else {
+                        div { class: "activity-rates",
+                            RateChips { rate: kind(), on_pick: move |rate| kind.set(rate) }
+                            for rate in [kind().label()] {
+                                div { key: "{rate}",
+                                    if tag_bars.is_empty() {
+                                        div { class: "activity-total",
+                                            span { class: "chip-note", "{tag_empty}" }
+                                        }
+                                    } else {
+                                        BarChart {
+                                            bars: tag_bars.clone(),
+                                            orientation: BarOrientation::Horizontal,
+                                            on_bar: toggle_tag,
+                                            selected: selected_tag(),
+                                            reveal: tag_reveal,
+                                            count_suffix: "%",
+                                        }
                                     }
                                 }
                             }
@@ -189,7 +195,7 @@ pub fn HardPassesPanel(passes: Vec<HttpHardPass>, expanded_card: Signal<Option<U
     rsx! {
         PlainSection {
             title: PASSES_TITLE,
-            class: "row-enter maybeboard-list activity-passes",
+            class: "row-enter maybeboard-list",
             hint: rsx! {
                 HintButton { topic: HintTopic::HardPasses }
             },

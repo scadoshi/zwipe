@@ -40,12 +40,6 @@ const WEB_ROWS: &[Row] = &[
         "Privacy, About and the guides read in the reading column on the title's edge",
     ),
     (
-        NARROW,
-        ".web-activity .activity-passes {",
-        Want::Has("order: 1;"),
-        "below the breakpoint Most skipped alone moves after Card roles and Oracle tags",
-    ),
-    (
         "@media (max-width: 899px) {",
         ".web-card-page",
         Want::Lacks("justify-content"),

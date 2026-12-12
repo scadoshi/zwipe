@@ -2,17 +2,17 @@
 //! heatmap, what their swipes came to, their rates by card role and oracle
 //! tag, and the cards they keep passing on. Reached from Home's counters.
 //!
-//! The counts head the page, the year spans the page under them with no
-//! heading of its own so the heatmap reads at size, and under it Most skipped
-//! takes the left column, Card roles and Oracle tags the right. Every section
-//! is a plain heading over a body that is always shown.
+//! The counts head the page with Totals under them. Card roles sits beside
+//! Oracle tags, then Most skipped and the year each span the page, the year
+//! last so the heatmap reads at size. Every section is a plain heading over a
+//! body that is always shown.
 
 pub mod sections;
 
 use components::deck_cursor::use_card_list_cursor;
 use components::{
-    ActivityRatesGhost, ActivityYearGhost, CardRowGhost, HoverStackHost, PlainSectionGhost,
-    use_hover_stack,
+    ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost, CardRowGhost, HoverStackHost,
+    PlainSectionGhost, use_hover_stack,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -22,7 +22,7 @@ use zwipe_ui::screens::activity::{PASSES_TITLE, Section};
 use zwipe_ui::shortcuts::ListLayout;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
-use self::sections::{ActivityRates, ActivityYear, HardPassesPanel};
+use self::sections::{ActivityRates, ActivityTotals, ActivityYear, HardPassesPanel};
 use crate::inbound::cards::card_row::{CardOverlaysHost, ShowRowArt, use_card_overlays};
 use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
 use crate::inbound::cards::row_keys::use_card_row_keys;
@@ -36,30 +36,27 @@ use crate::inbound::telemetry;
 /// Ghost rows in Most skipped while it loads.
 const PASS_GHOST_ROWS: usize = 10;
 
-/// Activity while it loads, in the loaded screen's layout: the year at the
-/// page's width, then Most skipped beside Card roles and
-/// Oracle tags, every section open.
+/// Activity while it loads, in the loaded screen's layout: Totals, Card
+/// roles beside Oracle tags, then Most skipped and the year at the page's
+/// width, every section open.
 #[component]
 fn ActivitySkeleton() -> Element {
     telemetry::use_telemetry_screen(Screen::Activity);
     rsx! {
-        div { class: "web-activity-year", ActivityYearGhost {} }
+        ActivityTotalsGhost {}
         div { class: "web-columns",
-            div { class: "web-column",
-                PlainSectionGhost { chars: PASSES_TITLE.len(), hint: true, class: "row-enter maybeboard-list activity-passes",
-                    for i in 0..PASS_GHOST_ROWS {
-                        CardRowGhost { key: "{i}" }
-                    }
-                }
-            }
-            div { class: "web-column",
-                div { class: "web-activity-rates",
-                    for section in [Section::Roles, Section::Tags] {
-                        ActivityRatesGhost { key: "{section.title()}", section }
-                    }
+            for section in [Section::Roles, Section::Tags] {
+                div { key: "{section.title()}", class: "web-column",
+                    ActivityRatesGhost { section }
                 }
             }
         }
+        PlainSectionGhost { chars: PASSES_TITLE.len(), hint: true, class: "row-enter maybeboard-list",
+            for i in 0..PASS_GHOST_ROWS {
+                CardRowGhost { key: "{i}" }
+            }
+        }
+        ActivityYearGhost {}
     }
 }
 
@@ -125,15 +122,10 @@ pub fn Activity() -> Element {
                             span { class: "chip-note", "Couldn't load your activity" }
                         }
                     } else if let Some(found) = activity().filter(has_anything) {
-                        ActivityYear { activity: found.clone() }
-                        div { class: "web-columns",
-                            div { class: "web-column",
-                                HardPassesPanel { passes: found.passes.clone(), expanded_card }
-                            }
-                            div { class: "web-column",
-                                ActivityRates { activity: found }
-                            }
-                        }
+                        ActivityTotals { outcomes: found.outcomes }
+                        ActivityRates { activity: found.clone() }
+                        HardPassesPanel { passes: found.passes.clone(), expanded_card }
+                        ActivityYear { activity: found }
                     } else {
                         div { class: "message-empty",
                             span { class: "chip-note", "Swipe some cards to see your activity" }

@@ -196,7 +196,8 @@ mod two_sided;
 
 pub use account_lists::{AccountLists, AccountShown};
 pub use activity_parts::{
-    ACTIVITY_GHOST_COLUMNS, ActivityHeatmap, ActivityRatesGhost, ActivityYearGhost, RateChips,
+    ACTIVITY_GHOST_COLUMNS, ActivityHeatmap, ActivityRatesGhost, ActivityTotalsGhost,
+    ActivityYearGhost, RateChips,
 };
 pub use architecture::ZwipeArchitecture;
 pub use auth_forms::{AuthPress, CheckEmail, ForgotForm, LoginForm, RegisterErrors, RegisterForm};

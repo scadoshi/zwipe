@@ -1,4 +1,4 @@
-//! Activity: how the user picks, read from their swipes. The year's heatmap and Totals, the Card roles and Oracle tags rate charts over one Show pick, and the Most skipped cards.
+//! Activity: how the user picks, read from their swipes. Totals, the Card roles and Oracle tags rate charts over one Show pick, the Most skipped cards, and the year's heatmap last.
 //!
 //! The client keeps a [`State`] while the screen is up and drops it on leaving. The numbers come from [`crate::activity`]; the model decides what shows, which line stands in for an empty part, and which bar is revealed. The heatmap's picked day and its release after [`crate::timing::HEAT_PICK`], and every sweep stay in the client: they are layout and animation.
 
@@ -20,7 +20,7 @@ pub const LOAD_FAILED: &str = "Couldn't load your activity";
 /// The line in place of the sections when the account has nothing to show yet.
 pub const NOTHING_YET: &str = "Swipe some cards to see your activity";
 
-/// The Totals chart's title, under the heatmap.
+/// The Totals chart's title, under the counts.
 pub const TOTALS: &str = "Totals";
 
 /// Words as wide as a typical loaded year's readout tags, four-digit counts, which the loading
@@ -46,28 +46,28 @@ pub enum Destination {
     Previous,
 }
 
-/// One of the screen's three sections, in the order they draw.
+/// One of the screen's three headed sections, in the order they draw. Totals sits over them under the counts with no heading, and Most skipped comes between Oracle tags and the year.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Section {
-    /// The year's heatmap and Totals.
-    Activity,
     /// The share per card role.
     Roles,
     /// The oracle tags whose share stands out from other players'.
     Tags,
+    /// The year's heatmap, the screen's last section.
+    Year,
 }
 
 impl Section {
     /// Every section, top to bottom.
-    pub const ALL: [Self; 3] = [Self::Activity, Self::Roles, Self::Tags];
+    pub const ALL: [Self; 3] = [Self::Roles, Self::Tags, Self::Year];
 
     /// The section's header.
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
-            Self::Activity => TITLE,
             Self::Roles => "Card roles",
             Self::Tags => "Oracle tags",
+            Self::Year => "Last year",
         }
     }
 }
@@ -245,7 +245,7 @@ impl State {
         }
     }
 
-    /// The sections that draw, in order. Activity is left out with no day and no outcome; Card roles and Oracle tags stay, with a line saying what fills them. Empty until the activity loads.
+    /// The sections that draw, in order. The year is left out with no day; Card roles and Oracle tags stay, with a line saying what fills them. Empty until the activity loads.
     #[must_use]
     pub fn sections(&self) -> Vec<Section> {
         if self.activity().is_none() {
@@ -253,13 +253,8 @@ impl State {
         }
         Section::ALL
             .into_iter()
-            .filter(|&section| section != Section::Activity || self.shows_year())
+            .filter(|&section| section != Section::Year || self.shows_heatmap())
             .collect()
-    }
-
-    /// Whether the year (heatmap and Totals) draws: there is a day for the heatmap or an outcome for Totals.
-    fn shows_year(&self) -> bool {
-        self.shows_heatmap() || self.shows_totals()
     }
 
     /// Whether the heatmap draws: some day had a swipe or a search.

@@ -1389,11 +1389,6 @@
     font-size: 0.65rem;
 }
 
-/* The Totals columns under the heatmap, set off by space alone. */
-.activity-outcomes {
-    margin-top: var(--space-5);
-}
-
 /* A section's one-line note, such as a rate with nothing to show. */
 .activity-total {
     padding: 0 var(--space-3);

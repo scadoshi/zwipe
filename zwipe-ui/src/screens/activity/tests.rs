@@ -172,7 +172,7 @@ fn a_busy_account_loads_every_section() {
     assert_eq!(state.activity(), Some(&found));
     assert_eq!(
         state.sections(),
-        [Section::Activity, Section::Roles, Section::Tags]
+        [Section::Roles, Section::Tags, Section::Year]
     );
     assert!(state.shows_heatmap());
     assert!(state.shows_totals());
@@ -239,7 +239,7 @@ fn a_late_reply_never_overwrites_newer_data() {
 }
 
 #[test]
-fn activity_is_left_out_with_no_day_and_no_outcome() {
+fn the_year_and_totals_are_left_out_with_no_day_and_no_outcome() {
     let mut rates_only = nothing();
     rates_only.roles = busy().roles;
     let state = landed(rates_only);
@@ -252,11 +252,11 @@ fn activity_is_left_out_with_no_day_and_no_outcome() {
 }
 
 #[test]
-fn activity_shows_with_only_days_or_only_outcomes() {
+fn the_year_needs_a_day_and_totals_an_outcome() {
     let mut days_only = nothing();
     days_only.days = busy().days;
     let state = landed(days_only);
-    assert_eq!(state.sections().first(), Some(&Section::Activity));
+    assert_eq!(state.sections().last(), Some(&Section::Year));
     assert!(state.shows_heatmap());
     assert!(!state.shows_totals(), "no outcome, no Totals");
     assert_eq!(state.totals(), []);
@@ -264,7 +264,7 @@ fn activity_shows_with_only_days_or_only_outcomes() {
     let mut outcomes_only = nothing();
     outcomes_only.outcomes = outcomes(0, 3, 0, 0);
     let state = landed(outcomes_only);
-    assert_eq!(state.sections().first(), Some(&Section::Activity));
+    assert_eq!(state.sections(), [Section::Roles, Section::Tags]);
     assert!(!state.shows_heatmap(), "no day, no heatmap");
     assert_eq!(state.heat(), None);
     assert!(state.shows_totals());
@@ -393,5 +393,5 @@ fn the_copy_matches_the_app() {
     assert_eq!(SKIPPED_UNDER, "Skipped under");
     assert_eq!(BACK, "Back");
     let titles: Vec<&str> = Section::ALL.into_iter().map(Section::title).collect();
-    assert_eq!(titles, ["Activity", "Card roles", "Oracle tags"]);
+    assert_eq!(titles, ["Card roles", "Oracle tags", "Last year"]);
 }

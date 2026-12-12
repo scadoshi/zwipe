@@ -1113,14 +1113,9 @@ body {
 
 /* ---- Activity ---- */
 
-.web-activity-year,
-.web-activity-rates {
-    display: contents;
-}
-
 /* Below the breakpoint the sections are one column, in the app's order:
-   the year, Card roles, Oracle tags, then Most skipped, which sits in the
-   left column on a wide window. */
+   Totals, Card roles, Oracle tags, Most skipped, then the year. A wide
+   window pairs Card roles with Oracle tags and runs the rest its width. */
 @media (max-width: 899px) {
     .web-activity {
         max-width: 40rem;
@@ -1128,10 +1123,6 @@ body {
         padding: 0 var(--space-4);
         gap: var(--panel-gap);
         box-sizing: border-box;
-    }
-
-    .web-activity .activity-passes {
-        order: 1;
     }
 }
 

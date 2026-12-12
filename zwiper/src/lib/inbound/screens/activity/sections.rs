@@ -1,8 +1,8 @@
-//! The Activity screen's parts: a heatmap of the user's swipes and searches
-//! over the last year, what their swipes came to, their rates per card role
-//! and oracle tag, and the cards they keep passing on. Each is a plain
-//! heading over a body that is always shown, the hard passes as a card group
-//! in Staples' grammar. Every number and line comes from the screen's model and
+//! The Activity screen's parts: what the user's swipes came to, their rates
+//! per card role and oracle tag, the cards they keep passing on, and a
+//! heatmap of their swipes and searches over the last year. Each but the
+//! totals is a plain heading over a body that is always shown, the hard
+//! passes as a card group in Staples' grammar. Every number and line comes from the screen's model and
 //! `zwipe_ui::activity`; this module draws them.
 
 use components::hint::HintButton;
@@ -23,21 +23,17 @@ use crate::inbound::screens::deck::card::components::card_row::{
     CardRow, OtagDescribe, OtagExamplesOpen,
 };
 
-/// The screen's three sections, each always open: the year's heatmap with
-/// what the user's swipes came to as columns under it, with no heading of
-/// its own under the screen's title; Card roles, the picked share per role, its chips revealing
-/// the oracle tags swiped under each; and Oracle tags, the tags whose share
-/// stands out most from other players', each revealing its description. The
-/// last two share one [`RateChips`] pick of Added, Skipped, Maybeboard or
-/// Removed. The year is left out when it has nothing to show; Card roles
-/// and Oracle tags stay, with a line saying what fills them.
+/// The top of the screen under the counts, each part always open: what the
+/// user's swipes came to as columns, with no heading of their own; Card
+/// roles, the picked share per role, its chips revealing the oracle tags
+/// swiped under each; and Oracle tags, the tags whose share stands out most
+/// from other players', each revealing its description. The last two share
+/// one [`RateChips`] pick of Added, Skipped, Maybeboard or Removed. Totals
+/// is left out when it has nothing to show; Card roles and Oracle tags
+/// stay, with a line saying what fills them.
 #[component]
 pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Action>) -> Element {
     let state = model.read();
-    let shows_year = state.sections().contains(&Section::Activity);
-    let heat = state.heat();
-    let year_tags = state.year_tags().to_vec();
-    let year_line = state.year_line();
     let shows_totals = state.shows_totals();
     let totals = state.totals();
     let rate = state.rate();
@@ -128,20 +124,9 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
         },
     };
     rsx! {
-        if shows_year {
-            div { class: "row-enter web-activity-year-body",
-                if let Some(layout) = heat {
-                    ActivityHeatmap {
-                        layout,
-                        rest: year_tags,
-                        label: year_line,
-                    }
-                }
-                if shows_totals {
-                    div { class: "activity-outcomes",
-                        BarChart { label: model::TOTALS, bars: totals, label_case: LabelCase::AsIs }
-                    }
-                }
+        if shows_totals {
+            div { class: "row-enter",
+                BarChart { label: model::TOTALS, bars: totals, label_case: LabelCase::AsIs }
             }
         }
         PlainSection {
@@ -159,6 +144,28 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
                 HintButton { topic: HintTopic::TagRates }
             },
             {tags_body}
+        }
+    }
+}
+
+/// The year's heatmap under its heading, the screen's last section, opening
+/// on the current week. Left out with no day to show.
+#[component]
+pub(crate) fn ActivityYear(model: Signal<State>) -> Element {
+    let state = model.read();
+    let heat = state.heat();
+    let year_tags = state.year_tags().to_vec();
+    let year_line = state.year_line();
+    drop(state);
+    rsx! {
+        if let Some(layout) = heat {
+            PlainSection { title: Section::Year.title(), class: "row-enter",
+                ActivityHeatmap {
+                    layout,
+                    rest: year_tags,
+                    label: year_line,
+                }
+            }
         }
     }
 }
