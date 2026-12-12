@@ -912,7 +912,7 @@ pub static GUIDES: &[Guide] = &[
     Guide {
         slug: "activity",
         title: "Activity",
-        summary: "How you pick, read from your swipes: a year of activity, what your swipes came to, your rates and the cards you keep passing on.",
+        summary: "How you pick, read from your swipes: what your swipes came to, your split for each card role and oracle tag, the cards you keep passing on and a year of activity.",
         tags: &["Swiping"],
         related: &["playstyle", "swipe-memory"],
         blocks: &[
@@ -930,12 +930,13 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("What's on it"),
             Block::Bullets(&[
-                "Activity is a heatmap of the last year, a square per day, darker the more you swiped and searched. Select a square for its counts. Totals, under it, counts the cards dealt to your decks: added, skipped, saved to a maybeboard, or added and later removed.",
-                "Card roles and Oracle tags share a Show chip row: Added, Skipped and Maybeboard are shares of the cards dealt to you, and Removed is the share of cards you added and later took out. Pick one in either section and both follow.",
-                "Card roles shows your rate for each role. Select one to see the tags you swiped under it.",
-                "Oracle tags lists up to ten tags where your rate is higher than other players', highest first. Select a tag to see what it means.",
+                "Totals, under the counts, counts the cards dealt to your decks: added, skipped, saved to a maybeboard, or added and later removed.",
+                "Card roles and Oracle tags are tables with two bars a row. Swipes splits the cards dealt to you into Added, Skipped and Maybeboard, and Removed is the share of cards you added and later took out. Select a row's bars for the exact percents.",
+                "Card roles has a row for each role, the ones you add most first. Select a role to see the tags you swiped under it.",
+                "Oracle tags lists up to ten tags you add, skip, save or remove more than other players do, the ones you add most first. Select a tag to see what it means.",
                 "Both read your decks with a commander, for roles and tags dealt at least 10 times.",
                 "Most skipped lists cards you skip and never add or save, with the skip count and, in an open row, the commanders you skipped it under. Skips are weighed against other players': a card most people pass on needs a lot of skips to show up, one they usually keep needs two.",
+                "Last year, at the bottom, is a heatmap, a square per day, darker the more you swiped and searched. Select a square for its counts.",
             ]),
             Block::Image {
                 file: "activity/02-card-roles-2.webp",
