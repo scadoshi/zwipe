@@ -1065,15 +1065,15 @@ body {
     /* The bars take the panel's height under its header, never less than
        the six compact rows (1.71rem each: a 0.85rem count at the 1.6 line
        height and the row's padding, over the bars' 0.35rem top padding),
-       and the rows share it evenly from there up to 2.75rem each, centered
-       once they reach it. The pip, the bar and the count scale with the
+       and the rows share it evenly from there up to 2.75rem each, held to
+       the top once they reach it. The pip, the bar and the count scale with the
        row from the compact bars' sizes at the least row, and the count
        stops at 1.15rem. */
     .web-playstyle-colors .web-playstyle-fold-body > .color-bars {
         flex: 1 1 auto;
         container-type: size;
         min-height: calc(6 * 1.71rem + 0.35rem);
-        justify-content: center;
+        justify-content: flex-start;
     }
 
     .web-playstyle-colors .web-playstyle-fold-body > .color-bars > .color-bar-row {
