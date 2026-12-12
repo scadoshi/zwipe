@@ -27,7 +27,7 @@ use zwipe_ui::shortcuts;
 
 use crate::deck_cursor::HAND_BACK_JS;
 use crate::keys::use_fallback_page_keys;
-use crate::{ClearWrap, ResultChipsGhost};
+use crate::{ClearWrap, ResultChipsGhost, results_place};
 
 /// The search icon: a lens and its handle as one path, Lucide's `search` (ISC,
 /// `components/LICENSE-LUCIDE`) with a smaller lens and a shorter handle, so it reads at the
@@ -147,6 +147,28 @@ pub fn use_card_search<H: SearchHost>(host: H) -> CardSearch<H> {
         model: use_signal(State::new),
         host,
     }
+}
+
+/// Keeps the results page's text in the box while that page shows. `page_query` is the text
+/// when the route is the results page, else `None`. The box takes the text on arriving, by a
+/// search, a reload or a link, and again after each submit, which empties it; leaving the page
+/// empties the box unless it has been typed in since.
+pub fn use_page_query<H: SearchHost>(search: CardSearch<H>, page_query: Option<String>) {
+    let mut shown = use_signal(|| None::<String>);
+    use_effect(use_reactive!(|page_query| {
+        if let Some(text) = page_query {
+            search.dispatch(Action::Show(text.clone()));
+            shown.set(Some(text));
+        } else if let Some(old) = shown.take() {
+            if search.model().peek().query() == old {
+                search.dispatch(Action::Clear);
+            }
+        }
+    }));
+    results_place::use_submits(Callback::new(move |text: String| {
+        search.dispatch(Action::Show(text.clone()));
+        shown.set(Some(text));
+    }));
 }
 
 /// The bar: the box with the glass inside its left edge, and what shows under it. `input_id`

@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use components::{CardSearch, CardSearchBar, SearchHost, use_card_search};
+use components::{CardSearch, CardSearchBar, SearchHost, use_card_search, use_page_query};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::ZwipeClient;
@@ -99,10 +99,17 @@ fn header_media() -> String {
 }
 
 /// The nav's card search: the chip and the box on a wide window, the chip alone in the header
-/// below the nav's fold, where a tap opens the box across the header.
+/// below the nav's fold, where a tap opens the box across the header. On the results page the
+/// box holds the page's text.
 #[component]
 pub fn NavSearch() -> Element {
     let search = use_web_search();
+    let route: Route = use_route();
+    let page_query = match route {
+        Route::Search { q, .. } => Some(q),
+        _ => None,
+    };
+    use_page_query(search, page_query);
     rsx! {
         CardSearchBar {
             model: search.model(),

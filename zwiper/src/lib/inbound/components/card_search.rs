@@ -6,7 +6,9 @@
 
 use std::time::Duration;
 
-use components::{CardSearch, CardSearchBar, HEADER_ALWAYS, SearchHost, use_card_search};
+use components::{
+    CardSearch, CardSearchBar, HEADER_ALWAYS, SearchHost, use_card_search, use_page_query,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -64,9 +66,16 @@ impl SearchHost for AppSearch {
 }
 
 /// The header's card search: the chip in the header, a tap on which opens the box across it.
+/// On the results page the box holds the page's text.
 #[component]
 pub(crate) fn HeaderSearch() -> Element {
     let search = use_app_search();
+    let route: Router = use_route();
+    let page_query = match route {
+        Router::Search { q, .. } => Some(q),
+        _ => None,
+    };
+    use_page_query(search, page_query);
     let input_id = use_hook(|| header_search_id(Uuid::new_v4()));
     rsx! {
         CardSearchBar {

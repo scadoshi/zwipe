@@ -485,3 +485,17 @@ fn the_box_takes_a_bit_more_than_any_card_name_and_never_more_than_the_server_ke
         "a full box is looked up"
     );
 }
+
+#[test]
+fn shown_text_fills_the_box_and_drops_an_answer_in_flight() {
+    let mut state = State::new();
+    let (ticket, _) = typed(&mut state, "sol");
+    assert_eq!(state.update(Action::Show("dragon".to_owned())), []);
+    assert_eq!(state.query(), "dragon");
+    assert_eq!(state.status(), Status::Idle);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: cards(&["Sol Ring", "Sol Talisman"]),
+    });
+    assert!(state.results().is_empty(), "the old answer never shows");
+}

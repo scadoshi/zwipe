@@ -4,7 +4,7 @@
 //! Enter opens the one match's card page. With several matches it opens the results page for
 //! the box, unless the arrow keys have lit one, which it opens instead; before the answer comes
 //! it opens the results page too, which looks the text up itself. Opening anything empties the
-//! box.
+//! box, and the results page puts its text back while it shows.
 //!
 //! Typing waits [`timing::CARD_SEARCH_DEBOUNCE`] for the user to rest, then sends one lookup.
 //! Every keystroke takes a new ticket, so only the last keystroke's wait sends and only the
@@ -161,6 +161,9 @@ pub enum Action {
     Retry,
     /// The box's clear button.
     Clear,
+    /// The results page's own text, shown in the box with nothing looked up, so the box says
+    /// what the page matched.
+    Show(String),
     /// A result picked, by its printing id.
     Pick(Uuid),
     /// An arrow key: moves the highlight one result, stopping at either end.
@@ -293,6 +296,12 @@ impl State {
             }
             Action::Clear => {
                 self.query.clear();
+                self.go_idle();
+                Vec::new()
+            }
+            Action::Show(text) => {
+                self.query = text;
+                self.highlight = None;
                 self.go_idle();
                 Vec::new()
             }
