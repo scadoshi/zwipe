@@ -55,8 +55,8 @@ mod tests {
         let store = HandPlacesStore::new(MemoryStorage::default());
         let user = Some(Uuid::from_u128(7));
         assert_eq!(store.load(user), None);
-        store.save(user, &[8, 3, 0]);
-        assert_eq!(store.load(user), Some(vec![8, 3, 0]));
+        store.save(user, &[8, 3, 10]);
+        assert_eq!(store.load(user), Some(vec![8, 3, 10]));
         assert_eq!(store.load(None), None);
         assert_eq!(store.load(Some(Uuid::from_u128(8))), None);
     }

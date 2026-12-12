@@ -11,8 +11,8 @@
 //! The lean is measured against a box the card's own turn, float and rise never move: a stack
 //! card's slot, a hand card's link, or for a featured card the head card around it, at the
 //! image's own layout size, since the image tops it above its chips. A hand card's face only
-//! takes the pointer once its card is lifted, so a resting card, a loading card shape and the
-//! first-deck card back never lean.
+//! takes the pointer once its card is lifted, so a resting card and a loading card shape never
+//! lean.
 
 use dioxus::prelude::*;
 
@@ -57,8 +57,8 @@ const TILT_JS: &str = r"if (!window.__zwipeCardTilt) {
 }";
 
 /// What leans: a deck page's stack card, a featured card's image in its head and the face of a
-/// linked card in Home's hand. The hand's loading shapes and its first-deck card back hold a face
-/// outside any link, so they stay still.
+/// linked card in Home's hand. The hand's loading shapes hold a face outside any link, so they
+/// stay still.
 const TILT_SELECTOR: &str = ".deck-stack .card-stack:not(.tap):not(.dealing) .card-stack-card, \
      .deck-head-card > .deck-head-card-image, .home-hand-link > .home-hand-face";
 

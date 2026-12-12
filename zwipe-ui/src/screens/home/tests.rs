@@ -265,19 +265,15 @@ fn deal(
     })
 }
 
-/// Each dealt card's deck or set name, else its lifted label, and whether the hand ends with the
-/// card back.
-fn labels(hand: &Hand) -> (Vec<String>, bool) {
-    let Hand::Dealt { cards, first_deck } = hand else {
+/// Each dealt card's deck or set name, else its lifted label.
+fn labels(hand: &Hand) -> Vec<String> {
+    let Hand::Dealt { cards } = hand else {
         panic!("the hand is still loading");
     };
-    (
-        cards
-            .iter()
-            .map(|c| c.area.subject().unwrap_or(c.area.label()).to_owned())
-            .collect(),
-        *first_deck,
-    )
+    cards
+        .iter()
+        .map(|c| c.area.subject().unwrap_or(c.area.label()).to_owned())
+        .collect()
 }
 
 #[test]
@@ -359,7 +355,7 @@ fn a_warm_load_draws_what_is_held_and_skips_fresh_copies() {
     );
     assert_eq!(
         labels(&state.hand()),
-        (vec!["Elves".to_owned(), FEATURED.to_owned()], false),
+        vec!["Elves".to_owned(), FEATURED.to_owned()],
         "the held hand shows while it is fetched again"
     );
 }
@@ -510,7 +506,7 @@ fn a_failed_refetch_still_deals_the_last_deck_from_the_decks_held() {
         set: None,
     });
     assert!(matches!(kept.as_slice(), [Effect::KeepHand(_)]), "{kept:?}");
-    assert_eq!(labels(&state.hand()), (vec!["Elves".to_owned()], false));
+    assert_eq!(labels(&state.hand()), vec!["Elves".to_owned()]);
 }
 
 #[test]
@@ -561,18 +557,15 @@ fn the_hand_deals_one_card_per_area_in_order_once_every_card_settles() {
     let hand = state.hand();
     assert_eq!(
         labels(&hand),
-        (
-            vec![
-                "Elves".to_owned(),
-                SUGGESTED.to_owned(),
-                LAST_MAYBE.to_owned(),
-                MOST_USED.to_owned(),
-                FEATURED.to_owned(),
-                "Duskmourn: House of Horror".to_owned(),
-                LAST_ADDED.to_owned(),
-            ],
-            false
-        )
+        vec![
+            "Elves".to_owned(),
+            SUGGESTED.to_owned(),
+            LAST_MAYBE.to_owned(),
+            MOST_USED.to_owned(),
+            FEATURED.to_owned(),
+            "Duskmourn: House of Horror".to_owned(),
+            LAST_ADDED.to_owned(),
+        ],
     );
     let Hand::Dealt { cards, .. } = hand else {
         panic!("dealt")
@@ -617,11 +610,12 @@ fn the_hand_deals_one_card_per_area_in_order_once_every_card_settles() {
 }
 
 #[test]
-fn a_new_user_gets_the_cards_that_exist_and_the_first_deck_card_back() {
+fn a_new_user_gets_only_the_cards_that_exist() {
     let (mut state, effects) = load(cold());
     let _ = deal(&mut state, &effects, Vec::new(), None);
-    let (labels, first_deck) = labels(&state.hand());
-    assert!(first_deck, "no deck yet");
+    let hand = state.hand();
+    let labels = labels(&hand);
+    assert_eq!(hand.places(), labels.len(), "nothing past the cards");
     assert_eq!(
         labels.first().map(String::as_str),
         Some(SUGGESTED),
@@ -642,8 +636,7 @@ fn a_failed_part_leaves_its_card_out() {
         ticket: ticket_of(&effects, suggested_ticket),
         card: None,
     });
-    let (labels, first_deck) = labels(&state.hand());
-    assert!(!first_deck);
+    let labels = labels(&state.hand());
     assert!(!labels.iter().any(|l| l == SUGGESTED), "{labels:?}");
     assert!(!labels.iter().any(|l| l == "No commander"), "{labels:?}");
 }
@@ -987,9 +980,8 @@ fn a_single_strip_keeps_the_widest_two_row_card_and_a_bigger_hand_takes_a_share_
     assert!(TWO_ROW_FLOOR_REM < TWO_ROW_LEAST_REM);
 }
 
-/// Every hand the seven places deal, each as its resting labels in the hand's order, then every
-/// hand a user with no deck holds: some of the places that need no deck and the first-deck card
-/// back.
+/// Every hand the seven places deal, each as its resting labels in the hand's order. A user with
+/// no deck holds one of these too, from the places that need no deck.
 fn every_hand() -> Vec<Vec<&'static str>> {
     let places = [
         DECK_SHORT,
@@ -1000,21 +992,16 @@ fn every_hand() -> Vec<Vec<&'static str>> {
         SET_SHORT,
         LAST_ADDED_SHORT,
     ];
-    let deckless = [COMMANDERS, MAYBEBOARD, FEATURED_SHORT, SET_SHORT];
-    let picks = |from: &[&'static str], mask: u32| -> Vec<&'static str> {
-        from.iter()
-            .enumerate()
-            .filter(|(index, _)| (mask >> index) & 1 == 1)
-            .map(|(_, label)| *label)
-            .collect()
-    };
-    let dealt = (1..1_u32 << places.len()).map(|mask| picks(&places, mask));
-    let new_user = (0..1_u32 << deckless.len()).map(|mask| {
-        let mut hand = picks(&deckless, mask);
-        hand.push("");
-        hand
-    });
-    dealt.chain(new_user).collect()
+    (1..1_u32 << places.len())
+        .map(|mask| {
+            places
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| (mask >> index) & 1 == 1)
+                .map(|(_, label)| *label)
+                .collect()
+        })
+        .collect()
 }
 
 /// Why a resting label is cut in the layout [`rows`] picks for a hand of `labels` on a `screen`
@@ -1051,7 +1038,7 @@ fn cut_label(labels: &[usize], screen: f64, root: f64) -> Option<String> {
 fn no_resting_label_is_cut_in_any_hand_on_a_phone() {
     const ROOT: f64 = 16.0;
     let hands = every_hand();
-    assert_eq!(hands.len(), 127 + 16);
+    assert_eq!(hands.len(), 127);
     let cut: Vec<String> = hands
         .iter()
         .flat_map(|hand| [320.0, 360.0].map(|screen| (hand, screen)))
@@ -1379,13 +1366,13 @@ fn a_signed_out_hand_waits_only_on_the_sources_it_asks() {
 #[test]
 fn a_loading_hand_ghosts_as_the_hand_last_dealt_when_the_client_remembers_it() {
     let (state, _) = load(Cached {
-        places: Some(vec![8, 3, 0]),
+        places: Some(vec![8, 3, 10]),
         ..cold()
     });
     let hand = state.hand();
-    assert_eq!(hand, Hand::Remembered(vec![8, 3, 0]));
+    assert_eq!(hand, Hand::Remembered(vec![8, 3, 10]));
     assert_eq!(hand.places(), 3);
-    assert_eq!(hand.label_chars(), vec![8, 3, 0]);
+    assert_eq!(hand.label_chars(), vec![8, 3, 10]);
     let (state, _) = load(cold());
     assert_eq!(state.hand(), Hand::Loading, "nothing remembered");
 }
@@ -1394,7 +1381,7 @@ fn a_loading_hand_ghosts_as_the_hand_last_dealt_when_the_client_remembers_it() {
 fn a_hands_places_read_back_from_their_stored_line_for_the_user_they_were_dealt_to() {
     let user = Some(Uuid::from_u128(7));
     for owner in [user, None] {
-        for places in [vec![4, 10, 10, 9, 8, 3, 10], vec![8, 3, 0], Vec::new()] {
+        for places in [vec![4, 10, 10, 9, 8, 3, 10], vec![8, 3, 10], Vec::new()] {
             assert_eq!(
                 places_from_line(&places_line(owner, &places), owner),
                 Some(places.clone()),
@@ -1402,17 +1389,22 @@ fn a_hands_places_read_back_from_their_stored_line_for_the_user_they_were_dealt_
             );
         }
     }
-    let line = places_line(user, &[8, 3, 0]);
+    let line = places_line(user, &[8, 3, 10]);
     assert_eq!(places_from_line(&line, Some(Uuid::from_u128(8))), None);
     assert_eq!(places_from_line(&line, None), None, "signed out");
-    assert_eq!(places_line(None, &[8, 3, 0]), "|8 3 0");
-    assert_eq!(places_from_line("8 3 0", None), None, "no owner");
+    assert_eq!(places_line(None, &[8, 3, 10]), "|8 3 10");
+    assert_eq!(places_from_line("8 3 10", None), None, "no owner");
     assert_eq!(places_from_line("|8 x 0", None), None, "not a count");
     assert_eq!(places_from_line("|8 -3", None), None, "not a count");
     assert_eq!(
-        places_from_line("|1 1 1 1 1 1 1 1 1", None),
+        places_from_line("|1 1 1 1 1 1 1 1", None),
         None,
-        "too many"
+        "more places than a hand deals"
+    );
+    assert_eq!(
+        places_from_line("|8 3 0", None),
+        None,
+        "every card's label has words"
     );
     assert_eq!(
         places_from_line("|400", None),
@@ -1664,9 +1656,8 @@ fn a_hands_labels_are_its_cards_short_labels_and_its_ghosts_stand_for_a_full_han
             image: None,
             destination: Destination::Commanders,
         }],
-        first_deck: true,
     };
-    assert_eq!(hand.label_chars(), vec![COMMANDERS.chars().count(), 0]);
+    assert_eq!(hand.label_chars(), vec![COMMANDERS.chars().count()]);
     let ghosts = Hand::Loading.label_chars();
     assert_eq!(ghosts.len(), Hand::Loading.places());
     let full =
@@ -1876,14 +1867,8 @@ fn the_copy_reads_as_designed() {
         ]
     );
     assert_eq!(
-        [PLAYSTYLE, FIRST_DECK, COMMANDERS, MAYBEBOARD, FEATURED],
-        [
-            "Playstyle",
-            "Your first deck",
-            "Commanders",
-            "Maybeboard",
-            "Featured card"
-        ]
+        [PLAYSTYLE, COMMANDERS, MAYBEBOARD, FEATURED],
+        ["Playstyle", "Commanders", "Maybeboard", "Featured card"]
     );
 }
 
@@ -1969,7 +1954,7 @@ fn the_hand_ghosts_until_homes_own_reply_lands() {
     });
     assert!(matches!(kept.as_slice(), [Effect::KeepHand(_)]), "{kept:?}");
     assert_eq!(
-        labels(&state.hand()).0,
+        labels(&state.hand()),
         [MOST_USED, FEATURED, LAST_ADDED].map(str::to_owned)
     );
 }
@@ -1987,7 +1972,7 @@ fn a_reply_with_neither_card_leaves_both_out() {
             last_added: None,
         }),
     });
-    let (labels, _) = labels(&state.hand());
+    let labels = labels(&state.hand());
     assert!(
         !labels.iter().any(|l| l == MOST_USED || l == LAST_ADDED),
         "{labels:?}"

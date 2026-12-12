@@ -3304,7 +3304,7 @@ html.keyboard-up .swipe-dock-pair {
 /* The resting card's shape, which stays put while the card lifts, so the
    pointer that lifted it keeps it lifted however the card moves away from
    under it. Later cards' shapes and faces lie over it as their faces do. */
-.home-hand:not(.home-hand-ghost) > .home-hand-card:not(.home-hand-back)::before {
+.home-hand:not(.home-hand-ghost) > .home-hand-card::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -3482,8 +3482,7 @@ html.keyboard-up .swipe-dock-pair {
     transition: opacity 250ms ease;
 }
 
-.home-hand-img.shown,
-.home-hand-back .home-hand-img {
+.home-hand-img.shown {
     opacity: 1;
 }
 
@@ -3703,40 +3702,6 @@ html.keyboard-up .swipe-dock-pair {
     color: var(--tone-ink);
     background-color: color-mix(in srgb, var(--tone) 12%, var(--tone-base));
     font-variant-numeric: normal;
-}
-
-/* The first-deck card back: its line and Create deck low on the back. Both
-   are sized to the card (the face is their container), so each keeps one
-   line inside a small card's edges: the line's type shrinks until its 15
-   characters, 0.6em each, fit between the body's side padding, and the
-   button's until its 11 fit inside its own padding and border, which
-   narrows too. A card 10rem wide or more draws both at their own sizes. */
-.home-hand-back > .home-hand-face {
-    container-type: inline-size;
-}
-
-.home-hand-back-body {
-    position: absolute;
-    inset: auto 0 12% 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: min(var(--space-2), 5cqi);
-    padding: 0 var(--space-2);
-}
-
-.home-hand-back-line {
-    max-width: 100%;
-    font-size: min(1em, (100cqi - 2 * var(--space-2)) / 9.1);
-    white-space: nowrap;
-    color: var(--text-primary);
-    background-color: var(--bg-primary);
-}
-
-.home-hand-back-body > .btn-action {
-    max-width: 100%;
-    padding-inline: min(var(--space-3), 7.5cqi);
-    font-size: min(0.8rem, (100cqi - 2 * var(--space-2) - 2 * min(var(--space-3), 7.5cqi) - 2px) / 6.7);
 }
 
 /* The selected card's button: a box over the card's slot, its button

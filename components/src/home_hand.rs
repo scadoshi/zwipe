@@ -27,9 +27,7 @@
 //!
 //! A mouse can also pick a card up and drag it about the window, and let go it springs back into
 //! its slot without selecting it ([`DRAG_JS`]). A hand of more than [`TWO_ROW_HAND`] cards shows
-//! only its first [`TWO_ROW_HAND`] in two rows. A user with no deck finds a card back at the hand's
-//! end holding Create deck, which never selects. The look is the `.home-hand*` rules in
-//! `magic.css`.
+//! only its first [`TWO_ROW_HAND`] in two rows. The look is the `.home-hand*` rules in `magic.css`.
 
 use std::rc::Rc;
 
@@ -44,7 +42,6 @@ use zwipe_ui::screens::home::{
     two_row_place, two_row_top, two_row_turn_step,
 };
 
-use crate::card_lift::standard_back_url;
 use crate::card_tilt::use_card_tilt;
 use crate::sleep::sleep_ms;
 
@@ -251,9 +248,8 @@ window.__zwipeHandRows();";
 /// speed as `--drag-lean`, at most `MOST` degrees. Letting go, Escape, a cancel, leaving the
 /// window or the window losing focus sends it home: `data-drag="back"` while it springs back for
 /// `BACK` ms, then into the hand again. The click a drag ends in is eaten, so it never goes; a
-/// press without the move is a plain click. Touch, pen, other buttons, modifier keys, the
-/// first-deck card back, a selected card's button, an inspected card and `prefers-reduced-motion`
-/// never drag.
+/// press without the move is a plain click. Touch, pen, other buttons, modifier keys, a
+/// selected card's button, an inspected card and `prefers-reduced-motion` never drag.
 /// magic.css draws it.
 const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
   window.__zwipeHandDrag = true;
@@ -715,7 +711,7 @@ pub fn HomeHand(
         return rsx! {};
     }
     let labels = hand.label_chars();
-    let Hand::Dealt { cards, first_deck } = hand else {
+    let Hand::Dealt { cards } = hand else {
         return rsx! {
             div {
                 class: "home-hand home-hand-ghost",
@@ -736,7 +732,6 @@ pub fn HomeHand(
             }
         };
     };
-    let back_index = cards.len();
     rsx! {
         ul {
             class: "home-hand",
@@ -772,29 +767,6 @@ pub fn HomeHand(
                     },
                     on_flavor_expired,
                     card,
-                }
-            }
-            if first_deck {
-                li {
-                    class: "{card_class(back_index, None)} home-hand-back",
-                    style: pose_style(back_index, count, &labels),
-                    span { class: "home-hand-face",
-                        img {
-                            class: "home-hand-img",
-                            src: standard_back_url(),
-                            alt: "",
-                            draggable: false,
-                        }
-                        span { class: "home-hand-back-body",
-                            span { class: "home-hand-back-line", {home::FIRST_DECK} }
-                            Button {
-                                variant: ButtonVariant::Action,
-                                primary: true,
-                                onclick: move |_| on_go.call(Destination::CreateDeck),
-                                {home::NEW_DECK}
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -1042,7 +1014,6 @@ mod tests {
                     Destination::Deck(Uuid::nil()),
                 ),
             ],
-            first_deck: false,
         });
         assert!(
             html.contains(r#"aria-label="Suggested commander: Atraxa""#),
@@ -1078,7 +1049,6 @@ mod tests {
             link_end < labels,
             "the chip sits beside the link, outside it: {html}"
         );
-        assert!(!html.contains("home-hand-back"), "{html}");
     }
 
     #[test]
@@ -1086,10 +1056,7 @@ mod tests {
         let cards = (0..7)
             .map(|_| card(Area::Suggested, Destination::Commanders))
             .collect();
-        let html = render(Hand::Dealt {
-            cards,
-            first_deck: false,
-        });
+        let html = render(Hand::Dealt { cards });
         assert!(
             html.contains(
                 "--fan-turn: 12.00deg; --fan-drop: 2.00rem; --row-a: 1.1544; --row-b: calc(34.824rem + 12.42px); --row-strips: 6; --one-row-most: 15rem; --fan-turn-two: 8.40deg; --fan-drop-two: 0.43rem; --fan-step-two: 5.60deg; --tuck-two: 0.40; --strips-a: 3; --chars-a: 30; --strips-b: 2; --chars-b: 20; --gather-scale: 1.30; --gather-head: 0.30; --fan-step: 4.00deg; --two-row-least: 7rem; --two-row-most: 10rem; --two-row-share: 0.24; --two-row-floor: 5.5rem; --hand-bleed: 1rem;"
@@ -1140,10 +1107,7 @@ mod tests {
         let cards = (0..4)
             .map(|_| card(Area::Suggested, Destination::Commanders))
             .collect();
-        let html = render(Hand::Dealt {
-            cards,
-            first_deck: false,
-        });
+        let html = render(Hand::Dealt { cards });
         assert!(
             html.contains(
                 "--strips-a: 3; --chars-a: 30; --strips-b: 0; --chars-b: 0; --gather-scale: 1.00; --gather-head: 0.00;"
@@ -1183,24 +1147,9 @@ mod tests {
         let cards = (0..5)
             .map(|_| card(Area::Suggested, Destination::Commanders))
             .collect();
-        let html = render(Hand::Dealt {
-            cards,
-            first_deck: false,
-        });
+        let html = render(Hand::Dealt { cards });
         assert!(!html.contains("-split"), "{html}");
         assert!(html.contains(r#"0.24 1 0.6 0.75""#), "{html}");
-    }
-
-    #[test]
-    fn a_new_users_hand_ends_with_the_first_deck_card_back() {
-        let html = render(Hand::Dealt {
-            cards: vec![card(Area::Suggested, Destination::Commanders)],
-            first_deck: true,
-        });
-        assert!(html.contains("home-hand-back"), "{html}");
-        assert!(html.contains(home::FIRST_DECK), "{html}");
-        assert!(html.contains(home::NEW_DECK), "{html}");
-        assert!(html.contains("backs.scryfall.io"), "{html}");
     }
 
     #[test]
@@ -1210,7 +1159,6 @@ mod tests {
                 card(Area::MostUsed, Destination::Playstyle),
                 card(Area::LastAdded, Destination::Deck(Uuid::nil())),
             ],
-            first_deck: false,
         });
         for words in [
             home::MOST_USED_SHORT,
@@ -1229,7 +1177,6 @@ mod tests {
     fn the_featured_card_carries_its_countdown_beside_its_chip() {
         let html = render(Hand::Dealt {
             cards: vec![card(Area::Featured(Utc::now()), Destination::Commanders)],
-            first_deck: false,
         });
         assert!(html.contains("00:00"), "{html}");
         let labels = html
@@ -1255,7 +1202,6 @@ mod tests {
     fn only_the_featured_card_makes_room_for_a_countdown() {
         let html = render(Hand::Dealt {
             cards: vec![card(Area::Suggested, Destination::Commanders)],
-            first_deck: false,
         });
         assert!(html.contains(r#"class="home-hand-labels""#), "{html}");
         assert!(!html.contains("home-hand-timed"), "{html}");
@@ -1285,7 +1231,7 @@ mod tests {
 
     #[test]
     fn a_remembered_hand_ghosts_as_its_own_places() {
-        let html = render(Hand::Remembered(vec![8, 3, 0]));
+        let html = render(Hand::Remembered(vec![8, 3, 10]));
         assert_eq!(
             html.matches("home-hand-face skeleton-bar").count(),
             3,
@@ -1300,23 +1246,9 @@ mod tests {
     }
 
     #[test]
-    fn a_mouse_drags_only_a_card_with_a_link() {
-        let html = render(Hand::Dealt {
-            cards: vec![card(Area::Suggested, Destination::Commanders)],
-            first_deck: true,
-        });
-        assert_eq!(
-            html.matches("home-hand-link").count(),
-            1,
-            "the card has its link, which a drag looks for, and the card back has none: {html}"
-        );
-    }
-
-    #[test]
     fn the_veil_follows_the_hand_and_a_resting_hand_is_unmarked() {
         let html = render(Hand::Dealt {
             cards: vec![card(Area::Suggested, Destination::Commanders)],
-            first_deck: false,
         });
         let hand_end = html.find("</ul>").expect("the hand closes");
         let veil = html
@@ -1374,9 +1306,9 @@ mod tests {
             &[4, 10, 10, 9, 8, 3, 10],
             &[10, 10, 8, 3],
             &[4, 10, 8, 3],
-            &[10, 10, 8, 0],
+            &[10, 10, 8, 10],
             &[10, 8, 3],
-            &[8, 3, 0],
+            &[8, 3, 10],
             &[8, 3],
             &[4],
         ];
@@ -1409,23 +1341,14 @@ mod tests {
 
     #[test]
     fn a_hand_with_no_card_draws_nothing() {
-        let html = render(Hand::Dealt {
-            cards: Vec::new(),
-            first_deck: false,
-        });
+        let html = render(Hand::Dealt { cards: Vec::new() });
         assert!(!html.contains("home-hand"), "{html}");
-        let back_only = render(Hand::Dealt {
-            cards: Vec::new(),
-            first_deck: true,
-        });
-        assert!(back_only.contains("home-hand-back"), "{back_only}");
     }
 
     #[test]
     fn a_resting_card_is_not_marked_as_pressed() {
         let html = render(Hand::Dealt {
             cards: vec![card(Area::Suggested, Destination::Commanders)],
-            first_deck: false,
         });
         assert!(!html.contains("data-pressed"), "{html}");
     }
@@ -1448,7 +1371,6 @@ mod tests {
     fn each_card_holds_its_button_beside_its_link() {
         let html = render(Hand::Dealt {
             cards: vec![card(Area::MostUsed, Destination::Playstyle)],
-            first_deck: false,
         });
         let button = html
             .find(home::GO_PLAYSTYLE)
@@ -1469,10 +1391,7 @@ mod tests {
         let cards = (0..=TWO_ROW_HAND)
             .map(|_| card(Area::Suggested, Destination::Commanders))
             .collect();
-        let html = render(Hand::Dealt {
-            cards,
-            first_deck: false,
-        });
+        let html = render(Hand::Dealt { cards });
         assert_eq!(html.matches("home-hand-extra").count(), 1, "{html}");
         assert!(
             html.contains("--strips-a: 3; --chars-a: 30; --strips-b: 3; --chars-b: 30;"),

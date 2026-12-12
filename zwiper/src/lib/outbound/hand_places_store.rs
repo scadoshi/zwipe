@@ -52,8 +52,8 @@ mod tests {
     #[test]
     fn places_read_back_as_they_were_stored_for_their_user() {
         let user = Some(Uuid::from_u128(7));
-        let stored = places_line(user, &[8, 3, 0]);
-        assert_eq!(from_stored(stored.as_bytes(), user), Some(vec![8, 3, 0]));
+        let stored = places_line(user, &[8, 3, 10]);
+        assert_eq!(from_stored(stored.as_bytes(), user), Some(vec![8, 3, 10]));
         assert_eq!(from_stored(stored.as_bytes(), None), None);
     }
 

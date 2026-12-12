@@ -2,7 +2,7 @@
 //!
 //! Home's data outlives a visit: the client keeps the counters, the playstyle summary, the featured card, the decks, the hand's cards and the scope above its screens, so a return to Home draws them at once. The client hands what it holds to [`Action::Load`] as [`Cached`], the model asks for what is missing or old, and the client writes each reply to its own copy as well as handing it back. The figures come from [`crate::home`] and the colors bar's shares from [`crate::colors`].
 //!
-//! The hand is one card per area, each a link into it: the last deck touched (its commander), a suggested commander, the newest commander maybeboard entry, the card in the most of the user's decks, the featured card, a card from the newest set and the deck card added last. A card whose data the user has none of is left out, and a user with no deck ends the hand with a card back that creates the first one.
+//! The hand is one card per area, each a link into it: the last deck touched (its commander), a suggested commander, the newest commander maybeboard entry, the card in the most of the user's decks, the featured card, a card from the newest set and the deck card added last. A card whose data the user has none of is left out.
 
 #[cfg(test)]
 mod tests;
@@ -37,7 +37,7 @@ pub const LIVE: &str = "Live";
 /// Recent decks' heading.
 pub const RECENT_DECKS: &str = "Recent decks";
 
-/// Recent decks' button that opens Create deck, and the first-deck card back's.
+/// Recent decks' button that opens Create deck.
 pub const NEW_DECK: &str = "Create deck";
 
 /// Recent decks' line while the user has no deck.
@@ -69,9 +69,6 @@ pub const NO_PLAY_STYLE: &str = "Your playstyle shows here";
 
 /// The colors bar's line when the summary failed to load and none is held.
 pub const PLAY_STYLE_FAILED: &str = "Couldn't load your playstyle";
-
-/// The first-deck card back's line, over its Create deck button.
-pub const FIRST_DECK: &str = "Your first deck";
 
 /// The You | All pair's accessible name.
 pub const WHOSE_COUNTS: &str = "Whose counts";
@@ -259,7 +256,7 @@ pub const TWO_ROW_TUCK: f64 = 0.4;
 pub enum Destination {
     /// This deck, from its row in Recent decks or the last deck's card.
     Deck(Uuid),
-    /// Create deck, from Recent decks or the first-deck card back.
+    /// Create deck, from Recent decks.
     CreateDeck,
     /// The suggested commanders, from the suggested commander's card.
     Commanders,
@@ -1071,29 +1068,25 @@ pub enum Hand {
     Dealt {
         /// The cards in the hand's order.
         cards: Vec<HandCard>,
-        /// Whether the hand ends with the first-deck card back, for a user with no deck.
-        first_deck: bool,
     },
 }
 
 impl Hand {
-    /// How many places the hand fans: its cards plus the first-deck card back, or while it loads
-    /// the remembered hand's card shapes, [`LOADING_PLACES`] of them when none is remembered.
+    /// How many places the hand fans: its cards, or while it loads the remembered hand's card
+    /// shapes, [`LOADING_PLACES`] of them when none is remembered.
     #[must_use]
     pub fn places(&self) -> usize {
         match self {
             Self::Loading => LOADING_PLACES,
             Self::Remembered(places) => places.len(),
-            Self::Dealt { cards, first_deck } => {
-                cards.len().saturating_add(usize::from(*first_deck))
-            }
+            Self::Dealt { cards } => cards.len(),
         }
     }
 
     /// How many characters each place's resting label holds, in the hand's order: each card's
-    /// short label, none on the first-deck card back, and while the hand loads the remembered
-    /// hand's, or a full hand's when none is remembered. The default face is monospace, so this
-    /// stands for their width until the page measures the words.
+    /// short label, and while the hand loads the remembered hand's, or a full hand's when none is
+    /// remembered. The default face is monospace, so this stands for their width until the page
+    /// measures the words.
     #[must_use]
     pub fn label_chars(&self) -> Vec<usize> {
         match self {
@@ -1102,10 +1095,9 @@ impl Hand {
                 .map(|label| label.chars().count())
                 .collect(),
             Self::Remembered(places) => places.clone(),
-            Self::Dealt { cards, first_deck } => cards
+            Self::Dealt { cards } => cards
                 .iter()
                 .map(|card| card.area.short_label().chars().count())
-                .chain(first_deck.then_some(0))
                 .collect(),
         }
     }
@@ -1668,9 +1660,6 @@ pub fn gather_rows(index: usize, count: usize) -> Option<usize> {
     TwoRowHand::of(count).gather_rows(index)
 }
 
-/// The most places a remembered hand may hold: every area's card and the first-deck card back.
-const REMEMBERED_PLACES_MOST: usize = LOADING_PLACES + 1;
-
 /// The most characters a remembered place's label may hold. No resting label is as long.
 const REMEMBERED_LABEL_MOST: usize = 32;
 
@@ -1685,7 +1674,8 @@ pub fn places_line(user: Option<Uuid>, places: &[usize]) -> String {
 
 /// The places a [`places_line`] holds for `user`, or `None` when the line is another user's or
 /// is not one: no bar, something that is not a count, more places than a hand deals, or a label
-/// longer than any the hand wears.
+/// empty or longer than any the hand wears. Every card's resting label has words, so an empty one
+/// is a place no hand deals.
 #[must_use]
 pub fn places_from_line(line: &str, user: Option<Uuid>) -> Option<Vec<usize>> {
     let (owner, counts) = line.split_once('|')?;
@@ -1696,8 +1686,10 @@ pub fn places_from_line(line: &str, user: Option<Uuid>) -> Option<Vec<usize>> {
         .split_whitespace()
         .map(|count| count.parse().ok())
         .collect::<Option<_>>()?;
-    let fits = places.len() <= REMEMBERED_PLACES_MOST
-        && places.iter().all(|&chars| chars <= REMEMBERED_LABEL_MOST);
+    let fits = places.len() <= LOADING_PLACES
+        && places
+            .iter()
+            .all(|chars| (1..=REMEMBERED_LABEL_MOST).contains(chars));
     fits.then_some(places)
 }
 
@@ -2392,7 +2384,7 @@ impl State {
         }
     }
 
-    /// The hand: the last deck's commander, the suggested commander, the newest maybeboard entry, the most used card, the featured card, the newest set's card and the last card added, each only when the user has one, then the first-deck card back for a user with no deck. It ghosts until every card has settled.
+    /// The hand: the last deck's commander, the suggested commander, the newest maybeboard entry, the most used card, the featured card, the newest set's card and the last card added, each only when the user has one. It ghosts until every card has settled.
     #[must_use]
     pub fn hand(&self) -> Hand {
         let featured = match (&self.flavor, self.flavor_fetch) {
@@ -2461,10 +2453,7 @@ impl State {
         .into_iter()
         .flatten()
         .collect();
-        Hand::Dealt {
-            cards,
-            first_deck: self.decks.as_ref().is_some_and(Vec::is_empty),
-        }
+        Hand::Dealt { cards }
     }
 
     /// The places of the hand dealt ([`Hand::label_chars`]), for the client to remember as what the next visit's loading hand stands for. `None` until the hand is dealt and every source it deals from has answered on this visit: a source that failed, or whose fetch is still out behind a card held from an earlier visit, leaves the hand short of what the user has, and a short hand remembered would ghost the next visit wrong.

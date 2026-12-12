@@ -40,11 +40,6 @@ fn card_back_url(sd: &ScryfallData) -> String {
     back_url(&id)
 }
 
-/// The large image of the standard Magic card back, from Scryfall.
-pub(crate) fn standard_back_url() -> String {
-    back_url(STANDARD_BACK)
-}
-
 /// The large image of the card back with Scryfall's id `id`.
 fn back_url(id: &str) -> String {
     let mut chars = id.chars();
