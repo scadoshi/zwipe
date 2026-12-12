@@ -6794,11 +6794,6 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     overflow-wrap: break-word;
 }
 
-/* A header's `?` sits beside its name. */
-.data-table th .info-button {
-    margin-left: var(--space-1);
-}
-
 /* A detail row under a row (a tapped tag's description) keeps only the
    panel's edge padding. */
 .data-table .data-table-detail > td {
@@ -6844,16 +6839,11 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 }
 
 /* In a panel wide enough, each bar column keeps one width and the tag takes
-   the rest, so a long name stays on one line, and each column's name stays
-   on one line with its `?`; narrower, the bars size to their content and
-   give way, and a `?` may drop under its name. */
+   the rest, so a long name stays on one line; narrower, the bars size to
+   their content and give way. */
 @container (min-width: 28rem) {
     .tag-data-table .data-table-bar {
         width: 5.5rem;
-    }
-
-    .tag-data-table thead th.data-table-bar {
-        white-space: nowrap;
     }
 }
 

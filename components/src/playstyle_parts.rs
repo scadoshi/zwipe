@@ -7,14 +7,12 @@ use std::iter;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::{Color, identity_name};
 use zwipe_core::domain::card::search_card::card_type::CardType;
-use zwipe_ui::hint::HintTopic;
 use zwipe_ui::playstyle::{
     BarColumns, ProfileBars, ProfileRow, ProfileSummary, StapleColor, SummaryValue, TAG_TABLE_ROWS,
     identity_label,
 };
 use zwipe_ui::screens::playstyle as model;
 
-use crate::hint::HintButton;
 use crate::{
     Chip, ChipGhostItem, ChipRowGhost, ColorBarsGhost, DataBar, DataBarGhost, GhostText, OtagDef,
     RoleTags,
@@ -158,15 +156,7 @@ fn SummaryIdentityRow(label: &'static str, value: SummaryValue) -> Element {
     }
 }
 
-/// The `?` topics of a profile table's Decks, Cards and Impact columns.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct ColumnHints {
-    decks: HintTopic,
-    cards: HintTopic,
-    impact: HintTopic,
-}
-
-/// The top oracle tags as a table: Tag, Decks, Cards and Impact, each number column with its `?`.
+/// The top oracle tags as a table: Tag, Decks, Cards and Impact.
 /// Tapping a tag eases its description (`describe_tag`) and Examples (`on_examples`) open under
 /// its row, one at a time; tapping the open tag closes it.
 #[component]
@@ -184,18 +174,13 @@ pub fn TagTable(
         ProfileTable {
             name: model::TAG_COLUMN,
             rows,
-            hints: ColumnHints {
-                decks: HintTopic::SuggestionTagDecks,
-                cards: HintTopic::SuggestionTagCards,
-                impact: HintTopic::SuggestionTagImpact,
-            },
             reveal,
         }
     }
 }
 
-/// The card roles as the same table as [`TagTable`]: Role, then the bar columns `columns` names,
-/// each with its `?`. Tapping a role eases its oracle tags (from `role_tags`) open under its row
+/// The card roles as the same table as [`TagTable`]: Role, then the bar columns `columns` names.
+/// Tapping a role eases its oracle tags (from `role_tags`) open under its row
 /// as [`RoleTags`], one role at a time; tapping the open role closes it. A role with no tags to
 /// show is a muted chip that takes no tap.
 #[component]
@@ -217,26 +202,20 @@ pub fn RoleTable(
             name: model::ROLE_COLUMN,
             rows,
             columns,
-            hints: ColumnHints {
-                decks: HintTopic::SuggestionRoleDecks,
-                cards: HintTopic::SuggestionRoleCards,
-                impact: HintTopic::SuggestionRoleImpact,
-            },
             reveal,
         }
     }
 }
 
 /// The table behind [`TagTable`] and [`RoleTable`]: a column named `name` of chips, then a Decks,
-/// a Cards and an Impact bar column (Decks alone under [`BarColumns::DecksOnly`]), each with its
-/// `?` from `hints`. Tapping a chip eases `reveal`'s content for its row open under it, one row
-/// at a time; tapping the open chip closes it.
+/// a Cards and an Impact bar column (Decks alone under [`BarColumns::DecksOnly`]). Tapping a chip
+/// eases `reveal`'s content for its row open under it, one row at a time; tapping the open chip
+/// closes it.
 #[component]
 fn ProfileTable(
     name: &'static str,
     rows: Vec<ProfileRow>,
     #[props(default)] columns: BarColumns,
-    hints: ColumnHints,
     reveal: Callback<String, Element>,
 ) -> Element {
     let mut open_key: Signal<Option<String>> = use_signal(|| None);
@@ -268,19 +247,10 @@ fn ProfileTable(
             thead {
                 tr {
                     th { scope: "col", {name} }
-                    th { scope: "col", class: "data-table-bar",
-                        {model::DECKS_COLUMN}
-                        HintButton { topic: hints.decks }
-                    }
+                    th { scope: "col", class: "data-table-bar", {model::DECKS_COLUMN} }
                     if all_bars {
-                        th { scope: "col", class: "data-table-bar",
-                            {model::CARDS_COLUMN}
-                            HintButton { topic: hints.cards }
-                        }
-                        th { scope: "col", class: "data-table-bar",
-                            {model::IMPACT_COLUMN}
-                            HintButton { topic: hints.impact }
-                        }
+                        th { scope: "col", class: "data-table-bar", {model::CARDS_COLUMN} }
+                        th { scope: "col", class: "data-table-bar", {model::IMPACT_COLUMN} }
                     }
                 }
             }
@@ -407,9 +377,8 @@ pub fn StaplesControlsGhost() -> Element {
 /// The Oracle tags table ghost's tag widths, as wide as typical tag slugs.
 const TAG_GHOST_CHARS: [u16; 5] = [6, 9, 12, 8, 15];
 
-/// The Oracle tags table, all ghost: its four column names (three with their `?`), then a tag
-/// and three bars per row, each bar in its column's color, in the shared data table's rows and
-/// columns.
+/// The Oracle tags table, all ghost: its four column names, then a tag and three bars per row,
+/// each bar in its column's color, in the shared data table's rows and columns.
 #[component]
 pub fn TagTableGhost() -> Element {
     rsx! {
@@ -429,9 +398,8 @@ pub fn RoleTableGhost() -> Element {
     }
 }
 
-/// A profile table, all ghost: the first column's `name` and the three bar columns' names (each
-/// with its `?`) as bars, then per entry of `labels` a row whose label is that many characters
-/// wide before its three bars.
+/// A profile table, all ghost: the first column's `name` and the three bar columns' names as bars,
+/// then per entry of `labels` a row whose label is that many characters wide before its three bars.
 #[component]
 fn ProfileTableGhost(name: &'static str, labels: Vec<u16>) -> Element {
     let columns = [
@@ -445,10 +413,7 @@ fn ProfileTableGhost(name: &'static str, labels: Vec<u16>) -> Element {
                 tr {
                     th { scope: "col", {table_ghost(width(name))} }
                     for column in columns {
-                        th { scope: "col", class: "data-table-bar",
-                            {table_ghost(width(column))}
-                            span { class: "info-button ghost-box", "?" }
-                        }
+                        th { scope: "col", class: "data-table-bar", {table_ghost(width(column))} }
                     }
                 }
             }
@@ -598,8 +563,6 @@ mod tests {
     fn render_roles(rows: Vec<ProfileRow>, columns: BarColumns) -> String {
         let mut dom = VirtualDom::new_with_props(
             move |(rows, columns): (Vec<ProfileRow>, BarColumns)| {
-                // The column `?`s post their topic to the host's hint signal.
-                use_context_provider(|| Signal::new(None::<HintTopic>));
                 let role_tags = use_callback(|_role: String| vec!["mana-rock".to_owned()]);
                 rsx! {
                     RoleTable { rows, columns, role_tags, describe_tag: None, on_examples: None }
@@ -643,6 +606,7 @@ mod tests {
             "a role with no tags takes no tap: {html}"
         );
         assert_eq!(html.matches(r#"colspan="4""#).count(), 2, "{html}");
+        assert!(!html.contains("info-button"), "no `?` in the head: {html}");
         assert!(!html.contains("keyword-reveal open"), "starts shut: {html}");
         assert!(
             !html.contains("otag-reveal-block"),
@@ -669,7 +633,6 @@ mod tests {
     #[test]
     fn the_tag_table_names_its_tags_and_draws_all_three_columns() {
         let mut dom = VirtualDom::new(|| {
-            use_context_provider(|| Signal::new(None::<HintTopic>));
             rsx! {
                 TagTable {
                     rows: vec![row("mana-rock", "Mana rock", (6, 40, Some(100)), true)],
@@ -693,6 +656,7 @@ mod tests {
             );
         }
         assert_eq!(html.matches(r#"colspan="4""#).count(), 1, "{html}");
+        assert!(!html.contains("info-button"), "no `?` in the head: {html}");
     }
 
     #[test]

@@ -839,7 +839,6 @@ pub static GUIDES: &[Guide] = &[
                 "Decks is how many of your decks have the tag, Cards how many cards carry it across them. More of either, more impact.",
                 "Impact is how much more your decks lean on a tag than Magic cards do overall. Your top tag scores 100.",
                 "A tag your decks use no more than Magic overall doesn't show up, and with two or more decks a tag needs to be in at least 2 of them.",
-                "Each column has its own `?`, too.",
             ]),
             Block::Image {
                 file: "playstyle/02-oracle-tag-impact-2.webp",
