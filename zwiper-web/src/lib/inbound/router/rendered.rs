@@ -470,7 +470,7 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
         assert!(ghost.contains(show_row), "{list}'s Show row: {ghost}");
     }
 
-    let (_, header) = suggested.split_once("deck-fold-head group-head").unwrap();
+    let (_, header) = suggested.split_once("home-section-head").unwrap();
     let title = header.find("width: 9ch").unwrap();
     let hint = header.find("info-button ghost-box").unwrap();
     let swipe = header.find("btn-action ghost-box").unwrap();
@@ -480,7 +480,7 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
     );
 
     let panel = html
-        .find("<div class=\"deck-fold row-enter maybeboard-list card-list-fold\"")
+        .find("<section class=\"deck-fold row-enter maybeboard-list card-list-fold\"")
         .unwrap();
     let more = html.find("<div class=\"card-list-more\">").unwrap();
     assert!(panel < more, "Show more follows the list");
@@ -495,15 +495,11 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
 async fn a_list_ghost_s_hint_follows_its_title() {
     for (path, html) in pages(true, [Route::Commanders {}]) {
         let hinted: Vec<&str> = html
-            .split("deck-fold-head group-head\">")
+            .split("home-section-head\">")
             .skip(1)
-            .filter_map(|head| head.split_once("</div>"))
-            .filter(|(_, rest)| {
-                rest.starts_with(
-                    "<div class=\"deck-fold-accessory\"><span class=\"info-button ghost-box\">",
-                )
-            })
+            .filter_map(|head| head.split_once("</div><span class=\"info-button ghost-box\""))
             .map(|(title, _)| title)
+            .filter(|title| !title.contains("<section"))
             .collect();
         assert!(
             !hinted.is_empty(),

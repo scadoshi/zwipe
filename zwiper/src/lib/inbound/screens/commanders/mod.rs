@@ -18,8 +18,8 @@ pub(crate) mod suggested;
 use std::collections::HashSet;
 
 use components::{
-    Button, ButtonVariant, CardListFold, DockFilter, HeldConfirmDialog, ListMore, MoreGhostRows,
-    MoreMenu, MoreMenuItem, Toasts, use_toast,
+    Button, ButtonVariant, COMMANDER_LIST_CLASS, DockFilter, HeldConfirmDialog, ListMore,
+    MoreGhostRows, MoreMenu, MoreMenuItem, PlainSection, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -386,7 +386,6 @@ pub fn Commanders() -> Element {
         let _view = list_view();
         more_page.write().reset();
     });
-    let list_open = use_signal(|| true);
     let page = more_page.read().clone();
     let items = page
         .layout(&filtered, |c| c.scryfall_data.oracle_id)
@@ -422,17 +421,15 @@ pub fn Commanders() -> Element {
                         // its head, so it says what gets swiped, and the clear waits in the
                         // more options menu beside it; with nothing to list, one row says
                         // why.
-                        CardListFold {
+                        PlainSection {
                             title: model::BOARD_TITLE,
-                            open: list_open,
+                            class: COMMANDER_LIST_CLASS,
                             actions: rsx! {
                                 Button {
                                     variant: ButtonVariant::Action,
                                     onclick: move |_| swipe_open.set(true),
                                     {model::SWIPE}
                                 }
-                            },
-                            menu: rsx! {
                                 MoreMenu {
                                     id: "maybeboard-more",
                                     items: vec![
@@ -489,7 +486,6 @@ pub fn Commanders() -> Element {
                         // shows the last of them sends it away on its exit.
                         ListMore {
                             offers: offers_more,
-                            open: list_open(),
                             leaves,
                             onclick: move |()| {
                                 let rows = driver.model.peek().shown(&filter_builder.peek());

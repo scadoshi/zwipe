@@ -7,8 +7,8 @@
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, ListMore, LoadFailed,
-    MoreGhostRows, MoreMenu, MoreMenuItem, Toasts, use_toast,
+    AlertDialog, Button, ButtonVariant, COMMANDER_LIST_CLASS, DialogAction, ListMore, LoadFailed,
+    MoreGhostRows, MoreMenu, MoreMenuItem, PlainSection, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -152,8 +152,6 @@ pub(crate) fn SuggestedSection(
     let mut show_row_art = use_signal(|| true);
     use_context_provider(|| ShowRowArt(show_row_art));
     let mut clear_open = use_signal(|| false);
-    // The open state of the list's fold, so Show more under it hides while it is shut.
-    let fold_open = use_signal(|| true);
 
     // The first page on mount, and again whenever the filter sheet applies.
     use_effect(move || {
@@ -216,9 +214,9 @@ pub(crate) fn SuggestedSection(
             } else {
                 // Swipe sits in the list's header, so it says what gets swiped, and the clear
                 // waits in the more options menu beside it.
-                CardListFold {
+                PlainSection {
                     title: model::LIST_TITLE,
-                    open: fold_open,
+                    class: COMMANDER_LIST_CLASS,
                     hint: rsx! {
                         HintButton { topic: HintTopic::SuggestionList }
                     },
@@ -228,8 +226,6 @@ pub(crate) fn SuggestedSection(
                             onclick: move |_| swipe_open.set(true),
                             {maybeboard_model::SWIPE}
                         }
-                    },
-                    menu: rsx! {
                         MoreMenu {
                             id: "suggested-more",
                             items: vec![MoreMenuItem::danger(model::CLEAR_SKIPS, ask_clear)],
@@ -274,7 +270,6 @@ pub(crate) fn SuggestedSection(
                 // Once per deal, so it leaves on its exit while the page loads.
                 ListMore {
                     offers,
-                    open: fold_open(),
                     leaves: true,
                     // Taken when its page went out, which spends it; a press while a top-up is
                     // out isn't.

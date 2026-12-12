@@ -8,7 +8,7 @@ use uuid::Uuid;
 use zwipe_ui::screens::suggested_commanders as suggested;
 
 use crate::inbound::cards::card_row::ShowRowArt;
-use crate::inbound::screens::playstyle::{SuggestedFold, Suggestions};
+use crate::inbound::screens::playstyle::{SuggestedSection, Suggestions};
 
 /// The list's header.
 const LIST_TITLE: &str = suggested::LIST_TITLE;
@@ -30,7 +30,7 @@ pub(super) fn SuggestedPanel(list: Suggestions, expanded_card: Signal<Option<Uui
                 } else if list.load_failed() {
                     LoadFailed { message: suggested::LOAD_FAILED, on_retry: move |()| list.retry() }
                 } else {
-                    SuggestedFold {
+                    SuggestedSection {
                         list,
                         title: LIST_TITLE,
                         expanded_card,

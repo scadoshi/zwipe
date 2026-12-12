@@ -1,5 +1,5 @@
 //! A card list's Show more under its panel, which Suggested and the Maybeboard share on the app and
-//! the web: a chip in a bare box while the list offers more and its panel is open.
+//! the web: a chip in a bare box while the list offers more.
 
 use components::ListMore;
 use dioxus::prelude::*;
@@ -13,7 +13,7 @@ fn render(app: fn() -> Element) -> String {
 #[test]
 fn it_shows_as_a_chip_in_a_bare_box_while_the_list_offers_more() {
     fn app() -> Element {
-        rsx! { ListMore { offers: true, open: true, leaves: true, onclick: |()| true } }
+        rsx! { ListMore { offers: true, leaves: true, onclick: |()| true } }
     }
     let html = render(app);
     assert!(
@@ -23,15 +23,11 @@ fn it_shows_as_a_chip_in_a_bare_box_while_the_list_offers_more() {
 }
 
 #[test]
-fn it_hides_with_nothing_more_or_a_shut_panel() {
+fn it_hides_with_nothing_more() {
     fn none() -> Element {
-        rsx! { ListMore { offers: false, open: true, leaves: true, onclick: |()| true } }
-    }
-    fn shut() -> Element {
-        rsx! { ListMore { offers: true, open: false, leaves: true, onclick: |()| true } }
+        rsx! { ListMore { offers: false, leaves: true, onclick: |()| true } }
     }
     assert!(!render(none).contains("card-list-more"));
-    assert!(!render(shut).contains("card-list-more"));
 }
 
 #[test]

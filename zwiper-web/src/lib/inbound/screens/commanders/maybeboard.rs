@@ -10,8 +10,8 @@
 use std::collections::HashSet;
 
 use components::{
-    Button, ButtonVariant, CardListFold, HeldConfirmDialog, ListMore, MoreGhostRows, MoreMenu,
-    MoreMenuItem, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
+    Button, ButtonVariant, COMMANDER_LIST_CLASS, HeldConfirmDialog, ListMore, MoreGhostRows,
+    MoreMenu, MoreMenuItem, PlainSection, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -128,16 +128,13 @@ pub(super) struct Board {
     show_clear_dialog: Signal<bool>,
     create_with: Callback<Card>,
     clear_maybeboard: Callback<()>,
-    /// Whether the list is open.
-    list_open: Signal<bool>,
-    /// Counts the asks to focus Quick add, which open the list first.
+    /// Counts the asks to focus Quick add.
     quick_focus: Signal<u32>,
 }
 
 impl Board {
-    /// Opens the list and focuses Quick add once it draws open.
+    /// Focuses Quick add.
     pub(super) fn focus_quick_add(mut self) {
-        self.list_open.set(true);
         self.quick_focus.with_mut(|n| *n = n.wrapping_add(1));
     }
 }
@@ -245,7 +242,6 @@ pub(super) fn use_board(entries: Signal<Vec<Card>>) -> Board {
         show_clear_dialog,
         create_with,
         clear_maybeboard,
-        list_open: use_signal(|| true),
         quick_focus: use_signal(|| 0),
     }
 }
@@ -316,11 +312,10 @@ pub(super) fn MaybeboardPanel(
         mut swipe_open,
         mut show_clear_dialog,
         create_with,
-        list_open,
         quick_focus,
         ..
     } = board;
-    // Runs after the list draws open, when its field can take focus.
+    // Runs after the list draws, when its field can take focus.
     use_effect(move || {
         if quick_focus() > 0 {
             components::keys::focus_by_id(QUICK_ADD_ID);
@@ -472,17 +467,15 @@ pub(super) fn MaybeboardPanel(
                         // its head, so it says what gets swiped, and the clear waits in the
                         // more options menu beside it; with nothing to list, one row says
                         // why.
-                        CardListFold {
+                        PlainSection {
                             title: LIST_TITLE,
-                            open: list_open,
+                            class: COMMANDER_LIST_CLASS,
                             actions: rsx! {
                                 Button {
                                     variant: ButtonVariant::Action,
                                     onclick: move |_| swipe_open.set(true),
                                     "Swipe"
                                 }
-                            },
-                            menu: rsx! {
                                 MoreMenu {
                                     id: MORE_MENU_ID,
                                     items: vec![
@@ -562,7 +555,6 @@ pub(super) fn MaybeboardPanel(
                         // shows the last of them sends it away on its exit.
                         ListMore {
                             offers: offers_more,
-                            open: list_open(),
                             leaves: page.next_shows_the_rest(filtered.len()),
                             onclick: move |()| {
                                 let rows = filtered_rows.peek();

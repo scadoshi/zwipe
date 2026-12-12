@@ -57,7 +57,6 @@ mod card_filter;
 mod card_group;
 mod card_icon_button;
 mod card_lift;
-mod card_list_fold;
 mod card_motion;
 mod card_proxy;
 mod card_results_grid;
@@ -219,7 +218,6 @@ pub use card_icon_button::{
     MELD, STAR, StarButton, StarMark, UNFLAG_LABEL, USER_PLUS,
 };
 pub use card_lift::{CARD_LIFT_MS, CardLift, LiftReopen, use_card_lift, use_lift_reopen};
-pub use card_list_fold::{CardListFold, CardListFoldGhost};
 pub use card_motion::{MOTION_JS, use_card_motion};
 pub use card_proxy::{CardProxy, FIT_JS as CARD_PROXY_FIT_JS, ProxyFace, use_card_proxy_fit};
 pub use card_results_grid::{CardResultsGrid, CardResultsGridGhost};
@@ -317,7 +315,9 @@ pub use list_more::{ListMore, ends_list_more_leave};
 pub use load_failed::LoadFailed;
 pub use logout_dialog::LogoutDialog;
 pub use long_value::LongValue;
-pub use maybeboard_controls::{MaybeboardGhost, ShowArtRow, SortRow, SuggestedGhost};
+pub use maybeboard_controls::{
+    COMMANDER_LIST_CLASS, MaybeboardGhost, ShowArtRow, SortRow, SuggestedGhost,
+};
 pub use media::{
     COMPUTER_QUERY, DECK_SIDE_PX, KIT_MODAL_PX, POINTER_QUERY, STATS_COLUMN_PX, WIDE_PX,
     use_computer, use_min_width, use_pointer, use_wide, use_wide_crossing,

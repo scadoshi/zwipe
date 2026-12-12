@@ -1,15 +1,16 @@
 //! The suggested commanders, which the Commanders screen lists:
 //! [`use_suggestions`] drives zwipe-ui's [`suggested_commanders`](zwipe_ui::screens::suggested_commanders)
 //! model, which deals the list a page at a time from the merged
-//! commander ranking under the screen's filter and edits it, [`SuggestedFold`]
+//! commander ranking under the screen's filter and edits it, [`SuggestedSection`]
 //! draws it with its Swipe and its rows, and [`SuggestedOverlays`] holds its
 //! Clear skips dialog and its Swipe select. [`use_held`] loads the builder
 //! profile Playstyle draws and the deck count the reasons count against.
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, Button, ButtonVariant, CardListFold, DialogAction, ListMore, MoreGhostRows,
-    MoreMenu, MoreMenuItem, Mounted, TOAST_LONG, spawn_write, use_mounted,
+    AlertDialog, Button, ButtonVariant, COMMANDER_LIST_CLASS, DialogAction, ListMore,
+    MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, TOAST_LONG, spawn_write,
+    use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
@@ -365,11 +366,11 @@ pub(crate) fn use_suggestions(filter: Signal<CardQueryBuilder>) -> Suggestions {
     }
 }
 
-/// The list's fold, titled `title`: Swipe and the list's `?` in its header by the title and
+/// The list's section, titled `title`: the list's `?` and Swipe in its head by the title and
 /// Clear skips in the more options menu beside them, the empty lines and the rows, each expanding into `expanded_card`. Show more's ghost rows sit between the rows held
 /// before it and the rows its page dealt. `controls` sit first under its heading.
 #[component]
-pub(crate) fn SuggestedFold(
+pub(crate) fn SuggestedSection(
     list: Suggestions,
     title: &'static str,
     expanded_card: Signal<Option<Uuid>>,
@@ -383,8 +384,6 @@ pub(crate) fn SuggestedFold(
         create_with,
         ..
     } = list;
-    // The fold's state, so Show more under the list hides while it is shut.
-    let open = use_signal(|| true);
     let state = model.read();
     let items = state
         .layout()
@@ -402,9 +401,9 @@ pub(crate) fn SuggestedFold(
     rsx! {
         // Swipe sits in the list's header, so it says what gets swiped, and the clear waits in
         // the more options menu beside it.
-        CardListFold {
+        PlainSection {
             title,
-            open,
+            class: COMMANDER_LIST_CLASS,
             hint: rsx! {
                 HintButton { topic: HintTopic::SuggestionList }
             },
@@ -414,8 +413,6 @@ pub(crate) fn SuggestedFold(
                     onclick: move |_| swipe_open.set(true),
                     "Swipe"
                 }
-            },
-            menu: rsx! {
                 MoreMenu {
                     id: MORE_MENU_ID,
                     items: vec![MoreMenuItem::danger(suggested::CLEAR_SKIPS, ask_clear)],
@@ -461,7 +458,6 @@ pub(crate) fn SuggestedFold(
         // exit while the page loads.
         ListMore {
             offers,
-            open: open(),
             leaves: true,
             // Taken when its page went out, which spends it; a press while a top-up is out isn't.
             onclick: move |()| {

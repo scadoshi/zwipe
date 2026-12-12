@@ -1,17 +1,20 @@
-//! A section that never folds: Home's section head (an `h2` and its `?`) over a body that is
+//! A section that never folds: Home's section head (an `h2`, its `?` and its buttons) over a body that is
 //! always shown. The body sits in an open fold's body blocks, so card rows, charts and tables
 //! read and enter as they do under a fold's head.
 
 use dioxus::prelude::*;
 
-/// A section titled `title`: the `h2`, then `hint` (its `?`), over `children`. `class` joins the
-/// section's classes.
+/// A section titled `title`: the `h2`, then `hint` (its `?`) and `actions`, over `children`.
+/// `class` joins the section's classes.
 #[component]
 pub fn PlainSection(
     #[props(into)] title: String,
     /// The title's `?`, right after the heading.
     #[props(default)]
     hint: Option<Element>,
+    /// The section's buttons (Swipe, its more options menu), after the `?`.
+    #[props(default)]
+    actions: Option<Element>,
     #[props(default)] class: &'static str,
     children: Element,
 ) -> Element {
@@ -20,6 +23,7 @@ pub fn PlainSection(
             div { class: "home-section-head",
                 h2 { class: "group-heading", {title} }
                 {hint}
+                {actions}
             }
             div { class: "deck-fold-body",
                 div { class: "deck-fold-inner", {children} }
@@ -29,12 +33,15 @@ pub fn PlainSection(
 }
 
 /// A [`PlainSection`] while it loads: a title `chars` wide as a ghost bar and, when `hint`, the
-/// `?` in its own box, over `children`, the body's ghosts. A ghost's title has no words yet, so
-/// it is no heading.
+/// `?` in its own box, then the `action` button and, when `menu`, the more options button in
+/// theirs, over `children`, the body's ghosts. A ghost's title has no words yet, so it is no
+/// heading.
 #[component]
 pub fn PlainSectionGhost(
     chars: usize,
     #[props(default)] hint: bool,
+    #[props(default)] action: Option<&'static str>,
+    #[props(default)] menu: bool,
     #[props(default)] class: &'static str,
     children: Element,
 ) -> Element {
@@ -53,6 +60,14 @@ pub fn PlainSectionGhost(
                     // The head pushes a ghost box to its end; the `?` keeps the real one's place
                     // right after the title.
                     span { class: "info-button ghost-box", style: "margin-left: var(--space-2);", "?" }
+                }
+                // The buttons sit right after the title, as the real ones do, rather than at the
+                // head's end.
+                if let Some(action) = action {
+                    span { class: "btn-action ghost-box", style: "margin-left: 0;", {action} }
+                }
+                if menu {
+                    span { class: "btn-action btn-icon more-menu-button ghost-box", style: "margin-left: 0;" }
                 }
             }
             div { class: "deck-fold-body",
@@ -75,6 +90,7 @@ fn joined(extra: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{MoreMenu, MoreMenuItem};
 
     fn render(app: fn() -> Element) -> String {
         let mut dom = VirtualDom::new(app);
@@ -106,6 +122,64 @@ mod tests {
         ] {
             assert!(!html.contains(fold), "{fold}: {html}");
         }
+    }
+
+    #[test]
+    fn the_head_runs_title_hint_swipe_then_the_dots_with_no_red_control_at_rest() {
+        let html = render(|| {
+            rsx! {
+                PlainSection {
+                    title: "Suggested",
+                    hint: rsx! { button { class: "info-button", "?" } },
+                    actions: rsx! {
+                        button { "Swipe" }
+                        MoreMenu {
+                            id: "demo-more",
+                            items: vec![MoreMenuItem::danger("Clear skips", Callback::new(|()| {}))],
+                        }
+                    },
+                    "rows"
+                }
+            }
+        });
+        let head = html
+            .split_once(r#"<div class="deck-fold-body""#)
+            .map_or("", |(head, _)| head);
+        let title = head
+            .find(r#"<h2 class="group-heading">"#)
+            .unwrap_or(usize::MAX);
+        let hint = head.find(r#"class="info-button""#).unwrap_or(usize::MAX);
+        let swipe = head.find(">Swipe<").unwrap_or(usize::MAX);
+        let dots = head
+            .find(r#"class="btn-action btn-icon more-menu-button""#)
+            .unwrap_or(usize::MAX);
+        assert!(
+            title < hint && hint < swipe && swipe < dots && dots < usize::MAX,
+            "{head}"
+        );
+        let (at_rest, _menu) = head.split_once("more-menu-popout").unwrap_or((head, ""));
+        for red in ["danger", "Clear skips"] {
+            assert!(!at_rest.contains(red), "{red} at rest: {at_rest}");
+        }
+    }
+
+    #[test]
+    fn a_ghost_runs_its_title_hint_swipe_and_dots_boxes_in_order() {
+        let html = render(|| {
+            rsx! { PlainSectionGhost { chars: 9, hint: true, action: "Swipe", menu: true, "body" } }
+        });
+        let title = html.find("width: 9ch").unwrap_or(usize::MAX);
+        let hint = html.find("info-button ghost-box").unwrap_or(usize::MAX);
+        let swipe = html
+            .find(r#"<span class="btn-action ghost-box""#)
+            .unwrap_or(usize::MAX);
+        let dots = html
+            .find(r#"<span class="btn-action btn-icon more-menu-button ghost-box""#)
+            .unwrap_or(usize::MAX);
+        assert!(
+            title < hint && hint < swipe && swipe < dots && dots < usize::MAX,
+            "{html}"
+        );
     }
 
     #[test]

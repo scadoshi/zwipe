@@ -11,47 +11,68 @@ use zwipe_ui::screens::commander_maybeboard::{ART, BOARD_TITLE, SHOW, SWIPE};
 use zwipe_ui::screens::deck_list::SORT;
 use zwipe_ui::screens::suggested_commanders::LIST_TITLE;
 
-use crate::{CardListFoldGhost, Chip, ChipGhost, ChipGhostItem, ChipRowGhost, QuickAddGhost};
+use crate::{
+    CardRowGhost, Chip, ChipGhost, ChipGhostItem, ChipRowGhost, PlainSectionGhost, QuickAddGhost,
+};
+
+/// The Commanders lists' section classes: card rows that enter as a list's do, laid out as a card
+/// list, with Show more under it.
+pub const COMMANDER_LIST_CLASS: &str = "row-enter maybeboard-list card-list-fold";
 
 /// How many rows the Maybeboard's list ghosts while it loads.
 const MAYBEBOARD_GHOST_ROWS: usize = 3;
 
 /// The Maybeboard while it loads: the list's head, Swipe and the more options button in it, over its
-/// ghost rows, its Quick add, Show with Art lit while `art`, and Sort with `sort` picked.
+/// Quick add, Show with Art lit while `art`, Sort with `sort` picked, and its ghost rows.
 #[component]
 pub fn MaybeboardGhost(art: bool, sort: Sort) -> Element {
     rsx! {
-        CardListFoldGhost {
+        PlainSectionGhost {
             chars: BOARD_TITLE.len(),
             action: SWIPE,
             menu: true,
-            rows: MAYBEBOARD_GHOST_ROWS,
+            class: COMMANDER_LIST_CLASS,
             QuickAddGhost {}
-            ChipRowGhost { label: SHOW, chips: vec![ChipGhostItem::words(ART, art)] }
+            ChipRowGhost {
+                label: SHOW,
+                class: "chip-row-inline",
+                chips: vec![ChipGhostItem::words(ART, art)],
+            }
             ChipRowGhost {
                 label: SORT,
+                class: "chip-row-inline",
                 chips: SortBy::ALL
                     .into_iter()
                     .map(|by| ChipGhostItem::words(by.label(), sort.by == by))
                     .chain(iter::once(ChipGhostItem::Text(sort.direction.to_string())))
                     .collect::<Vec<_>>(),
             }
+            for i in 0..MAYBEBOARD_GHOST_ROWS {
+                CardRowGhost { key: "{i}" }
+            }
         }
     }
 }
 
-/// Suggested while it loads: the list's head with its `?`, Swipe and the more options button over a page of
-/// ghost rows and Show with Art lit while `art`, then Show more.
+/// Suggested while it loads: the list's head with its `?`, Swipe and the more options button over
+/// Show with Art lit while `art` and a page of ghost rows, then Show more.
 #[component]
 pub fn SuggestedGhost(art: bool) -> Element {
     rsx! {
-        CardListFoldGhost {
+        PlainSectionGhost {
             chars: LIST_TITLE.len(),
             action: SWIPE,
             menu: true,
             hint: true,
-            rows: LIST_PAGE_ROWS,
-            ChipRowGhost { label: SHOW, chips: vec![ChipGhostItem::words(ART, art)] }
+            class: COMMANDER_LIST_CLASS,
+            ChipRowGhost {
+                label: SHOW,
+                class: "chip-row-inline",
+                chips: vec![ChipGhostItem::words(ART, art)],
+            }
+            for i in 0..LIST_PAGE_ROWS {
+                CardRowGhost { key: "{i}" }
+            }
         }
         div { class: "card-list-more", ChipGhost { label: SHOW_MORE } }
     }

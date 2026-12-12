@@ -25,7 +25,7 @@ use self::profile::{BuilderProfileSections, ProfileSummary};
 use self::rows::StaplesPanel;
 use self::skeleton::PlaystyleSkeleton;
 pub(crate) use self::suggestions::{
-    Held, SuggestedFold, SuggestedOverlays, Suggestions, use_deck_profiles, use_held,
+    Held, SuggestedOverlays, SuggestedSection, Suggestions, use_deck_profiles, use_held,
     use_suggestions,
 };
 use crate::inbound::cards::card_row::{CardOverlaysHost, ShowRowArt, use_card_overlays};

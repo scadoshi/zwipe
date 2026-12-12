@@ -11,15 +11,14 @@ pub fn ends_list_more_leave(animation: &str) -> bool {
     matches!(animation, "card-list-more-leave" | "card-list-more-fade")
 }
 
-/// Show more under a card list's panel, while the list `offers` more rows and its panel is
-/// `open`. A press calls `onclick`, which answers whether the list took it; a press it took that
+/// Show more under a card list's panel, while the list `offers` more rows. A press calls `onclick`, which answers whether the list took it; a press it took that
 /// `leaves` (it shows the last rows) folds the chip away (fades under reduced motion), and the chip
 /// stays up until that exit ends. The chip sits in a bare box, since its own padding would floor
 /// the row it folds.
 #[component]
-pub fn ListMore(offers: bool, open: bool, leaves: bool, onclick: Callback<(), bool>) -> Element {
+pub fn ListMore(offers: bool, leaves: bool, onclick: Callback<(), bool>) -> Element {
     let mut leaving = use_signal(|| false);
-    if !(open && (leaving() || offers)) {
+    if !(leaving() || offers) {
         return rsx! {};
     }
     rsx! {
