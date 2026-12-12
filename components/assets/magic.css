@@ -3209,6 +3209,12 @@ html.keyboard-up .swipe-dock-pair {
     gap: var(--space-2);
 }
 
+/* Activity's Live and Only me tags after its figures, spaced as the pair. */
+.home-counts .stats-source {
+    display: flex;
+    gap: var(--space-2);
+}
+
 .home-scope .chip {
     min-height: 1.5rem;
     padding: 0 var(--space-2);
