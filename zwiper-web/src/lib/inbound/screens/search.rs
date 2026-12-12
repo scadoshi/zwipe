@@ -240,6 +240,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     let status = state.status();
     let cards = state.cards().to_vec();
     let summary = state.summary();
+    let title = state.title();
     let has_more = state.has_more();
     let dealt_from = state.dealt_from();
     let seen = state.seen().map(|c| c.scryfall_data.id);
@@ -299,6 +300,13 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
             Status::Loading => rsx! {
                 div { class: "screen-content web-card-list", CardResultsGridGhost {} }
             },
+            Status::NoQuery => rsx! {
+                div { class: "screen-content",
+                    div { class: "message-empty",
+                        span { class: "chip-note", {card_results::NO_QUERY} }
+                    }
+                }
+            },
             Status::NoMatch => rsx! {
                 div { class: "screen-content web-card-list",
                     p { class: "web-card-message",
@@ -323,7 +331,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
 
     rsx! {
         ScreenFrame {
-            title: card_results::SCREEN_TITLE.to_owned(),
+            title: title.to_owned(),
             on_back: swiping.then(|| Callback::new(move |()| driver.back_to_grid())),
             on_hint: move |()| hint_open.set(true),
             {body}

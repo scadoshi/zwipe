@@ -76,8 +76,15 @@ fn text_no_card_could_have_matches_nothing_without_asking() {
     let mut state = State::new();
     assert_eq!(state.update(Action::Load(" ?! ".to_owned())), []);
     assert_eq!(state.status(), Status::NoMatch);
-    assert_eq!(state.update(Action::Load(String::new())), []);
-    assert_eq!(state.status(), Status::NoMatch);
+}
+
+#[test]
+fn no_text_asks_for_one_without_asking_the_server() {
+    let mut state = State::new();
+    assert_eq!(state.update(Action::Load("  ".to_owned())), []);
+    assert_eq!(state.status(), Status::NoQuery);
+    assert_eq!(state.title(), NO_QUERY_TITLE);
+    assert_eq!(state.message(), Some(NO_QUERY));
 }
 
 #[test]

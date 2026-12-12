@@ -7,7 +7,7 @@
 //! single card opens that card's page in its place, so a link to a text only one card matches
 //! lands on the card. Scrolling to the end of the list, or the keyboard cursor's End, asks for the
 //! next page ([`Action::LoadMore`]) until a short page ends it. Text no card could have matches
-//! nothing without asking.
+//! nothing without asking, and no text at all asks for some.
 //!
 //! Swipe mode is a set's swipe mode over the results ([`BrowsePile`]): a card picked in the grid
 //! opens it on that card, every card before it a step back, a left swipe moves on and a down
@@ -40,8 +40,12 @@ pub const NO_MATCH: &str = card_search::NO_MATCH;
 pub const RATE_LIMITED: &str = "Too many searches, try again in a moment";
 /// The line when the lookup failed, beside Retry.
 pub const FAILED: &str = "Couldn't search";
-/// The page's title in every state, in the header, the nav and the tab.
+/// The page's title for a text, in the header, the nav and the tab.
 pub const SCREEN_TITLE: &str = "Search results";
+/// The page's title with no text, which has no results to claim.
+pub const NO_QUERY_TITLE: &str = "Card search";
+/// The line with no text, asking for one.
+pub const NO_QUERY: &str = "Search for a card by name";
 /// The line when a next page failed, beside Retry, past the last card swipe mode shows.
 pub const MORE_FAILED: &str = "Couldn't load more results";
 
@@ -53,6 +57,8 @@ pub enum Status {
     Loading,
     /// The matches, in [`State::cards`].
     Several,
+    /// No text to look up.
+    NoQuery,
     /// No card matches.
     NoMatch,
     /// Too many lookups; [`Action::Retry`] asks again.
@@ -194,8 +200,17 @@ impl State {
         }
     }
 
-    /// The line at the top of the results saying what was searched. The screen's title is
-    /// always [`SCREEN_TITLE`].
+    /// The page's title: [`NO_QUERY_TITLE`] with no text, else [`SCREEN_TITLE`].
+    #[must_use]
+    pub fn title(&self) -> &'static str {
+        if self.status == Status::NoQuery {
+            NO_QUERY_TITLE
+        } else {
+            SCREEN_TITLE
+        }
+    }
+
+    /// The line at the top of the results saying what was searched.
     #[must_use]
     pub fn summary(&self) -> String {
         format!("Cards matching “{}”", self.query)
@@ -276,7 +291,7 @@ impl State {
             Action::Retry => match self.status {
                 Status::Failed | Status::RateLimited => self.lookup(),
                 Status::Several if self.page_failed => self.load_more(),
-                Status::Loading | Status::Several | Status::NoMatch => Vec::new(),
+                Status::Loading | Status::Several | Status::NoQuery | Status::NoMatch => Vec::new(),
             },
             Action::Pick(id) => {
                 if self.status == Status::Several && self.pile.place(id) {
@@ -333,9 +348,13 @@ impl State {
     }
 
     /// Sends the lookup for the text under a new ticket, or shows no match for text no card
-    /// could have.
+    /// could have, or the prompt for no text at all.
     fn lookup(&mut self) -> Vec<Effect> {
         let ticket = self.tickets.next_ticket();
+        if self.query.is_empty() {
+            self.status = Status::NoQuery;
+            return Vec::new();
+        }
         let Some(lookup) = name_lookup(&self.query) else {
             self.status = Status::NoMatch;
             return Vec::new();
@@ -453,6 +472,7 @@ impl State {
     #[must_use]
     pub fn message(&self) -> Option<&'static str> {
         match self.status {
+            Status::NoQuery => Some(NO_QUERY),
             Status::NoMatch => Some(NO_MATCH),
             Status::RateLimited => Some(RATE_LIMITED),
             Status::Failed => Some(FAILED),

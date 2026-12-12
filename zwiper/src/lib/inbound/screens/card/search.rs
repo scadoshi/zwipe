@@ -167,6 +167,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     let status = state.status();
     let cards = state.cards().to_vec();
     let summary = state.summary();
+    let title = state.title();
     let has_more = state.has_more();
     let dealt_from = state.dealt_from();
     let view = BrowseView {
@@ -211,6 +212,13 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                     CardResultsGridGhost {}
                 }
             },
+            Status::NoQuery => rsx! {
+                div { class: "screen-content",
+                    div { class: "message-empty",
+                        span { class: "chip-note", {card_results::NO_QUERY} }
+                    }
+                }
+            },
             Status::NoMatch => rsx! {
                 div { class: "screen-content card-page-list",
                     p { class: "card-page-message",
@@ -237,7 +245,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         div { class: "screen",
             ScreenHeader {
                 back: move |()| navigator.go_back(),
-                title: card_results::SCREEN_TITLE.to_owned(),
+                title: title.to_owned(),
                 on_hint: move |()| hint_open.set(true),
             }
             {body}
