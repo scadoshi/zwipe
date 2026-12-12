@@ -7075,8 +7075,9 @@ button.outcome-split:focus-visible {
 
 /* A row's exact percents, in a bubble with the hint popover's surface and
    type, floating just under the row and over the rows below it, moving
-   nothing. It hangs from the bars' right edge and wraps at the panel's
-   width, so it never leaves the screen. When the window has no room under
+   nothing. It hangs from the bars' right edge and may reach to a small
+   margin off the panel's left edge, wrapping there, so it never leaves the
+   screen. When the window has no room under
    the row, the script that opens it marks it data-above and it floats over
    the row instead. */
 .outcome-table td.data-table-bar:last-child {
@@ -7091,8 +7092,8 @@ button.outcome-split:focus-visible {
     right: 1px;
     box-sizing: border-box;
     width: max-content;
-    max-width: calc(100cqw - 2 * var(--space-4));
-    padding: var(--space-3) var(--space-4);
+    max-width: calc(100cqw - var(--space-4) - var(--space-2));
+    padding: var(--space-4) var(--space-5);
     border-radius: var(--panel-radius);
     background: var(--bg-raised);
     box-shadow: var(--shadow-md);
