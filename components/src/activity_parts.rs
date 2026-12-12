@@ -172,8 +172,8 @@ pub fn ActivityHeatmap(layout: HeatLayout, rest: Vec<String>, label: String) -> 
 /// `name` of chips, then per row one bar split into the dealt cards added, skipped and saved to
 /// a maybeboard, each segment in its Totals column's color with its percent inside where it
 /// fits, and a bar of the added cards later removed. Over it a key names the split's colors.
-/// A pointer resting on a row's bars reads every percent. Tapping a chip eases `reveal`'s
-/// content for its row open under it, one row at a time.
+/// A row's bars, tapped, focused or under a pointer, read every percent in a chip over them.
+/// Tapping a name's chip eases `reveal`'s content for its row open under it, one row at a time.
 #[component]
 pub fn OutcomeTable(
     name: &'static str,
@@ -189,7 +189,8 @@ pub fn OutcomeTable(
                     OutcomeSplit { split: row.split, detail: detail.clone() }
                 }),
                 Some(rsx! {
-                    RemovedBar { removed: row.removed, detail }
+                    RemovedBar { removed: row.removed }
+                    span { class: "chart-tip tag outcome-tip", "aria-hidden": "true", {detail} }
                 }),
             ];
             ChipTableRow {
@@ -223,11 +224,12 @@ pub fn OutcomeTable(
 
 /// A row's dealt cards as one bar: a segment per outcome with a share, as wide as its share and
 /// never too thin to see, its percent inside when the segment has room. `detail` is the bar's
-/// reading for a screen reader and a resting pointer.
+/// reading for a screen reader. The bar takes focus, from a tap or the keyboard, which is what
+/// brings up its row's chip.
 #[component]
 fn OutcomeSplit(split: Split, detail: String) -> Element {
     rsx! {
-        span { class: "outcome-split", role: "img", "aria-label": "{detail}", title: "{detail}",
+        span { class: "outcome-split", role: "img", tabindex: "0", "aria-label": "{detail}",
             for (kind , pct) in split.segments().into_iter().filter(|(_, pct)| *pct > 0) {
                 span { key: "{kind.label()}", class: "outcome-seg {tone(kind)}", style: "--share: {pct};",
                     span { class: "outcome-seg-value", "aria-hidden": "true", "{pct}%" }
@@ -238,11 +240,12 @@ fn OutcomeSplit(split: Split, detail: String) -> Element {
 }
 
 /// A row's removed share as a short bar with the percent after it; an empty track with nothing
-/// added to take a share of. `detail` is the bar's reading for a resting pointer.
+/// added to take a share of. A tap focuses it for its row's chip; the keyboard reaches the chip
+/// through the split bar alone, one stop a row.
 #[component]
-fn RemovedBar(removed: Option<u32>, detail: String) -> Element {
+fn RemovedBar(removed: Option<u32>) -> Element {
     rsx! {
-        span { class: "outcome-removed-bar {tone(RateKind::Removed)}", title: "{detail}",
+        span { class: "outcome-removed-bar {tone(RateKind::Removed)}", tabindex: "-1",
             if let Some(pct) = removed {
                 if pct > 0 {
                     span { class: "outcome-removed-fill", style: "--share: {pct};" }
@@ -329,6 +332,12 @@ mod tests {
             "nothing added, no removed share: {html}"
         );
         assert_eq!(html.matches("home-week-swatch").count(), 3, "{html}");
+        assert_eq!(
+            html.matches(r#"class="chart-tip tag outcome-tip""#).count(),
+            2,
+            "a chip per row: {html}"
+        );
+        assert!(!html.contains("title="), "{html}");
         assert_eq!(html.matches("stat-chip-muted").count(), 1, "{html}");
     }
 

@@ -7051,6 +7051,42 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     padding: 0 var(--space-4);
 }
 
+/* A row's exact percents, in a chip over its bars while either bar holds
+   focus (a tap or the keyboard) or the pointer is on them. It hangs from
+   the bars' right edge and wraps at the table's width, so it never leaves
+   the table, and it sits over the row above, moving nothing. */
+.outcome-table td.data-table-bar:last-child {
+    position: relative;
+}
+
+.chart-tip.outcome-tip {
+    display: none;
+    top: 0;
+    right: var(--space-4);
+    left: auto;
+    width: max-content;
+    max-width: calc(100cqw - 2 * var(--space-4));
+    transform: translateY(-100%);
+    white-space: normal;
+}
+
+.outcome-table tr:has(:is(.outcome-split, .outcome-removed-bar):focus) .outcome-tip {
+    display: block;
+}
+
+@media (hover: hover) {
+    /* The row under the pointer wins over a focused one: this hides every
+       chip with the weight of the focus rule above, and the rule after it
+       shows the hovered row's. */
+    .outcome-table:has(td.data-table-bar:hover) .outcome-tip {
+        display: none;
+    }
+
+    .outcome-table tr:has(td.data-table-bar:hover) .outcome-tip {
+        display: block;
+    }
+}
+
 /* Loading, the bars keep their shapes and colors, faint, with no figures,
    and the key is a bar on its text line. */
 .skeleton-bar.outcome-split,
