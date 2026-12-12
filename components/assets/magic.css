@@ -7580,6 +7580,13 @@ button.outcome-split:focus-visible {
     gap: 2px;
 }
 
+/* The swipe screens' docks and the filter sheet's Reset and Apply are
+   separate buttons, so they keep the kit's regular gap. */
+.swipe-dock-pair > .action-dock,
+.card-filter-sheet .sheet-dock {
+    gap: var(--space-2);
+}
+
 /* A deck's two views are two screens, so their switch reads as tabs: two
    equal halves across the page at a button's height, the same distance from
    the head above and the cards below on both views. */
