@@ -7051,42 +7051,72 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     padding: 0 var(--space-4);
 }
 
-/* A row's exact percents, in a chip over its bars while either bar holds
-   focus (a tap or the keyboard) or the pointer is on them. It hangs from
-   the bars' right edge and wraps at the table's width, so it never leaves
-   the table, and it sits over the row above, moving nothing. Over rows it
-   is a filled tag: its tint on the page's color, not see-through. */
+/* The split bar is a button that toggles its row's percents; it draws as
+   the bar alone. The removed bar toggles them too, to a tap. */
+button.outcome-split {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+button.outcome-split:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+.outcome-table .outcome-removed-bar {
+    cursor: pointer;
+}
+
+/* A row's exact percents, in a bubble with the hint popover's surface and
+   type, floating just under the row and over the rows below it, moving
+   nothing. It hangs from the bars' right edge and wraps at the panel's
+   width, so it never leaves the screen. When the window has no room under
+   the row, the script that opens it marks it data-above and it floats over
+   the row instead. */
 .outcome-table td.data-table-bar:last-child {
     position: relative;
 }
 
-.chart-tip.outcome-tip {
+.outcome-tip {
     display: none;
-    top: 0;
-    right: var(--space-4);
-    left: auto;
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + var(--space-1));
+    right: 1px;
+    box-sizing: border-box;
     width: max-content;
     max-width: calc(100cqw - 2 * var(--space-4));
-    transform: translateY(-100%);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--panel-radius);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-md);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.55;
+    text-align: left;
     white-space: normal;
-    --tone-base: var(--bg-primary);
-    background-color: color-mix(in srgb, var(--tone) 12%, var(--tone-base));
 }
 
-.outcome-table tr:has(:is(.outcome-split, .outcome-removed-bar):focus) .outcome-tip {
+.outcome-tip[data-above] {
+    top: auto;
+    bottom: calc(100% + var(--space-1));
+}
+
+.outcome-tip.open {
     display: block;
+    animation: hint-in 180ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
-@media (hover: hover) {
-    /* The row under the pointer wins over a focused one: this hides every
-       chip with the weight of the focus rule above, and the rule after it
-       shows the hovered row's. */
-    .outcome-table:has(td.data-table-bar:hover) .outcome-tip {
-        display: none;
-    }
-
-    .outcome-table tr:has(td.data-table-bar:hover) .outcome-tip {
-        display: block;
+@media (prefers-reduced-motion: reduce) {
+    .outcome-tip.open {
+        animation: none;
     }
 }
 

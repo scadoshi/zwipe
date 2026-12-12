@@ -172,25 +172,63 @@ pub fn ActivityHeatmap(layout: HeatLayout, rest: Vec<String>, label: String) -> 
 /// `name` of chips, then per row one bar split into the dealt cards added, skipped and saved to
 /// a maybeboard, each segment in its Totals column's color with its percent inside where it
 /// fits, and a bar of the added cards later removed. Over it a key names the split's colors.
-/// A row's bars, tapped, focused or under a pointer, read every percent in a chip over them.
-/// Tapping a name's chip eases `reveal`'s content for its row open under it, one row at a time.
+/// Tapping a row's bars floats every percent in a bubble just under the row, one row at a time;
+/// a tap anywhere else, the same bars again or Escape closes it. Tapping a name's chip eases
+/// `reveal`'s content for its row open under it, one row at a time.
 #[component]
 pub fn OutcomeTable(
     name: &'static str,
     rows: Vec<OutcomeRow>,
     reveal: Callback<String, Element>,
 ) -> Element {
+    let mut tip_key: Signal<Option<String>> = use_signal(|| None);
+    use_effect(move || {
+        let Some(key) = tip_key() else {
+            return;
+        };
+        spawn(async move {
+            let mut eval = document::eval(TIP_AWAY_JS);
+            if eval.send(key.clone()).is_err() {
+                return;
+            }
+            if eval.recv::<bool>().await.is_ok() && tip_key.peek().as_deref() == Some(key.as_str())
+            {
+                tip_key.set(None);
+            }
+        });
+    });
+    let open = tip_key();
     let rows: Vec<ChipTableRow> = rows
         .into_iter()
         .map(|row| {
             let detail = row.detail();
+            let is_open = open.as_deref() == Some(row.key.as_str());
+            let toggle = move |key: String| {
+                move |_: MouseEvent| {
+                    if tip_key.peek().as_deref() == Some(key.as_str()) {
+                        tip_key.set(None);
+                    } else {
+                        tip_key.set(Some(key.clone()));
+                    }
+                }
+            };
             let cells = vec![
                 Some(rsx! {
-                    OutcomeSplit { split: row.split, detail: detail.clone() }
+                    OutcomeSplit {
+                        split: row.split,
+                        detail: detail.clone(),
+                        open: is_open,
+                        ontoggle: toggle(row.key.clone()),
+                    }
                 }),
                 Some(rsx! {
-                    RemovedBar { removed: row.removed }
-                    span { class: "chart-tip tag outcome-tip", "aria-hidden": "true", {detail} }
+                    RemovedBar { removed: row.removed, ontoggle: toggle(row.key.clone()) }
+                    span {
+                        class: if is_open { "outcome-tip open" } else { "outcome-tip" },
+                        "data-key": "{row.key}",
+                        "aria-hidden": "true",
+                        {detail}
+                    }
                 }),
             ];
             ChipTableRow {
@@ -222,14 +260,61 @@ pub fn OutcomeTable(
     }
 }
 
+/// Watches the page while a row's percents bubble is open, told the row's key first. It sets the
+/// bubble over its row instead of under it when the window has no room below and does above,
+/// then sends once on a pointer press outside the row's bars and bubble, or on Escape. It stops
+/// quietly once that bubble is shut, so a listener left from an earlier opening never closes a
+/// later one.
+const TIP_AWAY_JS: &str = r#"
+const key = await dioxus.recv();
+const tip = [...document.querySelectorAll('.outcome-tip.open')].find((t) => t.dataset.key === key);
+if (tip) {
+  const row = tip.closest('tr');
+  tip.removeAttribute('data-above');
+  const below = tip.getBoundingClientRect();
+  const above = row.getBoundingClientRect().top - below.height;
+  if (below.bottom > window.innerHeight - 8 && above > 8) tip.setAttribute('data-above', '');
+  const live = () => tip.isConnected && tip.classList.contains('open');
+  const own = (t) => row.contains(t) && t.closest && t.closest('.outcome-split, .outcome-removed-bar, .outcome-tip');
+  const stop = () => {
+    document.removeEventListener('pointerdown', down, true);
+    document.removeEventListener('keydown', esc, true);
+  };
+  const down = (e) => {
+    if (!live()) return stop();
+    if (own(e.target)) return;
+    stop();
+    dioxus.send(true);
+  };
+  const esc = (e) => {
+    if (!live()) return stop();
+    if (e.key !== 'Escape') return;
+    stop();
+    dioxus.send(true);
+  };
+  document.addEventListener('pointerdown', down, true);
+  document.addEventListener('keydown', esc, true);
+}
+"#;
+
 /// A row's dealt cards as one bar: a segment per outcome with a share, as wide as its share and
-/// never too thin to see, its percent inside when the segment has room. `detail` is the bar's
-/// reading for a screen reader. The bar takes focus, from a tap or the keyboard, which is what
-/// brings up its row's chip.
+/// never too thin to see, its percent inside when the segment has room. The bar is a button,
+/// the row's one keyboard stop, that toggles its row's percents bubble; `open` says whether the
+/// bubble shows, and `detail`, what it reads, names the button for a screen reader.
 #[component]
-fn OutcomeSplit(split: Split, detail: String) -> Element {
+fn OutcomeSplit(
+    split: Split,
+    detail: String,
+    open: bool,
+    ontoggle: EventHandler<MouseEvent>,
+) -> Element {
     rsx! {
-        span { class: "outcome-split", role: "img", tabindex: "0", "aria-label": "{detail}",
+        button {
+            r#type: "button",
+            class: "outcome-split",
+            "aria-label": "{detail}",
+            "aria-expanded": "{open}",
+            onclick: move |evt| ontoggle.call(evt),
             for (kind , pct) in split.segments().into_iter().filter(|(_, pct)| *pct > 0) {
                 span { key: "{kind.label()}", class: "outcome-seg {tone(kind)}", style: "--share: {pct};",
                     span { class: "outcome-seg-value", "aria-hidden": "true", "{pct}%" }
@@ -240,12 +325,14 @@ fn OutcomeSplit(split: Split, detail: String) -> Element {
 }
 
 /// A row's removed share as a short bar with the percent after it; an empty track with nothing
-/// added to take a share of. A tap focuses it for its row's chip; the keyboard reaches the chip
-/// through the split bar alone, one stop a row.
+/// added to take a share of. A tap toggles its row's percents bubble as the split bar does; the
+/// keyboard reaches the bubble through the split bar alone, one stop a row.
 #[component]
-fn RemovedBar(removed: Option<u32>) -> Element {
+fn RemovedBar(removed: Option<u32>, ontoggle: EventHandler<MouseEvent>) -> Element {
     rsx! {
-        span { class: "outcome-removed-bar {tone(RateKind::Removed)}", tabindex: "-1",
+        span {
+            class: "outcome-removed-bar {tone(RateKind::Removed)}",
+            onclick: move |evt| ontoggle.call(evt),
             if let Some(pct) = removed {
                 if pct > 0 {
                     span { class: "outcome-removed-fill", style: "--share: {pct};" }
@@ -333,9 +420,14 @@ mod tests {
         );
         assert_eq!(html.matches("home-week-swatch").count(), 3, "{html}");
         assert_eq!(
-            html.matches(r#"class="chart-tip tag outcome-tip""#).count(),
+            html.matches(r#"class="outcome-tip""#).count(),
             2,
-            "a chip per row: {html}"
+            "a shut bubble per row: {html}"
+        );
+        assert_eq!(
+            html.matches(r#"aria-expanded="false""#).count(),
+            2,
+            "{html}"
         );
         assert!(!html.contains("title="), "{html}");
         assert_eq!(html.matches("stat-chip-muted").count(), 1, "{html}");
