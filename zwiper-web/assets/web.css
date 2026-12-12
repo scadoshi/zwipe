@@ -912,20 +912,25 @@ body {
        shares the details' line rather than taking one of its own, so the
        card keeps its height; the outer columns keep the details clear of
        the docks, and a set's name too long for the middle ends in an
-       ellipsis. */
+       ellipsis. It rises into the empty band under the middle card, over
+       the stage, and its lines sit closer than a phone's, so the card keeps
+       the height it has with one line of chips under it. */
     .web-flow-info {
+        position: relative;
+        z-index: 1;
         flex: none;
         display: grid;
         grid-template-columns: minmax(16rem, 1fr) minmax(0, auto) minmax(16rem, 1fr);
         align-items: end;
         gap: var(--space-2);
-        padding-top: var(--space-4);
+        margin-top: calc(-1 * var(--space-4));
     }
 
     .web-flow-info > .printing-info {
         grid-row: 1;
         grid-column: 2;
         align-items: center;
+        gap: var(--space-1);
     }
 
     .web-flow-info > .printing-info > .card-details-facts {
