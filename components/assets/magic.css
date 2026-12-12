@@ -7087,13 +7087,18 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     }
 }
 
-/* Loading, the bars keep their shapes and colors, faint, with no figures,
-   and the key is a bar on its text line. */
+/* Loading, the bars keep their shapes and colors, faint, with no figures:
+   the split's segments on no track, the removed fill on its track. The key
+   is a bar on its text line. */
 .skeleton-bar.outcome-split,
 .skeleton-bar.outcome-removed-bar {
     height: 1.15rem;
     border-radius: 4px;
     background-color: transparent;
+}
+
+.skeleton-bar.outcome-removed-bar {
+    background-color: color-mix(in srgb, var(--tone) 14%, transparent);
 }
 
 .skeleton-bar :is(.outcome-seg, .outcome-removed-fill) {
