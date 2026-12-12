@@ -6784,9 +6784,7 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 }
 
 /* A row's label may be a chip to tap, such as an Oracle tag that opens its
-   description; a long one wraps inside the chip at its hyphens. Its
-   longest word stays whole, so the column sizes to it and a short chip
-   hugs its text. */
+   description; a long one wraps inside the chip, at its hyphens first. */
 .data-table th .chip {
     max-width: 100%;
     text-align: left;
@@ -6809,49 +6807,31 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     padding-right: 1px;
 }
 
-/* An Oracle tags table reads its panel's width, not the window's, so a
-   narrow panel on a wide window and a phone behave alike. */
+/* A profile table (Card roles, Oracle tags) reads its panel's width, not the
+   window's, so a narrow panel on a wide window and a phone behave alike. */
 :where(:has(> .tag-data-table)) {
     container-type: inline-size;
 }
 
-/* Its tag cell keeps a floor no column share can take (an empty line that
-   wide), so a tag wraps at its hyphens first and only a word too long for
-   the cell breaks inside, and the table never runs past its panel. A
-   narrow panel keeps room for a usual word and its hyphen (repeatable-);
-   from a 360 phone's panel up, for the longest real word
-   (planeswalkerfall). A short chip still hugs its text. */
-.tag-data-table tbody th::before {
-    content: "";
-    display: block;
-    width: 6.25rem;
-    height: 0;
+/* Its columns come from the panel's width alone, never from the names in
+   it, so two tables in panels of one width line up column for column, and
+   a placeholder table lines up with the loaded one. Each bar column is a
+   third of what the panel has past 17rem, the room the longest name
+   (Repeatable creature tokens) takes on one line with the row's padding,
+   and a fifth of the panel at most, so in a wide panel the names get room
+   too. It never drops under 3rem, a column name's width: on a phone the
+   name column gives way instead and a long name wraps inside its chip. */
+.tag-data-table {
+    table-layout: fixed;
 }
 
-@container (min-width: 18.5rem) {
-    .tag-data-table tbody th::before {
-        width: 8.35rem;
-    }
+.tag-data-table thead .data-table-bar {
+    width: clamp(3rem, (100cqw - 17rem) / 3, 20cqw);
 }
 
+/* A narrow name column breaks a word too long for it inside the chip. */
 .tag-data-table tbody th .chip {
     overflow-wrap: anywhere;
-}
-
-/* In a panel wide enough, each bar column keeps one width and the tag takes
-   the rest, so a long name stays on one line; narrower, the bars size to
-   their content and give way. */
-@container (min-width: 28rem) {
-    .tag-data-table .data-table-bar {
-        width: 5.5rem;
-    }
-}
-
-/* A panel with room to spare for any name gives it to the bars. */
-@container (min-width: 48rem) {
-    .tag-data-table .data-table-bar {
-        width: 20%;
-    }
 }
 
 /* Playstyle's Summary figures (SummaryRows) sit side by side on one line at
@@ -6872,6 +6852,14 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     padding-inline: 0;
 }
 
+/* A 360 phone keeps the three on one line with less room around them. */
+@media (max-width: 379px) {
+    .flex-col.summary-figures {
+        column-gap: var(--space-2);
+        padding-inline: var(--space-2);
+    }
+}
+
 @media (min-width: 900px) {
     .flex-col.summary-figures {
         column-gap: 5rem;
@@ -6880,10 +6868,8 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 
 /* With Decks its only bar column (a profile whose server sends no cards or
    impact), that bar takes the room the other two would. */
-@container (min-width: 28rem) {
-    .tag-data-table.data-table-one-bar .data-table-bar {
-        width: 60%;
-    }
+.tag-data-table.data-table-one-bar thead .data-table-bar {
+    width: clamp(3rem, 100cqw - 17rem, 60cqw);
 }
 
 .data-bar {
@@ -6943,6 +6929,11 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     display: inline-block;
     height: 0.8em;
     vertical-align: middle;
+}
+
+/* A ghost row stands as tall as a loaded row, whose name is a chip. */
+.data-table .data-table-ghost-label {
+    height: var(--chip-h);
 }
 
 /* Number columns share one width, so tables stacked on a page line their

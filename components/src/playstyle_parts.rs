@@ -118,7 +118,7 @@ pub fn SummaryGhost() -> Element {
     rsx! {
         div { class: "flex-col summary-figures", "aria-hidden": "true",
             div { class: "settings-row info-row-stacked",
-                span { class: "settings-row-label", GhostText { chars: width(model::SUMMARY_DECKS) } }
+                span { class: "settings-row-label", {label_ghost(model::SUMMARY_DECKS)} }
                 span { class: "info-row-value", GhostText { chars: 2 } }
             }
             for (label, pips) in [
@@ -126,7 +126,7 @@ pub fn SummaryGhost() -> Element {
                 (model::SUMMARY_TOP_COLOR, &[Color::White][..]),
             ] {
                 div { key: "{label}", class: "settings-row info-row-stacked",
-                    span { class: "settings-row-label", GhostText { chars: width(label) } }
+                    span { class: "settings-row-label", {label_ghost(label)} }
                     span { class: "info-row-value identity-pips",
                         for &color in pips {
                             span { key: "{color:?}", class: "ghost-box",
@@ -138,6 +138,15 @@ pub fn SummaryGhost() -> Element {
                 }
             }
         }
+    }
+}
+
+/// A Summary label's ghost, as wide as `label` drawn: its characters plus the page's 0.1em
+/// letter spacing after each, which a plain `ch` width leaves out.
+fn label_ghost(label: &str) -> Element {
+    let chars = width(label);
+    rsx! {
+        span { class: "skeleton-bar ghost-text", style: "width: calc({chars} * (1ch + 0.1em));" }
     }
 }
 
@@ -352,7 +361,7 @@ pub fn StapleColorChips(
 }
 
 /// The Staples Type and Color rows while Playstyle loads, All picked in each: the types most
-/// staples lists hold and a typical three-color list, so the rows wrap where loaded rows do.
+/// staples lists hold and a typical four-color list, so the rows wrap where loaded rows do.
 #[component]
 pub fn StaplesControlsGhost() -> Element {
     rsx! {
@@ -368,7 +377,7 @@ pub fn StaplesControlsGhost() -> Element {
         ChipRowGhost {
             label: model::COLOR,
             chips: iter::once(ChipGhostItem::words(model::ALL, true))
-                .chain([Color::White, Color::Blue, Color::Black].map(ChipGhostItem::Pip))
+                .chain([Color::White, Color::Blue, Color::Black, Color::Red].map(ChipGhostItem::Pip))
                 .collect::<Vec<_>>(),
         }
     }
@@ -420,7 +429,7 @@ fn ProfileTableGhost(name: &'static str, labels: Vec<u16>) -> Element {
             tbody {
                 for (i, chars) in labels.into_iter().enumerate() {
                     tr { key: "{i}",
-                        th { scope: "row", {table_ghost(chars)} }
+                        th { scope: "row", class: "data-table-ghost-label", {table_ghost(chars)} }
                         for (tone, percent) in ghost_bars(i) {
                             td { class: "data-table-bar",
                                 DataBarGhost { percent, tone }

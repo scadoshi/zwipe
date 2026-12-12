@@ -196,9 +196,9 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".tag-data-table tbody th::before",
-        Want::Has("width: 6.25rem;"),
-        "966dbd852: the tag column keeps a floor in a narrow panel",
+        ".tag-data-table",
+        Want::Has("table-layout: fixed;"),
+        "two profile tables in panels of one width line their columns up",
     ),
     (
         "",
