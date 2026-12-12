@@ -95,7 +95,7 @@ impl Driver {
 const PASS_GHOST_ROWS: usize = 10;
 
 /// The screen while its first fetch is out, every section open as it
-/// arrives: Activity ([`ActivityYearGhost`]), Card roles and Oracle tags
+/// arrives: the year ([`ActivityYearGhost`]), Card roles and Oracle tags
 /// ([`ActivityRatesGhost`]), then the Most skipped group, its rows a thumb
 /// and a bar.
 #[component]
@@ -115,9 +115,10 @@ fn ActivitySkeleton() -> Element {
     }
 }
 
-/// How the user picks: the Activity, Card roles and Oracle tags sections,
-/// each always open, then their hard passes as card rows. A failed first fetch says so; an account with nothing swiped yet
-/// gets one line.
+/// How the user picks: the year with no heading, the Card roles and Oracle
+/// tags sections, each always open, then their hard passes as card rows. A
+/// failed first fetch says so; an account with nothing swiped yet gets one
+/// line.
 #[component]
 pub fn Activity() -> Element {
     let driver = Driver {

@@ -25,38 +25,36 @@ const TOTALS_GHOST_HEIGHTS: [u8; 4] = [70, 100, 20, 35];
 /// The Totals chart's ghost labels, as wide as the four outcomes' labels.
 const TOTALS_GHOST_LABELS: [u16; 4] = [5, 7, 10, 7];
 
-/// The Activity section while it loads: the heatmap's cells and its readout tags, then the
-/// Totals chart's columns and labels.
+/// The year while it loads, with no heading as when loaded: the heatmap's cells and its readout
+/// tags, then the Totals chart's columns and labels.
 #[component]
 pub fn ActivityYearGhost() -> Element {
     rsx! {
-        PlainSectionGhost { chars: model::Section::Activity.title().len(), hint: true, class: "row-enter",
-            div { class: "web-activity-year-body",
-                div { class: "web-activity-heat",
-                    HeatCellsGhost { columns: ACTIVITY_GHOST_COLUMNS }
-                    div { class: "heat-readout",
-                        div { class: "heat-readout-row",
-                            for words in model::READOUT_GHOST_TAGS {
-                                span { key: "{words}", class: "tag heat-readout-tag ghost-box", {words} }
-                            }
+        div { class: "row-enter web-activity-year-body",
+            div { class: "web-activity-heat",
+                HeatCellsGhost { columns: ACTIVITY_GHOST_COLUMNS }
+                div { class: "heat-readout",
+                    div { class: "heat-readout-row",
+                        for words in model::READOUT_GHOST_TAGS {
+                            span { key: "{words}", class: "tag heat-readout-tag ghost-box", {words} }
                         }
                     }
                 }
-                div { class: "activity-outcomes activity-ghost-chart",
-                    div { class: "chart-label",
-                        span { class: "chart-title ghost-box", {model::TOTALS} }
-                    }
-                    div { class: "activity-ghost-bars",
-                        for (i, pct) in TOTALS_GHOST_HEIGHTS.into_iter().enumerate() {
-                            div { key: "{i}", class: "activity-ghost-column",
-                                div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;" }
-                            }
+            }
+            div { class: "activity-outcomes activity-ghost-chart",
+                div { class: "chart-label",
+                    span { class: "chart-title ghost-box", {model::TOTALS} }
+                }
+                div { class: "activity-ghost-bars",
+                    for (i, pct) in TOTALS_GHOST_HEIGHTS.into_iter().enumerate() {
+                        div { key: "{i}", class: "activity-ghost-column",
+                            div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;" }
                         }
                     }
-                    div { class: "activity-ghost-labels",
-                        for (i, chars) in TOTALS_GHOST_LABELS.into_iter().enumerate() {
-                            span { key: "{i}", class: "activity-ghost-label", GhostText { chars } }
-                        }
+                }
+                div { class: "activity-ghost-labels",
+                    for (i, chars) in TOTALS_GHOST_LABELS.into_iter().enumerate() {
+                        span { key: "{i}", class: "activity-ghost-label", GhostText { chars } }
                     }
                 }
             }

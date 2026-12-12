@@ -1119,7 +1119,7 @@ body {
 }
 
 /* Below the breakpoint the sections are one column, in the app's order:
-   Activity, Card roles, Oracle tags, then Most skipped, which sits in the
+   the year, Card roles, Oracle tags, then Most skipped, which sits in the
    left column on a wide window. */
 @media (max-width: 899px) {
     .web-activity {

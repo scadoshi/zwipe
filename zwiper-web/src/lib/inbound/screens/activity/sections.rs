@@ -17,8 +17,8 @@ use zwipe_ui::screens::activity::{PASSES_TITLE, Section};
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 
-/// The Activity section: the year's heatmap over the Totals columns, left out with nothing to
-/// show.
+/// The year's heatmap over the Totals columns, under the counts with no heading of its own,
+/// left out with nothing to show.
 #[component]
 pub fn ActivityYear(activity: HttpActivity) -> Element {
     let has_days = !activity.days.is_empty();
@@ -27,24 +27,19 @@ pub fn ActivityYear(activity: HttpActivity) -> Element {
     rsx! {
         if has_days || has_outcomes {
             div { class: "web-activity-year",
-                PlainSection {
-                    title: Section::Activity.title(),
-                    class: "row-enter",
-                    hint: rsx! { HintButton { topic: HintTopic::Activity } },
-                    div { class: "web-activity-year-body",
-                        if has_days {
-                            div { class: "web-activity-heat",
-                                ActivityHeatmap {
-                                    layout: activity::heat_layout(activity.through, &activity.days),
-                                    rest: activity::year_tags(&activity.days).to_vec(),
-                                    label: activity::year_line(&activity.days),
-                                }
+                div { class: "row-enter web-activity-year-body",
+                    if has_days {
+                        div { class: "web-activity-heat",
+                            ActivityHeatmap {
+                                layout: activity::heat_layout(activity.through, &activity.days),
+                                rest: activity::year_tags(&activity.days).to_vec(),
+                                label: activity::year_line(&activity.days),
                             }
                         }
-                        if has_outcomes {
-                            div { class: "activity-outcomes",
-                                BarChart { label: zwipe_ui::screens::activity::TOTALS, bars: activity::outcome_bars(&outcomes), label_case: LabelCase::AsIs }
-                            }
+                    }
+                    if has_outcomes {
+                        div { class: "activity-outcomes",
+                            BarChart { label: zwipe_ui::screens::activity::TOTALS, bars: activity::outcome_bars(&outcomes), label_case: LabelCase::AsIs }
                         }
                     }
                 }

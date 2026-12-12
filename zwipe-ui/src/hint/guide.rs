@@ -57,7 +57,7 @@ impl HintTopic {
             | Self::SuggestionTagChart
             | Self::SuggestionStaples => Some("playstyle"),
             Self::SuggestionList => Some("commander-suggestions"),
-            Self::Activity | Self::TagRates | Self::HardPasses => Some("activity"),
+            Self::TagRates | Self::HardPasses => Some("activity"),
             Self::Password
             | Self::Email
             | Self::Verification
@@ -128,7 +128,7 @@ mod tests {
             .collect()
     }
 
-    const TOPICS: [HintTopic; 46] = [
+    const TOPICS: [HintTopic; 45] = [
         HintTopic::Password,
         HintTopic::Email,
         HintTopic::Verification,
@@ -171,7 +171,6 @@ mod tests {
         HintTopic::SuggestionTagChart,
         HintTopic::SuggestionList,
         HintTopic::SuggestionStaples,
-        HintTopic::Activity,
         HintTopic::RoleRates,
         HintTopic::TagRates,
         HintTopic::HardPasses,

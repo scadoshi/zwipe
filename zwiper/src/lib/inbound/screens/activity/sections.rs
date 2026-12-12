@@ -23,13 +23,13 @@ use crate::inbound::screens::deck::card::components::card_row::{
     CardRow, OtagDescribe, OtagExamplesOpen,
 };
 
-/// The screen's three sections, each always open: Activity, the year's
-/// heatmap with its totals under it and what the user's swipes came to as
-/// columns; Card roles, the picked share per role, its chips revealing
+/// The screen's three sections, each always open: the year's heatmap with
+/// what the user's swipes came to as columns under it, with no heading of
+/// its own under the screen's title; Card roles, the picked share per role, its chips revealing
 /// the oracle tags swiped under each; and Oracle tags, the tags whose share
 /// stands out most from other players', each revealing its description. The
 /// last two share one [`RateChips`] pick of Added, Skipped, Maybeboard or
-/// Removed. Activity is left out when it has nothing to show; Card roles
+/// Removed. The year is left out when it has nothing to show; Card roles
 /// and Oracle tags stay, with a line saying what fills them.
 #[component]
 pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Action>) -> Element {
@@ -129,12 +129,7 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
     };
     rsx! {
         if shows_year {
-            PlainSection {
-                title: Section::Activity.title(),
-                class: "row-enter",
-                hint: rsx! {
-                    HintButton { topic: HintTopic::Activity }
-                },
+            div { class: "row-enter web-activity-year-body",
                 if let Some(layout) = heat {
                     ActivityHeatmap {
                         layout,

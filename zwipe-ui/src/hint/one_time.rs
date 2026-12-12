@@ -426,11 +426,23 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::Activity => content(
             "Activity",
             vec![
+                bullet(vec![text(
+                    "Your swipes and searches each day over the last year, a darker square for a busier day",
+                )]),
+                bullet(vec![text(
+                    "A lit square is one of your biggest days. Select a square to see its counts",
+                )]),
                 bullet(vec![
-                    key("Activity"),
-                    text(
-                        " maps your swipes and searches over the last year, and what the cards dealt to your decks came to",
-                    ),
+                    key("Totals"),
+                    text(" is what the cards dealt to your decks came to: "),
+                    key("Added"),
+                    text(" and "),
+                    key("Maybeboard"),
+                    text(" you kept, "),
+                    key("Skipped"),
+                    text(" you passed on, and "),
+                    key("Removed"),
+                    text(" you later took out"),
                 ]),
                 bullet(vec![
                     key("Card roles"),

@@ -2,8 +2,8 @@
 //! heatmap, what their swipes came to, their rates by card role and oracle
 //! tag, and the cards they keep passing on. Reached from Home's counters.
 //!
-//! The counts are the hero at the top, the Activity section spans the page
-//! under them so the year's heatmap reads at size, and under it Most skipped
+//! The counts head the page, the year spans the page under them with no
+//! heading of its own so the heatmap reads at size, and under it Most skipped
 //! takes the left column, Card roles and Oracle tags the right. Every section
 //! is a plain heading over a body that is always shown.
 
@@ -36,8 +36,8 @@ use crate::inbound::telemetry;
 /// Ghost rows in Most skipped while it loads.
 const PASS_GHOST_ROWS: usize = 10;
 
-/// Activity while it loads, in the loaded screen's layout: the Activity
-/// section at the page's width, then Most skipped beside Card roles and
+/// Activity while it loads, in the loaded screen's layout: the year at the
+/// page's width, then Most skipped beside Card roles and
 /// Oracle tags, every section open.
 #[component]
 fn ActivitySkeleton() -> Element {

@@ -97,8 +97,6 @@ pub enum HintTopic {
     SuggestionList,
     /// Playstyle's Staples.
     SuggestionStaples,
-    /// Activity's heatmap and totals.
-    Activity,
     /// Activity's Card roles chart.
     RoleRates,
     /// Activity's Oracle tags chart.
@@ -109,7 +107,7 @@ pub enum HintTopic {
 
 impl HintTopic {
     /// Every topic, in the app's order.
-    pub const ALL: [Self; 46] = [
+    pub const ALL: [Self; 45] = [
         Self::Password,
         Self::Email,
         Self::Verification,
@@ -152,7 +150,6 @@ impl HintTopic {
         Self::SuggestionTagChart,
         Self::SuggestionList,
         Self::SuggestionStaples,
-        Self::Activity,
         Self::RoleRates,
         Self::TagRates,
         Self::HardPasses,
@@ -201,7 +198,6 @@ impl HintTopic {
             Self::RoleChart | Self::SuggestionRoleChart | Self::RoleRates => "Card roles",
             Self::SuggestionList => "Suggested commanders",
             Self::SuggestionStaples => "Staples",
-            Self::Activity => "Activity",
             Self::HardPasses => "Most skipped",
         }
     }
@@ -497,26 +493,6 @@ impl HintTopic {
                 bullet(vec![text(
                     "Basic lands are left out. Select a Type or Color chip to narrow it",
                 )]),
-            ],
-            Self::Activity => vec![
-                bullet(vec![text(
-                    "Your swipes and searches each day over the last year, a darker square for a busier day",
-                )]),
-                bullet(vec![text(
-                    "A lit square is one of your biggest days. Select a square to see its counts",
-                )]),
-                bullet(vec![
-                    key("Totals"),
-                    text(" is what the cards dealt to your decks came to: "),
-                    key("Added"),
-                    text(" and "),
-                    key("Maybeboard"),
-                    text(" you kept, "),
-                    key("Skipped"),
-                    text(" you passed on, and "),
-                    key("Removed"),
-                    text(" you later took out"),
-                ]),
             ],
             Self::RoleRates => vec![
                 bullet(vec![

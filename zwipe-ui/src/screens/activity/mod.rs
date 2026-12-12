@@ -257,7 +257,7 @@ impl State {
             .collect()
     }
 
-    /// Whether the Activity section draws: there is a day for the heatmap or an outcome for Totals.
+    /// Whether the year (heatmap and Totals) draws: there is a day for the heatmap or an outcome for Totals.
     fn shows_year(&self) -> bool {
         self.shows_heatmap() || self.shows_totals()
     }
