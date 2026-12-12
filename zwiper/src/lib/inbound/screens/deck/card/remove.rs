@@ -10,8 +10,8 @@ use std::future::Future;
 use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, Mounted, REMOVE_LABELS,
-    RootModel, ToastOptions, Toasts, use_back_online, use_mounted, use_toast,
+    DeckDrawerSheet, DeckOpener, DockAction, DockButtonGhost, DockFilter, FromRow, Mounted,
+    REMOVE_LABELS, RootModel, ToastOptions, Toasts, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -668,35 +668,42 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                     right_tone: REMOVE_LABELS.right_tone,
                     card_on_top: !no_card,
                     can_undo,
+                    ghost: loading,
                     labeled: false,
                     on_undo: move |()| driver.dispatch(Action::Undo),
                 div { class: "action-dock",
-                    DockFilter {
-                        label: remove_cards::FILTER,
-                        dot: !filter_builder.read().is_empty() || filter_builder.read().sort().is_some(),
-                        onclick: move |()| filters_overlay_open.set(true),
-                    }
-                    DockAction {
-                        label: remove_cards::REFRESH,
-                        icon: icons::REFRESH,
-                        onclick: move |()| {
-                            // Refresh rewinds the stack, which ends any entrance.
-                            entering.set(None);
-                            driver.dispatch(Action::Refresh);
-                            if filter_builder.peek().sort() == Some(CardSortKey::Random) {
-                                driver.bump_filter();
-                            }
-                        },
-                    }
-                    button {
-                        class: "action-dock-btn",
-                        "aria-label": "Card details",
-                        disabled: no_card,
-                        onclick: move |_| {
-                            let mut open = show_details;
-                            open.toggle();
-                        },
-                        EyeIcon {}
+                    if loading {
+                        DockButtonGhost {}
+                        DockButtonGhost {}
+                        DockButtonGhost {}
+                    } else {
+                        DockFilter {
+                            label: remove_cards::FILTER,
+                            dot: !filter_builder.read().is_empty() || filter_builder.read().sort().is_some(),
+                            onclick: move |()| filters_overlay_open.set(true),
+                        }
+                        DockAction {
+                            label: remove_cards::REFRESH,
+                            icon: icons::REFRESH,
+                            onclick: move |()| {
+                                // Refresh rewinds the stack, which ends any entrance.
+                                entering.set(None);
+                                driver.dispatch(Action::Refresh);
+                                if filter_builder.peek().sort() == Some(CardSortKey::Random) {
+                                    driver.bump_filter();
+                                }
+                            },
+                        }
+                        button {
+                            class: "action-dock-btn",
+                            "aria-label": "Card details",
+                            disabled: no_card,
+                            onclick: move |_| {
+                                let mut open = show_details;
+                                open.toggle();
+                            },
+                            EyeIcon {}
+                        }
                     }
                     DeckOpener {
                         fill: deck_drawer.read().as_ref().and_then(|d| d.fill),

@@ -33,11 +33,15 @@ pub fn use_details_eye(sheet: Signal<bool>) -> DetailsEye {
     }
 }
 
-/// The eye as a dock button below the breakpoint, disabled while there is no card.
+/// The eye as a dock button below the breakpoint, disabled while there is no card, and its ghost
+/// while `ghost`.
 #[component]
-pub fn DockEye(eye: DetailsEye, disabled: bool) -> Element {
+pub fn DockEye(eye: DetailsEye, disabled: bool, #[props(default)] ghost: bool) -> Element {
     if (eye.wide)() {
         return rsx! {};
+    }
+    if ghost {
+        return rsx! { crate::DockButtonGhost {} };
     }
     rsx! {
         button {

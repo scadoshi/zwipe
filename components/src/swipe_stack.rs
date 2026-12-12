@@ -844,7 +844,8 @@ fn ExitingCard(gone: Exiting, on_end: EventHandler<Uuid>) -> Element {
 /// dock, so the whole set is one bar at every width. The buttons route as the arrow
 /// keys do ([`SwipeRoute::of`]): through `control` while `card_on_top`,
 /// else down calls `on_undo` and the rest are off. Down is off too while
-/// `can_undo` says there is nothing to undo.
+/// `can_undo` says there is nothing to undo. While `ghost`, the swipes' buttons are ghosts; the
+/// surface ghosts its own.
 #[component]
 pub fn SwipeDock(
     control: SwipeControl,
@@ -860,6 +861,9 @@ pub fn SwipeDock(
     /// Whether each button names its action beside the arrow; the app's are arrows only.
     #[props(default = true)]
     labeled: bool,
+    /// Whether the buttons are the screen's loading ghosts.
+    #[props(default)]
+    ghost: bool,
     #[props(default)] tail: Option<Element>,
     children: Element,
 ) -> Element {
@@ -867,7 +871,7 @@ pub fn SwipeDock(
         div { class: "swipe-dock-pair",
             div {
                 class: "action-dock swipe-dock",
-                crate::SwipeArrows { control, buttons, right_tone, card_on_top, on_undo, can_undo, labeled }
+                crate::SwipeArrows { control, buttons, right_tone, card_on_top, on_undo, can_undo, labeled, ghost }
                 if let Some(tail) = tail {
                     {tail}
                 }

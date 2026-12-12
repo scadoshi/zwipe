@@ -9,8 +9,9 @@ use std::collections::HashMap;
 use components::icons::{self, BoltIcon, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    ADD_LABELS, DeckDrawerSheet, DeckOpener, DockAction, DockFilter, FromRow, LoadFailed, Mounted,
-    ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted, use_toast,
+    ADD_LABELS, DeckDrawerSheet, DeckOpener, DockAction, DockButtonGhost, DockFilter, FromRow,
+    LoadFailed, Mounted, ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted,
+    use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -795,6 +796,9 @@ fn AddFor(deck_id: Uuid) -> Element {
         let model = driver.model.read();
         (model.can_undo(), model.takes_up())
     };
+    // Until the deck and the first pile land, with no swipe yet to take back, the From row and
+    // the docks are ghosts too.
+    let ghost = !load_failed && !can_undo && (deck_loading || pile == Pile::Loading);
     let labels = if takes_up {
         ADD_LABELS
     } else {
@@ -820,6 +824,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                     },
                     said: (driver.said)(),
                     at_end: pile == Pile::End,
+                    loading: ghost,
                 }
 
                 div { class : "form-container",
@@ -926,43 +931,53 @@ fn AddFor(deck_id: Uuid) -> Element {
                     // Off while the pile is loading or revealing, when no card shows to take it.
                     card_on_top: !no_card && !filter_pending && revealing.is_none(),
                     can_undo,
+                    ghost,
                     labeled: false,
                     on_undo: move |()| driver.dispatch(Action::Undo),
                 div { class: "action-dock",
-                    // Synergy on or off: constrains the stack to the commander's
-                    // synergy pool, then sorts within it. Lit while on.
-                    if shows_synergy {
-                        button {
-                            class: if filter_builder.read().synergy() { "action-dock-btn action-dock-on" } else { "action-dock-btn" },
-                            "aria-label": add_cards::SYNERGY,
-                            "aria-pressed": "{filter_builder.read().synergy()}",
-                            onclick: move |_| driver.dispatch(Action::ToggleSynergy),
-                            BoltIcon {}
+                    if ghost {
+                        if shows_synergy {
+                            DockButtonGhost {}
                         }
-                    }
-                    DockFilter {
-                        label: add_cards::FILTER,
-                        dot: shows_dot,
-                        onclick: move |()| filters_overlay_open.set(true),
-                    }
-                    DockAction {
-                        label: add_cards::REFRESH,
-                        icon: icons::REFRESH,
-                        onclick: move |()| driver.dispatch(Action::Refresh),
-                    }
-                    button {
-                        class: "action-dock-btn",
-                        "aria-label": "Card details",
-                        disabled: no_card,
-                        onclick: move |_| {
-                            let mut open = show_details;
-                            open.toggle();
-                        },
-                        EyeIcon {}
+                        DockButtonGhost {}
+                        DockButtonGhost {}
+                        DockButtonGhost {}
+                    } else {
+                        // Synergy on or off: constrains the stack to the commander's
+                        // synergy pool, then sorts within it. Lit while on.
+                        if shows_synergy {
+                            button {
+                                class: if filter_builder.read().synergy() { "action-dock-btn action-dock-on" } else { "action-dock-btn" },
+                                "aria-label": add_cards::SYNERGY,
+                                "aria-pressed": "{filter_builder.read().synergy()}",
+                                onclick: move |_| driver.dispatch(Action::ToggleSynergy),
+                                BoltIcon {}
+                            }
+                        }
+                        DockFilter {
+                            label: add_cards::FILTER,
+                            dot: shows_dot,
+                            onclick: move |()| filters_overlay_open.set(true),
+                        }
+                        DockAction {
+                            label: add_cards::REFRESH,
+                            icon: icons::REFRESH,
+                            onclick: move |()| driver.dispatch(Action::Refresh),
+                        }
+                        button {
+                            class: "action-dock-btn",
+                            "aria-label": "Card details",
+                            disabled: no_card,
+                            onclick: move |_| {
+                                let mut open = show_details;
+                                open.toggle();
+                            },
+                            EyeIcon {}
+                        }
                     }
                     DeckOpener {
                         fill: deck_drawer.read().as_ref().and_then(|d| d.fill),
-                        loading: deck_loading,
+                        loading: deck_loading || ghost,
                         open: deck_open,
                     }
                 }

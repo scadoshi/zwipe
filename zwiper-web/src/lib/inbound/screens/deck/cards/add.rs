@@ -739,6 +739,9 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let shows_synergy = state.shows_synergy();
     let can_undo = state.can_undo();
     let fill = deck_drawer.read().as_ref().and_then(|d| d.fill);
+    // Until the deck and the first pile land, with no swipe yet to take back, the From row and
+    // the docks are ghosts too.
+    let ghost = !load_failed && !can_undo && (deck_loading || pile == Pile::Loading);
     drop(state);
     let entering = driver.entering(at)();
     let buttons = labels.buttons();
@@ -761,6 +764,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                             },
                             said: driver.confirm.said(),
                             at_end: current.is_none(),
+                            loading: ghost,
                         }
                         if pile == Pile::Cards || revealing.is_some() {
                             // While the pile reveals, the stack holds its own
@@ -817,12 +821,13 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                     buttons,
                     card_on_top: has_current,
                     can_undo,
+                    ghost,
                     on_undo: move |()| driver.dispatch(Action::Undo),
                     div { class: "action-dock",
                         // Synergy on or off: constrains the stack to the commander's
                         // synergy pool, then sorts within it. Lit while on. Until the
                         // deck lands its slot ghosts, so the dock doesn't widen.
-                        if at == Source::Search && deck_loading {
+                        if at == Source::Search && (deck_loading || (ghost && shows_synergy)) {
                             DockButtonGhost {}
                         } else if shows_synergy {
                             button {
@@ -833,20 +838,25 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                                 BoltIcon {}
                             }
                         }
-                        DockFilter {
-                            label: add_cards::FILTER,
-                            dot,
-                            onclick: move |()| filter_open.set(true),
+                        if ghost {
+                            DockButtonGhost {}
+                            DockButtonGhost {}
+                        } else {
+                            DockFilter {
+                                label: add_cards::FILTER,
+                                dot,
+                                onclick: move |()| filter_open.set(true),
+                            }
+                            button {
+                                class: "action-dock-btn",
+                                "aria-label": add_cards::REFRESH,
+                                onclick: move |_| driver.dispatch(Action::Refresh),
+                                DockIcon { path: REFRESH }
+                            }
                         }
-                        button {
-                            class: "action-dock-btn",
-                            "aria-label": add_cards::REFRESH,
-                            onclick: move |_| driver.dispatch(Action::Refresh),
-                            DockIcon { path: REFRESH }
-                        }
-                        DockEye { eye, disabled: !has_current }
+                        DockEye { eye, disabled: !has_current, ghost }
                         if !deck_column {
-                            DeckOpener { fill, loading: deck_loading, open: deck_open }
+                            DeckOpener { fill, loading: deck_loading || ghost, open: deck_open }
                         }
                     }
                 }

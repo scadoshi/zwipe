@@ -2,7 +2,7 @@
 
 use components::icons::{DockIcon, EyeIcon, SEND};
 use components::swipe_stack::{Swipe, SwipeDock, use_swipe_control};
-use components::{SEND_TO_ACTION, SwipePile};
+use components::{DockButtonGhost, SEND_TO_ACTION, SwipePile};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::stack::browse::{self, Pile};
@@ -58,6 +58,8 @@ pub fn BrowseSwipe(
     let control = use_swipe_control();
     let current = view.current();
     let no_card = current.is_none();
+    // While a page is out with no card to show, the dock is a ghost too.
+    let ghost = view.pile == Pile::Loading;
     let swipe_config = SwipeConfig::new(
         vec![Direction::Left, Direction::Down],
         SWIPE_DISTANCE_PX,
@@ -96,25 +98,31 @@ pub fn BrowseSwipe(
                 buttons: vec![(Swipe::Left, browse::NEXT), (Swipe::Down, browse::BACK_ONE)],
                 card_on_top: !no_card,
                 labeled: false,
+                ghost,
                 on_undo: move |()| on_back_one.call(()),
                 div { class: "action-dock",
-                    button {
-                        class: "action-dock-btn",
-                        "aria-label": zwipe_ui::send_to::TITLE,
-                        "data-action": SEND_TO_ACTION,
-                        disabled: no_card,
-                        onclick: move |_| on_send_to.call(()),
-                        DockIcon { path: SEND }
-                    }
-                    button {
-                        class: "action-dock-btn",
-                        "aria-label": "Card details",
-                        disabled: no_card,
-                        onclick: move |_| {
-                            let mut open = show_details;
-                            open.toggle();
-                        },
-                        EyeIcon {}
+                    if ghost {
+                        DockButtonGhost {}
+                        DockButtonGhost {}
+                    } else {
+                        button {
+                            class: "action-dock-btn",
+                            "aria-label": zwipe_ui::send_to::TITLE,
+                            "data-action": SEND_TO_ACTION,
+                            disabled: no_card,
+                            onclick: move |_| on_send_to.call(()),
+                            DockIcon { path: SEND }
+                        }
+                        button {
+                            class: "action-dock-btn",
+                            "aria-label": "Card details",
+                            disabled: no_card,
+                            onclick: move |_| {
+                                let mut open = show_details;
+                                open.toggle();
+                            },
+                            EyeIcon {}
+                        }
                     }
                 }
             }

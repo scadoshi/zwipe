@@ -8,8 +8,8 @@ use components::swipe_stack::{
     self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, DockEye, SEND_TO_ACTION, SwipePile,
-    use_details_eye, use_wide,
+    CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost, DockEye,
+    SEND_TO_ACTION, SwipePile, use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
@@ -71,6 +71,8 @@ pub fn BrowseSwipe(
     let ended = view.pile == Pile::End;
     let has_card = current.is_some();
     let window = view.window.clone();
+    // While the first card is on its way, with none to step back to, the dock is a ghost too.
+    let ghost = view.pile == Pile::Loading && !view.can_back_one;
 
     // The swipe screen's keys, as on Add: the arrows and `hjkl` move through the cards, `i` lifts
     // the card, `v` flips it, `d` shows its details, `p` its printings, Shift+P sends it.
@@ -158,18 +160,23 @@ pub fn BrowseSwipe(
             buttons: vec![(Swipe::Left, browse::NEXT), (Swipe::Down, browse::BACK_ONE)],
             card_on_top: has_card,
             can_undo: view.can_back_one,
+            ghost,
             on_undo: move |()| on_back_one.call(()),
             tail: rsx! {
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": zwipe_ui::send_to::TITLE,
-                    title: zwipe_ui::send_to::TITLE,
-                    "data-action": SEND_TO_ACTION,
-                    disabled: !has_card,
-                    onclick: move |_| on_send_to.call(()),
-                    DockIcon { path: SEND }
+                if ghost {
+                    DockButtonGhost {}
+                } else {
+                    button {
+                        class: "action-dock-btn",
+                        "aria-label": zwipe_ui::send_to::TITLE,
+                        title: zwipe_ui::send_to::TITLE,
+                        "data-action": SEND_TO_ACTION,
+                        disabled: !has_card,
+                        onclick: move |_| on_send_to.call(()),
+                        DockIcon { path: SEND }
+                    }
                 }
-                DockEye { eye, disabled: !has_card }
+                DockEye { eye, disabled: !has_card, ghost }
             },
         }
         if let Some(card) = current {

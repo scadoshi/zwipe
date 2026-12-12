@@ -43,8 +43,8 @@ fn pick<T: FromSource>(picked: T, tapped: T) -> Option<T> {
 }
 
 /// From and a chip per source, `picked` filled, then `said`, the last swipe's words (none at the
-/// pile's end). A tap on another chip calls `on_pick` with its source. While `loading`, the chips
-/// are ghosts.
+/// pile's end). A tap on another chip calls `on_pick` with its source. While `loading`, From and
+/// the chips are ghosts.
 #[component]
 pub fn FromRow<T: FromSource>(
     picked: T,
@@ -56,7 +56,10 @@ pub fn FromRow<T: FromSource>(
     rsx! {
         div { class: "swipe-source-row",
             span { class: "swipe-source-chips",
-                span { class: "chip-row-label", "{FROM}" }
+                span {
+                    class: if loading { "chip-row-label ghost-box" } else { "chip-row-label" },
+                    "{FROM}"
+                }
                 for &source in T::choices() {
                     if loading {
                         ChipGhost { label: source.chip(), selected: source == picked }
@@ -122,12 +125,16 @@ mod tests {
     }
 
     #[test]
-    fn a_loading_row_draws_ghosts_in_place_of_chips() {
+    fn a_loading_row_draws_ghosts_in_place_of_from_and_the_chips() {
         let html = render(true, None);
         assert_eq!(
             html.matches("ghost-box").count(),
-            BoardFilter::ALL.len(),
-            "each chip a ghost: {html}"
+            BoardFilter::ALL.len() + 1,
+            "From and each chip a ghost: {html}"
+        );
+        assert!(
+            html.contains(r#"class="chip-row-label ghost-box""#),
+            "{html}"
         );
     }
 

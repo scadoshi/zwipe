@@ -23,8 +23,8 @@ use components::hint::ContentHintDialog;
 use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DockAction, DockFilter, FromRow, LoadFailed, SELECT_LABELS, ToastOptions, Toasts,
-    spawn_in_order, use_overlay_back, use_toast,
+    DockAction, DockButtonGhost, DockFilter, FromRow, LoadFailed, SELECT_LABELS, ToastOptions,
+    Toasts, spawn_in_order, use_overlay_back, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -488,29 +488,37 @@ pub(crate) fn SwipeSelect(
     let swipe_config = SwipeConfig::new(directions, SWIPE_DISTANCE_PX, SWIPE_SPEED_PX_PER_MS);
     let control = use_swipe_control();
 
+    // While cards are on their way and none shows, the From row and the docks are ghosts too.
+    let ghost = status == Status::Loading;
     let dock = rsx! {
         div { class: "action-dock",
-            // Popularity order is this screen's default (no sort), so any user
-            // filter or explicit sort lights the dot.
-            DockFilter {
-                label: model::FILTER,
-                dot: model::filter_lit(&filter_builder.read()),
-                onclick: move |()| filters_overlay_open.set(true),
-            }
-            DockAction {
-                label: model::REFRESH,
-                icon: icons::REFRESH,
-                onclick: move |()| refresh(),
-            }
-            button {
-                class: "action-dock-btn",
-                "aria-label": "Card details",
-                disabled: !has_cards,
-                onclick: move |_| {
-                    let mut open = show_details;
-                    open.toggle();
-                },
-                EyeIcon {}
+            if ghost {
+                DockButtonGhost {}
+                DockButtonGhost {}
+                DockButtonGhost {}
+            } else {
+                // Popularity order is this screen's default (no sort), so any user
+                // filter or explicit sort lights the dot.
+                DockFilter {
+                    label: model::FILTER,
+                    dot: model::filter_lit(&filter_builder.read()),
+                    onclick: move |()| filters_overlay_open.set(true),
+                }
+                DockAction {
+                    label: model::REFRESH,
+                    icon: icons::REFRESH,
+                    onclick: move |()| refresh(),
+                }
+                button {
+                    class: "action-dock-btn",
+                    "aria-label": "Card details",
+                    disabled: !has_cards,
+                    onclick: move |_| {
+                        let mut open = show_details;
+                        open.toggle();
+                    },
+                    EyeIcon {}
+                }
             }
         }
     };
@@ -534,6 +542,7 @@ pub(crate) fn SwipeSelect(
                             on_pick: move |to: add_cards::Source| pick_source(to),
                             said: (driver.said)(),
                             at_end: status == Status::Empty,
+                            loading: ghost,
                         }
                     } else {
                         SwipeConfirmChip { said: driver.said, at_end: status == Status::Empty }
@@ -588,6 +597,7 @@ pub(crate) fn SwipeSelect(
                         buttons: if maybe_enabled { SELECT_LABELS.buttons() } else { SELECT_LABELS.without_up().buttons() },
                         right_tone: SELECT_LABELS.right_tone,
                         card_on_top: has_cards,
+                        ghost,
                         labeled: false,
                         on_undo: move |()| driver.dispatch(Action::Undo),
                         {dock}

@@ -39,9 +39,9 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    BackArrow, CardGhost, DockEye, DockFilter, FromRow, LoadFailed, MeldSource, PageHeader,
-    PrintingsFace, ScreenTitle, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face,
-    use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back,
+    BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LoadFailed, MeldSource,
+    PageHeader, PrintingsFace, ScreenTitle, TOAST_QUICK, open_on_shown_face, spawn_write_in_order,
+    turn_face, use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -1059,27 +1059,37 @@ fn SwipeSelectBody(
     let empty_line =
         dealt_nothing.then(|| empty_pile_line(mode.noun(), filter_lit(&user_filter.read())));
     let has_card = current.is_some();
+    let can_undo = stack.read().has_history();
+    // While the first cards are on their way, with no swipe yet to take back, the From row and
+    // the docks are ghosts too.
+    let ghost = !has_card && !can_undo && (loading() || loading_more());
 
     let dock = rsx! {
         SwipeDock {
             control,
             buttons: shown.buttons(),
             card_on_top: has_card,
-            can_undo: stack.read().has_history(),
+            can_undo,
+            ghost,
             on_undo: move |()| undo.call(()),
             div { class: if source.is_some() { "action-dock" } else { "action-dock action-dock-right" },
-                DockFilter {
-                    label: "Filter",
-                    dot: filter::shows_dot(&user_filter.read()),
-                    onclick: move |()| filter_open.set(true),
+                if ghost {
+                    DockButtonGhost {}
+                    DockButtonGhost {}
+                } else {
+                    DockFilter {
+                        label: "Filter",
+                        dot: filter::shows_dot(&user_filter.read()),
+                        onclick: move |()| filter_open.set(true),
+                    }
+                    button {
+                        class: "action-dock-btn",
+                        "aria-label": "Refresh",
+                        onclick: move |_| refresh.call(()),
+                        DockIcon { path: REFRESH }
+                    }
                 }
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": "Refresh",
-                    onclick: move |_| refresh.call(()),
-                    DockIcon { path: REFRESH }
-                }
-                DockEye { eye, disabled: !has_card }
+                DockEye { eye, disabled: !has_card, ghost }
             }
         }
     };
@@ -1106,6 +1116,7 @@ fn SwipeSelectBody(
                         on_pick: move |to: Source| pick_source.call(to),
                         said: confirm.said(),
                         at_end: !has_card,
+                        loading: ghost,
                     }
                 } else {
                     SwipeScreenChips { confirm, at_end: !has_card }

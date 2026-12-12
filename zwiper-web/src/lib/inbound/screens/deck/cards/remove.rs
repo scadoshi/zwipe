@@ -15,8 +15,8 @@ use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, DeckDrawerSheet, DeckOpener, DockEye, DockFilter, FromRow, Mounted, RootModel,
-    use_back_online, use_details_eye, use_mounted,
+    CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow, Mounted,
+    RootModel, use_back_online, use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -579,20 +579,26 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                     right_tone: REMOVE_LABELS.right_tone,
                     card_on_top: current.is_some(),
                     can_undo,
+                    ghost: loading,
                     on_undo: move |()| undo(),
                     div { class: "action-dock",
-                        DockFilter {
-                            label: remove_cards::FILTER,
-                            dot,
-                            onclick: move |()| filter_open.set(true),
+                        if loading {
+                            DockButtonGhost {}
+                            DockButtonGhost {}
+                        } else {
+                            DockFilter {
+                                label: remove_cards::FILTER,
+                                dot,
+                                onclick: move |()| filter_open.set(true),
+                            }
+                            button {
+                                class: "action-dock-btn",
+                                "aria-label": remove_cards::REFRESH,
+                                onclick: move |_| refresh(),
+                                DockIcon { path: REFRESH }
+                            }
                         }
-                        button {
-                            class: "action-dock-btn",
-                            "aria-label": remove_cards::REFRESH,
-                            onclick: move |_| refresh(),
-                            DockIcon { path: REFRESH }
-                        }
-                        DockEye { eye, disabled: current.is_none() }
+                        DockEye { eye, disabled: current.is_none(), ghost: loading }
                         if !deck_column {
                             DeckOpener { fill, loading, open: deck_open }
                         }

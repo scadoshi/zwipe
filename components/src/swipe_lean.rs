@@ -40,6 +40,7 @@ impl Lean {
 /// The swipes' buttons, one per `(swipe, label)` in `buttons`, each its arrow, and its label and key when `labeled`. They
 /// route as the arrow keys do ([`SwipeControl::route`]); down is off while `can_undo` says there is
 /// nothing to undo. An enabled one lights from `control`'s lean, and flashes when its swipe fires.
+/// While `ghost`, each is its own box with its arrow and label hidden, and does nothing.
 #[component]
 pub fn SwipeArrows(
     control: SwipeControl,
@@ -49,13 +50,16 @@ pub fn SwipeArrows(
     on_undo: EventHandler<()>,
     #[props(default = true)] can_undo: bool,
     #[props(default = true)] labeled: bool,
+    #[props(default)] ghost: bool,
 ) -> Element {
     let lean = control.leaning();
+    let ghosted = if ghost { " ghost-box" } else { "" };
     let fired = control.fired();
     rsx! {
         for (swipe, label) in buttons {
             {
-                let off = SwipeRoute::of(swipe, card_on_top) == SwipeRoute::Ignore
+                let off = ghost
+                    || SwipeRoute::of(swipe, card_on_top) == SwipeRoute::Ignore
                     || (swipe == Swipe::Down && !can_undo);
                 let share = lean.filter(|l| l.swipe == swipe && !off).map(|l| l.share);
                 let lit = if share.is_some() { " swipe-lit" } else { "" };
@@ -66,7 +70,8 @@ pub fn SwipeArrows(
                 rsx! {
                     button {
                         key: "{label}",
-                        class: "action-dock-btn swipe-dock-btn{lit}{flash}",
+                        class: "action-dock-btn swipe-dock-btn{lit}{flash}{ghosted}",
+                        "aria-hidden": ghost.then_some("true"),
                         "data-tone": tone_of(swipe, right_tone).attr(),
                         style: share.map(|s| format!("--sw-d: {s};")),
                         "aria-label": label,
