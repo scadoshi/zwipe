@@ -1,7 +1,7 @@
 //! Activity's header of the user's own counters, which fetches them itself.
 
 use chrono::Utc;
-use components::{Panel, StatsStrip, StatsStripGhost};
+use components::{StatsStrip, StatsStripGhost};
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::metrics::HttpLifetimeCounters;
@@ -59,8 +59,8 @@ pub fn use_my_counts(scope: Signal<Scope>) -> (Option<HttpLifetimeCounters>, boo
     (mine, failed())
 }
 
-/// Activity's header: the user's own counters in Home's strip without the
-/// mark, tagged `Live` once shown and `Only me`. The strip is a ghost until
+/// Activity's header: the user's own counters as Home's counts line, unboxed,
+/// tagged `Live` once shown and `Only me` after them. The strip is a ghost until
 /// `ready`, so the figures land with the rest of the screen; they are fetched
 /// meanwhile all the same.
 #[component]
@@ -76,24 +76,22 @@ pub fn MyCountsPanel(ready: bool) -> Element {
         None => None,
     };
     rsx! {
-        div { class: "home-hero activity-counts",
-            Panel {
-                if ready {
-                    StatsStrip {
-                        figures: strip_figures(figures),
-                        compact: true,
-                        source: rsx! {
-                            if live {
-                                span { class: "stat-chip", "Live" }
-                            }
-                            span { class: "stat-chip", "{Scope::OnlyMe.label()}" }
-                        },
-                    }
-                } else {
-                    StatsStripGhost {
-                        labels: strip_figures(None).into_iter().map(|(_, label)| label).collect::<Vec<_>>(),
-                        chips: vec!["Live", Scope::OnlyMe.label()],
-                    }
+        div { class: "home-counts",
+            if ready {
+                StatsStrip {
+                    figures: strip_figures(figures),
+                    compact: true,
+                    source: rsx! {
+                        if live {
+                            span { class: "stat-chip", "Live" }
+                        }
+                        span { class: "stat-chip", "{Scope::OnlyMe.label()}" }
+                    },
+                }
+            } else {
+                StatsStripGhost {
+                    labels: strip_figures(None).into_iter().map(|(_, label)| label).collect::<Vec<_>>(),
+                    chips: vec!["Live", Scope::OnlyMe.label()],
                 }
             }
         }

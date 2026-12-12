@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use components::{Panel, StatsStrip, StatsStripGhost};
+use components::{StatsStrip, StatsStripGhost};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use web_time::Instant;
@@ -171,9 +171,9 @@ fn my_figures(metrics: Option<&HttpLifetimeCounters>) -> Vec<(Option<u64>, &'sta
     )
 }
 
-/// The Activity screen's header: the user's own counters in Home's strip,
-/// without the mark, tagged "Live" once they come from this launch and
-/// "Only me". Shares Home's cached copy, so coming from Home's "Only me"
+/// The Activity screen's header: the user's own counters as Home's counts
+/// line, unboxed, tagged "Live" once they come from this launch and "Only
+/// me" after them. Shares Home's cached copy, so coming from Home's "Only me"
 /// has them at once. The strip is a ghost until `ready`, which the screen
 /// sets when the rest of it lands, so the counts land together with it;
 /// they are fetched meanwhile all the same.
@@ -190,24 +190,22 @@ pub fn MyCountsPanel(ready: bool) -> Element {
         my_figures(shown)
     };
     rsx! {
-        div { class: "home-hero activity-counts",
-            Panel {
-                if ready {
-                    StatsStrip {
-                        figures: strip,
-                        compact: true,
-                        source: rsx! {
-                            if live {
-                                span { class: "stat-chip", "Live" }
-                            }
-                            span { class: "stat-chip", "{CountScope::JustMe.label()}" }
-                        },
-                    }
-                } else {
-                    StatsStripGhost {
-                        labels: strip.iter().map(|(_, label)| *label).collect::<Vec<_>>(),
-                        chips: vec!["Live", CountScope::JustMe.label()],
-                    }
+        div { class: "home-counts",
+            if ready {
+                StatsStrip {
+                    figures: strip,
+                    compact: true,
+                    source: rsx! {
+                        if live {
+                            span { class: "stat-chip", "Live" }
+                        }
+                        span { class: "stat-chip", "{CountScope::JustMe.label()}" }
+                    },
+                }
+            } else {
+                StatsStripGhost {
+                    labels: strip.iter().map(|(_, label)| *label).collect::<Vec<_>>(),
+                    chips: vec!["Live", CountScope::JustMe.label()],
                 }
             }
         }
