@@ -1266,7 +1266,7 @@ body {
     .web-playstyle-summary-hero .flex-col {
         flex-direction: row;
         flex-wrap: wrap;
-        column-gap: var(--space-8);
+        column-gap: var(--space-7);
     }
 
     .web-playstyle-summary-hero .settings-row.info-row-stacked {
