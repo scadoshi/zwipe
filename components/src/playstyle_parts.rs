@@ -14,8 +14,8 @@ use zwipe_ui::playstyle::{
 use zwipe_ui::screens::playstyle as model;
 
 use crate::{
-    Chip, ChipGhostItem, ChipRowGhost, ColorBarsGhost, DataBar, DataBarGhost, GhostText, OtagDef,
-    RoleTags,
+    Chip, ChipGhostItem, ChipRowGhost, ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow,
+    ColorBarsGhost, DataBar, DataBarGhost, GhostText, OtagDef, RoleTags, chip_table,
 };
 
 /// A chip's stable key: the identity's codes, `C` for colorless.
@@ -106,11 +106,6 @@ pub fn ProfileSectionGhost(section: model::Section) -> Element {
     }
 }
 
-/// How many characters wide `words` draw, for a ghost bar standing in for them.
-fn width(words: &str) -> u16 {
-    u16::try_from(words.chars().count()).unwrap_or(u16::MAX)
-}
-
 /// [`SummaryRows`] while Playstyle loads, each label above its value: the deck count, then a
 /// two-color top identity and a top color, their pips faint in their colors before the count.
 #[component]
@@ -144,7 +139,7 @@ pub fn SummaryGhost() -> Element {
 /// A Summary label's ghost, as wide as `label` drawn: its characters plus the page's 0.1em
 /// letter spacing after each, which a plain `ch` width leaves out.
 fn label_ghost(label: &str) -> Element {
-    let chars = width(label);
+    let chars = chip_table::ghost_width(label);
     rsx! {
         span { class: "skeleton-bar ghost-text", style: "width: calc({chars} * (1ch + 0.1em));" }
     }
@@ -216,10 +211,10 @@ pub fn RoleTable(
     }
 }
 
-/// The table behind [`TagTable`] and [`RoleTable`]: a column named `name` of chips, then a Decks,
-/// a Cards and an Impact bar column (Decks alone under [`BarColumns::DecksOnly`]). Tapping a chip
-/// eases `reveal`'s content for its row open under it, one row at a time; tapping the open chip
-/// closes it.
+/// The table behind [`TagTable`] and [`RoleTable`]: a [`ChipTable`] with a column named `name`,
+/// then a Decks, a Cards and an Impact bar column (Decks alone under [`BarColumns::DecksOnly`]).
+/// Tapping a chip eases `reveal`'s content for its row open under it, one row at a time; tapping
+/// the open chip closes it.
 #[component]
 fn ProfileTable(
     name: &'static str,
@@ -227,88 +222,47 @@ fn ProfileTable(
     #[props(default)] columns: BarColumns,
     reveal: Callback<String, Element>,
 ) -> Element {
-    let mut open_key: Signal<Option<String>> = use_signal(|| None);
-    // The last opened row, kept through a close so what it revealed eases out.
-    let mut shown_key: Signal<Option<String>> = use_signal(|| None);
-    let open = open_key();
-    let shown = shown_key();
-    let is_open = |key: &str| open.as_deref() == Some(key);
     let bars = ProfileBars::of(&rows);
     let all_bars = columns == BarColumns::All;
-    let (class, span) = if all_bars {
-        ("data-table tag-data-table", "4")
+    let (class, columns) = if all_bars {
+        (
+            "",
+            vec![
+                model::DECKS_COLUMN,
+                model::CARDS_COLUMN,
+                model::IMPACT_COLUMN,
+            ],
+        )
     } else {
-        ("data-table tag-data-table data-table-one-bar", "2")
+        ("data-table-one-bar", vec![model::DECKS_COLUMN])
     };
-    let tap = move |key: String| {
-        move |evt: MouseEvent| {
-            evt.stop_propagation();
-            if open_key().as_deref() == Some(key.as_str()) {
-                open_key.set(None);
-            } else {
-                open_key.set(Some(key.clone()));
-                shown_key.set(Some(key.clone()));
+    let rows: Vec<ChipTableRow> = rows
+        .iter()
+        .enumerate()
+        .map(|(i, row)| {
+            let mut cells = vec![Some(rsx! {
+                DataBar { percent: bars.decks(row), tone: "p3", value: row.decks.to_string(), index: i }
+            })];
+            if all_bars {
+                cells.push(Some(rsx! {
+                    DataBar { percent: bars.cards(row), tone: "p5", value: row.cards.to_string(), index: i }
+                }));
+                cells.push(row.impact.zip(bars.impact(row)).map(|(impact, percent)| {
+                    rsx! {
+                        DataBar { percent, tone: "p2", value: impact.to_string(), index: i }
+                    }
+                }));
             }
-        }
-    };
+            ChipTableRow {
+                key: row.key.clone(),
+                label: row.label.clone(),
+                revealable: row.revealable,
+                cells,
+            }
+        })
+        .collect();
     rsx! {
-        table { class,
-            thead {
-                tr {
-                    th { scope: "col", {name} }
-                    th { scope: "col", class: "data-table-bar", {model::DECKS_COLUMN} }
-                    if all_bars {
-                        th { scope: "col", class: "data-table-bar", {model::CARDS_COLUMN} }
-                        th { scope: "col", class: "data-table-bar", {model::IMPACT_COLUMN} }
-                    }
-                }
-            }
-            tbody {
-                for (i , row) in rows.iter().enumerate() {
-                    Fragment { key: "{row.key}",
-                        tr {
-                            th { scope: "row",
-                                if row.revealable {
-                                    button {
-                                        class: if is_open(&row.key) { "chip selected" } else { "chip" },
-                                        onclick: tap(row.key.clone()),
-                                        "{row.label}"
-                                    }
-                                } else {
-                                    span { class: "stat-chip stat-chip-muted", "{row.label}" }
-                                }
-                            }
-                            td { class: "data-table-bar",
-                                DataBar { percent: bars.decks(row), tone: "p3", value: row.decks.to_string(), index: i }
-                            }
-                            if all_bars {
-                                td { class: "data-table-bar",
-                                    DataBar { percent: bars.cards(row), tone: "p5", value: row.cards.to_string(), index: i }
-                                }
-                                td { class: "data-table-bar",
-                                    if let (Some(impact), Some(percent)) = (row.impact, bars.impact(row)) {
-                                        DataBar { percent, tone: "p2", value: impact.to_string(), index: i }
-                                    }
-                                }
-                            }
-                        }
-                        // Mounted shut under every row so opening one is a class change the
-                        // reveal can ease, not a fresh node.
-                        tr { class: "data-table-detail",
-                            td { colspan: span,
-                                div { class: if is_open(&row.key) { "keyword-reveal open" } else { "keyword-reveal" },
-                                    div { class: "keyword-reveal-inner",
-                                        if shown.as_deref() == Some(row.key.as_str()) {
-                                            {reveal.call(row.key.clone())}
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        ChipTable { name, columns, class, rows, reveal }
     }
 }
 
@@ -411,34 +365,24 @@ pub fn RoleTableGhost() -> Element {
 /// then per entry of `labels` a row whose label is that many characters wide before its three bars.
 #[component]
 fn ProfileTableGhost(name: &'static str, labels: Vec<u16>) -> Element {
-    let columns = [
+    let columns = vec![
         model::DECKS_COLUMN,
         model::CARDS_COLUMN,
         model::IMPACT_COLUMN,
     ];
+    let rows: Vec<ChipTableGhostRow> = labels
+        .into_iter()
+        .enumerate()
+        .map(|(i, chars)| ChipTableGhostRow {
+            chars,
+            cells: ghost_bars(i)
+                .into_iter()
+                .map(|(tone, percent)| rsx! { DataBarGhost { percent, tone } })
+                .collect(),
+        })
+        .collect();
     rsx! {
-        table { class: "data-table tag-data-table",
-            thead {
-                tr {
-                    th { scope: "col", {table_ghost(width(name))} }
-                    for column in columns {
-                        th { scope: "col", class: "data-table-bar", {table_ghost(width(column))} }
-                    }
-                }
-            }
-            tbody {
-                for (i, chars) in labels.into_iter().enumerate() {
-                    tr { key: "{i}",
-                        th { scope: "row", class: "data-table-ghost-label", {table_ghost(chars)} }
-                        for (tone, percent) in ghost_bars(i) {
-                            td { class: "data-table-bar",
-                                DataBarGhost { percent, tone }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        ChipTableGhost { name, columns, rows }
     }
 }
 
@@ -451,13 +395,6 @@ fn ghost_bars(i: usize) -> [(&'static str, u32); 3] {
         ("p5", 80_u32.saturating_sub(step).max(15)),
         ("p2", 100_u32.saturating_sub(step).max(25)),
     ]
-}
-
-/// A data table cell's ghost, `chars` characters wide.
-fn table_ghost(chars: u16) -> Element {
-    rsx! {
-        span { class: "skeleton-bar data-table-ghost", style: "width: {chars}ch;" }
-    }
 }
 
 #[cfg(test)]

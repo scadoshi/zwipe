@@ -4,15 +4,14 @@
 
 use components::hint::HintButton;
 use components::{
-    ActivityHeatmap, BarChart, BarOrientation, LabelCase, OtagDef, PlainSection, RateChips,
-    RoleTags,
+    ActivityHeatmap, BarChart, LabelCase, OtagDef, OutcomeTable, PlainSection, RoleTags,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::{HttpActivity, HttpHardPass, HttpSwipeOutcomes};
-use zwipe_ui::activity::{self, NONE_REMOVED, PASSES_EMPTY, ROLES_EMPTY, RateKind, TAGS_EMPTY};
+use zwipe_ui::activity::{self, NO_TAG_STANDS_OUT, PASSES_EMPTY, ROLES_EMPTY, TAGS_EMPTY};
 use zwipe_ui::hint::HintTopic;
-use zwipe_ui::screens::activity::{PASSES_TITLE, Section};
+use zwipe_ui::screens::activity::{PASSES_TITLE, ROLE_COLUMN, Section, TAG_COLUMN};
 
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
@@ -49,18 +48,20 @@ pub fn ActivityYear(activity: HttpActivity) -> Element {
     }
 }
 
-/// Card roles and Oracle tags: a rate chart each over one shared `Show`
-/// pick, side by side on a wide window. Both stay with nothing to show, with
-/// a line saying what fills them.
+/// Card roles and Oracle tags, side by side on a wide window: a table each,
+/// a row's dealt cards split by outcome beside its removed share. A role
+/// reveals the tags swiped under it and a tag its description. Both stay
+/// with nothing to show, with a line saying what fills them.
 #[component]
 pub fn ActivityRates(activity: HttpActivity) -> Element {
-    let mut kind = use_signal(RateKind::default);
-    let swipe_tags = activity.tags.clone();
-    let role_bars = activity::role_rate_bars(kind(), &activity.roles, &activity.tags);
-    let tag_bars = activity::tag_rate_bars(kind(), &activity.tags);
-    let tag_empty = activity::tag_empty_line(kind(), &activity.tags);
-    let mut selected_role: Signal<Option<String>> = use_signal(|| None);
-    let mut selected_tag: Signal<Option<String>> = use_signal(|| None);
+    let role_rows = activity::role_rows(&activity.roles, &activity.tags);
+    let tag_rows = activity::tag_rows(&activity.tags);
+    let tag_empty = if activity.tags.is_empty() {
+        TAGS_EMPTY
+    } else {
+        NO_TAG_STANDS_OUT
+    };
+    let swipe_tags = activity.tags;
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
     let role_reveal = use_callback(move |role: String| {
@@ -74,14 +75,6 @@ pub fn ActivityRates(activity: HttpActivity) -> Element {
             OtagDef { slug, describe_tag, on_examples }
         }
     });
-    let toggle_role = use_callback(move |key: String| {
-        let next = (selected_role().as_deref() != Some(key.as_str())).then_some(key);
-        selected_role.set(next);
-    });
-    let toggle_tag = use_callback(move |key: String| {
-        let next = (selected_tag().as_deref() != Some(key.as_str())).then_some(key);
-        selected_tag.set(next);
-    });
     rsx! {
         div { class: "web-columns",
             div { class: "web-column",
@@ -89,32 +82,12 @@ pub fn ActivityRates(activity: HttpActivity) -> Element {
                     title: Section::Roles.title(),
                     class: "row-enter",
                     hint: rsx! { HintButton { topic: HintTopic::RoleRates } },
-                    if activity.roles.is_empty() {
+                    if role_rows.is_empty() {
                         div { class: "activity-total",
                             span { class: "chip-note", "{ROLES_EMPTY}" }
                         }
                     } else {
-                        div { class: "activity-rates",
-                            RateChips { rate: kind(), on_pick: move |rate| kind.set(rate) }
-                            for rate in [kind().label()] {
-                                div { key: "{rate}",
-                                    if role_bars.is_empty() {
-                                        div { class: "activity-total",
-                                            span { class: "chip-note", "{NONE_REMOVED}" }
-                                        }
-                                    } else {
-                                        BarChart {
-                                            bars: role_bars.clone(),
-                                            orientation: BarOrientation::Horizontal,
-                                            on_bar: toggle_role,
-                                            selected: selected_role(),
-                                            reveal: role_reveal,
-                                            count_suffix: "%",
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        OutcomeTable { name: ROLE_COLUMN, rows: role_rows, reveal: role_reveal }
                     }
                 }
             }
@@ -123,32 +96,12 @@ pub fn ActivityRates(activity: HttpActivity) -> Element {
                     title: Section::Tags.title(),
                     class: "row-enter",
                     hint: rsx! { HintButton { topic: HintTopic::TagRates } },
-                    if activity.tags.is_empty() {
+                    if tag_rows.is_empty() {
                         div { class: "activity-total",
-                            span { class: "chip-note", "{TAGS_EMPTY}" }
+                            span { class: "chip-note", "{tag_empty}" }
                         }
                     } else {
-                        div { class: "activity-rates",
-                            RateChips { rate: kind(), on_pick: move |rate| kind.set(rate) }
-                            for rate in [kind().label()] {
-                                div { key: "{rate}",
-                                    if tag_bars.is_empty() {
-                                        div { class: "activity-total",
-                                            span { class: "chip-note", "{tag_empty}" }
-                                        }
-                                    } else {
-                                        BarChart {
-                                            bars: tag_bars.clone(),
-                                            orientation: BarOrientation::Horizontal,
-                                            on_bar: toggle_tag,
-                                            selected: selected_tag(),
-                                            reveal: tag_reveal,
-                                            count_suffix: "%",
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        OutcomeTable { name: TAG_COLUMN, rows: tag_rows, reveal: tag_reveal }
                     }
                 }
             }

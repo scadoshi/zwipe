@@ -1332,22 +1332,11 @@
     overscroll-behavior-x: none;
 }
 
-/* The Rates section: its chip row inset like the charts under it. */
+/* A rates section's body: the key over its table. */
 .activity-rates {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-}
-
-.activity-rate-chips {
-    padding: 0 var(--space-3);
-}
-
-/* In the Rates column the gap is the room under the chips; a chip row's own
-   margin would add to it, leaving the note or chart under them further
-   away than the section's foot. */
-.activity-rates > .activity-rate-chips {
-    margin-bottom: 0;
+    gap: var(--space-2);
 }
 
 /* Totals as BarChart lays it out: the title, 6rem of columns, the labels. */

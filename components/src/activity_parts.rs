@@ -1,23 +1,34 @@
-//! Activity's pieces, the same on the web and in the app: the year's heatmap and the Show row over
-//! the role and tag charts, and Totals' and the sections' ghosts while the screen loads.
+//! Activity's pieces, the same on the web and in the app: the year's heatmap, the table behind
+//! Card roles and Oracle tags, and Totals' and the sections' ghosts while the screen loads.
 
 use dioxus::prelude::*;
-use zwipe_ui::activity::{self, HeatLayout, RateKind, WEEKDAY_LABELS};
+use zwipe_ui::activity::{self, HeatLayout, OutcomeRow, RateKind, Split, WEEKDAY_LABELS};
 use zwipe_ui::screens::activity as model;
 
 use crate::{
-    ChipBarsGhost, ChipGhost, GhostText, HeatCell, HeatCellsGhost, Heatmap, PickRow,
-    PlainSectionGhost,
+    ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow, GhostText, HeatCell,
+    HeatCellsGhost, Heatmap, PlainSectionGhost,
 };
 
 /// A year's week columns, the heatmap's width while it loads.
 pub const ACTIVITY_GHOST_COLUMNS: usize = 54;
 
-/// The Card roles chart's ghost chips, as wide as the roles' short labels.
-const ROLE_GHOST_CHIPS: [u16; 6] = [4, 4, 5, 5, 5, 5];
+/// The Card roles table's ghost names, as wide as the roles' short labels, one per role an
+/// account that has swiped for a while holds.
+const ROLE_GHOST_CHARS: [u16; 10] = [8, 4, 14, 4, 5, 6, 7, 7, 10, 4];
 
-/// The Oracle tags chart's ghost chips, as wide as typical tag slugs, one per row it can hold.
-const TAG_GHOST_CHIPS: [u16; activity::TAG_ROWS] = [6, 9, 12, 8, 15, 7, 10, 6, 11, 9];
+/// The Oracle tags table's ghost names, as wide as typical tag names, one per row it can hold.
+const TAG_GHOST_CHARS: [u16; activity::TAG_ROWS] = [6, 9, 12, 8, 15, 7, 10, 6, 11, 9];
+
+/// A ghost row's split, a typical spread of the three outcomes.
+const GHOST_SPLIT: Split = Split {
+    added: 35,
+    skipped: 55,
+    maybed: 10,
+};
+
+/// A ghost row's removed bar, a typical share.
+const GHOST_REMOVED: u32 = 25;
 
 /// The Totals chart's ghost columns, as tall as a typical spread of outcomes.
 const TOTALS_GHOST_HEIGHTS: [u8; 4] = [70, 100, 20, 35];
@@ -70,25 +81,47 @@ pub fn ActivityYearGhost() -> Element {
     }
 }
 
-/// Card roles or Oracle tags (`section`) while the screen loads: its head, then the Show row as
-/// [`RateChips`] draws it, with the default lit, and a chip chart as many rows as it typically
-/// holds.
+/// Card roles or Oracle tags (`section`) while the screen loads: its head, the key's line, then
+/// the table as [`OutcomeTable`] draws it, as many rows as it typically holds, each a name, a
+/// split bar and a removed bar in their outcomes' colors.
 #[component]
 pub fn ActivityRatesGhost(section: model::Section) -> Element {
-    let chips = match section {
-        model::Section::Roles | model::Section::Year => ROLE_GHOST_CHIPS.to_vec(),
-        model::Section::Tags => TAG_GHOST_CHIPS.to_vec(),
+    let (name, chars) = match section {
+        model::Section::Roles | model::Section::Year => {
+            (model::ROLE_COLUMN, ROLE_GHOST_CHARS.to_vec())
+        }
+        model::Section::Tags => (model::TAG_COLUMN, TAG_GHOST_CHARS.to_vec()),
     };
+    let rows: Vec<ChipTableGhostRow> = chars
+        .into_iter()
+        .map(|chars| ChipTableGhostRow {
+            chars,
+            cells: vec![
+                rsx! {
+                    span { class: "skeleton-bar outcome-split",
+                        for (kind , pct) in GHOST_SPLIT.segments() {
+                            span { key: "{kind.label()}", class: "outcome-seg {tone(kind)}", style: "--share: {pct};" }
+                        }
+                    }
+                },
+                rsx! {
+                    span { class: "skeleton-bar outcome-removed-bar {tone(RateKind::Removed)}",
+                        span { class: "outcome-removed-fill", style: "--share: {GHOST_REMOVED};" }
+                    }
+                },
+            ],
+        })
+        .collect();
     rsx! {
         PlainSectionGhost { chars: section.title().len(), hint: true, class: "row-enter",
             div { class: "activity-rates",
-                div { class: "chip-row activity-rate-chips", "aria-hidden": "true",
-                    span { class: "chip-row-label ghost-box", {model::SHOW} }
-                    for kind in RateKind::ALL {
-                        ChipGhost { key: "{kind.label()}", label: kind.label(), selected: kind == RateKind::default() }
-                    }
+                span { class: "skeleton-bar ghost-text outcome-key-ghost" }
+                ChipTableGhost {
+                    name,
+                    columns: vec![model::SWIPES_COLUMN, model::REMOVED_COLUMN],
+                    class: "outcome-table",
+                    rows,
                 }
-                ChipBarsGhost { chips, suffixed: true }
             }
         }
     }
@@ -135,46 +168,104 @@ pub fn ActivityHeatmap(layout: HeatLayout, rest: Vec<String>, label: String) -> 
     }
 }
 
-/// The Show row over the role and tag charts: the plain label, then Added, Skipped, Maybeboard
-/// and Removed, `rate` lit. Both sections draw it over one pick, so a pick in either switches
-/// both.
+/// The table behind Card roles and Oracle tags, in Playstyle's tables' columns: a column named
+/// `name` of chips, then per row one bar split into the dealt cards added, skipped and saved to
+/// a maybeboard, each segment in its Totals column's color with its percent inside where it
+/// fits, and a bar of the added cards later removed. Over it a key names the split's colors.
+/// A pointer resting on a row's bars reads every percent. Tapping a chip eases `reveal`'s
+/// content for its row open under it, one row at a time.
 #[component]
-pub fn RateChips(rate: RateKind, on_pick: EventHandler<RateKind>) -> Element {
+pub fn OutcomeTable(
+    name: &'static str,
+    rows: Vec<OutcomeRow>,
+    reveal: Callback<String, Element>,
+) -> Element {
+    let rows: Vec<ChipTableRow> = rows
+        .into_iter()
+        .map(|row| {
+            let detail = row.detail();
+            let cells = vec![
+                Some(rsx! {
+                    OutcomeSplit { split: row.split, detail: detail.clone() }
+                }),
+                Some(rsx! {
+                    RemovedBar { removed: row.removed, detail }
+                }),
+            ];
+            ChipTableRow {
+                key: row.key,
+                label: row.label,
+                revealable: row.revealable,
+                cells,
+            }
+        })
+        .collect();
     rsx! {
-        PickRow {
-            label: model::SHOW,
-            choices: RateKind::ALL.map(|kind| (kind, kind.label())).to_vec(),
-            picked: rate,
-            on_pick,
-            class: "activity-rate-chips",
+        div { class: "activity-rates",
+            div { class: "home-week-key outcome-key", "aria-hidden": "true",
+                for (kind , _) in GHOST_SPLIT.segments() {
+                    span { key: "{kind.label()}", class: "home-week-key-item {tone(kind)}",
+                        span { class: "home-week-swatch" }
+                        {kind.label()}
+                    }
+                }
+            }
+            ChipTable {
+                name,
+                columns: vec![model::SWIPES_COLUMN, model::REMOVED_COLUMN],
+                class: "outcome-table",
+                rows,
+                reveal,
+            }
         }
+    }
+}
+
+/// A row's dealt cards as one bar: a segment per outcome with a share, as wide as its share and
+/// never too thin to see, its percent inside when the segment has room. `detail` is the bar's
+/// reading for a screen reader and a resting pointer.
+#[component]
+fn OutcomeSplit(split: Split, detail: String) -> Element {
+    rsx! {
+        span { class: "outcome-split", role: "img", "aria-label": "{detail}", title: "{detail}",
+            for (kind , pct) in split.segments().into_iter().filter(|(_, pct)| *pct > 0) {
+                span { key: "{kind.label()}", class: "outcome-seg {tone(kind)}", style: "--share: {pct};",
+                    span { class: "outcome-seg-value", "aria-hidden": "true", "{pct}%" }
+                }
+            }
+        }
+    }
+}
+
+/// A row's removed share as a short bar with the percent after it; an empty track with nothing
+/// added to take a share of. `detail` is the bar's reading for a resting pointer.
+#[component]
+fn RemovedBar(removed: Option<u32>, detail: String) -> Element {
+    rsx! {
+        span { class: "outcome-removed-bar {tone(RateKind::Removed)}", title: "{detail}",
+            if let Some(pct) = removed {
+                if pct > 0 {
+                    span { class: "outcome-removed-fill", style: "--share: {pct};" }
+                }
+                span { class: "outcome-removed-value", "{pct}%" }
+            }
+        }
+    }
+}
+
+/// The class that colors an outcome's segment, bar and key swatch as its Totals column.
+fn tone(kind: RateKind) -> &'static str {
+    match kind {
+        RateKind::Added => "outcome-added",
+        RateKind::Skipped => "outcome-skipped",
+        RateKind::Maybed => "outcome-maybed",
+        RateKind::Removed => "outcome-removed",
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_show_row_lights_one_rate_and_its_label_is_plain_text() {
-        let mut dom = VirtualDom::new(|| {
-            rsx! {
-                RateChips { rate: RateKind::ALL[1], on_pick: |_| {} }
-            }
-        });
-        dom.rebuild_in_place();
-        let html = dioxus_ssr::render(&dom);
-        assert!(
-            html.contains(r#"<span class="chip-row-label">Show</span>"#),
-            "{html}"
-        );
-        assert_eq!(html.matches("chip selected").count(), 1, "{html}");
-        assert_eq!(
-            html.matches(r#"<button type="button" class="chip"#).count(),
-            RateKind::ALL.len(),
-            "{html}"
-        );
-    }
 
     fn render(app: fn() -> Element) -> String {
         let mut dom = VirtualDom::new(app);
@@ -192,6 +283,70 @@ mod tests {
             activity::TAG_ROWS,
             "as many rows as the chart holds: {html}"
         );
+    }
+
+    fn row(key: &str, revealable: bool, split: Split, removed: Option<u32>) -> OutcomeRow {
+        OutcomeRow {
+            key: key.to_owned(),
+            label: key.to_owned(),
+            revealable,
+            split,
+            removed,
+        }
+    }
+
+    #[test]
+    fn a_row_splits_one_bar_by_outcome_beside_its_removed_bar() {
+        let html = dioxus_ssr::render_element(rsx! {
+            OutcomeTable {
+                name: model::ROLE_COLUMN,
+                rows: vec![
+                    row("ramp", true, Split { added: 40, skipped: 60, maybed: 0 }, Some(25)),
+                    row("draw", false, Split { added: 0, skipped: 100, maybed: 0 }, None),
+                ],
+                reveal: |_| rsx! {},
+            }
+        });
+        assert!(
+            html.contains("data-table tag-data-table outcome-table"),
+            "{html}"
+        );
+        assert_eq!(
+            html.matches("outcome-seg outcome-").count(),
+            3,
+            "an outcome with no share has no segment: {html}"
+        );
+        assert!(html.contains("--share: 40;"), "{html}");
+        assert!(
+            html.contains(
+                r#"aria-label="Added 40%, Skipped 60%, Maybeboard 0%, Removed 25% of added""#
+            ),
+            "{html}"
+        );
+        assert_eq!(
+            html.matches("outcome-removed-value").count(),
+            1,
+            "nothing added, no removed share: {html}"
+        );
+        assert_eq!(html.matches("home-week-swatch").count(), 3, "{html}");
+        assert_eq!(html.matches("stat-chip-muted").count(), 1, "{html}");
+    }
+
+    #[test]
+    fn a_rates_ghost_draws_the_tag_table_s_rows_in_color_and_no_words() {
+        let html = render(|| rsx! { ActivityRatesGhost { section: model::Section::Tags } });
+        assert_eq!(
+            html.matches("data-table-ghost-label").count(),
+            activity::TAG_ROWS,
+            "as many rows as the table holds: {html}"
+        );
+        assert_eq!(
+            html.matches("skeleton-bar outcome-split").count(),
+            activity::TAG_ROWS,
+            "{html}"
+        );
+        assert!(html.contains("outcome-key-ghost"), "{html}");
+        assert!(!html.contains(model::SWIPES_COLUMN), "{html}");
     }
 
     #[test]

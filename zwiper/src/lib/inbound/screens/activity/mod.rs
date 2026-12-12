@@ -200,10 +200,7 @@ pub fn Activity() -> Element {
                         }
                     } else {
                         div { style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
-                            ActivitySections {
-                                model: driver.model,
-                                on_action: move |action| driver.dispatch(action),
-                            }
+                            ActivitySections { model: driver.model }
                             HardPassesPanel {
                                 passes,
                                 line: passes_line,

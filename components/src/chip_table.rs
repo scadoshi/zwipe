@@ -1,0 +1,232 @@
+//! A data table whose rows are named by chips: Playstyle's Card roles and Oracle tags tables and
+//! Activity's. The first column names each row with a chip, the columns after it hold bars, and a
+//! tap on a chip eases something open under its row. Its columns come from the panel's width, the
+//! `.tag-data-table` rules in `magic.css`, so every such table lines up with the others.
+
+use dioxus::prelude::*;
+
+/// One row of a [`ChipTable`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChipTableRow {
+    /// The row's identity, what a tap on its chip hands to the table's reveal.
+    pub key: String,
+    /// What the row's chip reads.
+    pub label: String,
+    /// Whether a tap opens something under the row; a row that opens nothing draws a muted chip
+    /// that takes no tap.
+    pub revealable: bool,
+    /// The row's bar cells, one per bar column, `None` an empty cell.
+    pub cells: Vec<Option<Element>>,
+}
+
+/// A table with a column named `name` of chips, then a bar column per name in `columns`. `class`
+/// joins the table's classes. Tapping a chip eases `reveal`'s content for its row open under it,
+/// one row at a time; tapping the open chip closes it.
+#[component]
+pub fn ChipTable(
+    name: &'static str,
+    columns: Vec<&'static str>,
+    #[props(default)] class: &'static str,
+    rows: Vec<ChipTableRow>,
+    reveal: Callback<String, Element>,
+) -> Element {
+    let mut open_key: Signal<Option<String>> = use_signal(|| None);
+    // The last opened row, kept through a close so what it revealed eases out.
+    let mut shown_key: Signal<Option<String>> = use_signal(|| None);
+    let open = open_key();
+    let shown = shown_key();
+    let is_open = |key: &str| open.as_deref() == Some(key);
+    let span = columns.len().saturating_add(1);
+    let tap = move |key: String| {
+        move |evt: MouseEvent| {
+            evt.stop_propagation();
+            if open_key().as_deref() == Some(key.as_str()) {
+                open_key.set(None);
+            } else {
+                open_key.set(Some(key.clone()));
+                shown_key.set(Some(key.clone()));
+            }
+        }
+    };
+    rsx! {
+        table { class: table_class(class),
+            thead {
+                tr {
+                    th { scope: "col", {name} }
+                    for column in columns {
+                        th { key: "{column}", scope: "col", class: "data-table-bar", {column} }
+                    }
+                }
+            }
+            tbody {
+                for row in rows {
+                    Fragment { key: "{row.key}",
+                        tr {
+                            th { scope: "row",
+                                if row.revealable {
+                                    button {
+                                        class: if is_open(&row.key) { "chip selected" } else { "chip" },
+                                        onclick: tap(row.key.clone()),
+                                        "{row.label}"
+                                    }
+                                } else {
+                                    span { class: "stat-chip stat-chip-muted", "{row.label}" }
+                                }
+                            }
+                            for (i , cell) in row.cells.into_iter().enumerate() {
+                                td { key: "{i}", class: "data-table-bar",
+                                    if let Some(cell) = cell {
+                                        {cell}
+                                    }
+                                }
+                            }
+                        }
+                        // Mounted shut under every row so opening one is a class change the
+                        // reveal can ease, not a fresh node.
+                        tr { class: "data-table-detail",
+                            td { colspan: "{span}",
+                                div { class: if is_open(&row.key) { "keyword-reveal open" } else { "keyword-reveal" },
+                                    div { class: "keyword-reveal-inner",
+                                        if shown.as_deref() == Some(row.key.as_str()) {
+                                            {reveal.call(row.key.clone())}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One row of a [`ChipTableGhost`]: a name `chars` characters wide, then its bar cells' ghosts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChipTableGhostRow {
+    /// How wide the row's name draws, in characters.
+    pub chars: u16,
+    /// The row's bar ghosts, one per bar column.
+    pub cells: Vec<Element>,
+}
+
+/// A [`ChipTable`], all ghost: the first column's `name` and each of `columns`' names as bars as
+/// wide as the words, then `rows`, each as tall as a loaded row. `class` joins the table's
+/// classes, as the loaded table's does.
+#[component]
+pub fn ChipTableGhost(
+    name: &'static str,
+    columns: Vec<&'static str>,
+    #[props(default)] class: &'static str,
+    rows: Vec<ChipTableGhostRow>,
+) -> Element {
+    rsx! {
+        table { class: table_class(class),
+            thead {
+                tr {
+                    th { scope: "col", {table_ghost(ghost_width(name))} }
+                    for column in columns {
+                        th { key: "{column}", scope: "col", class: "data-table-bar", {table_ghost(ghost_width(column))} }
+                    }
+                }
+            }
+            tbody {
+                for (i , row) in rows.into_iter().enumerate() {
+                    tr { key: "{i}",
+                        th { scope: "row", class: "data-table-ghost-label", {table_ghost(row.chars)} }
+                        for (j , cell) in row.cells.into_iter().enumerate() {
+                            td { key: "{j}", class: "data-table-bar", {cell} }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The table's classes: the data table's and the fixed chip-table columns', then `extra` when
+/// given.
+fn table_class(extra: &str) -> String {
+    if extra.is_empty() {
+        "data-table tag-data-table".to_owned()
+    } else {
+        format!("data-table tag-data-table {extra}")
+    }
+}
+
+/// How many characters wide `words` draw, for a ghost bar standing in for them.
+#[must_use]
+pub(crate) fn ghost_width(words: &str) -> u16 {
+    u16::try_from(words.chars().count()).unwrap_or(u16::MAX)
+}
+
+/// A data table cell's ghost, `chars` characters wide.
+fn table_ghost(chars: u16) -> Element {
+    rsx! {
+        span { class: "skeleton-bar data-table-ghost", style: "width: {chars}ch;" }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(key: &str, revealable: bool) -> ChipTableRow {
+        ChipTableRow {
+            key: key.to_owned(),
+            label: key.to_uppercase(),
+            revealable,
+            cells: vec![Some(rsx! { span { class: "cell", "1" } }), None],
+        }
+    }
+
+    #[test]
+    fn a_row_is_a_chip_then_a_cell_per_column_over_a_shut_detail_row() {
+        let html = dioxus_ssr::render_element(rsx! {
+            ChipTable {
+                name: "Name",
+                columns: vec!["One", "Two"],
+                class: "extra",
+                rows: vec![row("a", true), row("b", false)],
+                reveal: |_| rsx! {},
+            }
+        });
+        assert!(
+            html.contains(r#"class="data-table tag-data-table extra""#),
+            "{html}"
+        );
+        assert_eq!(
+            html.matches(r#"<td class="data-table-bar""#).count(),
+            4,
+            "{html}"
+        );
+        assert_eq!(html.matches(r#"class="cell""#).count(), 2, "{html}");
+        assert_eq!(html.matches(r#"colspan="3""#).count(), 2, "{html}");
+        assert!(html.contains(r#"class="chip">A</button>"#), "{html}");
+        assert!(
+            html.contains(r#"<span class="stat-chip stat-chip-muted">B</span>"#),
+            "{html}"
+        );
+        assert!(!html.contains("keyword-reveal open"), "{html}");
+    }
+
+    #[test]
+    fn a_ghost_table_draws_no_words_and_a_row_per_entry() {
+        let rows = vec![
+            ChipTableGhostRow {
+                chars: 4,
+                cells: vec![rsx! { span { class: "cell" } }],
+            };
+            3
+        ];
+        let html = dioxus_ssr::render_element(rsx! {
+            ChipTableGhost { name: "Name", columns: vec!["One"], rows }
+        });
+        assert_eq!(html.matches("data-table-ghost-label").count(), 3, "{html}");
+        assert!(!html.contains("Name") && !html.contains("One"), "{html}");
+        assert!(
+            html.contains(r#"class="data-table tag-data-table""#),
+            "{html}"
+        );
+    }
+}

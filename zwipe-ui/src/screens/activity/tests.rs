@@ -4,7 +4,7 @@ use zwipe_core::http::contracts::suggestions::{
 };
 
 use super::*;
-use crate::activity::{NO_TAG_STANDS_OUT, NONE_REMOVED, PASSES_EMPTY, ROLES_EMPTY, TAGS_EMPTY};
+use crate::activity::{NO_TAG_STANDS_OUT, PASSES_EMPTY, ROLES_EMPTY, TAGS_EMPTY};
 use crate::test_support::card;
 
 fn through() -> NaiveDate {
@@ -119,22 +119,19 @@ fn landed(activity: HttpActivity) -> State {
 
 fn keys(rates: &Rates) -> Vec<String> {
     match rates {
-        Rates::Charted(bars) => bars.iter().map(|b| b.key.clone()).collect(),
-        Rates::Unrated(_) | Rates::Uncharted(_) => Vec::new(),
+        Rates::Charted(rows) => rows.iter().map(|r| r.key.clone()).collect(),
+        Rates::Empty(_) => Vec::new(),
     }
 }
 
 #[test]
-fn a_new_state_is_loading_on_added_with_nothing_revealed() {
+fn a_new_state_is_loading_with_nothing_to_draw() {
     let state = State::new();
     assert_eq!(state.status(), Status::Loading);
     assert!(!state.counts_ready(), "the counters roll while loading");
     assert_eq!(state.message(), None);
     assert_eq!(state.sections(), []);
     assert_eq!(state.activity(), None);
-    assert_eq!(state.rate(), RateKind::Added);
-    assert_eq!(state.revealed_role(), None);
-    assert_eq!(state.revealed_tag(), None);
     assert_eq!(state.passes(), []);
     assert_eq!(state.heat(), None);
     assert_eq!(state.totals(), []);
@@ -152,14 +149,11 @@ fn load_offers_the_hint_once_and_fetches_every_time() {
 }
 
 #[test]
-fn a_reload_goes_back_to_loading_and_keeps_the_picks() {
+fn a_reload_goes_back_to_loading() {
     let mut state = landed(busy());
-    let _ = state.update(Action::PickRate(RateKind::Skipped));
-    let _ = state.update(Action::ToggleRole("ramp".to_owned()));
     let _ = state.update(Action::Load);
     assert_eq!(state.status(), Status::Loading);
-    assert_eq!(state.rate(), RateKind::Skipped);
-    assert_eq!(state.revealed_role(), Some("ramp"));
+    assert_eq!(state.activity(), None);
 }
 
 #[test]
@@ -302,68 +296,44 @@ fn empty_rate_sections_say_what_fills_them() {
     let mut days_only = nothing();
     days_only.days = busy().days;
     let state = landed(days_only);
-    assert_eq!(state.role_rates(), Rates::Unrated(ROLES_EMPTY));
-    assert_eq!(state.tag_rates(), Rates::Unrated(TAGS_EMPTY));
+    assert_eq!(state.role_rates(), Rates::Empty(ROLES_EMPTY));
+    assert_eq!(state.tag_rates(), Rates::Empty(TAGS_EMPTY));
     assert_eq!(state.passes_line(), Some(PASSES_EMPTY));
-    assert_eq!(State::new().role_rates(), Rates::Unrated(ROLES_EMPTY));
+    assert_eq!(State::new().role_rates(), Rates::Empty(ROLES_EMPTY));
 }
 
 #[test]
-fn the_rate_charts_follow_the_pick() {
-    let mut state = landed(busy());
-    assert_eq!(keys(&state.role_rates()), ["removal", "ramp"], "Added");
-    assert_eq!(keys(&state.tag_rates()), ["mana-rock"], "Added");
-    let _ = state.update(Action::PickRate(RateKind::Skipped));
-    assert_eq!(state.rate(), RateKind::Skipped);
-    assert_eq!(keys(&state.role_rates()), ["ramp", "removal"], "Skipped");
+fn the_tables_rows_sort_by_added_share() {
+    let state = landed(busy());
+    assert_eq!(keys(&state.role_rates()), ["removal", "ramp"]);
     assert_eq!(
-        state.tag_rates(),
-        Rates::Uncharted(NO_TAG_STANDS_OUT),
-        "the user skips mana rocks less than others"
+        keys(&state.tag_rates()),
+        ["mana-rock"],
+        "the user adds mana rocks more than others"
     );
 }
 
 #[test]
-fn removed_charts_no_role_without_an_added_card() {
-    let mut never_added = nothing();
-    never_added.roles = vec![role("ramp", outcomes(0, 4, 0, 0))];
-    never_added.tags = vec![tag(
+fn swiped_tags_that_match_other_players_say_none_stands_out() {
+    let mut plain = nothing();
+    plain.roles = vec![role("ramp", outcomes(5, 5, 0, 0))];
+    plain.tags = vec![tag(
         "mana-rock",
         "ramp",
-        outcomes(0, 4, 0, 0),
         outcomes(5, 5, 0, 0),
+        outcomes(50, 50, 0, 0),
     )];
-    let mut state = landed(never_added);
-    let _ = state.update(Action::PickRate(RateKind::Removed));
-    assert_eq!(state.role_rates(), Rates::Uncharted(NONE_REMOVED));
-    assert_eq!(state.tag_rates(), Rates::Uncharted(NONE_REMOVED));
+    let state = landed(plain);
+    assert_eq!(keys(&state.role_rates()), ["ramp"]);
+    assert_eq!(state.tag_rates(), Rates::Empty(NO_TAG_STANDS_OUT));
 }
 
 #[test]
-fn a_role_reveals_its_swiped_tags_and_hides_them_again() {
-    let mut state = landed(busy());
+fn a_role_lists_its_swiped_tags() {
+    let state = landed(busy());
     assert_eq!(state.tags_under("ramp"), ["mana-rock"]);
     assert_eq!(state.tags_under("removal"), Vec::<String>::new());
-    let _ = state.update(Action::ToggleRole("ramp".to_owned()));
-    assert_eq!(state.revealed_role(), Some("ramp"));
-    let _ = state.update(Action::ToggleRole("removal".to_owned()));
-    assert_eq!(state.revealed_role(), Some("removal"), "one role at a time");
-    let _ = state.update(Action::ToggleRole("removal".to_owned()));
-    assert_eq!(state.revealed_role(), None);
-}
-
-#[test]
-fn a_tag_reveal_is_independent_of_the_role_reveal() {
-    let mut state = landed(busy());
-    let _ = state.update(Action::ToggleRole("ramp".to_owned()));
-    let _ = state.update(Action::ToggleTag("mana-rock".to_owned()));
-    assert_eq!(state.revealed_role(), Some("ramp"));
-    assert_eq!(state.revealed_tag(), Some("mana-rock"));
-    let _ = state.update(Action::PickRate(RateKind::Maybed));
-    assert_eq!(state.revealed_tag(), Some("mana-rock"), "a pick keeps it");
-    let _ = state.update(Action::ToggleTag("mana-rock".to_owned()));
-    assert_eq!(state.revealed_tag(), None);
-    assert_eq!(state.revealed_role(), Some("ramp"));
+    assert_eq!(State::new().tags_under("ramp"), Vec::<String>::new());
 }
 
 #[test]
@@ -388,7 +358,10 @@ fn the_copy_matches_the_app() {
     assert_eq!(LOAD_FAILED, "Couldn't load your activity");
     assert_eq!(NOTHING_YET, "Swipe some cards to see your activity");
     assert_eq!(TOTALS, "Totals");
-    assert_eq!(SHOW, "Show");
+    assert_eq!(SWIPES_COLUMN, "Swipes");
+    assert_eq!(REMOVED_COLUMN, "Removed");
+    assert_eq!(ROLE_COLUMN, "Role");
+    assert_eq!(TAG_COLUMN, "Tag");
     assert_eq!(PASSES_TITLE, "Most skipped");
     assert_eq!(SKIPPED_UNDER, "Skipped under");
     assert_eq!(BACK, "Back");

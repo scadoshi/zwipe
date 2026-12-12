@@ -7,17 +7,15 @@
 
 use components::hint::HintButton;
 use components::{
-    ActivityHeatmap, BarChart, BarOrientation, LabelCase, OtagDef, PlainSection, RateChips,
-    RoleTags,
+    ActivityHeatmap, BarChart, LabelCase, OtagDef, OutcomeTable, PlainSection, RoleTags,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::http::contracts::suggestions::HttpHardPass;
-use zwipe_ui::activity::RateKind;
 use zwipe_ui::hint::HintTopic;
-use zwipe_ui::screens::activity::{self as model, Action, Rates, Section, State};
+use zwipe_ui::screens::activity::{self as model, Rates, Section, State};
 
 use crate::inbound::screens::deck::card::components::card_row::{
     CardRow, OtagDescribe, OtagExamplesOpen,
@@ -25,22 +23,19 @@ use crate::inbound::screens::deck::card::components::card_row::{
 
 /// The top of the screen under the counts, each part always open: what the
 /// user's swipes came to as columns, with no heading of their own; Card
-/// roles, the picked share per role, its chips revealing the oracle tags
-/// swiped under each; and Oracle tags, the tags whose share stands out most
-/// from other players', each revealing its description. The last two share
-/// one [`RateChips`] pick of Added, Skipped, Maybeboard or Removed. Totals
-/// is left out when it has nothing to show; Card roles and Oracle tags
-/// stay, with a line saying what fills them.
+/// roles, a table whose rows split each role's dealt cards by outcome beside
+/// its removed share, its chips revealing the oracle tags swiped under each;
+/// and Oracle tags, the same table of the tags that stand out most from
+/// other players, each revealing its description. Totals is left out when
+/// it has nothing to show; Card roles and Oracle tags stay, with a line
+/// saying what fills them.
 #[component]
-pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Action>) -> Element {
+pub(crate) fn ActivitySections(model: Signal<State>) -> Element {
     let state = model.read();
     let shows_totals = state.shows_totals();
     let totals = state.totals();
-    let rate = state.rate();
     let role_rates = state.role_rates();
     let tag_rates = state.tag_rates();
-    let selected_role = state.revealed_role().map(str::to_owned);
-    let selected_tag = state.revealed_tag().map(str::to_owned);
     drop(state);
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
@@ -55,74 +50,6 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
             OtagDef { slug, describe_tag, on_examples }
         }
     });
-    let toggle_role = use_callback(move |key: String| on_action.call(Action::ToggleRole(key)));
-    let toggle_tag = use_callback(move |key: String| on_action.call(Action::ToggleTag(key)));
-    let on_pick = move |picked: RateKind| on_action.call(Action::PickRate(picked));
-    let roles_body = match role_rates {
-        Rates::Unrated(line) => rsx! {
-            div { class: "activity-total",
-                span { class: "chip-note", "{line}" }
-            }
-        },
-        rates @ (Rates::Uncharted(_) | Rates::Charted(_)) => rsx! {
-            div { class: "activity-rates",
-                RateChips { rate, on_pick }
-                // Keyed on the rate, so a switch mounts a fresh chart:
-                // patched in place, rows that re-sort and flip between a
-                // tappable chip and a gray one kept stale bar widths.
-                for label in [rate.label()] {
-                    div { key: "{label}",
-                        // Only Removed can chart no role: every role sent
-                        // has a dealt card, but Removed needs an added one.
-                        if let Rates::Charted(bars) = &rates {
-                            BarChart {
-                                bars: bars.clone(),
-                                orientation: BarOrientation::Horizontal,
-                                on_bar: toggle_role,
-                                selected: selected_role.clone(),
-                                reveal: role_reveal,
-                                count_suffix: "%",
-                            }
-                        } else if let Rates::Uncharted(line) = &rates {
-                            div { class: "activity-total",
-                                span { class: "chip-note", "{line}" }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-    };
-    let tags_body = match tag_rates {
-        Rates::Unrated(line) => rsx! {
-            div { class: "activity-total",
-                span { class: "chip-note", "{line}" }
-            }
-        },
-        rates @ (Rates::Uncharted(_) | Rates::Charted(_)) => rsx! {
-            div { class: "activity-rates",
-                RateChips { rate, on_pick }
-                for label in [rate.label()] {
-                    div { key: "{label}",
-                        if let Rates::Charted(bars) = &rates {
-                            BarChart {
-                                bars: bars.clone(),
-                                orientation: BarOrientation::Horizontal,
-                                on_bar: toggle_tag,
-                                selected: selected_tag.clone(),
-                                reveal: tag_reveal,
-                                count_suffix: "%",
-                            }
-                        } else if let Rates::Uncharted(line) = &rates {
-                            div { class: "activity-total",
-                                span { class: "chip-note", "{line}" }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-    };
     rsx! {
         if shows_totals {
             div { class: "row-enter",
@@ -135,7 +62,7 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
             hint: rsx! {
                 HintButton { topic: HintTopic::RoleRates }
             },
-            {roles_body}
+            {rates_body(model::ROLE_COLUMN, role_rates, role_reveal)}
         }
         PlainSection {
             title: Section::Tags.title(),
@@ -143,8 +70,23 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
             hint: rsx! {
                 HintButton { topic: HintTopic::TagRates }
             },
-            {tags_body}
+            {rates_body(model::TAG_COLUMN, tag_rates, tag_reveal)}
         }
+    }
+}
+
+/// A rates section's body: its table, the first column named `name`, or the
+/// line standing in for it.
+fn rates_body(name: &'static str, rates: Rates, reveal: Callback<String, Element>) -> Element {
+    match rates {
+        Rates::Empty(line) => rsx! {
+            div { class: "activity-total",
+                span { class: "chip-note", "{line}" }
+            }
+        },
+        Rates::Charted(rows) => rsx! {
+            OutcomeTable { name, rows, reveal }
+        },
     }
 }
 

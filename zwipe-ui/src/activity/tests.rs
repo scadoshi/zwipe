@@ -283,11 +283,35 @@ fn removed_is_a_share_of_the_added_cards_and_the_rest_of_the_dealt() {
         RateKind::ALL.map(RateKind::label),
         ["Added", "Skipped", "Maybeboard", "Removed"]
     );
-    assert_eq!(RateKind::default(), RateKind::Added);
 }
 
 #[test]
-fn role_rates_sort_highest_first_and_reveal_only_swiped_tags() {
+fn a_split_rounds_to_whole_percents_that_fill_the_bar() {
+    let split = |o| Split::of(&o).map(|s| (s.added, s.skipped, s.maybed));
+    assert_eq!(split(outcomes(4, 5, 1, 1)), Some((40, 50, 10)));
+    assert_eq!(
+        split(outcomes(1, 2, 0, 0)),
+        Some((33, 67, 0)),
+        "the spare percent goes to the largest remainder"
+    );
+    assert_eq!(
+        split(outcomes(1, 1, 1, 0)),
+        Some((34, 33, 33)),
+        "added takes it on a tie"
+    );
+    assert_eq!(split(outcomes(0, 0, 0, 3)), None, "nothing dealt");
+    assert_eq!(
+        Split::of(&outcomes(4, 5, 1, 0)).map(Split::segments),
+        Some([
+            (RateKind::Added, 40),
+            (RateKind::Skipped, 50),
+            (RateKind::Maybed, 10)
+        ])
+    );
+}
+
+#[test]
+fn role_rows_sort_by_added_share_and_reveal_only_swiped_tags() {
     let role = |slug: &str, o| HttpRoleRates {
         role: slug.to_owned(),
         outcomes: o,
@@ -298,24 +322,29 @@ fn role_rates_sort_highest_first_and_reveal_only_swiped_tags() {
         outcomes(5, 5, 0, 0),
         outcomes(0, 0, 0, 0),
     )];
-    let bars = role_rate_bars(
-        RateKind::Added,
+    let rows = role_rows(
         &[
             role("ramp", outcomes(1, 2, 0, 0)),
-            role("removal", outcomes(9, 1, 0, 0)),
+            role("removal", outcomes(9, 1, 0, 3)),
             role("card_draw", outcomes(0, 0, 0, 0)),
         ],
         &swiped,
     );
-    let rows: Vec<(String, String, u64, bool)> = bars
+    let rows: Vec<(String, String, u32, Option<u32>, bool)> = rows
         .into_iter()
-        .map(|b| (b.key, b.label, b.count, b.revealable))
+        .map(|r| (r.key, r.label, r.split.added, r.removed, r.revealable))
         .collect();
     assert_eq!(
         rows,
         [
-            ("removal".to_owned(), "Removal".to_owned(), 90, false),
-            ("ramp".to_owned(), "Ramp".to_owned(), 33, true)
+            (
+                "removal".to_owned(),
+                "Removal".to_owned(),
+                90,
+                Some(33),
+                false
+            ),
+            ("ramp".to_owned(), "Ramp".to_owned(), 33, Some(0), true)
         ],
         "a role with nothing dealt is left out"
     );
@@ -329,11 +358,29 @@ fn ties_keep_the_servers_order() {
         role: slug.to_owned(),
         outcomes: outcomes(1, 1, 0, 0),
     };
-    let keys: Vec<String> = role_rate_bars(RateKind::Added, &[role("b"), role("a")], &[])
+    let keys: Vec<String> = role_rows(&[role("b"), role("a")], &[])
         .into_iter()
-        .map(|b| b.key)
+        .map(|r| r.key)
         .collect();
     assert_eq!(keys, ["b", "a"]);
+}
+
+#[test]
+fn a_row_reads_every_percent_and_no_removed_share_with_nothing_added() {
+    let role = |o| HttpRoleRates {
+        role: "ramp".to_owned(),
+        outcomes: o,
+    };
+    let rows = role_rows(&[role(outcomes(4, 5, 1, 1))], &[]);
+    let row = rows.first().expect("the role has dealt cards");
+    assert_eq!(
+        row.detail(),
+        "Added 40%, Skipped 50%, Maybeboard 10%, Removed 25% of added"
+    );
+    let rows = role_rows(&[role(outcomes(0, 4, 0, 0))], &[]);
+    let row = rows.first().expect("the role has dealt cards");
+    assert_eq!(row.removed, None);
+    assert_eq!(row.detail(), "Added 0%, Skipped 100%, Maybeboard 0%");
 }
 
 #[test]
@@ -363,71 +410,70 @@ fn a_lift_needs_a_share_above_everyone_elses() {
 }
 
 #[test]
-fn a_tag_others_keep_ranks_above_one_everyone_passes_on() {
-    let common = tag(
-        "generic",
-        "ramp",
-        outcomes(1, 9, 0, 0),
-        outcomes(10, 90, 0, 0),
-    );
-    let standout = tag(
-        "mana-rock",
-        "ramp",
-        outcomes(1, 9, 0, 0),
-        outcomes(80, 20, 0, 0),
-    );
-    let keys: Vec<String> = tag_rate_bars(RateKind::Skipped, &[common, standout])
-        .into_iter()
-        .map(|b| b.key)
-        .collect();
-    assert_eq!(keys, ["mana-rock", "generic"]);
-}
-
-#[test]
-fn a_tag_the_user_passes_on_less_than_others_is_left_out() {
+fn a_tag_stands_out_on_its_best_outcome() {
+    // Skipped less than other players, but added far more.
     let kept = tag("kept", "ramp", outcomes(8, 2, 0, 0), outcomes(10, 90, 0, 0));
-    assert_eq!(tag_rate_bars(RateKind::Skipped, &[kept]), Vec::<Bar>::new());
+    assert_eq!(lift_score(RateKind::Skipped, &kept, 0.9), None);
+    let keys: Vec<String> = tag_rows(&[kept]).into_iter().map(|r| r.key).collect();
+    assert_eq!(keys, ["kept"]);
 }
 
 #[test]
-fn the_tag_chart_draws_its_rows_highest_share_first() {
-    let steady = tag(
-        "steady",
-        "ramp",
-        outcomes(40, 60, 0, 0),
-        outcomes(90, 10, 0, 0),
-    );
+fn a_tag_swiped_as_other_players_swipe_it_is_left_out() {
+    let same = tag("same", "ramp", outcomes(5, 5, 0, 0), outcomes(50, 50, 0, 0));
+    let unswiped = tag("new", "ramp", outcomes(0, 0, 0, 0), outcomes(50, 50, 0, 0));
+    assert_eq!(tag_rows(&[same, unswiped]), Vec::<OutcomeRow>::new());
+}
+
+#[test]
+fn the_tag_table_draws_its_rows_highest_added_share_first() {
     let sharp = tag(
         "sharp",
         "ramp",
         outcomes(1, 9, 0, 0),
         outcomes(90, 10, 0, 0),
     );
-    let rows: Vec<(String, u32, bool)> = tag_rate_bars(RateKind::Skipped, &[steady, sharp])
+    let steady = tag(
+        "steady",
+        "ramp",
+        outcomes(40, 60, 0, 0),
+        outcomes(90, 10, 0, 0),
+    );
+    let rows: Vec<(String, u32, u32, bool)> = tag_rows(&[sharp, steady])
         .into_iter()
-        .map(|b| (b.label, b.pct, b.revealable))
+        .map(|r| (r.label, r.split.added, r.split.skipped, r.revealable))
         .collect();
     assert_eq!(
         rows,
         [
-            ("Sharp".to_owned(), 90, true),
-            ("Steady".to_owned(), 60, true)
+            ("Steady".to_owned(), 40, 60, true),
+            ("Sharp".to_owned(), 10, 90, true)
         ]
     );
 }
 
 #[test]
-fn a_tag_bar_is_keyed_by_slug_and_labeled_by_display_name() {
+fn tags_with_one_added_share_keep_the_servers_order() {
+    let passed = |slug: &str| tag(slug, "ramp", outcomes(1, 9, 0, 0), outcomes(90, 10, 0, 0));
+    let keys: Vec<String> = tag_rows(&[passed("z"), passed("a")])
+        .into_iter()
+        .map(|r| r.key)
+        .collect();
+    assert_eq!(keys, ["z", "a"]);
+}
+
+#[test]
+fn a_tag_row_is_keyed_by_slug_and_labeled_by_display_name() {
     let rock = tag(
         "mana-rock",
         "ramp",
         outcomes(1, 9, 0, 0),
         outcomes(90, 10, 0, 0),
     );
-    let bars = tag_rate_bars(RateKind::Skipped, &[rock]);
-    let bar = bars.first().expect("the tag charts");
-    assert_eq!(bar.key, "mana-rock");
-    assert_eq!(bar.label, "Mana rock");
+    let rows = tag_rows(&[rock]);
+    let row = rows.first().expect("the tag stands out");
+    assert_eq!(row.key, "mana-rock");
+    assert_eq!(row.label, "Mana rock");
 }
 
 #[test]
@@ -442,11 +488,11 @@ fn a_single_maybeboard_over_other_players_rate_still_shows() {
             )
         })
         .collect();
-    assert_eq!(tag_rate_bars(RateKind::Maybed, &tags).len(), 3);
+    assert_eq!(tag_rows(&tags).len(), 3);
 }
 
 #[test]
-fn the_tag_chart_shows_at_most_its_rows() {
+fn the_tag_table_shows_at_most_its_rows() {
     let tags: Vec<HttpTagRates> = (0..20)
         .map(|i| {
             tag(
@@ -457,40 +503,14 @@ fn the_tag_chart_shows_at_most_its_rows() {
             )
         })
         .collect();
-    let bars = tag_rate_bars(RateKind::Skipped, &tags);
-    assert_eq!(bars.len(), TAG_ROWS);
-    assert_eq!(bars[0].key, "t00", "ties go by slug");
-}
-
-#[test]
-fn an_empty_tag_chart_says_nothing_was_removed_only_on_removed_with_none() {
-    let none_removed = [tag(
-        "ramp",
-        "ramp",
-        outcomes(2, 8, 0, 0),
-        outcomes(5, 5, 0, 0),
-    )];
-    let one_removed = [tag(
-        "ramp",
-        "ramp",
-        outcomes(2, 8, 0, 1),
-        outcomes(5, 5, 0, 5),
-    )];
+    let keys: Vec<String> = tag_rows(&tags).into_iter().map(|r| r.key).collect();
+    assert_eq!(keys.len(), TAG_ROWS);
     assert_eq!(
-        tag_empty_line(RateKind::Removed, &none_removed),
-        NONE_REMOVED,
-        "Removed with nothing removed under any tag"
+        keys.first().map(String::as_str),
+        Some("t00"),
+        "ties go by slug"
     );
-    assert_eq!(
-        tag_empty_line(RateKind::Removed, &one_removed),
-        NO_TAG_STANDS_OUT,
-        "Removed with a removal that does not stand out"
-    );
-    assert_eq!(
-        tag_empty_line(RateKind::Added, &none_removed),
-        NO_TAG_STANDS_OUT,
-        "any other share"
-    );
+    assert_eq!(keys.last().map(String::as_str), Some("t09"));
 }
 
 #[test]

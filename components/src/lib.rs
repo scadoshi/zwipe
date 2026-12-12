@@ -72,8 +72,8 @@ mod card_tilt;
 mod change_fields;
 mod changelog;
 mod charts;
-mod chip_bars_ghost;
 mod chip_ghost;
+mod chip_table;
 mod clear_x;
 mod clone_name_input;
 mod color_bars;
@@ -197,7 +197,7 @@ mod two_sided;
 pub use account_lists::{AccountLists, AccountShown};
 pub use activity_parts::{
     ACTIVITY_GHOST_COLUMNS, ActivityHeatmap, ActivityRatesGhost, ActivityTotalsGhost,
-    ActivityYearGhost, RateChips,
+    ActivityYearGhost, OutcomeTable,
 };
 pub use architecture::ZwipeArchitecture;
 pub use auth_forms::{AuthPress, CheckEmail, ForgotForm, LoginForm, RegisterErrors, RegisterForm};
@@ -245,8 +245,8 @@ pub use charts::{
     Bar, BarChart, BarOrientation, ChartLabel, ColorChart, DeckCharts, DrawOdds, LabelCase,
     ManaCurve, ManaFulfillment,
 };
-pub use chip_bars_ghost::ChipBarsGhost;
 pub use chip_ghost::{ChipGhost, ChipGhostItem, ChipRowGhost, IconButtonGhost};
+pub use chip_table::{ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow};
 pub use clear_x::ClearX;
 pub use clone_name_input::CloneNameInput;
 pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};

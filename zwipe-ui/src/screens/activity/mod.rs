@@ -1,6 +1,6 @@
-//! Activity: how the user picks, read from their swipes. Totals, the Card roles and Oracle tags rate charts over one Show pick, the Most skipped cards, and the year's heatmap last.
+//! Activity: how the user picks, read from their swipes. Totals, the Card roles and Oracle tags tables, the Most skipped cards, and the year's heatmap last.
 //!
-//! The client keeps a [`State`] while the screen is up and drops it on leaving. The numbers come from [`crate::activity`]; the model decides what shows, which line stands in for an empty part, and which bar is revealed. The heatmap's picked day and its release after [`crate::timing::HEAT_PICK`], and every sweep stay in the client: they are layout and animation.
+//! The client keeps a [`State`] while the screen is up and drops it on leaving. The numbers come from [`crate::activity`]; the model decides what shows and which line stands in for an empty part. The heatmap's picked day and its release after [`crate::timing::HEAT_PICK`], the table row a tap opens, and every sweep stay in the client: they are layout and animation.
 
 #[cfg(test)]
 mod tests;
@@ -8,7 +8,7 @@ mod tests;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::suggestions::{HttpActivity, HttpHardPass};
 
-use crate::activity::{self, Bar, HeatLayout, RateKind};
+use crate::activity::{self, Bar, HeatLayout, OutcomeRow};
 use crate::generation::{Generation, Ticket};
 
 /// The screen's title.
@@ -27,8 +27,17 @@ pub const TOTALS: &str = "Totals";
 /// ghost draws invisible in each tag's box, so the readout keeps its lines when the year lands.
 pub const READOUT_GHOST_TAGS: [&str; 3] = ["0,000 swipes", "0,000 searches", "Last year"];
 
-/// The label on the chip row that picks the rate both charts show.
-pub const SHOW: &str = "Show";
+/// The header over the tables' split bars: the cards dealt, by what the swipe did with them.
+pub const SWIPES_COLUMN: &str = "Swipes";
+
+/// The header over the tables' removed bars.
+pub const REMOVED_COLUMN: &str = "Removed";
+
+/// The header over the Card roles table's names.
+pub const ROLE_COLUMN: &str = "Role";
+
+/// The header over the Oracle tags table's names.
+pub const TAG_COLUMN: &str = "Tag";
 
 /// The Most skipped group's header.
 pub const PASSES_TITLE: &str = "Most skipped";
@@ -85,21 +94,19 @@ pub enum Status {
     Loaded,
 }
 
-/// What a rate section draws at the picked [`RateKind`].
+/// What a rate section draws.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Rates {
-    /// Nothing to rate yet: this line alone, with no Show chips.
-    Unrated(&'static str),
-    /// The Show chips over this line: the pick charts nothing.
-    Uncharted(&'static str),
-    /// The Show chips over this chart, never empty, its counts percents.
-    Charted(Vec<Bar>),
+    /// No row to draw: this line alone.
+    Empty(&'static str),
+    /// The table's rows, never empty.
+    Charted(Vec<OutcomeRow>),
 }
 
 /// What a user does on Activity, and each reply the client hands back.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
-    /// Fetches the activity, as the screen does when it opens. The rate and the revealed bars stay as they are.
+    /// Fetches the activity, as the screen does when it opens.
     Load,
     /// The activity arrived for the fetch holding `ticket`.
     Loaded {
@@ -113,12 +120,6 @@ pub enum Action {
         /// The ticket from the [`Effect::FetchActivity`] this answers.
         ticket: Ticket,
     },
-    /// Picks the share both rate charts show.
-    PickRate(RateKind),
-    /// Reveals the swiped tags under the role with this key, or hides them when they show.
-    ToggleRole(String),
-    /// Reveals the definition of the tag with this slug, or hides it when it shows.
-    ToggleTag(String),
     /// Goes back to the screen before.
     Back,
 }
@@ -153,19 +154,16 @@ enum HintOffer {
     Offered,
 }
 
-/// Activity for one visit. Starts loading on [`RateKind::Added`] with nothing revealed; send [`Action::Load`] to start the fetch.
+/// Activity for one visit. Starts loading; send [`Action::Load`] to start the fetch.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct State {
     load: Load,
-    rate: RateKind,
-    revealed_role: Option<String>,
-    revealed_tag: Option<String>,
     hint: HintOffer,
     generation: Generation,
 }
 
 impl State {
-    /// The screen as it first draws: loading, Added picked, nothing revealed.
+    /// The screen as it first draws: loading.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -201,9 +199,6 @@ impl State {
                     self.load = Load::Failed;
                 }
             }
-            Action::PickRate(rate) => self.rate = rate,
-            Action::ToggleRole(key) => toggle(&mut self.revealed_role, key),
-            Action::ToggleTag(slug) => toggle(&mut self.revealed_tag, slug),
             Action::Back => return vec![Effect::Navigate(Destination::Previous)],
         }
         Vec::new()
@@ -298,50 +293,31 @@ impl State {
             .map_or_default(|a| activity::outcome_bars(&a.outcomes))
     }
 
-    /// The share both rate charts show.
-    #[must_use]
-    pub fn rate(&self) -> RateKind {
-        self.rate
-    }
-
-    /// Card roles at the picked rate. With roles to rate, only Removed can chart none: every role sent has a dealt card, but Removed needs an added one.
+    /// Card roles: a row per role with a dealt card, or the line saying what fills the section.
     #[must_use]
     pub fn role_rates(&self) -> Rates {
-        let Some(found) = self.activity().filter(|a| !a.roles.is_empty()) else {
-            return Rates::Unrated(activity::ROLES_EMPTY);
-        };
-        let bars = activity::role_rate_bars(self.rate, &found.roles, &found.tags);
-        if bars.is_empty() {
-            Rates::Uncharted(activity::NONE_REMOVED)
+        let rows = self
+            .activity()
+            .map_or_default(|a| activity::role_rows(&a.roles, &a.tags));
+        if rows.is_empty() {
+            Rates::Empty(activity::ROLES_EMPTY)
         } else {
-            Rates::Charted(bars)
+            Rates::Charted(rows)
         }
     }
 
-    /// Oracle tags at the picked rate. A pick that charts no tag says nothing was removed on Removed with no removal, else that no tag stands out.
+    /// Oracle tags: the tags that stand out from other players. With none swiped the line says what fills the section, and with none standing out it says so.
     #[must_use]
     pub fn tag_rates(&self) -> Rates {
         let Some(found) = self.activity().filter(|a| !a.tags.is_empty()) else {
-            return Rates::Unrated(activity::TAGS_EMPTY);
+            return Rates::Empty(activity::TAGS_EMPTY);
         };
-        let bars = activity::tag_rate_bars(self.rate, &found.tags);
-        if bars.is_empty() {
-            Rates::Uncharted(activity::tag_empty_line(self.rate, &found.tags))
+        let rows = activity::tag_rows(&found.tags);
+        if rows.is_empty() {
+            Rates::Empty(activity::NO_TAG_STANDS_OUT)
         } else {
-            Rates::Charted(bars)
+            Rates::Charted(rows)
         }
-    }
-
-    /// The role whose tags are revealed, by key.
-    #[must_use]
-    pub fn revealed_role(&self) -> Option<&str> {
-        self.revealed_role.as_deref()
-    }
-
-    /// The tag whose definition is revealed, by slug.
-    #[must_use]
-    pub fn revealed_tag(&self) -> Option<&str> {
-        self.revealed_tag.as_deref()
     }
 
     /// The user's swiped tags under `role`, in the server's order: what a revealed role shows.
@@ -368,13 +344,4 @@ impl State {
 #[must_use]
 pub fn skips(pass: &HttpHardPass) -> String {
     activity::counted(pass.skipped, "skip", "skips")
-}
-
-/// Sets `slot` to `key`, or clears it when it already holds `key`.
-fn toggle(slot: &mut Option<String>, key: String) {
-    if slot.as_deref() == Some(key.as_str()) {
-        *slot = None;
-    } else {
-        *slot = Some(key);
-    }
 }

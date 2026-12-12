@@ -6937,6 +6937,130 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     background-color: color-mix(in srgb, var(--data-bar-tone) 14%, transparent);
 }
 
+/* ---- Outcome table (.outcome-table) ----
+   Activity's Card roles and Oracle tags: a profile table with two bar
+   columns. Removed is as wide as one of a profile table's three bars and
+   the split bar takes the other two, so the name column and the table's
+   right edge line up with Playstyle's. In a narrow panel the split bar
+   keeps 8rem, the room three segments need to read, and the name column
+   gives way: a long name wraps inside its chip. */
+.outcome-table {
+    --outcome-split-width: max(8rem, 2 * var(--data-bar-width) + 2px);
+}
+
+.outcome-table thead .data-table-bar:not(:last-child) {
+    width: calc(var(--outcome-split-width) + 2px);
+}
+
+/* Each outcome in its Totals column's color. */
+.outcome-added {
+    --tone: var(--color-success);
+}
+
+.outcome-skipped {
+    --tone: color-mix(in srgb, var(--text-primary) 65%, transparent);
+}
+
+.outcome-maybed {
+    --tone: var(--color-maybe);
+}
+
+.outcome-removed {
+    --tone: var(--color-error);
+}
+
+/* The split bar: one segment per outcome, as wide as its share, 2px apart
+   as a week bar's are. A share too small to see still gets 3px. */
+.outcome-split {
+    display: flex;
+    gap: 2px;
+    height: 1.15rem;
+    overflow: hidden;
+    border-radius: 4px;
+}
+
+.outcome-seg {
+    flex: var(--share) 1 0;
+    min-width: 3px;
+    overflow: hidden;
+    container-type: inline-size;
+    background-color: var(--tone);
+}
+
+/* A segment's percent sits inside it in the page's color, which reads on
+   every outcome's fill. */
+.outcome-seg-value {
+    display: block;
+    padding: 0 var(--space-1);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.15rem;
+    color: var(--bg-primary);
+    white-space: nowrap;
+}
+
+/* Three figures and a percent sign need 2rem with their padding; a
+   narrower segment shows its color alone. */
+@container (max-width: 2rem) {
+    .outcome-seg-value {
+        display: none;
+    }
+}
+
+/* The removed bar: a faint track, the fill a share of the room the
+   percent leaves, then the percent in the text color. */
+.outcome-removed-bar {
+    display: flex;
+    align-items: center;
+    height: 1.15rem;
+    overflow: hidden;
+    border-radius: 4px;
+    background-color: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+
+.outcome-removed-fill {
+    flex: none;
+    width: calc((100% - 2.25rem) * var(--share) / 100);
+    min-width: 2px;
+    height: 100%;
+    border-radius: 4px;
+    background-color: var(--tone);
+}
+
+.outcome-removed-value {
+    padding: 0 var(--space-1);
+    font-size: 0.75rem;
+    line-height: 1.15rem;
+    color: var(--text-primary);
+}
+
+/* The key over the table names the split's colors, on the table's edge
+   padding; the column of key and table sets the room between them. */
+.home-week-key.outcome-key {
+    margin-top: 0;
+    padding: 0 var(--space-4);
+}
+
+/* Loading, the bars keep their shapes and colors, faint, with no figures,
+   and the key is a bar on its text line. */
+.skeleton-bar.outcome-split,
+.skeleton-bar.outcome-removed-bar {
+    height: 1.15rem;
+    border-radius: 4px;
+    background-color: transparent;
+}
+
+.skeleton-bar :is(.outcome-seg, .outcome-removed-fill) {
+    background-color: color-mix(in srgb, var(--tone) 45%, transparent);
+}
+
+.skeleton-bar.outcome-key-ghost {
+    display: block;
+    width: min(100% - 2 * var(--space-4), 14rem);
+    height: 0.75rem;
+    margin: calc((0.75rem * 1.6 - 0.75rem) / 2) var(--space-4);
+}
+
 /* A loading table is all ghost: a skeleton bar on each cell's text line. */
 .data-table .data-table-ghost {
     display: inline-block;

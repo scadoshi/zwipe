@@ -1,10 +1,10 @@
-//! The Activity screen's math, ported from zwiper's `screens/activity/sections.rs`: the year's heatmap layout, its readout tags, the totals, the rate kinds and the role and tag rate charts.
+//! The Activity screen's math, ported from zwiper's `screens/activity/sections.rs`: the year's heatmap layout, its readout tags, the totals, the rate kinds and the role and tag tables' rows.
 
 #[cfg(test)]
 mod tests;
 
 use std::cmp::Reverse;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use chrono::{Datelike, Duration, NaiveDate};
 use orangui_core::{chart_math, number};
@@ -43,13 +43,10 @@ pub const TAGS_EMPTY: &str = "Swipe more cards to see your Oracle tags";
 /// Most skipped's line before any card qualifies.
 pub const PASSES_EMPTY: &str = "Skipped cards show here";
 
-/// A chart's line on Removed before any card counted there was removed. Only Removed can chart no role: every role sent has a dealt card, but Removed needs an added one.
-pub const NONE_REMOVED: &str = "You haven't removed any cards yet";
-
-/// Oracle tags' line when no tag's share beats other players'.
+/// Oracle tags' line when no tag's share of any outcome beats other players'.
 pub const NO_TAG_STANDS_OUT: &str = "No tags stand out from other players yet";
 
-/// Rows on the Oracle tags chart.
+/// Rows on the Oracle tags table.
 pub const TAG_ROWS: usize = 10;
 
 /// The weekday labels down the heatmap's left, by row.
@@ -318,11 +315,10 @@ pub fn has_anything(activity: &HttpActivity) -> bool {
         || !activity.passes.is_empty()
 }
 
-/// Which share of dealt cards the rate charts show, picked from the Show chips.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+/// One outcome's share: three of the cards dealt, and Removed of the cards added.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RateKind {
     /// Added to a deck.
-    #[default]
     Added,
     /// Skipped for a week.
     Skipped,
@@ -333,10 +329,10 @@ pub enum RateKind {
 }
 
 impl RateKind {
-    /// The chip row's order.
+    /// Every kind, in the Totals columns' order.
     pub const ALL: [Self; 4] = [Self::Added, Self::Skipped, Self::Maybed, Self::Removed];
 
-    /// The chip's label, the Totals column's name.
+    /// The outcome's name, the Totals column's.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
@@ -371,30 +367,128 @@ impl RateKind {
     }
 }
 
+/// The cards dealt, split by what the user did with them: whole percents that sum to 100.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Split {
+    /// Added to a deck.
+    pub added: u32,
+    /// Skipped for a week.
+    pub skipped: u32,
+    /// Saved to a maybeboard.
+    pub maybed: u32,
+}
+
+impl Split {
+    /// The split of `outcomes`' dealt cards; `None` with none dealt. Each share rounds down and the percents left over go to the largest remainders, added first on a tie, so the three always fill the bar.
+    #[must_use]
+    pub fn of(outcomes: &HttpSwipeOutcomes) -> Option<Self> {
+        let counts = [outcomes.added, outcomes.skipped, outcomes.maybed];
+        let dealt = counts.iter().fold(0_u64, |sum, n| sum.saturating_add(*n));
+        let mut shares: Vec<(u32, u64)> = Vec::with_capacity(counts.len());
+        for count in counts {
+            let scaled = count.saturating_mul(100);
+            let whole = u32::try_from(scaled.checked_div(dealt)?).unwrap_or(100);
+            shares.push((whole, scaled.checked_rem(dealt)?));
+        }
+        let whole = shares
+            .iter()
+            .fold(0_u32, |sum, (pct, _)| sum.saturating_add(*pct));
+        let spare = usize::try_from(100_u32.saturating_sub(whole)).unwrap_or(0);
+        let mut by_remainder: Vec<&mut (u32, u64)> = shares.iter_mut().collect();
+        by_remainder.sort_by_key(|share| Reverse(share.1));
+        for share in by_remainder.into_iter().take(spare) {
+            share.0 = share.0.saturating_add(1);
+        }
+        let [(added, _), (skipped, _), (maybed, _)] = shares.as_slice() else {
+            return None;
+        };
+        Some(Self {
+            added: *added,
+            skipped: *skipped,
+            maybed: *maybed,
+        })
+    }
+
+    /// The bar's segments left to right, each outcome with its percent.
+    #[must_use]
+    pub fn segments(self) -> [(RateKind, u32); 3] {
+        [
+            (RateKind::Added, self.added),
+            (RateKind::Skipped, self.skipped),
+            (RateKind::Maybed, self.maybed),
+        ]
+    }
+}
+
+/// One row of the Card roles or Oracle tags table: a role or tag, how its dealt cards split, and how many of the added ones came back out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OutcomeRow {
+    /// The role or oracle tag slug, the row's identity and what a tap on it reveals.
+    pub key: String,
+    /// What the row's chip reads: the role's short label or the tag's display name.
+    pub label: String,
+    /// Whether a tap opens something under the row: always for a tag, and for a role only with a swiped tag under it.
+    pub revealable: bool,
+    /// The dealt cards' split.
+    pub split: Split,
+    /// The added cards later removed, as a whole percent of the added; `None` with none added.
+    pub removed: Option<u32>,
+}
+
+impl OutcomeRow {
+    /// The row for `outcomes`; `None` with no card dealt.
+    fn new(
+        key: &str,
+        label: String,
+        revealable: bool,
+        outcomes: &HttpSwipeOutcomes,
+    ) -> Option<Self> {
+        Some(Self {
+            key: key.to_owned(),
+            label,
+            revealable,
+            split: Split::of(outcomes)?,
+            removed: RateKind::Removed.percent(outcomes),
+        })
+    }
+
+    /// Every percent in words, what a pointer resting on the row's bars and a screen reader get: "Added 40%, Skipped 50%, Maybeboard 10%, Removed 25% of added".
+    #[must_use]
+    pub fn detail(&self) -> String {
+        let mut parts: Vec<String> = self
+            .split
+            .segments()
+            .into_iter()
+            .map(|(kind, pct)| format!("{} {pct}%", kind.label()))
+            .collect();
+        if let Some(removed) = self.removed {
+            parts.push(format!("{} {removed}% of added", RateKind::Removed.label()));
+        }
+        parts.join(", ")
+    }
+}
+
 /// A count as a float, capped at `u32::MAX`, far past any real count.
 fn float(n: u64) -> f64 {
     f64::from(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-/// One row per role with a share to take, labeled by the role's short name, its bar and count the share as a percent, highest first and then in the server's order. A role with any of `tags` under it reveals them.
+/// One row per role with a dealt card, labeled by the role's short name, highest added share first and then in the server's order. A role with any of `tags` under it reveals them.
 #[must_use]
-pub fn role_rate_bars(kind: RateKind, roles: &[HttpRoleRates], tags: &[HttpTagRates]) -> Vec<Bar> {
-    let mut rated: Vec<(&HttpRoleRates, u32)> = roles
+pub fn role_rows(roles: &[HttpRoleRates], tags: &[HttpTagRates]) -> Vec<OutcomeRow> {
+    let mut rows: Vec<OutcomeRow> = roles
         .iter()
-        .filter_map(|r| kind.percent(&r.outcomes).map(|rate| (r, rate)))
-        .collect();
-    rated.sort_by_key(|(_, rate)| Reverse(*rate));
-    rated
-        .into_iter()
-        .map(|(role, rate)| Bar {
-            key: role.role.clone(),
-            label: card_role::role_label(&role.role),
-            count: u64::from(rate),
-            pct: rate,
-            revealable: tags.iter().any(|t| t.role == role.role),
-            tone: None,
+        .filter_map(|role| {
+            OutcomeRow::new(
+                &role.role,
+                card_role::role_label(&role.role),
+                tags.iter().any(|t| t.role == role.role),
+                &role.outcomes,
+            )
         })
-        .collect()
+        .collect();
+    rows.sort_by_key(|row| Reverse(row.split.added));
+    rows
 }
 
 /// The user's swiped tags under `role`, in the server's order.
@@ -434,40 +528,40 @@ pub fn lift_score(kind: RateKind, tag: &HttpTagRates, baseline: f64) -> Option<f
     (others > 0.0 && mine > others).then(|| float(count) * (mine / others).ln())
 }
 
-/// The [`TAG_ROWS`] tags whose share stands out most from other players', keyed by slug and labeled by display name, the bar and count the user's own share as a percent, drawn highest share first.
-#[must_use]
-pub fn tag_rate_bars(kind: RateKind, tags: &[HttpTagRates]) -> Vec<Bar> {
-    let base = baseline(kind, tags);
-    let mut scored: Vec<(&HttpTagRates, f64)> = tags
+/// A tag's best [`lift_score`] over every kind, each against that kind's baseline in `baselines`. `None` when the tag stands out on none.
+fn best_lift(tag: &HttpTagRates, baselines: &[(RateKind, f64)]) -> Option<f64> {
+    baselines
         .iter()
-        .filter_map(|t| lift_score(kind, t, base).map(|score| (t, score)))
-        .collect();
-    scored.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.tag.cmp(&b.0.tag)));
-    let mut bars: Vec<Bar> = scored
-        .into_iter()
-        .take(TAG_ROWS)
-        .filter_map(|(tag, _)| {
-            let rate = kind.percent(&tag.outcomes)?;
-            Some(Bar {
-                key: tag.tag.clone(),
-                label: oracle_tag::display_name(&tag.tag),
-                count: u64::from(rate),
-                pct: rate,
-                revealable: true,
-                tone: None,
-            })
-        })
-        .collect();
-    bars.sort_by_key(|bar| Reverse(bar.pct));
-    bars
+        .filter_map(|&(kind, baseline)| lift_score(kind, tag, baseline))
+        .max_by(f64::total_cmp)
 }
 
-/// Oracle tags' line when the picked share charts no tag: nothing removed under any tag on Removed, otherwise no tag the user beats others on.
+/// The [`TAG_ROWS`] tags that stand out most from other players on any one outcome, keyed by slug and labeled by display name, drawn highest added share first and then in the server's order. Empty when no tag stands out on any.
 #[must_use]
-pub fn tag_empty_line(kind: RateKind, tags: &[HttpTagRates]) -> &'static str {
-    if kind == RateKind::Removed && tags.iter().all(|t| t.outcomes.removed == 0) {
-        NONE_REMOVED
-    } else {
-        NO_TAG_STANDS_OUT
-    }
+pub fn tag_rows(tags: &[HttpTagRates]) -> Vec<OutcomeRow> {
+    let baselines = RateKind::ALL.map(|kind| (kind, baseline(kind, tags)));
+    let mut scored: Vec<(&HttpTagRates, f64)> = tags
+        .iter()
+        .filter_map(|t| best_lift(t, &baselines).map(|score| (t, score)))
+        .collect();
+    scored.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.tag.cmp(&b.0.tag)));
+    let top: HashSet<&str> = scored
+        .iter()
+        .take(TAG_ROWS)
+        .map(|(tag, _)| tag.tag.as_str())
+        .collect();
+    let mut rows: Vec<OutcomeRow> = tags
+        .iter()
+        .filter(|tag| top.contains(tag.tag.as_str()))
+        .filter_map(|tag| {
+            OutcomeRow::new(
+                &tag.tag,
+                oracle_tag::display_name(&tag.tag),
+                /* revealable */ true,
+                &tag.outcomes,
+            )
+        })
+        .collect();
+    rows.sort_by_key(|row| Reverse(row.split.added));
+    rows
 }
