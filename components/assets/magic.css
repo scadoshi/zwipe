@@ -6952,6 +6952,16 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     width: calc(var(--outcome-split-width) + 2px);
 }
 
+/* Removed stands a gap off the split bar, so it never reads as the bar's
+   fourth segment. */
+.outcome-table .data-table-bar:last-child {
+    padding-left: var(--space-3);
+}
+
+.outcome-table thead .data-table-bar:last-child {
+    width: calc(var(--data-bar-width) + var(--space-3) + var(--space-4));
+}
+
 /* Each outcome in its Totals column's color. */
 .outcome-added {
     --tone: var(--color-success);
