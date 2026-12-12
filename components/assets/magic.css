@@ -1310,9 +1310,9 @@ button.set-chip:focus-visible {
 }
 
 /* The set's dock, its symbol, name and code as text closer to the dock's
-   edges. Where the row is short the set takes a line of its own above the
-   buttons, and where even that line is short the name ends in an ellipsis
-   and the code stays whole. */
+   edges. A phone's sheet gives the set a line of its own above the
+   buttons, as a set's name can be long. Where even that line is short the
+   name ends in an ellipsis and the code stays whole. */
 .printing-actions {
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -1321,8 +1321,13 @@ button.set-chip:focus-visible {
 
 .printing-actions > .action-dock.printing-set-dock {
     flex: 0 1 auto;
+    justify-content: flex-end;
     min-width: 0;
     padding: 0 var(--space-1);
+}
+
+:is(.web-printing-foot-row > .printing-actions, .printing-actions.sheet-dock) > .action-dock.printing-set-dock {
+    flex-basis: 100%;
 }
 
 .set-chip.set-label {
