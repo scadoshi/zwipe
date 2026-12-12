@@ -7054,7 +7054,8 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 /* A row's exact percents, in a chip over its bars while either bar holds
    focus (a tap or the keyboard) or the pointer is on them. It hangs from
    the bars' right edge and wraps at the table's width, so it never leaves
-   the table, and it sits over the row above, moving nothing. */
+   the table, and it sits over the row above, moving nothing. Over rows it
+   is a filled tag: its tint on the page's color, not see-through. */
 .outcome-table td.data-table-bar:last-child {
     position: relative;
 }
@@ -7068,6 +7069,8 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     max-width: calc(100cqw - 2 * var(--space-4));
     transform: translateY(-100%);
     white-space: normal;
+    --tone-base: var(--bg-primary);
+    background-color: color-mix(in srgb, var(--tone) 12%, var(--tone-base));
 }
 
 .outcome-table tr:has(:is(.outcome-split, .outcome-removed-bar):focus) .outcome-tip {
