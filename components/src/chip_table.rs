@@ -205,7 +205,10 @@ mod tests {
             html.contains(r#"class="data-table tag-data-table extra""#),
             "{html}"
         );
-        assert!(html.contains("--name-chars: 4;"), "the column's name: {html}");
+        assert!(
+            html.contains("--name-chars: 4;"),
+            "the column's name: {html}"
+        );
         assert_eq!(
             html.matches(r#"<td class="data-table-bar""#).count(),
             4,

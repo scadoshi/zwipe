@@ -191,15 +191,9 @@ fn weekday_labels_sit_on_monday_wednesday_and_friday() {
 fn the_year_rests_as_its_totals_and_span() {
     let on = date(2026, 10, 3);
     let days = [day(on, 1200, 2), day(on, 34, 0)];
-    assert_eq!(
-        year_tags(&days),
-        ["1,234 swipes", "2 searches"]
-    );
+    assert_eq!(year_tags(&days), ["1,234 swipes", "2 searches"]);
     assert_eq!(year_tags(&[]), ["0 swipes", "0 searches"]);
-    assert_eq!(
-        year_tags(&[day(on, 1, 1)]),
-        ["1 swipe", "1 search"]
-    );
+    assert_eq!(year_tags(&[day(on, 1, 1)]), ["1 swipe", "1 search"]);
 }
 
 #[test]
