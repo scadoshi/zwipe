@@ -1206,7 +1206,7 @@ body {
 
 /* A wide window draws Summary across the page's first row. Under it Colors
    sits beside Card roles with Oracle tags across the page below them, and
-   from 1200px the three share one row. Staples is last, across the page. */
+   from 1400px the three share one row. Staples is last, across the page. */
 @media (min-width: 900px) {
     .web-playstyle-grid {
         display: grid;
@@ -1261,9 +1261,11 @@ body {
     }
 }
 
-@media (min-width: 1200px) {
+/* Colors takes the least of the row: its bars read at any width, and the
+   two tables need theirs for a long tag's name on one line. */
+@media (min-width: 1400px) {
     .web-playstyle-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr) minmax(0, 1fr);
     }
 
     .web-playstyle-tags {
