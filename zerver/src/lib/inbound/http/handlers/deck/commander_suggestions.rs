@@ -256,6 +256,8 @@ impl From<BuilderProfile> for HttpBuilderProfile {
                 .map(|role| HttpProfileRole {
                     role: role.role,
                     decks: role.decks,
+                    cards: role.cards,
+                    score: role.score,
                 })
                 .collect(),
             staples: value

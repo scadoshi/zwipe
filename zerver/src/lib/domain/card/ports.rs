@@ -435,8 +435,10 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
     /// each deck's cards by oracle id (duplicates are fine); the result has one
     /// entry per deck in the same order, each an otag → weight map built by
     /// the lift steps in [`zwipe_core::domain::deck::tag_profile`] (tags under
-    /// a card role only) with each kept tag's card count, or `None` when they
-    /// carry no usable tags. Unlike [`Self::deck_tag_profile`], which ranks
+    /// a card role only) with each kept tag's card count and, per card role
+    /// those tags fall under (a tag's role as [`Self::tag_roles`] names it),
+    /// the distinct cards carrying any of them, or `None` when they carry no
+    /// usable tags. Unlike [`Self::deck_tag_profile`], which ranks
     /// related cards, these profiles are what commander suggestions score.
     fn deck_tag_profiles(
         &self,

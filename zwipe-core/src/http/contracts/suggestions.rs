@@ -19,7 +19,7 @@ pub const MAX_SUGGESTION_LIMIT: u32 = 100;
 /// whole list, so it runs deep enough that the top roles find theirs.
 pub const PROFILE_TAG_SENT: usize = 100;
 
-/// Card roles [`HttpBuilderProfile::roles`] carries, one bar each.
+/// Card roles [`HttpBuilderProfile::roles`] carries, one row each.
 pub const PROFILE_ROLE_SHOWN: usize = 10;
 
 /// Most staples [`HttpBuilderProfile::staples`] carries.
@@ -152,6 +152,17 @@ pub struct HttpProfileRole {
     pub role: String,
     /// Profiled decks with at least one oracle tag under the role, above 0.
     pub decks: u32,
+    /// Cards carrying an oracle tag under the role, summed over those decks,
+    /// each card counted once per deck however many of the role's tags it
+    /// carries. 0 from older servers.
+    #[serde(default)]
+    pub cards: u32,
+    /// The role's impact: the [`HttpProfileTag::score`] of every tag under
+    /// it, summed, over every tag in the deck profiles and not only the ones
+    /// sent. Only its ratio to other roles' scores means anything. 0.0 from
+    /// older servers.
+    #[serde(default)]
+    pub score: f64,
 }
 
 /// How many of the user's decks share one exact color identity.
@@ -420,6 +431,8 @@ mod tests {
             roles: vec![HttpProfileRole {
                 role: "sacrifice".to_string(),
                 decks: 6,
+                cards: 31,
+                score: 2.25,
             }],
             staples: vec![],
             color_map: None,
@@ -427,7 +440,7 @@ mod tests {
         let json = serde_json::to_string(&profile).unwrap();
         assert_eq!(
             json,
-            r#"{"deck_count":7,"colors":[{"color":"R","decks":5},{"color":"W","decks":4}],"top_identity":{"colors":["W","R"],"decks":3},"tags":[{"slug":"sacrifice-outlet","role":"sacrifice","decks":6,"cards":23,"score":1.5}],"roles":[{"role":"sacrifice","decks":6}],"staples":[],"color_map":null}"#
+            r#"{"deck_count":7,"colors":[{"color":"R","decks":5},{"color":"W","decks":4}],"top_identity":{"colors":["W","R"],"decks":3},"tags":[{"slug":"sacrifice-outlet","role":"sacrifice","decks":6,"cards":23,"score":1.5}],"roles":[{"role":"sacrifice","decks":6,"cards":31,"score":2.25}],"staples":[],"color_map":null}"#
         );
         let back: HttpBuilderProfile = serde_json::from_str(&json).unwrap();
         assert_eq!(back, profile);
@@ -514,6 +527,21 @@ mod tests {
             HttpProfileTag {
                 slug: "treasure".to_string(),
                 role: None,
+                decks: 3,
+                cards: 0,
+                score: 0.0,
+            }
+        );
+    }
+
+    #[test]
+    fn old_role_shape_without_cards_or_score_parses_to_zero() {
+        let back: HttpProfileRole =
+            serde_json::from_str(r#"{"role":"sacrifice","decks":3}"#).unwrap();
+        assert_eq!(
+            back,
+            HttpProfileRole {
+                role: "sacrifice".to_string(),
                 decks: 3,
                 cards: 0,
                 score: 0.0,

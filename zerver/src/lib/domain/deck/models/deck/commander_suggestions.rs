@@ -4,7 +4,7 @@
 //! one.
 
 use std::cmp::Reverse;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::hash::BuildHasher;
 
 use thiserror::Error;
@@ -148,6 +148,11 @@ pub struct DeckTagProfile {
     /// For each tag in `weights`, how many of the deck's distinct cards carry
     /// it.
     pub cards: HashMap<String, u32>,
+    /// For each card role a tag in `weights` falls under, how many of the
+    /// deck's distinct cards carry at least one of those tags. A card with
+    /// two tags under a role counts once for it, so this is not the sum of
+    /// `cards` over the role's tags.
+    pub role_cards: HashMap<String, u32>,
 }
 
 /// An oracle tag the user's decks and a commander both lean on.
@@ -462,13 +467,19 @@ pub fn color_map(decks: &[ProfiledDeck]) -> ColorMap {
     }
 }
 
-/// A card role the user's decks lean on.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A card role the user's decks lean on, with its impact and the counts
+/// behind it.
+#[derive(Debug, Clone, PartialEq)]
 pub struct ProfileRole {
     /// The card role slug.
     pub role: String,
     /// Profiled decks with at least one tag under the role.
     pub decks: u32,
+    /// Cards carrying a tag under the role, summed over those decks, each
+    /// card once per deck.
+    pub cards: u32,
+    /// The weights of the role's tags summed over the deck profiles.
+    pub score: f64,
 }
 
 /// The WUBRG colors in order.
@@ -543,7 +554,9 @@ pub struct PlayStyleSummary {
 /// A tag's score is the sum of its weight over the profiles that carry it;
 /// weights are normalized per deck, so the sum is deck-weighted importance.
 /// Its cards are summed from the same profiles' card counts.
-/// A role counts a deck once however many of its tags the deck carries.
+/// A role counts a deck once however many of its tags the deck carries; its
+/// score is the sum of those tags' weights over the profiles, and its cards
+/// are summed from the profiles' per-role card counts.
 /// The top identity breaks ties by more colors, then WUBRG order; it is
 /// `None` when more than one deck exists and no identity repeats.
 #[must_use]
@@ -577,12 +590,12 @@ pub fn summarize_profile<S: BuildHasher>(
         .filter(|top| decks.len() == 1 || top.decks > 1);
 
     let mut tag_totals: HashMap<String, ProfileTag> = HashMap::new();
-    let mut role_decks: HashMap<String, u32> = HashMap::new();
+    let mut role_totals: HashMap<String, ProfileRole> = HashMap::new();
     for profile in profiles.iter().flatten() {
         let Some(weights) = profile.weights.as_object() else {
             continue;
         };
-        let mut deck_roles: HashSet<&String> = HashSet::new();
+        let mut deck_roles: HashMap<&String, f64> = HashMap::new();
         for (slug, weight) in weights {
             let total = tag_totals
                 .entry(slug.clone())
@@ -593,18 +606,30 @@ pub fn summarize_profile<S: BuildHasher>(
                     cards: 0,
                     score: 0.0,
                 });
-            total.score += weight.as_f64().unwrap_or_default();
+            let weight = weight.as_f64().unwrap_or_default();
+            total.score += weight;
             total.decks = total.decks.saturating_add(1);
             total.cards = total
                 .cards
                 .saturating_add(profile.cards.get(slug).copied().unwrap_or_default());
             if let Some(role) = tag_roles.get(slug) {
-                deck_roles.insert(role);
+                *deck_roles.entry(role).or_default() += weight;
             }
         }
-        for role in deck_roles {
-            let count = role_decks.entry(role.clone()).or_default();
-            *count = count.saturating_add(1);
+        for (role, weight) in deck_roles {
+            let total = role_totals
+                .entry(role.clone())
+                .or_insert_with(|| ProfileRole {
+                    role: role.clone(),
+                    decks: 0,
+                    cards: 0,
+                    score: 0.0,
+                });
+            total.decks = total.decks.saturating_add(1);
+            total.cards = total
+                .cards
+                .saturating_add(profile.role_cards.get(role).copied().unwrap_or_default());
+            total.score += weight;
         }
     }
     let mut tags: Vec<ProfileTag> = tag_totals.into_values().collect();
@@ -614,10 +639,7 @@ pub fn summarize_profile<S: BuildHasher>(
             .then_with(|| a.slug.cmp(&b.slug))
     });
     tags.truncate(PROFILE_TAG_SENT);
-    let mut roles: Vec<ProfileRole> = role_decks
-        .into_iter()
-        .map(|(role, decks)| ProfileRole { role, decks })
-        .collect();
+    let mut roles: Vec<ProfileRole> = role_totals.into_values().collect();
     roles.sort_by(|a, b| b.decks.cmp(&a.decks).then_with(|| a.role.cmp(&b.role)));
     roles.truncate(PROFILE_ROLE_SHOWN);
 
@@ -955,11 +977,13 @@ mod tests {
     fn tag_profile(weights: serde_json::Value, cards: &[(&str, u32)]) -> DeckTagProfile {
         DeckTagProfile {
             weights,
-            cards: cards
-                .iter()
-                .map(|(slug, n)| (slug.to_string(), *n))
-                .collect(),
+            cards: counts(cards),
+            role_cards: HashMap::new(),
         }
+    }
+
+    fn counts(pairs: &[(&str, u32)]) -> HashMap<String, u32> {
+        pairs.iter().map(|(key, n)| (key.to_string(), *n)).collect()
     }
 
     /// A deck profile whose tags each sit on one card.
@@ -967,7 +991,11 @@ mod tests {
         let cards = weights
             .as_object()
             .map_or_default(|w| w.keys().map(|slug| (slug.clone(), 1)).collect());
-        DeckTagProfile { weights, cards }
+        DeckTagProfile {
+            weights,
+            cards,
+            role_cards: HashMap::new(),
+        }
     }
 
     #[test]
@@ -1098,6 +1126,61 @@ mod tests {
             Some("ramp".to_string()),
             "shown tags carry their role"
         );
+    }
+
+    #[test]
+    fn roles_sum_their_tags_weights_and_count_a_card_once_per_deck() {
+        let decks = vec![deck(1, &["R"]), deck(2, &["R"])];
+        // Deck 1: five cards carry sacrifice-outlet and four aristocrats, three
+        // of them both, so six distinct cards sit under sacrifice.
+        let profiles = vec![
+            Some(DeckTagProfile {
+                weights: serde_json::json!({ "sacrifice-outlet": 0.3, "aristocrats": 0.2, "treasure": 0.5 }),
+                cards: counts(&[("sacrifice-outlet", 5), ("aristocrats", 4), ("treasure", 7)]),
+                role_cards: counts(&[("sacrifice", 6), ("ramp", 7)]),
+            }),
+            Some(DeckTagProfile {
+                weights: serde_json::json!({ "aristocrats": 0.4, "unfiled": 0.6 }),
+                cards: counts(&[("aristocrats", 2), ("unfiled", 9)]),
+                role_cards: counts(&[("sacrifice", 2)]),
+            }),
+        ];
+        let map = roles(&[
+            ("sacrifice-outlet", "sacrifice"),
+            ("aristocrats", "sacrifice"),
+            ("treasure", "ramp"),
+        ]);
+        let profile = summarize_profile(&decks, &profiles, &map).unwrap();
+        let got: Vec<(&str, u32, u32)> = profile
+            .roles
+            .iter()
+            .map(|r| (r.role.as_str(), r.decks, r.cards))
+            .collect();
+        assert_eq!(
+            got,
+            vec![("sacrifice", 2, 8), ("ramp", 1, 7)],
+            "most decks first; six distinct cards in deck 1, not nine, plus two"
+        );
+        let want = [0.9, 0.5];
+        for (role, want) in profile.roles.iter().zip(want) {
+            assert!(
+                (role.score - want).abs() < 1e-9,
+                "{} scores {} want {want}",
+                role.role,
+                role.score
+            );
+        }
+    }
+
+    #[test]
+    fn a_role_missing_from_the_role_card_counts_adds_no_cards() {
+        let decks = vec![deck(1, &["R"])];
+        let profiles = vec![Some(weights_only(serde_json::json!({ "treasure": 1.0 })))];
+        let profile =
+            summarize_profile(&decks, &profiles, &roles(&[("treasure", "ramp")])).unwrap();
+        let role = profile.roles.first().unwrap();
+        assert_eq!((role.decks, role.cards), (1, 0));
+        assert!((role.score - 1.0).abs() < 1e-9, "{}", role.score);
     }
 
     #[test]

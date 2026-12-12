@@ -2957,8 +2957,14 @@ impl CardRepository for MyPostgres {
         &self,
         decks: &[Vec<uuid::Uuid>],
     ) -> Result<Vec<Option<DeckTagProfile>>, SearchCardsError> {
-        /// Deck index, tag weights, and each kept tag's card count.
-        type ProfileRow = (i32, serde_json::Value, Json<HashMap<String, u32>>);
+        /// Deck index, tag weights, each kept tag's card count, and each
+        /// role's distinct card count.
+        type ProfileRow = (
+            i32,
+            serde_json::Value,
+            Json<HashMap<String, u32>>,
+            Json<HashMap<String, u32>>,
+        );
 
         // Lift weighting, the steps in zwipe_core::domain::deck::tag_profile
         // run for every deck in one statement. The decks bind as two parallel
@@ -2971,8 +2977,12 @@ impl CardRepository for MyPostgres {
         // counts, so it agrees with lift_weight. The corpus counts do not
         // depend on the deck, so they are counted once; the per-deck rank and
         // the normalizing sum are window functions partitioned by deck. Each
-        // kept tag's card count rides along as a second object. A deck whose
-        // cards carry no usable tags produces no row and stays None.
+        // kept tag's card count rides along as a second object. A third
+        // counts, per role, the deck's distinct cards carrying any kept tag
+        // filed under it; a tag under several roles files under the first by
+        // name, as tag_roles does, so the counts line up with the roles the
+        // domain sums. A deck whose cards carry no usable tags produces no
+        // row and stays None.
         let mut deck_indices: Vec<i32> = Vec::new();
         let mut oracle_ids: Vec<uuid::Uuid> = Vec::new();
         for (index, deck) in decks.iter().enumerate() {
@@ -3028,9 +3038,28 @@ impl CardRepository for MyPostgres {
              normalized AS (
                  SELECT deck, oracle_tag, cards, w / sum(w) OVER (PARTITION BY deck) AS w
                  FROM ranked WHERE rn <= $9
+             ),
+             tag_role AS (
+                 SELECT slug, min(role) AS role FROM membership
+                 WHERE slug IN (SELECT oracle_tag FROM normalized)
+                 GROUP BY slug
+             ),
+             role_cards AS (
+                 SELECT n.deck, tr.role, count(DISTINCT p.oracle_id)::int4 AS cards
+                 FROM normalized n
+                 JOIN tag_role tr ON tr.slug = n.oracle_tag
+                 JOIN profile_cards p ON p.deck = n.deck
+                 JOIN card_oracle_tags t
+                   ON t.oracle_id = p.oracle_id AND t.oracle_tag = n.oracle_tag
+                 GROUP BY n.deck, tr.role
              )
              SELECT deck, jsonb_object_agg(oracle_tag, w),
-                    jsonb_object_agg(oracle_tag, cards::int4)
+                    jsonb_object_agg(oracle_tag, cards::int4),
+                    coalesce(
+                        (SELECT jsonb_object_agg(rc.role, rc.cards)
+                         FROM role_cards rc WHERE rc.deck = normalized.deck),
+                        '{{}}'::jsonb
+                    )
              FROM normalized GROUP BY deck",
             oracle_tag_groups::role_membership_ctes(1)
         );
@@ -3040,17 +3069,21 @@ impl CardRepository for MyPostgres {
             .bind(&oracle_ids)
             .bind(i64::from(PROFILE_TAG_LIMIT))
             .bind(&excluded)
-            .map(|row: sqlx::postgres::PgRow| (row.get(0), row.get(1), row.get(2)))
+            .map(|row: sqlx::postgres::PgRow| (row.get(0), row.get(1), row.get(2), row.get(3)))
             .fetch_all(&self.pool)
             .await
             .map_err(|e| SearchScryfallDataError::Database(e.into()))?;
         let mut profiles: Vec<Option<DeckTagProfile>> = vec![None; decks.len()];
-        for (deck, weights, Json(cards)) in rows {
+        for (deck, weights, Json(cards), Json(role_cards)) in rows {
             let slot = usize::try_from(deck)
                 .ok()
                 .and_then(|index| profiles.get_mut(index));
             if let Some(slot) = slot {
-                *slot = Some(DeckTagProfile { weights, cards });
+                *slot = Some(DeckTagProfile {
+                    weights,
+                    cards,
+                    role_cards,
+                });
             }
         }
         Ok(profiles)

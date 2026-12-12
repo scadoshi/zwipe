@@ -3,7 +3,7 @@
 //! under a card role, a tag under none, a cycle tag, a tag on every card and a
 //! tag the decks lean on less than the corpus does, then checks each deck's
 //! weights against `profile_weights` run on the same counts, along with the
-//! card counts, a deck whose cards carry no usable tags and a deck with no
+//! card counts per tag and per role, a deck whose cards carry no usable tags and a deck with no
 //! cards both coming back `None`. The serve-time single profile keeps its own
 //! weighting, so the test also pins where the two differ.
 //!
@@ -148,6 +148,11 @@ async fn batched_profiles_follow_the_lift_steps(pool: sqlx::PgPool) {
         card_counts(&[("ramp", 2), ("tutor", 1)]),
         "deck a: distinct cards per kept tag, the repeated a1 counted once"
     );
+    assert_eq!(
+        profile_a.role_cards,
+        card_counts(&[("ramp", 2), ("tutor", 1)]),
+        "deck a: distinct cards per role of its kept tags"
+    );
 
     let profile_b = batched[1].as_ref().unwrap();
     let want_b = profile_weights(
@@ -167,6 +172,11 @@ async fn batched_profiles_follow_the_lift_steps(pool: sqlx::PgPool) {
         profile_b.cards,
         card_counts(&[("burn", 1), ("sacrifice-outlet", 1)]),
         "deck b"
+    );
+    assert_eq!(
+        profile_b.role_cards,
+        card_counts(&[("burn", 1), ("sacrifice", 1)]),
+        "deck b: sacrifice-outlet files under the sacrifice role"
     );
     for profile in [profile_a, profile_b] {
         let sum: f64 = weights(&profile.weights).values().sum();
