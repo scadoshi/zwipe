@@ -6938,9 +6938,10 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     vertical-align: middle;
 }
 
-/* A ghost row stands as tall as a loaded row, whose name is a chip. */
+/* A ghost row stands as tall as a loaded row, whose name is a chip. A
+   cell's height takes in its padding. */
 .data-table .data-table-ghost-label {
-    height: var(--chip-h);
+    height: calc(var(--chip-h) + 2 * var(--space-1));
 }
 
 /* Number columns share one width, so tables stacked on a page line their
