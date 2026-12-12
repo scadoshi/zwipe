@@ -6822,11 +6822,18 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
    too. It never drops under 3rem, a column name's width: on a phone the
    name column gives way instead and a long name wraps inside its chip. */
 .tag-data-table {
+    --data-bar-width: clamp(3rem, (100cqw - 17rem) / 3, 20cqw);
     table-layout: fixed;
 }
 
+/* A fixed table's column width takes in the cell's padding: a bar's 1px
+   either side, and the last cell's edge padding in place of its right 1px. */
 .tag-data-table thead .data-table-bar {
-    width: clamp(3rem, (100cqw - 17rem) / 3, 20cqw);
+    width: calc(var(--data-bar-width) + 2px);
+}
+
+.tag-data-table thead .data-table-bar:last-child {
+    width: calc(var(--data-bar-width) + 1px + var(--space-4));
 }
 
 /* A narrow name column breaks a word too long for it inside the chip. */
@@ -6868,8 +6875,8 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 
 /* With Decks its only bar column (a profile whose server sends no cards or
    impact), that bar takes the room the other two would. */
-.tag-data-table.data-table-one-bar thead .data-table-bar {
-    width: clamp(3rem, 100cqw - 17rem, 60cqw);
+.tag-data-table.data-table-one-bar {
+    --data-bar-width: clamp(3rem, 100cqw - 17rem, 60cqw);
 }
 
 .data-bar {
