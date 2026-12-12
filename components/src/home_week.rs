@@ -97,6 +97,10 @@ fn Day(index: usize, bar: DayBar) -> Element {
         class.push_str(" to-come");
     }
     let focusable = detail.as_ref().map(|_| "0");
+    let segment_count = match &fill {
+        DayFill::Swiped { segments, .. } => segments.len(),
+        DayFill::ToCome | DayFill::Empty => 0,
+    };
     rsx! {
         div {
             class,
@@ -106,7 +110,9 @@ fn Day(index: usize, bar: DayBar) -> Element {
             "aria-label": detail,
             div { class: "home-week-slot",
                 if let DayFill::Swiped { height_pct, segments } = fill {
-                    div { class: "home-week-bar", style: "--height: {height_pct};",
+                    div {
+                        class: "home-week-bar",
+                        style: "--height: {height_pct}; --segments: {segment_count};",
                         for segment in segments {
                             span {
                                 key: "{segment.outcome.word()}",
@@ -137,7 +143,9 @@ fn tone(outcome: Outcome) -> &'static str {
 fn ghost() -> Element {
     rsx! {
         div { class: "home-week-body", "aria-hidden": "true",
-            span { class: "skeleton-bar ghost-text home-week-line-ghost" }
+            div { class: "home-week-head",
+                span { class: "skeleton-bar ghost-text home-week-line-ghost" }
+            }
             div { class: "home-week-days",
                 for index in 0..DAYS {
                     div { key: "{index}", class: "home-week-day",

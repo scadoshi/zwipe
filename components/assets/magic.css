@@ -3735,12 +3735,14 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
+/* Only the button's colors ease, so it moves and hides with its card. */
 .home-hand-go > .btn-action {
     position: absolute;
     top: calc(100% + var(--space-4));
     left: 50%;
     translate: -50% 0;
     white-space: nowrap;
+    transition-property: color, background-color, border-color;
 }
 
 .home-hand[data-selected] > .home-hand-card.lifted > .home-hand-go {
@@ -4609,13 +4611,15 @@ html.keyboard-up .swipe-dock-pair {
     background-color: transparent;
 }
 
-/* The bar's height is a share of the slot's; the smallest still shows. */
+/* The bar's height is a share of the slot's, never less than its segments'
+   4px each and the 2px gaps between them (--segments, set by home_week.rs),
+   so every outcome a day has shows however small the day. */
 .home-week-bar {
     display: flex;
     flex-direction: column-reverse;
     gap: 2px;
     height: calc(var(--height) * 1%);
-    min-height: 4px;
+    min-height: min(100%, calc(var(--segments, 1) * 6px - 2px));
     overflow: hidden;
     border-radius: inherit;
 }
@@ -4712,13 +4716,12 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* The ghosts hold the line's, the slots', the letters' and the key's
-   places, so nothing moves when the week lands. */
+   places, so nothing moves when the week lands. The line's ghost sits in a
+   head of its own, which centers it in the line's row. */
 .skeleton-bar.home-week-line-ghost {
     display: block;
     width: min(100%, 18rem);
     height: 0.875rem;
-    margin: calc((var(--home-week-line-h) - 0.875rem) / 2) 0
-        calc((var(--home-week-line-h) - 0.875rem) / 2 + var(--space-3));
 }
 
 .skeleton-bar.home-week-slot {
@@ -6228,6 +6231,7 @@ h3.group-heading {
     .home-hand-chip-short,
     .home-hand-chip-full,
     .home-hand-countdown,
+    .home-hand-go > .btn-action,
     .card-stack.tap .card-stack-slot {
         transition: none;
     }

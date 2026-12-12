@@ -249,8 +249,9 @@ window.__zwipeHandRows();";
 /// window or the window losing focus sends it home: `data-drag="back"` while it springs back for
 /// `BACK` ms, then into the hand again. The click a drag ends in is eaten, so it never goes; a
 /// press without the move is a plain click. Touch, pen, other buttons, modifier keys, a
-/// selected card's button, an inspected card and `prefers-reduced-motion` never drag.
-/// magic.css draws it.
+/// selected card's button, an inspected card and `prefers-reduced-motion` never drag. Under
+/// `prefers-reduced-motion` the move only takes focus off the pressed card, so the card the press
+/// lifted drops and the one under the pointer is the only one lifted. magic.css draws it.
 const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
   window.__zwipeHandDrag = true;
   const START = 6, MOST = 8, BACK = 440, ROOT = document.documentElement;
@@ -303,17 +304,22 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
   };
   document.addEventListener('pointerdown', (e) => {
     eat = false;
-    if (d || e.pointerType !== 'mouse' || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || still()) return;
+    if (d || e.pointerType !== 'mouse' || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (e.target instanceof Element && e.target.closest('.home-hand-go')) return;
     const li = e.target instanceof Element ? e.target.closest('.home-hand-card') : null;
     const link = li?.querySelector(':scope > .home-hand-link');
     if (!link || li.dataset.drag || li.dataset.inspect) return;
-    d = { li, link, hand: li.parentElement, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0, lean: 0, held: false, raf: 0 };
+    d = { li, link, hand: li.parentElement, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0, lean: 0, held: false, raf: 0, still: still() };
   });
   document.addEventListener('pointermove', (e) => {
     if (!d || e.pointerId !== d.id) return;
     if (!d.held) {
       if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) <= START) return;
+      if (d.still) {
+        if (d.li.contains(document.activeElement)) document.activeElement.blur();
+        d = null;
+        return;
+      }
       pick();
     }
     if (e.clientX < 0 || e.clientY < 0 || e.clientX >= innerWidth || e.clientY >= innerHeight) { home(); return; }
