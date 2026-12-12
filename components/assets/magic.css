@@ -2966,6 +2966,21 @@ html.keyboard-up .swipe-dock-pair {
     animation: none;
 }
 
+/* In the phone's Printings sheet the middle card takes the sheet's width,
+   less room at each side for a step button and a glimpse of the printing
+   beside it, in the card's shape. The card is 92% of the stage's height,
+   hence the division. A short screen caps the stage at its max-height, and
+   the card follows the height instead. */
+:is(.web-printing-body, .printing-sheet-body) > .cover-flow {
+    --flow-side: 3.75rem;
+    container-type: inline-size;
+}
+
+:is(.web-printing-body, .printing-sheet-body) > .cover-flow .cover-flow-stage {
+    aspect-ratio: auto;
+    height: calc((100cqi - 2 * var(--flow-side)) * 680 / 488 / 0.92);
+}
+
 @media (min-width: 60rem) {
     .cover-flow-step {
         width: 2.75rem;
