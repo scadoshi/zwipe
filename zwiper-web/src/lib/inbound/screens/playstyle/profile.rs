@@ -27,13 +27,12 @@ fn ProfilePanel(
     }
 }
 
-/// What the user builds: Colors, Summary, Card roles (the [`RoleTable`],
-/// whose roles reveal their tags) and Oracle tags (the [`TagTable`]), each
-/// always open. The host draws Summary as its hero on a wide window, so this one
-/// hides there.
+/// What the user builds under Summary: Colors, Card roles (the
+/// [`RoleTable`], whose roles reveal their tags) and Oracle tags (the
+/// [`TagTable`]), each always open. The host draws Summary itself, first on
+/// the page at every width.
 #[component]
 pub fn BuilderProfileSections(profile: HttpBuilderProfile) -> Element {
-    let summary = profile.clone();
     let colors = profile
         .color_map
         .as_ref()
@@ -58,9 +57,6 @@ pub fn BuilderProfileSections(profile: HttpBuilderProfile) -> Element {
                     ColorsEmpty {}
                 }
             }
-        }
-        div { class: "web-playstyle-summary-inline",
-            ProfileSummary { profile: summary }
         }
         if !roles.is_empty() {
             div { class: "web-playstyle-cell web-playstyle-roles",
@@ -94,8 +90,8 @@ pub fn BuilderProfileSections(profile: HttpBuilderProfile) -> Element {
 }
 
 /// The Summary section: the deck count, then the top color set and the top
-/// color with their deck counts, in the profile below the breakpoint and
-/// Playstyle's hero on a wide window.
+/// color with their deck counts, side by side. It is first on the page at
+/// every width, and Playstyle's hero on a wide window.
 #[component]
 pub fn ProfileSummary(profile: HttpBuilderProfile) -> Element {
     let summary = profile_summary(&profile);

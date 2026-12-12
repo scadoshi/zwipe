@@ -1,9 +1,10 @@
 //! Playstyle: what the user builds, read from every deck they own, and their
 //! staples. The suggested commanders live on the Commanders screen.
 //!
-//! Every section is a plain heading over a body that is always shown. On a
-//! wide window the profile's Summary is the hero at the top of zite's page,
-//! with Staples after the profile; below the breakpoint it is one column.
+//! Every section is a plain heading over a body that is always shown. The
+//! profile's Summary is first at every width, its figures on one line. On a
+//! wide window it is the hero at the top of zite's page, with Staples after
+//! the profile; below the breakpoint the page is one column.
 //! Staples' chip rows sit above its panel at every width.
 
 mod profile;

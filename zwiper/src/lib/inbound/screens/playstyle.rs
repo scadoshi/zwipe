@@ -166,9 +166,9 @@ fn StaplesPanel(
 }
 
 /// What the user builds, as sections over the suggestions list in the deck
-/// profile's grammar: Home's [`ColorBars`], then a
-/// Summary table (the deck count, the most common color set and color) in
-/// the Budget section's rows, a chart and a table, each always open. Colors
+/// profile's grammar: Summary first (the deck count, the most common color
+/// set and color, side by side on one line), then Home's [`ColorBars`] and
+/// two tables, each always open. Colors
 /// are a bar per color, or
 /// Home's empty line when no deck has a card; card roles are a [`RoleTable`]
 /// drawing `role_columns`, a tapped role revealing its oracle tags (from
@@ -187,6 +187,11 @@ pub(crate) fn BuilderProfileSections(
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
     rsx! {
+        if sections.contains(&Section::Summary) {
+            PlainSection { title: Section::Summary.title(), class: "row-enter",
+                SummaryRows { summary }
+            }
+        }
         if sections.contains(&Section::Colors) {
             PlainSection {
                 title: Section::Colors.title(),
@@ -199,11 +204,6 @@ pub(crate) fn BuilderProfileSections(
                 } else {
                     ColorsEmpty {}
                 }
-            }
-        }
-        if sections.contains(&Section::Summary) {
-            PlainSection { title: Section::Summary.title(), class: "row-enter",
-                SummaryRows { summary }
             }
         }
         if sections.contains(&Section::Roles) {

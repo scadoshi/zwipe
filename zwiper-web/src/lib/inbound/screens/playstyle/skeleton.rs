@@ -20,10 +20,11 @@ fn GhostPanel(chars: usize, #[props(default = true)] hint: bool, children: Eleme
     }
 }
 
-/// The page while it loads, in the loaded page's layout: on a wide window
-/// Summary across the page, then Colors, Card roles and Oracle tags, then
-/// Staples across the page with its chip rows above it; below the breakpoint
-/// the same sections in one column. Every section is open.
+/// The page while it loads, in the loaded page's layout: Summary first, then
+/// Colors, Card roles and Oracle tags, then Staples with its chip rows above
+/// it; a wide window lays them in a grid with Summary and Staples across the
+/// page, and below the breakpoint they run in one column. Every section is
+/// open.
 #[component]
 pub fn PlaystyleSkeleton() -> Element {
     rsx! {
@@ -35,9 +36,6 @@ pub fn PlaystyleSkeleton() -> Element {
                 div { class: "web-playstyle-profile",
                     div { class: "web-playstyle-cell web-playstyle-colors",
                         GhostPanel { chars: 6, ProfileSectionGhost { section: Section::Colors } }
-                    }
-                    div { class: "web-playstyle-summary-inline",
-                        GhostPanel { chars: 7, hint: false, ProfileSectionGhost { section: Section::Summary } }
                     }
                     div { class: "web-playstyle-cell web-playstyle-roles",
                         GhostPanel { chars: 10, ProfileSectionGhost { section: Section::Roles } }

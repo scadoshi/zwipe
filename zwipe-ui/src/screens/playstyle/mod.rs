@@ -152,11 +152,11 @@ pub enum Destination {
 /// One of the profile's sections, in the order they draw.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Section {
-    /// A bar per color of the user's cards, colorless last.
-    Colors,
     /// The deck count, the top colors and the top color.
     Summary,
-    /// The chart of card roles across the decks.
+    /// A bar per color of the user's cards, colorless last.
+    Colors,
+    /// The table of card roles across the decks.
     Roles,
     /// The table of oracle tags across the decks.
     Tags,
@@ -164,7 +164,7 @@ pub enum Section {
 
 impl Section {
     /// Every section, top to bottom.
-    pub const ALL: [Self; 4] = [Self::Colors, Self::Summary, Self::Roles, Self::Tags];
+    pub const ALL: [Self; 4] = [Self::Summary, Self::Colors, Self::Roles, Self::Tags];
 
     /// The section's header.
     #[must_use]
@@ -621,7 +621,7 @@ impl State {
         self.profile.as_ref()
     }
 
-    /// The profile sections that draw, top to bottom: Colors and Summary whenever there is a profile, Card roles when a role has decks, Oracle tags when a tag does.
+    /// The profile sections that draw, top to bottom: Summary and Colors whenever there is a profile, Card roles when a role has decks, Oracle tags when a tag does.
     #[must_use]
     pub fn sections(&self) -> Vec<Section> {
         if self.profile.is_none() {

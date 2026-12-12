@@ -642,7 +642,7 @@ fn the_sections_follow_the_profile() {
     let state = loaded(ranking(), bare_profile(2));
     assert_eq!(
         state.sections(),
-        [Section::Colors, Section::Summary],
+        [Section::Summary, Section::Colors],
         "no roles or tags, no chart or table"
     );
     assert_eq!(state.colors(), None, "no cards draws Home's line");
@@ -779,5 +779,5 @@ fn the_copy_matches_the_app() {
     assert_eq!(SKIPPED, "Skipped for a week");
     assert_eq!(SKIPS_CLEARED, "Skips cleared");
     let titles: Vec<&str> = Section::ALL.into_iter().map(Section::title).collect();
-    assert_eq!(titles, ["Colors", "Summary", "Card roles", "Oracle tags"]);
+    assert_eq!(titles, ["Summary", "Colors", "Card roles", "Oracle tags"]);
 }

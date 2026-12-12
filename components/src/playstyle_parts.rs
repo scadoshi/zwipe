@@ -71,12 +71,13 @@ fn spoken(identity: &[Color], show_name: bool) -> Option<String> {
     (!shown && !identity.is_empty()).then(|| identity_name(identity).to_string())
 }
 
-/// The Summary rows, each label above its value: the deck count, then the top identity and the
-/// top color as pips with their bare deck counts.
+/// The Summary figures side by side on one line, wrapping when they run out of room, each label
+/// above its value: the deck count, then the top identity and the top color as pips with their
+/// bare deck counts.
 #[component]
 pub fn SummaryRows(summary: ProfileSummary) -> Element {
     rsx! {
-        div { class: "flex-col",
+        div { class: "flex-col summary-figures",
             div { class: "settings-row info-row-stacked",
                 span { class: "settings-row-label", {model::SUMMARY_DECKS} }
                 span { class: "info-row-value", "{summary.decks}" }
@@ -117,7 +118,7 @@ fn width(words: &str) -> u16 {
 #[component]
 pub fn SummaryGhost() -> Element {
     rsx! {
-        div { class: "flex-col", "aria-hidden": "true",
+        div { class: "flex-col summary-figures", "aria-hidden": "true",
             div { class: "settings-row info-row-stacked",
                 span { class: "settings-row-label", GhostText { chars: width(model::SUMMARY_DECKS) } }
                 span { class: "info-row-value", GhostText { chars: 2 } }

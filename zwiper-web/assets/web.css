@@ -1168,8 +1168,8 @@ body {
     gap: var(--panel-gap);
 }
 
-/* The app's bounded column below the breakpoint: the profile sections with
-   Summary among them, then Staples, a panel gap apart. */
+/* The app's bounded column below the breakpoint: Summary first, then the
+   other profile sections, then Staples, a panel gap apart. */
 @media (max-width: 899px) {
     .web-playstyle {
         width: 100%;
@@ -1179,14 +1179,6 @@ body {
         display: flex;
         flex-direction: column;
         gap: var(--panel-gap);
-    }
-
-    .web-playstyle-summary-hero {
-        display: none;
-    }
-
-    .web-playstyle-summary-inline {
-        display: contents;
     }
 }
 
@@ -1212,16 +1204,10 @@ body {
     gap: var(--panel-gap);
 }
 
-/* A wide window draws Summary in the page's first row, so the profile
-   column leaves it out. Summary is one line across the page, its figures
-   side by side and wrapping when they run out of room. Under it Colors
+/* A wide window draws Summary across the page's first row. Under it Colors
    sits beside Card roles with Oracle tags across the page below them, and
    from 1200px the three share one row. Staples is last, across the page. */
 @media (min-width: 900px) {
-    .web-playstyle-summary-inline {
-        display: none;
-    }
-
     .web-playstyle-grid {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1260,17 +1246,6 @@ body {
     .web-playstyle-summary-hero {
         order: 1;
         grid-column: 1 / -1;
-    }
-
-    .web-playstyle-summary-hero .flex-col {
-        flex-direction: row;
-        flex-wrap: wrap;
-        column-gap: var(--space-7);
-    }
-
-    .web-playstyle-summary-hero .settings-row.info-row-stacked {
-        flex: none;
-        width: auto;
     }
 
     .web-playstyle-colors { order: 2; }

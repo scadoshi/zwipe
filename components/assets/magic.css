@@ -6856,6 +6856,27 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     }
 }
 
+/* Playstyle's Summary figures (SummaryRows) sit side by side on one line at
+   every width, each as wide as its own label and value, and wrap only when
+   they run out of room. A phone's column keeps them closer so the three fit
+   on its line. */
+.flex-col.summary-figures {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+}
+
+.summary-figures > .settings-row.info-row-stacked {
+    flex: none;
+    width: auto;
+}
+
+@media (min-width: 900px) {
+    .flex-col.summary-figures {
+        column-gap: var(--space-7);
+    }
+}
+
 /* With Decks its only bar column (a profile whose server sends no cards or
    impact), that bar takes the room the other two would. */
 @container (min-width: 28rem) {
