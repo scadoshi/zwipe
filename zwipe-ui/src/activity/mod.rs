@@ -248,8 +248,8 @@ pub fn day_tags(cell: &DayCell) -> [String; 3] {
     ]
 }
 
-/// The heatmap's resting tags: the year's swipes, searches and span.
-pub fn year_tags(days: &[HttpActivityDay]) -> [String; 3] {
+/// The heatmap's resting tags, under the section's heading, which names the span: the year's swipes and searches.
+pub fn year_tags(days: &[HttpActivityDay]) -> [String; 2] {
     let swipes = days
         .iter()
         .map(|d| d.swipes)
@@ -261,14 +261,13 @@ pub fn year_tags(days: &[HttpActivityDay]) -> [String; 3] {
     [
         counted(swipes, "swipe", "swipes"),
         counted(searches, "search", "searches"),
-        "Last year".to_owned(),
     ]
 }
 
 /// The heatmap's year in words, its description for screen readers: "12 swipes and 3 searches in the last year".
 #[must_use]
 pub fn year_line(days: &[HttpActivityDay]) -> String {
-    let [swipes, searches, _] = year_tags(days);
+    let [swipes, searches] = year_tags(days);
     format!("{swipes} and {searches} in the last year")
 }
 

@@ -25,7 +25,7 @@ pub const TOTALS: &str = "Totals";
 
 /// Words as wide as a typical loaded year's readout tags, four-digit counts, which the loading
 /// ghost draws invisible in each tag's box, so the readout keeps its lines when the year lands.
-pub const READOUT_GHOST_TAGS: [&str; 3] = ["0,000 swipes", "0,000 searches", "Last year"];
+pub const READOUT_GHOST_TAGS: [&str; 2] = ["0,000 swipes", "0,000 searches"];
 
 /// The header over the tables' split bars: the cards dealt, by what the swipe did with them.
 pub const SWIPES_COLUMN: &str = "Swipes";
@@ -273,9 +273,9 @@ impl State {
             .map(|a| activity::heat_layout(a.through, &a.days))
     }
 
-    /// The heatmap's resting tags: the year's swipes, its searches and "Last year".
+    /// The heatmap's resting tags: the year's swipes and its searches.
     #[must_use]
-    pub fn year_tags(&self) -> [String; 3] {
+    pub fn year_tags(&self) -> [String; 2] {
         activity::year_tags(self.activity().map_or(&[], |a| &a.days))
     }
 

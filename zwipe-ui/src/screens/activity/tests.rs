@@ -269,7 +269,7 @@ fn the_year_reads_from_the_days() {
     let state = landed(busy());
     let heat = state.heat().unwrap();
     assert_eq!(heat, activity::heat_layout(through(), &busy().days));
-    assert_eq!(state.year_tags(), ["13 swipes", "3 searches", "Last year"]);
+    assert_eq!(state.year_tags(), ["13 swipes", "3 searches"]);
     assert_eq!(
         state.year_line(),
         "13 swipes and 3 searches in the last year"
@@ -284,7 +284,7 @@ fn the_year_reads_from_the_days() {
 #[test]
 fn the_year_reads_as_nothing_before_it_loads() {
     let state = State::new();
-    assert_eq!(state.year_tags(), ["0 swipes", "0 searches", "Last year"]);
+    assert_eq!(state.year_tags(), ["0 swipes", "0 searches"]);
     assert_eq!(
         state.year_line(),
         "0 swipes and 0 searches in the last year"
