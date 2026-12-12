@@ -6,8 +6,8 @@ use zwipe_ui::activity::{self, HeatLayout, RateKind, WEEKDAY_LABELS};
 use zwipe_ui::screens::activity as model;
 
 use crate::{
-    CardListFoldGhost, ChipBarsGhost, ChipGhost, GhostText, HeatCell, HeatCellsGhost, Heatmap,
-    PickRow,
+    ChipBarsGhost, ChipGhost, GhostText, HeatCell, HeatCellsGhost, Heatmap, PickRow,
+    PlainSectionGhost,
 };
 
 /// A year's week columns, the heatmap's width while it loads.
@@ -25,12 +25,12 @@ const TOTALS_GHOST_HEIGHTS: [u8; 4] = [70, 100, 20, 35];
 /// The Totals chart's ghost labels, as wide as the four outcomes' labels.
 const TOTALS_GHOST_LABELS: [u16; 4] = [5, 7, 10, 7];
 
-/// The Activity section while it loads, open: the heatmap's cells and its readout tags, then the
+/// The Activity section while it loads: the heatmap's cells and its readout tags, then the
 /// Totals chart's columns and labels.
 #[component]
 pub fn ActivityYearGhost() -> Element {
     rsx! {
-        CardListFoldGhost { chars: model::Section::Activity.title().len(), hint: true,
+        PlainSectionGhost { chars: model::Section::Activity.title().len(), hint: true, class: "row-enter",
             div { class: "web-activity-year-body",
                 div { class: "web-activity-heat",
                     HeatCellsGhost { columns: ACTIVITY_GHOST_COLUMNS }
@@ -64,17 +64,17 @@ pub fn ActivityYearGhost() -> Element {
     }
 }
 
-/// Card roles or Oracle tags (`section`) while the screen loads: its head, then, unless `shut`,
-/// the Show row as [`RateChips`] draws it, with the default lit, and a chip chart as many rows
-/// as it typically holds.
+/// Card roles or Oracle tags (`section`) while the screen loads: its head, then the Show row as
+/// [`RateChips`] draws it, with the default lit, and a chip chart as many rows as it typically
+/// holds.
 #[component]
-pub fn ActivityRatesGhost(section: model::Section, #[props(default)] shut: bool) -> Element {
+pub fn ActivityRatesGhost(section: model::Section) -> Element {
     let chips = match section {
         model::Section::Activity | model::Section::Roles => ROLE_GHOST_CHIPS.to_vec(),
         model::Section::Tags => TAG_GHOST_CHIPS.to_vec(),
     };
     rsx! {
-        CardListFoldGhost { chars: section.title().len(), hint: true, shut,
+        PlainSectionGhost { chars: section.title().len(), hint: true, class: "row-enter",
             div { class: "activity-rates",
                 div { class: "chip-row activity-rate-chips", "aria-hidden": "true",
                     span { class: "chip-row-label ghost-box", {model::SHOW} }
@@ -186,15 +186,6 @@ mod tests {
             activity::TAG_ROWS,
             "as many rows as the chart holds: {html}"
         );
-    }
-
-    #[test]
-    fn a_shut_rates_ghost_is_its_head_alone() {
-        let html =
-            render(|| rsx! { ActivityRatesGhost { section: model::Section::Roles, shut: true } });
-        assert!(html.contains("deck-fold folded"), "{html}");
-        assert!(!html.contains("activity-rate-chips"), "{html}");
-        assert!(!html.contains("chart-track"), "{html}");
     }
 
     #[test]

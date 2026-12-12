@@ -4,15 +4,15 @@
 //!
 //! The counts are the hero at the top, the Activity section spans the page
 //! under them so the year's heatmap reads at size, and under it Most skipped
-//! takes the left column, Card roles and Oracle tags the right. Each section
-//! sits under the deck page's group head. A wide window opens them all on
-//! arrival; a narrow one opens only Activity, as the app does.
+//! takes the left column, Card roles and Oracle tags the right. Every section
+//! is a plain heading over a body that is always shown.
 
 pub mod sections;
 
 use components::deck_cursor::use_card_list_cursor;
 use components::{
-    ActivityRatesGhost, ActivityYearGhost, CardListFoldGhost, HoverStackHost, use_hover_stack,
+    ActivityRatesGhost, ActivityYearGhost, CardRowGhost, HoverStackHost, PlainSectionGhost,
+    use_hover_stack,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -28,28 +28,34 @@ use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
 use crate::inbound::cards::row_keys::use_card_row_keys;
 use crate::inbound::cards::stack_view::use_row_faces;
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::media::use_wide;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::screens::home::hero::MyCountsPanel;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
+/// Ghost rows in Most skipped while it loads.
+const PASS_GHOST_ROWS: usize = 10;
+
 /// Activity while it loads, in the loaded screen's layout: the Activity
 /// section at the page's width, then Most skipped beside Card roles and
-/// Oracle tags, those two shut on arrival unless the window is `wide`.
+/// Oracle tags, every section open.
 #[component]
-fn ActivitySkeleton(wide: bool) -> Element {
+fn ActivitySkeleton() -> Element {
     telemetry::use_telemetry_screen(Screen::Activity);
     rsx! {
         div { class: "web-activity-year", ActivityYearGhost {} }
         div { class: "web-columns",
             div { class: "web-column",
-                CardListFoldGhost { chars: PASSES_TITLE.len(), hint: true, rows: 10, class: "activity-passes" }
+                PlainSectionGhost { chars: PASSES_TITLE.len(), hint: true, class: "row-enter maybeboard-list activity-passes",
+                    for i in 0..PASS_GHOST_ROWS {
+                        CardRowGhost { key: "{i}" }
+                    }
+                }
             }
             div { class: "web-column",
                 div { class: "web-activity-rates",
                     for section in [Section::Roles, Section::Tags] {
-                        ActivityRatesGhost { key: "{section.title()}", section, shut: !wide && !section.opens_on_entry() }
+                        ActivityRatesGhost { key: "{section.title()}", section }
                     }
                 }
             }
@@ -62,7 +68,6 @@ fn ActivitySkeleton(wide: bool) -> Element {
 #[component]
 pub fn Activity() -> Element {
     let authed = use_authed();
-    let wide = use_wide();
     let hint_open = use_one_time_hint(OneTimeHint::Activity);
     let mut hint_again = hint_open;
     let show_row_art = use_signal(|| true);
@@ -114,7 +119,7 @@ pub fn Activity() -> Element {
                         MyCountsPanel { ready: !is_loading() }
                     }
                     if is_loading() {
-                        ActivitySkeleton { wide: wide() }
+                        ActivitySkeleton {}
                     } else if load_failed() {
                         div { class: "message-empty",
                             span { class: "chip-note", "Couldn't load your activity" }
@@ -126,7 +131,7 @@ pub fn Activity() -> Element {
                                 HardPassesPanel { passes: found.passes.clone(), expanded_card }
                             }
                             div { class: "web-column",
-                                ActivityRates { activity: found, wide: wide() }
+                                ActivityRates { activity: found }
                             }
                         }
                     } else {

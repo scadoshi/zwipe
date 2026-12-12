@@ -383,15 +383,6 @@ fn a_pass_tags_its_skips() {
 }
 
 #[test]
-fn only_activity_opens_on_entry() {
-    let open: Vec<Section> = Section::ALL
-        .into_iter()
-        .filter(|s| s.opens_on_entry())
-        .collect();
-    assert_eq!(open, [Section::Activity]);
-}
-
-#[test]
 fn the_copy_matches_the_app() {
     assert_eq!(TITLE, "Activity");
     assert_eq!(LOAD_FAILED, "Couldn't load your activity");

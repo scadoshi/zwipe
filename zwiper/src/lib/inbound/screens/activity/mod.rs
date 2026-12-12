@@ -9,7 +9,7 @@
 /// The screen's sections and hard passes group.
 pub(crate) mod sections;
 
-use components::{ActivityRatesGhost, ActivityYearGhost, CardListFoldGhost};
+use components::{ActivityRatesGhost, ActivityYearGhost, CardRowGhost, PlainSectionGhost};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -91,26 +91,32 @@ impl Driver {
     }
 }
 
-/// The screen while its first fetch is out, each section under its group
-/// head's ghost as it arrives: Activity open ([`ActivityYearGhost`]), Card
-/// roles and Oracle tags shut ([`ActivityRatesGhost`]), then the Most
-/// skipped group, its rows a thumb and a bar.
+/// Ghost rows in Most skipped while it loads.
+const PASS_GHOST_ROWS: usize = 10;
+
+/// The screen while its first fetch is out, every section open as it
+/// arrives: Activity ([`ActivityYearGhost`]), Card roles and Oracle tags
+/// ([`ActivityRatesGhost`]), then the Most skipped group, its rows a thumb
+/// and a bar.
 #[component]
 fn ActivitySkeleton() -> Element {
     rsx! {
         div { style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
             ActivityYearGhost {}
             for section in [Section::Roles, Section::Tags] {
-                ActivityRatesGhost { key: "{section.title()}", section, shut: !section.opens_on_entry() }
+                ActivityRatesGhost { key: "{section.title()}", section }
             }
-            CardListFoldGhost { chars: model::PASSES_TITLE.len(), hint: true, rows: 10 }
+            PlainSectionGhost { chars: model::PASSES_TITLE.len(), hint: true, class: "row-enter maybeboard-list",
+                for i in 0..PASS_GHOST_ROWS {
+                    CardRowGhost { key: "{i}" }
+                }
+            }
         }
     }
 }
 
 /// How the user picks: the Activity, Card roles and Oracle tags sections,
-/// each under the deck page's group head, Activity alone open on arrival, then their hard
-/// passes as card rows. A failed first fetch says so; an account with nothing swiped yet
+/// each always open, then their hard passes as card rows. A failed first fetch says so; an account with nothing swiped yet
 /// gets one line.
 #[component]
 pub fn Activity() -> Element {

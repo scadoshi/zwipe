@@ -1,13 +1,13 @@
 //! The Activity screen's parts: a heatmap of the user's swipes and searches
 //! over the last year, what their swipes came to, their rates per card role
-//! and oracle tag, and the cards they keep passing on. Each sits under the
-//! deck page's group head, the hard passes as a card group in Staples'
-//! grammar. Every number and line comes from the screen's model and
+//! and oracle tag, and the cards they keep passing on. Each is a plain
+//! heading over a body that is always shown, the hard passes as a card group
+//! in Staples' grammar. Every number and line comes from the screen's model and
 //! `zwipe_ui::activity`; this module draws them.
 
 use components::hint::HintButton;
 use components::{
-    ActivityHeatmap, BarChart, BarOrientation, CardListFold, LabelCase, OtagDef, RateChips,
+    ActivityHeatmap, BarChart, BarOrientation, LabelCase, OtagDef, PlainSection, RateChips,
     RoleTags,
 };
 use dioxus::prelude::*;
@@ -23,8 +23,7 @@ use crate::inbound::screens::deck::card::components::card_row::{
     CardRow, OtagDescribe, OtagExamplesOpen,
 };
 
-/// The screen's three sections, each under the deck page's group head,
-/// Activity alone open on arrival: Activity, the year's
+/// The screen's three sections, each always open: Activity, the year's
 /// heatmap with its totals under it and what the user's swipes came to as
 /// columns; Card roles, the picked share per role, its chips revealing
 /// the oracle tags swiped under each; and Oracle tags, the tags whose share
@@ -130,9 +129,9 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
     };
     rsx! {
         if shows_year {
-            CardListFold {
+            PlainSection {
                 title: Section::Activity.title(),
-                opens: Section::Activity.opens_on_entry(),
+                class: "row-enter",
                 hint: rsx! {
                     HintButton { topic: HintTopic::Activity }
                 },
@@ -150,17 +149,17 @@ pub(crate) fn ActivitySections(model: Signal<State>, on_action: EventHandler<Act
                 }
             }
         }
-        CardListFold {
+        PlainSection {
             title: Section::Roles.title(),
-            opens: Section::Roles.opens_on_entry(),
+            class: "row-enter",
             hint: rsx! {
                 HintButton { topic: HintTopic::RoleRates }
             },
             {roles_body}
         }
-        CardListFold {
+        PlainSection {
             title: Section::Tags.title(),
-            opens: Section::Tags.opens_on_entry(),
+            class: "row-enter",
             hint: rsx! {
                 HintButton { topic: HintTopic::TagRates }
             },
@@ -216,8 +215,9 @@ pub(crate) fn HardPassesPanel(
     on_printing: EventHandler<Card>,
 ) -> Element {
     rsx! {
-        CardListFold {
+        PlainSection {
             title: model::PASSES_TITLE,
+            class: "row-enter maybeboard-list",
             hint: rsx! {
                 HintButton { topic: HintTopic::HardPasses }
             },

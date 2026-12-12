@@ -1,6 +1,6 @@
 //! Activity: how the user picks, read from their swipes. The year's heatmap and Totals, the Card roles and Oracle tags rate charts over one Show pick, and the Most skipped cards.
 //!
-//! The client keeps a [`State`] while the screen is up and drops it on leaving. The numbers come from [`crate::activity`]; the model decides what shows, which line stands in for an empty part, and which bar is revealed. Which sections are open, the heatmap's picked day and its release after [`crate::timing::HEAT_PICK`], and every sweep stay in the client: they are layout and animation, and the app's accordion and the web's open columns differ there on purpose.
+//! The client keeps a [`State`] while the screen is up and drops it on leaving. The numbers come from [`crate::activity`]; the model decides what shows, which line stands in for an empty part, and which bar is revealed. The heatmap's picked day and its release after [`crate::timing::HEAT_PICK`], and every sweep stay in the client: they are layout and animation.
 
 #[cfg(test)]
 mod tests;
@@ -69,12 +69,6 @@ impl Section {
             Self::Roles => "Card roles",
             Self::Tags => "Oracle tags",
         }
-    }
-
-    /// Whether the section opens with the screen. Only Activity does, and only when it shows.
-    #[must_use]
-    pub fn opens_on_entry(self) -> bool {
-        self == Self::Activity
     }
 }
 

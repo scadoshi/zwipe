@@ -4,7 +4,7 @@
 
 use components::hint::HintButton;
 use components::{
-    ActivityHeatmap, BarChart, BarOrientation, CardListFold, LabelCase, OtagDef, RateChips,
+    ActivityHeatmap, BarChart, BarOrientation, LabelCase, OtagDef, PlainSection, RateChips,
     RoleTags,
 };
 use dioxus::prelude::*;
@@ -17,8 +17,8 @@ use zwipe_ui::screens::activity::{PASSES_TITLE, Section};
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 
-/// The Activity section: the year's heatmap over the Totals columns, under the deck page's
-/// group head, left out with nothing to show.
+/// The Activity section: the year's heatmap over the Totals columns, left out with nothing to
+/// show.
 #[component]
 pub fn ActivityYear(activity: HttpActivity) -> Element {
     let has_days = !activity.days.is_empty();
@@ -27,8 +27,9 @@ pub fn ActivityYear(activity: HttpActivity) -> Element {
     rsx! {
         if has_days || has_outcomes {
             div { class: "web-activity-year",
-                CardListFold {
+                PlainSection {
                     title: Section::Activity.title(),
+                    class: "row-enter",
                     hint: rsx! { HintButton { topic: HintTopic::Activity } },
                     div { class: "web-activity-year-body",
                         if has_days {
@@ -53,11 +54,9 @@ pub fn ActivityYear(activity: HttpActivity) -> Element {
 }
 
 /// Card roles and Oracle tags: a rate chart each over one shared `Show`
-/// pick, each under the deck page's group head. Both stay with nothing to
-/// show, with a line saying what fills them. They open on arrival only on a
-/// `wide` window, as [`Section::opens_on_entry`] says for a narrow one.
+/// pick. Both stay with nothing to show, with a line saying what fills them.
 #[component]
-pub fn ActivityRates(activity: HttpActivity, wide: bool) -> Element {
+pub fn ActivityRates(activity: HttpActivity) -> Element {
     let mut kind = use_signal(RateKind::default);
     let swipe_tags = activity.tags.clone();
     let role_bars = activity::role_rate_bars(kind(), &activity.roles, &activity.tags);
@@ -88,9 +87,9 @@ pub fn ActivityRates(activity: HttpActivity, wide: bool) -> Element {
     });
     rsx! {
         div { class: "web-activity-rates",
-            CardListFold {
+            PlainSection {
                 title: Section::Roles.title(),
-                opens: wide || Section::Roles.opens_on_entry(),
+                class: "row-enter",
                 hint: rsx! { HintButton { topic: HintTopic::RoleRates } },
                 if activity.roles.is_empty() {
                     div { class: "activity-total",
@@ -120,9 +119,9 @@ pub fn ActivityRates(activity: HttpActivity, wide: bool) -> Element {
                     }
                 }
             }
-            CardListFold {
+            PlainSection {
                 title: Section::Tags.title(),
-                opens: wide || Section::Tags.opens_on_entry(),
+                class: "row-enter",
                 hint: rsx! { HintButton { topic: HintTopic::TagRates } },
                 if activity.tags.is_empty() {
                     div { class: "activity-total",
@@ -188,14 +187,14 @@ fn skipped_under(commanders: Vec<String>) -> Element {
 }
 
 /// The cards the user keeps passing on, in the server's order (most skipped
-/// against other players first), in a list that folds. Without any, the
-/// header over a line saying what fills it.
+/// against other players first). Without any, the header over a line saying
+/// what fills it.
 #[component]
 pub fn HardPassesPanel(passes: Vec<HttpHardPass>, expanded_card: Signal<Option<Uuid>>) -> Element {
     rsx! {
-        CardListFold {
+        PlainSection {
             title: PASSES_TITLE,
-            class: "activity-passes",
+            class: "row-enter maybeboard-list activity-passes",
             hint: rsx! {
                 HintButton { topic: HintTopic::HardPasses }
             },

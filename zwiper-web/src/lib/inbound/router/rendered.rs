@@ -493,7 +493,7 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
 
 #[tokio::test]
 async fn a_list_ghost_s_hint_follows_its_title() {
-    for (path, html) in pages(true, [Route::Activity {}]) {
+    for (path, html) in pages(true, [Route::Commanders {}]) {
         let hinted: Vec<&str> = html
             .split("deck-fold-head group-head\">")
             .skip(1)
