@@ -8,6 +8,11 @@ use zwipe_ui::screens::home::{self, Destination, LATEST_DECKS, RecentDecks};
 
 use crate::{DeckEntry, DeckRowsGhost, DeckUngrouped, LoadFailed};
 
+/// The ghost rows' names, each its words' widths in characters, as short as most deck names, so
+/// each fits on one line wherever a typical name does and a ghost row stands as tall as the row
+/// that lands in its place.
+const GHOST_NAMES: [&[u8]; LATEST_DECKS] = [&[5, 4, 7], &[7, 9], &[6, 5, 5]];
+
 /// Recent decks for `decks`: the rows, their ghosts while they load, a line with no deck, or the
 /// failure with `on_retry`. `href` gives a destination's address for a link and `on_go` goes
 /// there.
@@ -49,7 +54,7 @@ pub fn HomeRecentDecks(
                     }
                 },
                 RecentDecks::Loading => rsx! {
-                    DeckRowsGhost { rows: LATEST_DECKS }
+                    DeckRowsGhost { names: &GHOST_NAMES }
                 },
                 RecentDecks::Empty => rsx! {
                     div { class: "message-empty home-section-line",

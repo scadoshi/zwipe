@@ -3280,6 +3280,13 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
+/* Until the hand's script marks it placed, nothing in it eases but the
+   images' fade, so its first layout is drawn where it lands instead of
+   easing in from the one-row pose. */
+.home-hand:not([data-placed]) :not(.home-hand-img) {
+    transition: none;
+}
+
 .home-hand-ghost {
     pointer-events: none;
 }
@@ -3722,16 +3729,16 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* The kit's gray is see-through, and this button lies over its neighbors'
-   corners, so the gray is drawn over the page's own color. */
+   corners, so the gray is mixed into the page's own color: the same color
+   the see-through gray shows over the page, but solid, and as one color it
+   eases on hover. */
 .home-hand .home-hand-go > .btn-action.btn-action {
-    background-color: var(--bg-primary);
-    background-image: linear-gradient(var(--fill), var(--fill));
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), var(--bg-primary));
 }
 
 @media (hover: hover) {
     .home-hand .home-hand-go > .btn-action.btn-action:hover {
-        --fill: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
-        background-color: var(--bg-primary);
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary));
     }
 }
 
@@ -3743,6 +3750,12 @@ html.keyboard-up .swipe-dock-pair {
     translate: -50% 0;
     white-space: nowrap;
     transition-property: color, background-color, border-color;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-hand-go > .btn-action {
+        transition: none;
+    }
 }
 
 .home-hand[data-selected] > .home-hand-card.lifted > .home-hand-go {
@@ -4557,18 +4570,29 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-week-body {
     max-width: 36rem;
+    container-type: inline-size;
 }
 
-/* The summary line and every day's breakdown share one grid cell, so the
-   row is as tall as the tallest of them and nothing moves when a
-   breakdown takes the summary's place. */
+/* The summary line and every day's breakdown share one grid cell. The row
+   holds two lines whatever it says, since a breakdown of four outcomes
+   wraps in a narrow column, so the ghost, the empty week, the chart and
+   every hover or focus stand the same height. A body wide enough for the
+   longest line in one (a breakdown of four five-digit counts, 59
+   characters of 0.6em at 0.875rem, under 31.5rem) holds one line. */
 .home-week-head {
     display: grid;
     align-items: center;
     min-height: var(--home-week-line-h);
+    min-height: max(var(--home-week-line-h), 2lh);
     margin: 0 0 var(--space-3);
     color: var(--text-muted);
     font-size: 0.875rem;
+}
+
+@container (min-width: 31.5rem) {
+    .home-week-head {
+        min-height: var(--home-week-line-h);
+    }
 }
 
 .home-week-line,

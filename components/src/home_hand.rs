@@ -134,10 +134,15 @@ window.__zwipeHandChips();";
 /// when its own box or its parent's width changes. A fit that fails still marks the hand, in two
 /// rows, which hold any hand. Every write is skipped when it would change nothing, so the
 /// observers settle.
+///
+/// Two frames after its first fit a hand takes `data-placed`, which lets its cards ease, so the
+/// first layout a hand gets, and the chip sizes that follow it, are drawn at once rather than
+/// eased into from the stylesheet's default pose. A hand whose cards are swapped for others loses
+/// it until it is fitted again; a resize of a placed hand still eases.
 const ROWS_JS: &str = r"if (!window.__zwipeHandRows) {
   const EDGE = 8;
   const hands = document.getElementsByClassName('home-hand');
-  const seen = new WeakSet(), sizes = new WeakMap(), inks = new WeakMap();
+  const seen = new WeakSet(), settling = new WeakMap(), sizes = new WeakMap(), inks = new WeakMap();
   const put = (el, name, value) => {
     if (el.style.getPropertyValue(name) === (value ?? '')) return;
     if (value === null) el.style.removeProperty(name);
@@ -193,18 +198,33 @@ const ROWS_JS: &str = r"if (!window.__zwipeHandRows) {
       put(li, '--strip-px', next?.width ? (next.left - c.left).toFixed(2) + 'px' : null);
     }
   };
+  const settle = (hand, fresh) => {
+    if (hand.hasAttribute('data-placed') || (settling.has(hand) && !fresh)) return;
+    const turn = {};
+    settling.set(hand, turn);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (settling.get(hand) !== turn) return;
+      settling.delete(hand);
+      hand.toggleAttribute('data-placed', true);
+    }));
+  };
   const fit = (hand) => {
     try {
       place(hand);
     } catch {
       if (hand.isConnected && !hand.dataset.rows) hand.dataset.rows = '2';
     }
+    settle(hand, false);
   };
   const changes = new MutationObserver((records) => {
     const touched = new Set();
     for (const m of records) {
       const t = m.target;
       if (!(t instanceof Element)) continue;
+      if (m.type === 'childList' && t.classList.contains('home-hand')) {
+        t.removeAttribute('data-placed');
+        settle(t, true);
+      }
       const own = t.classList.contains('home-hand') || t.classList.contains('home-hand-labels') || t.parentElement?.classList.contains('home-hand');
       const hand = own ? t.closest('.home-hand') : null;
       if (hand) touched.add(hand);
