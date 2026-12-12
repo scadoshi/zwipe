@@ -1126,6 +1126,31 @@ body {
     }
 }
 
+/* Beside another panel a profile table (Playstyle's and Activity's Card
+   roles and Oracle tags) sizes its name column to its own longest name,
+   the count of characters the table carries as --name-chars, and its bars
+   take the rest of the panel. A name's chip is 0.75rem type in a 0.7rem
+   header cell, with its padding and border, the cell's edge padding and a
+   --space-4 gap before the bars. The bars never drop under 3rem; a panel
+   too narrow for both wraps the longest names inside their chips. */
+@media (min-width: 900px) {
+    .tag-data-table {
+        --name-width: calc(var(--name-chars) * 1ch * 0.75 / 0.7 + 2 * var(--space-2) + 2px + 2 * var(--space-4));
+        --data-bar-width: max(3rem, (100cqw - var(--name-width) - 5px - var(--space-4)) / 3);
+    }
+
+    .tag-data-table.data-table-one-bar {
+        --data-bar-width: max(3rem, 100cqw - var(--name-width) - 1px - var(--space-4));
+    }
+
+    /* Activity's two bars: the split bar takes three shares of the room
+       and Removed one. */
+    .tag-data-table.outcome-table {
+        --data-bar-width: max(3rem, (100cqw - var(--name-width) - 2px - var(--space-3) - var(--space-4)) / 4);
+        --outcome-split-width: max(8rem, 3 * var(--data-bar-width));
+    }
+}
+
 @media (min-width: 640px) {
     /* A year fits, or nearly (the column is 670px at 720 and the grid 726px),
        so the heatmap scales to its column instead of scrolling the last weeks

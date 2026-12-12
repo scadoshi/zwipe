@@ -1,7 +1,9 @@
 //! A data table whose rows are named by chips: Playstyle's Card roles and Oracle tags tables and
 //! Activity's. The first column names each row with a chip, the columns after it hold bars, and a
 //! tap on a chip eases something open under its row. Its columns come from the panel's width, the
-//! `.tag-data-table` rules in `magic.css`, so every such table lines up with the others.
+//! `.tag-data-table` rules in `magic.css`, so every such table lines up with the others. The table
+//! also carries its longest name's length as `--name-chars`, for a host that sizes the name
+//! column to the names instead.
 
 use dioxus::prelude::*;
 
@@ -37,6 +39,7 @@ pub fn ChipTable(
     let shown = shown_key();
     let is_open = |key: &str| open.as_deref() == Some(key);
     let span = columns.len().saturating_add(1);
+    let name_chars = name_chars(name, rows.iter().map(|row| ghost_width(&row.label)));
     let tap = move |key: String| {
         move |evt: MouseEvent| {
             evt.stop_propagation();
@@ -49,7 +52,7 @@ pub fn ChipTable(
         }
     };
     rsx! {
-        table { class: table_class(class),
+        table { class: table_class(class), style: "--name-chars: {name_chars};",
             thead {
                 tr {
                     th { scope: "col", {name} }
@@ -120,8 +123,9 @@ pub fn ChipTableGhost(
     #[props(default)] class: &'static str,
     rows: Vec<ChipTableGhostRow>,
 ) -> Element {
+    let name_chars = name_chars(name, rows.iter().map(|row| row.chars));
     rsx! {
-        table { class: table_class(class),
+        table { class: table_class(class), style: "--name-chars: {name_chars};",
             thead {
                 tr {
                     th { scope: "col", {table_ghost(ghost_width(name))} }
@@ -152,6 +156,12 @@ fn table_class(extra: &str) -> String {
     } else {
         format!("data-table tag-data-table {extra}")
     }
+}
+
+/// The widest thing in the name column in characters: the longest of `labels`, the rows' names,
+/// or the column's own `name` when every row's is shorter.
+fn name_chars(name: &str, labels: impl Iterator<Item = u16>) -> u16 {
+    labels.fold(ghost_width(name), u16::max)
 }
 
 /// How many characters wide `words` draw, for a ghost bar standing in for them.
@@ -195,6 +205,7 @@ mod tests {
             html.contains(r#"class="data-table tag-data-table extra""#),
             "{html}"
         );
+        assert!(html.contains("--name-chars: 4;"), "the column's name: {html}");
         assert_eq!(
             html.matches(r#"<td class="data-table-bar""#).count(),
             4,
