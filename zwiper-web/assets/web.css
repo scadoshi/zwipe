@@ -1149,6 +1149,13 @@ body {
         --data-bar-width: max(3rem, (100cqw - var(--name-width) - 2px - var(--space-3) - var(--space-4)) / 4);
         --outcome-split-width: max(8rem, 3 * var(--data-bar-width));
     }
+
+    /* Side by side, Card roles' key names the colors for both tables.
+       Oracle tags' keeps its line, unseen, so the two tables' rows stay
+       level. */
+    .web-column + .web-column .outcome-key {
+        visibility: hidden;
+    }
 }
 
 @media (min-width: 640px) {
