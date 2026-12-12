@@ -496,31 +496,38 @@ impl HintTopic {
             ],
             Self::RoleRates => vec![
                 bullet(vec![
-                    text("Your share for each card role. Pick one under "),
-                    key("Show"),
-                    text(": "),
+                    key("Swipes"),
+                    text(" splits the cards dealt to you under each role into "),
                     key("Added"),
                     text(", "),
                     key("Skipped"),
                     text(" and "),
                     key("Maybeboard"),
-                    text(" are shares of the cards dealt to you, and "),
+                ]),
+                bullet(vec![
                     key("Removed"),
                     text(" is the share of added cards you later took out"),
                 ]),
                 bullet(vec![text(
-                    "Select a role to see the tags you swiped under it. A gray role has none yet",
+                    "The roles you add most come first. Select a role to see the tags you swiped under it. A gray role has none yet",
                 )]),
                 bullet(vec![text("From your decks with a commander")]),
             ],
             Self::TagRates => vec![
                 bullet(vec![text(
-                    "The tags where your share stands out most from other players', with your own share",
+                    "Up to ten tags you add, skip, save or remove more than other players do, the ones you add most first",
                 )]),
                 bullet(vec![
-                    text("Pick what to show under "),
-                    key("Show"),
-                    text("; it switches both charts"),
+                    key("Swipes"),
+                    text(" splits the cards dealt to you under each tag into "),
+                    key("Added"),
+                    text(", "),
+                    key("Skipped"),
+                    text(" and "),
+                    key("Maybeboard"),
+                    text(". "),
+                    key("Removed"),
+                    text(" is the share of added cards you later took out"),
                 ]),
                 bullet(vec![text(
                     "A tag everyone passes on shows only after a lot of skips. Select a tag to see what it means",
