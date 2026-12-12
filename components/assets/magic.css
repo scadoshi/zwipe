@@ -6857,6 +6857,13 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     }
 }
 
+/* A panel with room to spare for any name gives it to the bars. */
+@container (min-width: 48rem) {
+    .tag-data-table .data-table-bar {
+        width: 20%;
+    }
+}
+
 /* Playstyle's Summary figures (SummaryRows) sit side by side on one line at
    every width, each as wide as its own label and value, and wrap only when
    they run out of room. A phone's column keeps them closer so the three fit
