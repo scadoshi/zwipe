@@ -8,8 +8,8 @@
 //! chips ([`PrintingChips`]). Either form takes focus as it opens, so the arrow keys, `h`, `l` and Enter work
 //! at once, and hands focus back as it closes. It closes from its title bar's ×, a backdrop tap, a drag toward its edge or Esc.
 //!
-//! The row's chips are read-only; what a press does sits in the sheet's dock ([`PrintingDock`]):
-//! the printing's set, which opens the set's page, and, on a sheet that picks a deck entry's copy
+//! The row's chips are read-only; what a press does sits in the sheet's dock ([`PrintingDock`]),
+//! after the printing's set, its name and code as text: on a sheet that picks a deck entry's copy
 //! ([`PickedCopy`]), the Foil and Etched toggles of the printing in view, one choice with nonfoil
 //! as both off, each where the printing can switch to it. The chosen finish carries across
 //! printings that are sold in it, the prices follow it, and the middle card shines only when the
@@ -40,7 +40,7 @@ use crate::printing_face::{
     FaceTurn, PrintingFace, PrintingFaceButton, use_opening_face, use_printing_face,
 };
 use crate::{
-    CoverFlow, DrawerSheet, IMAGE_ICON, IMAGE_LABEL, LoadFailed, SetChip, SheetFrame, SheetWide,
+    CoverFlow, DrawerSheet, IMAGE_ICON, IMAGE_LABEL, LoadFailed, SetLabel, SheetFrame, SheetWide,
     use_overlay_back_action,
 };
 
@@ -651,7 +651,7 @@ impl FinishChoice {
 }
 
 /// A Printings sheet's actions, as one row of docks side by side: the set of `printing`, the
-/// printing in view, alone in its dock as its symbol and code, opening the set's page; then a dock
+/// printing in view, alone in its dock as its symbol, name and code, read-only ([`SetLabel`]); then a dock
 /// with the Foil and Etched toggles ([`model::finish_toggles`]) where the sheet picks a copy
 /// (`finish`), one choice with nonfoil as both off, before Image where `lift` is given and Flip
 /// or Meld where the printings `turns`; then the pick alone in its dock, named `pick_label` and
@@ -682,12 +682,8 @@ pub fn PrintingDock(
     rsx! {
         div { class: "printing-actions {class}",
             if let Some(card) = printing {
-                div { class: "action-dock printing-set-dock", onkeydown: keep_enter_here,
-                    SetChip {
-                        code: card.scryfall_data.set,
-                        name: card.scryfall_data.set_name,
-                        class: "btn-action dock-word",
-                    }
+                div { class: "action-dock printing-set-dock",
+                    SetLabel { code: card.scryfall_data.set, name: card.scryfall_data.set_name }
                 }
             }
             if finish.is_some() || looks {

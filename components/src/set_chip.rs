@@ -58,13 +58,7 @@ pub fn SetChip(
 ) -> Element {
     let chips = try_use_context::<SetChips>();
     let label = code.to_uppercase();
-    let icon = chips.and_then(|chips| {
-        chips
-            .catalog
-            .read()
-            .catalog_set(&code)
-            .map(|set| set.icon_svg_uri.clone())
-    });
+    let icon = set_icon(chips, &code);
     let mut classes = String::from("set-chip");
     if let Some(extra) = class {
         classes.push(' ');
@@ -99,6 +93,35 @@ pub fn SetChip(
                 chips.open.call(code.clone());
             },
             {body}
+        }
+    }
+}
+
+/// The symbol of the set with the code `code` from the catalog in `chips`, once it has loaded.
+fn set_icon(chips: Option<SetChips>, code: &str) -> Option<String> {
+    chips.and_then(|chips| {
+        chips
+            .catalog
+            .read()
+            .catalog_set(code)
+            .map(|set| set.icon_svg_uri.clone())
+    })
+}
+
+/// The set with the code `code` as read-only text: its symbol, its full `name`, then its code
+/// (`Throne of Eldraine · ELD`). Unlike [`SetChip`] it never opens the set's page. A name too long
+/// for its row ends in an ellipsis and the code stays whole.
+#[component]
+pub fn SetLabel(code: String, name: String) -> Element {
+    let icon = set_icon(try_use_context::<SetChips>(), &code);
+    let label = code.to_uppercase();
+    rsx! {
+        span { class: "set-chip set-label",
+            if let Some(icon) = icon {
+                SetSymbol { icon }
+            }
+            span { class: "set-label-name", "{name}" }
+            span { class: "set-chip-code", "\u{00b7} {label}" }
         }
     }
 }

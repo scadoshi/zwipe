@@ -216,8 +216,9 @@ fn a_copy_picker_docks_the_set_then_the_finishes_then_save_each_in_its_own_dock(
     };
     assert!(
         set.contains("printing-set-dock")
-            && set.contains(r#"<span class="set-chip-code">M15</span>"#),
-        "the set alone first: {set}"
+            && set.contains(r#"<span class="set-chip-code">· M15</span>"#)
+            && !set.contains("<button"),
+        "the set alone first, as text: {set}"
     );
     assert!(
         finishes.contains(r#"data-action="foil" aria-label="Foil" aria-pressed=true"#),

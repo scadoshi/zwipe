@@ -1309,14 +1309,35 @@ button.set-chip:focus-visible {
     margin: 0;
 }
 
-/* The set's dock, its symbol and code closer to the dock's edges. */
-.action-dock.printing-set-dock {
+/* The set's dock, its symbol, name and code as text closer to the dock's
+   edges. Where the row is short the name ends in an ellipsis and the code
+   stays whole, so the buttons beside it keep their places. */
+.printing-actions {
+    min-width: 0;
+}
+
+.printing-actions > .action-dock.printing-set-dock {
+    flex: 0 1 auto;
+    min-width: 0;
     padding: 0 var(--space-1);
 }
 
-.action-dock > .set-chip.dock-word {
+.set-chip.set-label {
     gap: 0.35em;
+    min-width: 0;
+    max-width: 100%;
     font-size: 0.8rem;
+}
+
+.set-label > * {
+    flex: none;
+}
+
+.set-label > .set-label-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* A finish toggle's mark lights in the theme's star color while on, as a
@@ -1338,6 +1359,7 @@ button.set-chip:focus-visible {
 .bottom-sheet .printing-actions.sheet-dock {
     right: var(--corner-gap);
     bottom: calc(var(--corner-gap) + var(--keyboard-inset, 0px));
+    max-width: calc(100% - 2 * var(--corner-gap));
 }
 
 /* The row's ghost while the printings load, each chip at about its size. */
