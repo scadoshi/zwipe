@@ -17,11 +17,12 @@ use zwipe_core::http::contracts::suggestions::{
     HttpSuggestionReasons,
 };
 
-use crate::activity::Bar;
 use crate::colors::ColorCounts;
 use crate::deck;
 use crate::generation::{Generation, Ticket};
-use crate::playstyle::{self, ProfileSummary, SharedTags, StapleColor, StapleDeck, TagRow};
+use crate::playstyle::{
+    self, BarColumns, ProfileRow, ProfileSummary, SharedTags, StapleColor, StapleDeck,
+};
 pub use crate::playstyle::{HELD_SIZE, LIST_SIZE};
 use crate::toast::{Toast, ToastKind};
 
@@ -46,7 +47,7 @@ pub const SUMMARY_TITLE: &str = "Summary";
 /// The Colors section's title.
 pub const COLORS_TITLE: &str = "Colors";
 
-/// The card roles chart's section title.
+/// The card roles table's section title.
 pub const ROLES_TITLE: &str = "Card roles";
 
 /// The oracle tags table's section title.
@@ -61,16 +62,19 @@ pub const SUMMARY_TOP_COLORS: &str = "Top identity";
 /// The Summary row with the single color the most decks include.
 pub const SUMMARY_TOP_COLOR: &str = "Top color";
 
+/// The card roles table's first column.
+pub const ROLE_COLUMN: &str = "Role";
+
 /// The oracle tags table's first column.
 pub const TAG_COLUMN: &str = "Tag";
 
-/// The oracle tags table's deck count column.
+/// The profile tables' deck count column.
 pub const DECKS_COLUMN: &str = "Decks";
 
-/// The oracle tags table's card count column.
+/// The profile tables' card count column.
 pub const CARDS_COLUMN: &str = "Cards";
 
-/// The oracle tags table's impact column.
+/// The profile tables' impact column.
 pub const IMPACT_COLUMN: &str = "Impact";
 
 /// The Staples panel's group header.
@@ -623,7 +627,7 @@ impl State {
         if self.profile.is_none() {
             return Vec::new();
         }
-        let has_roles = !self.role_bars().is_empty();
+        let has_roles = !self.role_rows().is_empty();
         let has_tags = !self.tag_rows().is_empty();
         Section::ALL
             .into_iter()
@@ -652,15 +656,23 @@ impl State {
         self.profile.as_ref().map(playstyle::profile_summary)
     }
 
-    /// The Card roles chart's bars, from [`playstyle::role_bars`].
+    /// The Card roles table's rows, from [`playstyle::role_rows`].
     #[must_use]
-    pub fn role_bars(&self) -> Vec<Bar> {
+    pub fn role_rows(&self) -> Vec<ProfileRow> {
         self.profile
             .as_ref()
-            .map_or_default(|p| playstyle::role_bars(&p.roles, &p.tags))
+            .map_or_default(|p| playstyle::role_rows(&p.roles, &p.tags))
     }
 
-    /// The oracle tags under `role` that its bar reveals, highest score first.
+    /// The bar columns the Card roles table draws, from [`playstyle::role_columns`].
+    #[must_use]
+    pub fn role_columns(&self) -> BarColumns {
+        self.profile
+            .as_ref()
+            .map_or_default(|p| playstyle::role_columns(&p.roles))
+    }
+
+    /// The oracle tags under `role` that its row reveals, highest score first.
     #[must_use]
     pub fn role_tags(&self, role: &str) -> Vec<String> {
         self.profile
@@ -670,7 +682,7 @@ impl State {
 
     /// The Oracle tags table's rows, from [`playstyle::tag_rows`].
     #[must_use]
-    pub fn tag_rows(&self) -> Vec<TagRow> {
+    pub fn tag_rows(&self) -> Vec<ProfileRow> {
         self.profile
             .as_ref()
             .map_or_default(|p| playstyle::tag_rows(&p.tags, p.deck_count))

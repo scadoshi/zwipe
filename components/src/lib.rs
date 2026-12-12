@@ -366,8 +366,9 @@ pub use picker_search::use_picker_search;
 pub use picker_sheet::{PickerChoice, PickerSearch, PickerSheet};
 pub use plain_section::{PlainSection, PlainSectionGhost};
 pub use playstyle_parts::{
-    IdentityName, ProfileSectionGhost, StapleColorChips, StapleTypeChips, StaplesControlsGhost,
-    SummaryGhost, SummaryRows, TagTable, TagTableGhost, identity_key,
+    IdentityName, ProfileSectionGhost, RoleTable, RoleTableGhost, StapleColorChips,
+    StapleTypeChips, StaplesControlsGhost, SummaryGhost, SummaryRows, TagTable, TagTableGhost,
+    identity_key,
 };
 pub use pressable::{Pressable, is_press};
 pub use printing_face::{

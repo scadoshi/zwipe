@@ -473,60 +473,83 @@ fn profile_tag(
     }
 }
 
-fn bar(key: &str, label: &str, count: u64, pct: u32) -> Bar {
-    Bar {
-        key: key.to_owned(),
-        label: label.to_owned(),
-        count,
-        pct,
-        revealable: true,
-        tone: None,
+fn profile_role(role: &str, decks: u32, cards: u32, score: f64) -> HttpProfileRole {
+    HttpProfileRole {
+        role: role.to_owned(),
+        decks,
+        cards,
+        score,
     }
 }
 
+/// A row's key, label, decks, cards and impact.
+type RowFigures<'r> = (&'r str, &'r str, u32, u32, Option<u32>);
+
+fn figures(rows: &[ProfileRow]) -> Vec<RowFigures<'_>> {
+    rows.iter()
+        .map(|r| (r.key.as_str(), r.label.as_str(), r.decks, r.cards, r.impact))
+        .collect()
+}
+
 #[test]
-fn role_bars_keep_the_order_sent_and_name_each_role() {
+fn role_rows_rank_by_impact_and_name_each_role() {
+    // As the server sends them: most decks first.
     let roles = [
-        HttpProfileRole {
-            role: "sacrifice".to_owned(),
-            decks: 50,
-        },
-        HttpProfileRole {
-            role: "ramp".to_owned(),
-            decks: 1,
-        },
+        profile_role("ramp", 9, 60, 0.8),
+        profile_role("card_advantage", 7, 30, 0.4),
+        profile_role("sacrifice", 3, 23, 1.6),
+        profile_role("removal", 3, 12, 0.4),
     ];
-    let tags = [
-        profile_tag("sacrifice-outlet", Some("sacrifice"), 6, 23, 1.6),
-        profile_tag("treasure", Some("ramp"), 1, 4, 0.2),
-    ];
+    let rows = role_rows(&roles, &[]);
     assert_eq!(
-        role_bars(&roles, &tags),
+        figures(&rows),
         vec![
-            bar("sacrifice", "Sacrifice", 50, 100),
-            bar("ramp", "Ramp", 1, 4)
+            ("sacrifice", "Sacrifice", 3, 23, Some(100)),
+            ("ramp", "Ramp", 9, 60, Some(50)),
+            ("card_advantage", "Card advantage", 7, 30, Some(25)),
+            ("removal", "Removal", 3, 12, Some(25)),
         ],
-        "a nonzero bar is at least the 4% sliver"
+        "highest score first whatever the deck counts, slug between equals"
     );
-    assert_eq!(role_bars(&[], &tags), Vec::<Bar>::new());
+    assert_eq!(role_columns(&roles), BarColumns::All);
+    assert_eq!(role_rows(&[], &[]), Vec::<ProfileRow>::new());
+}
+
+#[test]
+fn roles_from_an_older_server_keep_the_order_sent_and_draw_decks_alone() {
+    let roles = [
+        profile_role("sacrifice", 50, 0, 0.0),
+        profile_role("ramp", 1, 0, 0.0),
+        profile_role("card_advantage", 1, 0, 0.0),
+    ];
+    let rows = role_rows(&roles, &[]);
+    assert_eq!(
+        figures(&rows),
+        vec![
+            ("sacrifice", "Sacrifice", 50, 0, None),
+            ("ramp", "Ramp", 1, 0, None),
+            ("card_advantage", "Card advantage", 1, 0, None),
+        ],
+        "the server's deck-count order, no impact"
+    );
+    assert_eq!(role_columns(&roles), BarColumns::DecksOnly);
+    assert_eq!(
+        role_columns(&[]),
+        BarColumns::DecksOnly,
+        "no roles, nothing to scale"
+    );
 }
 
 #[test]
 fn a_role_with_no_tags_sent_is_not_revealable() {
     let roles = [
-        HttpProfileRole {
-            role: "sacrifice".to_owned(),
-            decks: 2,
-        },
-        HttpProfileRole {
-            role: "ramp".to_owned(),
-            decks: 1,
-        },
+        profile_role("sacrifice", 2, 5, 0.4),
+        profile_role("ramp", 1, 2, 0.1),
     ];
     let tags = [profile_tag("aristocrats", Some("sacrifice"), 2, 5, 0.4)];
-    let revealable: Vec<(String, bool)> = role_bars(&roles, &tags)
+    let revealable: Vec<(String, bool)> = role_rows(&roles, &tags)
         .into_iter()
-        .map(|b| (b.key, b.revealable))
+        .map(|r| (r.key, r.revealable))
         .collect();
     assert_eq!(
         revealable,
@@ -542,7 +565,7 @@ fn tag_rows_show_the_top_ten_while_roles_read_every_tag_sent() {
     tags.push(profile_tag("mana-rock", Some("ramp"), 1, 1, 0.5));
     let rows = tag_rows(&tags, 1);
     assert_eq!(rows.len(), TAG_TABLE_ROWS);
-    assert!(rows.iter().all(|r| r.slug.starts_with("removal-")));
+    assert!(rows.iter().all(|r| r.key.starts_with("removal-")));
     assert_eq!(role_tags(&tags, "ramp"), vec!["mana-rock"]);
 }
 
@@ -558,7 +581,7 @@ fn tag_rows_keep_the_order_sent_and_scale_impact_to_the_top_tag() {
     let rows = tag_rows(&tags, 1);
     let got: Vec<(&str, u32, u32, Option<u32>)> = rows
         .iter()
-        .map(|r| (r.slug.as_str(), r.decks, r.cards, r.impact))
+        .map(|r| (r.key.as_str(), r.decks, r.cards, r.impact))
         .collect();
     assert_eq!(
         got,
@@ -571,7 +594,7 @@ fn tag_rows_keep_the_order_sent_and_scale_impact_to_the_top_tag() {
         ],
         "the order sent, impact rounded against the top score"
     );
-    assert_eq!(tag_rows(&[], 1), Vec::<TagRow>::new());
+    assert_eq!(tag_rows(&[], 1), Vec::<ProfileRow>::new());
 }
 
 #[test]
@@ -583,7 +606,7 @@ fn tag_rows_rank_only_tags_in_enough_decks() {
         profile_tag("aristocrats", Some("sacrifice"), TAG_MIN_DECKS, 9, 0.4),
     ];
     let rows = tag_rows(&tags, 7);
-    let got: Vec<(&str, Option<u32>)> = rows.iter().map(|r| (r.slug.as_str(), r.impact)).collect();
+    let got: Vec<(&str, Option<u32>)> = rows.iter().map(|r| (r.key.as_str(), r.impact)).collect();
     assert_eq!(
         got,
         vec![
@@ -607,7 +630,7 @@ fn tag_rows_rescale_impact_among_the_ranked_tags() {
         profile_tag("blink", None, 2, 4, 0.5),
     ];
     let rows = tag_rows(&tags, 3);
-    let got: Vec<(&str, Option<u32>)> = rows.iter().map(|r| (r.slug.as_str(), r.impact)).collect();
+    let got: Vec<(&str, Option<u32>)> = rows.iter().map(|r| (r.key.as_str(), r.impact)).collect();
     assert_eq!(
         got,
         vec![("treasure", Some(100)), ("blink", Some(50))],
@@ -737,32 +760,38 @@ fn a_staple_from_a_server_without_deck_ids_names_no_decks() {
 #[test]
 fn each_column_s_bars_scale_to_that_column_s_own_most() {
     let rows = vec![
-        TagRow {
-            slug: "ramp".into(),
+        ProfileRow {
+            key: "ramp".into(),
+            label: "Ramp".into(),
+            revealable: true,
             decks: 8,
             cards: 30,
             impact: Some(100),
         },
-        TagRow {
-            slug: "tome".into(),
+        ProfileRow {
+            key: "tome".into(),
+            label: "Tome".into(),
+            revealable: true,
             decks: 4,
             cards: 15,
             impact: Some(25),
         },
-        TagRow {
-            slug: "none".into(),
+        ProfileRow {
+            key: "none".into(),
+            label: "None".into(),
+            revealable: true,
             decks: 0,
             cards: 0,
             impact: None,
         },
     ];
-    let bars = TagBars::of(&rows);
+    let bars = ProfileBars::of(&rows);
     assert_eq!(bars.decks(&rows[0]), 100);
     assert_eq!(bars.decks(&rows[1]), 50);
     assert_eq!(bars.cards(&rows[1]), 50);
     assert_eq!(bars.impact(&rows[1]), Some(25));
     assert_eq!(bars.decks(&rows[2]), 0, "an empty count draws no bar");
     assert_eq!(bars.impact(&rows[2]), None, "no impact, no bar");
-    let empty = TagBars::of(&[]);
+    let empty = ProfileBars::of(&[]);
     assert_eq!(empty.decks(&rows[0]), 0, "no column most, no bar");
 }

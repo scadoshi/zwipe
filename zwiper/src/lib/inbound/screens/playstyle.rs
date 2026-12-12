@@ -14,9 +14,8 @@
 
 use components::hint::HintButton;
 use components::{
-    Bar, BarChart, BarOrientation, CardRowGhost, ColorBars, LoadFailed, PlainSection,
-    PlainSectionGhost, RoleTags, StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows,
-    TagTable, Toasts, use_toast,
+    CardRowGhost, ColorBars, LoadFailed, PlainSection, PlainSectionGhost, RoleTable,
+    StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -31,7 +30,7 @@ use zwipe_core::http::contracts::suggestions::{HttpCommanderSuggestion, HttpStap
 use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
-use zwipe_ui::playstyle::{self, ProfileSummary, StapleColor, StapleDeck, TagRow};
+use zwipe_ui::playstyle::{self, BarColumns, ProfileRow, ProfileSummary, StapleColor, StapleDeck};
 use zwipe_ui::screens::playstyle::{
     self as model, Action, Destination, Effect, Section, State, Status,
 };
@@ -171,35 +170,22 @@ fn StaplesPanel(
 /// Summary table (the deck count, the most common color set and color) in
 /// the Budget section's rows, a chart and a table, each always open. Colors
 /// are a bar per color, or
-/// Home's empty line when no deck has a card; card roles are rows like the deck
-/// profile's role chart with chip labels, a tapped role revealing its oracle
-/// tags (from `role_tags`) under its row; oracle tags are a [`TagTable`].
+/// Home's empty line when no deck has a card; card roles are a [`RoleTable`]
+/// drawing `role_columns`, a tapped role revealing its oracle tags (from
+/// `role_tags`) under its row; oracle tags are a [`TagTable`].
 /// `sections` says which draw.
 #[component]
 pub(crate) fn BuilderProfileSections(
     sections: Vec<Section>,
     color_counts: Option<ColorCounts>,
     summary: ProfileSummary,
-    roles: Vec<Bar>,
-    tags: Vec<TagRow>,
+    roles: Vec<ProfileRow>,
+    role_columns: BarColumns,
+    tags: Vec<ProfileRow>,
     role_tags: Callback<String, Vec<String>>,
 ) -> Element {
-    let mut selected_role: Signal<Option<String>> = use_signal(|| None);
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
-    let role_reveal = use_callback(move |role: String| {
-        let tags = role_tags.call(role);
-        rsx! {
-            RoleTags { tags, describe_tag, on_examples }
-        }
-    });
-    let toggle_role = use_callback(move |key: String| {
-        if selected_role().as_deref() == Some(key.as_str()) {
-            selected_role.set(None);
-        } else {
-            selected_role.set(Some(key));
-        }
-    });
     rsx! {
         if sections.contains(&Section::Colors) {
             PlainSection {
@@ -227,12 +213,12 @@ pub(crate) fn BuilderProfileSections(
                 hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionRoleChart }
                 },
-                BarChart {
-                    bars: roles,
-                    orientation: BarOrientation::Horizontal,
-                    on_bar: toggle_role,
-                    selected: selected_role(),
-                    reveal: role_reveal,
+                RoleTable {
+                    rows: roles,
+                    columns: role_columns,
+                    role_tags,
+                    describe_tag,
+                    on_examples,
                 }
             }
         }
@@ -245,8 +231,8 @@ pub(crate) fn BuilderProfileSections(
                 },
                 TagTable {
                     rows: tags,
-                    describe_tag: try_use_context::<OtagDescribe>().map(|d| d.0),
-                    on_examples: try_use_context::<OtagExamplesOpen>().map(|e| e.0),
+                    describe_tag,
+                    on_examples,
                 }
             }
         }
@@ -490,7 +476,7 @@ pub fn Playstyle() -> Element {
     let mut printing_card: Signal<Option<Card>> = use_signal(|| None);
     let mut printing_open = use_signal(|| false);
 
-    // The tags a role bar reveals, read from the profile the model holds.
+    // The tags a role's row reveals, read from the profile the model holds.
     let role_tags = use_callback(move |role: String| driver.model.read().role_tags(&role));
 
     let on_action = move |action: Action| driver.dispatch(action);
@@ -502,7 +488,8 @@ pub fn Playstyle() -> Element {
     let sections = state.sections();
     let color_counts = state.colors();
     let summary = state.summary();
-    let role_bars = state.role_bars();
+    let role_rows = state.role_rows();
+    let role_columns = state.role_columns();
     let tag_rows = state.tag_rows();
     let shows_staples = state.shows_staples();
     let staple_rows = state.matching_staples();
@@ -557,7 +544,8 @@ pub fn Playstyle() -> Element {
                                     sections,
                                     color_counts,
                                     summary,
-                                    roles: role_bars,
+                                    roles: role_rows,
+                                    role_columns,
                                     tags: tag_rows,
                                     role_tags,
                                 }

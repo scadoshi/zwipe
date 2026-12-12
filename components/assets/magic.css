@@ -6856,6 +6856,14 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     }
 }
 
+/* With Decks its only bar column (a profile whose server sends no cards or
+   impact), that bar takes the room the other two would. */
+@container (min-width: 28rem) {
+    .tag-data-table.data-table-one-bar .data-table-bar {
+        width: 60%;
+    }
+}
+
 .data-bar {
     --data-bar-tone: var(--text-muted);
     position: relative;

@@ -6,18 +6,17 @@ mod tests;
 use std::collections::BTreeMap;
 
 use uuid::Uuid;
-use zwipe_core::domain::card::card_role;
 use zwipe_core::domain::card::scryfall_data::colors::{self, Color};
 use zwipe_core::domain::card::search_card::card_type::CardType;
 use zwipe_core::domain::card::search_card::type_line;
-use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
+use zwipe_core::domain::card::{card_role, oracle_tag};
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::http::contracts::suggestions::{
     HttpBuilderProfile, HttpColorAffinity, HttpProfileRole, HttpProfileTag, HttpSharedTag,
     HttpStaple, MAX_SUGGESTION_LIMIT,
 };
+use zwipe_core::text;
 
-use crate::activity::Bar;
 use crate::commander::maybeboard::NO_MATCH;
 
 /// Suggestions the list shows; a shorter list after a dropped row refetches.
@@ -256,60 +255,90 @@ pub fn profile_summary(profile: &HttpBuilderProfile) -> ProfileSummary {
     }
 }
 
-/// A deck count as a bar size.
-fn decks_usize(decks: u32) -> usize {
-    usize::try_from(decks).unwrap_or(usize::MAX)
+/// One row of a profile table, the Card roles and Oracle tags tables' shared shape: a chip, then a Decks, a Cards and an Impact bar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProfileRow {
+    /// The role or oracle tag slug, the row's identity.
+    pub key: String,
+    /// What the row's chip reads: the role's label or the tag's display name.
+    pub label: String,
+    /// Profiled decks carrying the tag, or a tag under the role.
+    pub decks: u32,
+    /// Cards carrying the tag, or a tag under the role, across those decks.
+    pub cards: u32,
+    /// The row's score against the top row's, rounded, the top row reading [`TOP_IMPACT`]. `None` when no row scores above 0.
+    pub impact: Option<u32>,
+    /// Whether a tap opens something under the row: always for a tag, and for a role only when a tag under it was sent.
+    pub revealable: bool,
 }
 
-/// One bar per role in the order sent, labeled as the deck role chart labels the role and keyed by the role slug, sized against the role in the most decks with [`DeckMetrics::bar_pct`]. A role with none of `tags` under it has nothing to reveal.
+/// Which bar columns a profile table draws.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BarColumns {
+    /// Decks, Cards and Impact.
+    #[default]
+    All,
+    /// Decks alone, for rows whose server sends no cards or score.
+    DecksOnly,
+}
+
+/// Whether the server sent these roles with their cards and score. An older server sends neither, so every role reads 0 for both.
+fn roles_carry_impact(roles: &[HttpProfileRole]) -> bool {
+    roles.iter().any(|r| r.cards > 0 || r.score > 0.0)
+}
+
+/// The bar columns the Card roles table draws: all three, or Decks alone when no role carries cards or a score.
 #[must_use]
-pub fn role_bars(roles: &[HttpProfileRole], tags: &[HttpProfileTag]) -> Vec<Bar> {
-    let max = roles
-        .iter()
-        .map(|r| decks_usize(r.decks))
-        .max()
-        .unwrap_or(0);
-    roles
-        .iter()
-        .map(|r| Bar {
+pub fn role_columns(roles: &[HttpProfileRole]) -> BarColumns {
+    if roles_carry_impact(roles) {
+        BarColumns::All
+    } else {
+        BarColumns::DecksOnly
+    }
+}
+
+/// One row per role, labeled as the deck role chart labels the role and keyed by the role slug: highest score first with the role slug between equals, its impact scaled so the top role reads [`TOP_IMPACT`]. When no role carries cards or a score the rows keep the order sent (most decks first) and have no impact. A role with none of `tags` under it has nothing to reveal.
+#[must_use]
+pub fn role_rows(roles: &[HttpProfileRole], tags: &[HttpProfileTag]) -> Vec<ProfileRow> {
+    let mut ranked: Vec<&HttpProfileRole> = roles.iter().collect();
+    let max = if roles_carry_impact(roles) {
+        ranked.sort_by(|a, b| {
+            b.score
+                .total_cmp(&a.score)
+                .then_with(|| a.role.cmp(&b.role))
+        });
+        ranked.iter().map(|r| r.score).fold(0.0, f64::max)
+    } else {
+        0.0
+    };
+    ranked
+        .into_iter()
+        .map(|r| ProfileRow {
             key: r.role.clone(),
-            label: card_role::role_label(&r.role),
-            count: u64::from(r.decks),
-            pct: DeckMetrics::bar_pct(decks_usize(r.decks), max),
+            label: text::sentence_case(&card_role::role_label(&r.role)),
+            decks: r.decks,
+            cards: r.cards,
+            impact: impact(r.score, max),
             revealable: tags
                 .iter()
                 .any(|t| t.role.as_deref() == Some(r.role.as_str())),
-            tone: None,
         })
         .collect()
 }
 
-/// One row of the oracle tags table.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TagRow {
-    /// The oracle tag slug; the row's chip shows its display name.
-    pub slug: String,
-    /// Profiled decks carrying the tag.
-    pub decks: u32,
-    /// Cards carrying the tag across those decks.
-    pub cards: u32,
-    /// The tag's score against the top tag's, rounded, the top tag reading [`TOP_IMPACT`]. `None` when no tag scores above 0.
-    pub impact: Option<u32>,
-}
-
-/// How long each oracle tags table bar draws: every column's bars scale to that column's own
+/// How long each profile table bar draws: every column's bars scale to that column's own
 /// most, so the longest bar in a column fills it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TagBars {
+pub struct ProfileBars {
     decks: u32,
     cards: u32,
     impact: u32,
 }
 
-impl TagBars {
+impl ProfileBars {
     /// The column mosts of `rows`.
     #[must_use]
-    pub fn of(rows: &[TagRow]) -> Self {
+    pub fn of(rows: &[ProfileRow]) -> Self {
         Self {
             decks: rows.iter().map(|r| r.decks).max().unwrap_or(0),
             cards: rows.iter().map(|r| r.cards).max().unwrap_or(0),
@@ -319,19 +348,19 @@ impl TagBars {
 
     /// `row`'s Decks bar, as a percent of its column.
     #[must_use]
-    pub fn decks(&self, row: &TagRow) -> u32 {
+    pub fn decks(&self, row: &ProfileRow) -> u32 {
         share(row.decks, self.decks)
     }
 
     /// `row`'s Cards bar, as a percent of its column.
     #[must_use]
-    pub fn cards(&self, row: &TagRow) -> u32 {
+    pub fn cards(&self, row: &ProfileRow) -> u32 {
         share(row.cards, self.cards)
     }
 
     /// `row`'s Impact bar, as a percent of its column, or `None` when the row has no impact.
     #[must_use]
-    pub fn impact(&self, row: &TagRow) -> Option<u32> {
+    pub fn impact(&self, row: &ProfileRow) -> Option<u32> {
         row.impact.map(|impact| share(impact, self.impact))
     }
 }
@@ -364,18 +393,21 @@ pub fn impact(score: f64, max: f64) -> Option<u32> {
 }
 
 /// One row per oracle tag in at least [`TAG_MIN_DECKS`] of the profile's `deck_count` decks (every tag when it has fewer), in the order sent (highest score first), the first [`TAG_TABLE_ROWS`] only, its impact scaled so the top of those tags reads [`TOP_IMPACT`].
-pub fn tag_rows(tags: &[HttpProfileTag], deck_count: u32) -> Vec<TagRow> {
+#[must_use]
+pub fn tag_rows(tags: &[HttpProfileTag], deck_count: u32) -> Vec<ProfileRow> {
     let min_decks = TAG_MIN_DECKS.min(deck_count);
     let ranked: Vec<&HttpProfileTag> = tags.iter().filter(|t| t.decks >= min_decks).collect();
     let max = ranked.iter().map(|t| t.score).fold(0.0, f64::max);
     ranked
         .into_iter()
         .take(TAG_TABLE_ROWS)
-        .map(|t| TagRow {
-            slug: t.slug.clone(),
+        .map(|t| ProfileRow {
+            key: t.slug.clone(),
+            label: oracle_tag::display_name(&t.slug),
             decks: t.decks,
             cards: t.cards,
             impact: impact(t.score, max),
+            revealable: true,
         })
         .collect()
 }

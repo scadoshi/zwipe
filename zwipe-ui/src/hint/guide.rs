@@ -45,7 +45,12 @@ impl HintTopic {
             | Self::SignatureSpell => Some("commander-and-formats"),
             Self::LandTarget => Some("land-targets"),
             Self::PriceTarget => Some("budgeting"),
-            Self::RoleChart | Self::SuggestionRoleChart | Self::RoleRates => Some("card-roles"),
+            Self::RoleChart
+            | Self::SuggestionRoleChart
+            | Self::SuggestionRoleDecks
+            | Self::SuggestionRoleCards
+            | Self::SuggestionRoleImpact
+            | Self::RoleRates => Some("card-roles"),
             Self::TypeChart
             | Self::OracleTagChart
             | Self::ColorChart
@@ -131,7 +136,7 @@ mod tests {
             .collect()
     }
 
-    const TOPICS: [HintTopic; 49] = [
+    const TOPICS: [HintTopic; 52] = [
         HintTopic::Password,
         HintTopic::Email,
         HintTopic::Verification,
@@ -171,6 +176,9 @@ mod tests {
         HintTopic::HomeColors,
         HintTopic::Colors,
         HintTopic::SuggestionRoleChart,
+        HintTopic::SuggestionRoleDecks,
+        HintTopic::SuggestionRoleCards,
+        HintTopic::SuggestionRoleImpact,
         HintTopic::SuggestionTagChart,
         HintTopic::SuggestionTagDecks,
         HintTopic::SuggestionTagCards,

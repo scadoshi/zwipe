@@ -89,6 +89,8 @@ fn full_profile() -> HttpBuilderProfile {
         roles: vec![HttpProfileRole {
             role: "ramp".to_owned(),
             decks: 3,
+            cards: 9,
+            score: 1.5,
         }],
         staples: vec![
             staple("Sol Ring", "Artifact", &[], 4),
@@ -631,7 +633,8 @@ fn the_sections_follow_the_profile() {
     assert!(state.colors().is_some());
     let summary = state.summary().unwrap();
     assert_eq!(summary.decks, "4");
-    assert_eq!(state.role_bars().len(), 1);
+    assert_eq!(state.role_rows().len(), 1);
+    assert_eq!(state.role_columns(), BarColumns::All);
     assert_eq!(state.role_tags("ramp"), ["mana-rock"]);
     assert_eq!(state.role_tags("draw"), Vec::<String>::new());
     assert_eq!(state.tag_rows().len(), 1);
@@ -747,6 +750,7 @@ fn the_copy_matches_the_app() {
     assert_eq!(SUMMARY_DECKS, "Decks");
     assert_eq!(SUMMARY_TOP_COLORS, "Top identity");
     assert_eq!(SUMMARY_TOP_COLOR, "Top color");
+    assert_eq!(ROLE_COLUMN, "Role");
     assert_eq!(TAG_COLUMN, "Tag");
     assert_eq!(DECKS_COLUMN, "Decks");
     assert_eq!(CARDS_COLUMN, "Cards");

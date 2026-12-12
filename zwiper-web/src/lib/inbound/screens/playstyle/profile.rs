@@ -2,14 +2,12 @@
 //! sections over the suggestions.
 
 use components::hint::HintButton;
-use components::{
-    BarChart, BarOrientation, ColorBars, ColorsEmpty, PlainSection, RoleTags, SummaryRows, TagTable,
-};
+use components::{ColorBars, ColorsEmpty, PlainSection, RoleTable, SummaryRows, TagTable};
 use dioxus::prelude::*;
 use zwipe_core::http::contracts::suggestions::HttpBuilderProfile;
 use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::hint::HintTopic;
-use zwipe_ui::playstyle::{profile_summary, role_bars, role_tags, tag_rows};
+use zwipe_ui::playstyle::{profile_summary, role_columns, role_rows, role_tags, tag_rows};
 use zwipe_ui::screens::playstyle::Section;
 
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
@@ -29,38 +27,26 @@ fn ProfilePanel(
     }
 }
 
-/// What the user builds: Colors, Summary, Card roles (a role chart whose
-/// roles reveal their tags) and Oracle tags (the [`TagTable`]), each always
-/// open. The host draws Summary as its hero on a wide window, so this one
+/// What the user builds: Colors, Summary, Card roles (the [`RoleTable`],
+/// whose roles reveal their tags) and Oracle tags (the [`TagTable`]), each
+/// always open. The host draws Summary as its hero on a wide window, so this one
 /// hides there.
 #[component]
 pub fn BuilderProfileSections(profile: HttpBuilderProfile) -> Element {
     let summary = profile.clone();
-    let mut selected_role: Signal<Option<String>> = use_signal(|| None);
     let colors = profile
         .color_map
         .as_ref()
         .map(ColorCounts::from)
         .filter(ColorCounts::has_cards)
         .map(|counts| counts.bars());
-    let roles = role_bars(&profile.roles, &profile.tags);
+    let roles = role_rows(&profile.roles, &profile.tags);
+    let columns = role_columns(&profile.roles);
     let tags = tag_rows(&profile.tags, profile.deck_count);
     let profile_tags = profile.tags;
     let describe_tag = try_use_context::<OtagDescribe>().map(|d| d.0);
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
-    let role_reveal = use_callback(move |role: String| {
-        let tags = role_tags(&profile_tags, &role);
-        rsx! {
-            RoleTags { tags, describe_tag, on_examples }
-        }
-    });
-    let toggle_role = use_callback(move |key: String| {
-        if selected_role().as_deref() == Some(key.as_str()) {
-            selected_role.set(None);
-        } else {
-            selected_role.set(Some(key));
-        }
-    });
+    let tags_of_role = use_callback(move |role: String| role_tags(&profile_tags, &role));
     rsx! {
         div { class: "web-playstyle-cell web-playstyle-colors",
             ProfilePanel {
@@ -81,12 +67,12 @@ pub fn BuilderProfileSections(profile: HttpBuilderProfile) -> Element {
                 ProfilePanel {
                     title: Section::Roles.title(),
                     hint: rsx! { HintButton { topic: HintTopic::SuggestionRoleChart } },
-                    BarChart {
-                        bars: roles,
-                        orientation: BarOrientation::Horizontal,
-                        on_bar: toggle_role,
-                        selected: selected_role(),
-                        reveal: role_reveal,
+                    RoleTable {
+                        rows: roles,
+                        columns,
+                        role_tags: tags_of_role,
+                        describe_tag,
+                        on_examples,
                     }
                 }
             }
@@ -98,8 +84,8 @@ pub fn BuilderProfileSections(profile: HttpBuilderProfile) -> Element {
                     hint: rsx! { HintButton { topic: HintTopic::SuggestionTagChart } },
                     TagTable {
                         rows: tags,
-                        describe_tag: try_use_context::<OtagDescribe>().map(|d| d.0),
-                        on_examples: try_use_context::<OtagExamplesOpen>().map(|e| e.0),
+                        describe_tag,
+                        on_examples,
                     }
                 }
             }

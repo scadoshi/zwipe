@@ -89,8 +89,14 @@ pub enum HintTopic {
     HomeColors,
     /// Playstyle's Colors bars.
     Colors,
-    /// Playstyle's Card roles chart.
+    /// Playstyle's Card roles table.
     SuggestionRoleChart,
+    /// The Decks column of Playstyle's role table.
+    SuggestionRoleDecks,
+    /// The Cards column of Playstyle's role table.
+    SuggestionRoleCards,
+    /// The Impact column of Playstyle's role table.
+    SuggestionRoleImpact,
     /// Playstyle's Oracle tags chart.
     SuggestionTagChart,
     /// The Decks column of Playstyle's tag table.
@@ -115,7 +121,7 @@ pub enum HintTopic {
 
 impl HintTopic {
     /// Every topic, in the app's order.
-    pub const ALL: [Self; 49] = [
+    pub const ALL: [Self; 52] = [
         Self::Password,
         Self::Email,
         Self::Verification,
@@ -155,6 +161,9 @@ impl HintTopic {
         Self::HomeColors,
         Self::Colors,
         Self::SuggestionRoleChart,
+        Self::SuggestionRoleDecks,
+        Self::SuggestionRoleCards,
+        Self::SuggestionRoleImpact,
         Self::SuggestionTagChart,
         Self::SuggestionTagDecks,
         Self::SuggestionTagCards,
@@ -208,9 +217,9 @@ impl HintTopic {
             Self::ManaFulfillment => "Mana cost fulfillment",
             Self::DrawOdds => "Draw odds",
             Self::RoleChart | Self::SuggestionRoleChart | Self::RoleRates => "Card roles",
-            Self::SuggestionTagDecks => "Decks",
-            Self::SuggestionTagCards => "Cards",
-            Self::SuggestionTagImpact => "Impact",
+            Self::SuggestionRoleDecks | Self::SuggestionTagDecks => "Decks",
+            Self::SuggestionRoleCards | Self::SuggestionTagCards => "Cards",
+            Self::SuggestionRoleImpact | Self::SuggestionTagImpact => "Impact",
             Self::SuggestionList => "Suggested commanders",
             Self::SuggestionStaples => "Staples",
             Self::Activity => "Activity",
@@ -468,7 +477,16 @@ impl HintTopic {
                 )]),
             ],
             Self::SuggestionRoleChart => vec![line(vec![text(
-                "How many of your decks have a tag in each role. Select a role for its tags",
+                "The roles your decks lean on, most impactful first. Select a role for its tags",
+            )])],
+            Self::SuggestionRoleDecks => vec![line(vec![text(
+                "How many of your decks have a tag in this role. The more decks, the higher its impact",
+            )])],
+            Self::SuggestionRoleCards => vec![line(vec![text(
+                "How many cards carry a tag in this role across those decks. A card with two of its tags counts once per deck",
+            )])],
+            Self::SuggestionRoleImpact => vec![line(vec![text(
+                "The impact of every tag in this role, added up. Your top role scores 100",
             )])],
             Self::SuggestionTagChart => vec![line(vec![text(
                 "Your 10 most impactful tags, highest first. Select a tag to see what it means",

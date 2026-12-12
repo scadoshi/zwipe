@@ -1,22 +1,23 @@
 //! Playstyle's pieces, the same on the web and in the app: an identity as its name and pips, the
-//! Summary rows, the oracle tags table, and the Staples list's Type and Color rows.
+//! Summary rows, the Card roles and Oracle tags tables, and the Staples list's Type and Color
+//! rows.
 
 use std::iter;
 
 use dioxus::prelude::*;
-use zwipe_core::domain::card::oracle_tag;
 use zwipe_core::domain::card::scryfall_data::colors::{Color, identity_name};
 use zwipe_core::domain::card::search_card::card_type::CardType;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::playstyle::{
-    ProfileSummary, StapleColor, SummaryValue, TAG_TABLE_ROWS, TagBars, TagRow, identity_label,
+    BarColumns, ProfileBars, ProfileRow, ProfileSummary, StapleColor, SummaryValue, TAG_TABLE_ROWS,
+    identity_label,
 };
 use zwipe_ui::screens::playstyle as model;
 
 use crate::hint::HintButton;
 use crate::{
-    Chip, ChipBarsGhost, ChipGhostItem, ChipRowGhost, ColorBarsGhost, DataBar, DataBarGhost,
-    GhostText, OtagDef,
+    Chip, ChipGhostItem, ChipRowGhost, ColorBarsGhost, DataBar, DataBarGhost, GhostText, OtagDef,
+    RoleTags,
 };
 
 /// A chip's stable key: the identity's codes, `C` for colorless.
@@ -90,18 +91,18 @@ pub fn SummaryRows(summary: ProfileSummary) -> Element {
     }
 }
 
-/// The Card roles chart's ghost chips, as wide as the roles' short labels, one per row it
+/// The Card roles table ghost's role widths, as wide as the roles' labels, one per row it
 /// typically holds.
-const ROLE_GHOST_CHIPS: [u16; 10] = [4, 4, 5, 5, 5, 5, 4, 5, 5, 5];
+const ROLE_GHOST_CHARS: [u16; 10] = [4, 14, 7, 9, 5, 12, 4, 8, 6, 10];
 
 /// A profile section's body while Playstyle loads: Colors' bars, Summary's rows, the Card roles
-/// chip chart or the Oracle tags table.
+/// table or the Oracle tags table.
 #[component]
 pub fn ProfileSectionGhost(section: model::Section) -> Element {
     match section {
         model::Section::Colors => rsx! { ColorBarsGhost {} },
         model::Section::Summary => rsx! { SummaryGhost {} },
-        model::Section::Roles => rsx! { ChipBarsGhost { chips: ROLE_GHOST_CHIPS.to_vec() } },
+        model::Section::Roles => rsx! { RoleTableGhost {} },
         model::Section::Tags => rsx! { TagTableGhost {} },
     }
 }
@@ -156,83 +157,169 @@ fn SummaryIdentityRow(label: &'static str, value: SummaryValue) -> Element {
     }
 }
 
+/// The `?` topics of a profile table's Decks, Cards and Impact columns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ColumnHints {
+    decks: HintTopic,
+    cards: HintTopic,
+    impact: HintTopic,
+}
+
 /// The top oracle tags as a table: Tag, Decks, Cards and Impact, each number column with its `?`.
 /// Tapping a tag eases its description (`describe_tag`) and Examples (`on_examples`) open under
 /// its row, one at a time; tapping the open tag closes it.
 #[component]
 pub fn TagTable(
-    rows: Vec<TagRow>,
+    rows: Vec<ProfileRow>,
     describe_tag: Option<Callback<String, Option<String>>>,
     on_examples: Option<Callback<String>>,
 ) -> Element {
-    let mut open_tag: Signal<Option<String>> = use_signal(|| None);
-    // The last opened tag, kept through a close so its description eases out.
-    let mut shown_tag: Signal<Option<String>> = use_signal(|| None);
-    let open = open_tag();
-    let shown = shown_tag();
-    let is_open = |slug: &str| open.as_deref() == Some(slug);
-    let bars = TagBars::of(&rows);
-    let tap = move |slug: String| {
+    let reveal = use_callback(move |slug: String| {
+        rsx! {
+            OtagDef { slug, describe_tag, on_examples }
+        }
+    });
+    rsx! {
+        ProfileTable {
+            name: model::TAG_COLUMN,
+            rows,
+            hints: ColumnHints {
+                decks: HintTopic::SuggestionTagDecks,
+                cards: HintTopic::SuggestionTagCards,
+                impact: HintTopic::SuggestionTagImpact,
+            },
+            reveal,
+        }
+    }
+}
+
+/// The card roles as the same table as [`TagTable`]: Role, then the bar columns `columns` names,
+/// each with its `?`. Tapping a role eases its oracle tags (from `role_tags`) open under its row
+/// as [`RoleTags`], one role at a time; tapping the open role closes it. A role with no tags to
+/// show is a muted chip that takes no tap.
+#[component]
+pub fn RoleTable(
+    rows: Vec<ProfileRow>,
+    #[props(default)] columns: BarColumns,
+    role_tags: Callback<String, Vec<String>>,
+    describe_tag: Option<Callback<String, Option<String>>>,
+    on_examples: Option<Callback<String>>,
+) -> Element {
+    let reveal = use_callback(move |role: String| {
+        let tags = role_tags.call(role);
+        rsx! {
+            RoleTags { tags, describe_tag, on_examples }
+        }
+    });
+    rsx! {
+        ProfileTable {
+            name: model::ROLE_COLUMN,
+            rows,
+            columns,
+            hints: ColumnHints {
+                decks: HintTopic::SuggestionRoleDecks,
+                cards: HintTopic::SuggestionRoleCards,
+                impact: HintTopic::SuggestionRoleImpact,
+            },
+            reveal,
+        }
+    }
+}
+
+/// The table behind [`TagTable`] and [`RoleTable`]: a column named `name` of chips, then a Decks,
+/// a Cards and an Impact bar column (Decks alone under [`BarColumns::DecksOnly`]), each with its
+/// `?` from `hints`. Tapping a chip eases `reveal`'s content for its row open under it, one row
+/// at a time; tapping the open chip closes it.
+#[component]
+fn ProfileTable(
+    name: &'static str,
+    rows: Vec<ProfileRow>,
+    #[props(default)] columns: BarColumns,
+    hints: ColumnHints,
+    reveal: Callback<String, Element>,
+) -> Element {
+    let mut open_key: Signal<Option<String>> = use_signal(|| None);
+    // The last opened row, kept through a close so what it revealed eases out.
+    let mut shown_key: Signal<Option<String>> = use_signal(|| None);
+    let open = open_key();
+    let shown = shown_key();
+    let is_open = |key: &str| open.as_deref() == Some(key);
+    let bars = ProfileBars::of(&rows);
+    let all_bars = columns == BarColumns::All;
+    let (class, span) = if all_bars {
+        ("data-table tag-data-table", "4")
+    } else {
+        ("data-table tag-data-table data-table-one-bar", "2")
+    };
+    let tap = move |key: String| {
         move |evt: MouseEvent| {
             evt.stop_propagation();
-            if open_tag().as_deref() == Some(slug.as_str()) {
-                open_tag.set(None);
+            if open_key().as_deref() == Some(key.as_str()) {
+                open_key.set(None);
             } else {
-                open_tag.set(Some(slug.clone()));
-                shown_tag.set(Some(slug.clone()));
+                open_key.set(Some(key.clone()));
+                shown_key.set(Some(key.clone()));
             }
         }
     };
     rsx! {
-        table { class: "data-table tag-data-table",
+        table { class,
             thead {
                 tr {
-                    th { scope: "col", {model::TAG_COLUMN} }
+                    th { scope: "col", {name} }
                     th { scope: "col", class: "data-table-bar",
                         {model::DECKS_COLUMN}
-                        HintButton { topic: HintTopic::SuggestionTagDecks }
+                        HintButton { topic: hints.decks }
                     }
-                    th { scope: "col", class: "data-table-bar",
-                        {model::CARDS_COLUMN}
-                        HintButton { topic: HintTopic::SuggestionTagCards }
-                    }
-                    th { scope: "col", class: "data-table-bar",
-                        {model::IMPACT_COLUMN}
-                        HintButton { topic: HintTopic::SuggestionTagImpact }
+                    if all_bars {
+                        th { scope: "col", class: "data-table-bar",
+                            {model::CARDS_COLUMN}
+                            HintButton { topic: hints.cards }
+                        }
+                        th { scope: "col", class: "data-table-bar",
+                            {model::IMPACT_COLUMN}
+                            HintButton { topic: hints.impact }
+                        }
                     }
                 }
             }
             tbody {
                 for (i , row) in rows.iter().enumerate() {
-                    Fragment { key: "{row.slug}",
+                    Fragment { key: "{row.key}",
                         tr {
                             th { scope: "row",
-                                button {
-                                    class: if is_open(&row.slug) { "chip selected" } else { "chip" },
-                                    onclick: tap(row.slug.clone()),
-                                    {oracle_tag::display_name(&row.slug)}
+                                if row.revealable {
+                                    button {
+                                        class: if is_open(&row.key) { "chip selected" } else { "chip" },
+                                        onclick: tap(row.key.clone()),
+                                        "{row.label}"
+                                    }
+                                } else {
+                                    span { class: "stat-chip stat-chip-muted", "{row.label}" }
                                 }
                             }
                             td { class: "data-table-bar",
                                 DataBar { percent: bars.decks(row), tone: "p3", value: row.decks.to_string(), index: i }
                             }
-                            td { class: "data-table-bar",
-                                DataBar { percent: bars.cards(row), tone: "p5", value: row.cards.to_string(), index: i }
-                            }
-                            td { class: "data-table-bar",
-                                if let (Some(impact), Some(percent)) = (row.impact, bars.impact(row)) {
-                                    DataBar { percent, tone: "p2", value: impact.to_string(), index: i }
+                            if all_bars {
+                                td { class: "data-table-bar",
+                                    DataBar { percent: bars.cards(row), tone: "p5", value: row.cards.to_string(), index: i }
+                                }
+                                td { class: "data-table-bar",
+                                    if let (Some(impact), Some(percent)) = (row.impact, bars.impact(row)) {
+                                        DataBar { percent, tone: "p2", value: impact.to_string(), index: i }
+                                    }
                                 }
                             }
                         }
                         // Mounted shut under every row so opening one is a class change the
                         // reveal can ease, not a fresh node.
                         tr { class: "data-table-detail",
-                            td { colspan: "4",
-                                div { class: if is_open(&row.slug) { "keyword-reveal open" } else { "keyword-reveal" },
+                            td { colspan: span,
+                                div { class: if is_open(&row.key) { "keyword-reveal open" } else { "keyword-reveal" },
                                     div { class: "keyword-reveal-inner",
-                                        if shown.as_deref() == Some(row.slug.as_str()) {
-                                            OtagDef { slug: row.slug.clone(), describe_tag, on_examples }
+                                        if shown.as_deref() == Some(row.key.as_str()) {
+                                            {reveal.call(row.key.clone())}
                                         }
                                     }
                                 }
@@ -325,20 +412,47 @@ const TAG_GHOST_CHARS: [u16; 5] = [6, 9, 12, 8, 15];
 #[component]
 pub fn TagTableGhost() -> Element {
     rsx! {
+        ProfileTableGhost {
+            name: model::TAG_COLUMN,
+            labels: TAG_GHOST_CHARS.iter().copied().cycle().take(TAG_TABLE_ROWS).collect::<Vec<u16>>(),
+        }
+    }
+}
+
+/// The Card roles table, all ghost, in [`TagTableGhost`]'s shape with a role as wide as a role's
+/// label in each row.
+#[component]
+pub fn RoleTableGhost() -> Element {
+    rsx! {
+        ProfileTableGhost { name: model::ROLE_COLUMN, labels: ROLE_GHOST_CHARS.to_vec() }
+    }
+}
+
+/// A profile table, all ghost: the first column's `name` and the three bar columns' names (each
+/// with its `?`) as bars, then per entry of `labels` a row whose label is that many characters
+/// wide before its three bars.
+#[component]
+fn ProfileTableGhost(name: &'static str, labels: Vec<u16>) -> Element {
+    let columns = [
+        model::DECKS_COLUMN,
+        model::CARDS_COLUMN,
+        model::IMPACT_COLUMN,
+    ];
+    rsx! {
         table { class: "data-table tag-data-table",
             thead {
                 tr {
-                    th { scope: "col", {table_ghost(3)} }
-                    for chars in [5, 5, 6] {
+                    th { scope: "col", {table_ghost(width(name))} }
+                    for column in columns {
                         th { scope: "col", class: "data-table-bar",
-                            {table_ghost(chars)}
+                            {table_ghost(width(column))}
                             span { class: "info-button ghost-box", "?" }
                         }
                     }
                 }
             }
             tbody {
-                for (i, chars) in TAG_GHOST_CHARS.iter().copied().cycle().take(TAG_TABLE_ROWS).enumerate() {
+                for (i, chars) in labels.into_iter().enumerate() {
                     tr { key: "{i}",
                         th { scope: "row", {table_ghost(chars)} }
                         for (tone, percent) in ghost_bars(i) {
@@ -463,6 +577,123 @@ mod tests {
         assert!(!html.contains("stat-chip"), "no chip ghosts: {html}");
     }
 
+    fn row(
+        key: &str,
+        label: &str,
+        figures: (u32, u32, Option<u32>),
+        revealable: bool,
+    ) -> ProfileRow {
+        let (decks, cards, impact) = figures;
+        ProfileRow {
+            key: key.to_owned(),
+            label: label.to_owned(),
+            decks,
+            cards,
+            impact,
+            revealable,
+        }
+    }
+
+    fn render_roles(rows: Vec<ProfileRow>, columns: BarColumns) -> String {
+        let mut dom = VirtualDom::new_with_props(
+            move |(rows, columns): (Vec<ProfileRow>, BarColumns)| {
+                // The column `?`s post their topic to the host's hint signal.
+                use_context_provider(|| Signal::new(None::<HintTopic>));
+                let role_tags = use_callback(|_role: String| vec!["mana-rock".to_owned()]);
+                rsx! {
+                    RoleTable { rows, columns, role_tags, describe_tag: None, on_examples: None }
+                }
+            },
+            (rows, columns),
+        );
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn the_role_table_draws_the_tag_table_s_three_bar_columns() {
+        let rows = vec![
+            row("ramp", "Ramp", (6, 40, Some(100)), true),
+            row("removal", "Removal", (3, 10, Some(25)), false),
+        ];
+        let html = render_roles(rows, BarColumns::All);
+        assert!(
+            html.contains(r#"<table class="data-table tag-data-table">"#),
+            "{html}"
+        );
+        for column in [
+            model::ROLE_COLUMN,
+            model::DECKS_COLUMN,
+            model::CARDS_COLUMN,
+            model::IMPACT_COLUMN,
+        ] {
+            assert!(html.contains(column), "{column}: {html}");
+        }
+        for tone in ["p3", "p5", "p2"] {
+            assert_eq!(
+                html.matches(&format!("data-bar data-bar-{tone}")).count(),
+                2,
+                "a {tone} bar in each row: {html}"
+            );
+        }
+        assert_eq!(html.matches(r#"<button class="chip""#).count(), 1, "{html}");
+        assert!(
+            html.contains(r#"<span class="stat-chip stat-chip-muted">Removal</span>"#),
+            "a role with no tags takes no tap: {html}"
+        );
+        assert_eq!(html.matches(r#"colspan="4""#).count(), 2, "{html}");
+        assert!(!html.contains("keyword-reveal open"), "starts shut: {html}");
+        assert!(
+            !html.contains("otag-reveal-block"),
+            "no tags until a tap: {html}"
+        );
+    }
+
+    #[test]
+    fn the_role_table_from_an_older_server_draws_decks_alone() {
+        let rows = vec![
+            row("ramp", "Ramp", (6, 0, None), true),
+            row("removal", "Removal", (3, 0, None), true),
+        ];
+        let html = render_roles(rows, BarColumns::DecksOnly);
+        assert!(html.contains("data-table-one-bar"), "{html}");
+        assert_eq!(html.matches("data-bar data-bar-p3").count(), 2, "{html}");
+        assert!(!html.contains("data-bar-p5"), "no Cards bars: {html}");
+        assert!(!html.contains("data-bar-p2"), "no Impact bars: {html}");
+        assert!(!html.contains(model::CARDS_COLUMN), "{html}");
+        assert!(!html.contains(model::IMPACT_COLUMN), "{html}");
+        assert_eq!(html.matches(r#"colspan="2""#).count(), 2, "{html}");
+    }
+
+    #[test]
+    fn the_tag_table_names_its_tags_and_draws_all_three_columns() {
+        let mut dom = VirtualDom::new(|| {
+            use_context_provider(|| Signal::new(None::<HintTopic>));
+            rsx! {
+                TagTable {
+                    rows: vec![row("mana-rock", "Mana rock", (6, 40, Some(100)), true)],
+                    describe_tag: None,
+                    on_examples: None,
+                }
+            }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(
+            html.contains(r#"<table class="data-table tag-data-table">"#),
+            "{html}"
+        );
+        assert!(html.contains(model::TAG_COLUMN), "{html}");
+        assert!(html.contains("Mana rock"), "{html}");
+        for tone in ["p3", "p5", "p2"] {
+            assert!(
+                html.contains(&format!("data-bar data-bar-{tone}")),
+                "{html}"
+            );
+        }
+        assert_eq!(html.matches(r#"colspan="4""#).count(), 1, "{html}");
+    }
+
     #[test]
     fn the_summary_ghost_stacks_its_rows_as_the_loaded_summary_does() {
         let mut dom = VirtualDom::new(|| rsx! { SummaryGhost {} });
@@ -489,10 +720,21 @@ mod tests {
             dioxus_ssr::render(&dom)
         };
         assert!(render(model::Section::Summary).contains("info-row-stacked"));
-        assert_eq!(
-            render(model::Section::Roles).matches("chart-track").count(),
-            ROLE_GHOST_CHIPS.len()
+        let roles = render(model::Section::Roles);
+        assert!(
+            roles.contains(r#"<table class="data-table tag-data-table">"#),
+            "{roles}"
         );
+        for tone in ["p3", "p5", "p2"] {
+            assert_eq!(
+                roles
+                    .matches(&format!("data-bar data-bar-{tone} data-bar-ghost"))
+                    .count(),
+                ROLE_GHOST_CHARS.len(),
+                "a {tone} ghost bar in every role row: {roles}"
+            );
+        }
+        assert!(!roles.contains("chart-track"), "no chip chart: {roles}");
         assert!(!render(model::Section::Colors).contains("info-row-stacked"));
     }
 }

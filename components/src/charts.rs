@@ -412,7 +412,7 @@ fn role_bars(
 ///
 /// With `role_tags` set, the role chart's labels are chips and a tapped role
 /// eases its tags open under its row as [`RoleTags`], one role at a time, the
-/// way the Playstyle screen's Card roles chart does. The oracle tag chart's
+/// way the Playstyle screen's Card roles table does. The oracle tag chart's
 /// labels are chips too, and a tapped tag opens its [`OtagDef`]. `describe_tag`
 /// and `on_examples` go to both.
 #[component]
