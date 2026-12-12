@@ -2,7 +2,7 @@
 //! any format. Sections in the deck profile's grammar sum it up: a bar per
 //! color of the cards, a Summary table (the deck count, the top colors and the
 //! top single color), a chart of the card roles and a table of the Oracle tags
-//! across the decks, each a fold, Colors alone open on arrival. Below
+//! across the decks, each always open. Below
 //! them, the staples (up to 100 cards in the most decks) show as the shared
 //! card rows in the list grammar, the first 10 that match their own Type and
 //! Color chip rows. With no deck that has cards to read from, the screen shows
@@ -14,9 +14,9 @@
 
 use components::hint::HintButton;
 use components::{
-    Bar, BarChart, BarOrientation, CardListFold, CardListFoldGhost, ColorBars, LoadFailed,
-    RoleTags, StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts,
-    use_toast,
+    Bar, BarChart, BarOrientation, CardRowGhost, ColorBars, LoadFailed, PlainSection,
+    PlainSectionGhost, RoleTags, StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows,
+    TagTable, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -91,8 +91,11 @@ const STAPLE_GHOST_ROWS: usize = 6;
 #[component]
 fn StaplesGhost() -> Element {
     rsx! {
-        CardListFoldGhost { chars: model::STAPLES_TITLE.len(), hint: true, rows: STAPLE_GHOST_ROWS,
+        PlainSectionGhost { chars: model::STAPLES_TITLE.len(), hint: true, class: "row-enter maybeboard-list",
             components::StaplesControlsGhost {}
+            for i in 0..STAPLE_GHOST_ROWS {
+                CardRowGhost { key: "{i}" }
+            }
         }
     }
 }
@@ -139,8 +142,9 @@ fn StaplesPanel(
                 span { class: "chip-note", {message} }
             }
         } else {
-            CardListFold {
+            PlainSection {
                 title: model::STAPLES_TITLE,
+                class: "row-enter maybeboard-list",
                 hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionStaples }
                 },
@@ -165,8 +169,8 @@ fn StaplesPanel(
 /// What the user builds, as sections over the suggestions list in the deck
 /// profile's grammar: Home's [`ColorBars`], then a
 /// Summary table (the deck count, the most common color set and color) in
-/// the Budget section's rows, a chart and a table. Each folds on its own,
-/// Colors alone open on arrival. Colors are a bar per color, or
+/// the Budget section's rows, a chart and a table, each always open. Colors
+/// are a bar per color, or
 /// Home's empty line when no deck has a card; card roles are rows like the deck
 /// profile's role chart with chip labels, a tapped role revealing its oracle
 /// tags (from `role_tags`) under its row; oracle tags are a [`TagTable`].
@@ -198,9 +202,9 @@ pub(crate) fn BuilderProfileSections(
     });
     rsx! {
         if sections.contains(&Section::Colors) {
-            CardListFold {
+            PlainSection {
                 title: Section::Colors.title(),
-                opens: Section::Colors.opens_on_entry(),
+                class: "row-enter",
                 hint: rsx! {
                     HintButton { topic: HintTopic::Colors }
                 },
@@ -212,14 +216,14 @@ pub(crate) fn BuilderProfileSections(
             }
         }
         if sections.contains(&Section::Summary) {
-            CardListFold { title: Section::Summary.title(), opens: Section::Summary.opens_on_entry(),
+            PlainSection { title: Section::Summary.title(), class: "row-enter",
                 SummaryRows { summary }
             }
         }
         if sections.contains(&Section::Roles) {
-            CardListFold {
+            PlainSection {
                 title: Section::Roles.title(),
-                opens: Section::Roles.opens_on_entry(),
+                class: "row-enter",
                 hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionRoleChart }
                 },
@@ -233,9 +237,9 @@ pub(crate) fn BuilderProfileSections(
             }
         }
         if sections.contains(&Section::Tags) {
-            CardListFold {
+            PlainSection {
                 title: Section::Tags.title(),
-                opens: Section::Tags.opens_on_entry(),
+                class: "row-enter",
                 hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionTagChart }
                 },
@@ -533,9 +537,8 @@ pub fn Playstyle() -> Element {
                     style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
                     if status == Status::Loading {
                         // First load only: a refetch keeps the data in place.
-                        // The profile ghosts as its five sections, Summary open
-                        // on three rows, then the Show row and the list, its
-                        // header title a bar.
+                        // The profile ghosts as its four sections, every one
+                        // open, then Staples, each header title a bar.
                         div { style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
                             BuilderProfileSkeleton {}
                             StaplesGhost {}

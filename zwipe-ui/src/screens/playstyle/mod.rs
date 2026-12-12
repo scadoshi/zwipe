@@ -2,7 +2,7 @@
 //!
 //! The client keeps a [`State`] while the screen is up and sends [`Action::Load`] when it opens. The ranking is fetched [`HELD_SIZE`] deep and held; the list shows the first [`LIST_SIZE`] that pass the Show chip, and a row that leaves fills from the held list, fetching again only when fewer than ten remain or a load is still out. The numbers and filters come from [`crate::playstyle`] and the Create check from [`crate::deck::create_gate`].
 //!
-//! Which profile sections are open, the revealed role and tag, the Art chip, the expanded row and whether the Clear skips dialog is up stay in the client. So does the Swipe overlay: its swipes save and skip on their own, and the client sends [`Action::SwipeClosed`] when it closes and [`Action::Create`] for a right swipe.
+//! The revealed role and tag, the Art chip, the expanded row and whether the Clear skips dialog is up stay in the client. So does the Swipe overlay: its swipes save and skip on their own, and the client sends [`Action::SwipeClosed`] when it closes and [`Action::Create`] for a right swipe.
 
 #[cfg(test)]
 mod tests;
@@ -162,7 +162,7 @@ impl Section {
     /// Every section, top to bottom.
     pub const ALL: [Self; 4] = [Self::Colors, Self::Summary, Self::Roles, Self::Tags];
 
-    /// The section's header, also its accordion key in the app.
+    /// The section's header.
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
@@ -171,12 +171,6 @@ impl Section {
             Self::Roles => ROLES_TITLE,
             Self::Tags => TAGS_TITLE,
         }
-    }
-
-    /// Whether the section opens with the screen. Only Colors does.
-    #[must_use]
-    pub fn opens_on_entry(self) -> bool {
-        self == Self::Colors
     }
 }
 

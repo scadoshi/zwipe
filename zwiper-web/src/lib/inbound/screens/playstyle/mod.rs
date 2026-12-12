@@ -1,17 +1,15 @@
 //! Playstyle: what the user builds, read from every deck they own, and their
 //! staples. The suggested commanders live on the Commanders screen.
 //!
-//! Every profile section is a fold under the deck page's group head. A wide
-//! window opens them all on arrival, a narrow one only Colors. On a wide window the profile's Summary is the hero at the
-//! top of zite's page, with Staples beside the folds; below the breakpoint
-//! it is one column. Staples' chip rows sit above its panel at every width.
+//! Every section is a plain heading over a body that is always shown. On a
+//! wide window the profile's Summary is the hero at the top of zite's page,
+//! with Staples after the profile; below the breakpoint it is one column.
+//! Staples' chip rows sit above its panel at every width.
 
 mod profile;
 mod rows;
 mod skeleton;
 mod suggestions;
-
-use std::collections::HashSet;
 
 use components::deck_cursor::use_card_list_cursor;
 use components::{HoverStackHost, use_hover_stack};
@@ -19,7 +17,6 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpStaple;
 use zwipe_ui::playstyle::StapleDeck;
-use zwipe_ui::screens::playstyle::Section;
 use zwipe_ui::shortcuts::ListLayout;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
@@ -34,7 +31,6 @@ use crate::inbound::cards::card_row::{CardOverlaysHost, ShowRowArt, use_card_ove
 use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
 use crate::inbound::cards::row_keys::use_card_row_keys;
 use crate::inbound::cards::stack_view::use_row_faces;
-use crate::inbound::chrome::media::use_wide;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -59,24 +55,6 @@ pub fn Playstyle() -> Element {
         ..
     } = use_held();
     let deck_profiles = use_deck_profiles();
-    // The titles of the profile folds shut: a narrow window's, every one but Colors, as the
-    // app's. The window's first wide report opens them all, once, so the user's folds hold
-    // after that.
-    let wide = use_wide();
-    let mut folded: Signal<HashSet<String>> = use_signal(|| {
-        Section::ALL
-            .into_iter()
-            .filter(|s| !s.opens_on_entry())
-            .map(|s| s.title().to_owned())
-            .collect()
-    });
-    let mut opened_wide = use_signal(|| false);
-    use_effect(move || {
-        if wide() && !*opened_wide.peek() {
-            opened_wide.set(true);
-            folded.write().clear();
-        }
-    });
     use_row_faces();
     // Every card the screen lists, which the card keys act on.
     let listed_cards = use_memo(move || {
@@ -111,7 +89,7 @@ pub fn Playstyle() -> Element {
                 class: "screen-content",
                 onmousemove: move |e| hover_stack.track(e.client_coordinates().x),
                 if is_loading() {
-                    PlaystyleSkeleton { wide: wide() }
+                    PlaystyleSkeleton {}
                 } else if load_failed() {
                     div { class: "message-empty",
                         span { class: "chip-note", "Couldn't load your playstyle" }
@@ -125,13 +103,13 @@ pub fn Playstyle() -> Element {
                     div { class: "web-playstyle web-playstyle-grid web-page content-enter", "data-settle-scope": "",
                         if let Some(profile) = profile() {
                             div { class: "web-hero web-playstyle-summary-hero web-playstyle-cell",
-                                ProfileSummary { profile, folded }
+                                ProfileSummary { profile }
                             }
                         }
                         div { class: "web-columns",
                             if let Some(profile) = profile() {
                                 div { class: "web-playstyle-profile",
-                                    BuilderProfileSections { profile, folded }
+                                    BuilderProfileSections { profile }
                                 }
                             }
                             if !staples.is_empty() {

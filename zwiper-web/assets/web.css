@@ -1069,14 +1069,14 @@ body {
        the top once they reach it. The pip, the bar and the count scale with the
        row from the compact bars' sizes at the least row, and the count
        stops at 1.15rem. */
-    .web-playstyle-colors .web-playstyle-fold-body > .color-bars {
+    .web-playstyle-colors .web-playstyle-section-body > .color-bars {
         flex: 1 1 auto;
         container-type: size;
         min-height: calc(6 * 1.71rem + 0.35rem);
         justify-content: flex-start;
     }
 
-    .web-playstyle-colors .web-playstyle-fold-body > .color-bars > .color-bar-row {
+    .web-playstyle-colors .web-playstyle-section-body > .color-bars > .color-bar-row {
         --color-bar-row: clamp(1.71rem, 100cqh / 6, 2.75rem);
         --color-bar-pip: calc(var(--color-bar-row) * 0.85 / 1.71);
         --color-bar-thickness: calc(var(--color-bar-row) * 0.9 / 1.71);
@@ -1168,9 +1168,8 @@ body {
     gap: var(--panel-gap);
 }
 
-/* The app's bounded column below the breakpoint: the profile folds with
-   Summary among them, then the Show row, the suggestions and Staples, a
-   panel gap apart. */
+/* The app's bounded column below the breakpoint: the profile sections with
+   Summary among them, then Staples, a panel gap apart. */
 @media (max-width: 899px) {
     .web-playstyle {
         width: 100%;
@@ -1191,17 +1190,17 @@ body {
     }
 }
 
-/* A profile fold's body at every width: its parts a little apart. */
-.web-playstyle-fold-body {
+/* A profile section's body at every width: its parts a little apart. */
+.web-playstyle-section-body {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-3) 0;
 }
 
-/* A fold of info rows (Summary) is spaced by the rows' own padding; a chart
-   or a table keeps the body's room. */
-.web-playstyle-fold-body:has(> .flex-col > .settings-row) {
+/* A section of info rows (Summary) is spaced by the rows' own padding; a
+   chart or a table keeps the body's room. */
+.web-playstyle-section-body:has(> .flex-col > .settings-row) {
     padding: 0;
 }
 
@@ -1239,20 +1238,20 @@ body {
         min-width: 0;
     }
 
-    /* Colors runs as tall as Summary beside it, as Home's Colors runs as
-       tall as Decks: the cell stretches to the row, and while its fold is
-       open the height passes down to the bars, which share it as Home's
-       do. A folded Colors stays a bare header. */
+    /* Colors runs as tall as the tallest section in its row, as Home's
+       Colors runs as tall as Decks: the cell stretches to the row, and the
+       height passes down through the section's body to the bars, which
+       share it as Home's do. */
     .web-playstyle-colors {
         align-self: stretch;
         display: flex;
         flex-direction: column;
     }
 
-    .web-playstyle-colors > .deck-fold:not(.folded),
-    .web-playstyle-colors > .deck-fold:not(.folded) > .deck-fold-body,
-    .web-playstyle-colors > .deck-fold:not(.folded) .deck-fold-inner,
-    .web-playstyle-colors > .deck-fold:not(.folded) .web-playstyle-fold-body {
+    .web-playstyle-colors > section,
+    .web-playstyle-colors > section > .deck-fold-body,
+    .web-playstyle-colors > section > .deck-fold-body > .deck-fold-inner,
+    .web-playstyle-colors .web-playstyle-section-body {
         flex: 1 1 auto;
         display: flex;
         flex-direction: column;

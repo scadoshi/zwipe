@@ -493,7 +493,7 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
 
 #[tokio::test]
 async fn a_list_ghost_s_hint_follows_its_title() {
-    for (path, html) in pages(true, [Route::Activity {}, Route::Playstyle {}]) {
+    for (path, html) in pages(true, [Route::Activity {}]) {
         let hinted: Vec<&str> = html
             .split("deck-fold-head group-head\">")
             .skip(1)
@@ -521,7 +521,7 @@ async fn the_staples_ghost_puts_its_chip_rows_under_the_heading() {
     let (_, staples) = html
         .split_once("web-playstyle-cell web-playstyle-staples\">")
         .unwrap();
-    let head = staples.find("deck-fold-head group-head").unwrap();
+    let head = staples.find("home-section-head").unwrap();
     let chips = staples.find("<div class=\"chip-row\"").unwrap();
     let rows = staples.find("<div class=\"card-row\" aria-hidden").unwrap();
     assert!(

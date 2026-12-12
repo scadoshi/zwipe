@@ -2,7 +2,7 @@
 //! Staples panel with its Type and Color filters.
 
 use components::hint::HintButton;
-use components::{CardListFold, StapleColorChips, StapleDecksChip, StapleTypeChips};
+use components::{PlainSection, StapleColorChips, StapleDecksChip, StapleTypeChips};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -111,8 +111,9 @@ pub fn StaplesPanel(
     };
     rsx! {
         div { class: "web-playstyle-cell web-playstyle-staples", "data-cursor-list": "",
-            CardListFold {
+            PlainSection {
                 title: zwipe_ui::screens::playstyle::STAPLES_TITLE,
+                class: "row-enter maybeboard-list",
                 hint: rsx! {
                     HintButton { topic: HintTopic::SuggestionStaples }
                 },
