@@ -1,19 +1,20 @@
 //! The printing sheet: every printing of a card, one at a time, to pick one or only to look.
 //!
 //! The printings are the cover flow: the selected one large in the middle and up to ten on each
-//! side stacked behind it, moved by the arrows, a sideways scroll, a drag or swipe, or a tap on a
-//! side card. From the kit's modal width it fills a large modal, with Enter, a click on the middle
-//! card or `Select` picking it. Below that width it is the shared side drawer, with the printing's
-//! chips at its bottom and its dock under them at the right, Enter saving. Both forms show which printing it is as one row of
-//! chips ([`PrintingChips`]). Either form takes focus as it opens, so the arrow keys, `h`, `l` and Enter work
-//! at once, and hands focus back as it closes. It closes from its title bar's ×, a backdrop tap, a drag toward its edge or Esc.
+//! side stacked behind it, moved by the step buttons, a sideways scroll, a drag or swipe, or a tap
+//! on a side card. From the kit's modal width it fills a large modal, with Enter, a click on the
+//! middle card or `Select` picking it. Below that width it is the shared side drawer, Enter saving.
+//! Under the flow both forms show which printing it is as a card's details read
+//! ([`PrintingInfo`]): its set, then its number and artist, then its prices. Either form takes
+//! focus as it opens, so the arrow keys, `h`, `l` and Enter work at once, and hands focus back as
+//! it closes. It closes from its title bar's ×, a backdrop tap, a drag toward its edge or Esc.
 //!
-//! The row's chips are read-only; what a press does sits in the sheet's dock ([`PrintingDock`]),
-//! after the printing's set, its name and code as text: on a sheet that picks a deck entry's copy
-//! ([`PickedCopy`]), the Foil and Etched toggles of the printing in view, one choice with nonfoil
-//! as both off, each where the printing can switch to it. The chosen finish carries across
-//! printings that are sold in it, the prices follow it, and the middle card shines only when the
-//! copy is foil.
+//! The details are read-only; what a press does sits in the sheet's row of docks
+//! ([`PrintingDock`]): the step buttons with the printing's place between them, then on a sheet
+//! that picks a deck entry's copy ([`PickedCopy`]) the Foil and Etched toggles of the printing in
+//! view, one choice with nonfoil as both off, each where the printing can switch to it. The chosen
+//! finish carries across printings that are sold in it, the prices follow it, and the middle card
+//! shines only when the copy is foil.
 //!
 //! Components never call the API. The host provides a [`PrintingsSource`]: the printings it has
 //! fetched, by the card's Oracle id, and a callback that fetches them. Without a source the sheet
@@ -32,8 +33,10 @@ use zwipe_ui::screens::printing_sheet as model;
 use zwipe_ui::shortcuts::{self, FlowKey};
 
 use crate::badge_ease::use_badge_ease;
+use crate::card_details::FactsChips;
+use crate::dock_count::DockButtonGhost;
 use crate::finish_toggle::FinishToggle;
-use crate::icons::{CHECK, DockIcon};
+use crate::icons::{ARROW_LEFT, ARROW_RIGHT, CHECK, DockIcon};
 use crate::keys::use_sheet_focus_handing_back;
 use crate::media::{KIT_MODAL_PX, use_min_width};
 use crate::printing_face::{
@@ -419,23 +422,21 @@ pub fn PrintingSheet(
                     LoadFailed { message: model::LOAD_FAILED, on_retry: retry }
                 } else if loading || visible.is_some() {
                     CoverFlow { printings: shown, index, loading, face: shown_face, finish: flow_chosen }
-                    // The printing's chips, then its dock at the right, at
-                    // the sheet's bottom. Save is grayed until a
-                    // different printing shows.
+                    // The printing's details, then the row of docks: the steps at the left, the
+                    // rest at the right. Save is grayed until a different printing shows.
                     div { class: "web-printing-foot",
                         if let Some(card) = visible.as_ref().filter(|_| !loading) {
-                            PrintingChips { card: card.clone(), at, count, finish: shown_finish }
+                            PrintingInfo { card: card.clone(), finish: shown_finish }
                         } else {
-                            PrintingChipsGhost {}
+                            PrintingInfoGhost {}
                         }
                         div { class: "web-printing-foot-row",
-                            if loading && !read_only {
-                                div { class: "action-dock web-printing-save",
-                                    span { class: "skeleton-bar skeleton-chip web-printing-save-ghost" }
-                                }
-                            } else if !loading {
+                            if loading {
+                                PrintingDockGhost { class: "web-printing-actions", pick: !read_only }
+                            } else {
                                 PrintingDock {
                                     class: "web-printing-actions",
+                                    steps: PrintingSteps { index, count },
                                     printing: visible,
                                     finish: FinishChoice::offered(picks_copy, shown_finish, choose),
                                     printing_face,
@@ -456,8 +457,8 @@ pub fn PrintingSheet(
 
 /// The printings as a cover flow in the kit's modal: the one at `index`
 /// large and centered, up to ten on each side behind it, every card gliding
-/// to its new place as the selection moves, and an arrow button at each
-/// side steps one printing. `on_select` picks the centered
+/// to its new place as the selection moves, and the step buttons at the
+/// bottom left step one printing. `on_select` picks the centered
 /// printing; it does nothing while it is the one the sheet opened on, as
 /// the `Select` button shows. `read_only` leaves out `Select`. The flow
 /// draws `shown`, the printings as `printing_face` turns them, and its
@@ -568,18 +569,15 @@ fn CoverFlowSheet(
                             }
                             if loading {
                                 div { class: "web-flow-info",
-                                    PrintingChipsGhost {}
-                                    if !read_only {
-                                        div { class: "action-dock web-printing-save",
-                                            span { class: "skeleton-bar skeleton-chip web-printing-save-ghost" }
-                                        }
-                                    }
+                                    PrintingInfoGhost {}
+                                    PrintingDockGhost { class: "web-printing-actions", pick: !read_only }
                                 }
                             } else if let Some(card) = selected {
                                 div { class: "web-flow-info",
-                                    PrintingChips { card: card.clone(), at, count, finish }
+                                    PrintingInfo { card: card.clone(), finish }
                                     PrintingDock {
                                         class: "web-printing-actions",
+                                        steps: PrintingSteps { index, count },
                                         printing: card,
                                         finish: FinishChoice::offered(picks_copy, finish, on_choose),
                                         printing_face,
@@ -599,31 +597,44 @@ fn CoverFlowSheet(
     }
 }
 
-/// Which printing `card` is and what it costs, as one centered row of read-only chips that
-/// wraps: its collector number, its place among the `count` printings (`at` from 0), its artist and
-/// its prices. Every Printings sheet draws it under its cover flow, with the set and the finishes
-/// in its dock ([`PrintingDock`]). The prices are a copy's in `finish` where the sheet has one and
-/// the printing is sold in it, else in the printing's default copy ([`CardFinish::default_for`]): a
-/// foil-only printing shows its foil prices.
+/// Which printing `card` is and what it costs, laid out as a card's details: its set's symbol,
+/// name and code as its name ([`SetLabel`]); then its collector number and its artist as quiet
+/// text; then its prices as the card details' price chips, in their order. Every Printings sheet
+/// draws it under its cover flow. The prices are a copy's in `finish` where the sheet has one and
+/// the printing is sold in it, else in the printing's default copy ([`CardFinish::default_for`]):
+/// a foil-only printing shows its foil prices.
 #[component]
-pub fn PrintingChips(
-    card: Card,
-    at: usize,
-    count: usize,
-    #[props(default)] finish: Option<CardFinish>,
-) -> Element {
+pub fn PrintingInfo(card: Card, #[props(default)] finish: Option<CardFinish>) -> Element {
     let finish = CardFinish::or_default_for(finish, &card.scryfall_data);
     let prices = info::prices_for(&card.scryfall_data, finish);
+    let artist = info::artist(&card.scryfall_data).map(str::to_owned);
+    let sd = card.scryfall_data;
     rsx! {
-        div { class: "printing-chips",
-            span { class: "stat-chip stat-chip-muted", "#{card.scryfall_data.collector_number}" }
-            span { class: "stat-chip stat-chip-muted", "{at.saturating_add(1)} of {count}" }
-            ArtistChip { card }
-            for price in prices {
-                span { key: "{price}", class: "stat-chip stat-chip-money", "{price}" }
+        div { class: "printing-info",
+            SetLabel { code: sd.set, name: sd.set_name }
+            div { class: "printing-meta",
+                span { class: "printing-number", "#{sd.collector_number}" }
+                if let Some(artist) = artist {
+                    span { class: "printing-artist",
+                        DockIcon { path: IMAGE_ICON }
+                        span { class: "printing-artist-name", "{artist}" }
+                    }
+                }
+            }
+            if !prices.is_empty() {
+                FactsChips { set_name: None, prices, stats: None }
             }
         }
     }
+}
+
+/// Where a Printings sheet's step buttons move: the selection among `count` printings.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PrintingSteps {
+    /// The selected printing, from 0.
+    pub index: Signal<usize>,
+    /// How many printings there are.
+    pub count: usize,
 }
 
 /// The finish a sheet that picks a copy has chosen, and where a finish toggle's press goes.
@@ -650,9 +661,10 @@ impl FinishChoice {
     }
 }
 
-/// A Printings sheet's actions, as one row of docks side by side: the set of `printing`, the
-/// printing in view, alone in its dock as its symbol, name and code, read-only ([`SetLabel`]); then a dock
-/// with the Foil and Etched toggles ([`model::finish_toggles`]) where the sheet picks a copy
+/// A Printings sheet's actions, as one row of docks side by side: at the left the step buttons
+/// with the place of the printing in view between them (`7 of 9`), where `steps` has more than
+/// one printing; then at the right a dock with the Foil and Etched toggles
+/// ([`model::finish_toggles`]) of `printing`, the printing in view, where the sheet picks a copy
 /// (`finish`), one choice with nonfoil as both off, before Image where `lift` is given and Flip
 /// or Meld where the printings `turns`; then the pick alone in its dock, named `pick_label` and
 /// grayed until `changed`, where the sheet picks (`pick`). `class` places the row. A dock with
@@ -660,6 +672,7 @@ impl FinishChoice {
 #[component]
 pub fn PrintingDock(
     class: &'static str,
+    #[props(default)] steps: Option<PrintingSteps>,
     #[props(default)] printing: Option<Card>,
     #[props(default)] finish: Option<FinishChoice>,
     printing_face: PrintingFace,
@@ -676,15 +689,14 @@ pub fn PrintingDock(
     let toggles = model::finish_toggles(&sold);
     let finish = finish.filter(|_| !toggles.is_empty());
     let looks = lift.is_some() || turns;
-    if printing.is_none() && finish.is_none() && !looks && pick.is_none() {
+    let steps = steps.filter(|s| s.count > 1);
+    if steps.is_none() && finish.is_none() && !looks && pick.is_none() {
         return rsx! {};
     }
     rsx! {
         div { class: "printing-actions {class}",
-            if let Some(card) = printing {
-                div { class: "action-dock printing-set-dock",
-                    SetLabel { code: card.scryfall_data.set, name: card.scryfall_data.set_name }
-                }
+            if let Some(steps) = steps {
+                StepDock { steps }
             }
             if finish.is_some() || looks {
                 div { class: "action-dock",
@@ -728,6 +740,62 @@ pub fn PrintingDock(
     }
 }
 
+/// The step buttons of a Printings sheet's row in one dock, the place of the printing in view
+/// between them (`7 of 9`). Each button is grayed at its end of the printings.
+#[component]
+fn StepDock(steps: PrintingSteps) -> Element {
+    let PrintingSteps { mut index, count } = steps;
+    let last = count.saturating_sub(1);
+    let at = index().min(last);
+    rsx! {
+        div { class: "action-dock printing-steps",
+            button {
+                r#type: "button",
+                class: "action-dock-btn",
+                "aria-label": "Previous printing",
+                title: "Previous printing",
+                disabled: at == 0,
+                onclick: move |_| index.set(at.saturating_sub(1)),
+                onkeydown: keep_enter_here,
+                DockIcon { path: ARROW_LEFT }
+            }
+            span { class: "dock-count printing-place", "{at.saturating_add(1)} of {count}" }
+            button {
+                r#type: "button",
+                class: "action-dock-btn",
+                "aria-label": "Next printing",
+                title: "Next printing",
+                disabled: at >= last,
+                onclick: move |_| index.set(at.saturating_add(1).min(last)),
+                onkeydown: keep_enter_here,
+                DockIcon { path: ARROW_RIGHT }
+            }
+        }
+    }
+}
+
+/// The ghost of a [`PrintingDock`] while the printings load, `class` placing it as the row: the
+/// step dock with its place as a bar, then the pick's dock where the sheet will pick (`pick`).
+#[component]
+pub fn PrintingDockGhost(class: &'static str, pick: bool) -> Element {
+    rsx! {
+        div { class: "printing-actions {class}", "aria-hidden": "true",
+            div { class: "action-dock printing-steps",
+                DockButtonGhost {}
+                span { class: "dock-count dock-count-ghost",
+                    span { class: "skeleton-bar" }
+                }
+                DockButtonGhost {}
+            }
+            if pick {
+                div { class: "action-dock",
+                    DockButtonGhost {}
+                }
+            }
+        }
+    }
+}
+
 /// Keeps an Enter on a control in the sheet to that control: the button presses, and the
 /// sheet's own Enter, its pick, doesn't run.
 #[expect(
@@ -759,36 +827,24 @@ fn PrintingImageButton(on_click: Callback<()>) -> Element {
     }
 }
 
-/// How many price chips a printing's ghost shows: dollars, euros and tix.
-const GHOST_PRICES: usize = 3;
-
-/// The ghost of [`PrintingChips`] while the printings load: each chip's ghost in its tone, at
-/// about its size.
+/// The ghost of [`PrintingInfo`] while the printings load, in its lines and shapes: a bar for the
+/// set, bars for the number and the artist, then the card details' price chips, empty.
 #[component]
-pub fn PrintingChipsGhost() -> Element {
+pub fn PrintingInfoGhost() -> Element {
     rsx! {
-        div { class: "printing-chips",
-            span { class: "skeleton-bar skeleton-chip skeleton-tinted stat-chip-muted printing-chips-ghost-number" }
-            span { class: "skeleton-bar skeleton-chip skeleton-tinted stat-chip-muted printing-chips-ghost-number" }
-            span { class: "skeleton-bar skeleton-chip skeleton-tinted printing-chips-ghost-artist" }
-            for i in 0..GHOST_PRICES {
-                span { key: "{i}", class: "skeleton-bar skeleton-chip skeleton-tinted stat-chip-money printing-chips-ghost-price" }
+        div { class: "printing-info printing-info-ghost", "aria-hidden": "true",
+            span { class: "skeleton-bar printing-info-ghost-set" }
+            div { class: "printing-meta",
+                span { class: "skeleton-bar printing-info-ghost-number" }
+                span { class: "skeleton-bar printing-info-ghost-artist" }
             }
-        }
-    }
-}
-
-/// The artist of `card`, a printing, as a read-only stat chip in the artist's tone, like the
-/// chips beside it: the Image icon, then the name. Nothing for a printing with no artist.
-#[component]
-pub fn ArtistChip(card: Card) -> Element {
-    let Some(artist) = info::artist(&card.scryfall_data) else {
-        return rsx! {};
-    };
-    rsx! {
-        span { class: "stat-chip printing-artist",
-            DockIcon { path: IMAGE_ICON }
-            "{artist}"
+            div { class: "card-details-facts",
+                for price in ["$0.10", "\u{20ac}0.10", "0.02 TIX"] {
+                    span { key: "{price}", class: "card-row-price card-price-chip skeleton-tinted",
+                        span { "{price}" }
+                    }
+                }
+            }
         }
     }
 }

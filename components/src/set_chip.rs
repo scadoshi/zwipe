@@ -108,9 +108,10 @@ fn set_icon(chips: Option<SetChips>, code: &str) -> Option<String> {
     })
 }
 
-/// The set with the code `code` as read-only text: its symbol, its full `name`, then its code
-/// (`Throne of Eldraine · ELD`). Unlike [`SetChip`] it never opens the set's page. A name too long
-/// for its row ends in an ellipsis and the code stays whole.
+/// The set with the code `code` as read-only text: its symbol and its full `name` in the text
+/// color, then its code in the muted color after a space (`Throne of Eldraine ELD`). Unlike
+/// [`SetChip`] it never opens the set's page. A name too long for its row ends in an ellipsis and
+/// the code stays whole.
 #[component]
 pub fn SetLabel(code: String, name: String) -> Element {
     let icon = set_icon(try_use_context::<SetChips>(), &code);
@@ -121,7 +122,7 @@ pub fn SetLabel(code: String, name: String) -> Element {
                 SetSymbol { icon }
             }
             span { class: "set-label-name", "{name}" }
-            span { class: "set-chip-code", "\u{00b7} {label}" }
+            span { class: "set-chip-code", "{label}" }
         }
     }
 }

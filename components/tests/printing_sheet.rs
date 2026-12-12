@@ -74,7 +74,7 @@ fn an_open_sheet_asks_its_host_for_the_printings_and_draws_them() {
         "one request: {html}"
     );
     assert!(
-        html.contains("stat-chip stat-chip-money"),
+        html.contains("card-row-price card-price-chip"),
         "the printing's prices: {html}"
     );
 }
@@ -90,7 +90,7 @@ fn a_sheet_that_only_looks_offers_no_save() {
     let html = render(|| open_sheet(false));
     assert!(!html.contains(r#"aria-label="Save""#), "{html}");
     assert!(
-        html.contains("printing-chips"),
+        html.contains("printing-info"),
         "it still shows the printing: {html}"
     );
 }
@@ -123,21 +123,19 @@ fn the_header_says_printings() {
 }
 
 #[test]
-fn the_foot_credits_the_printing_s_artist_beside_the_image_icon() {
+fn the_details_credit_the_printing_s_artist_beside_the_image_icon() {
     let html = render(|| open_sheet(true));
-    let (_, chip) = html
-        .split_once(r#"class="stat-chip stat-chip-p6 printing-artist""#)
-        .unwrap();
-    let (chip, _) = chip.split_once("</span>").unwrap();
+    let (_, credit) = html.split_once(r#"class="printing-artist""#).unwrap();
+    let (credit, _) = credit.split_once("</span>").unwrap();
     assert!(
-        chip.contains(components::IMAGE_ICON),
-        "the Image icon: {chip}"
+        credit.contains(components::IMAGE_ICON),
+        "the Image icon: {credit}"
     );
-    assert!(chip.contains("Svetlin Velinov"), "the artist: {chip}");
+    assert!(credit.contains("Svetlin Velinov"), "the artist: {credit}");
 }
 
 #[test]
-fn a_printing_with_no_artist_has_no_artist_chip() {
+fn a_printing_with_no_artist_credits_none() {
     fn app() -> Element {
         let mut nameless = card();
         nameless.scryfall_data.artist = None;
@@ -150,37 +148,37 @@ fn a_printing_with_no_artist_has_no_artist_chip() {
         }
     }
     let html = render(app);
-    assert!(html.contains("printing-chips"), "{html}");
+    assert!(html.contains("printing-info"), "{html}");
     assert!(!html.contains("printing-artist"), "{html}");
 }
 
 #[test]
-fn the_narrow_sheet_shows_its_printing_as_one_row_of_read_only_chips() {
+fn the_details_read_set_then_number_and_artist_then_prices_with_nothing_to_press() {
     let html = render(|| open_sheet(true));
-    let (_, row) = html.split_once(r#"class="printing-chips""#).unwrap();
-    let (row, _) = row.split_once("</div>").unwrap();
+    let (_, info) = html.split_once(r#"class="printing-info""#).unwrap();
+    let (info, _) = info.split_once(r#"class="web-printing-foot-row""#).unwrap();
     let data = card().scryfall_data;
     let at = |needle: &str| {
-        row.find(needle)
-            .unwrap_or_else(|| panic!("{needle:?} in the row: {row}"))
+        info.find(needle)
+            .unwrap_or_else(|| panic!("{needle:?} in the details: {info}"))
     };
+    let set = at(r#"<span class="set-chip-code">M15</span>"#);
     let number = at(&format!(
-        r#"class="stat-chip stat-chip-muted">#{}"#,
+        r#"class="printing-number">#{}"#,
         data.collector_number
     ));
-    let place = at(r#"class="stat-chip stat-chip-muted">1 of 1"#);
-    let artist = at("stat-chip stat-chip-p6 printing-artist");
-    let price = at(r#"class="stat-chip stat-chip-money""#);
+    let artist = at(r#"class="printing-artist""#);
+    let price = at("card-row-price card-price-chip");
     assert!(
-        number < place && place < artist && artist < price,
-        "number, place, artist, then prices: {row}"
+        set < number && number < artist && artist < price,
+        "set, number, artist, then prices: {info}"
     );
-    assert!(!row.contains("set-chip"), "the set is in the dock: {row}");
+    assert!(!info.contains('\u{b7}'), "no middle dot: {info}");
+    assert!(!info.contains("stat-chip"), "no other chips: {info}");
     assert!(
-        !row.contains("<button"),
-        "nothing in the row presses: {row}"
+        !info.contains("<button"),
+        "nothing in the details presses: {info}"
     );
-    assert!(!html.contains("printing-facts"), "no second line: {html}");
 }
 
 /// The card's open sheet picking a deck entry's copy of `printing`, the copy `finish`, with Image.
@@ -207,18 +205,16 @@ fn find_in(dock: &str, needle: &str) -> usize {
 }
 
 #[test]
-fn a_copy_picker_docks_the_set_then_the_finishes_then_save_each_in_its_own_dock() {
+fn a_copy_picker_docks_the_finishes_then_save_each_in_its_own_dock() {
     let html = render(|| copy_sheet(card(), CardFinish::Foil));
     let row = dock(&html);
     let docks: Vec<&str> = row.split(r#"<div class="action-dock"#).skip(1).collect();
-    let [set, finishes, save] = docks[..] else {
-        panic!("three docks: {row}");
+    let [finishes, save] = docks[..] else {
+        panic!("two docks, one printing taking no steps: {row}");
     };
     assert!(
-        set.contains("printing-set-dock")
-            && set.contains(r#"<span class="set-chip-code">· M15</span>"#)
-            && !set.contains("<button"),
-        "the set alone first, as text: {set}"
+        !row.contains("set-chip"),
+        "the set is in the details: {row}"
     );
     assert!(
         finishes.contains(r#"data-action="foil" aria-label="Foil" aria-pressed=true"#),
@@ -290,15 +286,14 @@ fn a_printing_sold_in_one_finish_docks_no_toggle() {
             !dock.contains("printing-finish"),
             "sold only {sold}: {dock}"
         );
-        assert!(dock.contains("set-chip-code"), "the set stays: {dock}");
+        assert!(html.contains("set-chip-code"), "the set stays: {html}");
     }
 }
 
 #[test]
-fn a_sheet_that_saves_a_printing_docks_its_set_but_no_finishes() {
+fn a_sheet_that_saves_a_printing_docks_no_finishes() {
     let html = render(|| open_sheet(true));
     let dock = dock(&html);
-    assert!(dock.contains("set-chip-code"), "{dock}");
     assert!(!dock.contains("printing-finish"), "{dock}");
 }
 
@@ -637,7 +632,10 @@ fn a_printing_with_no_image_is_left_out_of_the_sheet() {
             PrintingSheet { card: card(), open }
         }
     });
-    assert!(html.contains(">1 of 1<"), "{html}");
+    assert!(
+        !html.contains(" of 1<") && !html.contains("Next printing"),
+        "one printing left, with no steps and no place: {html}"
+    );
 }
 
 #[test]
@@ -658,5 +656,13 @@ fn the_deck_s_own_imageless_printing_stays_in_the_sheet() {
     assert!(
         html.contains(">2 of 2<"),
         "it opens on its stock card: {html}"
+    );
+    let dock = dock(&html);
+    let back = find_in(dock, r#"aria-label="Previous printing""#);
+    let place = find_in(dock, ">2 of 2<");
+    let next = find_in(dock, r#"aria-label="Next printing""#);
+    assert!(
+        back < place && place < next,
+        "the place between the steps: {dock}"
     );
 }

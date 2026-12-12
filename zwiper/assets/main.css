@@ -198,10 +198,10 @@ body {
     margin: 0 calc(-1 * var(--panel-pad));
 }
 
-/* The cover flow's step buttons keep the screen's gutter inside that full
-   width. */
-.printing-sheet-body > .cover-flow {
-    --flow-step-inset: var(--space-4);
+/* The printing's details under the flow keep the screen's gutter inside
+   that full width, under the card's left edge. */
+.printing-sheet-body > .printing-info {
+    padding-inline: var(--panel-pad);
 }
 
 /* =========================

@@ -2,15 +2,14 @@
 //! selected printing large and facing the viewer, the others stacked behind
 //! it on either side, each further one smaller, more overlapped, darker and
 //! turned toward the middle, every card gliding to its new place as the
-//! selection moves. An arrow button at each side steps one printing, and
-//! so do a sideways wheel or trackpad scroll and a drag or swipe across the
-//! stage; a tap on a side card brings it to the middle. The host keeps the
-//! selection in `index`, so its own keys and Save read the same one.
+//! selection moves. A sideways wheel or trackpad scroll and a drag or swipe
+//! across the stage step one printing; a tap on a side card brings it to the
+//! middle. The host keeps the selection in `index`, so its own keys, step
+//! buttons and Save read the same one.
 //!
 //! While the host fetches the printings, the flow is their ghost: card-shaped
-//! ghosts fanned in the flow's places and ghosts of the step buttons. The
-//! same flow then takes the printings, so the fan stays in place as they
-//! arrive.
+//! ghosts fanned in the flow's places. The same flow then takes the
+//! printings, so the fan stays in place as they arrive.
 
 use std::collections::HashMap;
 
@@ -24,7 +23,6 @@ use zwipe_ui::card::turn::Turn;
 
 use crate::back_online::use_back_online;
 use crate::flippable_card_image::{decoded, mark_image_seen};
-use crate::icons::{ARROW_LEFT, ARROW_RIGHT, DockIcon};
 use crate::two_sided::two_sided;
 use crate::{CardProxy, CardSheen, SheenMotion};
 
@@ -316,33 +314,6 @@ pub fn CoverFlow(
 
     rsx! {
         div { class: "cover-flow",
-            if loading {
-                span { class: "skeleton-bar skeleton-chip cover-flow-step" }
-            } else if count > 1 {
-                button {
-                    r#type: "button",
-                    class: "btn-action btn-icon cover-flow-step",
-                    disabled: at == 0,
-                    "aria-label": "Previous printing",
-                    // A press on the button itself, or a key, clears the last card drag; a click
-                    // with neither is one WebKit moved here from a card drag nearby, and steps
-                    // nothing.
-                    onpointerdown: move |_| press.clear(),
-                    onclick: move |_| {
-                        if !press.dragged() {
-                            step(Step::Back);
-                        }
-                    },
-                    // Enter presses the button and stays off the host's pick.
-                    onkeydown: move |e: Event<KeyboardData>| {
-                        press.clear();
-                        if e.key() == Key::Enter {
-                            e.stop_propagation();
-                        }
-                    },
-                    DockIcon { path: ARROW_LEFT }
-                }
-            }
             div { class: "cover-flow-frame",
             if !shown {
                 div { class: "cover-flow-primer",
@@ -466,29 +437,6 @@ pub fn CoverFlow(
                     }
                 }
             }
-            }
-            if loading {
-                span { class: "skeleton-bar skeleton-chip cover-flow-step" }
-            } else if count > 1 {
-                button {
-                    r#type: "button",
-                    class: "btn-action btn-icon cover-flow-step",
-                    disabled: at.saturating_add(1) >= count,
-                    "aria-label": "Next printing",
-                    onpointerdown: move |_| press.clear(),
-                    onclick: move |_| {
-                        if !press.dragged() {
-                            step(Step::Forward);
-                        }
-                    },
-                    onkeydown: move |e: Event<KeyboardData>| {
-                        press.clear();
-                        if e.key() == Key::Enter {
-                            e.stop_propagation();
-                        }
-                    },
-                    DockIcon { path: ARROW_RIGHT }
-                }
             }
         }
     }

@@ -5,9 +5,9 @@
 //! index, and performs its effects.
 
 use components::{
-    CoverFlow, DrawerSheet, FaceTurn, FinishChoice, LoadFailed, PickedCopy, PrintingChips,
-    PrintingChipsGhost, PrintingDock, SheenMotion, TOAST_NORMAL, ToastOptions, Toasts,
-    use_opening_face, use_overlay_back_action, use_printing_face, use_toast,
+    CoverFlow, DrawerSheet, FaceTurn, FinishChoice, LoadFailed, PickedCopy, PrintingDock,
+    PrintingDockGhost, PrintingInfo, PrintingInfoGhost, PrintingSteps, SheenMotion, TOAST_NORMAL,
+    ToastOptions, Toasts, use_opening_face, use_overlay_back_action, use_printing_face, use_toast,
 };
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
@@ -229,11 +229,11 @@ pub(crate) fn PrintingSheet(
                     // and then takes them, so the fan stays in place.
                     CoverFlow { printings: shown, index, loading: status == Status::Loading, face: shown_face, finish: flow_chosen }
 
-                    // The printing in the middle as one row of chips.
+                    // The printing in the middle as a card's details read.
                     if status == Status::Loading {
-                        PrintingChipsGhost {}
+                        PrintingInfoGhost {}
                     } else if let Some(card) = visible_card.as_ref() {
-                        PrintingChips { card: card.clone(), at: current_idx, count: printings_count, finish: shown_finish }
+                        PrintingInfo { card: card.clone(), finish: shown_finish }
                     }
                 } else if let Some(card) = visible_card.as_ref() {
                     // Single printing: just show the image, no carousel
@@ -250,24 +250,30 @@ pub(crate) fn PrintingSheet(
                         }
                     }
 
-                    PrintingChips { card: card.clone(), at: 0, count: 1, finish: shown_finish }
+                    PrintingInfo { card: card.clone(), finish: shown_finish }
                 }
             }
 
-            // The docks float at the sheet's bottom right: the printing's
-            // set, its finishes and Image, then Save where saving is
+            // The docks float at the sheet's bottom: the steps at the left
+            // where there are several printings, then at the right the
+            // printing's finishes and Image, then Save where saving is
             // possible at all, grayed until the carousel has moved off the
             // printing it opened on.
-            PrintingDock {
-                class: "sheet-dock",
-                printing: visible_card.filter(|_| status != Status::Loading),
-                finish: FinishChoice::offered(picks_copy, shown_finish, choose),
-                printing_face,
-                turns,
-                lift: can_lift.then_some(lift),
-                pick: shows_save.then(|| Callback::new(move |()| driver.dispatch(Action::Save { at: current_idx }))),
-                pick_label: model::SAVE,
-                changed: can_save,
+            if status == Status::Loading {
+                PrintingDockGhost { class: "sheet-dock", pick: shows_save }
+            } else {
+                PrintingDock {
+                    class: "sheet-dock",
+                    steps: several.then_some(PrintingSteps { index, count: printings_count }),
+                    printing: visible_card,
+                    finish: FinishChoice::offered(picks_copy, shown_finish, choose),
+                    printing_face,
+                    turns,
+                    lift: can_lift.then_some(lift),
+                    pick: shows_save.then(|| Callback::new(move |()| driver.dispatch(Action::Save { at: current_idx }))),
+                    pick_label: model::SAVE,
+                    changed: can_save,
+                }
             }
         }
         ImagePreview { card: lifted, dismissing: lift_dismissing, finish: flow_finish }

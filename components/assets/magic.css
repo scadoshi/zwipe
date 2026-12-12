@@ -1263,16 +1263,45 @@ button.set-chip:focus-visible {
     height: 1.1em;
 }
 
-/* A printing's artist under Printings: the Image icon at the chip's text size, then the name. */
+/* Which printing shows under Printings' cover flow, laid out as a card's
+   details: the set as its name, then the number and the artist as quiet
+   text, then the price chips. Left-aligned under the card on a phone. */
+.printing-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.printing-info > .card-details-facts {
+    margin-top: 0;
+}
+
+/* The number, then the artist, a space-3 apart; a long name ends in an
+   ellipsis. */
+.printing-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 100%;
+    min-width: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.printing-number {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The artist: the Image icon at the text's size, then the name. */
 .printing-artist {
     display: inline-flex;
-    align-self: center;
     align-items: center;
     gap: 0.3em;
-    max-width: 100%;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
 }
 
 .printing-artist > .action-dock-icon {
@@ -1281,26 +1310,23 @@ button.set-chip:focus-visible {
     height: 1.1em;
 }
 
-/* Which printing shows under Printings' cover flow, and what it costs: the number, the place
-   among the printings, the artist and the prices, as one centered row of read-only chips that
-   wraps. */
-.printing-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
+.printing-artist-name {
     min-width: 0;
-    margin-top: var(--space-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* Printings' actions: docks side by side, as a page pairs its docks. The
-   set alone in its dock, the finish toggles with Image and Flip in the
-   next, and the pick alone in the last. */
+   steps at the left, then at the right the finish toggles with Image and
+   Flip, and the pick alone in the last. A row too short for them all puts
+   the right-hand docks on a line of their own, still at the right. */
 .printing-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: stretch;
+    justify-content: flex-end;
     gap: var(--space-2);
+    min-width: 0;
 }
 
 .printing-actions > .action-dock {
@@ -1309,32 +1335,28 @@ button.set-chip:focus-visible {
     margin: 0;
 }
 
-/* The set's dock, its symbol, name and code as text closer to the dock's
-   edges. A phone's sheet gives the set a line of its own above the
-   buttons, as a set's name can be long. Where even that line is short the
-   name ends in an ellipsis and the code stays whole. */
-.printing-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    min-width: 0;
+.printing-actions > .action-dock.printing-steps {
+    margin-right: auto;
 }
 
-.printing-actions > .action-dock.printing-set-dock {
-    flex: 0 1 auto;
-    justify-content: flex-end;
-    min-width: 0;
-    padding: 0 var(--space-1);
+/* The place between the steps keeps its width as it changes. */
+.printing-steps > .dock-count {
+    min-width: 6ch;
+    text-align: center;
 }
 
-:is(.web-printing-foot-row > .printing-actions, .printing-actions.sheet-dock) > .action-dock.printing-set-dock {
-    flex-basis: 100%;
-}
-
+/* The set as the printing's name: the symbol and the name in the text
+   color, then the code muted. */
 .set-chip.set-label {
     gap: 0.35em;
     min-width: 0;
     max-width: 100%;
-    font-size: 0.8rem;
+    color: var(--text-primary);
+    font-size: 0.85rem;
+}
+
+.set-label > .set-chip-code {
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .set-label > * {
@@ -1363,24 +1385,41 @@ button.set-chip:focus-visible {
     fill: currentColor;
 }
 
-/* In a sheet the row floats at its bottom right, where a sheet's dock sits. */
+/* In a sheet the row floats at its bottom right, where a sheet's dock sits,
+   and runs to the left edge where the steps open it. */
 .bottom-sheet .printing-actions.sheet-dock {
     right: var(--corner-gap);
     bottom: calc(var(--corner-gap) + var(--keyboard-inset, 0px));
     max-width: calc(100% - 2 * var(--corner-gap));
 }
 
-/* The row's ghost while the printings load, each chip at about its size. */
-.printing-chips-ghost-number {
-    width: 3.25rem;
+.bottom-sheet .printing-actions.sheet-dock:has(> .printing-steps) {
+    left: var(--corner-gap);
 }
 
-.printing-chips-ghost-artist {
-    width: 8rem;
+/* The details' ghost while the printings load, each line at about its
+   size; the price chips ghost as the card details' do. */
+.printing-info-ghost .printing-info-ghost-set {
+    display: block;
+    width: 12rem;
+    height: 0.85rem;
 }
 
-.printing-chips-ghost-price {
-    width: 4.25rem;
+.printing-info-ghost .printing-meta > .skeleton-bar {
+    display: block;
+    height: 0.75rem;
+}
+
+.printing-info-ghost-number {
+    width: 3ch;
+}
+
+.printing-info-ghost-artist {
+    width: 7rem;
+}
+
+.printing-info-ghost .card-row-price > span {
+    visibility: hidden;
 }
 
 /* Printings is titled with the card's name, cut short where the bar can't hold it. */
@@ -2789,9 +2828,8 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* ---- CoverFlow (components::CoverFlow) ----
-   The printings in perspective, running to the flow's edges, with a step
-   button over the cards at each side, `--flow-step-inset` in from the
-   edge: each card's left edge at the stage's middle, its inline transform
+   The printings in perspective, running to the flow's edges: each card's
+   left edge at the stage's middle, its inline transform
    placing it, and one shared transition gliding every card as the
    selection moves. On a phone the stage is wider than it is tall, so the
    middle card takes about two fifths of its width and the stack behind it
@@ -2805,31 +2843,6 @@ html.keyboard-up .swipe-dock-pair {
     position: relative;
     display: flex;
     align-items: center;
-}
-
-/* The step buttons sit over the stage, above its cards. */
-.cover-flow-step {
-    position: absolute;
-    inset-block: 0;
-    z-index: 1;
-    margin-block: auto;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: var(--chip-radius);
-}
-
-.cover-flow-step:first-child {
-    left: var(--flow-step-inset, 0.75rem);
-}
-
-.cover-flow-step:last-child {
-    right: var(--flow-step-inset, 0.75rem);
-}
-
-.cover-flow-step > .action-dock-icon {
-    width: 1.2rem;
-    height: 1.2rem;
-    stroke-width: 2.5;
 }
 
 .cover-flow-stage {
@@ -2925,8 +2938,7 @@ html.keyboard-up .swipe-dock-pair {
     will-change: opacity;
 }
 
-/* The stage's frame, which holds the primer under the stage, under the
-   step buttons. */
+/* The stage's frame, which holds the primer under the stage. */
 .cover-flow-frame {
     position: relative;
     z-index: 0;
@@ -2950,13 +2962,6 @@ html.keyboard-up .swipe-dock-pair {
     transition: none;
 }
 
-/* A step button's ghost, the button's size. */
-.cover-flow-step.skeleton-chip {
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: var(--chip-radius);
-}
-
 .cover-flow-stage.priming {
     opacity: 0.01;
 }
@@ -2974,38 +2979,20 @@ html.keyboard-up .swipe-dock-pair {
     animation: none;
 }
 
-/* In the phone's Printings sheet the middle card takes the sheet's width,
-   less room at each side for a step button and a glimpse of the printing
-   beside it, in the card's shape. The card is 92% of the stage's height,
-   hence the division. A short screen caps the stage at its max-height, and
-   the card follows the height instead. */
+/* In the phone's Printings sheet the middle card takes the sheet's content
+   width, `--flow-side` in from each edge of the flow, which runs out to the
+   sheet's edges, so the printings beside it peek past the content's edges.
+   The card keeps its shape and is 92% of the stage's height, hence the
+   division. A short screen caps the stage at its max-height, and the card
+   follows the height instead. */
 :is(.web-printing-body, .printing-sheet-body) > .cover-flow {
-    --flow-side: 3.75rem;
+    --flow-side: var(--panel-pad);
     container-type: inline-size;
 }
 
 :is(.web-printing-body, .printing-sheet-body) > .cover-flow .cover-flow-stage {
     aspect-ratio: auto;
     height: calc((100cqi - 2 * var(--flow-side)) * 680 / 488 / 0.92);
-}
-
-@media (min-width: 60rem) {
-    .cover-flow-step {
-        width: 2.75rem;
-        height: 2.75rem;
-        border-radius: var(--chip-radius);
-    }
-
-    .cover-flow-step > .action-dock-icon {
-        width: 1.35rem;
-        height: 1.35rem;
-    }
-
-    .cover-flow-step.skeleton-chip {
-        width: 2.75rem;
-        height: 2.75rem;
-        border-radius: var(--chip-radius);
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
