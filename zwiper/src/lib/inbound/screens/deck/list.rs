@@ -171,6 +171,7 @@ pub fn DeckList() -> Element {
     let state = driver.model.read();
     let loading = state.status() == Status::Loading;
     let failed = state.status() == Status::Failed;
+    let empty = state.status() == Status::Empty;
     // Hide the console when there is nothing it could act on: a
     // loaded-and-empty list, or a load error.
     let show_rows = state.chips_shown();
@@ -188,6 +189,17 @@ pub fn DeckList() -> Element {
         .filter(|key| state.is_collapsed(key.as_str()))
         .collect();
     drop(state);
+
+    // Unverified users are limited to 1 deck. The backend enforces this too,
+    // but the model surfaces it first. With no session only the server can
+    // refuse.
+    let create = move |()| {
+        let verified = session
+            .peek()
+            .as_ref()
+            .is_none_or(|s| s.user.email_verified_at.is_some());
+        driver.dispatch(Action::Create { verified });
+    };
 
     rsx! {
             div { class: "screen",
@@ -231,6 +243,8 @@ pub fn DeckList() -> Element {
                     }
                     if failed {
                         LoadFailed { message: deck_list::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
+                    } else if empty {
+                        components::DeckListEmpty { on_create: move |()| create(()) }
                     } else if let Some(message) = message {
                         div { class: "message-empty",
                             span { class: "chip-note", {message} }
@@ -253,16 +267,7 @@ pub fn DeckList() -> Element {
                     icon: icons::PLUS,
                     disabled: loading,
                     class: if loading { "ghost-box" } else { "" },
-                    onclick: move |()| {
-                        // Unverified users are limited to 1 deck. The backend
-                        // enforces this too, but the model surfaces it first.
-                        // With no session only the server can refuse.
-                        let verified = session
-                            .peek()
-                            .as_ref()
-                            .is_none_or(|s| s.user.email_verified_at.is_some());
-                        driver.dispatch(Action::Create { verified });
-                    },
+                    onclick: move |()| create(()),
                 }
             }
             }
