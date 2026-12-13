@@ -52,31 +52,47 @@ const NEAR: f32 = 1.0;
 
 /// The page's JavaScript `measure()`: the window's width and height and the boxes that hide the
 /// sphere, each as its left, top, right and bottom. A box is an element matching `__COVERS__`
-/// with a solid fill, cut in by its corner radius so nothing counts as hidden under a rounded
-/// corner, and by how far its page can scroll, so it is only the part that stays covered
-/// wherever the page is scrolled to.
+/// with a solid fill, placed where the layout puts it, so an entrance that slides it in or a
+/// header that slides away does not move it. It is cut in by its corner radius, so nothing counts
+/// as hidden under a rounded corner, and by how far its page can scroll, so it is only the part
+/// that stays covered wherever the page is scrolled to. The scroll's range is read from the
+/// scrolling element's own blocks, since a sliding entrance stretches its `scrollHeight`.
 const MEASURE_JS: &str = r"const measure = () => {
     const solid = (el) => !/^rgba\(|\/|transparent/.test(getComputedStyle(el).backgroundColor);
     const boxes = __COVERS__ ? [...document.querySelectorAll(__COVERS__)].filter(solid) : [];
-    let slack = 0;
-    const lifts = boxes.map((el) => {
-        let lift = 0;
-        for (let up = el.parentElement; up; up = up.parentElement) {
-            if (!/auto|scroll/.test(getComputedStyle(up).overflowY)) continue;
-            lift += up.scrollTop;
-            slack = Math.max(slack, up.scrollHeight - up.clientHeight);
+    const place = (el) => {
+        let left = 0, top = 0;
+        for (let at = el; at; at = at.offsetParent) {
+            left += at.offsetLeft + (at === el ? 0 : at.clientLeft);
+            top += at.offsetTop + (at === el ? 0 : at.clientTop);
         }
-        return lift;
-    });
-    return [innerWidth, innerHeight, boxes.map((el, i) => {
-        const box = el.getBoundingClientRect();
+        return [left, top, left + el.offsetWidth, top + el.offsetHeight];
+    };
+    const range = (area) => {
+        let end = 0;
+        for (const child of area.children) {
+            const style = getComputedStyle(child);
+            if (style.position === 'fixed') continue;
+            const top = child.offsetTop - (child.offsetParent === area ? 0 : area.offsetTop);
+            end = Math.max(end, top + child.offsetHeight + parseFloat(style.marginBottom));
+        }
+        return Math.max(0, end + parseFloat(getComputedStyle(area).paddingBottom) - area.clientHeight);
+    };
+    let slack = 0;
+    for (const el of boxes) {
+        for (let up = el.parentElement; up; up = up.parentElement) {
+            if (/auto|scroll/.test(getComputedStyle(up).overflowY)) slack = Math.max(slack, range(up));
+        }
+    }
+    return [innerWidth, innerHeight, boxes.map((el) => {
+        const [left, top, right, bottom] = place(el);
         const round = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
-        return [box.left + round, box.top + lifts[i] + round, box.right - round, box.bottom + lifts[i] - slack - round];
+        return [left + round, top + round, right - round, bottom - slack - round];
     })];
 };";
 
-/// Sends `measure()` whenever it changes: the window resizes, a hiding box changes size, the
-/// page's elements change or an entrance ends. It stops once the sphere has left the page.
+/// Sends `measure()` whenever it changes: the window resizes, a hiding box changes size or the
+/// page's elements change. It stops once the sphere has left the page.
 const WATCH_JS: &str = r"let last = '', timer;
 const watched = new WeakSet();
 const look = () => {
@@ -96,12 +112,10 @@ const sizes = new ResizeObserver(soon);
 const changes = new MutationObserver(soon);
 const stop = () => {
     removeEventListener('resize', soon);
-    removeEventListener('animationend', soon, true);
     sizes.disconnect();
     changes.disconnect();
 };
 addEventListener('resize', soon);
-addEventListener('animationend', soon, true);
 changes.observe(document.body, { childList: true, subtree: true });
 soon();";
 
