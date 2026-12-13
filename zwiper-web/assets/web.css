@@ -732,23 +732,27 @@ body {
 /* ---- Not found: zite's dead end ---- */
 
 .web-dead-end {
-    width: calc(100% - 2rem);
-    max-width: 25rem;
-    margin: var(--space-4) auto auto;
+    align-self: stretch;
+    text-align: left;
 }
 
-/* The card's h1 on the type scale (21px bold) in the text color. */
-.web-dead-end .panel-title {
-    font-size: 1.3125rem;
+.web-dead-end > .screen-title {
+    margin-top: 0;
 }
 
-/* zite's panel body line: the site sheet's size and muted color, which the
-   web does not load. */
+/* The line and the button start on the title's edge; the button keeps its
+   own width. */
 .web-dead-end-line {
-    margin: 0;
-    font-size: 0.9rem;
+    max-width: 32rem;
+    margin: 0 var(--space-4) var(--space-5);
     line-height: 1.6;
-    color: var(--text-subtle);
+    color: var(--text-primary);
+}
+
+.web-dead-end > .btn {
+    width: auto;
+    margin-left: var(--space-4);
+    padding-inline: var(--space-5);
 }
 
 /* ---- Image preview ----
