@@ -27,7 +27,7 @@ use crate::meld::{MeldSource, MeldToggle, use_meld};
 use crate::printing_face::{PrintingsFace, hand_face_then};
 use crate::{
     CardIconButton, CardRoleChips, ImageButton, KeptChips, KeywordChips, MELD, OracleText, Panel,
-    SetChip, data_action, use_copy_finish,
+    ScreenHintButton, SetChip, data_action, use_copy_finish,
 };
 
 /// One card face's rules text, extracted for display. Single-faced cards yield
@@ -457,6 +457,10 @@ pub fn CardDetailsPanel(
     /// drawer: the body then runs from the panel's top.
     #[props(default)]
     headless: bool,
+    /// Head the panel with the card's name as the page's `h1`, the screen's `?`
+    /// ([`ScreenHintButton`]) right after it, for a page that draws no title of its own.
+    #[props(default)]
+    page_heading: bool,
     /// The meld toggle, when the host owns it, so its own title bar can show
     /// the melded card too (a drawer). Left out, the panel keeps its own.
     #[props(default)]
@@ -515,12 +519,20 @@ pub fn CardDetailsPanel(
         None => "card-details-panel".to_string(),
     };
 
+    let cost = (!cost.is_empty()).then(|| rsx! {
+        OracleText { text: cost, class: "card-details-cost".to_string() }
+    });
+    let title_bar = (page_heading && !headless).then(|| rsx! {
+        div { class: "with-hint",
+            h1 { class: "panel-title", "{name}" {cost.clone()} }
+            ScreenHintButton {}
+        }
+    });
     rsx! {
         Panel {
             title: (!headless).then_some(name),
-            title_trailing: (!headless && !cost.is_empty()).then(|| rsx! {
-                OracleText { text: cost, class: "card-details-cost".to_string() }
-            }),
+            title_trailing: (!headless).then_some(cost).flatten(),
+            title_bar,
             class,
             actions: rsx! {
                 div { class: "card-details-foot",

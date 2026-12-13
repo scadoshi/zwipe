@@ -229,8 +229,10 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     let message = state.message();
     let title = state.screen_title();
     drop(state);
-    // Several cards draw their own heading; one card's name is on the card and its details.
-    let titled = status == Status::Several;
+    // Several cards draw their own heading. One card's name heads its docked details on a wide
+    // window, so the page spends no row on a title there; on a phone the title row stays.
+    let titled = status == Status::Several
+        || (docked() && matches!(status, Status::One | Status::Loading));
 
     let body = match (status, card) {
         (Status::One, Some(card)) => {
@@ -259,6 +261,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                             CardDetailsPanel {
                                 card: card.clone(),
                                 send_to: false,
+                                page_heading: true,
                                 describe_tag,
                                 on_examples,
                                 on_printings: move |()| printings_open.set(true),
