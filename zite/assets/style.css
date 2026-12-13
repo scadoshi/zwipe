@@ -647,6 +647,13 @@ h2.panel-title {
     background-color: transparent;
 }
 
+/* The footer stands over the sphere on the page color. */
+.page.auth-stage ~ .site-footer {
+    position: relative;
+    z-index: 1;
+    background-color: var(--bg-primary);
+}
+
 /* The site's nav carries the logo, so the opening's own stays out. */
 .opening .opening-logo {
     display: none;

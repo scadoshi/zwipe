@@ -1,10 +1,11 @@
 //! What an outcome page says: its title, the message and the way forward under it. Most sit
-//! unboxed on the page color; the account link pages put theirs in a pane over the card sphere
-//! ([`OutcomeStage`]).
+//! unboxed on the page color; a page asking for input puts its form in a pane over the card
+//! sphere ([`OutcomeStage`]).
 
 use components::{Feed, FeedSection, Opening, Skeleton, SkeletonBar};
 use dioxus::prelude::*;
 
+use crate::Footer;
 use crate::components::OpenAppGhost;
 
 /// An outcome page's one section: `title` as the page's h1, `children` as its message, and
@@ -48,16 +49,26 @@ pub(crate) fn OutcomeGhost(label: &'static str) -> Element {
     }
 }
 
-/// The page's `main` with `children` in a pane centered over the card sphere, as the web app's
-/// sign-in screens are. The sphere sits outside `main`, whose entrance animates a transform that
-/// would otherwise pin the fixed sphere to the content instead of the window.
+/// The page's `main` and footer around `children`. While `staged` (the page is asking for input)
+/// they sit in a pane centered over the card sphere, as the web app's sign-in screens do; a plain
+/// message reads on the page color in the reading column. The sphere sits outside `main`, whose
+/// entrance animates a transform that would otherwise pin the fixed sphere to the content instead
+/// of the window.
 #[component]
-pub(crate) fn OutcomeStage(children: Element) -> Element {
-    rsx! {
-        Opening {
-            main { id: "content", class: "page content-enter auth-stage",
-                div { class: "auth-pane", {children} }
+pub(crate) fn OutcomeStage(staged: bool, children: Element) -> Element {
+    if staged {
+        rsx! {
+            Opening {
+                main { id: "content", class: "page content-enter auth-stage",
+                    div { class: "auth-pane", {children} }
+                }
+                Footer {}
             }
+        }
+    } else {
+        rsx! {
+            main { id: "content", class: "page content-enter", {children} }
+            Footer {}
         }
     }
 }

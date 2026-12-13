@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use zwipe_client::ClientError;
 
 use crate::components::{Outcome, PageMeta};
-use crate::{Nav, api};
+use crate::{Footer, Nav, api};
 
 /// Where an unsubscribe stands.
 #[derive(Clone, PartialEq)]
@@ -90,5 +90,6 @@ pub fn Unsubscribe(user: String, tag: String) -> Element {
                 },
             }
         }
+        Footer {}
     }
 }

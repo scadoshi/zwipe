@@ -3,8 +3,8 @@ use dioxus::prelude::*;
 use zwipe_client::ClientError;
 use zwipe_ui::write_repeat;
 
-use crate::components::{OpenApp, Outcome, OutcomeGhost, OutcomeStage, PageMeta};
-use crate::{Nav, api};
+use crate::components::{OpenApp, Outcome, OutcomeGhost, PageMeta};
+use crate::{Footer, Nav, api};
 
 /// Why a confirmation didn't go through, and what the page says about it.
 #[derive(Clone, PartialEq)]
@@ -58,7 +58,7 @@ pub fn ConfirmEmail(token: String) -> Element {
             path: "/confirm-email",
         }
         Nav {}
-        OutcomeStage {
+        main { id: "content", class: "page content-enter",
             match &*result.read() {
                 None => rsx! { OutcomeGhost { label: "Confirming" } },
                 Some(Ok(())) => rsx! {
@@ -94,5 +94,6 @@ pub fn ConfirmEmail(token: String) -> Element {
                 },
             }
         }
+        Footer {}
     }
 }

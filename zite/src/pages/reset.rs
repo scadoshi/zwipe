@@ -188,6 +188,7 @@ pub fn Reset(token: String) -> Element {
             }
         }
         OutcomeStage {
+            staged: !matches!(current_state, ResetState::Success | ResetState::DeadLink),
             match current_state {
                 ResetState::Success => rsx! {
                     Outcome { title: "Password reset",
