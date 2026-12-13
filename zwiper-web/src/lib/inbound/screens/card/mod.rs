@@ -229,9 +229,11 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     let title = state.screen_title();
     drop(state);
     // Several cards draw their own heading. One card's name heads its docked details on a wide
-    // window, so the page spends no row on a title there; on a phone the title row stays.
-    let titled = status == Status::Several
-        || (docked() && matches!(status, Status::One | Status::Loading));
+    // window, so the page spends no row on a title there; narrower, the header bar carries it as
+    // it does a section's title, the loading title holding its place until the name arrives.
+    let one = matches!(status, Status::One | Status::Loading);
+    let titled = status == Status::Several || (docked() && one);
+    let named = docked() || !one;
 
     let body = match (status, card) {
         (Status::One, Some(card)) => {
@@ -358,7 +360,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     };
 
     rsx! {
-        ScreenFrame { title, titled, named: true, on_hint: move |()| hint_open.set(true), {body} }
+        ScreenFrame { title, titled, named, on_hint: move |()| hint_open.set(true), {body} }
         ContentHintDialog { open: hint_open, content: hint_copy::content(signed_in()) }
         OtagExamplesHost { examples }
         if signed_in() {
