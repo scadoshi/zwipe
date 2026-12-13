@@ -1,4 +1,4 @@
-//! Privacy policy: a feed on the page color, one section per heading under a window-wide rule.
+//! Privacy policy: the reading column centered on the page, one section per heading.
 //!
 //! The copy is zwipe-core's, compiled in, so the app, the website and this
 //! page say the same; there is nothing to load.
@@ -16,11 +16,16 @@ pub fn PrivacyPolicy() -> Element {
     let sections = privacy::sections();
 
     rsx! {
-        ScreenFrame { title: "Privacy policy",
+        ScreenFrame {
+            title: "Privacy policy",
+            title_tail: rsx! {
+                span { class: "stat-chip", "Last updated {PRIVACY_LAST_UPDATED}" }
+            },
             div { class: "screen-content content-enter",
                 div { class: "privacy-content",
                     div { class: "privacy-section",
-                        p { class: "privacy-updated", "Last updated {PRIVACY_LAST_UPDATED}" }
+                        // Where the header carries the title, the date leads the text.
+                        span { class: "stat-chip privacy-updated", "Last updated {PRIVACY_LAST_UPDATED}" }
                         div { dangerous_inner_html: PRIVACY_INTRO_HTML }
                     }
                     for section in sections {

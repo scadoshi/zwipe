@@ -2086,6 +2086,13 @@ body {
         box-sizing: border-box;
     }
 
+    /* The policy's column sits in the middle of the page, its text still
+       left-aligned, under a title that keeps the page's left edge. */
+    .privacy-content {
+        align-self: center;
+        margin-left: 0;
+    }
+
     /* The guides index is a grid of boxes, not a text page, so it takes the
        page width a list page does. A guide itself keeps the reading column. */
     .web-guides:has(> .guide-list) {

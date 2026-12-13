@@ -79,13 +79,18 @@ pub fn HeaderTitle(title: String, #[props(default)] on_hint: Option<Callback<()>
 /// section's title ([`TitleInHeader`]) the host draws [`HeaderTitle`] there
 /// instead.
 #[component]
-pub fn ScreenTitle(title: String, #[props(default)] on_hint: Option<Callback<()>>) -> Element {
+pub fn ScreenTitle(
+    title: String,
+    #[props(default)] on_hint: Option<Callback<()>>,
+    children: Element,
+) -> Element {
     rsx! {
         header { class: "screen-title",
             h1 { class: "screen-title-text", "{title}" }
             if let Some(open) = on_hint {
                 InfoButton { onclick: move |_| open.call(()) }
             }
+            {children}
         }
     }
 }

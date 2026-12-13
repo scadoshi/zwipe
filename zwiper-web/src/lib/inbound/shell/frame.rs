@@ -139,6 +139,7 @@ fn is_open(route: &Route) -> bool {
 /// h1 while the header carries the title. `on_back` gives the screen a back arrow of its own, in
 /// place of the one its route has (or the empty slot where the route has
 /// none).
+/// `title_tail` follows the title on its row where the screen draws it, a fact chip beside it.
 /// While `covered`, a screen of its own is over it (a form's picker on a
 /// phone): it is not painted, focused or tapped, and when the cover comes
 /// off its entrances run again, as a route coming back would.
@@ -150,6 +151,7 @@ pub fn ScreenFrame(
     #[props(default)] named: bool,
     #[props(default)] on_back: Option<Callback<()>>,
     #[props(default)] covered: bool,
+    #[props(default)] title_tail: Option<Element>,
     children: Element,
 ) -> Element {
     let returns = use_screen_returns(covered);
@@ -186,7 +188,7 @@ pub fn ScreenFrame(
             // A titled screen draws its own h1, with the `?` after it from the
             // shell's ScreenHint; the header draws a section's while it carries it.
             if !titled && !in_header {
-                ScreenTitle { title, on_hint }
+                ScreenTitle { title, on_hint, {title_tail} }
             }
             {children}
             WebFooter {}

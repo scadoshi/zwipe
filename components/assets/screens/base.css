@@ -707,6 +707,11 @@ button {
     padding-top: 0;
 }
 
+/* A fact chip after the title and its `?`. */
+.screen-title > .stat-chip {
+    margin-left: var(--space-3);
+}
+
 /* A results list pads its own column, so its title starts on that edge
    with no pad of its own. */
 .card-page-list > .screen-title {

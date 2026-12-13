@@ -928,10 +928,14 @@
     color: var(--text-primary);
 }
 
-/* The revision date over the intro: small and muted. */
+/* The revision date's chip over the intro, where the page's title row does
+   not carry it. */
 .privacy-content .privacy-updated {
-    font-size: 0.75rem;
-    color: var(--ink-text-muted, var(--text-muted));
+    margin-bottom: var(--space-3);
+}
+
+.screen-title + .screen-content .privacy-updated {
+    display: none;
 }
 
 .privacy-content p,
