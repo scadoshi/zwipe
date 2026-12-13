@@ -136,7 +136,9 @@ pub fn AppIconSheet(
             },
             IconRow { label: "Match theme", pick: None, tile: app_theme(), draft }
             for group in THEME_GROUPS {
-                div { class: "pref-section-label", "{group.label}" }
+                div { class: "theme-group-label",
+                    span { class: "theme-group-name", "{group.label}" }
+                }
                 for t in group.themes.iter().copied() {
                     IconRow {
                         label: settings::display_theme_name(t),

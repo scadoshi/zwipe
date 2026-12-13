@@ -169,6 +169,14 @@ body {
     color: var(--logo);
 }
 
+/* An App icon row is plain text with its tile, as a theme row is with its
+   swatches: no frame and no fill until it is picked. */
+.pref-row:has(.app-icon-tile):not(.selected) {
+    border-color: transparent;
+    background: none;
+    color: var(--text-primary);
+}
+
 /* ======================
   specific - home screen
  ======================== */
