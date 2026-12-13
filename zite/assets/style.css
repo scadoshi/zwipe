@@ -573,6 +573,12 @@ h2.panel-title {
     max-width: none;
 }
 
+/* A short message with no form centers its lines; a form keeps its labels'
+   left edge. */
+.outcome:not(:has(form)) {
+    text-align: center;
+}
+
 .outcome h1 {
     margin-bottom: var(--space-5);
 }
