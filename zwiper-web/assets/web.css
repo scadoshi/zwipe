@@ -2207,8 +2207,18 @@ body {
         min-height: 100%;
     }
 
+    /* The card starts right under the title, as any page's content does,
+       where the app centers it in the room below. The title row takes a
+       title's usual height, so a one-line name leaves no empty line above
+       the card. */
     .web-card-page .card-page-image {
         max-width: min(100%, calc(var(--web-card-room) * 488 / 680));
+        margin-block: 0;
+    }
+
+    .web-scroll-screen:has(> .web-card-page) > .screen-title {
+        align-items: center;
+        min-height: 2.25rem;
     }
 }
 
