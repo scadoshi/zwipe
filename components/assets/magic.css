@@ -5265,6 +5265,14 @@ html.keyboard-up .swipe-dock-pair {
     white-space: nowrap;
 }
 
+/* The tail's raise makes it a layer of its own, so its open menu would sit
+   under whatever follows the head. While the menu is open the tail stands
+   over the page. */
+.deck-head-name-tail:has(.more-menu.nav-dropdown-open) {
+    position: relative;
+    z-index: calc(var(--overlay-z, 240) + 1);
+}
+
 .deck-head-name-tail > :first-child {
     margin-left: 0;
 }
