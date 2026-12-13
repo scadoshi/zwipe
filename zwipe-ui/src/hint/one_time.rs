@@ -162,7 +162,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 bullet(vec![text("A row's "), key("?"), text(" says what it does")]),
                 bullet(vec![
                     key("Danger zone"),
-                    text(" at the bottom logs you out or deletes your account"),
+                    text(" at the bottom deletes your account"),
                 ]),
             ],
         ),
@@ -887,7 +887,7 @@ mod tests {
         let account = content_for(OneTimeHint::Profile).unwrap();
         assert_eq!(
             account.blocks[1].plain(),
-            "Danger zone at the bottom logs you out or deletes your account"
+            "Danger zone at the bottom deletes your account"
         );
     }
 
