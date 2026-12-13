@@ -960,10 +960,37 @@ button {
 
 /* Min-version gate blocking screen: on the page color, its h1 on the type
    scale (21px bold) in the text color. */
+/* The one thing on the screen: a title, a line and the way out, centered. */
+.update-required {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 24rem;
+    padding: 0 var(--space-5);
+    box-sizing: border-box;
+    text-align: center;
+}
+
 .update-required-title {
-    margin: 0 0 var(--space-2);
+    margin: 0 0 var(--space-3);
     font-size: 1.3125rem;
     font-weight: 700;
+}
+
+.update-required-line {
+    margin: 0 0 var(--space-5);
+    line-height: 1.6;
+    color: var(--text-primary);
+}
+
+.btn.update-required-store {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    text-decoration: none;
 }
 
 /* =======================

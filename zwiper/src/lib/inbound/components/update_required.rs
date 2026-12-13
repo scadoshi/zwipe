@@ -26,31 +26,21 @@ const STORE_LABEL: &str = "Open App Store";
 pub fn UpdateRequired() -> Element {
     rsx! {
         div { class: "screen",
-            // Empty header bar: frames the top symmetrically with the footer.
-            // The title below is the single "Update required" headline.
-            div { class: "page-header" }
             div { class: "screen-content centered content-enter",
-                div { class: "container-sm",
-                    div { class: "update-required",
-                        h1 { class: "update-required-title", "Update required" }
-                        p { class: "text-muted",
-                            "This version of "
-                            strong { style: "color: var(--palette-3);", "Zwipe" }
-                            " is no longer supported. "
-                            strong { style: "color: var(--accent-primary);", "Update to keep building." }
-                        }
+                div { class: "update-required",
+                    h1 { class: "update-required-title", "Update required" }
+                    p { class: "update-required-line",
+                        "This version of Zwipe is no longer supported. Update to keep building."
                     }
                     a {
-                        class: "btn btn-primary",
+                        class: "btn update-required-store",
                         href: "{WEB_BASE}{STORE_PATH}",
                         target: "_blank",
-                        style: "text-decoration: none; display: block; margin-top: var(--space-4);",
                         "{STORE_LABEL}"
                         icons::ExternalArrow {}
                     }
                 }
             }
-            div { class: "action-bar" }
         }
     }
 }

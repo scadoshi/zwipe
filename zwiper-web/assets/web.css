@@ -733,38 +733,19 @@ body {
 
 .web-dead-end {
     align-self: stretch;
-    text-align: left;
+    padding: var(--space-5) var(--space-4) 0;
+    text-align: center;
 }
 
 .web-dead-end > .screen-title {
+    justify-content: center;
     margin-top: 0;
 }
 
-/* The line and the button start on the title's edge; the button keeps its
-   own width. */
 .web-dead-end-line {
-    max-width: 32rem;
-    margin: 0 var(--space-4) var(--space-5);
+    margin: 0;
     line-height: 1.6;
     color: var(--text-primary);
-}
-
-.web-dead-end > .btn {
-    width: auto;
-    margin-left: var(--space-4);
-    padding-inline: var(--space-5);
-}
-
-/* On a wide window the dead end keeps the page column, its edge where
-   every page's title starts. */
-@media (min-width: 900px) {
-    .web-dead-end {
-        align-self: center;
-        width: 100%;
-        max-width: var(--web-page-max);
-        padding-inline: calc(var(--space-5) - var(--space-4));
-        box-sizing: border-box;
-    }
 }
 
 /* ---- Image preview ----
