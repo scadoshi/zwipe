@@ -199,18 +199,19 @@ fn CardScreen(open: Open) -> Element {
     drop(state);
 
     let on_hint = (status == Status::One).then_some(Callback::new(move |()| hint_open.set(true)));
-    // Several cards draw their own heading; every other state opens with the title.
+    // Several cards draw their own heading and a dead end opens with the title on the page. One
+    // card's name goes in the header bar, as a section's title does, the loading title holding
+    // its place until the name arrives.
     let heading = rsx! {
         ScreenTitle { title: title.clone(), on_hint }
     };
+    let header_title = matches!(status, Status::One | Status::Loading).then(|| title.clone());
     let body = match (status, card) {
         (Status::One, Some(card)) => {
             let sd = card.scryfall_data.clone();
             rsx! {
                 CardColumn {
                     class: "screen-content content-enter card-page",
-                    title,
-                    on_hint,
                     FlippableCardImage { sd, size: ImageSize::Large, sheen: SheenMotion::Drift }
                 }
                 div { class: "action-dock action-dock-right",
@@ -276,14 +277,14 @@ fn CardScreen(open: Open) -> Element {
             }
         },
         (Status::One | Status::Loading, _) => rsx! {
-            CardColumn { class: "screen-content card-page", title, on_hint, CardImageGhost {} }
+            CardColumn { class: "screen-content card-page", CardImageGhost {} }
             CardPageDockGhost {}
         },
     };
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { back: move |()| navigator.go_back() }
+            ScreenHeader { back: move |()| navigator.go_back(), title: header_title, on_hint }
             {body}
         }
         ContentHintDialog { open: hint_open, content: hint_copy::content(true) }
