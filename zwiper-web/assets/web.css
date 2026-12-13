@@ -1583,6 +1583,40 @@ body {
     }
 }
 
+/* ---- The card page's columns on the page's edges ----
+
+   The card page has no title row on a wide window, so its columns take the
+   page's own content edges, where other pages start their titles: the
+   details' text ends on the right edge and, from 1280px, the stats' headings
+   and table text start on the left edge, their first heading level with the
+   card's name. Its stats are plain sections with no panel to lift, so the
+   column needs no side reach. */
+@media (min-width: 900px) {
+    .web-card-page {
+        --web-card-page-edge: calc(max(0px, (100vw - var(--web-page-max)) / 2) + var(--space-5));
+    }
+
+    .web-card-page > .web-swipe-details {
+        right: calc(var(--web-card-page-edge) - var(--panel-pad) - var(--web-dock-panel-reach));
+    }
+}
+
+@media (min-width: 1280px) {
+    .web-card-page > .web-card-stats.web-swipe-stats {
+        left: var(--web-card-page-edge);
+        width: var(--web-dock-panel-width);
+        padding: calc(var(--space-3) + var(--panel-pad)) 0 var(--space-4);
+    }
+
+    .web-card-page > .web-card-stats .data-table :is(th, td):first-child {
+        padding-left: 0;
+    }
+
+    .web-card-page > .web-card-stats .data-table :is(th, td):last-child {
+        padding-right: 0;
+    }
+}
+
 /* ---- The Deck drawer on a wide window ----
 
    From 1280px, where it fits beside the card and the details, Add and
