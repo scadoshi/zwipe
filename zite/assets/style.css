@@ -334,8 +334,6 @@ code {
 
 .outcome-ghost-button {
     display: block;
-    width: 9rem;
-    height: 2.25rem;
 }
 
 .outcome-ghost-line {
@@ -563,7 +561,34 @@ h2.panel-title {
         forms and outcome pages (reset, verify, confirm, unsubscribe, 404)
  ==================== */
 
-/* The way forward under an outcome's message. */
+/* An outcome or its form: one 24rem column in the middle of the page, its
+   text left-aligned in the text color, as the app's sign-in pane is. */
+.outcome {
+    width: 100%;
+    max-width: 24rem;
+    margin: 3rem auto 0;
+}
+
+.outcome .feed {
+    max-width: none;
+}
+
+.outcome h1 {
+    margin-bottom: var(--space-5);
+}
+
+.outcome p,
+.outcome label {
+    color: var(--text-primary);
+}
+
+.outcome label {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+/* The way forward under an outcome's message: buttons the column's width,
+   the form's submit's size. */
 .outcome-actions {
     display: flex;
     flex-wrap: wrap;
@@ -572,11 +597,21 @@ h2.panel-title {
 }
 
 .outcome-actions .btn-action {
-    display: inline-flex;
+    display: flex;
+    flex: 1 1 100%;
     align-items: center;
-    height: 2.25rem;
+    justify-content: center;
+    box-sizing: border-box;
+    height: auto;
     margin: 0;
+    padding: var(--space-4);
+    font-size: 1rem;
     text-decoration: none;
+}
+
+.outcome-ghost-button {
+    width: 100%;
+    height: 3.25rem;
 }
 
 /* One 24rem column as the app's sign-in forms are: heading to the first

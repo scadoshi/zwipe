@@ -15,12 +15,14 @@ pub(crate) fn Outcome(
     children: Element,
 ) -> Element {
     rsx! {
-        Feed {
-            FeedSection {
-                h1 { "{title}" }
-                {children}
-                if let Some(actions) = actions {
-                    div { class: "outcome-actions", {actions} }
+        div { class: "outcome",
+            Feed {
+                FeedSection {
+                    h1 { "{title}" }
+                    {children}
+                    if let Some(actions) = actions {
+                        div { class: "outcome-actions", {actions} }
+                    }
                 }
             }
         }
@@ -33,11 +35,13 @@ pub(crate) fn Outcome(
 #[component]
 pub(crate) fn OutcomeGhost(label: &'static str) -> Element {
     rsx! {
-        Feed {
-            FeedSection {
-                SkeletonBar { class: "outcome-ghost-title" }
-                Skeleton { label, SkeletonBar { class: "outcome-ghost-line" } }
-                div { class: "outcome-actions", OpenAppGhost {} }
+        div { class: "outcome",
+            Feed {
+                FeedSection {
+                    SkeletonBar { class: "outcome-ghost-title" }
+                    Skeleton { label, SkeletonBar { class: "outcome-ghost-line" } }
+                    div { class: "outcome-actions", OpenAppGhost {} }
+                }
             }
         }
     }
