@@ -1,7 +1,8 @@
 //! The Change password drawer.
 
 use components::{
-    AlertDialog, DialogAction, DockAction, DrawerSheet, PasswordFields, icons, use_overlay_back,
+    AlertDialog, DialogAction, DockAction, DrawerSheet, PasswordFields, ResetLinkButton, icons,
+    use_overlay_back,
 };
 use dioxus::prelude::*;
 use zwipe_ui::screens::account::{Action, CANCEL, Dialog, Field, Sheet};
@@ -35,8 +36,13 @@ pub fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
             open,
             title: sheet.title(),
             on_close: move |()| open.set(false),
-            // Save, at the drawer's bottom right.
+            class: "password-sheet",
+            // The reset link at the drawer's bottom left, Save at its bottom right.
             dock: rsx! {
+                ResetLinkButton {
+                    sending: is_loading,
+                    on_send: move |()| driver.dispatch(Action::ForgotPassword),
+                }
                 DockAction {
                     label: save_label,
                     icon: icons::CHECK,
@@ -50,8 +56,6 @@ pub fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
                     new: driver.inputs.get(sheet, Field::NewPassword),
                     confirm: driver.inputs.get(sheet, Field::ConfirmPassword),
                     error: password_error,
-                    forgot_off: is_loading,
-                    on_forgot: move |()| driver.dispatch(Action::ForgotPassword),
                 }
             }
         }

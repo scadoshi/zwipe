@@ -1,25 +1,23 @@
-//! Change password's fields, the same on the web and in the app: the current password with the
-//! way out for someone who no longer knows it under it, then the new password, whose `?` explains
-//! the rules, and its confirmation.
+//! Change password's fields and its reset link button, the same on the web and in the app: the
+//! current password, the new password, whose `?` explains the rules, and its confirmation, with
+//! the way out for someone who no longer knows the current one in the drawer's bottom row.
 
 use dioxus::prelude::*;
 use zwipe_ui::hint::HintTopic;
-use zwipe_ui::screens::account::{FORGOT_PASSWORD, Field};
+use zwipe_ui::screens::account::{EMAIL_RESET_LINK, Field};
 use zwipe_ui::text::sentence_case;
 
-use crate::TextInput;
 use crate::hint::open_topic;
+use crate::{Button, ButtonVariant, TextInput};
 
 /// The three password fields over `current`, `new` and `confirm`. `error` sits under the new
-/// password; "Forgot your password?" calls `on_forgot`, and is off while `forgot_off`.
+/// password.
 #[component]
 pub fn PasswordFields(
     current: Signal<String>,
     new: Signal<String>,
     confirm: Signal<String>,
     error: Option<String>,
-    forgot_off: bool,
-    on_forgot: EventHandler<()>,
 ) -> Element {
     rsx! {
         TextInput {
@@ -29,13 +27,6 @@ pub fn PasswordFields(
             autocomplete: "current-password",
             label: Field::CurrentPassword.label(),
             input_type: "password",
-        }
-        button {
-            class: "form-link",
-            r#type: "button",
-            disabled: forgot_off,
-            onclick: move |_| on_forgot.call(()),
-            {FORGOT_PASSWORD}
         }
         TextInput {
             value: new,
@@ -58,12 +49,26 @@ pub fn PasswordFields(
     }
 }
 
+/// "Email me a reset link", a gray text button for the drawer's bottom row beside Save: it calls
+/// `on_send`, and is off while `sending`.
+#[component]
+pub fn ResetLinkButton(sending: bool, on_send: EventHandler<()>) -> Element {
+    rsx! {
+        Button {
+            variant: ButtonVariant::Action,
+            disabled: sending,
+            onclick: move |_| on_send.call(()),
+            {EMAIL_RESET_LINK}
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn forgot_sits_under_the_current_password_as_a_link() {
+    fn the_new_password_follows_the_current_one_with_nothing_between() {
         let mut dom = VirtualDom::new(|| {
             use_context_provider(|| Signal::new(None::<HintTopic>));
             rsx! {
@@ -72,17 +77,30 @@ mod tests {
                     new: Signal::new(String::new()),
                     confirm: Signal::new(String::new()),
                     error: None,
-                    forgot_off: false,
-                    on_forgot: |()| {},
                 }
             }
         });
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
-        let current = html.find("current_password");
-        let forgot = html.find("Forgot your password?");
-        let new = html.find("new_password");
-        assert!(current < forgot && forgot < new, "{html}");
-        assert!(html.contains(r#"class="form-link""#), "{html}");
+        let between = html
+            .split_once("current_password")
+            .and_then(|(_, rest)| rest.split_once("new_password"))
+            .map(|(between, _)| between);
+        assert!(between.is_some_and(|b| !b.contains("<button")), "{html}");
+        assert!(!html.contains(EMAIL_RESET_LINK), "{html}");
+    }
+
+    #[test]
+    fn the_reset_link_is_a_gray_text_button() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                ResetLinkButton { sending: false, on_send: |()| {} }
+            }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains("btn-action"), "{html}");
+        assert!(!html.contains("btn-primary"), "{html}");
+        assert!(html.contains("Email me a reset link"), "{html}");
     }
 }

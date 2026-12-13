@@ -4,8 +4,8 @@
 use components::icons::{CHECK, DockIcon};
 use components::keys::{SHEET_ENTER, use_sheet_focus};
 use components::{
-    AlertDialog, DialogAction, DrawerSheet, PasswordFields, TOAST_NORMAL, TOAST_QUICK,
-    use_overlay_back,
+    AlertDialog, DialogAction, DrawerSheet, PasswordFields, ResetLinkButton, TOAST_NORMAL,
+    TOAST_QUICK, use_overlay_back,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -26,9 +26,9 @@ use crate::inbound::telemetry;
 /// confirmation has held text or after an attempt; the current one never
 /// is, so a password from before the policy can still be changed. `Save
 /// changes` (or Enter) opens the confirm dialog, whose `Confirm` checks again
-/// and sends. This device stays signed in. `Forgot your password?` under the current one
-/// emails the account a reset link, as the signed-out screen does, for a
-/// user who no longer knows the current one.
+/// and sends. This device stays signed in. `Email me a reset link`, left of
+/// Save, emails the account a reset link, as the signed-out screen does, for
+/// a user who no longer knows the current one.
 #[component]
 pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
     telemetry::use_telemetry_screen(Screen::Profile(ProfileScreen::ChangePassword));
@@ -177,8 +177,13 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
             open,
             title: "Change password",
             on_close: move |()| open.set(false),
-            // Save, at the drawer's bottom right.
+            class: "password-sheet",
+            // The reset link at the drawer's bottom left, Save at its bottom right.
             dock: rsx! {
+                ResetLinkButton {
+                    sending: sending_reset(),
+                    on_send: move |()| forgot.call(()),
+                }
                 button {
                     class: "action-dock-btn {SHEET_ENTER}",
                     "aria-label": if is_loading() { "Saving…" } else { "Save changes" },
@@ -200,8 +205,6 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
                     new: new_password,
                     confirm,
                     error: password_error,
-                    forgot_off: sending_reset(),
-                    on_forgot: move |()| forgot.call(()),
                 }
             }
         }

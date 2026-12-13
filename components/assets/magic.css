@@ -7625,6 +7625,15 @@ button.outcome-split:focus-visible {
     gap: var(--space-2);
 }
 
+/* Change password's row runs the drawer's width, as the Printings row does
+   with its steps: Email me a reset link at the left, Save at the right. */
+.bottom-sheet.password-sheet .sheet-dock {
+    left: 1rem;
+    width: auto;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
 /* A deck's two views are two screens, so their switch reads as tabs: two
    equal halves across the page at a button's height, the same distance from
    the head above and the cards below on both views. */

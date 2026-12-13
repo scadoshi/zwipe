@@ -114,8 +114,9 @@ pub fn pending_check_toast(waited_for: &str, user: &User) -> Toast {
         Toast::normal(ToastKind::Info, CHANGE_LINK_EXPIRED)
     }
 }
-/// The Change password sheet's link under the current password, for a user who no longer knows it.
-pub const FORGOT_PASSWORD: &str = "Forgot your password?";
+/// The Change password sheet's button beside Save that emails the account a reset link, for a
+/// user who no longer knows the current password.
+pub const EMAIL_RESET_LINK: &str = "Email me a reset link";
 /// The toast once the reset link went out, before the address it went to.
 pub const RESET_LINK_SENT: &str = "Reset link sent to";
 
