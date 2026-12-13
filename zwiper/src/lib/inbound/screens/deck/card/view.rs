@@ -3,10 +3,10 @@ use std::collections::{HashMap, HashSet};
 use ::components::featured_strip::FeaturedStrip;
 use components::icons::{self};
 use components::{
-    Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckRowHost, DeckSection,
-    DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog, GroupFold, PickedCopy,
-    TailPlace, Toasts, group_tail, use_group_buy, use_settle, use_stack_details,
-    use_stack_details_sync, use_toast,
+    Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckFacts, DeckHead,
+    DeckRowHost, DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog,
+    GroupFold, MoreMenu, MoreMenuItem, PickedCopy, ScreenHint, TailPlace, Toasts, group_tail,
+    use_group_buy, use_settle, use_stack_details, use_stack_details_sync, use_toast,
 };
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
@@ -19,12 +19,13 @@ use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
-use zwipe_core::domain::deck::{self, Board, Deck};
+use zwipe_core::domain::deck::models::deck_metrics::DeckMetrics;
+use zwipe_core::domain::deck::{Board, Deck};
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::deck::command_zone::Slot;
-use zwipe_ui::deck::copies;
 use zwipe_ui::deck::view::DeckView;
+use zwipe_ui::deck::{copies, warning};
 use zwipe_ui::deck_cards::keys::RowInfo;
 use zwipe_ui::deck_cards::stacks::{
     CardsView, DEAL_DURATION, DEAL_STAGGER_CAP, DealCue, Reveal, deal_delay,
@@ -37,6 +38,7 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_cards::{
     self, Action, Destination, Effect, Op, Place, StackGroup, State,
 };
+use zwipe_ui::screens::deck_view::MoreItem;
 use zwipe_ui::send_to::{self, SendUndo};
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
 
@@ -58,9 +60,23 @@ use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, comp
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
 use crate::inbound::screens::deck::missing_deck;
-use crate::inbound::screens::deck::view::{HeldDeck, OpenOnCards};
+use crate::inbound::screens::deck::view::{DeckMenu, HeldDeck, OpenOnCards};
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 use crate::outbound::{cards_view_store, timer};
+
+/// The head's facts for `deck` as it stands, priced in `currency`: its metrics while it holds a
+/// card, and a warnings count that takes the unpriced cards as one more, as the Profile's does.
+fn head_facts(deck: &Deck, currency: PriceCurrency) -> DeckFacts {
+    let metrics = (!deck.entries.is_empty() || !deck.command_zone_cards.is_empty()).then(|| {
+        DeckMetrics::from_entries_and_command_zone(&deck.entries, &deck.command_zone_cards)
+    });
+    let unpriced = warning::unpriced(&deck.entries, &deck.command_zone_cards, currency);
+    let warnings = deck
+        .warnings
+        .len()
+        .saturating_add(usize::from(!unpriced.is_empty()));
+    DeckFacts::of_profile(&deck.deck_profile, metrics.as_ref(), currency).with_warnings(warnings)
+}
 
 /// The deck cards view's model with the handles that perform its effects.
 /// Copy, so every handler and task holds its own.
@@ -688,6 +704,9 @@ pub fn View(deck_id: Uuid) -> Element {
     let preview_dismissing: Signal<bool> = use_signal(|| false);
 
     let mut deck_cards_hint_open = use_signal(|| false);
+    // The head's `?` opens this screen's guide.
+    let screen_hint = use_signal(|| Some(Callback::new(move |()| deck_cards_hint_open.set(true))));
+    use_context_provider(|| ScreenHint(screen_hint.into()));
     // The stacks' reveal and open card, before the driver, which rekeys it when a printing changes.
     let reveal = components::use_kept("deck reveal", Reveal::default);
 
@@ -754,6 +773,26 @@ pub fn View(deck_id: Uuid) -> Element {
             driver.dispatch(Action::Return(Box::new(place)));
         }
     });
+    // An import that landed changed the deck under this screen, so it loads again.
+    let menu = try_use_context::<DeckMenu>();
+    use_effect(move || {
+        let Some(menu) = menu else {
+            return;
+        };
+        if (menu.imported)() > 0 {
+            let filter = Box::new(filter_builder.peek().clone());
+            driver.dispatch(Action::Load { deck_id, filter });
+        }
+    });
+    let pick = move |item: MoreItem| {
+        if let Some(menu) = menu {
+            menu.pick.call(item);
+        }
+    };
+    let ask_import = use_callback(move |()| pick(MoreItem::ImportCards));
+    let ask_export = use_callback(move |()| pick(MoreItem::ExportCards));
+    let ask_clear = use_callback(move |()| pick(MoreItem::ClearSkips));
+    let ask_delete = use_callback(move |()| pick(MoreItem::DeleteDeck));
     // The view as it stands is kept as the screen goes, for Back to bring it back.
     use_effect(move || {
         let place = driver.model.read().place();
@@ -894,11 +933,21 @@ pub fn View(deck_id: Uuid) -> Element {
     let featured_ghost = model
         .profile()
         .is_none_or(|profile| !zwipe_ui::screens::deck_cards::zone_requests(profile).is_empty());
-    let deck_name = model.profile().map_or_default(|p| p.name.to_string());
+    let deck_name = model.profile().map(|p| p.name.to_string());
     let deck_format = model.profile().and_then(|p| p.format);
-    let deck_power = model.profile().and_then(|p| p.power_level);
-    let deck_tags = model.profile().map_or_default(|p| p.tags.clone());
-    let deck_other_tags = model.profile().map_or_default(|p| p.other_tags.clone());
+    // The head's facts follow the cards as edited here; until they load, the profile's own.
+    let held_deck = model.deck();
+    let has_cards = held_deck
+        .as_ref()
+        .is_some_and(|d| !d.entries.is_empty() || !d.command_zone_cards.is_empty());
+    let facts = held_deck
+        .as_ref()
+        .map(|d| head_facts(d, model.currency()))
+        .or_else(|| {
+            model
+                .profile()
+                .map(|p| DeckFacts::of_profile(p, None, model.currency()))
+        });
     let featured_cards: Vec<(Card, String)> = model
         .featured()
         .into_iter()
@@ -1095,52 +1144,44 @@ pub fn View(deck_id: Uuid) -> Element {
                 // A tap off every card closes the reveal, of a stack card or a featured card; a
                 // card's own tap stops at the card.
                 onclick: move |_| stack_details.dismiss(),
-                ScreenHeader {
-                    back: move |()| driver.dispatch(Action::Back),
-                    title: deck_cards::TITLE,
-                    on_hint: move |()| deck_cards_hint_open.set(true),
-                }
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
 
                 div { class: "screen-content",
 
                 div { class: "deck-cards-column", style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
-                    // Deck identity: name + format/power/tag chips in one
-                    // wrapping row, echoing the zite share page (same stat-chip
-                    // accents).
-                    if !deck_name.is_empty() {
-                        div { class: "deck-cards-header row-enter",
-                            span { class: "deck-cards-header-name", "{deck_name}" }
-                            if let Some(fmt) = deck_format {
-                                span { class: "stat-chip", "{fmt.display_name()}" }
-                            }
-                            if let Some(pl) = deck_power {
-                                span { class: "stat-chip", "{pl.display_name()}" }
-                            }
-                            for tag in deck_tags {
-                                span { key: "{tag}", class: "stat-chip stat-chip-muted", "{deck::deck_tag_label(&tag)}" }
-                            }
-                            for tag in deck_other_tags {
-                                span { key: "{tag}", class: "stat-chip", "{tag.display_name()}" }
-                            }
+                    // The deck's name with its `?` and More menu over its facts, then the switch
+                    // to the deck's Profile, which pushes its route so the OS back returns here.
+                    if let Some(facts) = facts {
+                        DeckHead {
+                            name: deck_name,
+                            facts,
+                            menu: menu.is_some().then(|| rsx! {
+                                MoreMenu {
+                                    id: "deck-cards-more",
+                                    items: vec![
+                                        MoreMenuItem::new(MoreItem::ImportCards.label(), ask_import),
+                                        MoreMenuItem::new(MoreItem::ExportCards.label(), ask_export)
+                                            .disabled(!has_cards),
+                                        MoreMenuItem::danger(MoreItem::ClearSkips.label(), ask_clear)
+                                            .after_break(),
+                                        MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete),
+                                    ],
+                                }
+                            }),
                         }
-                    } else if !loaded {
-                        // Identity ghost in the header's own spot until the
-                        // profile lands.
-                        div { class: "deck-cards-header",
-                            div { class: "skeleton-bar skeleton-deck-list-title" }
-                            span { class: "stat-chip ghost-box", "Commander" }
-                        }
-                    }
-
-                    // Under the header, the switch to the deck's Profile, which pushes its route
-                    // so the OS back returns here.
-                    if deck_name.is_empty() && !loaded {
-                        components::DeckViewSwitchGhost { shown: DeckView::Cards }
-                    } else {
                         components::DeckViewSwitch {
                             shown: DeckView::Cards,
                             on_pick: move |view: DeckView| {
                                 navigator.push(Router::ViewDeck { deck_id, view: Some(view) });
+                            },
+                        }
+                    } else if !loaded {
+                        // The head's ghost in its own spot until the profile lands.
+                        components::DeckHeadGhost {
+                            phone: true,
+                            featured: false,
+                            switch: rsx! {
+                                components::DeckViewSwitchGhost { shown: DeckView::Cards }
                             },
                         }
                     }

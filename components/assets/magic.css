@@ -6263,6 +6263,17 @@ h3.group-heading {
     visibility: hidden !important;
 }
 
+/* The deck's dialogs and drawers, which the Cards' head opens as the
+   Profile's does: they show over a covered Profile, in a box that draws
+   nothing of its own. */
+.deck-over-cards {
+    display: contents;
+}
+
+.screen.profile-covered > .deck-over-cards {
+    visibility: visible !important;
+}
+
 /* ---- Reduced motion ----
    Under prefers-reduced-motion: reduce, this sheet's folds open and shut at
    once and nothing pulses, slides or drops in. An animation the code waits

@@ -474,6 +474,17 @@ pub struct HeldDeck(pub Signal<Option<Deck>>);
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OpenOnCards(pub Signal<Option<Uuid>>);
 
+/// The deck's More menu for the Cards over the Profile: the Profile holds the menu's dialogs and
+/// drawers, so the Cards' head opens them through `pick`. `imported` counts the imports that
+/// landed, each one a reason for the Cards to load the deck again.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DeckMenu {
+    /// Opens a menu item's dialog or drawer.
+    pub pick: Callback<MoreItem>,
+    /// How many imports have landed since the deck opened.
+    pub imported: Signal<u32>,
+}
+
 /// The deck's Cards screen as a full-screen layer over its Profile, where a deck opens: on every
 /// route of the deck but its Profile's (`?view=profile`), sliding in and, while `leaving`, back
 /// out. It sits on the overlay stack, so the OS back closes it first; closing it goes back to the
@@ -559,6 +570,11 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     use_context_provider(|| HeldDeck(held));
     let open_on_cards = use_signal(|| None::<Uuid>);
     use_context_provider(|| OpenOnCards(open_on_cards));
+    let mut imported = use_signal(|| 0_u32);
+    use_context_provider(|| DeckMenu {
+        pick: Callback::new(move |item: MoreItem| driver.dispatch(Action::More(item))),
+        imported,
+    });
     use_effect(move || {
         let mut held = held;
         let shown = driver.model.read().deck().cloned();
@@ -830,20 +846,34 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 }
             }
 
-            HeldConfirmDialog {
-                open: driver.dialogs.delete,
-                title: Dialog::Delete.title(),
-                cancel: deck_view::CANCEL,
-                confirm: deck_view::DELETE,
-                on_confirm: attempt_delete,
-                {delete_body}
-            }
+            // What the head's More menu opens stays in sight while the Cards cover the Profile,
+            // whose head opens it too.
+            div { class: "deck-over-cards",
+                HeldConfirmDialog {
+                    open: driver.dialogs.delete,
+                    title: Dialog::Delete.title(),
+                    cancel: deck_view::CANCEL,
+                    confirm: deck_view::DELETE,
+                    on_confirm: attempt_delete,
+                    {delete_body}
+                }
 
-            MoreButtons {
-                dialogs: driver.dialogs,
-                share_url: share_url,
-                share_body: share_body,
-                ondispatch: move |action| driver.dispatch(action),
+                MoreButtons {
+                    dialogs: driver.dialogs,
+                    share_url: share_url,
+                    share_body: share_body,
+                    ondispatch: move |action| driver.dispatch(action),
+                }
+                ImportDeckDrawer {
+                    deck_id,
+                    open: driver.import_open,
+                    on_imported: move |()| {
+                        driver.dispatch(Action::Load(deck_id));
+                        let landed = *imported.peek();
+                        imported.set(landed.saturating_add(1));
+                    },
+                }
+                ExportDeckDrawer { deck_id, open: driver.export_open }
             }
 
             CloneDeckDialog {
@@ -857,13 +887,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
             }
 
             OneTimeHintDialog { open: first_deck_hint_open, hint: OneTimeHint::FirstDeck }
-
-            ImportDeckDrawer {
-                deck_id,
-                open: driver.import_open,
-                on_imported: move |()| driver.dispatch(Action::Load(deck_id)),
-            }
-            ExportDeckDrawer { deck_id, open: driver.export_open }
 
             if cards_layer.shown() {
                 CardsLayer {
