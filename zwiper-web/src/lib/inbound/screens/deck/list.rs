@@ -101,7 +101,7 @@ pub fn DeckList() -> Element {
         }
     });
 
-    let on_create = move |_| {
+    let on_create = move |_: ()| {
         let at_limit = session.peek().as_ref().is_some_and(|s| {
             s.user.email_verified_at.is_none()
                 && decks
@@ -188,9 +188,7 @@ pub fn DeckList() -> Element {
                     } else if loading {
                         components::DeckListGhost {}
                     } else if !show_rows {
-                        div { class: "message-empty",
-                            span { class: "chip-note", "No decks" }
-                        }
+                        components::DeckListEmpty { on_create: move |()| on_create(()) }
                     } else if let Some(shown) = shown {
                         if shown.is_empty() {
                             div { class: "message-empty",
@@ -221,7 +219,7 @@ pub fn DeckList() -> Element {
                     class: if loading { "action-dock-btn ghost-box" } else { "action-dock-btn" },
                     "aria-label": "Create",
                     disabled: loading,
-                    onclick: on_create,
+                    onclick: move |_| on_create(()),
                     DockIcon { path: PLUS }
                 }
             }

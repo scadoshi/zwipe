@@ -35,8 +35,14 @@ pub const TAGS: &str = "Tags";
 /// The line in place of the list when the decks failed to load.
 pub const LOAD_FAILED: &str = "Couldn't load decks";
 
-/// The line in place of the list when the user has no deck.
-pub const NO_DECKS: &str = "No decks";
+/// The title in place of the list when the user has no deck.
+pub const NO_DECKS: &str = "No decks yet";
+
+/// The line under [`NO_DECKS`].
+pub const NO_DECKS_LINE: &str = "Start one and swipe cards into it, or import a decklist.";
+
+/// The empty list's button.
+pub const CREATE_DECK: &str = "Create deck";
 
 /// The line above the groups when Show lets no deck through.
 pub const NO_MATCH: &str = "No decks match";
