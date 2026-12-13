@@ -1152,22 +1152,25 @@ pub fn View(deck_id: Uuid) -> Element {
                     // The deck's name with its `?` and More menu over its facts, then the switch
                     // to the deck's Profile, which pushes its route so the OS back returns here.
                     if let Some(facts) = facts {
-                        DeckHead {
-                            name: deck_name,
-                            facts,
-                            menu: menu.is_some().then(|| rsx! {
-                                MoreMenu {
-                                    id: "deck-cards-more",
-                                    items: vec![
-                                        MoreMenuItem::new(MoreItem::ImportCards.label(), ask_import),
-                                        MoreMenuItem::new(MoreItem::ExportCards.label(), ask_export)
-                                            .disabled(!has_cards),
-                                        MoreMenuItem::danger(MoreItem::ClearSkips.label(), ask_clear)
-                                            .after_break(),
-                                        MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete),
-                                    ],
-                                }
-                            }),
+                        // The gap to the switch is the Profile's, so the switch holds its place between them.
+                        div { style: "margin-bottom: var(--panel-gap);",
+                            DeckHead {
+                                name: deck_name,
+                                facts,
+                                menu: menu.is_some().then(|| rsx! {
+                                    MoreMenu {
+                                        id: "deck-cards-more",
+                                        items: vec![
+                                            MoreMenuItem::new(MoreItem::ImportCards.label(), ask_import),
+                                            MoreMenuItem::new(MoreItem::ExportCards.label(), ask_export)
+                                                .disabled(!has_cards),
+                                            MoreMenuItem::danger(MoreItem::ClearSkips.label(), ask_clear)
+                                                .after_break(),
+                                            MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete),
+                                        ],
+                                    }
+                                }),
+                            }
                         }
                         components::DeckViewSwitch {
                             shown: DeckView::Cards,

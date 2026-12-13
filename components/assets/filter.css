@@ -212,6 +212,7 @@
 
 :not(.tag-chip) > .input-clear-btn.clear-x {
     --clear-size: 1.75rem;
+    --x-size: 0.6875rem;
     --chip-radius: calc(var(--clear-size) * 14 / 36);
     width: var(--clear-size);
     height: var(--clear-size);

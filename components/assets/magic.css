@@ -21,6 +21,12 @@
     font-size: 0.75rem;
 }
 
+/* They round as the kit's chips do, at 14/36 of their height, so none reads
+   as a pill. */
+:is(.detail-chip, .chip-note, .chip-xs, .tag-chip, .card-row-price, .card-row-stat, .card-action-btn, .card-flip-button, .badge-verified, .badge-unverified, .badge-expiry) {
+    --chip-radius: min(var(--panel-radius), calc(var(--chip-h) * 14 / 36));
+}
+
 /* The app's own controls that can be pressed cast the kit's control shadow,
    as the kit's do: a button, a link, a role=button or a label that stands
    in for one (the phone nav's search square), never a span of the same
