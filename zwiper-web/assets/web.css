@@ -734,16 +734,16 @@ body {
 .web-dead-end {
     align-self: stretch;
     padding: var(--space-5) var(--space-4) 0;
-    text-align: center;
+    text-align: left;
 }
 
 .web-dead-end > .screen-title {
-    justify-content: center;
     margin-top: 0;
 }
 
 .web-dead-end-line {
     margin: 0;
+    padding-inline: var(--space-4);
     line-height: 1.6;
     color: var(--text-primary);
 }
@@ -2069,25 +2069,32 @@ body {
 }
 
 /* ---- Text pages ----
-   The privacy policy, About's changelog and the guides: on a wide window the
-   shared reading column, on the page title's left edge. */
+   The privacy policy, About's changelog, the guides and a dead end's line:
+   on a wide window one shared reading column in the middle of the page, its
+   text left-aligned, under a title that keeps the page's left edge. */
 @media (min-width: 900px) {
     .privacy-content,
     .changelog-screen,
     .web-guides {
-        align-self: flex-start;
+        align-self: center;
         width: 100%;
         max-width: calc(var(--reading-max) + 2 * var(--space-5));
-        margin-left: max(0px, calc((100% - var(--web-page-max)) / 2));
         padding: 0 var(--space-5) var(--space-4);
         box-sizing: border-box;
     }
 
-    /* The policy's column sits in the middle of the page, its text still
-       left-aligned, under a title that keeps the page's left edge. */
-    .privacy-content {
+    .web-dead-end {
         align-self: center;
-        margin-left: 0;
+        width: 100%;
+        max-width: var(--web-page-max);
+        padding-inline: calc(var(--space-5) - var(--space-4));
+        box-sizing: border-box;
+    }
+
+    .web-dead-end-line {
+        max-width: var(--reading-max);
+        margin-inline: auto;
+        padding-inline: var(--space-4);
     }
 
     /* The guides index is a grid of boxes, not a text page, so it takes the

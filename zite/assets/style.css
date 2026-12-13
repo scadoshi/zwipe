@@ -573,10 +573,19 @@ h2.panel-title {
     max-width: none;
 }
 
-/* A short message with no form centers its lines; a form keeps its labels'
-   left edge. */
+/* A message with no form reads in the site's reading column, as its text
+   pages do, with its button at its own width. */
 .outcome:not(:has(form)) {
-    text-align: center;
+    max-width: none;
+}
+
+.outcome:not(:has(form)) .feed {
+    max-width: var(--reading-max);
+}
+
+.outcome:not(:has(form)) .outcome-actions > :is(.link-btn, .btn-action) {
+    flex: 0 0 auto;
+    padding-inline: var(--space-5);
 }
 
 .outcome h1 {
@@ -942,7 +951,7 @@ nav .card-search-label.nav-icon svg {
    edge, as the guide and changelog pages below do. */
 .feed {
     max-width: var(--reading-max);
-    margin-inline: 0;
+    margin-inline: auto;
 }
 
 /* Headings the kit's feed leaves at the browser's size: a section's h3. */
