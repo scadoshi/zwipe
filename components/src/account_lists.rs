@@ -83,7 +83,6 @@ pub fn AccountLists(
                 PlainRow { label: MoreItem::DeleteAccount.label(),
                     Button {
                         variant: ButtonVariant::Action,
-                        danger: true,
                         onclick: move |_| on_delete.call(()),
                         {model::DELETE}
                     }
