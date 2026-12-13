@@ -8,7 +8,9 @@
 //! page color: rows of art tiles on the ball's lines of latitude, each tile
 //! flat on the ball and cut to its own cell, so none reaches a neighbor. Nothing shows before it is loaded: the cards stay hidden until
 //! every image has loaded, and one that fails keeps the sphere hidden while
-//! the page works. The host holds its header and footer back through the
+//! the page works. A card that would stay off the window or behind a solid box of the page is
+//! never made, and where the browser asks to spare data there is no sphere at all. The host
+//! holds its header and footer back through the
 //! `data-header` attribute on the `.opening` element, which keeps their boxes
 //! so nothing shifts when they appear.
 
@@ -137,6 +139,14 @@ const stop = () => {
 addEventListener('resize', soon);
 changes.observe(document.body, { childList: true, subtree: true });
 soon();";
+
+/// Whether the browser asks the page to go easy on data, so the sphere and its images are left
+/// out: the visitor has data saving on (`save_data`), or the browser rates the connection as
+/// slow. `effective_type` is that rating (`navigator.connection.effectiveType`), empty where the
+/// browser gives none.
+fn spares_data(save_data: bool, effective_type: &str) -> bool {
+    save_data || matches!(effective_type, "slow-2g" | "2g" | "3g")
+}
 
 /// A box on the window, in CSS pixels from the window's top left corner.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -659,6 +669,9 @@ fn spots(scene: &Scene) -> Vec<Spot> {
 pub fn Opening(#[props(default)] covers: String, children: Element) -> Element {
     let mut state = use_signal(|| OpeningState::start(false));
     let mut scene = use_signal(|| None::<Scene>);
+    // Whether the sphere is left out to spare the visitor's data. It is read once, with the
+    // rest of the probe.
+    let mut spare = use_signal(|| false);
     // The cells whose images have loaded.
     let mut loaded = use_signal(Vec::<usize>::new);
     let mut failed = use_signal(|| false);
@@ -672,7 +685,8 @@ pub fn Opening(#[props(default)] covers: String, children: Element) -> Element {
         "{measure}\n\
          let seen = false;\
          try {{ seen = sessionStorage.getItem('{SEEN_KEY}') === '1'; sessionStorage.setItem('{SEEN_KEY}', '1'); }} catch (_) {{}}\
-         dioxus.send([seen, matchMedia('(prefers-reduced-motion: reduce)').matches, measure()]);"
+         const link = navigator.connection;\
+         dioxus.send([seen, matchMedia('(prefers-reduced-motion: reduce)').matches, link ? link.saveData === true : false, (link && link.effectiveType) || '', measure()]);"
     );
     let watch = format!(
         "{measure}\n{}",
@@ -682,15 +696,22 @@ pub fn Opening(#[props(default)] covers: String, children: Element) -> Element {
         let probe = probe.clone();
         async move {
             let mut probe = document::eval(&probe);
-            let (seen, reduced, measured) = probe
-                .recv::<(bool, bool, Measure)>()
+            let (seen, reduced, save_data, effective_type, measured) = probe
+                .recv::<(bool, bool, bool, String, Measure)>()
                 .await
-                .unwrap_or((true, true, (FALLBACK_VIEW.0, FALLBACK_VIEW.1, Vec::new())));
+                .unwrap_or((
+                    true,
+                    true,
+                    false,
+                    String::new(),
+                    (FALLBACK_VIEW.0, FALLBACK_VIEW.1, Vec::new()),
+                ));
             let mut next = OpeningState::start(seen);
             if reduced {
                 next = next.on(Input::ReducedMotion);
             }
             state.set(next);
+            spare.set(spares_data(save_data, &effective_type));
             scene.set(Some(Scene::from(measured)));
             if !seen {
                 sleep(CAP).await;
@@ -711,7 +732,12 @@ pub fn Opening(#[props(default)] covers: String, children: Element) -> Element {
             }
         }
     });
-    let spots = use_memo(move || scene.read().as_ref().map(spots).unwrap_or_default());
+    let spots = use_memo(move || {
+        if spare() {
+            return Vec::new();
+        }
+        scene.read().as_ref().map(spots).unwrap_or_default()
+    });
     use_effect(move || {
         let spots = spots.read();
         let loaded = loaded.read();
@@ -1026,6 +1052,18 @@ mod tests {
             }],
         };
         assert!(spots(&scene).is_empty());
+    }
+
+    #[test]
+    fn data_saving_or_a_slow_connection_leaves_the_sphere_out() {
+        assert!(spares_data(true, "4g"));
+        assert!(spares_data(true, ""));
+        for slow in ["slow-2g", "2g", "3g"] {
+            assert!(spares_data(false, slow), "{slow}");
+        }
+        // A fast connection, and a browser that says nothing of it, get the sphere.
+        assert!(!spares_data(false, "4g"));
+        assert!(!spares_data(false, ""));
     }
 
     #[test]
