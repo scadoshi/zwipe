@@ -328,14 +328,22 @@ fn save_waits_for_a_name() {
     assert!(state.is_filled());
     let _ = state.update(Action::SetName(String::new()));
     assert!(!state.is_filled(), "a cleared name holds Save again");
+    let _ = state.update(Action::SetName("   ".to_owned()));
+    assert!(!state.is_filled(), "spaces alone are not a name");
+    assert!(state.update(Action::Save).is_empty(), "spaces alone send nothing");
+    assert!(!state.is_saving());
 }
 
 #[test]
 fn save_refuses_a_bad_name_inline() {
     let mut state = create();
-    let _ = state.update(Action::SetName("   ".to_owned()));
+    let _ = state.update(Action::SetName("x".repeat(65)));
+    assert!(state.is_filled(), "a long name holds text");
     assert!(state.update(Action::Save).is_empty());
-    assert_eq!(state.name_error(), Some("Deck name is required"));
+    assert_eq!(
+        state.name_error(),
+        Some("Deck names are 1 to 64 characters")
+    );
     assert!(!state.is_saving());
 }
 

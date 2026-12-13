@@ -856,10 +856,11 @@ impl State {
     }
 
     /// Whether the fields a deck needs hold text, which Save waits for. Only the name is
-    /// required; every other field may stay empty.
+    /// required; every other field may stay empty. Whitespace alone doesn't count, since
+    /// the name is trimmed before it is judged.
     #[must_use]
     pub fn is_filled(&self) -> bool {
-        !self.values.name.is_empty()
+        !self.values.name.trim().is_empty()
     }
 
     /// Whether the name's error line is showing, which holds Save.
