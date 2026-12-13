@@ -361,20 +361,27 @@ button {
     cursor: default;
 }
 
-/* The deck form: Profile, Tags and Budget as full-width sections, each a bold h2 over one
-   column at a readable width, divided by full-bleed rules with none after the last. */
+/* The deck form: Profile, Tags and Budget as sections, each a bold h2 over one column at a
+   readable width, set apart by the same gap Settings leaves between its sections. */
 .deck-form {
     width: 100%;
     text-align: left;
 }
 
 .deck-form .form-section {
-    padding: 1.75rem 1.5rem 2rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+    padding-inline: 1.5rem;
 }
 
-.deck-form .form-section:last-child {
-    border-bottom: 0;
+.deck-form .form-section:first-of-type {
+    padding-top: 1.75rem;
+}
+
+.deck-form .form-section:last-of-type {
+    padding-bottom: 2rem;
+}
+
+.deck-form .form-section + .form-section {
+    margin-top: var(--space-5);
 }
 
 .deck-form .form-section > * {
