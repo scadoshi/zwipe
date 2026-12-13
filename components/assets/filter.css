@@ -125,7 +125,7 @@
 .chip-remove:focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
-    border-radius: 0.2em;
+    border-radius: calc(0.2em * var(--corner-scale, 1));
 }
 
 /* A compact field in the kit's clear wrap keeps the compact spacing under

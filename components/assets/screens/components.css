@@ -348,7 +348,7 @@
 .skeleton-card-thumb {
     width: 2.6rem;
     height: 1.9rem;
-    border-radius: 0.3rem;
+    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--space-2)));
     flex: 0 0 auto;
 }
 

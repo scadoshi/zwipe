@@ -979,7 +979,7 @@
     color: color-mix(in srgb, var(--ink-accent-primary, var(--accent-primary)) 70%, var(--text-primary));
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
-    border-radius: 0.2em;
+    border-radius: calc(0.2em * var(--corner-scale, 1));
 }
 
 /* ==============================

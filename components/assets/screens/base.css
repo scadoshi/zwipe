@@ -164,8 +164,8 @@ button {
 /* A text Button floating in a dock (the deck view's Cards, the maybeboard's
    action): the bar is its chrome. */
 .action-dock > .btn-action {
-    margin: var(--dock-inset) 0;
-    border-radius: max(0.15rem, calc(var(--dock-radius) - 1px - var(--dock-inset)));
+    margin: 0;
+    border-radius: var(--chip-radius);
     border: none;
     box-shadow: none;
     background: transparent;
