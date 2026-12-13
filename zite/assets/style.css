@@ -632,6 +632,40 @@ h2.panel-title {
     height: 3.25rem;
 }
 
+/* The account link pages (reset, verify, confirm email): the outcome in the
+   kit's pane, centered over the card sphere, 3rem under the nav and inset 1rem
+   on a phone with the cards around it. The page's own fill would hide the
+   sphere; the nav stays on the page color above it. */
+.page.auth-stage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    max-width: none;
+    padding: 3rem var(--space-4);
+    background-color: transparent;
+}
+
+/* The site's nav carries the logo, so the opening's own stays out. */
+.opening .opening-logo {
+    display: none;
+}
+
+.auth-pane .outcome {
+    max-width: none;
+    margin: 0;
+}
+
+.auth-pane .outcome .feed {
+    max-width: none;
+}
+
+.auth-pane .outcome .outcome-actions > :is(.link-btn, .btn-action) {
+    flex: 1 1 100%;
+    padding: var(--space-4);
+}
+
 /* One 24rem column as the app's sign-in forms are: heading to the first
    label 1.5rem, the last field to the button 1.5rem (its group's 1rem plus
    this); the labels' own rhythm is .form-group's. */

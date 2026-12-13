@@ -7603,6 +7603,18 @@ button.outcome-split:focus-visible {
     }
 }
 
+/* The pane a page centers over the sphere: the web app's sign-in screens and
+   zwipe.net's account link pages. Each host lays out the stage around it. */
+.auth-stage > .auth-pane {
+    width: 100%;
+    max-width: 24rem;
+    box-sizing: border-box;
+    padding: var(--space-5);
+    background-color: var(--bg-primary);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-md);
+}
+
 /* A sample of what to type inside a hint: a tinted tag in the example color
    with no outline, so it is neither the sentence nor a key chip naming a
    button. It never breaks across lines. */

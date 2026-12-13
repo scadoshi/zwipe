@@ -7,7 +7,7 @@ mod stats_strip;
 pub(crate) use card_search::NavCardSearch;
 pub(crate) use featured_flavor::{FeaturedFlavor, dismiss_flavor_overlay};
 pub(crate) use open_app::{OpenApp, OpenAppGhost};
-pub(crate) use outcome::{Outcome, OutcomeGhost};
+pub(crate) use outcome::{Outcome, OutcomeGhost, OutcomeStage};
 pub(crate) use page_meta::PageMeta;
 pub(crate) use stats_strip::StatsStrip;
 

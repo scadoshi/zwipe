@@ -7,7 +7,7 @@ use zwipe_ui::account::Password;
 use zwipe_ui::text::sentence_case;
 use zwipe_ui::write_repeat::{self, FormAnswer, FormNote, FormRepeat};
 
-use crate::components::{OpenApp, Outcome, PageMeta};
+use crate::components::{OpenApp, Outcome, OutcomeStage, PageMeta};
 use crate::{Nav, api};
 
 #[derive(Clone, PartialEq)]
@@ -187,7 +187,7 @@ pub fn Reset(token: String) -> Element {
                 }
             }
         }
-        main { id: "content", class: "page content-enter",
+        OutcomeStage {
             match current_state {
                 ResetState::Success => rsx! {
                     Outcome { title: "Password reset",

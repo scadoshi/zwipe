@@ -642,7 +642,8 @@ body {
 /* ---- Sign-in pane ---- */
 
 /* The sign-in screens: a pane centered over the card sphere, inset 16px on a
-   phone with the cards around it. Its content sits above the sphere, the footer on the page color. */
+   phone with the cards around it. Its content sits above the sphere, the footer on the page color.
+   The pane's own box is the kit's (magic.css), which zwipe.net's account link pages share. */
 .auth-stage {
     position: relative;
     z-index: 1;
@@ -651,16 +652,6 @@ body {
     justify-content: center;
     align-items: flex-start;
     padding: 3rem var(--space-4);
-}
-
-.auth-stage > .auth-pane {
-    width: 100%;
-    max-width: 24rem;
-    box-sizing: border-box;
-    padding: var(--space-5);
-    background-color: var(--bg-primary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-md);
 }
 
 /* Over the footer rule that clears a screen's last block of its bottom
