@@ -91,22 +91,21 @@ const MEASURE_JS: &str = r"const measure = () => {
     })];
 };";
 
-/// Waits in the page until the layout can be measured: every stylesheet in and then the fonts
-/// they ask for loaded, or [`STYLED_CAP_MS`] gone by. The app can mount before its last
-/// stylesheet or its font lands, and boxes measured then are not where the page puts them. The
-/// fonts only start to load once the page is laid out, so it is laid out before they are
-/// waited for.
-const STYLED_JS: &str = r#"await Promise.race([
+/// Waits in the page until the layout can be measured: the page loaded, which takes every
+/// stylesheet, and then the fonts they ask for, or [`STYLED_CAP_MS`] gone by. The app can mount
+/// before its last stylesheet or its font lands, and boxes measured then are not where the page
+/// puts them. The fonts only start to load once the page is laid out, so it is laid out before
+/// they are waited for.
+const STYLED_JS: &str = r"await Promise.race([
     (async () => {
-        const links = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((link) => !link.sheet);
-        await Promise.all(links.map(
-            (link) => new Promise((done) => { link.addEventListener('load', done); link.addEventListener('error', done); }),
-        ));
+        if (document.readyState !== 'complete') {
+            await new Promise((done) => addEventListener('load', done, { once: true }));
+        }
         void document.body.offsetHeight;
         await document.fonts.ready;
     })(),
     new Promise((done) => setTimeout(done, __CAP__)),
-]);"#;
+]);";
 
 /// The longest the layer waits for the page's styles before it measures, in milliseconds.
 const STYLED_CAP_MS: u32 = 1500;
