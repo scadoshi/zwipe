@@ -2201,7 +2201,7 @@ body {
        the dock, the page a screen tall so the footer starts below the fold;
        the eye opens its details. */
     .web-card-page {
-        --web-card-room: calc(100dvh - var(--app-nav-h) - var(--screen-title-h) - 7rem);
+        --web-card-room: calc(100dvh - var(--app-nav-h) - var(--space-4) - 7rem);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -2213,20 +2213,12 @@ body {
         min-height: 100%;
     }
 
-    /* The card starts right under the title, as any page's content does,
-       where the app centers it in the room below. The title row takes a
-       title's usual height, so a one-line name leaves no empty line above
-       the card, and never shrinks below its text, so a two-line name keeps
-       its gaps in a window-tall screen. */
+    /* The header carries the card's name, so the card starts right under
+       it, as any page's content does, where the app centers it in the room
+       below. */
     .web-card-page .card-page-image {
         max-width: min(100%, calc(var(--web-card-room) * 488 / 680));
         margin-block: 0;
-    }
-
-    .web-scroll-screen:has(> .web-card-page) > .screen-title {
-        flex-shrink: 0;
-        align-items: center;
-        min-height: 2.25rem;
     }
 }
 
