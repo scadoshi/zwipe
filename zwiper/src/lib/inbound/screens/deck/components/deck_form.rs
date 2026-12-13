@@ -379,7 +379,7 @@ pub(crate) fn DeckForm(open: Open) -> Element {
     let mode = state.mode();
     let status = state.status();
     let saving = state.is_saving();
-    let submit_held = state.submit_held();
+    let submit_held = state.submit_held() || !state.is_filled();
     let save_label = state.save_label();
     drop(state);
     let dispatch = move |action: Action| driver.dispatch(action);
@@ -415,8 +415,8 @@ pub(crate) fn DeckForm(open: Open) -> Element {
             }
 
             // Save as the action dock's checkmark, pinned bottom right, while
-            // there is something to save; dimmed while the save is out or
-            // the name's error line shows.
+            // there is something to save; dimmed while the save is out, the
+            // name is empty or the name's error line shows.
             if let Some(label) = save_label {
                 div { class: "action-dock action-dock-right",
                     DockAction {

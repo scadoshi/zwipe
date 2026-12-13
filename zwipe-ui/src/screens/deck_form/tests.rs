@@ -319,8 +319,21 @@ fn the_name_error_holds_save_while_it_shows() {
 }
 
 #[test]
+fn save_waits_for_a_name() {
+    let mut state = create();
+    assert!(!state.is_filled());
+    assert!(state.update(Action::Save).is_empty(), "an empty form sends nothing");
+    assert_eq!(state.name_error(), None);
+    let _ = state.update(Action::SetName("Burn".to_owned()));
+    assert!(state.is_filled());
+    let _ = state.update(Action::SetName(String::new()));
+    assert!(!state.is_filled(), "a cleared name holds Save again");
+}
+
+#[test]
 fn save_refuses_a_bad_name_inline() {
     let mut state = create();
+    let _ = state.update(Action::SetName("   ".to_owned()));
     assert!(state.update(Action::Save).is_empty());
     assert_eq!(state.name_error(), Some("Deck name is required"));
     assert!(!state.is_saving());

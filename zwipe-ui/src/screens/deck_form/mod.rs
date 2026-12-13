@@ -846,6 +846,13 @@ impl State {
         self.tag_list(picker)
     }
 
+    /// Whether the fields a deck needs hold text, which Save waits for. Only the name is
+    /// required; every other field may stay empty.
+    #[must_use]
+    pub fn is_filled(&self) -> bool {
+        !self.values.name.is_empty()
+    }
+
     /// Whether the name's error line is showing, which holds Save.
     #[must_use]
     pub fn submit_held(&self) -> bool {
@@ -1552,7 +1559,7 @@ impl State {
     }
 
     fn save(&mut self) -> Vec<Effect> {
-        if self.saving || self.status != Status::Ready {
+        if self.saving || self.status != Status::Ready || !self.is_filled() {
             return Vec::new();
         }
         if let Some(error) = name_error(&self.values.name) {

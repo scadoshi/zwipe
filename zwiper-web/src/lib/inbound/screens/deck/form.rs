@@ -358,7 +358,7 @@ fn DeckForm(open: Open) -> Element {
     let state = model.read();
     let status = state.status();
     let save_label = state.save_label();
-    let held = state.is_saving() || state.submit_held();
+    let held = state.is_saving() || state.submit_held() || !state.is_filled();
     drop(state);
     let dispatch = move |action: Action| driver.dispatch(action);
     let mut hint_open = driver.hint_open;
