@@ -277,6 +277,7 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
       copy.remove();
       body.style.width = ''; body.style.height = '';
       pop.classList.remove('popout-morphing');
+      if (opening) place(S, pop, false);
       if (pop.fitLater) { pop.fitLater = false; fitRows(pop, pop.querySelector(S.body + ' > .panel-body')); }
       if (!opening) { pop.classList.remove('popout-closing', 'popout-placed'); if (S.source) land(S.source); }
       if (S.end === end) S.end = null;
@@ -313,7 +314,9 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
   P.open = (id) => {
     const S = P.all[id], pop = document.getElementById(id);
     if (!S || !pop) return;
-    const follow = (e) => { if (!place(S, pop, e.type === 'resize')) { removeEventListener('resize', follow); removeEventListener('scroll', follow, true); if (S.follow === follow) S.follow = null; } };
+    // Mid-morph the box's size is the animation's, not its own, so a scroll or resize then would
+    // place it by a width it is only passing through; the morph's end places it instead.
+    const follow = (e) => { if (pop.classList.contains('popout-morphing')) return; if (!place(S, pop, e.type === 'resize')) { removeEventListener('resize', follow); removeEventListener('scroll', follow, true); if (S.follow === follow) S.follow = null; } };
     if (pop.classList.contains('popout-placed') && !pop.classList.contains('popout-closing')) { place(S, pop, true); return; }
     if (S.end) S.end();
     const pressed = S.anchor;
