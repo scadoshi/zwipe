@@ -2094,7 +2094,7 @@ body {
     .web-dead-end-line {
         max-width: var(--reading-max);
         margin-inline: auto;
-        padding-inline: var(--space-4);
+        padding-inline: 0;
     }
 
     /* The guides index is a grid of boxes, not a text page, so it takes the
