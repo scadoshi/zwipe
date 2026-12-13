@@ -901,7 +901,7 @@
     text-align: left;
 }
 
-/* A feed on the page color: each section under a window-wide rule (magic.css), no box. */
+/* Sections on the page color, set apart by their headings and spacing. */
 .privacy-content {
     display: flex;
     flex-direction: column;
@@ -909,13 +909,8 @@
     line-height: 1.6;
 }
 
-.privacy-section {
-    position: relative;
-    padding-block: var(--space-5);
-}
-
-.privacy-section:first-child {
-    padding-top: 0;
+.privacy-section + .privacy-section {
+    margin-top: var(--space-5);
 }
 
 .privacy-section > :first-child {

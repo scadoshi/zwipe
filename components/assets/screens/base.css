@@ -282,7 +282,7 @@ button {
 }
 
 /* A signed-out form: one column under the title (24rem on a wide window),
-   its submit 2.5rem under the last field, and its ways onward as plain
+   its submit 1.5rem under the last field, and its ways onward as plain
    links in a row under that. */
 .auth-form {
     align-self: flex-start;
@@ -291,8 +291,9 @@ button {
     box-sizing: border-box;
 }
 
+/* The last field's own 1rem margin plus this makes the 1.5rem. */
 .auth-form .form-submit {
-    margin-top: 2.5rem;
+    margin-top: var(--space-2);
 }
 
 /* Check your email's line, a text line's 1.5rem over the link under it. */

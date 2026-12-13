@@ -26,7 +26,7 @@ pub const PRIVACY_LAST_UPDATED: &str = "December 2026";
 
 /// The policy's opening paragraph. Each app renders it under its own
 /// "Privacy policy" heading, beside the [`PRIVACY_LAST_UPDATED`] chip.
-pub const PRIVACY_INTRO_HTML: &str = r#"<p>Zwipe is a <a href="https://magic.wizards.com/en">Magic: The Gathering</a> deck builder for mobile. This policy describes what data we collect, how we use it, and your rights.</p>"#;
+pub const PRIVACY_INTRO_HTML: &str = r#"<p>Zwipe is a <a href="https://magic.wizards.com/en">Magic: The Gathering</a> deck builder for mobile and the web. This policy describes what data we collect, how we use it, and your rights.</p>"#;
 
 /// The privacy policy body as an HTML fragment: headings, paragraphs, lists, and
 /// inline `https://` links. Rendered via `dangerous_inner_html` in both apps. The

@@ -1030,8 +1030,7 @@ button.set-chip:focus-visible {
    no scrollable overflow, where a 100vw box would. */
 .guide-card + .guide-card::before,
 .guide-related::before,
-.changelog-release + .changelog-release::before,
-.privacy-section + .privacy-section::before {
+.changelog-release + .changelog-release::before {
     content: "";
     position: absolute;
     top: 0;
