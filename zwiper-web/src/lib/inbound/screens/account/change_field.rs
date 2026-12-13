@@ -9,7 +9,7 @@ use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::auth::{HttpChangeEmail, HttpChangeUsername};
 use zwipe_ui::account;
-use zwipe_ui::screens::account::Sheet;
+use zwipe_ui::screens::account::{Field, Sheet};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
 use crate::inbound::chrome::authed::use_authed;
@@ -64,14 +64,19 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
     let password_error = (!password().is_empty() || attempted)
         .then(|| account::password_required(&password()))
         .flatten();
+    let is_filled = filled(sheet, &value(), &password());
 
     let mut attempt_submit = move || {
         if *is_loading.peek() {
             return;
         }
-        submit_attempted.set(true);
         let typed = value.peek().clone();
         let typed_password = password.peek().clone();
+        // Enter while Save is off does nothing, as Save itself does.
+        if !filled(sheet, &typed, &typed_password) {
+            return;
+        }
+        submit_attempted.set(true);
         if check(&typed).is_some() || account::password_required(&typed_password).is_some() {
             return;
         }
@@ -126,8 +131,8 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
                 button {
                     class: "action-dock-btn {SHEET_ENTER}",
                     "aria-label": if is_loading() { "Saving…" } else { "Save changes" },
-                    // An error line showing holds Save; the password's never does.
-                    disabled: is_loading() || error.is_some(),
+                    // An empty field or an error line showing holds Save; the password's line never does.
+                    disabled: is_loading() || error.is_some() || !is_filled,
                     onclick: move |_| attempt_submit(),
                     DockIcon { path: CHECK }
                 }
@@ -150,4 +155,15 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
             }
         }
     }
+}
+
+/// Whether both of `sheet`'s fields hold text: the new `value` and the `password`.
+fn filled(sheet: Sheet, value: &str, password: &str) -> bool {
+    sheet.is_filled(|field| {
+        if field == Field::Password {
+            password
+        } else {
+            value
+        }
+    })
 }

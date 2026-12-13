@@ -22,6 +22,7 @@ pub fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
     let model = driver.model.read();
     let is_loading = model.is_saving(sheet);
     let submit_held = model.submit_held(sheet);
+    let is_filled = model.is_filled(sheet);
     let save_label = model.save_label(sheet);
     let password_error = model.error(sheet, Field::NewPassword);
     drop(model);
@@ -39,7 +40,7 @@ pub fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
                 DockAction {
                     label: save_label,
                     icon: icons::CHECK,
-                    disabled: is_loading || submit_held,
+                    disabled: is_loading || submit_held || !is_filled,
                     onclick: move |()| driver.dispatch(Action::Save(sheet)),
                 }
             },

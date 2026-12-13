@@ -1112,6 +1112,13 @@ impl State {
             .any(|&field| field.holds_save() && self.error(sheet, field).is_some())
     }
 
+    /// Whether every field on `sheet` holds text, which Save waits for.
+    #[must_use]
+    pub fn is_filled(&self, sheet: Sheet) -> bool {
+        let form = self.forms.get(sheet);
+        sheet.is_filled(|field| form.value(field))
+    }
+
     /// Whether `sheet`'s change is out. Its Back and Save are off meanwhile.
     #[must_use]
     pub fn is_saving(&self, sheet: Sheet) -> bool {

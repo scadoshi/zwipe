@@ -14,7 +14,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::auth::{HttpChangePassword, HttpRequestPasswordReset};
 use zwipe_core::http::messages;
 use zwipe_ui::account;
-use zwipe_ui::screens::account::RESET_LINK_SENT;
+use zwipe_ui::screens::account::{Field, RESET_LINK_SENT, Sheet};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 use zwipe_ui::write_repeat::{self, FormAnswer, FormRepeat};
 
@@ -68,11 +68,15 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
     };
     let attempted = submit_attempted();
     let password_error = line(&current(), &new_password(), &confirm(), attempted);
-    // Save waits while the line shows: a broken rule or a mismatch.
-    let held = password_error.is_some();
+    // Save waits while a field is empty or the line shows: a broken rule or a mismatch.
+    let held = password_error.is_some() || !filled(&current(), &new_password(), &confirm());
 
     let mut ask_to_confirm = move || {
         if *is_loading.peek() {
+            return;
+        }
+        // Enter while Save is off does nothing, as Save itself does.
+        if !filled(&current.peek(), &new_password.peek(), &confirm.peek()) {
             return;
         }
         submit_attempted.set(true);
@@ -215,6 +219,19 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
             "Changing your password will log you out on all other devices."
         }
     }
+}
+
+/// Whether the current, new and confirm boxes all hold text.
+fn filled(current: &str, new: &str, confirm: &str) -> bool {
+    Sheet::Password.is_filled(|field| {
+        if field == Field::CurrentPassword {
+            current
+        } else if field == Field::NewPassword {
+            new
+        } else {
+            confirm
+        }
+    })
 }
 
 /// The line under the new password: judged while either box holds text, and once a

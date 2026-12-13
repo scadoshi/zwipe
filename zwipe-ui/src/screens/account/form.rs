@@ -51,6 +51,12 @@ impl Sheet {
             ],
         }
     }
+
+    /// Whether every field on the sheet holds text, reading each through `value`. Save stays off until it does.
+    #[must_use]
+    pub fn is_filled<'v>(self, value: impl Fn(Field) -> &'v str) -> bool {
+        self.fields().iter().all(|&field| !value(field).is_empty())
+    }
 }
 
 /// A field on a change sheet.
