@@ -755,6 +755,18 @@ body {
     padding-inline: var(--space-5);
 }
 
+/* On a wide window the dead end keeps the page column, its edge where
+   every page's title starts. */
+@media (min-width: 900px) {
+    .web-dead-end {
+        align-self: center;
+        width: 100%;
+        max-width: var(--web-page-max);
+        padding-inline: calc(var(--space-5) - var(--space-4));
+        box-sizing: border-box;
+    }
+}
+
 /* ---- Image preview ----
 
    The open card is as large as zwipe.net's at every width: up to 28rem
