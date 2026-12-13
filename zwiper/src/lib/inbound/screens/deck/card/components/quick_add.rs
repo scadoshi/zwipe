@@ -5,7 +5,7 @@
 //! deck-aware request, the add, which closes the results) is
 //! `zwipe_ui::screens::deck_cards`'.
 
-use components::{ClearWrap, ResultChipsGhost};
+use components::{CompactField, ResultChipsGhost};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::screens::deck_cards::{self, QuickAddResults};
@@ -24,31 +24,22 @@ pub fn QuickAdd(
     rsx! {
         div {
             // The label sits inline-left like the Group by, Boards and Show rows, plain muted
-            // text in the shared `chip-row-label`; the input fills the rest.
+            // text in the shared `chip-row-label`; the empty box fills the rest.
             div { class: "chip-row",
-                label { class: "chip-row-label", r#for: "quick-add", "{deck_cards::QUICK_ADD}" }
-                ClearWrap {
-                    filled: !query.is_empty(),
+                CompactField {
+                    id: "quick-add",
+                    label: deck_cards::QUICK_ADD,
+                    value: query,
+                    clear_label: "Clear the search",
                     on_clear: move |()| onclear(()),
-                    label: "Clear the search".to_string(),
-                    input {
-                        class: "input input-compact",
-                        id: "quick-add",
-                        r#type: "text",
-                        placeholder: deck_cards::QUICK_ADD_PLACEHOLDER,
-                        value: "{query}",
-                        autocapitalize: "none",
-                        autocorrect: "off",
-                        spellcheck: "false",
-                        // Scroll back to the top on focus so the bar and the
-                        // results that open under it are in view.
-                        onfocus: move |_| {
-                            let _ = document::eval(
-                                "const el = document.querySelector('.screen-content'); if (el) el.scrollTo({ top: 0, behavior: 'smooth' });",
-                            );
-                        },
-                        oninput: move |event| oninput(event.value()),
-                    }
+                    // Scroll back to the top on focus so the bar and the
+                    // results that open under it are in view.
+                    on_focus: move |_| {
+                        let _ = document::eval(
+                            "const el = document.querySelector('.screen-content'); if (el) el.scrollTo({ top: 0, behavior: 'smooth' });",
+                        );
+                    },
+                    on_input: move |typed| oninput(typed),
                 }
             }
 
