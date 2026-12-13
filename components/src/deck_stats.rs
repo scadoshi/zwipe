@@ -100,9 +100,6 @@ pub fn ProfileRows(info: DeckInfo) -> Element {
         .map_or_else(|| "None".to_owned(), |f| f.display_name().to_owned());
     rsx! {
         InfoRow { label: "Name", value: info.name.clone() }
-        if let Some(owner) = info.owner.clone() {
-            InfoRow { label: "Shared by", value: owner }
-        }
         InfoRow { label: "Cards", value: info.cards.to_string() }
         InfoRow { label: "Format", value: format }
         if info.format.is_some_and(|f| f.has_commander()) {

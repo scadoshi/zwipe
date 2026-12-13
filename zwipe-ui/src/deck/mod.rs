@@ -66,7 +66,13 @@ pub fn warnings_label(count: usize) -> Option<String> {
 /// fixes the deck's size (its least and most cards are the same); else [`cards_label`].
 #[must_use]
 pub fn count_toward_target(profile: &DeckProfile, count: i64) -> String {
-    let target = profile.format.and_then(|format| {
+    count_toward_size(profile.format, count)
+}
+
+/// [`count_toward_target`] from the format alone, for a deck whose profile is not at hand.
+#[must_use]
+pub fn count_toward_size(format: Option<zwipe_core::domain::deck::Format>, count: i64) -> String {
+    let target = format.and_then(|format| {
         format
             .min_cards()
             .filter(|&min| Some(min) == format.max_cards())

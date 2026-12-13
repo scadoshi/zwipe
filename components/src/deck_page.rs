@@ -21,7 +21,7 @@ use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::domain::deck::{Board, Format, PowerLevel, deck_tag_label};
 use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck::view::DeckView;
-use zwipe_ui::deck::{cards_label, warnings_label};
+use zwipe_ui::deck::{count_toward_size, warnings_label};
 use zwipe_ui::deck_cards::Display;
 use zwipe_ui::deck_cards::stacks::{CardsView, VIEW_LABEL};
 use zwipe_ui::screens::deck_cards;
@@ -340,7 +340,7 @@ pub fn DeckHead(
                     }
                     span {
                         class: if facts.off_size { "stat-chip stat-chip-warning" } else { "stat-chip" },
-                        {cards_label(facts.cards)}
+                        {count_toward_size(facts.format, facts.cards)}
                     }
                     if let Some(format) = facts.format {
                         span { class: "stat-chip", "{format.display_name()}" }
@@ -1034,7 +1034,7 @@ mod tests {
             "the name, then its buttons' box: {html}"
         );
         let author = meta.find(r#"class="stat-chip deck-head-byline">by scotty<"#);
-        let count = meta.find(&cards_label(99));
+        let count = meta.find(&zwipe_ui::deck::cards_label(99));
         assert!(
             author.zip(count).is_some_and(|(a, c)| a < c),
             "the author chip comes before the card count: {html}"

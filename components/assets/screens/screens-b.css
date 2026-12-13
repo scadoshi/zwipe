@@ -1145,6 +1145,9 @@
     gap: var(--space-1);
     margin-top: var(--space-2);
     min-width: 0;
+    /* Over the card's drop shadow, which would otherwise darken the chips. */
+    position: relative;
+    z-index: 1;
     /* The name and the role line under it, the height of a one-line name. */
     min-height: calc(2 * var(--chip-h) + var(--space-1));
 }
