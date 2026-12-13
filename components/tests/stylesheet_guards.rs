@@ -538,7 +538,7 @@ const FILTER_ROWS: &[Row] = &[
     (
         "",
         ":not(.tag-chip) > .input-clear-btn.clear-x",
-        Want::Has("--chip-radius: calc(var(--clear-size) * 14 / 36);"),
+        Want::Has("--chip-radius: calc(var(--clear-size) * 14 / 36 * var(--corner-scale, 1));"),
         "Control corners: a 28px clear scales the 14px corner",
     ),
     (
