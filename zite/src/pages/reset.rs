@@ -168,6 +168,8 @@ pub fn Reset(token: String) -> Element {
     let current_state = state.read().clone();
 
     let live = live_error(&password.read(), &confirm.read());
+    // Held off until both fields hold something, as the app's forms hold theirs.
+    let filled = !password.read().is_empty() && !confirm.read().is_empty();
 
     rsx! {
         PageMeta {
@@ -232,8 +234,8 @@ pub fn Reset(token: String) -> Element {
                             }
                             button {
                                 r#type: "submit",
-                                class: "btn btn-primary",
-                                disabled: current_state == ResetState::Loading || live.is_some(),
+                                class: "btn",
+                                disabled: current_state == ResetState::Loading || live.is_some() || !filled,
                                 if current_state == ResetState::Loading { "Updating…" } else { "Set new password" }
                             }
                         }

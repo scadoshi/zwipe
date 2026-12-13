@@ -579,14 +579,16 @@ h2.panel-title {
     text-decoration: none;
 }
 
-/* Heading to the first label 1.5rem, the last field to the button 2.5rem; the
-   labels' own rhythm is .form-group's. */
+/* One 24rem column as the app's sign-in forms are: heading to the first
+   label 1.5rem, the last field to the button 1.5rem (its group's 1rem plus
+   this); the labels' own rhythm is .form-group's. */
 .reset-form {
+    max-width: 24rem;
     margin-top: var(--space-5);
 }
 
 .reset-form .btn {
-    margin: var(--space-6) 0 0;
+    margin: var(--space-2) 0 0;
 }
 
 .form-group {
