@@ -91,6 +91,22 @@ const MEASURE_JS: &str = r"const measure = () => {
     })];
 };";
 
+/// Waits in the page until the layout can be measured: every stylesheet in and the fonts
+/// loaded, or [`STYLED_CAP_MS`] gone by. The app can mount before its last stylesheet lands, and
+/// boxes measured then are not where the page puts them.
+const STYLED_JS: &str = r#"await Promise.race([
+    Promise.all([
+        document.fonts.ready,
+        ...[...document.querySelectorAll('link[rel="stylesheet"]')].filter((link) => !link.sheet).map(
+            (link) => new Promise((done) => { link.addEventListener('load', done); link.addEventListener('error', done); }),
+        ),
+    ]),
+    new Promise((done) => setTimeout(done, __CAP__)),
+]);"#;
+
+/// The longest the layer waits for the page's styles before it measures, in milliseconds.
+const STYLED_CAP_MS: u32 = 1500;
+
 /// Sends `measure()` whenever it changes: the window resizes, a hiding box changes size or the
 /// page's elements change. It stops once the sphere has left the page.
 const WATCH_JS: &str = r"let last = '', timer;
@@ -644,7 +660,11 @@ pub fn Opening(#[props(default)] covers: String, children: Element) -> Element {
     let mut loaded = use_signal(Vec::<usize>::new);
     let mut failed = use_signal(|| false);
     use_context_provider(|| OpeningContext(state));
-    let measure = MEASURE_JS.replace("__COVERS__", &format!("{covers:?}"));
+    let measure = format!(
+        "{}\n{}",
+        MEASURE_JS.replace("__COVERS__", &format!("{covers:?}")),
+        STYLED_JS.replace("__CAP__", &STYLED_CAP_MS.to_string()),
+    );
     let probe = format!(
         "{measure}\n\
          let seen = false;\
