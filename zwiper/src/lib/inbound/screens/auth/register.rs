@@ -141,6 +141,7 @@ pub fn Register() -> Element {
 
     let model = driver.model.read();
     let is_loading = model.is_loading();
+    let is_filled = model.is_filled();
     let submit_held = model.submit_held();
     let submit_label = model.submit_label();
     let username_error = model.error(Field::Username);
@@ -172,6 +173,7 @@ pub fn Register() -> Element {
                             password: password_error,
                         },
                         off: is_loading || submit_held,
+                        filled: is_filled,
                         submit_label,
                         on: move |press| {
                             driver

@@ -189,3 +189,13 @@ fn the_email_error_holds_send_while_it_shows() {
     assert_eq!(state.update(Action::EditEmail("   ".to_owned())), []);
     assert!(state.submit_held());
 }
+
+#[test]
+fn send_waits_for_the_email_to_hold_text() {
+    let mut state = State::new();
+    assert!(!state.is_filled());
+    assert_eq!(state.update(Action::EditEmail("a".to_owned())), []);
+    assert!(state.is_filled());
+    assert_eq!(state.update(Action::EditEmail(String::new())), []);
+    assert!(!state.is_filled());
+}

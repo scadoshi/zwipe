@@ -373,3 +373,14 @@ fn a_retry_under_another_username_is_its_own_refusal() {
         [error_toast("Username already taken")]
     );
 }
+
+#[test]
+fn create_account_waits_for_all_four_fields_to_hold_text() {
+    assert!(!State::new().is_filled());
+    assert!(filled().is_filled());
+    for field in Field::ALL {
+        let mut state = filled();
+        type_in(&mut state, field, "");
+        assert!(!state.is_filled(), "{field:?} emptied");
+    }
+}

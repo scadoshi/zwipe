@@ -1,6 +1,7 @@
 //! The signed-out forms, the same on the web and in the app: Log in, Create account and Forgot
 //! password. Each is one column of plain fields with the labels on the left, a gray submit
-//! across the column, and its ways onward as plain links under it. Enter in a field submits.
+//! across the column, and its ways onward as plain links under it. The submit is off until every
+//! field holds text; Enter in a field submits once it does.
 //! Once Create account or Forgot password went in, [`CheckEmail`] takes the form's place.
 
 use dioxus::prelude::*;
@@ -26,12 +27,14 @@ pub enum AuthPress {
     Back,
 }
 
-/// The column: `children` as the fields, the submit reading `submit_label` and off while `off`,
-/// then `links`. Every press calls `on`.
+/// The column: `children` as the fields, the submit reading `submit_label` and off while `off`
+/// or until the form is `filled`, then `links`. Every press calls `on`; Enter in a field does
+/// only once the form is `filled`.
 #[component]
 fn AuthForm(
     submit_label: &'static str,
     off: bool,
+    filled: bool,
     on: EventHandler<AuthPress>,
     links: Vec<(&'static str, AuthPress)>,
     children: Element,
@@ -43,7 +46,9 @@ fn AuthForm(
                 novalidate: true,
                 onsubmit: move |event| {
                     event.prevent_default();
-                    on.call(AuthPress::Submit);
+                    if filled {
+                        on.call(AuthPress::Submit);
+                    }
                 },
                 // The form's default button, which Enter in a field presses: first, so the
                 // visible one held off never swallows Enter.
@@ -51,7 +56,7 @@ fn AuthForm(
                 {children}
                 div { class: "form-submit",
                     Button {
-                        disabled: off,
+                        disabled: off || !filled,
                         onclick: move |event: MouseEvent| {
                             event.prevent_default();
                             on.call(AuthPress::Submit);
@@ -99,12 +104,13 @@ pub fn CheckEmail(line: SentLine, on: EventHandler<AuthPress>) -> Element {
     }
 }
 
-/// Log in over `identifier` and `password`.
+/// Log in over `identifier` and `password`, `filled` once both hold text.
 #[component]
 pub fn LoginForm(
     identifier: Signal<String>,
     password: Signal<String>,
     off: bool,
+    filled: bool,
     submit_label: &'static str,
     on: EventHandler<AuthPress>,
 ) -> Element {
@@ -112,6 +118,7 @@ pub fn LoginForm(
         AuthForm {
             submit_label,
             off,
+            filled,
             on,
             links: vec![
                 (login::CREATE_ACCOUNT, AuthPress::CreateAccount),
@@ -147,7 +154,8 @@ pub struct RegisterErrors {
     pub password: Option<String>,
 }
 
-/// Create account over its four fields; the password's `?` explains the rules.
+/// Create account over its four fields, `filled` once all hold text; the password's `?`
+/// explains the rules.
 #[component]
 pub fn RegisterForm(
     username_value: Signal<String>,
@@ -156,6 +164,7 @@ pub fn RegisterForm(
     confirm: Signal<String>,
     errors: RegisterErrors,
     off: bool,
+    filled: bool,
     submit_label: &'static str,
     on: EventHandler<AuthPress>,
 ) -> Element {
@@ -164,6 +173,7 @@ pub fn RegisterForm(
         AuthForm {
             submit_label,
             off,
+            filled,
             on,
             links: vec![(register::BACK, AuthPress::Back)],
             TextInput {
@@ -207,18 +217,20 @@ pub fn RegisterForm(
     }
 }
 
-/// Forgot password over `email_value`, with `error` under it.
+/// Forgot password over `email_value`, `filled` once it holds text, with `error` under it.
 #[component]
 pub fn ForgotForm(
     email_value: Signal<String>,
     error: Option<String>,
     off: bool,
+    filled: bool,
     on: EventHandler<AuthPress>,
 ) -> Element {
     rsx! {
         AuthForm {
             submit_label: forgot_password::SEND,
             off,
+            filled,
             on,
             links: vec![
                 (forgot_password::BACK, AuthPress::Back),
@@ -255,6 +267,7 @@ mod tests {
                     identifier: Signal::new(String::new()),
                     password: Signal::new(String::new()),
                     off: false,
+                    filled: true,
                     submit_label: login::LOG_IN,
                     on: |_| {},
                 }
@@ -275,6 +288,24 @@ mod tests {
     }
 
     #[test]
+    fn an_unfilled_form_holds_its_gray_submit() {
+        let html = render(|| {
+            rsx! {
+                LoginForm {
+                    identifier: Signal::new(String::new()),
+                    password: Signal::new(String::new()),
+                    off: false,
+                    filled: false,
+                    submit_label: login::LOG_IN,
+                    on: |_| {},
+                }
+            }
+        });
+        assert!(html.contains(r#"<button class="btn" disabled"#), "{html}");
+        assert!(!html.contains("btn-primary"), "{html}");
+    }
+
+    #[test]
     fn create_account_holds_its_submit_and_shows_each_error_under_its_field() {
         let html = render(|| {
             use_context_provider(|| Signal::new(None::<HintTopic>));
@@ -289,6 +320,7 @@ mod tests {
                         ..RegisterErrors::default()
                     },
                     off: true,
+                    filled: true,
                     submit_label: register::CREATE_ACCOUNT,
                     on: |_| {},
                 }
@@ -326,6 +358,7 @@ mod tests {
                     email_value: Signal::new(String::new()),
                     error: None,
                     off: true,
+                    filled: true,
                     on: |_| {},
                 }
             }

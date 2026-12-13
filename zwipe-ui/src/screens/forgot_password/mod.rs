@@ -139,6 +139,12 @@ impl State {
         self.error().is_some()
     }
 
+    /// Whether the email holds text, which Send reset link waits for.
+    #[must_use]
+    pub fn is_filled(&self) -> bool {
+        !self.email.is_empty()
+    }
+
     /// Whether a request is out, which holds Send reset link and Enter.
     #[must_use]
     pub fn is_loading(&self) -> bool {

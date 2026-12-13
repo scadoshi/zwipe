@@ -162,6 +162,7 @@ pub fn Login() -> Element {
 
     let model = driver.model.read();
     let is_loading = model.is_loading();
+    let is_filled = model.is_filled();
     let submit_label = model.submit_label();
     drop(model);
 
@@ -172,6 +173,7 @@ pub fn Login() -> Element {
                     identifier: driver.identifier,
                     password: driver.password,
                     off: is_loading,
+                    filled: is_filled,
                     submit_label,
                     on: move |press| {
                         driver.dispatch(match press {

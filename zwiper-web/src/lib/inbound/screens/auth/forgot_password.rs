@@ -104,6 +104,7 @@ pub fn ForgotPassword() -> Element {
 
     let model = driver.model.read();
     let is_loading = model.is_loading();
+    let is_filled = model.is_filled();
     let submit_held = model.submit_held();
     let email_error = model.error();
     let sent_line = model.sent_line();
@@ -124,6 +125,7 @@ pub fn ForgotPassword() -> Element {
                         email_value: driver.email,
                         error: email_error,
                         off: is_loading || submit_held,
+                        filled: is_filled,
                         on: move |press| {
                             driver
                                 .dispatch(

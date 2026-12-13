@@ -184,6 +184,12 @@ impl State {
         &self.identifier
     }
 
+    /// Whether both fields hold text, which Log in waits for.
+    #[must_use]
+    pub fn is_filled(&self) -> bool {
+        !self.identifier.is_empty() && !self.password.is_empty()
+    }
+
     /// Whether a login is out. Every button is held meanwhile.
     #[must_use]
     pub fn is_loading(&self) -> bool {

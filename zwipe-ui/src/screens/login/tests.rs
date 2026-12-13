@@ -263,3 +263,11 @@ fn the_copy_matches_the_app() {
         ]
     );
 }
+
+#[test]
+fn log_in_waits_for_both_fields_to_hold_text() {
+    assert!(!State::new().is_filled());
+    assert!(!filled("scotty", "").is_filled());
+    assert!(!filled("", "pw").is_filled());
+    assert!(filled("scotty", "pw").is_filled());
+}

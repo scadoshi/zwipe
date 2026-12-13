@@ -279,6 +279,15 @@ impl State {
         }
     }
 
+    /// Whether all four fields hold text, which Create account waits for.
+    #[must_use]
+    pub fn is_filled(&self) -> bool {
+        !self.username.is_empty()
+            && !self.email.is_empty()
+            && !self.password.is_empty()
+            && !self.confirm.is_empty()
+    }
+
     /// Whether `field` holds text now. [`Field::Password`]'s line covers the confirmation too.
     fn holds_text(&self, field: Field) -> bool {
         match field {
