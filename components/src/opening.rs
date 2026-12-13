@@ -36,6 +36,158 @@ const SEEN_KEY: &str = "zwipe.opening";
 /// The window a failed probe is taken for: a phone's.
 const FALLBACK_VIEW: (f32, f32) = (390.0, 844.0);
 
+/// How far the ball sways either side of straight ahead, in degrees: the ends of `sphere-sway`
+/// in `magic.css`.
+const SWAY: f32 = 5.0;
+
+/// How far the ball nods up and down, in degrees: the ends of `sphere-nod` in `magic.css`.
+const NOD: f32 = 2.0;
+
+/// What a tile's sweep is widened by on every side, in pixels. The drift is sampled at its ends
+/// and its middle, and a corner can pass a hair beyond those between them.
+const SLOP: f32 = 2.0;
+
+/// The nearest to the eye a tile's corner is given a place on the window, in pixels.
+const NEAR: f32 = 1.0;
+
+/// The page's JavaScript `measure()`: the window's width and height and the boxes that hide the
+/// sphere, each as its left, top, right and bottom. A box is an element matching `__COVERS__`
+/// with a solid fill, cut in by its corner radius so nothing counts as hidden under a rounded
+/// corner, and by how far its page can scroll, so it is only the part that stays covered
+/// wherever the page is scrolled to.
+const MEASURE_JS: &str = r"const measure = () => {
+    const solid = (el) => !/^rgba\(|\/|transparent/.test(getComputedStyle(el).backgroundColor);
+    const boxes = __COVERS__ ? [...document.querySelectorAll(__COVERS__)].filter(solid) : [];
+    let slack = 0;
+    const lifts = boxes.map((el) => {
+        let lift = 0;
+        for (let up = el.parentElement; up; up = up.parentElement) {
+            if (!/auto|scroll/.test(getComputedStyle(up).overflowY)) continue;
+            lift += up.scrollTop;
+            slack = Math.max(slack, up.scrollHeight - up.clientHeight);
+        }
+        return lift;
+    });
+    return [innerWidth, innerHeight, boxes.map((el, i) => {
+        const box = el.getBoundingClientRect();
+        const round = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+        return [box.left + round, box.top + lifts[i] + round, box.right - round, box.bottom + lifts[i] - slack - round];
+    })];
+};";
+
+/// Sends `measure()` whenever it changes: the window resizes, a hiding box changes size, the
+/// page's elements change or an entrance ends. It stops once the sphere has left the page.
+const WATCH_JS: &str = r"let last = '', timer;
+const watched = new WeakSet();
+const look = () => {
+    if (!document.querySelector('.opening-sphere')) return stop();
+    for (const el of __COVERS__ ? document.querySelectorAll(__COVERS__) : []) {
+        if (watched.has(el)) continue;
+        watched.add(el);
+        sizes.observe(el);
+    }
+    const now = measure(), text = JSON.stringify(now);
+    if (text === last) return;
+    last = text;
+    dioxus.send(now);
+};
+const soon = () => { clearTimeout(timer); timer = setTimeout(look, 200); };
+const sizes = new ResizeObserver(soon);
+const changes = new MutationObserver(soon);
+const stop = () => {
+    removeEventListener('resize', soon);
+    removeEventListener('animationend', soon, true);
+    sizes.disconnect();
+    changes.disconnect();
+};
+addEventListener('resize', soon);
+addEventListener('animationend', soon, true);
+changes.observe(document.body, { childList: true, subtree: true });
+soon();";
+
+/// A box on the window, in CSS pixels from the window's top left corner.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Rect {
+    left: f32,
+    top: f32,
+    right: f32,
+    bottom: f32,
+}
+
+impl Rect {
+    /// The part of this box that lies inside `other`, which may be nothing.
+    fn inside(self, other: Self) -> Self {
+        Self {
+            left: self.left.max(other.left),
+            top: self.top.max(other.top),
+            right: self.right.min(other.right),
+            bottom: self.bottom.min(other.bottom),
+        }
+    }
+
+    fn is_empty(self) -> bool {
+        self.left >= self.right || self.top >= self.bottom
+    }
+
+    /// Whether all of `other` lies inside this box.
+    fn holds(self, other: Self) -> bool {
+        other.left >= self.left
+            && other.top >= self.top
+            && other.right <= self.right
+            && other.bottom <= self.bottom
+    }
+}
+
+/// What `measure()` sends: the window's width and height, then each hiding box as its left, top,
+/// right and bottom.
+type Measure = (f32, f32, Vec<[f32; 4]>);
+
+/// What the sphere is laid out for: the window, and the boxes of the page that hide what is
+/// behind them.
+#[derive(Debug, Clone, PartialEq)]
+struct Scene {
+    /// The window's width and height, in pixels.
+    view: (f32, f32),
+    /// The solid boxes over the sphere.
+    covers: Vec<Rect>,
+}
+
+impl From<Measure> for Scene {
+    fn from((width, height, covers): Measure) -> Self {
+        Self {
+            view: (width, height),
+            covers: covers
+                .into_iter()
+                .map(|[left, top, right, bottom]| Rect {
+                    left,
+                    top,
+                    right,
+                    bottom,
+                })
+                .collect(),
+        }
+    }
+}
+
+impl Scene {
+    /// Whether any of a tile can show: some of the box it stays in while the ball drifts is on
+    /// the window and not all of that is under one hiding box. A tile with no such box (see
+    /// [`Ball::sweep`]) counts as showing.
+    fn shows(&self, ball: Ball, turn: f32, latitude: f32, half: (f32, f32)) -> bool {
+        let Some(sweep) = ball.sweep(self.view, turn, latitude, half) else {
+            return true;
+        };
+        let window = Rect {
+            left: 0.0,
+            top: 0.0,
+            right: self.view.0,
+            bottom: self.view.1,
+        };
+        let seen = sweep.inside(window);
+        !seen.is_empty() && !self.covers.iter().any(|cover| cover.holds(seen))
+    }
+}
+
 /// The ball the cards sit on and where the eye is in it, in CSS pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Ball {
@@ -100,6 +252,60 @@ impl Ball {
         away > 140.0
             && across.abs().atan2(away) < view_across
             && down.abs().atan2(away) < view_down
+    }
+
+    /// The box on a window `width` by `height` that a tile stays inside while the ball drifts.
+    /// The tile touches the ball at `turn` and `latitude` (radians) and reaches `half` across and
+    /// down from there. `None` when the drift brings a corner of it up to the eye, where it has
+    /// no place on the window.
+    fn sweep(
+        self,
+        (width, height): (f32, f32),
+        turn: f32,
+        latitude: f32,
+        half: (f32, f32),
+    ) -> Option<Rect> {
+        let mut sweep = Rect {
+            left: f32::INFINITY,
+            top: f32::INFINITY,
+            right: f32::NEG_INFINITY,
+            bottom: f32::NEG_INFINITY,
+        };
+        for (side, end) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+            // The corner as the card's own transform places it, measured from the eye: out on
+            // the ball, tilted to its row, turned to its place in the row, the ball set back.
+            let (x, y, z) = (side * half.0, end * half.1, -self.radius);
+            let (y, z) = (
+                y * latitude.cos() - z * latitude.sin(),
+                y * latitude.sin() + z * latitude.cos(),
+            );
+            let (x, z) = (
+                x * turn.cos() - z * turn.sin(),
+                x * turn.sin() + z * turn.cos() - self.behind,
+            );
+            for sway in [-SWAY, 0.0, SWAY].map(f32::to_radians) {
+                for nod in [-NOD, 0.0, NOD].map(f32::to_radians) {
+                    // The drift turns the ball about the eye, across and then up or down.
+                    let (x, z) = (
+                        x * sway.cos() + z * sway.sin(),
+                        z * sway.cos() - x * sway.sin(),
+                    );
+                    let (y, z) = (y * nod.cos() - z * nod.sin(), y * nod.sin() + z * nod.cos());
+                    if z > -NEAR {
+                        return None;
+                    }
+                    let scale = self.eye / -z;
+                    let (across, down) = (width / 2.0 + x * scale, height / 2.0 + y * scale);
+                    sweep = Rect {
+                        left: sweep.left.min(across - SLOP),
+                        top: sweep.top.min(down - SLOP),
+                        right: sweep.right.max(across + SLOP),
+                        bottom: sweep.bottom.max(down + SLOP),
+                    };
+                }
+            }
+        }
+        Some(sweep)
     }
 }
 
@@ -358,10 +564,11 @@ fn edge(path: &mut String, points: &[Point], after: Point, half: Point, radius: 
     ));
 }
 
-/// The cards a window `view` (width and height in pixels) can see: a grid on the ball's lines
-/// of latitude, every other row shifted half a cell, each cell with its own art and the start
-/// of its swoop.
-fn spots(view: (f32, f32)) -> Vec<Spot> {
+/// The cards `scene` can show: a grid on the ball's lines of latitude, every other row shifted
+/// half a cell, each cell with its own art and the start of its swoop. A cell that stays off the
+/// window or behind a hiding box however the ball drifts has no card.
+fn spots(scene: &Scene) -> Vec<Spot> {
+    let view = scene.view;
     let ball = Ball::for_width(view.0);
     let row_step = ball.row_step();
     let last_turn = LAST_TURN.to_radians();
@@ -384,7 +591,8 @@ fn spots(view: (f32, f32)) -> Vec<Spot> {
             let turn = (f32::from(column) + shift) * cell_step;
             let this = cell;
             cell = cell.saturating_add(1);
-            if !ball.sees(view, turn, latitude) {
+            let half = (size.0 / 2.0, size.1 / 2.0);
+            if !ball.sees(view, turn, latitude) || !scene.shows(ball, turn, latitude, half) {
                 continue;
             }
             let wrap = |spread: usize, scale: f32| {
@@ -410,54 +618,68 @@ fn spots(view: (f32, f32)) -> Vec<Spot> {
 /// `children`, the page, in an element that says what shows through `data-header` ("hold" or
 /// "show") for the host's rules. Mount it above the screens that keep the sphere from one to the
 /// next.
+///
+/// `covers` is a CSS selector for the page's boxes that lie over the sphere with a solid fill (a
+/// pane, a header, a footer). A card that stays wholly behind one is never made, so its image is
+/// never asked for. The selector is read once, when the layer mounts.
 #[component]
-pub fn Opening(children: Element) -> Element {
+pub fn Opening(#[props(default)] covers: String, children: Element) -> Element {
     let mut state = use_signal(|| OpeningState::start(false));
-    let mut view = use_signal(|| None::<(f32, f32)>);
-    let mut loaded = use_signal(|| 0usize);
+    let mut scene = use_signal(|| None::<Scene>);
+    // The cells whose images have loaded.
+    let mut loaded = use_signal(Vec::<usize>::new);
     let mut failed = use_signal(|| false);
     use_context_provider(|| OpeningContext(state));
-    use_future(move || async move {
-        let mut probe = document::eval(&format!(
-            "let seen = false;\
-             try {{ seen = sessionStorage.getItem('{SEEN_KEY}') === '1'; sessionStorage.setItem('{SEEN_KEY}', '1'); }} catch (_) {{}}\
-             dioxus.send([seen, matchMedia('(prefers-reduced-motion: reduce)').matches, innerWidth, innerHeight]);"
-        ));
-        let (seen, reduced, width, height) = probe
-            .recv::<(bool, bool, f32, f32)>()
-            .await
-            .unwrap_or((true, true, FALLBACK_VIEW.0, FALLBACK_VIEW.1));
-        let mut next = OpeningState::start(seen);
-        if reduced {
-            next = next.on(Input::ReducedMotion);
-        }
-        state.set(next);
-        view.set(Some((width, height)));
-        if !seen {
-            sleep(CAP).await;
-            let now = state();
-            state.set(now.on(Input::Cap));
-        }
-    });
-    // A window that changes width sees another stretch of the grid. A change of height alone
-    // (a phone's address bar or keyboard) keeps the cards it has.
-    use_future(move || async move {
-        let mut sizes = document::eval(
-            "let width = innerWidth, timer;\
-             addEventListener('resize', () => {\
-                 if (innerWidth === width) return;\
-                 clearTimeout(timer);\
-                 timer = setTimeout(() => { width = innerWidth; dioxus.send([innerWidth, innerHeight]); }, 200);\
-             });",
-        );
-        while let Ok(size) = sizes.recv::<(f32, f32)>().await {
-            view.set(Some(size));
+    let measure = MEASURE_JS.replace("__COVERS__", &format!("{covers:?}"));
+    let probe = format!(
+        "{measure}\n\
+         let seen = false;\
+         try {{ seen = sessionStorage.getItem('{SEEN_KEY}') === '1'; sessionStorage.setItem('{SEEN_KEY}', '1'); }} catch (_) {{}}\
+         dioxus.send([seen, matchMedia('(prefers-reduced-motion: reduce)').matches, measure()]);"
+    );
+    let watch = format!(
+        "{measure}\n{}",
+        WATCH_JS.replace("__COVERS__", &format!("{covers:?}"))
+    );
+    use_future(move || {
+        let probe = probe.clone();
+        async move {
+            let mut probe = document::eval(&probe);
+            let (seen, reduced, measured) = probe
+                .recv::<(bool, bool, Measure)>()
+                .await
+                .unwrap_or((true, true, (FALLBACK_VIEW.0, FALLBACK_VIEW.1, Vec::new())));
+            let mut next = OpeningState::start(seen);
+            if reduced {
+                next = next.on(Input::ReducedMotion);
+            }
+            state.set(next);
+            scene.set(Some(Scene::from(measured)));
+            if !seen {
+                sleep(CAP).await;
+                let now = state();
+                state.set(now.on(Input::Cap));
+            }
         }
     });
-    let spots = use_memo(move || view().map(spots).unwrap_or_default());
+    // A window that changes size sees another stretch of the grid, and a hiding box that moves
+    // or changes size (the pane as its form changes) hides another part of it. The cards both
+    // layouts share stay as they are; only those newly in view are made.
+    use_future(move || {
+        let watch = watch.clone();
+        async move {
+            let mut measures = document::eval(&watch);
+            while let Ok(measured) = measures.recv::<Measure>().await {
+                scene.set(Some(Scene::from(measured)));
+            }
+        }
+    });
+    let spots = use_memo(move || scene.read().as_ref().map(spots).unwrap_or_default());
     use_effect(move || {
-        let total = spots.read().len();
-        if total > 0 && loaded() >= total && !failed() {
+        let spots = spots.read();
+        let loaded = loaded.read();
+        let all_loaded = spots.iter().all(|spot| loaded.contains(&spot.cell));
+        if !spots.is_empty() && all_loaded && !failed() {
             let now = *state.peek();
             state.set(now.on(Input::ImagesLoaded));
         }
@@ -473,8 +695,12 @@ pub fn Opening(children: Element) -> Element {
         }
     });
     let now = state();
-    let known = view().is_some();
-    let ball = Ball::for_width(view().unwrap_or(FALLBACK_VIEW).0);
+    let known = scene.read().is_some();
+    let (width, _) = scene
+        .read()
+        .as_ref()
+        .map_or(FALLBACK_VIEW, |scene| scene.view);
+    let ball = Ball::for_width(width);
     let spots = spots.read();
     rsx! {
         div {
@@ -504,7 +730,10 @@ pub fn Opening(children: Element) -> Element {
                                 src: ART.get(spot.art).copied().unwrap_or_default(),
                                 alt: "",
                                 draggable: false,
-                                onload: move |_| loaded += 1,
+                                onload: {
+                                    let cell = spot.cell;
+                                    move |_| loaded.write().push(cell)
+                                },
                                 onerror: move |_| failed.set(true),
                             }
                         }
@@ -646,10 +875,18 @@ mod tests {
     const WIDE_VIEW: (f32, f32) = (1440.0, 1100.0);
     const NARROW_VIEW: (f32, f32) = (390.0, 844.0);
 
+    /// A window with nothing over the sphere.
+    fn open(view: (f32, f32)) -> Scene {
+        Scene {
+            view,
+            covers: Vec::new(),
+        }
+    }
+
     #[test]
     fn the_sphere_lays_its_cards_in_rows_with_no_art_twice() {
         for view in [WIDE_VIEW, NARROW_VIEW] {
-            let all = spots(view);
+            let all = spots(&open(view));
             assert!(all.len() > 40, "{view:?}: {}", all.len());
             assert!(all.iter().all(|s| s.pitch.abs() <= LAST_ROW));
             let mut arts: Vec<usize> = all.iter().map(|s| s.art).collect();
@@ -672,6 +909,86 @@ mod tests {
         assert!((height - tall).abs() < 0.5, "{height}");
         assert!(outline.starts_with('M') && outline.ends_with('Z'), "{outline}");
         assert_eq!(outline.matches('Q').count(), 4, "four rounded corners: {outline}");
+    }
+
+    #[test]
+    fn a_tile_sweeps_as_far_as_the_ball_drifts() {
+        let ball = Ball::WIDE;
+        let half = (40.0, 30.0);
+        let Some(sweep) = ball.sweep(WIDE_VIEW, 0.0, 0.0, half) else {
+            panic!("the tile straight ahead has a place on the window");
+        };
+        // Straight ahead the tile sits on the far wall, and the sway carries the wall across.
+        let scale = ball.eye / (ball.radius + ball.behind);
+        let swayed = ball.eye * SWAY.to_radians().tan();
+        let middle = WIDE_VIEW.0 / 2.0;
+        assert!(sweep.right > middle + swayed, "{sweep:?}");
+        assert!(sweep.left < middle - swayed, "{sweep:?}");
+        assert!(
+            sweep.right < middle + swayed + half.0 * scale + 10.0,
+            "{sweep:?}"
+        );
+        let nodded = ball.eye * NOD.to_radians().tan();
+        assert!(sweep.bottom > WIDE_VIEW.1 / 2.0 + nodded, "{sweep:?}");
+        assert!(sweep.top < WIDE_VIEW.1 / 2.0 - nodded, "{sweep:?}");
+    }
+
+    #[test]
+    fn a_card_wholly_behind_a_box_is_not_made() {
+        for view in [WIDE_VIEW, NARROW_VIEW] {
+            let all = spots(&open(view));
+            // A pane over the middle and a footer along the bottom.
+            let covers = vec![
+                Rect {
+                    left: view.0 / 2.0 - 180.0,
+                    top: 80.0,
+                    right: view.0 / 2.0 + 180.0,
+                    bottom: 480.0,
+                },
+                Rect {
+                    left: 0.0,
+                    top: view.1 - 180.0,
+                    right: view.0,
+                    bottom: view.1,
+                },
+            ];
+            let scene = Scene { view, covers };
+            let ball = Ball::for_width(view.0);
+            let window = Rect {
+                left: 0.0,
+                top: 0.0,
+                right: view.0,
+                bottom: view.1,
+            };
+            let shown = spots(&scene);
+            assert!(shown.len() < all.len(), "{view:?}: nothing was hidden");
+            assert!(shown.iter().all(|spot| all.contains(spot)), "{view:?}");
+            for spot in all.iter().filter(|spot| !shown.contains(spot)) {
+                let half = (spot.size.0 / 2.0, spot.size.1 / 2.0);
+                let (turn, latitude) = (-spot.yaw.to_radians(), spot.pitch.to_radians());
+                let Some(sweep) = ball.sweep(view, turn, latitude, half) else {
+                    panic!("{view:?}: a hidden card has a place on the window");
+                };
+                let seen = sweep.inside(window);
+                let under = scene.covers.iter().any(|cover| cover.holds(seen));
+                assert!(under, "{view:?}: cell {} is hidden yet shows", spot.cell);
+            }
+        }
+    }
+
+    #[test]
+    fn a_box_over_the_whole_window_hides_every_card() {
+        let (width, height) = NARROW_VIEW;
+        let scene = Scene {
+            view: NARROW_VIEW,
+            covers: vec![Rect {
+                left: 0.0,
+                top: 0.0,
+                right: width,
+                bottom: height,
+            }],
+        };
+        assert!(spots(&scene).is_empty());
     }
 
     #[test]

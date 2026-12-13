@@ -20,12 +20,16 @@ const COMMUNITY_URL: &str = "https://zwipe.net/community";
 /// zwipe.net's Contribute page, which the footer links out to.
 const CONTRIBUTE_URL: &str = "https://zwipe.net/contribute";
 
+/// What lies over the opening's sphere with a solid fill on the auth routes: the pane, the
+/// footer and the header's bar.
+const AUTH_COVERS: &str = ".auth-pane, .web-site-footer, .web-app-nav .nav-wrapper";
+
 /// The layout over the auth routes: [`PublicFrame`] inside the opening sequence, mounted once
 /// above them so moving between auth screens keeps the sphere and swaps only the pane.
 #[component]
 pub fn AuthFrame() -> Element {
     rsx! {
-        Opening {
+        Opening { covers: AUTH_COVERS,
             PublicFrame {}
         }
     }
