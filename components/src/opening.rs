@@ -5,7 +5,8 @@
 //! [`OpeningState`] is the whole sequence as a pure machine; [`Opening`] is
 //! the provider and the layer that runs it. The layer is a ball of cards in
 //! CSS 3D (the rules are in `magic.css`), seen from inside, dimmed behind the
-//! page color. Nothing shows before it is loaded: the cards stay hidden until
+//! page color: rows of art tiles on the ball's lines of latitude, each tile
+//! flat on the ball and cut to its own cell, so none reaches a neighbor. Nothing shows before it is loaded: the cards stay hidden until
 //! every image has loaded, and one that fails keeps the sphere hidden while
 //! the page works. The host holds its header and footer back through the
 //! `data-header` attribute on the `.opening` element, which keeps their boxes
@@ -17,35 +18,8 @@ use dioxus::prelude::*;
 use zwipe_core::domain::logo;
 
 use crate::Decode;
+use crate::opening_art::ART;
 use crate::swipe_stack::sleep;
-
-/// Art crops from Scryfall's CDN, the same host the card images come from.
-const ART: [&str; 24] = [
-    "https://cards.scryfall.io/art_crop/front/4/1/4131fa63-5afc-4b63-a4b4-f47b4bced87f.jpg?1783907100",
-    "https://cards.scryfall.io/art_crop/front/6/7/673c21f8-02b6-4ac4-b2fc-df065b4ac662.jpg?1783909597",
-    "https://cards.scryfall.io/art_crop/front/a/2/a24b4cb6-cebb-428b-8654-74347a6a8d63.jpg?1783915679",
-    "https://cards.scryfall.io/art_crop/front/7/a/7a8b1c49-8594-426d-b585-41140235bb0e.jpg?1783903761",
-    "https://cards.scryfall.io/art_crop/front/9/6/9685e2a0-5573-41bc-a914-f40c3011459b.jpg?1783928196",
-    "https://cards.scryfall.io/art_crop/front/6/2/621cfd79-be4e-41e3-95ce-62b0eeff5baf.jpg?1783936010",
-    "https://cards.scryfall.io/art_crop/front/d/0/d0b7cecf-b51b-4d30-b7e9-cd7976271e07.jpg?1783908891",
-    "https://cards.scryfall.io/art_crop/front/5/9/594cb7dc-ea88-4909-ab40-1d40fecc9817.jpg?1783932950",
-    "https://cards.scryfall.io/art_crop/front/5/2/52d3005f-a1c7-4ef5-911f-ccc0752f4181.jpg?1783917037",
-    "https://cards.scryfall.io/art_crop/front/e/c/eca092fc-7c67-4a73-989e-5297bbaaea76.jpg?1783912883",
-    "https://cards.scryfall.io/art_crop/front/5/1/51710b19-68e3-4853-901f-e618bde61161.jpg?1783909052",
-    "https://cards.scryfall.io/art_crop/front/f/c/fc019ffa-4461-4f3d-ab8d-e4d20e77ca0c.jpg?1783903774",
-    "https://cards.scryfall.io/art_crop/front/4/2/42ce2d7f-5924-47c0-b5ed-dacf9f9617a0.jpg?1783909087",
-    "https://cards.scryfall.io/art_crop/front/b/c/bc6ffc1c-575b-4116-83c9-d13b29886c35.jpg?1783908915",
-    "https://cards.scryfall.io/art_crop/front/d/0/d0d33d52-3d28-4635-b985-51e126289259.jpg?1783930136",
-    "https://cards.scryfall.io/art_crop/front/0/f/0fab9ee8-776a-48e5-b309-bcd381e67bf7.jpg?1783928238",
-    "https://cards.scryfall.io/art_crop/front/e/e/ee008d81-df28-49a8-917d-44f66527e469.jpg?1783907079",
-    "https://cards.scryfall.io/art_crop/front/3/3/33c2e889-d2e1-4197-ba97-81a2b8512746.jpg?1783911395",
-    "https://cards.scryfall.io/art_crop/front/2/d/2da5f3f8-5eef-498f-ba2c-2f3fbc3745aa.jpg?1783933164",
-    "https://cards.scryfall.io/art_crop/front/8/3/83f43730-1c1f-4150-8771-d901c54bedc4.jpg?1783932548",
-    "https://cards.scryfall.io/art_crop/front/b/a/bae6a5fb-39f5-4cf8-85f7-661cb4570507.jpg?1783926470",
-    "https://cards.scryfall.io/art_crop/front/7/3/7373fe95-ad1c-44b9-8c7f-464ce8cbffc6.jpg?1783926501",
-    "https://cards.scryfall.io/art_crop/front/a/0/a062a004-984e-4b62-960c-af7288f7a3e9.jpg?1783923833",
-    "https://cards.scryfall.io/art_crop/front/e/d/ed8d665e-9df6-4ae9-a567-977c687fa8e2.jpg?1789753065",
-];
 
 /// How long the page waits for the cards before the header and screen come in without them.
 const CAP: Duration = Duration::from_millis(1200);
@@ -56,15 +30,94 @@ const SWOOP: Duration = Duration::from_millis(1600);
 /// The fade that stands in for the swoop under reduced motion.
 const FADE: Duration = Duration::from_millis(900);
 
-/// The cards on a wide window, and on a narrow one.
-const WIDE_CARDS: usize = 40;
-const NARROW_CARDS: usize = 24;
-
 /// The session flag that marks the sequence as played.
 const SEEN_KEY: &str = "zwipe.opening";
 
-/// The narrowest window that gets the full ball of cards.
-const WIDE: &str = "(min-width: 900px)";
+/// The window a failed probe is taken for: a phone's.
+const FALLBACK_VIEW: (f32, f32) = (390.0, 844.0);
+
+/// The ball the cards sit on and where the eye is in it, in CSS pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Ball {
+    /// How far the eye sits from the page, the layer's perspective.
+    eye: f32,
+    /// The ball's radius.
+    radius: f32,
+    /// How far the eye sits behind the ball's middle, looking through it at the far wall.
+    behind: f32,
+    /// A cell's width along its row. A tile fills 94% of it.
+    tile: f32,
+}
+
+impl Ball {
+    /// The ball on a window at least [`Self::WIDE_FROM`] wide.
+    const WIDE: Self = Self {
+        eye: 600.0,
+        radius: 1400.0,
+        behind: 900.0,
+        tile: 400.0,
+    };
+
+    /// The ball on a narrower window: smaller and nearer, so a phone still sees whole rows.
+    const NARROW: Self = Self {
+        eye: 450.0,
+        radius: 820.0,
+        behind: 540.0,
+        tile: 230.0,
+    };
+
+    /// The narrowest window that gets [`Self::WIDE`].
+    const WIDE_FROM: f32 = 600.0;
+
+    fn for_width(width: f32) -> Self {
+        if width < Self::WIDE_FROM {
+            Self::NARROW
+        } else {
+            Self::WIDE
+        }
+    }
+
+    /// The angle from one row to the next, in radians: a cell is 0.73 as tall as it is wide,
+    /// plus the gap between rows.
+    fn row_step(self) -> f32 {
+        self.tile * 0.73 * 1.08 / self.radius
+    }
+
+    /// The angle from one cell to the next along the row at `latitude`, in radians. Rows nearer
+    /// the poles turn further per cell, so every cell is as wide as the equator's.
+    fn cell_step(self, latitude: f32) -> f32 {
+        self.tile * 1.06 / (self.radius * latitude.cos())
+    }
+
+    /// Whether the cell at `turn` and `latitude` (radians) can come into a window `width` by
+    /// `height`: in front of the eye and inside the view, with room for the drift.
+    fn sees(self, (width, height): (f32, f32), turn: f32, latitude: f32) -> bool {
+        let across = self.radius * latitude.cos() * turn.sin();
+        let down = self.radius * latitude.sin();
+        let away = self.behind + self.radius * latitude.cos() * turn.cos();
+        let view_across = (width / 2.0 / self.eye).atan() + 10.0_f32.to_radians();
+        let view_down = (height / 2.0 / self.eye).atan() + 8.0_f32.to_radians();
+        away > 140.0
+            && across.abs().atan2(away) < view_across
+            && down.abs().atan2(away) < view_down
+    }
+}
+
+/// The rows either side of the equator, and the cells either side of a row's middle, that the
+/// grid walks. More than any ball has: the walk stops at [`LAST_ROW`] and [`LAST_TURN`].
+const WALK: i16 = 32;
+
+/// The latitude past which there are no rows, in degrees.
+const LAST_ROW: f32 = 85.0;
+
+/// How far round the ball a row runs either side of straight ahead, in degrees.
+const LAST_TURN: f32 = 135.0;
+
+/// The straight pieces a tile's top and bottom edges are drawn in, each edge a line of latitude.
+const EDGE_PIECES: u8 = 6;
+
+/// A tile's corner radius, as a share of a cell's width.
+const CORNER: f32 = 0.05;
 
 /// Where the sequence stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -199,42 +252,158 @@ pub fn use_opening() -> Option<OpeningState> {
 }
 
 /// One card of the sphere.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 struct Spot {
+    /// Its cell in the whole grid, the same whatever the window shows of it.
+    cell: usize,
     /// Turn about the vertical axis, in degrees.
     yaw: f32,
     /// Tilt up or down, in degrees.
     pitch: f32,
     /// Which art it shows.
     art: usize,
+    /// Its box, in pixels: the tile is cut out of it by `outline`.
+    size: (f32, f32),
+    /// The tile's edge inside the box, as an SVG path.
+    outline: String,
     /// Where its swoop starts, across and up, in sphere radii.
     from: (f32, f32),
     /// How far it twists on the way in, in degrees.
     twist: f32,
 }
 
-/// `n` cards spread evenly over a sphere (a Fibonacci spiral), each with its art and the start of
-/// its swoop.
-fn spots(n: usize) -> Vec<Spot> {
-    let golden = 137.507_77_f32;
-    let count = f32::from(u16::try_from(n).unwrap_or(u16::MAX)).max(1.0);
-    (0..n)
-        .map(|i| {
-            let step = f32::from(u16::try_from(i).unwrap_or(u16::MAX));
-            let height = 1.0 - 2.0 * (step + 0.5) / count;
+/// A point on a tile, across and down from the point where the tile touches the ball.
+type Point = (f32, f32);
+
+/// The cell around the point at `latitude`, `half_turn` wide and `half_rise` tall either side
+/// (radians), as it falls on the flat tile touching the ball there: its box and its edge.
+///
+/// Each point of the cell goes to where the line from the ball's middle through it meets the
+/// tile, so a tile stays inside its own cell as seen from the middle and no two tiles cross.
+fn tile(ball: Ball, latitude: f32, half_turn: f32, half_rise: f32) -> ((f32, f32), String) {
+    let place = |turn: f32, at: f32| -> Point {
+        let facing = at.sin() * latitude.sin() + at.cos() * turn.cos() * latitude.cos();
+        let across = at.cos() * turn.sin();
+        let down = at.sin() * latitude.cos() - at.cos() * turn.cos() * latitude.sin();
+        (
+            ball.radius * across / facing,
+            ball.radius * down / facing,
+        )
+    };
+    let along = |at: f32, sign: f32| -> Vec<Point> {
+        (0..=EDGE_PIECES)
+            .map(|piece| {
+                let share = f32::from(piece) / f32::from(EDGE_PIECES);
+                place(sign * half_turn * (2.0 * share - 1.0), at)
+            })
+            .collect()
+    };
+    // Clockwise from the top left: the top edge left to right, the bottom edge back.
+    let top = along(latitude - half_rise, 1.0);
+    let bottom = along(latitude + half_rise, -1.0);
+    let reach = |pick: fn(&Point) -> f32| {
+        top.iter()
+            .chain(&bottom)
+            .map(|point| pick(point).abs())
+            .fold(0.0, f32::max)
+    };
+    let half = (reach(|point| point.0), reach(|point| point.1));
+    let (Some(&top_left), Some(&bottom_right)) = (top.first(), bottom.first()) else {
+        return ((0.0, 0.0), String::new());
+    };
+    let radius = ball.tile * CORNER;
+    let mut outline = String::new();
+    edge(&mut outline, &top, bottom_right, half, radius, 'M');
+    edge(&mut outline, &bottom, top_left, half, radius, 'L');
+    outline.push('Z');
+    ((half.0 * 2.0, half.1 * 2.0), outline)
+}
+
+/// Adds one edge of a tile to `path`, rounding the corner at each end. The edge comes from the
+/// other edge's last point and goes on to `after`, the other edge's first; `half` moves the
+/// points into the box and `lead` is the command that reaches the edge's start.
+fn edge(path: &mut String, points: &[Point], after: Point, half: Point, radius: f32, lead: char) {
+    let [first, middle @ .., last] = points else {
+        return;
+    };
+    // The tile mirrors left to right, so the point before this edge is its last point's mirror.
+    let before = (-after.0, after.1);
+    // The point `radius` from `corner` toward `to`, or halfway when they are nearer.
+    let toward = |corner: Point, to: Point| -> Point {
+        let (across, down) = (to.0 - corner.0, to.1 - corner.1);
+        let length = across.hypot(down);
+        if length <= 0.0 {
+            return corner;
+        }
+        let share = radius.min(length / 2.0) / length;
+        (corner.0 + across * share, corner.1 + down * share)
+    };
+    let text = |point: Point| format!("{:.1} {:.1}", point.0 + half.0, point.1 + half.1);
+    let second = middle.first().unwrap_or(last);
+    let second_last = middle.last().unwrap_or(first);
+    path.push_str(&format!(
+        "{lead}{} Q{} {}",
+        text(toward(*first, before)),
+        text(*first),
+        text(toward(*first, *second)),
+    ));
+    for point in middle {
+        path.push_str(&format!(" L{}", text(*point)));
+    }
+    path.push_str(&format!(
+        " L{} Q{} {} ",
+        text(toward(*last, *second_last)),
+        text(*last),
+        text(toward(*last, after)),
+    ));
+}
+
+/// The cards a window `view` (width and height in pixels) can see: a grid on the ball's lines
+/// of latitude, every other row shifted half a cell, each cell with its own art and the start
+/// of its swoop.
+fn spots(view: (f32, f32)) -> Vec<Spot> {
+    let ball = Ball::for_width(view.0);
+    let row_step = ball.row_step();
+    let last_turn = LAST_TURN.to_radians();
+    let mut cell = 0_usize;
+    let mut all = Vec::new();
+    for row in -WALK..=WALK {
+        let latitude = f32::from(row) * row_step;
+        if latitude.abs() > LAST_ROW.to_radians() {
+            continue;
+        }
+        let cell_step = ball.cell_step(latitude);
+        let shift = if row.rem_euclid(2) == 1 { 0.5 } else { 0.0 };
+        // A tile fills 94% of its cell across; down, a little less, so the rows part as far.
+        let (size, outline) = tile(ball, latitude, cell_step * 0.47, row_step * 0.47 * 0.94);
+        for column in -WALK..=WALK {
+            let reach = f32::from(column) * cell_step;
+            if reach > last_turn || reach <= -last_turn - cell_step {
+                continue;
+            }
+            let turn = (f32::from(column) + shift) * cell_step;
+            let this = cell;
+            cell = cell.saturating_add(1);
+            if !ball.sees(view, turn, latitude) {
+                continue;
+            }
             let wrap = |spread: usize, scale: f32| {
-                let slot = i.wrapping_mul(spread).checked_rem(11).unwrap_or(0);
+                let slot = this.wrapping_mul(spread).checked_rem(11).unwrap_or(0);
                 (f32::from(u16::try_from(slot).unwrap_or(0)) - 5.0) * scale
             };
-            Spot {
-                yaw: (step * golden + 180.0).rem_euclid(360.0) - 180.0,
-                pitch: height.asin().to_degrees(),
-                art: i.wrapping_mul(7).checked_rem(ART.len()).unwrap_or(0),
+            all.push(Spot {
+                cell: this,
+                yaw: -turn.to_degrees(),
+                pitch: latitude.to_degrees(),
+                art: this.checked_rem(ART.len()).unwrap_or(0),
+                size,
+                outline: outline.clone(),
                 from: (wrap(5, 0.16), wrap(3, 0.12)),
                 twist: wrap(7, 9.0),
-            }
-        })
-        .collect()
+            });
+        }
+    }
+    all
 }
 
 /// The provider and the layer: runs the sequence, draws the logo and the sphere, and wraps
@@ -244,7 +413,7 @@ fn spots(n: usize) -> Vec<Spot> {
 #[component]
 pub fn Opening(children: Element) -> Element {
     let mut state = use_signal(|| OpeningState::start(false));
-    let mut count = use_signal(|| 0usize);
+    let mut view = use_signal(|| None::<(f32, f32)>);
     let mut loaded = use_signal(|| 0usize);
     let mut failed = use_signal(|| false);
     use_context_provider(|| OpeningContext(state));
@@ -252,26 +421,42 @@ pub fn Opening(children: Element) -> Element {
         let mut probe = document::eval(&format!(
             "let seen = false;\
              try {{ seen = sessionStorage.getItem('{SEEN_KEY}') === '1'; sessionStorage.setItem('{SEEN_KEY}', '1'); }} catch (_) {{}}\
-             dioxus.send([seen, matchMedia('(prefers-reduced-motion: reduce)').matches, matchMedia('{WIDE}').matches]);"
+             dioxus.send([seen, matchMedia('(prefers-reduced-motion: reduce)').matches, innerWidth, innerHeight]);"
         ));
-        let [seen, reduced, wide] = probe
-            .recv::<[bool; 3]>()
+        let (seen, reduced, width, height) = probe
+            .recv::<(bool, bool, f32, f32)>()
             .await
-            .unwrap_or([true, true, false]);
+            .unwrap_or((true, true, FALLBACK_VIEW.0, FALLBACK_VIEW.1));
         let mut next = OpeningState::start(seen);
         if reduced {
             next = next.on(Input::ReducedMotion);
         }
         state.set(next);
-        count.set(if wide { WIDE_CARDS } else { NARROW_CARDS });
+        view.set(Some((width, height)));
         if !seen {
             sleep(CAP).await;
             let now = state();
             state.set(now.on(Input::Cap));
         }
     });
+    // A window that changes width sees another stretch of the grid. A change of height alone
+    // (a phone's address bar or keyboard) keeps the cards it has.
+    use_future(move || async move {
+        let mut sizes = document::eval(
+            "let width = innerWidth, timer;\
+             addEventListener('resize', () => {\
+                 if (innerWidth === width) return;\
+                 clearTimeout(timer);\
+                 timer = setTimeout(() => { width = innerWidth; dioxus.send([innerWidth, innerHeight]); }, 200);\
+             });",
+        );
+        while let Ok(size) = sizes.recv::<(f32, f32)>().await {
+            view.set(Some(size));
+        }
+    });
+    let spots = use_memo(move || view().map(spots).unwrap_or_default());
     use_effect(move || {
-        let total = count();
+        let total = spots.read().len();
         if total > 0 && loaded() >= total && !failed() {
             let now = *state.peek();
             state.set(now.on(Input::ImagesLoaded));
@@ -288,8 +473,9 @@ pub fn Opening(children: Element) -> Element {
         }
     });
     let now = state();
-    let known = count() > 0;
-    let spots = spots(count());
+    let known = view().is_some();
+    let ball = Ball::for_width(view().unwrap_or(FALLBACK_VIEW).0);
+    let spots = spots.read();
     rsx! {
         div {
             class: "opening",
@@ -302,15 +488,19 @@ pub fn Opening(children: Element) -> Element {
                 div { class: "logo opening-logo-ghost", {logo::ZWIPE} }
                 div { class: "logo", Decode { text: logo::ZWIPE } }
             }
-            div { class: "opening-sphere", "aria-hidden": "true",
+            div {
+                class: "opening-sphere",
+                "aria-hidden": "true",
+                style: "--eye:{ball.eye}px;--sphere-r:{ball.radius}px;--behind:{ball.behind}px;",
                 div { class: "sphere-spin",
                     for (n , spot) in spots.iter().enumerate() {
                         div {
-                            key: "{n}",
+                            key: "{spot.cell}",
                             class: "sphere-card",
-                            style: "--n:{n};--yaw:{spot.yaw:.1}deg;--pitch:{spot.pitch:.1}deg;--fx:{spot.from.0:.2};--fy:{spot.from.1:.2};--tw:{spot.twist:.0}deg;",
+                            style: "--n:{n};--yaw:{spot.yaw:.2}deg;--pitch:{spot.pitch:.2}deg;--w:{spot.size.0:.1}px;--h:{spot.size.1:.1}px;--fx:{spot.from.0:.2};--fy:{spot.from.1:.2};--tw:{spot.twist:.0}deg;",
                             img {
                                 class: "sphere-art",
+                                style: "clip-path:path('{spot.outline}');",
                                 src: ART.get(spot.art).copied().unwrap_or_default(),
                                 alt: "",
                                 draggable: false,
@@ -452,24 +642,41 @@ mod tests {
         assert_eq!(OpeningState::start(false).landing(), SWOOP);
     }
 
+    /// A desktop window and a phone's.
+    const WIDE_VIEW: (f32, f32) = (1440.0, 1100.0);
+    const NARROW_VIEW: (f32, f32) = (390.0, 844.0);
+
     #[test]
-    fn the_sphere_spreads_its_cards_evenly() {
-        let all = spots(WIDE_CARDS);
-        assert_eq!(all.len(), WIDE_CARDS);
-        assert!(all.iter().all(|s| s.yaw >= -180.0 && s.yaw <= 180.0));
-        assert!(all.iter().all(|s| s.pitch.abs() < 90.0));
-        let above = all.iter().filter(|s| s.pitch > 0.0).count();
-        assert_eq!(above, WIDE_CARDS / 2);
-        assert!(all.iter().all(|s| s.art < ART.len()));
-        let mut near = all.iter();
-        let first = near.next().unwrap();
-        assert!(
-            near.all(|s| (s.yaw - first.yaw).abs() > 1.0 || (s.pitch - first.pitch).abs() > 1.0)
-        );
+    fn the_sphere_lays_its_cards_in_rows_with_no_art_twice() {
+        for view in [WIDE_VIEW, NARROW_VIEW] {
+            let all = spots(view);
+            assert!(all.len() > 40, "{view:?}: {}", all.len());
+            assert!(all.iter().all(|s| s.pitch.abs() <= LAST_ROW));
+            let mut arts: Vec<usize> = all.iter().map(|s| s.art).collect();
+            arts.sort_unstable();
+            arts.dedup();
+            assert_eq!(arts.len(), all.len(), "{view:?}: an art shows twice");
+            let mut rows: Vec<f32> = all.iter().map(|s| s.pitch).collect();
+            rows.dedup_by(|a, b| (*a - *b).abs() < 0.01);
+            assert!(rows.len() >= 9 && rows.len() <= 13, "{view:?}: {rows:?}");
+        }
     }
 
     #[test]
-    fn no_cards_make_an_empty_sphere() {
-        assert_eq!(spots(0).len(), 0);
+    fn a_tile_stays_inside_its_cell() {
+        let ball = Ball::WIDE;
+        let ((width, height), outline) = tile(ball, 0.0, 0.1, 0.08);
+        // On the equator the tile is the cell's own width and height on the flat.
+        assert!((width - 2.0 * ball.radius * 0.1_f32.tan()).abs() < 0.5, "{width}");
+        let tall = 2.0 * ball.radius * 0.08_f32.tan() / 0.1_f32.cos();
+        assert!((height - tall).abs() < 0.5, "{height}");
+        assert!(outline.starts_with('M') && outline.ends_with('Z'), "{outline}");
+        assert_eq!(outline.matches('Q').count(), 4, "four rounded corners: {outline}");
+    }
+
+    #[test]
+    fn a_narrow_window_gets_the_smaller_ball() {
+        assert_eq!(Ball::for_width(599.0), Ball::NARROW);
+        assert_eq!(Ball::for_width(600.0), Ball::WIDE);
     }
 }

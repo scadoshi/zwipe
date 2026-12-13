@@ -7482,18 +7482,18 @@ button.outcome-split:focus-visible {
     filter: blur(8px);
 }
 
-/* A ball of cards seen from inside, fixed behind the page. Each card sits on
-   the ball by its own yaw and pitch and faces the middle; the ball turns
-   slowly. The page color laid over it keeps text legible. */
+/* A ball of cards seen from inside, fixed behind the page. The eye sits behind
+   the ball's middle and looks through it at the far wall, where the cards lie
+   in rows, each on the ball by its own yaw and pitch and facing the middle.
+   The ball sways slowly about the eye. The page color laid over it keeps text
+   legible. The layer's own style gives the ball's measures. */
 .opening-sphere {
-    --sphere-r: max(58vw, 58vh);
-    --card-w: calc(var(--sphere-r) * 0.64);
     position: fixed;
     inset: 0;
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
-    perspective: calc(var(--sphere-r) * 1.15);
+    perspective: var(--eye);
     perspective-origin: 50% 50%;
     visibility: hidden;
     opacity: 0;
@@ -7513,6 +7513,9 @@ button.outcome-split:focus-visible {
     background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
 }
 
+/* Turns about the eye, across on `transform` and up and down on `rotate`, each
+   easing between its ends in its own time so the two never fall in step. The
+   delays start both halfway, looking straight ahead. */
 .sphere-spin {
     position: absolute;
     left: 50%;
@@ -7520,17 +7523,22 @@ button.outcome-split:focus-visible {
     width: 0;
     height: 0;
     transform-style: preserve-3d;
-    animation: sphere-spin 320s linear infinite;
+    transform-origin: 0 0 var(--eye);
+    animation:
+        sphere-sway 28s ease-in-out -14s infinite alternate,
+        sphere-nod 41s ease-in-out -20.5s infinite alternate;
 }
 
+/* A card's box, centered where it touches the ball. The art is cut to the
+   card's own cell of the ball, so no card reaches the next. */
 .sphere-card {
     position: absolute;
-    left: calc(var(--card-w) / -2);
-    top: calc(var(--card-w) * -0.375);
-    width: var(--card-w);
-    height: calc(var(--card-w) * 0.75);
+    left: calc(var(--w) / -2);
+    top: calc(var(--h) / -2);
+    width: var(--w);
+    height: var(--h);
     transform-style: preserve-3d;
-    transform: rotateY(var(--yaw)) rotateX(var(--pitch)) translateZ(calc(var(--sphere-r) * -1));
+    transform: translateZ(calc(var(--eye) - var(--behind))) rotateY(var(--yaw)) rotateX(var(--pitch)) translateZ(calc(var(--sphere-r) * -1));
     backface-visibility: hidden;
 }
 
@@ -7539,7 +7547,6 @@ button.outcome-split:focus-visible {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: var(--panel-radius);
     backface-visibility: hidden;
     opacity: 0;
 }
@@ -7547,7 +7554,7 @@ button.outcome-split:focus-visible {
 /* Swoop: each card flies in from the viewer's side, twisting, a beat after
    the one before. A fade needs no flight, only the layer's own opacity. */
 .opening[data-cards="in"][data-motion="swoop"] .sphere-art {
-    animation: sphere-swoop 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--n) * 22ms) both;
+    animation: sphere-swoop 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--n) * 8ms) both;
 }
 
 .opening[data-cards="in"][data-motion="fade"] .sphere-art {
@@ -7566,15 +7573,23 @@ button.outcome-split:focus-visible {
     }
 }
 
-@keyframes sphere-spin {
+@keyframes sphere-sway {
+    from {
+        transform: rotateY(-5deg);
+    }
+
     to {
-        transform: rotateY(360deg);
+        transform: rotateY(5deg);
     }
 }
 
-@media (max-width: 899px) {
-    .opening-sphere {
-        --sphere-r: max(70vw, 52vh);
+@keyframes sphere-nod {
+    from {
+        rotate: x -2deg;
+    }
+
+    to {
+        rotate: x 2deg;
     }
 }
 

@@ -148,6 +148,7 @@ mod mode_switch;
 mod more_ghost_rows;
 mod more_menu;
 mod opening;
+mod opening_art;
 mod oracle_tag_dictionary;
 mod oracle_tag_examples;
 mod oracle_text;
