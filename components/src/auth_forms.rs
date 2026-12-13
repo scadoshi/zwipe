@@ -1,5 +1,5 @@
 //! The signed-out forms, the same on the web and in the app: Log in, Create account and Forgot
-//! password. Each is one column of plain fields with the labels on the left, a filled submit
+//! password. Each is one column of plain fields with the labels on the left, a gray submit
 //! across the column, and its ways onward as plain links under it. Enter in a field submits.
 //! Once Create account or Forgot password went in, [`CheckEmail`] takes the form's place.
 
@@ -51,7 +51,6 @@ fn AuthForm(
                 {children}
                 div { class: "form-submit",
                     Button {
-                        primary: true,
                         disabled: off,
                         onclick: move |event: MouseEvent| {
                             event.prevent_default();
