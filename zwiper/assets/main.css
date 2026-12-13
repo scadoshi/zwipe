@@ -253,8 +253,10 @@ body {
     margin-bottom: calc(-1 * var(--card-page-gap));
 }
 
-.card-page-image {
+/* The card starts right under the header, as any screen's content does. */
+.card-page > .card-page-image {
     max-width: min(100%, calc(var(--card-page-room) * 488 / 680));
+    margin-block: 0;
 }
 
 .card-page-list {
