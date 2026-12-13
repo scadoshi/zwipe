@@ -14,7 +14,7 @@
 use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, SEND, ShareIcon};
 use components::{
-    CardColumn, CardDetailsPanel, CardImageGhost, CardPageDockGhost, CardResultsGrid,
+    CardColumn, CardDetailsPanel, CardDetailsPanelSkeleton, CardImageGhost, CardPageDockGhost, CardResultsGrid,
     CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS, LoadFailed,
     SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion, StatsPlace, USER_PLUS, focus_card_search,
     use_details_eye, use_hover_tilt, use_min_width, use_wide,
@@ -42,7 +42,6 @@ use crate::inbound::chrome::shortcuts::{CardPageKey, ShortcutsScreen, card_page_
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
-use crate::inbound::screens::deck::cards::SwipeDetailsGhost;
 use crate::inbound::session::return_to;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -343,7 +342,15 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                     div { class: "web-card-stats web-swipe-stats", CardStatsGhost { leads: false } }
                 }
                 if docked() {
-                    div { class: "web-swipe-details", SwipeDetailsGhost { leads: false } }
+                    div { class: "web-swipe-details",
+                        CardDetailsPanelSkeleton {
+                            body_end: (!column()).then(|| rsx! {
+                                div { class: "card-details-stats",
+                                    CardStatsGhost { leads: false, place: StatsPlace::Details }
+                                }
+                            }),
+                        }
+                    }
                 }
             }
             CardPageDockGhost {}
