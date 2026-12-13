@@ -1590,10 +1590,16 @@ body {
    details' text ends on the right edge and, from 1280px, the stats' headings
    and table text start on the left edge, their first heading level with the
    card's name. Its stats are plain sections with no panel to lift, so the
-   column needs no side reach. */
+   column needs no side reach. The card's top sits level with the name too:
+   the docked panel's inset under the nav and its padding. */
 @media (min-width: 900px) {
     .web-card-page {
         --web-card-page-edge: calc(max(0px, (100vw - var(--web-page-max)) / 2) + var(--space-5));
+        --web-card-page-top: calc(var(--web-dock-panel-top) - var(--web-nav-h, 4.7rem) + var(--panel-pad));
+    }
+
+    .web-main .web-card-page.screen-content {
+        padding-top: var(--web-card-page-top);
     }
 
     .web-card-page > .web-swipe-details {
@@ -2174,7 +2180,7 @@ body {
        at the left. The card's width follows the window's height as well as
        its width, so the whole card fits under the nav at any size. */
     .web-card-page {
-        --web-card-room: calc(100dvh - var(--web-nav-h, 4.7rem) - 2 * var(--space-4));
+        --web-card-room: calc(100dvh - var(--web-nav-h, 4.7rem) - var(--web-card-page-top) - var(--space-4));
     }
 
     .web-card-page .card-page-image {
