@@ -50,15 +50,18 @@ pub fn PasswordFields(
 }
 
 /// "Email me a reset link", a gray text button for the drawer's bottom row beside Save: it calls
-/// `on_send`, and is off while `sending`.
+/// `on_send`, and is off while `sending`. Its wrapper keeps it out of the dock's rule for a text
+/// button that is a dock's own child, which drops the button's fill.
 #[component]
 pub fn ResetLinkButton(sending: bool, on_send: EventHandler<()>) -> Element {
     rsx! {
-        Button {
-            variant: ButtonVariant::Action,
-            disabled: sending,
-            onclick: move |_| on_send.call(()),
-            {EMAIL_RESET_LINK}
+        div { class: "reset-link",
+            Button {
+                variant: ButtonVariant::Action,
+                disabled: sending,
+                onclick: move |_| on_send.call(()),
+                {EMAIL_RESET_LINK}
+            }
         }
     }
 }
