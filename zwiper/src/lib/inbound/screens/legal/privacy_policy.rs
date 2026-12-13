@@ -38,7 +38,7 @@ pub fn PrivacyPolicy() -> Element {
                 div { class: "privacy-content",
                     // Under the screen's title: the revision date, then the intro.
                     div { class: "privacy-section",
-                        p { class: "privacy-updated", "Last updated {PRIVACY_LAST_UPDATED}" }
+                        span { class: "stat-chip privacy-updated", "Last updated {PRIVACY_LAST_UPDATED}" }
                         div { dangerous_inner_html: PRIVACY_INTRO_HTML }
                     }
 
