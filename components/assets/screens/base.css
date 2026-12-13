@@ -401,6 +401,12 @@ button {
     margin-top: 1rem;
 }
 
+/* The kit's bottom margin on a field's box would stack on these gaps wherever a collapsible stands
+   between two fields, since a grid neither passes a margin through nor folds one into its own. */
+.deck-form .form-field > .input-clear-wrap {
+    margin-bottom: 0;
+}
+
 .deck-form .label-row {
     display: flex;
     flex-wrap: wrap;
@@ -458,10 +464,6 @@ button {
         /* A label and its count stay on one line; the box gives up the room. */
         flex-wrap: nowrap;
         white-space: nowrap;
-    }
-
-    .deck-form .form-field > .input-clear-wrap {
-        margin-bottom: 0;
     }
 }
 
