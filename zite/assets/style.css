@@ -661,6 +661,11 @@ h2.panel-title {
     max-width: none;
 }
 
+/* The pane's padding is the section's; the feed's own would double it. */
+.auth-pane .outcome .feed-section {
+    padding-block: 0;
+}
+
 .auth-pane .outcome .outcome-actions > :is(.link-btn, .btn-action) {
     flex: 1 1 100%;
     padding: var(--space-4);
