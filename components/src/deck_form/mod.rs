@@ -212,7 +212,10 @@ pub fn DeckFields(
                             onclick: move |_| on_action.call(Action::StepLand(Step::Down)),
                             "\u{2212}"
                         }
-                        span { class: "land-value", {model::land_target_label(values.land_target, format)} }
+                        span {
+                            class: if model::land_target_is_placeholder(values.land_target, format) { "land-value text-muted" } else { "land-value" },
+                            {model::land_target_label(values.land_target, format)}
+                        }
                         button {
                             class: "tag-chip",
                             r#type: "button",

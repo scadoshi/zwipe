@@ -1451,9 +1451,12 @@ fn an_unset_land_target_shows_the_format_s_default() {
     );
     assert_eq!(
         land_target_label(None, None),
-        NOT_SET,
-        "no format, no default"
+        LAND_DEFAULT,
+        "no format, no count"
     );
+    assert!(land_target_is_placeholder(None, None));
+    assert!(!land_target_is_placeholder(None, Some(Format::Commander)));
+    assert!(!land_target_is_placeholder(Some(36), None));
     assert_eq!(
         land_target_label(Some(36), Some(Format::Commander)),
         "36",

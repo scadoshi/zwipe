@@ -99,16 +99,25 @@ pub const OTHER_TAGS: &str = "Other tags";
 /// What an empty field shows, and every input's placeholder.
 pub const NOT_SET: &str = "Not set";
 
+/// The land target stepper's value with no target and no format to take a default count from.
+pub const LAND_DEFAULT: &str = "Default";
+
 /// The land target stepper's value: the user's own target, else the format's usual count marked
-/// `(default)`, since that is the count the deck's warnings use; a hyphen with no format or a
-/// format without one.
+/// `(default)`, since that is the count the deck's warnings use; [`LAND_DEFAULT`] with no format
+/// or a format without one.
 #[must_use]
 pub fn land_target_label(target: Option<i32>, format: Option<Format>) -> String {
     match (target, format.and_then(|f| f.default_land_target())) {
         (Some(target), _) => target.to_string(),
         (None, Some(default)) => format!("{default} (default)"),
-        (None, None) => "-".to_owned(),
+        (None, None) => LAND_DEFAULT.to_owned(),
     }
+}
+
+/// Whether [`land_target_label`] shows [`LAND_DEFAULT`], which reads muted since it holds no count.
+#[must_use]
+pub fn land_target_is_placeholder(target: Option<i32>, format: Option<Format>) -> bool {
+    target.is_none() && format.and_then(|f| f.default_land_target()).is_none()
 }
 
 /// A command-zone field's chip that narrows its search to cards that fit the slot.
