@@ -91,16 +91,20 @@ const MEASURE_JS: &str = r"const measure = () => {
     })];
 };";
 
-/// Waits in the page until the layout can be measured: every stylesheet in and the fonts
-/// loaded, or [`STYLED_CAP_MS`] gone by. The app can mount before its last stylesheet lands, and
-/// boxes measured then are not where the page puts them.
+/// Waits in the page until the layout can be measured: every stylesheet in and then the fonts
+/// they ask for loaded, or [`STYLED_CAP_MS`] gone by. The app can mount before its last
+/// stylesheet or its font lands, and boxes measured then are not where the page puts them. The
+/// fonts only start to load once the page is laid out, so it is laid out before they are
+/// waited for.
 const STYLED_JS: &str = r#"await Promise.race([
-    Promise.all([
-        document.fonts.ready,
-        ...[...document.querySelectorAll('link[rel="stylesheet"]')].filter((link) => !link.sheet).map(
+    (async () => {
+        const links = [...document.querySelectorAll('link[rel="stylesheet"]')].filter((link) => !link.sheet);
+        await Promise.all(links.map(
             (link) => new Promise((done) => { link.addEventListener('load', done); link.addEventListener('error', done); }),
-        ),
-    ]),
+        ));
+        void document.body.offsetHeight;
+        await document.fonts.ready;
+    })(),
     new Promise((done) => setTimeout(done, __CAP__)),
 ]);"#;
 
