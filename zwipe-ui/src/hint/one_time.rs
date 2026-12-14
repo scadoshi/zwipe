@@ -625,22 +625,32 @@ pub fn content_for_user(hint: OneTimeHint, email_verified: bool) -> Option<HintC
 
 /// Home's welcome, with the line that asks to verify the email when `ask_to_verify`.
 fn welcome(ask_to_verify: bool) -> HintContent {
-    let suggestions = bullet(vec![
-        key("Colors"),
-        text(" counts your decks' cards by color. "),
-        key("Commanders"),
-        text(" suggests ones that fit your decks"),
-    ]);
+    use crate::screens::home;
+    let latest = format!(" shows your latest {}. ", number_word(home::LATEST_DECKS));
     let mut blocks = vec![
+        bullet(vec![text(
+            "The hand up top deals your last deck, a suggested commander, the featured card and more. Pick one to hold it, pick it again for a closer look",
+        )]),
         bullet(vec![
-            key(crate::screens::home::RECENT_DECKS),
-            text(" shows your latest four. "),
-            key(crate::screens::home::NEW_DECK),
+            key(home::ACTIVITY),
+            text(" counts your swipes and "),
+            key(home::PLAYSTYLE),
+            text(" shows the colors your decks lean on"),
+        ]),
+        bullet(vec![
+            key(home::RECENT_DECKS),
+            text(&latest),
+            key(home::NEW_DECK),
             text(" starts one; the "),
             key("Decks"),
             text(" page in the nav has the full list"),
         ]),
-        suggestions,
+        bullet(vec![
+            key(home::THIS_WEEK),
+            text(" charts your swipes by day, and "),
+            key(home::EXPLORE),
+            text(" has the day's guide and what's new"),
+        ]),
         bullet(vec![
             icon_key(KeyIcon::Person),
             text(" Account has your email, password and Log out, and "),
@@ -655,6 +665,16 @@ fn welcome(ask_to_verify: bool) -> HintContent {
         ]));
     }
     content("Welcome to Zwipe", blocks)
+}
+
+/// A small count as a word, as copy reads it: "three". Past nine, the digits.
+fn number_word(n: usize) -> String {
+    const WORDS: [&str; 10] = [
+        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+    ];
+    WORDS
+        .get(n)
+        .map_or_else(|| n.to_string(), |word| (*word).to_owned())
 }
 
 #[cfg(test)]
@@ -712,7 +732,7 @@ mod tests {
             "an unverified account is told"
         );
         assert!(!lines(true).contains(&verify), "a verified one is not");
-        assert_eq!(lines(true).len(), 3);
+        assert_eq!(lines(true).len(), 5);
         assert_eq!(
             content_for_user(OneTimeHint::Profile, true),
             content_for(OneTimeHint::Profile),
@@ -722,8 +742,8 @@ mod tests {
 
     #[test]
     fn the_welcome_names_create_deck_as_its_button_does() {
-        let first = content_for(OneTimeHint::FirstLogin).unwrap().blocks[0].plain();
-        assert!(first.contains(crate::screens::home::NEW_DECK), "{first}");
+        let all = content_for(OneTimeHint::FirstLogin).unwrap().plain();
+        assert!(all.contains(crate::screens::home::NEW_DECK), "{all}");
     }
 
     #[test]
@@ -734,8 +754,10 @@ mod tests {
         assert_eq!(
             lines,
             [
-                "Recent decks shows your latest four. Create deck starts one; the Decks page in the nav has the full list",
-                "Colors counts your decks' cards by color. Commanders suggests ones that fit your decks",
+                "The hand up top deals your last deck, a suggested commander, the featured card and more. Pick one to hold it, pick it again for a closer look",
+                "Activity counts your swipes and Playstyle shows the colors your decks lean on",
+                "Recent decks shows your latest three. Create deck starts one; the Decks page in the nav has the full list",
+                "This week charts your swipes by day, and Explore has the day's guide and what's new",
                 "person Account has your email, password and Log out, and cog Settings sets your theme and which cards show",
                 "Verify your email in Account to lift the deck and card limits",
             ]
@@ -844,7 +866,7 @@ mod tests {
         let welcome = content_for(OneTimeHint::FirstLogin).unwrap();
         assert_eq!(
             welcome.blocks[1].plain(),
-            "Colors counts your decks' cards by color. Commanders suggests ones that fit your decks"
+            "Activity counts your swipes and Playstyle shows the colors your decks lean on"
         );
         let decks = content_for(OneTimeHint::DeckList).unwrap();
         assert_eq!(
@@ -1007,10 +1029,12 @@ mod tests {
     fn the_welcome_playstyle_and_commanders_hints_send_suggestions_to_commanders() {
         let plain = |c: HintContent| c.blocks.iter().map(Block::plain).collect::<Vec<String>>();
         let welcome = plain(content_for_user(OneTimeHint::FirstLogin, true).unwrap());
-        assert!(welcome.contains(
-            &"Colors counts your decks' cards by color. Commanders suggests ones that fit your decks"
-                .to_owned()
-        ));
+        assert!(
+            welcome
+                .first()
+                .is_some_and(|hand| hand.contains("a suggested commander")),
+            "{welcome:?}"
+        );
         let playstyle = content_for(OneTimeHint::SuggestedCommanders).unwrap();
         assert_eq!(playstyle.title, "Playstyle");
         assert_eq!(

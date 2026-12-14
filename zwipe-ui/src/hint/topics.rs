@@ -191,7 +191,9 @@ impl HintTopic {
             Self::PriceTarget => "Price target",
             Self::OtherTags => "Other tags",
             Self::TypeChart => "Types",
-            Self::ColorChart | Self::HomeColors | Self::Colors => "Colors",
+            Self::ColorChart | Self::Colors => "Colors",
+            // Home's colors bar sits under its Playstyle heading.
+            Self::HomeColors => "Playstyle",
             Self::ManaCurve => "Mana curve",
             Self::ManaFulfillment => "Mana cost fulfillment",
             Self::DrawOdds => "Draw odds",
