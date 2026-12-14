@@ -57,6 +57,7 @@ use crate::inbound::cards::card_info::{
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeConfirm, use_swipe_confirm};
 use crate::inbound::chrome::authed::{Authed, use_authed};
+use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen, SwipeLabels};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
@@ -96,6 +97,8 @@ struct Driver {
     /// The same for the maybeboard pile.
     maybeboard_entering: Signal<Option<stack::Direction>>,
     hint_open: Signal<bool>,
+    /// Whether the server has no such deck, which the screen then says in place of the swipes.
+    missing: Signal<bool>,
 }
 
 impl Driver {
@@ -269,21 +272,28 @@ impl Driver {
         }
     }
 
-    /// Fetches the deck, for its context or its maybeboard; a failure toasts.
+    /// Fetches the deck, for its context or its maybeboard; a failure toasts, except a deck the
+    /// server doesn't have, which the screen says instead.
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         let authed = self.authed;
+        let mut missing = self.missing;
         spawn(async move {
             let deck = authed
-                .run("load_deck_context", |c, s| async move {
+                .try_run_field("load_deck_context", deck_missing, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;
             self.dispatch(match deck {
-                Some(deck) => Action::DeckLoaded {
+                Ok(deck) => Action::DeckLoaded {
                     ticket,
                     deck: Box::new(deck),
                 },
-                None => Action::Failed { ticket },
+                Err(e) => {
+                    if deck_missing(&e) {
+                        missing.set(true);
+                    }
+                    Action::Failed { ticket }
+                }
             });
         });
     }
@@ -580,6 +590,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         search_entering: use_signal(|| None),
         maybeboard_entering: use_signal(|| None),
         hint_open: use_signal(|| false),
+        missing: use_signal(|| false),
     };
     use_hook(move || {
         let mut stacks = stores.stacks;
@@ -759,6 +770,11 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     drop(state);
     let entering = driver.entering(at)();
     let buttons = labels.buttons();
+    if (driver.missing)() {
+        return rsx! {
+            DeckMissing {}
+        };
+    }
 
     rsx! {
         ScreenFrame {

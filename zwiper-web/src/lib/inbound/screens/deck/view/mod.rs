@@ -5,8 +5,7 @@
 //! in the head's more options menu. Below the deck page's side column breakpoint it is the app's: the
 //! deck opens on its cards, a layer over its Profile, and a switch under the
 //! head moves to the Profile (`?view=profile`) and back. A deck the server
-//! no longer has leaves for Decks, as the app's model does with
-//! `Action::Gone`.
+//! doesn't have is the deck dead end ([`DeckMissing`]).
 
 pub mod body;
 pub(crate) mod cards_layer;
@@ -48,6 +47,7 @@ use crate::inbound::chrome::authed::{answer_of, use_authed};
 use crate::inbound::chrome::media::{DECK_SIDE_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::{FirstDeckHintDialog, OneTimeHint, use_one_time_hint};
 use crate::inbound::router::Route;
+use crate::inbound::screens::not_found::DeckMissing;
 use crate::inbound::shell::{DeckOpener, ScreenFrame, nav};
 use crate::inbound::telemetry;
 
@@ -123,16 +123,6 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         }
     });
     use_back_online(retry);
-
-    // A deck the server no longer has leaves for Decks, replacing this
-    // screen in history so Back never reopens it; the fetch's toast has
-    // already said why.
-    use_effect(move || {
-        let gone = matches!(&*profile.read(), Some(Err(ClientError::NotFound(_))));
-        if gone {
-            navigator.replace(Route::DeckList {});
-        }
-    });
 
     // Once per deck: the currency chips start on the target's currency, the
     // share link is the saved one, and the commander card is fetched for
@@ -316,6 +306,13 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         .as_ref()
         .and_then(|r| r.as_ref().ok())
         .map_or_else(|| TITLE.to_owned(), |p| p.name.to_string());
+
+    // A deck the server doesn't have is a dead end with a way on to Decks.
+    if matches!(&*profile.read(), Some(Err(ClientError::NotFound(_)))) {
+        return rsx! {
+            DeckMissing {}
+        };
+    }
 
     rsx! {
         ScreenFrame {

@@ -33,6 +33,7 @@ use crate::inbound::chrome::shortcuts::ShortcutsScreen;
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
+use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
 use crate::inbound::screens::oracle_tag_dictionary::OracleTagDictionary;
 use crate::inbound::screens::playstyle::use_deck_profiles;
 use crate::inbound::shell::{ScreenFrame, nav};
@@ -81,6 +82,8 @@ struct Driver {
     hint_open: Signal<bool>,
     guard: LeaveGuard,
     usage: Signal<SharedUsageBuffer>,
+    /// Whether the server has no such deck, which the screen then says in place of the form.
+    missing: Signal<bool>,
 }
 
 impl Driver {
@@ -188,11 +191,12 @@ impl Driver {
         let authed = self.authed;
         let toasts = self.toasts;
         let client = self.client;
+        let mut missing = self.missing;
         match effect {
             Effect::FetchDeck { ticket, deck_id } => self.answer(
                 async move {
                     authed
-                        .try_run("load_deck", |c, s| async move {
+                        .try_run_field("load_deck", deck_missing, |c, s| async move {
                             c.fetch_deck(deck_id, &s).await
                         })
                         .await
@@ -202,8 +206,14 @@ impl Driver {
                         ticket,
                         profile: Box::new(deck.deck_profile),
                     },
-                    // A missing deck says so in place of the form, as any failed load does.
-                    Err(_) => Action::Failed { ticket },
+                    // A deck the server doesn't have is the deck dead end; any other failure
+                    // says so in place of the form.
+                    Err(e) => {
+                        if deck_missing(&e) {
+                            missing.set(true);
+                        }
+                        Action::Failed { ticket }
+                    }
                 },
             ),
             Effect::FetchCard {
@@ -324,6 +334,7 @@ fn DeckForm(open: Open) -> Element {
         hint_open: use_signal(|| false),
         guard: use_leave_guard(changed, LEAVE),
         usage: telemetry::use_usage(),
+        missing: use_signal(|| false),
     };
     use_hook(move || {
         for effect in opening {
@@ -362,6 +373,11 @@ fn DeckForm(open: Open) -> Element {
     drop(state);
     let dispatch = move |action: Action| driver.dispatch(action);
     let mut hint_open = driver.hint_open;
+    if (driver.missing)() {
+        return rsx! {
+            DeckMissing {}
+        };
+    }
     rsx! {
         ScreenFrame {
             title: mode.title(),

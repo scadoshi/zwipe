@@ -49,6 +49,7 @@ use crate::inbound::cards::card_info::CardDetailsSheet;
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeConfirm, use_swipe_confirm};
 use crate::inbound::chrome::authed::{Authed, use_authed};
+use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, REMOVE_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
@@ -79,6 +80,8 @@ struct Driver {
     /// The side the card on top enters from after an undo, until the stack says it is in.
     entering: Signal<Option<stack::Direction>>,
     hint_open: Signal<bool>,
+    /// Whether the server has no such deck, which the screen then says in place of the swipes.
+    missing: Signal<bool>,
 }
 
 impl Driver {
@@ -275,9 +278,11 @@ impl Driver {
         );
     }
 
-    /// Fetches the deck: a deck the server no longer has is [`Action::Gone`].
+    /// Fetches the deck: a deck the server doesn't have is [`DeckMissing`], said in place of the
+    /// swipes with no toast.
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         let authed = self.authed;
+        let mut missing = self.missing;
         spawn(async move {
             // This deck's writes out land first, so the deck read back holds them, unless one stalls.
             components::writes_settled(
@@ -286,7 +291,7 @@ impl Driver {
             )
             .await;
             let deck = authed
-                .try_run("load_deck", |c, s| async move {
+                .try_run_field("load_deck", deck_missing, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;
@@ -295,7 +300,10 @@ impl Driver {
                     ticket,
                     deck: Box::new(deck),
                 },
-                Err(ClientError::NotFound(_)) => Action::Gone { ticket },
+                Err(ClientError::NotFound(_)) => {
+                    missing.set(true);
+                    return;
+                }
                 Err(_) => Action::Failed { ticket },
             });
         });
@@ -408,6 +416,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
         stores,
         entering: use_signal(|| None),
         hint_open: use_signal(|| false),
+        missing: use_signal(|| false),
     };
     use_back_online(Callback::new(move |()| driver.dispatch(Action::Online)));
     let model = driver.root.model;
@@ -540,6 +549,11 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
     drop(state);
     let dot = zwipe_ui::filter::shows_dot(&filter.read());
     let fill = deck_drawer.read().as_ref().and_then(|d| d.fill);
+    if (driver.missing)() {
+        return rsx! {
+            DeckMissing {}
+        };
+    }
 
     rsx! {
         ScreenFrame {
