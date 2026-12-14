@@ -357,7 +357,10 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     };
 
     rsx! {
+        // Keyed on the title, which names the set once the catalog lands: a head element
+        // takes no new props, so a new name draws a new one.
         PageMeta {
+            key: "{title}",
             title: title.clone(),
             description: "A Magic: The Gathering set's cards in collector number order, to browse and swipe through on Zwipe.",
             path,

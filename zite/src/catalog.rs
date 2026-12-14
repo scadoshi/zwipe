@@ -64,7 +64,10 @@ impl SiteCatalog {
 /// from the catalog once it has loaded and opens the set's page on zwipe.net. Call once, in the
 /// root, which never unmounts. Nothing is fetched here; the pages that show sets ask.
 pub(crate) fn use_site_catalog() {
-    let cache = use_context_provider(|| SiteCatalog(Signal::new(Catalog::default())));
+    // Owned by the root scope, which the fetches run in.
+    let cache = use_context_provider(|| {
+        SiteCatalog(Signal::new_in_scope(Catalog::default(), ScopeId::ROOT))
+    });
     let open = use_callback(move |code: String| {
         navigator().push(Route::SetCards { code, swipe: None });
     });
