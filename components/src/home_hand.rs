@@ -486,44 +486,58 @@ window.__zwipeHandHover.tell = (index) => dioxus.send(index);";
 /// hand, installed once per page as `window.__zwipeHandMotion`, which takes in every hand it has
 /// not met, and run again as each hand mounts.
 ///
-/// A card only ever changes its place in the stack while its face lies clear of every card it
-/// passes, so no face cuts through another. Going up, the card keeps its place and slides up along
-/// its own tilt (`data-lift="out"`) while the hand parts at it: the card and those before it move
-/// left, the ones after it right, each as `--give` on its item, by the least that clears the
-/// card's face and chip from every later card's (`GAP` px apart). The card before it moves with
-/// it, so the card never runs under that card's chip. A card near the hand's edge moves only as
-/// far as the hand has room and slides under or over its neighbors instead; where that is not
-/// enough, the later cards move on regardless. `RISE` ms on, the card comes to the front, upright
-/// and held (`data-lift="front"`), and the hand closes under it. Going back is the reverse: the
-/// card turns back to its tilt while still in front and the hand parts again
-/// (`data-lift="leaving"`), then `RISE` ms on it takes its old place in the stack and slides
-/// down as the hand closes. The hand is parted (`data-parting`) while either happens.
+/// Out, the card turns upright, rises and grows (`data-lift="out"`) while the hand parts at it:
+/// the card and those before it move left, the ones after it right, each as `--give` on its item.
+/// magic.css runs all of it over one transition on one curve, so the card travels a single eased
+/// path and its neighbors part on the same clock. The parting is the least that clears the card's
+/// face and chip from every later card's (`GAP` px apart) by the time the card is `CLEAR` of the
+/// way out. The card before it moves with it, so the card never runs under that card's chip. A
+/// card near the hand's edge moves only as far as the hand has room; where that is not enough,
+/// the later cards move on regardless. Going back runs the same path in reverse as the hand
+/// closes.
 ///
-/// One card moves at a time. A card asked to go back before it reached the front goes straight
-/// home in its own place, and one asked back up while leaving goes back to the front. Another
-/// card waits for the moving one to drop into its place before it starts up. A card is held when
-/// it wears `lifted` or holds focus; a card being dragged is let go at once. Under
+/// A card changes its place in the stack (`data-over`, the front) only in a frame where its face
+/// and chip, as drawn in that frame and the one before, lie clear of every card it passes, so no
+/// face ever cuts through another. Each frame while a change waits, the script measures the drawn
+/// faces; one that never comes clear changes once everything has stopped.
+///
+/// A card asked back mid-way turns back from where it is. Another card waits only while a card
+/// going back is still in front, then starts up as that one finishes its way home. A card is held
+/// when it wears `lifted` or holds focus; a card being dragged is let go at once. Under
 /// `prefers-reduced-motion` the card switches between its place and the front with no slide, and
-/// in two rows nothing here moves. magic.css draws each state.
+/// in two rows nothing here moves.
 const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
-  const RISE = 110, SLACK = 20, GAP = 3, STEP = 2, EDGE = 2, OUT_REM = 1.5, CHIP_REM = 0.8;
+  const CLEAR = 0.85, GAP = 3, STEP = 2, EDGE = 2, OUT_REM = 1.5, CHIP_REM = 0.8;
   const states = new WeakMap(), seen = new WeakSet();
   const hands = document.getElementsByClassName('home-hand');
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cards = (hand) => [...hand.children].filter((li) => li.classList.contains('home-hand-card'));
+  const rootPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const wanted = (hand) => {
     if (hand.dataset.rows !== '1') return null;
     const li = hand.querySelector(':scope > .home-hand-card.lifted') || hand.querySelector(':scope > .home-hand-card:focus-within');
     return li && !li.dataset.drag ? li : null;
   };
-  const quad = (li, root, out) => {
-    const r = li.getBoundingClientRect(), w = r.width, h = r.height, chip = CHIP_REM * root;
+  const corners = (w, h, chip) => [[-w / 2, 0], [w / 2, 0], [w / 2, -h - chip], [-w / 2, -h - chip]];
+  const path = (li, root, grow, p, dx) => {
+    const r = li.getBoundingClientRect(), w = r.width, h = r.height;
     const turn = (parseFloat(li.style.getPropertyValue('--turn')) || 0) * Math.PI / 180;
     const drop = (parseFloat(li.style.getPropertyValue('--drop')) || 0) * root;
-    const rise = out ? drop + OUT_REM * root : 0;
-    const ox = r.left + w / 2, oy = r.bottom + drop, c = Math.cos(turn), s = Math.sin(turn);
-    return [[-w / 2, -rise], [w / 2, -rise], [w / 2, -h - rise - chip], [-w / 2, -h - rise - chip]]
+    const a = turn * (1 - p), rise = p * (drop + OUT_REM * root), scale = 1 + p * (grow - 1);
+    const ox = r.left + w / 2 + dx, oy = r.bottom + drop, c = Math.cos(a), s = Math.sin(a);
+    return corners(w, h, CHIP_REM * root).map(([x, y]) => [x * scale, y * scale - rise])
       .map(([x, y]) => [ox + x * c - y * s, oy + x * s + y * c]);
+  };
+  const drawn = (li, root) => {
+    if (li.dataset.drag) return null;
+    const el = li.querySelector(':scope > .home-hand-link, :scope > .home-hand-face');
+    if (!el) return null;
+    const r = li.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+    const t = getComputedStyle(el).transform, m = new DOMMatrix(t === 'none' ? undefined : t);
+    return corners(w, h, CHIP_REM * root).map(([x, y]) => {
+      const q = m.transformPoint(new DOMPoint(x, y));
+      return [r.left + w / 2 + q.x, r.top + h + q.y];
+    });
   };
   const moved = (q, dx) => q.map(([x, y]) => [x + dx, y]);
   const apart = (a, b) => {
@@ -539,19 +553,20 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
   const parting = (hand, li) => {
     const list = cards(hand), at = list.indexOf(li);
     if (at < 0) return null;
-    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const root = rootPx(), grow = parseFloat(getComputedStyle(hand).getPropertyValue('--lift-grow')) || 1;
     const box = hand.getBoundingClientRect();
-    const rest = list.map((c) => quad(c, root, false)), out = quad(li, root, true);
+    const rest = list.map((c) => path(c, root, grow, 0, 0)), full = path(li, root, grow, 1, 0);
     const left = rest.map((q) => Math.max(0, Math.min(...q.map((p) => p[0])) - box.left - EDGE));
     const right = rest.map((q) => Math.max(0, box.right - EDGE - Math.max(...q.map((p) => p[0]))));
-    left[at] = Math.min(left[at], Math.max(0, Math.min(...out.map((p) => p[0])) - box.left - EDGE));
+    left[at] = Math.min(left[at], Math.max(0, Math.min(...full.map((p) => p[0])) - box.left - EDGE));
     const most = Math.min(left[at], at > 0 ? left[at - 1] : Infinity);
     const width = li.getBoundingClientRect().width;
     for (const bound of [true, false]) {
-      for (let s = 0; s <= 3 * width; s += STEP) {
+      for (let s = 0; s <= 3 * width / CLEAR; s += STEP) {
         const l = Math.min(s / 2, most), r = s - l;
         const give = list.map((_, k) => k < at - 1 ? -Math.min(l, left[k]) : k <= at ? -l : bound ? Math.min(r, right[k]) : r);
-        if (list.every((_, k) => k <= at || apart(moved(out, give[at]), moved(rest[k], give[k])))) return give;
+        const out = path(li, root, grow, CLEAR, give[at] * CLEAR);
+        if (list.every((_, k) => k <= at || apart(out, moved(rest[k], give[k] * CLEAR)))) return give;
       }
     }
     return null;
@@ -563,76 +578,93 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
       if (g) c.style.setProperty('--give', g.toFixed(1) + 'px');
       else c.style.removeProperty('--give');
     });
-    hand.toggleAttribute('data-parting', !!give);
   };
   const state = (hand) => {
-    if (!states.has(hand)) states.set(hand, { cur: null, phase: '', timer: 0 });
+    if (!states.has(hand)) states.set(hand, { cur: null, raf: 0, clear: new WeakMap() });
     return states.get(hand);
   };
-  const settle = (hand, m) => {
-    clearTimeout(m.timer);
-    if (m.cur) delete m.cur.dataset.lift;
-    m.cur = null;
-    m.phase = '';
-  };
-  const rise = (hand, m, li) => {
-    m.cur = li;
-    m.phase = 'out';
-    li.dataset.lift = 'out';
-    part(hand, li);
-    m.timer = setTimeout(() => {
-      if (m.cur !== li) return;
-      li.dataset.lift = 'front';
-      m.phase = 'front';
-      part(hand, null);
-      update(hand);
-    }, RISE + SLACK);
-  };
-  const update = (hand) => {
+  const order = (list, li, over) => (over ? list.length : 0) + list.indexOf(li);
+  const passes = (list, quads, li, over) => list.every((o, k) => {
+    if (o === li) return true;
+    const ko = order(list, o, o.hasAttribute('data-over'));
+    if ((order(list, li, li.hasAttribute('data-over')) > ko) === (order(list, li, over) > ko)) return true;
+    const a = quads[list.indexOf(li)], b = quads[k];
+    return !a || !b || apart(a, b);
+  });
+  const tick = (hand) => {
     const m = state(hand);
-    const want = wanted(hand);
-    if (m.cur && (m.cur.parentElement !== hand || m.cur.dataset.drag)) {
-      settle(hand, m);
-      part(hand, null);
-    }
-    if (hand.dataset.rows !== '1' || still()) {
-      if (m.cur !== want) {
-        settle(hand, m);
-        if (want && hand.dataset.rows === '1') {
-          m.cur = want;
-          m.phase = 'front';
-          want.dataset.lift = 'front';
-        }
-      }
-      if (hand.hasAttribute('data-parting')) part(hand, null);
+    m.raf = 0;
+    if (!hand.isConnected || hand.dataset.rows !== '1') return;
+    if (wanted(hand) !== m.cur) update(hand);
+    const list = cards(hand);
+    const waiting = list.filter((li) => li.hasAttribute('data-over') !== (li.dataset.lift === 'out'));
+    if (!waiting.length) {
+      if (wanted(hand) !== m.cur) kick(hand);
       return;
     }
-    if (m.phase === '') {
-      if (want) rise(hand, m, want);
-    } else if (m.phase === 'out') {
-      if (want === m.cur) return;
-      settle(hand, m);
-      if (want) rise(hand, m, want);
-      else part(hand, null);
-    } else if (m.phase === 'front') {
-      if (want === m.cur) return;
-      const li = m.cur;
-      li.dataset.lift = 'leaving';
-      m.phase = 'leaving';
-      part(hand, li);
-      m.timer = setTimeout(() => {
-        if (m.cur !== li) return;
-        settle(hand, m);
-        const next = wanted(hand);
-        if (next) rise(hand, m, next);
-        else part(hand, null);
-      }, RISE + SLACK);
-    } else if (m.phase === 'leaving' && want === m.cur) {
-      clearTimeout(m.timer);
-      m.cur.dataset.lift = 'front';
-      m.phase = 'front';
+    const root = rootPx(), quads = list.map((li) => drawn(li, root));
+    const moving = list.some((li) => li.querySelector(':scope > .home-hand-link, :scope > .home-hand-face')?.getAnimations().length);
+    for (const li of waiting) {
+      const over = li.dataset.lift === 'out';
+      const clear = passes(list, quads, li, over);
+      if ((clear && m.clear.get(li)) || !moving) {
+        li.toggleAttribute('data-over', over);
+        m.clear.delete(li);
+      } else {
+        m.clear.set(li, clear);
+      }
+    }
+    kick(hand);
+  };
+  const kick = (hand) => {
+    const m = state(hand);
+    if (!m.raf) m.raf = requestAnimationFrame(() => tick(hand));
+  };
+  const home = (li) => {
+    delete li.dataset.lift;
+    li.removeAttribute('data-over');
+  };
+  const update = (hand) => {
+    const m = state(hand), list = cards(hand);
+    if (hand.dataset.rows !== '1') {
+      for (const li of list) {
+        home(li);
+        li.style.removeProperty('--give');
+      }
+      m.cur = null;
+      return;
+    }
+    if (m.cur && (m.cur.parentElement !== hand || m.cur.dataset.drag)) {
+      home(m.cur);
+      m.cur = null;
       part(hand, null);
     }
+    const want = wanted(hand);
+    if (still()) {
+      if (m.cur !== want) {
+        if (m.cur) home(m.cur);
+        m.cur = want;
+        if (want) {
+          want.dataset.lift = 'out';
+          want.setAttribute('data-over', '');
+        }
+      }
+      part(hand, null);
+      return;
+    }
+    if (m.cur !== want) {
+      if (m.cur) {
+        delete m.cur.dataset.lift;
+        m.cur = null;
+        part(hand, null);
+      }
+      if (want && !list.some((li) => li !== want && li.hasAttribute('data-over'))) {
+        m.cur = want;
+        want.dataset.lift = 'out';
+        part(hand, want);
+      }
+    }
+    kick(hand);
   };
   const watch = new MutationObserver((records) => {
     const touched = new Set();
