@@ -465,18 +465,6 @@ code {
     }
 }
 
-/* Each window holds one of them: a scroll that ends near the demo lands it
-   just under the nav, filling the window. */
-:root:has(.home-intro) {
-    scroll-snap-type: y proximity;
-    scroll-padding-top: var(--nav-height, 4.25rem);
-}
-
-.home-intro,
-.home-demo {
-    scroll-snap-align: start;
-}
-
 @keyframes intro-enter {
     from {
         opacity: 0;
