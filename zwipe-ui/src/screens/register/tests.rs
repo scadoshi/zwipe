@@ -111,17 +111,17 @@ fn the_email_is_checked_trimmed() {
 }
 
 #[test]
-fn typing_in_the_confirmation_judges_the_password() {
+fn typing_in_the_confirmation_says_the_mismatch_under_it() {
     let mut state = State::new();
     type_in(&mut state, Field::ConfirmPassword, "x");
     assert_eq!(
-        state.error(Field::Password).as_deref(),
+        state.error(Field::ConfirmPassword).as_deref(),
         Some("Passwords do not match")
     );
     assert_eq!(
-        state.error(Field::ConfirmPassword),
+        state.error(Field::Password),
         None,
-        "the confirmation has no line"
+        "the password has no line"
     );
 }
 

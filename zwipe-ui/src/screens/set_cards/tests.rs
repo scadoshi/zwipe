@@ -232,8 +232,12 @@ fn a_grid_tap_opens_swipe_mode_on_that_card_with_the_cards_before_it_a_step_back
     ));
     assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(first));
     assert!(
-        matches!(state.update(Action::BackOne)[..], [Effect::Toast(_)]),
-        "the set's first card is the first"
+        !state.can_back_one(),
+        "the set's first card has nothing behind it"
+    );
+    assert!(
+        state.update(Action::BackOne).is_empty(),
+        "nothing to step back to"
     );
     for _ in 0..3 {
         let _ = state.update(Action::Next);
