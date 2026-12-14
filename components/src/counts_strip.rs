@@ -28,7 +28,13 @@ pub fn CountsStrip(
                 for (value, label) in figures {
                     div { key: "{label}", class: "stat",
                         span { class: "stat-num", EasedCount { value, compact } }
-                        span { class: "stat-label", "{label}" }
+                        span { class: "stat-label",
+                            if value.is_none() {
+                                span { class: "ghost-box", "aria-hidden": "true", "{label}" }
+                            } else {
+                                "{label}"
+                            }
+                        }
                     }
                 }
             }

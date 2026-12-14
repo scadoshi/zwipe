@@ -9,10 +9,13 @@ use orangui::Chip;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{self, Destination};
 
+use crate::ChipGhost;
+
 /// The scopes in the pair's order.
 const SCOPES: [Scope; 2] = [Scope::OnlyMe, Scope::Everybody];
 
-/// The counts group for `figures` under `scope`, each figure a ghost until it arrives. Picking
+/// The counts group for `figures` under `scope`, each figure a ghost until it arrives, and the
+/// heading, the pair and the labels ghosts too until the first one does. Picking
 /// the other scope calls `on_scope` with it. The heading links to Activity through `href` and
 /// `on_go`.
 #[component]
@@ -25,23 +28,32 @@ pub fn HomeCounts(
 ) -> Element {
     let figures: Vec<(Option<u64>, &'static str)> =
         figures.values().into_iter().zip(Figures::LABELS).collect();
+    // Before any count arrives the whole group is a ghost: heading, pair and labels.
+    let loading = figures.iter().all(|(value, _)| value.is_none());
     rsx! {
         div { class: "home-counts",
             div { class: "home-group-head",
                 h2 {
-                    a {
-                        class: "home-section-title-link",
-                        href: href.call(Destination::Activity),
-                        onclick: move |e: MouseEvent| {
-                            e.prevent_default();
-                            on_go.call(Destination::Activity);
-                        },
-                        {home::ACTIVITY}
+                    if loading {
+                        span { class: "ghost-box", "aria-hidden": "true", {home::ACTIVITY} }
+                    } else {
+                        a {
+                            class: "home-section-title-link",
+                            href: href.call(Destination::Activity),
+                            onclick: move |e: MouseEvent| {
+                                e.prevent_default();
+                                on_go.call(Destination::Activity);
+                            },
+                            {home::ACTIVITY}
+                        }
                     }
                 }
                 div { class: "home-scope", role: "group", "aria-label": home::WHOSE_COUNTS,
                     for option in SCOPES {
-                        Chip {
+                        if loading {
+                            ChipGhost { key: "{option.choice()}", label: option.choice(), selected: option == scope }
+                        } else {
+                            Chip {
                             key: "{option.choice()}",
                             selected: option == scope,
                             onclick: move |_| {
@@ -50,6 +62,7 @@ pub fn HomeCounts(
                                 }
                             },
                             {option.choice()}
+                            }
                         }
                     }
                 }

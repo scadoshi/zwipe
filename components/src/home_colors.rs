@@ -35,18 +35,27 @@ pub fn HomeColors(
     rsx! {
         section { class: "home-colors",
             div { class: "home-group-head",
+                // While the summary loads the heading and its "?" are ghosts in their own boxes.
                 h2 {
-                    a {
-                        class: "home-section-title-link",
-                        href: href.call(Destination::Playstyle),
-                        onclick: move |e: MouseEvent| {
-                            e.prevent_default();
-                            on_go.call(Destination::Playstyle);
-                        },
-                        {home::PLAYSTYLE}
+                    if loading {
+                        span { class: "ghost-box", "aria-hidden": "true", {home::PLAYSTYLE} }
+                    } else {
+                        a {
+                            class: "home-section-title-link",
+                            href: href.call(Destination::Playstyle),
+                            onclick: move |e: MouseEvent| {
+                                e.prevent_default();
+                                on_go.call(Destination::Playstyle);
+                            },
+                            {home::PLAYSTYLE}
+                        }
                     }
                 }
-                InfoButton { onclick: move |_| on_info.call(()) }
+                if loading {
+                    span { class: "info-button ghost-box", "aria-hidden": "true", "?" }
+                } else {
+                    InfoButton { onclick: move |_| on_info.call(()) }
+                }
                 if let Some(mostly) = mostly {
                     p { class: "home-colors-mostly", {mostly} }
                 }
