@@ -331,3 +331,9 @@ body {
     width: 100%;
     padding: 0 var(--space-4);
 }
+
+/* While the Sets Year popout is out the page under it holds still, so a drag
+   on the popout never scrolls the Year button out from under it. */
+.screen-content:has(.set-year-layer.nav-dropdown-open) {
+    overflow-y: hidden;
+}
