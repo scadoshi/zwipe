@@ -79,6 +79,11 @@ pub struct PrintingsSource {
 }
 
 /// The open drawer's body, which takes the keys below the kit's modal width.
+/// Keeps the focus in the Printings sheet when the control holding it turns disabled (Foil on a
+/// printing sold only nonfoil, an end's step arrow): the browser drops it to the page, so the
+/// sheet's body takes it back and the arrow keys keep stepping. Installed once per page.
+const KEEP_FOCUS_JS: &str = "(() => { if (window.__zwipePrintingFocus) return; window.__zwipePrintingFocus = true; new MutationObserver((records) => { const a = document.activeElement; if (a && a !== document.body && !a.disabled) return; for (const r of records) { const t = r.target; if (!(t instanceof Element) || !t.disabled) continue; const body = t.closest('.web-printing-body, .web-flow-body'); if (body) { body.focus({ preventScroll: true }); return; } } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['disabled'] }); })();";
+
 const NARROW_BODY: &str = ".bottom-sheet.web-printing-sheet.show .web-printing-body";
 
 /// The open modal's body, which takes the keys from the kit's modal width on.
@@ -87,7 +92,7 @@ const WIDE_BODY: &str = ".web-flow-sheet.show .web-flow-body";
 /// Focuses the open sheet's body after the next frame when focus has fallen to the page.
 fn refocus_body_js() -> String {
     format!(
-        "requestAnimationFrame(() => {{ const a = document.activeElement; if (a && a !== document.body) return; document.querySelector('{NARROW_BODY}, {WIDE_BODY}')?.focus({{ preventScroll: true }}); }});"
+        "requestAnimationFrame(() => {{ const a = document.activeElement; if (a && a !== document.body && !a.disabled) return; document.querySelector('{NARROW_BODY}, {WIDE_BODY}')?.focus({{ preventScroll: true }}); }});"
     )
 }
 
@@ -382,6 +387,9 @@ pub fn PrintingSheet(
         };
     }
 
+    use_hook(|| {
+        document::eval(KEEP_FOCUS_JS);
+    });
     rsx! {
         // The drawer draws at its own layer, above a details drawer already open under it. The
         // body takes the arrow keys and Enter.
@@ -510,6 +518,9 @@ fn CoverFlowSheet(
         };
         index.set(next.min(count.saturating_sub(1)));
     };
+    use_hook(|| {
+        document::eval(KEEP_FOCUS_JS);
+    });
     rsx! {
         div { class: "web-flow",
             SheetFrame { wide: SheetWide::Modal,
