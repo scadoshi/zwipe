@@ -1793,6 +1793,14 @@ button.set-chip:focus-visible {
     border-top: 1px solid var(--border-muted);
 }
 
+/* The prices after the halves are the whole card's: a rule sets them apart
+   from the last half, as it sets the halves apart. */
+.card-details-half + .card-details-facts:not(:empty) {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-muted);
+}
+
 .card-details-half-name {
     margin: 0 0 var(--space-2);
     font-weight: 600;
