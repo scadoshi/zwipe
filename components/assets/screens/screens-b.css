@@ -80,21 +80,12 @@
     margin-left: calc(-1 * var(--chip-label-w));
 }
 
-/* A sort row's rule and its two order chips, one unit that wraps whole. */
+/* Keep both direction chips together when the sort row wraps. */
 .sort-direction {
     display: inline-flex;
     align-items: stretch;
     gap: inherit;
     flex-wrap: nowrap;
-}
-
-/* A thin upright rule in a chip row, setting the order chips apart from the
-   sort keys before them. */
-.chip-row-rule {
-    align-self: stretch;
-    width: 1px;
-    margin: var(--space-1) var(--space-1);
-    background-color: var(--border-secondary);
 }
 
 .chip-bubble,
