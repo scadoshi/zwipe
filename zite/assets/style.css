@@ -687,6 +687,19 @@ code {
         left: var(--space-2);
         justify-content: center;
     }
+
+    /* The demo's dock has room for one row at every width, so the two
+       docks stay side by side, packed and centered under the card. */
+    .home-demo-screen .swipe-bottom-row > .swipe-dock-pair {
+        flex-direction: row;
+        align-items: stretch;
+        width: auto;
+        margin-inline: auto;
+    }
+
+    .home-demo-screen .swipe-dock-pair > .action-dock {
+        justify-content: flex-start;
+    }
 }
 
 /* The counts as one plain line: the number in the text color, bold, before
