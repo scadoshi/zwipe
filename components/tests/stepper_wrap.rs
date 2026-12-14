@@ -35,7 +35,11 @@ fn the_stepper_s_three_parts_sit_in_one_box() {
         .unwrap_or_else(|| panic!("a stepper box: {html}"));
     // The box closes after its `+` button.
     let stepper = stepper.split_once("</button></span>").unwrap().0;
-    for part in [">-</button>", r#"class="card-action-count">2"#, ">+"] {
+    for part in [
+        r#"aria-label="One fewer"><svg class="step-glyph""#,
+        r#"class="card-action-count">2"#,
+        r#"aria-label="One more"><svg class="step-glyph""#,
+    ] {
         assert!(stepper.contains(part), "{part} in the box: {stepper}");
     }
 }

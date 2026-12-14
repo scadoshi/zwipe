@@ -20,11 +20,18 @@ fn render(app: fn() -> Element) -> String {
     dioxus_ssr::render(&dom)
 }
 
-/// The stepper's two buttons, `-` then `+`, as rendered.
+/// The stepper's two buttons, `-` then `+`, as rendered: each named for its step and drawing
+/// its glyph.
 fn steppers(html: &str) -> (String, String) {
     let buttons: Vec<&str> = html.split("<button").skip(1).collect();
-    let minus = buttons.iter().find(|b| b.contains(">-</button>")).unwrap();
-    let plus = buttons.iter().find(|b| b.contains(">+</button>")).unwrap();
+    let minus = buttons
+        .iter()
+        .find(|b| b.contains(r#"aria-label="One fewer"><svg class="step-glyph""#))
+        .unwrap();
+    let plus = buttons
+        .iter()
+        .find(|b| b.contains(r#"aria-label="One more"><svg class="step-glyph""#))
+        .unwrap();
     ((*minus).to_owned(), (*plus).to_owned())
 }
 

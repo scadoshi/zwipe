@@ -172,7 +172,8 @@ fn icons_then_stepper(html: &str) {
         assert!(has(group, action), "{action} in the group: {group}");
     }
     assert!(
-        after.contains(">-</button>") && after.contains(">+</button>"),
+        after.contains(r#"aria-label="One fewer"><svg class="step-glyph""#)
+            && after.contains(r#"aria-label="One more"><svg class="step-glyph""#),
         "{after}"
     );
     assert!(
