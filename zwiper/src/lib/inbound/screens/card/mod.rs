@@ -12,7 +12,8 @@ use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, EyeIcon, SEND, ShareIcon};
 use components::{
     CardColumn, CardImageGhost, CardPageDockGhost, CardResultsGrid, FlippableCardImage, LoadFailed,
-    SEND_TO_ACTION, ScreenTitle, SendTo, SheenMotion, Toasts, use_screen_hint, use_toast,
+    SEND_TO_ACTION, ScreenTitle, SendTo, SheenMotion, Toasts, prints_sideways, use_screen_hint,
+    use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -214,6 +215,7 @@ fn CardScreen(open: Open) -> Element {
             rsx! {
                 CardColumn {
                     class: "screen-content content-enter card-page",
+                    sideways: prints_sideways(&sd),
                     FlippableCardImage { sd, size: ImageSize::Large, sheen: SheenMotion::Drift }
                 }
                 div { class: "action-dock action-dock-right",

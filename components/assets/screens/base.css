@@ -1066,3 +1066,20 @@ button {
     line-height: 1.6;
     color: var(--text-primary);
 }
+
+/* A card printed sideways (a split card) turns a quarter clockwise on the card page so its text
+   reads upright: the box takes the turned card's shape, the card's own width is the box's
+   height, and the turn is on a wrapper so a hover tilt on the card still leans it. */
+.card-page-image.card-page-image-turned {
+    position: relative;
+    aspect-ratio: 680 / 488;
+}
+
+.card-page-turn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(100% * 488 / 680);
+    translate: -50% -50%;
+    rotate: 90deg;
+}

@@ -17,7 +17,7 @@ use components::{
     CardColumn, CardDetailsPanel, CardDetailsPanelSkeleton, CardImageGhost, CardPageDockGhost,
     CardResultsGrid, CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS,
     LoadFailed, SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion, StatsPlace, USER_PLUS,
-    focus_card_search, use_details_eye, use_hover_tilt, use_min_width, use_wide,
+    focus_card_search, prints_sideways, use_details_eye, use_hover_tilt, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -260,7 +260,9 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                         on_send_to: move |()| dispatch(Action::SendTo { signed_in: signed_in() }),
                     }
                     ImagePreview { card: lifted }
-                    CardColumn { class: "web-cards-swipe-main",
+                    CardColumn {
+                        class: "web-cards-swipe-main",
+                        sideways: prints_sideways(&sd),
                         FlippableCardImage {
                             sd,
                             face: Some(face),
