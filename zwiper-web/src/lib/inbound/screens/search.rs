@@ -141,6 +141,9 @@ impl Driver {
     }
 }
 
+/// Drops a trailing `&` from the address, in place.
+const TRAILING_AMP_JS: &str = "if (location.search.endsWith('&')) history.replaceState(history.state, '', location.pathname + location.search.slice(0, -1) + location.hash);";
+
 /// Scrolls the page's box back to its top.
 const TO_TOP_JS: &str =
     "document.querySelectorAll('.web-scroll-screen').forEach((e) => { e.scrollTop = 0; });";
@@ -209,11 +212,12 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
             driver.navigator.replace(driver.swipe_route());
         }
     }));
-    // Swipe mode opens at the page's top, wherever the grid was scrolled to its card.
-    use_effect(use_reactive!(|swiping| {
-        if swiping {
-            document::eval(TO_TOP_JS);
-        }
+    // Swipe mode opens at the page's top, wherever the grid was scrolled to its card. The grid's
+    // address drops the bare `&` the router prints for an unset `swipe`.
+    let shown_query = q;
+    use_effect(use_reactive!(|swiping, shown_query| {
+        drop(shown_query);
+        document::eval(if swiping { TO_TOP_JS } else { TRAILING_AMP_JS });
     }));
     // A submit of the text already on screen changes no route: it loads page 1 again, at the top.
     use_submits(Callback::new(move |text: String| {
