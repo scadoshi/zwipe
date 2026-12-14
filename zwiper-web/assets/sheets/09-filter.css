@@ -244,6 +244,11 @@
     margin-right: calc(-1 * (var(--clear-size) + var(--space-1) + var(--space-1)));
 }
 
+.card-filter-accordion .label-row > .clear-x {
+    flex: 0 0 var(--clear-size);
+    margin-right: 0;
+}
+
 /* A mode chip that comes with a pick, as Basic types include's Any, stays in
    its row: folded to nothing while nothing is picked, its left margin giving
    back the row's gap. It opens and folds on the enter settle, so the centered
