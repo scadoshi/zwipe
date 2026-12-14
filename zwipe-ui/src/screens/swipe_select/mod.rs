@@ -32,8 +32,11 @@ use crate::toast::{Line, Toast, ToastKind, keep_one};
 /// The overlay's title in every mode but [`Mode::Suggested`].
 pub const TITLE: &str = "Swipe select";
 
-/// The overlay's title in [`Mode::Suggested`].
+/// The suggestions' full name, for the first-visit hint's title.
 pub const SUGGESTED_TITLE: &str = "Suggested commanders";
+
+/// The overlay's title in [`Mode::Suggested`], short enough for a phone's header bar.
+pub const SUGGESTED_HEADER: &str = "Suggested";
 
 /// The button that closes the overlay.
 pub const BACK: &str = "Back";
@@ -939,7 +942,7 @@ impl State {
     #[must_use]
     pub fn title(&self) -> &'static str {
         if self.is_suggested() {
-            SUGGESTED_TITLE
+            SUGGESTED_HEADER
         } else {
             TITLE
         }

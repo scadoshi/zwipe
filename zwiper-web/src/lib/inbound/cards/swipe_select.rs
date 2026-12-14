@@ -1333,7 +1333,7 @@ mod tests {
         }
         assert_eq!(
             overlay_mode(SwipeMode::Commanders(Door::Suggested), false).title(),
-            "Suggested commanders"
+            "Suggested"
         );
     }
 

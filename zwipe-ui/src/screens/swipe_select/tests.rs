@@ -889,7 +889,7 @@ fn the_suggested_pile_deals_the_merged_ranking() {
         ticket,
         vec![suggestion("Krenko"), suggestion("Narset")],
     ));
-    assert_eq!(state.title(), SUGGESTED_TITLE);
+    assert_eq!(state.title(), SUGGESTED_HEADER);
     assert!(state.is_suggested());
     assert!(state.can_save());
     assert_eq!(names(state.window()), ["Krenko", "Narset"]);
