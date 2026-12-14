@@ -62,7 +62,7 @@ use zwipe_ui::generation::Generation;
 use zwipe_ui::hint::SwipeSelectMode;
 use zwipe_ui::screens::add_cards::Source;
 use zwipe_ui::screens::swipe_select::{
-    LOAD_FAILED, NOT_SAVED, empty_pile_line, filter_lit, save_failed,
+    LOAD_FAILED, NOT_SAVED, SUGGESTED_HEADER, empty_pile_line, filter_lit, save_failed,
 };
 use zwipe_ui::stack::{CardStack, Direction, NO_CARDS_LEFT, StackAction};
 use zwipe_ui::telemetry::vocabulary::component;
@@ -362,6 +362,15 @@ fn from_door(mode: SwipeMode, starts_deck: bool) -> Option<Door> {
         | SwipeMode::Partner
         | SwipeMode::Background
         | SwipeMode::SignatureSpell => None,
+    }
+}
+
+/// The overlay's title in the nav: the suggested ranking's short name, which the hint spells
+/// out, else the mode's own title.
+fn header_title(mode: SwipeSelectMode) -> &'static str {
+    match mode {
+        SwipeSelectMode::Suggested { .. } => SUGGESTED_HEADER,
+        SwipeSelectMode::StartsDeck | SwipeSelectMode::Picking(_) => mode.title(),
     }
 }
 
@@ -713,7 +722,7 @@ pub fn SwipeSelect(
     });
 
     let hint_mode = overlay_mode(mode, starts_deck);
-    let title = hint_mode.title();
+    let title = header_title(hint_mode);
     // On a wide window the overlay sits under the nav, whose back arrow
     // closes it; its title and ? open the body.
     let mut hint_from_nav = hint_open;
@@ -1335,25 +1344,31 @@ mod tests {
     fn every_swipe_names_itself_and_the_maybeboard_s_by_its_list() {
         let commander = SwipeMode::Commander(Format::Commander);
         assert_eq!(
-            overlay_mode(commander, true).title(),
+            header_title(overlay_mode(commander, true)),
             "Maybeboard",
             "the Commanders screen's Maybeboard Swipe"
         );
-        assert_eq!(overlay_mode(commander, false).title(), "Swipe select");
-        for picking in [
-            SwipeMode::Commanders(Door::DeckCreation(Format::Commander)),
-            SwipeMode::Partner,
-            SwipeMode::Background,
-            SwipeMode::SignatureSpell,
+        assert_eq!(
+            header_title(overlay_mode(commander, false)),
+            "Pick a commander"
+        );
+        for (picking, title) in [
+            (
+                SwipeMode::Commanders(Door::DeckCreation(Format::Commander)),
+                "Pick a commander",
+            ),
+            (SwipeMode::Partner, "Pick a partner"),
+            (SwipeMode::Background, "Pick a background"),
+            (SwipeMode::SignatureSpell, "Pick a signature spell"),
         ] {
             assert_eq!(
-                overlay_mode(picking, false).title(),
-                "Swipe select",
+                header_title(overlay_mode(picking, false)),
+                title,
                 "{picking:?}"
             );
         }
         assert_eq!(
-            overlay_mode(SwipeMode::Commanders(Door::Suggested), false).title(),
+            header_title(overlay_mode(SwipeMode::Commanders(Door::Suggested), false)),
             "Suggested"
         );
     }
