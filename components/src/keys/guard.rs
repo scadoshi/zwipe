@@ -23,17 +23,20 @@ pub const TYPING_TAGS: [&str; 3] = ["INPUT", "TEXTAREA", "SELECT"];
 /// An open sheet or drawer.
 const OPEN_SHEET: &str = ".bottom-sheet.show";
 
+/// An open popout (the Year popout, Send to, a ··· menu), which keeps the arrows to itself.
+const OPEN_POPOUT: &str = ".popout.popout-placed:not(.popout-closing)";
+
 /// The image preview, an overlay of its own that is neither a sheet nor a dialog.
 const IMAGE_PREVIEW: &str = ".image-preview-container";
 
 /// The guard for the deck page's cursor keys ([`guard_js`]'s typing and combo checks): they reach
 /// the page while no modal is open but the sheet with `sheet_class`, the deck page's details
-/// drawer, which they pass through, and no image preview shows.
+/// drawer, which they pass through, and no image preview or popout shows.
 #[must_use]
 pub fn cursor_guard_js(sheet_class: &str) -> String {
     let modals = MODAL_SELECTORS.join(", ");
     let overlays = format!(
-        "[...document.querySelectorAll('{modals}')].every((m) => m.matches('{OPEN_SHEET}.{sheet_class}')) && !document.querySelector('{IMAGE_PREVIEW}')"
+        "[...document.querySelectorAll('{modals}')].every((m) => m.matches('{OPEN_SHEET}.{sheet_class}')) && !document.querySelector('{IMAGE_PREVIEW}') && !document.querySelector('{OPEN_POPOUT}')"
     );
     browser_guard(Modifiers::Refused, &overlays)
 }
