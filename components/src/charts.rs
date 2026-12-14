@@ -629,9 +629,13 @@ pub fn DrawOdds(
     let toggle_fold = use_callback(move |()| fold_open.toggle());
     // The stepper holds `turn` at MAX_TURN or below, so this never saturates.
     let draws = turn().saturating_add(7);
-    // Turn 0 is the opening hand, named as a turn so the heading keeps one
-    // width as the turn steps; the figure space pads single digits.
-    let heading = format!("Odds of \u{2265}1 by turn {:\u{2007}>2}", turn());
+    // Turn 0 is the opening hand. The label holds the longest heading's
+    // width, so the stepper's buttons stay put as the turn steps; the figure
+    // space pads single digits.
+    let heading = match turn() {
+        0 => "Odds of \u{2265}1 in opening hand".to_owned(),
+        t => format!("Odds of \u{2265}1 by turn {t:\u{2007}>2}"),
+    };
     // Map each bucket to its odds in the loop header rather than a
     // `{ let …; rsx! }` block inside the `for` (which confuses Dioxus node
     // diffing and drops the bar-width style on alternating turns).
@@ -658,7 +662,7 @@ pub fn DrawOdds(
                     "aria-label": "Earlier turn",
                     StepGlyph { sign: StepSign::Minus }
                 }
-                div { class: "chart-label",
+                div { class: "chart-label", style: "min-width:26ch;",
                     h3 { class: "chart-title", "{heading}" }
                     if let Some(h) = hint { {h} }
                 }
