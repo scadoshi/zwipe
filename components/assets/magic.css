@@ -3506,7 +3506,10 @@ html.keyboard-up .swipe-dock-pair {
    scrolling anything. The slot keeps its height. Held, it stays upright at
    its lifted size and follows the pointer at once; let go, it springs back
    over 420ms with a slight overshoot, settling as the hover says, and only
-   then returns to the hand. Its chip hides until it lands. */
+   then returns to the hand. Its chip hides until it lands. In one row it
+   keeps its place in the stack until it is clear of the cards it passes
+   (data-over, as a held card does), and the script flies it back, so its
+   link takes no transition. */
 .home-hand:has(> .home-hand-card[data-drag]) {
     isolation: auto;
 }
@@ -3534,8 +3537,13 @@ html.keyboard-up .swipe-dock-pair {
         z-index 0s;
 }
 
-.home-hand-card[data-drag="held"] > .home-hand-link {
+.home-hand-card[data-drag="held"] > .home-hand-link,
+:where(.home-hand[data-rows="1"]) > .home-hand-card[data-drag] > .home-hand-link {
     transition: none;
+}
+
+:where(.home-hand[data-rows="1"]) > .home-hand-card[data-drag]:not([data-over]) {
+    --lift-z: 0;
 }
 
 .home-hand-card[data-drag] > .home-hand-labels {

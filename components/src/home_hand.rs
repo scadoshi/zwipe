@@ -278,16 +278,24 @@ window.__zwipeHandRows();";
 /// follows the pointer as `--drag-x` and `--drag-y`, held at the point it was grabbed
 /// (`--grab-x`, `--grab-y`, from the card's bottom center), leaning with the pointer's sideways
 /// speed as `--drag-lean`, at most `MOST` degrees. Letting go, Escape, a cancel, leaving the
-/// window or the window losing focus sends it home: `data-drag="back"` while it springs back for
-/// `BACK` ms, then into the hand again. The click a drag ends in is eaten, so it never goes; a
+/// window or the window losing focus sends it home: `data-drag="back"` while it travels back,
+/// then into the hand again. In two rows it springs back over `BACK` ms. In one row the hand
+/// stays parted at the card ([`MOTION_JS`]) and the card flies back to its place out of the hand
+/// on one eased path, over the hand's faces first where it has to cross them, then down into its
+/// gap, between `FLY_LEAST` and `FLY_MOST` ms by how far it has to go. Landed, the card is held
+/// if the pointer is on it, and otherwise goes back in as a held card does. The click a drag ends
+/// in is eaten, so it never goes; a
 /// press without the move is a plain click. Touch, pen, other buttons, modifier keys, a
 /// held card's button and `prefers-reduced-motion` never drag. Under
 /// `prefers-reduced-motion` the move only takes focus off the pressed card, so the card the press
 /// lifted drops and the one under the pointer is the only one lifted. magic.css draws it.
 const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
   window.__zwipeHandDrag = true;
-  const START = 6, MOST = 8, BACK = 440, ROOT = document.documentElement;
+  const START = 6, MOST = 8, BACK = 440, FLY_LEAST = 340, FLY_MOST = 640, ROOT = document.documentElement;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const [name, syntax, initialValue] of [['--drag-x', '<length>', '0px'], ['--drag-y', '<length>', '0px'], ['--drag-lean', '<angle>', '0deg']]) {
+    try { CSS.registerProperty({ name, syntax, inherits: false, initialValue }); } catch {}
+  }
   let d = null, eat = false, flying = 0;
   const hold = (e) => e.preventDefault();
   const frame = () => {
@@ -315,9 +323,33 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
     addEventListener('wheel', hold, { passive: false });
     d.held = true;
   };
+  const land = (li, link, x, y) => {
+    flying--;
+    if (!flying && !d?.held) removeEventListener('wheel', hold);
+    delete li.dataset.drag;
+    for (const v of ['--drag-left', '--drag-top', '--drag-width', '--grab-x', '--grab-y']) link.style.removeProperty(v);
+    const r = link.getBoundingClientRect();
+    const on = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    if (on && li.parentElement?.dataset.rows === '1') window.__zwipeHandHover?.set?.(li);
+  };
+  const fly = (li, link, x, y, lean) => {
+    const above = window.__zwipeHandMotion?.above?.(li, x) ?? 0;
+    const top = Math.min(y, above);
+    const across = Math.max(Math.abs(x), y - top), down = -top;
+    const at = across + down > 0 ? Math.min(0.7, across / (across + down)) : 0;
+    const ms = Math.min(FLY_MOST, Math.max(FLY_LEAST, 260 + (across + down) * 0.6));
+    const one = (name, from, to, unit) => [{ [name]: from + unit, easing: 'cubic-bezier(0.3, 0, 0.25, 1)' }, { [name]: to + unit }];
+    const frames = at < 0.08 ? [one('--drag-x', x, 0, 'px'), one('--drag-y', y, 0, 'px'), one('--drag-lean', lean, 0, 'deg')] : [
+      [{ '--drag-x': x + 'px', easing: 'cubic-bezier(0.3, 0, 0.3, 1)' }, { '--drag-x': '0px', offset: at }, { '--drag-x': '0px' }],
+      [{ '--drag-y': y + 'px', easing: 'cubic-bezier(0.3, 0.4, 0.5, 1)' }, { '--drag-y': top + 'px', offset: at * 0.9, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' }, { '--drag-y': '0px' }],
+      [{ '--drag-lean': lean + 'deg', easing: 'cubic-bezier(0.3, 0, 0.3, 1)' }, { '--drag-lean': '0deg', offset: at }, { '--drag-lean': '0deg' }],
+    ];
+    return frames.map((f) => link.animate(f, { duration: ms }));
+  };
   const home = () => {
     if (!d) return;
     const { li, link, hand, id, held, raf } = d;
+    const x = d.x - d.x0, y = d.y - d.y0, px = d.x, py = d.y, lean = d.lean;
     d = null;
     if (!held) return;
     eat = true;
@@ -327,12 +359,10 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
     ROOT.classList.remove('home-hand-dragging');
     li.dataset.drag = 'back';
     for (const v of ['--drag-x', '--drag-y', '--drag-lean']) link.style.removeProperty(v);
-    setTimeout(() => {
-      flying--;
-      if (!flying && !d?.held) removeEventListener('wheel', hold);
-      delete li.dataset.drag;
-      for (const v of ['--drag-left', '--drag-top', '--drag-width', '--grab-x', '--grab-y']) link.style.removeProperty(v);
-    }, BACK);
+    if (hand.dataset.rows !== '1') { setTimeout(() => land(li, link, px, py), BACK); return; }
+    if (still()) { land(li, link, px, py); return; }
+    const flights = fly(li, link, x, y, lean);
+    Promise.all(flights.map((a) => a.finished)).catch(() => {}).then(() => land(li, link, px, py));
   };
   document.addEventListener('pointerdown', (e) => {
     eat = false;
@@ -424,7 +454,7 @@ const HOVER_JS: &str = r"if (!window.__zwipeHandHover) {
   const H = window.__zwipeHandHover = { li: null, tell: null, keyed: false };
   const PAD = 6;
   let keys = false;
-  const set = (li, keyed) => {
+  const set = H.set = (li, keyed) => {
     if (H.li === li) return;
     H.li = li;
     H.keyed = !!li && !!keyed;
@@ -506,7 +536,11 @@ window.__zwipeHandHover.tell = (index) => dioxus.send(index);";
 ///
 /// A card asked back mid-way turns back from where it is. Another card waits only while a card
 /// going back is still in front, then starts up as that one finishes its way home. A card is held
-/// when it wears `lifted` or holds focus; a card being dragged is let go at once. Under
+/// when it wears `lifted`, holds focus or the mouse holds it ([`HOVER_JS`]). A card being dragged
+/// ([`DRAG_JS`]) is held until it lands, the hand parted at it the whole way, and its change of
+/// place in the stack waits for it to be clear however long that takes, even standing still.
+/// `window.__zwipeHandMotion.above` tells the drag how far above its place out of the hand a card
+/// has to fly to pass over every face between it and there. Under
 /// `prefers-reduced-motion` the card switches between its place and the front with no slide, and
 /// in two rows nothing here moves.
 const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
@@ -518,8 +552,10 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
   const rootPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const wanted = (hand) => {
     if (hand.dataset.rows !== '1') return null;
-    const li = hand.querySelector(':scope > .home-hand-card.lifted') || hand.querySelector(':scope > .home-hand-card:focus-within');
-    return li && !li.dataset.drag ? li : null;
+    const drag = hand.querySelector(':scope > .home-hand-card[data-drag]');
+    if (drag) return drag;
+    const hover = window.__zwipeHandHover?.li;
+    return hand.querySelector(':scope > .home-hand-card.lifted') || hand.querySelector(':scope > .home-hand-card:focus-within') || (hover?.parentElement === hand ? hover : null);
   };
   const corners = (w, h, chip) => [[-w / 2, 0], [w / 2, 0], [w / 2, -h - chip], [-w / 2, -h - chip]];
   const path = (li, root, grow, p, dx) => {
@@ -532,7 +568,6 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
       .map(([x, y]) => [ox + x * c - y * s, oy + x * s + y * c]);
   };
   const drawn = (li, root) => {
-    if (li.dataset.drag) return null;
     const el = li.querySelector(':scope > .home-hand-link, :scope > .home-hand-face');
     if (!el) return null;
     const r = li.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
@@ -603,7 +638,7 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
     const prev = m.prev && m.prev.length === quads.length && now - m.at < 50 ? m.prev : quads;
     m.prev = quads;
     m.at = now;
-    const moving = list.some((li) => li.querySelector(':scope > .home-hand-link, :scope > .home-hand-face')?.getAnimations().length);
+    const moving = list.some((li) => li.dataset.drag || li.querySelector(':scope > .home-hand-link, :scope > .home-hand-face')?.getAnimations().length);
     const waiting = list.filter((li) => li.hasAttribute('data-over') !== (li.dataset.lift === 'out'));
     for (const li of waiting) {
       const over = li.dataset.lift === 'out';
@@ -629,7 +664,7 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
       m.cur = null;
       return;
     }
-    if (m.cur && (m.cur.parentElement !== hand || m.cur.dataset.drag)) {
+    if (m.cur && m.cur.parentElement !== hand) {
       home(m.cur);
       m.cur = null;
       part(hand, null);
@@ -674,6 +709,21 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
   const all = () => { for (const hand of hands) if (seen.has(hand)) update(hand); };
   document.addEventListener('focusin', all);
   document.addEventListener('focusout', () => queueMicrotask(all));
+  const above = (li, dx) => {
+    const hand = li.parentElement;
+    if (!hand) return 0;
+    const root = rootPx(), grow = parseFloat(getComputedStyle(hand).getPropertyValue('--lift-grow')) || 1;
+    const out = path(li, root, grow, 1, parseFloat(li.style.getPropertyValue('--give')) || 0);
+    const xs = out.map((p) => p[0]), bottom = Math.max(...out.map((p) => p[1]));
+    const lo = Math.min(...xs) + Math.min(0, dx), hi = Math.max(...xs) + Math.max(0, dx);
+    let top = Infinity;
+    for (const o of cards(hand)) {
+      const q = o === li ? null : drawn(o, root);
+      if (!q || Math.max(...q.map((p) => p[0])) < lo || Math.min(...q.map((p) => p[0])) > hi) continue;
+      top = Math.min(top, ...q.map((p) => p[1]));
+    }
+    return top === Infinity ? 0 : Math.min(0, top - GAP - bottom);
+  };
   window.__zwipeHandMotion = () => {
     for (const hand of hands) {
       if (seen.has(hand) || hand.tagName !== 'UL') continue;
@@ -682,6 +732,7 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
       update(hand);
     }
   };
+  window.__zwipeHandMotion.above = above;
 }
 window.__zwipeHandMotion();";
 
