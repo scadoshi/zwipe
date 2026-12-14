@@ -201,8 +201,10 @@ async fn static_routes() -> ServerFnResult<Vec<String>> {
 /// Sends `true` on every Escape, for the root to close the top sheet, or with none open to run
 /// [`EscBack`]. While
 /// a kit dialog or a hint is open its own listener takes Escape, so this one
-/// steps aside and the sheet or page under it stays.
-const ESCAPE_JS: &str = "document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('.alert-dialog[data-state=\"open\"], .hint-popover[data-state=\"open\"]')) dioxus.send(true); });";
+/// steps aside and the sheet or page under it stays. It listens in the capture
+/// phase, ahead of the kit's, which closes a hint before a later listener
+/// could see it open.
+const ESCAPE_JS: &str = "document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('.alert-dialog[data-state=\"open\"], .hint-popover[data-state=\"open\"]')) dioxus.send(true); }, true);";
 
 /// The phone menu's keys. Sends `true` on every Escape, for the nav to close
 /// the menu. While the menu is open, Tab and Shift+Tab cycle through its
