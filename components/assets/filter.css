@@ -550,11 +550,19 @@
   display: contents;
 }
 
-/* Price's three currencies stay together too. */
+/* Price's three currencies stay together too, and so do a Config row's
+   Yes, No and Any: on the label's line when all three fit, else under it. */
 .filter-group > .flex-wrap:has(.ms),
-.filter-group > .chip-row {
+.filter-group > .chip-row,
+.filter-group > .flex-wrap.card-filter-choice {
   flex: 0 1 auto;
   justify-content: flex-start;
+}
+
+.filter-group > .flex-wrap.card-filter-choice {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
 }
 
 .filter-group .card-filter-chip > .chip {

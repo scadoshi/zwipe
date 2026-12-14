@@ -321,6 +321,9 @@ fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet) -> Element {
     };
     let class = if matches!(set, ChipSet::Currency) {
         "chip-row card-filter-chips-center"
+    } else if matches!(set, ChipSet::Config(_)) {
+        // One three-way choice, so its chips wrap as one.
+        "flex flex-wrap gap-1 mb-1 flex-center card-filter-choice"
     } else {
         "flex flex-wrap gap-1 mb-1 flex-center"
     };
