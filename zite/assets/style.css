@@ -430,8 +430,14 @@ code {
             padding-top: var(--intro-drop);
         }
 
-        /* The sphere fills the first window, under the demo coming in. */
+        /* The sphere fills the first window from the nav down, under the
+           demo coming in; its growth as it goes is clipped at the sides. */
+        .home-intro {
+            overflow-x: clip;
+        }
+
         .home-intro-sphere {
+            top: calc(-1 * var(--intro-drop));
             bottom: auto;
             height: calc(100svh - var(--nav-height, 4.25rem) + var(--space-4));
             animation: intro-dissipate linear both;
@@ -550,9 +556,11 @@ code {
     background-color: var(--bg-primary);
 }
 
+/* Over the side panels, so a card dragged or flying off passes over them,
+   and under the dock, as on the web app. */
 .home-demo-screen .web-cards-swipe-main {
     position: relative;
-    z-index: 1;
+    z-index: 3;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -562,11 +570,6 @@ code {
     padding-top: var(--space-4);
 }
 
-/* A card dragged or flying off passes over the side panels and under the
-   dock, as on the web app. */
-.home-demo-screen .web-cards-swipe-main:has([data-leaning], .swipe-stack-exiting) {
-    z-index: 3;
-}
 
 .home-demo-screen .form-container {
     width: 100%;
