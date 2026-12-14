@@ -790,7 +790,15 @@ fn Picker(
                 spellcheck: "false",
                 onfocus: move |_| open.set(true),
                 onclick: move |_| open.set(true),
-                onblur: move |_| dismiss(),
+                // Tab from the box into its × or its matches keeps the list open; anywhere
+                // else spends it.
+                onblur: move |_| {
+                    spawn(async move {
+                        if !focus_stays(PICKER_HOLD_JS).await {
+                            dismiss();
+                        }
+                    });
+                },
                 oninput: move |e| {
                     query.set(e.value());
                     highlight.set(0);
@@ -820,6 +828,13 @@ fn Picker(
                 // A press anywhere in the list, its scrollbar included, leaves
                 // the focus in the box, so the list stays open.
                 MatchPane { class: "card-filter-results",
+                    on_focus_out: move |()| {
+                        spawn(async move {
+                            if !focus_stays(PICKER_HOLD_JS).await {
+                                dismiss();
+                            }
+                        });
+                    },
                     for (i, (label, value)) in results.into_iter().enumerate() {
                         MatchButton {
                             key: "{value}",
@@ -834,6 +849,15 @@ fn Picker(
             }
         }
     }
+}
+
+/// Whether the focus, once it has moved, is still in an open picker's field box: its field, its
+/// × or one of its matches.
+const PICKER_HOLD_JS: &str = "await new Promise((r) => setTimeout(r, 0)); const a = document.activeElement; return !!(a && a.closest('.input-clear-wrap:has(> .card-filter-results)'));";
+
+/// Runs `js`, which answers whether the focus stays, and reads its answer; false when it fails.
+async fn focus_stays(js: &str) -> bool {
+    document::eval(js).join::<bool>().await.unwrap_or(false)
 }
 
 #[cfg(test)]

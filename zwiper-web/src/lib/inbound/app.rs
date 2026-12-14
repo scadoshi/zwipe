@@ -328,8 +328,8 @@ fn back_after_escape<T>(closed: bool, back: Option<T>) -> Option<T> {
 /// The page-wide keys. While a dialog is open the kit's own listener runs
 /// Escape and Enter, and the kit's theme sheet handles its arrows and
 /// Enter, so this one steps aside. Otherwise Escape in a text field only
-/// leaves the field, except the card search's box, whose own Escape empties it
-/// and keeps the cursor there, and an empty field in an open sheet (the theme
+/// leaves the field, except the card search's box and a field showing its matches,
+/// whose own Escape empties it or closes them and keeps the cursor there, and an empty field in an open sheet (the theme
 /// search, the Filter drawer's Name contains as `/` opens it), whose Escape the
 /// kit's sheet takes to close; anywhere else it sends `true` to the root, which closes
 /// the top overlay unless it is the deck's Cards layer ([`EscKeeps`]), or,
@@ -362,7 +362,7 @@ document.addEventListener('keydown', (e) => {
         if (inField && focus.closest('.bottom-sheet.show') && !(focus.value || '').trim()) return;
         e.preventDefault();
         if (inField) {
-            if (!focus.closest('.card-search')) focus.blur();
+            if (!focus.closest('.card-search') && !(focus.parentElement && focus.parentElement.querySelector(':scope > .match-pane'))) focus.blur();
             return;
         }
         setTimeout(() => dioxus.send(true), 0);
