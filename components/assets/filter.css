@@ -675,6 +675,12 @@
   margin: calc(-1 * var(--space-3)) 0;
 }
 
+/* A host's key in a trigger (Roles and tags' ?) sits in the padding the
+   same way, so every fold header keeps one height. */
+.accordion-trigger > :not(.section-clear, .accordion-expand-icon) {
+  margin-block: calc(-1 * var(--space-3));
+}
+
 .accordion-expand-icon {
   width: 20px;
   height: 20px;
