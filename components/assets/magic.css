@@ -4499,7 +4499,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-explore-label {
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .home-explore-title {
@@ -7116,7 +7116,7 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 }
 
 .outcome-skipped {
-    --tone: color-mix(in srgb, var(--text-primary) 65%, transparent);
+    --tone: color-mix(in srgb, var(--text-primary) 80%, transparent);
 }
 
 .outcome-maybed {
@@ -7145,16 +7145,28 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     background-color: var(--tone);
 }
 
-/* A segment's percent sits inside it in the page's color, which reads on
-   every outcome's fill. */
+/* A segment's percent sits inside it in its fill's own ink: the page's
+   color on the skipped gray, which the gray's 80% share keeps at 4.5:1. */
 .outcome-seg-value {
     display: block;
     padding: 0 var(--space-1);
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.15rem;
-    color: var(--bg-primary);
+    color: var(--seg-ink, var(--bg-primary));
     white-space: nowrap;
+}
+
+.outcome-added {
+    --seg-ink: var(--on-color-success);
+}
+
+.outcome-maybed {
+    --seg-ink: var(--on-color-maybe);
+}
+
+.outcome-removed {
+    --seg-ink: var(--on-color-error);
 }
 
 /* Three figures and a percent sign need 2rem with their padding; a
