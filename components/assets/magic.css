@@ -6543,6 +6543,7 @@ h3.group-heading {
 /* Its entrances are off while covered, so the frame that uncovers it starts
    them from their first frame: it enters once, as it shows, with no full
    frame first and no replay after. */
+.screen.profile-covered > :not(.app-cards-layer):is(.content-enter, .content-enter-delayed, .chip-in),
 .screen.profile-covered > :not(.app-cards-layer) :is(.content-enter, .content-enter-delayed, .chip-in) {
     animation: none !important;
 }
