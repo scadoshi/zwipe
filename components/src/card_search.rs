@@ -249,7 +249,10 @@ pub fn CardSearchBar(
                 enterkeyhint: "search",
                 oninput: move |event| on_action.call(Action::Type(event.value())),
                 onkeydown: move |event: Event<KeyboardData>| {
-                    let action = match box_key(&event.key(), model.peek().results().is_empty()) {
+                    // Read before the match: a guard in its scrutinee lives through the arms,
+                    // and Escape's Clear writes the model.
+                    let no_results = model.peek().results().is_empty();
+                    let action = match box_key(&event.key(), no_results) {
                         BoxKey::HandBack => {
                             event.prevent_default();
                             event.stop_propagation();
