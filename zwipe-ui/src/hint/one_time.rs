@@ -119,7 +119,7 @@ pub fn first_deck(layout: DeckLayout) -> HintContent {
     blocks.extend([
         bullet(vec![
             icon_key(KeyIcon::More),
-            text(" beside the name shares, buys, clones, imports, exports and deletes"),
+            text(" beside the name shares, buys, clones, imports, exports, clears skips and deletes"),
         ]),
         bullet(vec![text(
             "Warnings flag rule problems, each with a quick fix",
@@ -793,7 +793,7 @@ mod tests {
             [
                 "Cards browses, adds and removes cards",
                 "In the dock, pencil changes the name, format, command zone, tags and targets",
-                "more beside the name shares, buys, clones, imports, exports and deletes",
+                "more beside the name shares, buys, clones, imports, exports, clears skips and deletes",
                 "Warnings flag rule problems, each with a quick fix",
             ]
         );
@@ -890,7 +890,7 @@ mod tests {
         );
         assert_eq!(
             deck.blocks[2].plain(),
-            "more beside the name shares, buys, clones, imports, exports and deletes"
+            "more beside the name shares, buys, clones, imports, exports, clears skips and deletes"
         );
         let export = content_for(OneTimeHint::Export).unwrap();
         assert_eq!(
