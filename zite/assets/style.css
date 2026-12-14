@@ -1291,8 +1291,7 @@ nav .card-search-label.nav-icon svg {
 /* The pages drawn by the shared guide and changelog components, and the
    forms, lay out as the shared reading column on the page color, on the page
    column's left edge: the panels lose their card (fill, edge, shadow,
-   corners) and sections are set off by a rule the width of the window
-   instead. */
+   corners) and sections are set off by their heading and spacing. */
 .page:has(.guide-index-head, .guide-content, .changelog) {
     max-width: calc(var(--reading-max) + 2 * var(--space-5));
     margin-left: max(0px, calc((100% - var(--zite-page-max)) / 2));
@@ -1340,25 +1339,20 @@ nav .card-search-label.nav-icon svg {
     padding-right: 0;
 }
 
-/* The rule that sets one feed section off from the one above: a line the
-   width of the window, drawn at the section's top edge. The first guide sits
-   under the page head and takes none. */
-.page .guide-card:not(:first-child) {
-    position: relative;
+/* Sections part by their heading and a 24px gap, with no rule between
+   them: the kit's feed rule and the guide rows' are taken off, and each
+   section after the first drops its top padding, so the gap is the one
+   above's bottom padding. */
+.feed-section + .feed-section::before,
+.page .guide-card + .guide-card::before,
+.page .guide-related::before {
+    content: none;
 }
 
-.page .guide-card:not(:first-child)::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 1px;
-    background: var(--border-secondary);
-    /* A shadow adds no scrollable overflow, where a 100vw box would give the
-       page a sideways scrollbar by the width of a classic one. */
-    box-shadow: 0 0 0 100vmax var(--border-secondary);
-    clip-path: inset(0 -100vmax);
+.feed-section + .feed-section,
+.page .guide-card + .guide-card,
+.page .guide-related {
+    padding-top: 0;
 }
 
 /* The About lede under a section title, and a crate's name. */
