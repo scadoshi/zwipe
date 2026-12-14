@@ -8,6 +8,27 @@
         <meta content="text/html;charset=utf-8" http-equiv="Content-Type">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta charset="UTF-8">
+        <!-- Runs before the body is parsed, so no part of the page paints
+             before the stylesheet knows script is on. The app marks the root
+             `hydrated` itself. If the wasm is slow, blocked or broken, three
+             seconds in this marks the page `late`: the hero shows as it
+             stands, with no entrance once the app arrives, and each logo
+             still blank gets its art written in. -->
+        <script>
+            (function () {
+                var root = document.documentElement;
+                root.classList.add("js");
+                setTimeout(function () {
+                    if (root.classList.contains("hydrated")) return;
+                    root.classList.add("hydrated", "late");
+                    document.querySelectorAll("[data-art]").forEach(function (el) {
+                        el.childNodes.forEach(function (n) {
+                            if (n.nodeType === 3 && n.data.length && !n.data.trim()) n.data = el.dataset.art;
+                        });
+                    });
+                }, 3000);
+            })();
+        </script>
         <!-- Without script nothing marks a framed image or video ready, so
              it shows as it loads instead of staying hidden. -->
         <noscript>
@@ -20,28 +41,12 @@
         <div id="main"></div>
         <!-- Runs before first paint, after the prerendered page is parsed.
              Puts the body on the stored theme so the page never flashes the
-             default, and marks the document `js` so the stylesheet can hold
-             the hero's entrance until the app runs it (the app adds
-             `hydrated`). Without script neither class lands and the page
-             shows its settled, prerendered self, the logos drawn from their
-             `data-art`. -->
+             default. Without script none of this runs, no class lands on the
+             root, and the page shows its settled, prerendered self, the logos
+             drawn from their `data-art`. -->
         <script>
             (function () {
                 var root = document.documentElement;
-                root.classList.add("js");
-                // The app marks hydrated itself. If the wasm is slow, blocked
-                // or broken, after three seconds this marks the page `late`:
-                // the hero shows as it stands, with no entrance once the app
-                // arrives, and each logo still blank gets its art written in.
-                setTimeout(function () {
-                    if (root.classList.contains("hydrated")) return;
-                    root.classList.add("hydrated", "late");
-                    document.querySelectorAll("[data-art]").forEach(function (el) {
-                        el.childNodes.forEach(function (n) {
-                            if (n.nodeType === 3 && n.data.length && !n.data.trim()) n.data = el.dataset.art;
-                        });
-                    });
-                }, 3000);
 
                 // Before the app is up, the figures roll and the mark shimmers,
                 // written into the text nodes the prerender gave them. The app
