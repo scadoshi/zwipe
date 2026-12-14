@@ -286,6 +286,7 @@ pub fn CardFilterPanel(
                     let active = section.is_active(&draft.read().draft, show_format);
                     let clear_class: &'static str = if active { "section-clear" } else { "section-clear section-clear-held" };
                     let info = if section == Section::RolesTags { oracle_tags_info.clone() } else { None };
+                    let has_key = info.is_some();
                     rsx! {
                         div {
                             key: "{section:?}",
@@ -297,7 +298,25 @@ pub fn CardFilterPanel(
                                 role: "button",
                                 tabindex: "0",
                                 "aria-expanded": "{is_open}",
-                                onclick: move |_| toggle_section(section),
+                                onclick: move |e: Event<MouseData>| {
+                                    if !has_key {
+                                        toggle_section(section);
+                                        return;
+                                    }
+                                    // A tap on the header's ? that WebKit hands to the header
+                                    // itself opens the hint and leaves the section as it is.
+                                    let at = e.client_coordinates();
+                                    let js = KEY_HIT_JS
+                                        .replace("__ID__", &section_id(section))
+                                        .replace("__X__", &at.x.to_string())
+                                        .replace("__Y__", &at.y.to_string());
+                                    spawn(async move {
+                                        let on_key = document::eval(&js).join::<bool>().await.unwrap_or(false);
+                                        if !on_key {
+                                            toggle_section(section);
+                                        }
+                                    });
+                                },
                                 onkeydown: move |e: Event<KeyboardData>| {
                                     if e.key() == Key::Enter || e.key() == Key::Character(" ".into()) {
                                         e.prevent_default();
@@ -406,6 +425,10 @@ fn raise(on_toast: Option<EventHandler<Toast>>, t: Toast) {
 }
 
 /// The element id of a section's accordion item.
+/// Clicks the `?` in section `__ID__`'s header when the point (`__X__`, `__Y__`) falls on it, and
+/// says whether it did.
+const KEY_HIT_JS: &str = "const k = document.querySelector('#__ID__ .accordion-trigger-key'); const b = k && k.querySelector('button'); if (!b) return false; const r = b.getBoundingClientRect(); const x = __X__, y = __Y__; if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false; b.click(); return true;";
+
 fn section_id(section: Section) -> String {
     format!("filter-section-{section:?}")
 }
