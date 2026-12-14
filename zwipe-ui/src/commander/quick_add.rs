@@ -48,6 +48,8 @@ pub struct QuickAdd {
     /// The last search's commanders, saved ones included.
     results: Vec<Card>,
     highlight: Option<usize>,
+    /// Escape closed the pane; the next edit opens it again.
+    closed: bool,
 }
 
 impl QuickAdd {
@@ -57,6 +59,7 @@ impl QuickAdd {
     pub fn type_query(&mut self, query: String, ticket: Ticket) -> bool {
         self.query = query;
         self.highlight = None;
+        self.closed = false;
         let searches = self.searching_catalog();
         self.waiting = searches.then_some(ticket);
         self.searching = searches;
@@ -122,6 +125,12 @@ impl QuickAdd {
         Some(self.results.remove(at))
     }
 
+    /// Closes the pane and keeps the text, as Escape does; the next edit opens it again.
+    pub fn close(&mut self) {
+        self.closed = true;
+        self.highlight = None;
+    }
+
     /// The input's text.
     #[must_use]
     pub fn query(&self) -> &str {
@@ -135,10 +144,10 @@ impl QuickAdd {
     }
 
     /// What floats under the input, leaving out what is in `saved`, or `None` while the query is
-    /// too short to search.
+    /// too short to search or the pane is closed.
     #[must_use]
     pub fn results(&self, saved: &HashSet<Uuid>) -> Option<QuickAddResults> {
-        if !self.searching_catalog() {
+        if self.closed || !self.searching_catalog() {
             return None;
         }
         if self.searching {
@@ -165,5 +174,28 @@ impl QuickAdd {
             .filter(|c| maybeboard::is_addable(c.scryfall_data.oracle_id, saved))
             .cloned()
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::generation::Generation;
+
+    #[test]
+    fn escape_closes_the_pane_and_keeps_the_text_until_the_next_edit() {
+        let mut tickets = Generation::default();
+        let mut quick = QuickAdd::default();
+        let ticket = tickets.next_ticket();
+        assert!(quick.type_query("atraxa".to_owned(), ticket));
+        quick.searched(ticket, Vec::new());
+        assert_eq!(quick.results(&HashSet::new()), Some(QuickAddResults::Empty));
+
+        quick.close();
+        assert_eq!(quick.results(&HashSet::new()), None);
+        assert_eq!(quick.query(), "atraxa");
+
+        assert!(quick.type_query("atraxa,".to_owned(), tickets.next_ticket()));
+        assert_eq!(quick.results(&HashSet::new()), Some(QuickAddResults::Searching));
     }
 }

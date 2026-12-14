@@ -805,7 +805,11 @@ fn Picker(
                     open.set(true);
                 },
                 onkeydown: move |e: Event<KeyboardData>| match e.key() {
-                    Key::Escape => dismiss(),
+                    // Escape closes the list and keeps the text, as Quick add does.
+                    Key::Escape => {
+                        open.set(false);
+                        highlight.set(0);
+                    }
                     Key::ArrowDown => {
                         e.prevent_default();
                         let last = results_for_keys.len().saturating_sub(1);

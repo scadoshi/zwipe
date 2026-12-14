@@ -506,10 +506,10 @@ pub(super) fn MaybeboardPanel(
                                             }
                                             return;
                                         }
-                                        // Escape clears the field and its suggestions, as the
-                                        // deck's Quick add does; the page's keys blur the field.
+                                        // Escape closes the suggestions and keeps the text, as
+                                        // the deck's Quick add does; the page's keys blur the field.
                                         Key::Escape => {
-                                            on_type.call(String::new());
+                                            quick.write().close();
                                             return;
                                         }
                                         _ => return,
