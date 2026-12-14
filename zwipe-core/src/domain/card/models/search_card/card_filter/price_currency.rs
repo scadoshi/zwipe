@@ -92,7 +92,10 @@ mod tests {
     fn amounts_group_their_thousands() {
         assert_eq!(PriceCurrency::Usd.format_amount(1779.237), "$1,779.24");
         assert_eq!(PriceCurrency::Eur.format_amount(9.1), "€9.10");
-        assert_eq!(PriceCurrency::Tix.format_amount(1_234_567.0), "1,234,567.00 TIX");
+        assert_eq!(
+            PriceCurrency::Tix.format_amount(1_234_567.0),
+            "1,234,567.00 TIX"
+        );
         assert_eq!(PriceCurrency::Usd.format_amount(999.995), "$1,000.00");
     }
 }

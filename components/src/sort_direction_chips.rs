@@ -11,7 +11,10 @@ const DIRECTIONS: [SortDirection; 2] = [SortDirection::Ascending, SortDirection:
 /// A thin rule, then a chip for each direction, kept on one line together, with `direction` lit. A tap on the other one calls
 /// `on_pick` with it; a tap on the lit one does nothing.
 #[component]
-pub fn SortDirectionChips(direction: SortDirection, on_pick: EventHandler<SortDirection>) -> Element {
+pub fn SortDirectionChips(
+    direction: SortDirection,
+    on_pick: EventHandler<SortDirection>,
+) -> Element {
     rsx! {
         // One unit, so a row that wraps takes the pair to the next line together.
         span { class: "sort-direction",
