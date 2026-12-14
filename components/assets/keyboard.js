@@ -1,8 +1,8 @@
 // The on-screen keyboard. While a text field has focus and the viewport has
 // shrunk under it (Android shrinks the page, iOS the visual viewport), the
 // root carries `keyboard-up`, which hides the floating docks, and the field
-// scrolls into view if it sits under the keyboard or the header; in a
-// drawer it scrolls inside the drawer, which holds still. The
+// scrolls into view inside its own box if it sits under the keyboard or the
+// header, while the page and a drawer hold still. The
 // viewport's height with nothing focused is the reference, taken afresh
 // whenever no field has focus, so a rotation resets it. When the keyboard
 // goes down, the screen's content scrolls back to where it was when the
@@ -29,47 +29,44 @@
     // keyboard, until no field has focus.
     let held = null;
 
-    // The box a field in a drawer scrolls in: its nearest ancestor inside the
-    // drawer that scrolls, else null.
-    const scrollerIn = (field, sheet) => {
-        for (let el = field.parentElement; el && sheet.contains(el); el = el.parentElement) {
+    // The box a field scrolls in: its nearest ancestor inside `root` that
+    // scrolls, else null.
+    const scrollerIn = (field, root) => {
+        for (let el = field.parentElement; el && root.contains(el) && el !== root; el = el.parentElement) {
             const y = getComputedStyle(el).overflowY;
             if ((y === "auto" || y === "scroll") && el.scrollHeight > el.clientHeight) return el;
         }
         return null;
     };
 
-    // A field in a drawer scrolls inside the drawer only, near the top of
-    // what shows of it, so its matches have room under it. The drawer holds
-    // still: while the keyboard is up, any scroll the focus gave the page is
-    // taken back, which keeps its top out from under the status bar.
-    const revealInSheet = (field, sheet) => {
-        const up = height() < resting - KEYBOARD_PX;
-        if (up && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
-        const box = scrollerIn(field, sheet);
-        if (!box) return;
-        const top = viewport ? viewport.offsetTop : 0;
-        const shown = box.getBoundingClientRect();
-        const from = Math.max(shown.top, top);
-        const to = Math.min(shown.bottom, top + height() - 8);
-        const rect = field.getBoundingClientRect();
-        if (rect.top >= from + 8 && rect.bottom <= to) return;
-        box.scrollBy({ top: rect.top - from - 16, behavior: "smooth" });
-    };
-
+    // A field scrolls inside its own box only (a drawer's body, a screen's
+    // content), near the top of what shows of it, so its matches have room
+    // under it; in a screen it keeps clear of the header. The page itself
+    // holds still: while the keyboard is up, any scroll the focus gave the
+    // window is taken back, which keeps a drawer's top and the header out
+    // from under the status bar.
     const reveal = () => {
         const field = focusedField();
         if (!field) return;
         const sheet = field.closest(".bottom-sheet");
-        if (sheet) {
-            revealInSheet(field, sheet);
+        const up = height() < resting - KEYBOARD_PX;
+        if (up && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
+        const top = viewport ? viewport.offsetTop : 0;
+        const box = scrollerIn(field, sheet || document.documentElement);
+        if (!box) {
+            if (sheet) return;
+            const rect = field.getBoundingClientRect();
+            if (rect.top < top + HEADER_PX || rect.bottom > top + height() - 8) {
+                field.scrollIntoView({ block: "center", behavior: "smooth" });
+            }
             return;
         }
-        const top = viewport ? viewport.offsetTop : 0;
+        const shown = box.getBoundingClientRect();
+        const from = Math.max(shown.top, top + (sheet ? 0 : HEADER_PX));
+        const to = Math.min(shown.bottom, top + height() - 8);
         const rect = field.getBoundingClientRect();
-        if (rect.top < top + HEADER_PX || rect.bottom > top + height() - 8) {
-            field.scrollIntoView({ block: "center", behavior: "smooth" });
-        }
+        if (rect.top >= from + 8 && rect.bottom <= to) return;
+        box.scrollBy({ top: rect.top - from - 16, behavior: "smooth" });
     };
 
     const update = () => {
