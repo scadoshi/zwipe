@@ -207,6 +207,9 @@ impl Driver {
     }
 }
 
+/// Drops a bare trailing `?` from the address in place, keeping the history entry's state.
+const BARE_QUERY_JS: &str = "if (location.href.endsWith('?')) history.replaceState(history.state, '', location.href.slice(0, -1));";
+
 /// Scrolls the page's box back to its top.
 const TO_TOP_JS: &str =
     "document.querySelectorAll('.web-scroll-screen').forEach((e) => { e.scrollTop = 0; });";
@@ -262,11 +265,10 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             driver.navigator.replace(driver.swipe_route());
         }
     }));
-    // Swipe mode opens at the page's top, wherever the grid was scrolled to its card.
+    // Swipe mode opens at the page's top, wherever the grid was scrolled to its card. The grid's
+    // address drops the bare `?` the router prints for an unset `swipe`.
     use_effect(use_reactive!(|swiping| {
-        if swiping {
-            document::eval(TO_TOP_JS);
-        }
+        document::eval(if swiping { TO_TOP_JS } else { BARE_QUERY_JS });
     }));
     // The catalog settling hands the model its set.
     use_effect(move || {
