@@ -622,7 +622,9 @@
     flex: none;
 }
 
+/* A container's title is bold in the text color, not the panel's accent. */
 .send-to-head > .panel-title {
+    color: var(--text-primary);
     flex: 1 1 0;
     min-width: 0;
     text-align: center;
