@@ -11,22 +11,22 @@
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::oracle_tag;
 use zwipe_core::domain::user::models::hints::OneTimeHint;
 use zwipe_ui::hint::one_time;
 use zwipe_ui::shortcuts::{self, CardKey};
 use zwipe_ui::stack::{CardStack, Direction, StackAction};
 use zwipe_ui::timing::{EXAMPLES_MAX_CARDS, LOAD_MORE_AT, PAGE_SIZE};
 
-use crate::back_arrow::BackArrow;
 use crate::card_skeleton::CardSkeleton;
 use crate::details_eye::{DockEye, use_details_eye};
 use crate::hint::{ContentHintDialog, guide_for_one_time};
-use crate::keys::{ShortcutsList, use_offer_shortcuts, use_page_keys};
+use crate::keys::{self, ShortcutsList, use_offer_shortcuts, use_page_keys};
 use crate::media::use_wide;
 use crate::swipe_stack::{self, Swipe, SwipeDock, SwipeStack, use_browse_keys, use_swipe_control};
 use crate::{
-    CardDetailsPanel, CardDetailsPanelSkeleton, CardDetailsSheet, CardStatsFolds, PageHeader,
-    PrintingSheet, use_kept, use_overlay_back,
+    Button, ButtonVariant, CardDetailsPanel, CardDetailsPanelSkeleton, CardDetailsSheet,
+    CardStatsFolds, PrintingSheet, use_kept, use_overlay_back,
 };
 
 /// One page of a tag's examples the screen asks its host for: the tag's slug, how many examples
@@ -82,9 +82,12 @@ pub fn OracleTagExamples(
     #[props(default)] on_first: Option<Callback<()>>,
 ) -> Element {
     let layer = use_overlay_back(open);
+    // The panel takes focus as it opens and gives it back to its opener as it closes.
+    keys::use_sheet_focus(open.into(), ".examples-overlay");
     let source = try_use_context::<ExamplesSource>();
     let mut hint_again = hint_open;
     let tag = use_signal(|| slug.clone());
+    let title = format!("{} examples", oracle_tag::display_name(&slug));
 
     // The pile outlives a page opened over it (a set chip), so Back finds the same card.
     let slot = |name: &str| format!("otag-examples {slug} {name}");
@@ -226,12 +229,30 @@ pub fn OracleTagExamples(
         div {
             class: "screen examples-overlay web-examples web-large-modal",
             style: layer().map(|z| format!("--overlay-z: {z};")),
-            PageHeader {
-                title: "Examples",
-                leading: rsx! {
-                    BackArrow { class: "page-header-support", onclick: move |()| open.set(false) }
-                },
-                on_hint: move |()| hint_again.set(true),
+            tabindex: "-1",
+            // Tab goes round the panel's own controls, never the screen under it.
+            onkeydown: move |event: KeyboardEvent| {
+                if event.key() == Key::Tab {
+                    event.prevent_default();
+                    document::eval(&keys::tab_round_js(".examples-overlay", event.modifiers().shift()));
+                }
+            },
+            // The container header: the tag's name and its ? on the left, the close x alone on
+            // the right.
+            div { class: "sheet-header", style: "position: relative;",
+                button {
+                    class: "sheet-close",
+                    "aria-label": "Close",
+                    onclick: move |_| open.set(false),
+                    "\u{00d7}"
+                }
+                span { class: "sheet-title", "{title}" }
+                Button {
+                    variant: ButtonVariant::Action,
+                    class: "page-header-corner",
+                    onclick: move |_| hint_again.set(true),
+                    "?"
+                }
             }
             div { class: "screen-content card-swipe content-enter web-examples-body",
                 div { class: "form-container web-examples-card",

@@ -30,6 +30,17 @@ pub fn use_sheet_focus(open: ReadSignal<bool>, body: &'static str) {
     let _ = use_sheet_focus_handing_back(open, body);
 }
 
+/// Script that moves focus round the visible controls in tab order inside the first element
+/// `container` (a selector) matches, backward with `back`, and keeps it on the container when it
+/// has none: for an overlay with no kit sheet around it, whose Tab would otherwise walk the page
+/// beneath. Focus outside the container starts at its first control, or its last going back.
+#[must_use]
+pub fn tab_round_js(container: &str, back: bool) -> String {
+    format!(
+        "(() => {{ const box = document.querySelector({container:?}); if (!box) return; const items = [...box.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]')].filter((el) => el.offsetParent !== null && el.tabIndex >= 0 && !el.closest('[inert]')); if (!items.length) {{ box.focus({{ preventScroll: true }}); return; }} const at = items.indexOf(document.activeElement); const next = at < 0 ? items[{back} ? items.length - 1 : 0] : items[(at + ({back} ? items.length - 1 : 1)) % items.length]; next.focus({{ preventScroll: true }}); }})();"
+    )
+}
+
 /// The hand back of a sheet's focus, from [`use_sheet_focus_handing_back`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SheetFocus {

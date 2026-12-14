@@ -491,6 +491,9 @@ fn CoverFlowSheet(
     on_choose: Callback<CardFinish>,
 ) -> Element {
     let layer = use_overlay_back_action(open.into(), on_leave);
+    // The wide flow is drawn here, not by the kit's sheet, so it installs the kit's sheet keys
+    // itself: Tab goes round the flow's controls, never out to the page behind it.
+    orangui::use_sheet_keys();
     let count = printings.len();
     let at = index().min(count.saturating_sub(1));
     let selected = printings.get(at).cloned();

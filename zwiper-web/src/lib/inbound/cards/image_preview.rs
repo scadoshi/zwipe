@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use components::keys;
 use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_lift_reopen, use_overlay_back};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
@@ -78,6 +79,12 @@ pub fn ImagePreview(
                 // carry the card the lift grows out of off screen.
                 onmounted: move |_| {
                     document::eval(FOCUS_JS);
+                },
+                onkeydown: move |event: KeyboardEvent| {
+                    if event.key() == Key::Tab {
+                        event.prevent_default();
+                        document::eval(&keys::tab_round_js(".web-card-lift", event.modifiers().shift()));
+                    }
                 },
                 CardLift {
                     key: "{sd.id}",
