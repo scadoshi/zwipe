@@ -319,12 +319,6 @@ code {
     color: var(--logo);
 }
 
-/* The hero's entrance waits for the app. The shell's script marks the
-   document `js` before first paint and the app marks it `hydrated` once it
-   can count and decode, so the logo and the numbers stay out of sight in
-   between and the entrance runs as one once the app is up. Without script
-   neither class lands and the prerendered page shows settled. */
-
 /* The loading outcome pages' ghost of the title and its one line. */
 .outcome-ghost-title {
     display: block;
@@ -343,94 +337,76 @@ code {
 }
 
 /* ==================
-        hero
+        splash
  ==================== */
 
-.hero {
-    text-align: center;
-    /* Pulled up by the top padding, so the mark sits 1rem under the nav like
-       every page's first section. No overflow clip: the rule inside draws
-       out to both window edges. */
-    margin-top: calc(-1 * var(--space-2));
-    padding: var(--space-2) var(--space-5) var(--space-3);
-}
-
-/* Mark, figures and sentence stack on the page color, with no rule between
-   them. */
-.hero-body {
-    display: flex;
-    flex-direction: column;
-    /* Match the .page content width (the column less its 1.5rem side
-       padding) so the hero's edges align with the demo/features band below. */
-    max-width: calc(var(--zite-page-max) - 3rem);
-    margin: 0 auto;
-    padding: var(--space-4) 0;
-}
-
-/* The mark and the figures share the first row. They stack on a
-   narrow screen, where the sentence has no room beside anything. */
-.hero-head {
+/* Home's first screen: one window tall under the nav, the card sphere behind
+   and the pane centered over it. `contain: paint` makes this box the sphere's
+   containing block, so the fixed sphere fills the splash and stops at its
+   edge instead of following the page down. */
+.home-splash {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: var(--space-5);
-}
-
-.hero-head .logo {
-    flex-shrink: 0;
-}
-
-.hero-head .stats-figures {
-    flex: 1;
-    min-width: 0;
-}
-
-/* The source chips sit under the strip, centered with it, all in the primary
-   accent. */
-.stats-figures .stats-source {
     justify-content: center;
-    margin: var(--space-4) 0 0;
+    min-height: calc(100svh - var(--nav-height, 4.25rem));
+    box-sizing: border-box;
+    padding: var(--space-5) var(--space-4);
+    contain: paint;
+    text-align: center;
 }
 
-@media (max-width: 62rem) {
-    .hero-head {
-        flex-direction: column;
-        gap: var(--space-4);
-    }
+/* The kit's sign-in pane, wide enough for the mark. */
+.home-splash > .opening > .home-splash-pane,
+.home-splash .home-splash-pane {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 40rem;
+    box-sizing: border-box;
+    padding: var(--space-5);
+    background-color: var(--bg-primary);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-md);
 }
 
-.hero .tagline {
+/* The mark: its 49 columns fit the pane's inner width at any window width,
+   and its box holds all of its 11 rows, the P's tail included, so nothing
+   under it is drawn over. */
+.home-splash-logo {
+    display: block;
+    width: max-content;
+    margin: 0 auto var(--space-4);
+    font-size: clamp(0.4rem, calc((100vw - 6.5rem) / 30), 1.05rem);
+    line-height: 1;
+}
+
+.home-splash .tagline {
     font-size: 0.95rem;
     color: var(--text-primary);
     margin: 0;
 }
 
-/* The figures arrive once metrics resolve; ease them in instead of
-   snapping the hero taller. */
-@keyframes hero-stats-in {
-    from {
-        opacity: 0;
-        transform: translateY(0.5rem);
-    }
-    to {
-        opacity: 1;
-        /* `none` for the same containing-block reason as content-enter. */
-        transform: none;
-    }
+/* The counts as one plain line: the number in the text color, bold, before
+   what it counts. On a phone each figure wraps whole. */
+.home-counts-line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1) var(--space-4);
+    margin: var(--space-4) 0 0;
+    font-size: 0.8rem;
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
-/* Three unboxed figures: the number in the accent over its label, straight on
-   the page color. The kit draws each as a sunk tile; the box goes here. The
-   sizes are the shared StatsStrip's in components.css; this sets its font
-   and entrance. */
-.stats-strip {
-    font-family: "JetBrains Mono", monospace;
-    animation: hero-stats-in 0.4s ease-out both;
+.home-count {
+    white-space: nowrap;
 }
 
-.stats-strip .stat {
-    border: 0;
-    border-radius: 0;
-    background: none;
+.home-count-num {
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 30rem) {
@@ -546,15 +522,6 @@ h2.panel-title {
         height: 0;
         display: none;
     }
-}
-
-/* StatsStrip's source row: the chips under the hero figures. */
-.stats-source {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-5);
-    margin-bottom: var(--space-5);
 }
 
 /* ==================

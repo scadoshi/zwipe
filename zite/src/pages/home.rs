@@ -1,25 +1,13 @@
 use components::{
-    Banner, CardLift, Decode, LinkButton, Replay, use_card_lift, use_overlay_back_action,
+    CardLift, Decode, LinkButton, Opening, Replay, use_card_lift, use_overlay_back_action,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
-use crate::components::{FeaturedFlavor, PageMeta, StatsStrip, dismiss_flavor_overlay};
-use crate::{APP_BASE, Footer, Nav, Route, STORES};
+use crate::components::{CountsLine, FeaturedFlavor, PageMeta, dismiss_flavor_overlay};
+use crate::{APP_BASE, Footer, Nav, STORES};
 
 const LOGO_ASCII: &str = zwipe_core::domain::logo::ZWIPE;
-
-/// Newest shipped version, for the release banner. Reads `RELEASES`, never
-/// `UPCOMING`: an unreleased version must not be announced as shipped. Falls
-/// back to the crate version if the list is ever empty.
-fn latest_release() -> String {
-    zwipe_core::content::changelog::RELEASES
-        .first()
-        .map_or_else(
-            || env!("CARGO_PKG_VERSION").to_owned(),
-            |release| release.version.to_string(),
-        )
-}
 
 /// App Store listing: canonical download + review source.
 const APP_STORE_URL: &str = "https://apps.apple.com/us/app/zwipe-tcg/id6761341603";
@@ -109,10 +97,54 @@ fn Testimonials() -> Element {
     }
 }
 
+/// The first screen: the card sphere behind, and over it, in the pane the sign-in screens use,
+/// the mark, the one line that says what Zwipe is, the ways in and the counts. The sphere is
+/// contained to this screen's box, so the sections under it read on the page color.
+#[component]
+fn HomeSplash() -> Element {
+    rsx! {
+        section { class: "home-splash auth-stage",
+            Opening {
+                div { class: "auth-pane home-splash-pane",
+                    // The page heading for crawlers and screen readers; the ASCII logo is the
+                    // visual title, so this is visually hidden and the logo is hidden from
+                    // screen readers.
+                    h1 { class: "sr-only", "Zwipe, the Magic: The Gathering deck builder for phone and web" }
+                    // Keyed on the replay count, so the brand link runs the decode again.
+                    for run in [use_context::<Replay>().0()] {
+                        div { key: "logo{run}", class: "logo home-splash-logo", "aria-hidden": "true",
+                            Decode { text: LOGO_ASCII }
+                        }
+                    }
+                    p { class: "tagline",
+                        "The "
+                        a { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
+                        " deck builder for phone and web"
+                    }
+                    div { class: "hero-chips",
+                        span { class: "hero-chip chip-value", "Free" }
+                        span { class: "hero-chip chip-value", "No ads" }
+                        LinkButton { href: "{APP_BASE}", "Web app" }
+                        for store in STORES {
+                            a {
+                                class: "link-btn store-square",
+                                href: store.href,
+                                "aria-label": store.label,
+                                svg { view_box: "0 0 24 24", "aria-hidden": "true",
+                                    path { d: store.path, fill: "currentColor" }
+                                }
+                            }
+                        }
+                    }
+                    CountsLine {}
+                }
+            }
+        }
+    }
+}
+
 #[component]
 pub fn Home() -> Element {
-    let latest = latest_release();
-
     // Featured flavor's card, lifted out of its Image button ([`CardLift`]). The lift is rendered
     // HERE, at the page's top level outside the `content-enter` tree. Nested inside the content
     // tree, an animated ancestor's transform becomes the containing block for `position: fixed`
@@ -139,50 +171,7 @@ pub fn Home() -> Element {
         HomeJsonLd {}
         Nav {}
         main { id: "content", class: "site-main",
-            div { class: "banner-stack",
-                Banner {
-                    "{latest} is out. "
-                    Link { to: Route::Changelog {}, "See what's new" }
-                }
-            }
-            div { class: "hero",
-                // Semantic page heading for crawlers and screen readers; the ASCII
-                // logo is the visual title, so this is visually hidden and the
-                // logo is hidden from screen readers.
-                h1 { class: "sr-only", "Zwipe, the Magic: The Gathering deck builder for phone and web" }
-                // Keyed on the replay count so the spacing animation runs again
-                // with the decode.
-                div { class: "hero-body",
-                    // The mark, then the numbers it stands for, then the sentence
-                    // under both.
-                    div { class: "hero-head",
-                        for run in [use_context::<Replay>().0()] {
-                            div { key: "logo{run}", class: "logo", "aria-hidden": "true", Decode { text: LOGO_ASCII } }
-                        }
-                        StatsStrip {}
-                    }
-                    p { class: "tagline",
-                        "The "
-                        a { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
-                        " deck builder for phone and web. Swipe through cards for any format, and pick a commander to get the best synergy first."
-                    }
-                    div { class: "hero-chips",
-                        span { class: "hero-chip chip-value", "Free" }
-                        span { class: "hero-chip chip-value", "No ads" }
-                        LinkButton { href: "{APP_BASE}", "Web app" }
-                        for store in STORES {
-                            a {
-                                class: "link-btn store-square",
-                                href: store.href,
-                                "aria-label": store.label,
-                                svg { view_box: "0 0 24 24", "aria-hidden": "true",
-                                    path { d: store.path, fill: "currentColor" }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            HomeSplash {}
             // The featured flavor card, lifted: drag to turn it, flick to toss it, tap beside it
             // to set it down. Lives at the top level, outside `content-enter`.
             if let Some(sd) = flavor_overlay() {
