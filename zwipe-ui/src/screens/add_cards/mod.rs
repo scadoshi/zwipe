@@ -72,6 +72,12 @@ pub const ADDED_TO_DECK: &str = "Added to deck";
 /// The toast for an up swipe on Search.
 pub const ADDED_TO_MAYBEBOARD: &str = "Added to maybeboard";
 
+/// The quiet chip's word once the server turns an add down: the swipe's own word gives way to it.
+pub const NOT_ADDED: &str = "Not added";
+
+/// The toast once the server turns a skip down: the card left the stack, but it will come back.
+pub const SKIP_NOT_SAVED: &str = "Couldn't save the skip";
+
 /// The toast for a right swipe on Maybeboard.
 pub use crate::screens::deck_cards::MOVED_TO_MAINBOARD;
 
@@ -1173,9 +1179,28 @@ impl State {
                 self.run.loading_more = false;
                 Vec::new()
             }
-            Some(Pending::Add { card, .. }) => {
-                let _settled = self.in_flight.finish(card.scryfall_data.id);
-                Vec::new()
+            Some(Pending::Add { card, board }) => {
+                let card_id = card.scryfall_data.id;
+                // Undone while it was out: the undo already took the swipe and its counts back.
+                if self.in_flight.finish(card_id) == AddOutcome::Undo {
+                    return Vec::new();
+                }
+                if !board.is_maybeboard() {
+                    self.rewind_counts(&card);
+                }
+                let mut dropped = false;
+                self.stack.retain_swiped(|swiped, action| {
+                    let failed = !dropped
+                        && swiped.scryfall_data.id == card_id
+                        && matches!(action, AddAction::Add | AddAction::Maybe);
+                    dropped |= failed;
+                    !failed
+                });
+                // The card comes back on top, for another try.
+                if dropped {
+                    self.stack.insert_current(*card);
+                }
+                vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))]
             }
             // Undone while it was out, and it never went through: the card is on the
             // maybeboard still, where the undo already shows it, so nothing is sent.

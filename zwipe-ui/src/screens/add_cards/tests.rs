@@ -923,22 +923,23 @@ fn undoing_a_landed_add_deletes_it_with_its_log_entry() {
 }
 
 #[test]
-fn an_add_the_deck_cards_view_already_undid_sends_nothing() {
-    let mut state = serving(&[card("A")]);
+fn a_refused_add_takes_back_its_count_and_its_undo_and_puts_the_card_back() {
+    let mut state = serving(&[card("A"), card("B")]);
+    let before = state.fill();
     let effects = state.update(Action::Swipe(Direction::Right));
-    // The add fails, so the deck never holds the card and the log has no entry.
-    let _failed = state.update(Action::Failed {
+    assert_ne!(state.fill(), before, "the add counts at once");
+    assert!(state.can_undo());
+    let failed = state.update(Action::Failed {
         ticket: ticket_of(&effects),
     });
-    let undo = state.update(Action::Undo);
-    let effects = state.update(Action::Taken {
-        ticket: ticket_of(&undo),
-        taken: None,
-    });
     assert_eq!(
-        toasts(&effects),
-        [Toast::quick(ToastKind::Success, UNDID_ADD)]
+        failed,
+        [Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))],
+        "the chip says so; the client toasts the error"
     );
+    assert_eq!(state.fill(), before, "the count goes back");
+    assert!(!state.can_undo(), "nothing to undo");
+    assert_eq!(top(&state).as_deref(), Some("A"), "the card is back on top");
 }
 
 #[test]
