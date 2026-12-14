@@ -363,7 +363,7 @@ pub fn CardFilterPanel(
     rsx! {
         DrawerSheet {
             layer: layer(),
-            dim: SheetDim::Phone,
+            dim: SheetDim::Always,
             open,
             title: TITLE,
             on_close: move |()| open.set(false),
