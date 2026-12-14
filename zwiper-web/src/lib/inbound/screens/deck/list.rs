@@ -191,9 +191,7 @@ pub fn DeckList() -> Element {
                         components::DeckListEmpty { on_create: move |()| on_create(()) }
                     } else if let Some(shown) = shown {
                         if shown.is_empty() {
-                            div { class: "message-empty",
-                                span { class: "chip-note", "No decks match" }
-                            }
+                            components::NoMatch { message: deck_list::NO_MATCH, on_clear: move |()| show.write().clear() }
                         }
                         DeckGroups {
                             groups: list::group(&shown, group_by()),

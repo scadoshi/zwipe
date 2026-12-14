@@ -246,9 +246,7 @@ pub fn DeckList() -> Element {
                     } else if empty {
                         components::DeckListEmpty { on_create: move |()| create(()) }
                     } else if let Some(message) = message {
-                        div { class: "message-empty",
-                            span { class: "chip-note", {message} }
-                        }
+                        components::NoMatch { message, on_clear: move |()| driver.dispatch(Action::ShowAll) }
                     }
                     DeckGroups {
                         groups,

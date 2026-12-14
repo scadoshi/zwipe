@@ -324,6 +324,10 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 message,
                 message_class: "web-card-message",
                 on_action: dispatch,
+                on_clear: move |()| {
+                    filter.set(CardQueryBuilder::new());
+                    dispatch(set_cards::Action::Filter(Box::new(CardQueryBuilder::new())));
+                },
                 faces: grid.faces(),
             }
         };

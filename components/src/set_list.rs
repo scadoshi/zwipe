@@ -6,9 +6,12 @@ use zwipe_ui::screens::set_list::{self, Action, Body, Listing, Row, Year, YearCh
 use crate::icons::{DockIcon, FUNNEL};
 use crate::popout::{Align, Popout, use_popout};
 use crate::{
-    Chip, GhostText, GroupFold, LoadFailed, PickerSearch, Pressable, SetSymbol,
+    Chip, GhostText, GroupFold, LoadFailed, NoMatch, PickerSearch, Pressable, SetSymbol,
     use_overlay_back_action,
 };
+
+/// The empty search's button, which empties the field.
+const CLEAR_SEARCH: &str = "Clear search";
 
 /// The page's search field.
 const SEARCH_ID: &str = "set-search";
@@ -26,7 +29,7 @@ pub fn SetList(
     body: Body,
     class: String,
     years_open: Signal<bool>,
-    search: Signal<String>,
+    mut search: Signal<String>,
     on_action: EventHandler<Action>,
     #[props(default)] href: Option<Callback<String, String>>,
 ) -> Element {
@@ -55,7 +58,7 @@ pub fn SetList(
                         }
                     }
                     if searching && years.is_empty() {
-                        div { class: "message-empty", span { class: "set-note", {set_list::NO_MATCH} } }
+                        NoMatch { message: set_list::NO_MATCH, clear: CLEAR_SEARCH, on_clear: move |()| search.set(String::new()) }
                     }
                     for year in years {
                         SetYear {

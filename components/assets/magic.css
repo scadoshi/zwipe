@@ -2887,6 +2887,15 @@ h2.changelog-version {
     opacity: 1;
 }
 
+/* A list a filter emptied says so in plain muted text, not a chip. */
+.message-empty.no-match {
+    letter-spacing: normal;
+}
+
+.no-match-line {
+    color: var(--text-subtle);
+}
+
 /* ---- DockFilter (components::DockFilter): the dot that marks a live
    filter on the funnel and on a filter button ---- */
 

@@ -139,6 +139,7 @@ mod leave_prompt;
 pub mod list_end;
 mod list_more;
 mod load_failed;
+mod no_match;
 mod logout_dialog;
 mod long_value;
 mod maybeboard_controls;
@@ -322,6 +323,7 @@ pub use layer_presence::{LAYER_OUT, LayerPresence, use_layer_presence};
 pub use leave_prompt::{LeaveCopy, LeavePrompt};
 pub use list_more::{ListMore, ends_list_more_leave};
 pub use load_failed::LoadFailed;
+pub use no_match::{CLEAR_FILTERS, NoMatch};
 pub use logout_dialog::LogoutDialog;
 pub use long_value::LongValue;
 pub use maybeboard_controls::{
