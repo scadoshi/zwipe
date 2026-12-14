@@ -297,7 +297,7 @@ pub fn CardSearchBar(
             if status == Status::Failed {
                 button {
                     r#type: "button",
-                    class: "chip-unselected card-search-chip",
+                    class: "chip-unselected card-search-chip card-search-retry",
                     onmousedown: move |event| event.prevent_default(),
                     onclick: move |_| on_action.call(Action::Retry),
                     "Retry"

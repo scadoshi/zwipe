@@ -2709,10 +2709,20 @@ h1.changelog-title {
     font-family: inherit;
 }
 
-/* The button under a capped list that reveals the next page. */
+/* The button under a capped list that reveals the next page. An action, so
+   it stands the standard button height, its corner scaled to it. */
 .changelog-more {
     align-self: flex-start;
     margin-top: var(--space-4);
+}
+
+:is(.changelog-more, .card-search-retry) {
+    --control-h: var(--button-h, 2.25rem);
+    --chip-radius: min(var(--panel-radius), calc(var(--button-h, 2.25rem) * 14 / 36 * var(--corner-scale, 1)));
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--button-h, 2.25rem);
+    border-radius: var(--chip-radius);
 }
 
 .changelog-releases {
