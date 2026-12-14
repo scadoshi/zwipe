@@ -20,7 +20,7 @@ use components::icons::{BoltIcon, DockIcon, REFRESH};
 use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
-use components::hint::{ContentHintDialog, guide_for_one_time};
+use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
 use components::keys::{
     Shortcut, ShortcutsList, swipe_screen_shortcut, use_global_keys, use_offer_shortcuts,
     use_page_keys, use_undo_key,
@@ -643,6 +643,8 @@ fn DemoScreen(
     let topic = use_signal(|| None::<HintTopic>);
     use_context_provider(|| topic);
     use_stat_hints();
+    // The filter's `?` hints, as the set page's: one by the sheet's title, one in Roles and tags.
+    let mut filter_hint_open = use_signal(|| false);
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details);
 
@@ -909,7 +911,21 @@ fn DemoScreen(
                 },
                 catalog,
                 on_need: |_: &'static [Kind]| {},
+                on_hint: move |()| filter_hint_open.set(true),
+                oracle_tags_info: rsx! {
+                    HintButton { topic: HintTopic::FilterOracleTags }
+                },
+                hint: rsx! {
+                    if let Some(content) = one_time::content_for(OneTimeHint::Filter) {
+                        ContentHintDialog {
+                            open: filter_hint_open,
+                            content,
+                            actions: guide_for_one_time(OneTimeHint::Filter),
+                        }
+                    }
+                },
             }
+            HintHost {}
             if let Some(content) = one_time::content_for(OneTimeHint::AddDeckCards) {
                 ContentHintDialog {
                     open: hint_open,
