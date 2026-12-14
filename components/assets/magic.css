@@ -4996,19 +4996,20 @@ html.keyboard-up .swipe-dock-pair {
     min-width: 0;
 }
 
-/* On a split page the horizontal charts share one label column, as the
-   wide side column's do, so Types, Card roles and Oracle tags start their
-   bars at one edge. A word label wraps in it; a chip ends in an ellipsis. */
-.deck-page-split {
+/* On a phone's deck Profile (the web's split page, the app's Profile
+   column) the horizontal charts share one label column, as the wide side
+   column's do, so Types, Card roles and Oracle tags start their bars at one
+   edge. A word label wraps in it; a chip ends in an ellipsis. */
+:is(.deck-page-split, .deck-profile-column) {
     --chart-label-w: 7.5rem;
 }
 
-.deck-page-split .chart-row-label {
+:is(.deck-page-split, .deck-profile-column) .chart-row-label {
     white-space: normal;
     overflow-wrap: anywhere;
 }
 
-.deck-page-split .chart-chip-label > * {
+:is(.deck-page-split, .deck-profile-column) .chart-chip-label > * {
     max-width: 100%;
 }
 
