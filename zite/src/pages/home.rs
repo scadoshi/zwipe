@@ -56,7 +56,7 @@ fn Testimonials() -> Element {
         (
             "The sense of discovery and satisfaction of building a deck without the need for countless hours of experience. I have enjoyed the app thoroughly.",
             "NinthPace",
-            None,
+            Some("Top 1% Zwiper"),
         ),
     ];
     rsx! {
