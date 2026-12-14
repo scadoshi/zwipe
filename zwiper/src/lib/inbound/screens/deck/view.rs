@@ -526,7 +526,7 @@ fn route(destination: Destination) -> Router {
 }
 
 /// The Profile's scrolling box, named by its content.
-const PROFILE_SCROLLERS: [&str; 1] = [".deck-profile-screen > .screen-content > .content-enter"];
+const PROFILE_SCROLLERS: [&str; 1] = [".deck-profile-screen > .screen-content > .deck-profile-column"];
 
 #[component]
 pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
@@ -709,7 +709,9 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                     match profile {
                         Some(deck_profile) => {
                             rsx! {
-                            div { class: "content-enter",
+                            // The head and the switch hold still when the Profile comes back from
+                            // under the Cards; only the body below them enters again.
+                            div { class: "deck-profile-column",
                                   style: "width: calc(100% - 2rem); display: flex; flex-direction: column; gap: var(--panel-gap); padding: 0 0 var(--space-4);",
                                 DeckHead {
                                     name: deck_profile.name.to_string(),
@@ -739,6 +741,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     shown: DeckView::Profile,
                                     on_pick: move |_| back_handler::back_or(driver.navigator, route(Destination::Deck(deck_id))),
                                 }
+                                div { class: "content-enter",
+                                      style: "display: flex; flex-direction: column; gap: var(--panel-gap);",
                                 // Keyed by deck, so the charts' tabs and the draw odds start over on
                                 // another deck. The Profile sits after Draw odds.
                                 components::Remount { id: "{deck_id}",
@@ -775,6 +779,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                             ondispatch: move |action| driver.dispatch(action),
                                         }
                                     }
+                                }
                                 }
 
                             }
