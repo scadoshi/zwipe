@@ -156,17 +156,18 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     if (e.key !== 'Escape') return;
     for (const S of Object.values(P.all)) if (out(S)) P.close(S.id);
   }, true);
-  // The arrows stay in an open popout: ← → step through its buttons in order, ↑ ↓ go to the
-  // nearest one in the row above or below, and the page under it hears none of them. A field
-  // in it keeps ← → for its caret.
+  // The arrows stay in an open popout: ← → step through its buttons in order, ↑ ↓ (or j k) go
+  // to the nearest one in the row above or below, and the page under it hears none of them. A
+  // field in it keeps ← → and its letters for its caret.
   document.addEventListener('keydown', (e) => {
-    if (!e.key.startsWith('Arrow') || e.ctrlKey || e.altKey || e.metaKey) return;
+    const typing = document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+    const key = typing ? e.key : ({ j: 'ArrowDown', k: 'ArrowUp' })[e.key] || e.key;
+    if (!key.startsWith('Arrow') || e.ctrlKey || e.altKey || e.metaKey) return;
     const S = Object.values(P.all).find(out);
     const pop = S && document.getElementById(S.id);
     if (!pop) return;
     e.stopImmediatePropagation();
-    const typing = document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
-    if (typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+    if (typing && (key === 'ArrowLeft' || key === 'ArrowRight')) return;
     e.preventDefault();
     const stops = [...pop.querySelectorAll('button:not(:disabled), a[href], input, [tabindex]:not([tabindex="-1"])')].filter((b) => b.offsetParent !== null);
     if (!stops.length) return;
@@ -174,10 +175,10 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     if (at < 0) { stops[0].focus(); return; }
     const mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
     let next = null;
-    if (e.key === 'ArrowLeft') next = stops[at - 1];
-    else if (e.key === 'ArrowRight') next = stops[at + 1];
+    if (key === 'ArrowLeft') next = stops[at - 1];
+    else if (key === 'ArrowRight') next = stops[at + 1];
     else {
-      const [x, y] = mid(stops[at]), down = e.key === 'ArrowDown';
+      const [x, y] = mid(stops[at]), down = key === 'ArrowDown';
       const ahead = stops.map((el) => [el, ...mid(el)]).filter(([, , cy]) => down ? cy > y + 4 : cy < y - 4);
       const row = ahead.reduce((best, [, , cy]) => Math.min(best, Math.abs(cy - y)), Infinity);
       next = (ahead.filter(([, , cy]) => Math.abs(Math.abs(cy - y) - row) < 4).sort((a, b) => Math.abs(a[1] - x) - Math.abs(b[1] - x))[0] || [])[0];
