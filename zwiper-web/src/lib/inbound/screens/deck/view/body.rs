@@ -302,26 +302,30 @@ pub(crate) fn DeckPageBody(
         .map(|(card, role)| (card.clone(), role.to_string()))
         .collect();
     let has_facts = facts.is_some();
-    let head: Element = rsx! {
-        if let Some(facts) = facts {
-            DeckHead { name, byline, facts, menu: head_menu }
-            if split {
-                DeckViewSwitch { shown, on_pick: move |view| on_view.call(view) }
-                FeaturedStrip {
-                    cards: strip,
-                    loaded,
-                    deal_key: stack_entries,
-                    on_tap: move |card: Card| open_featured.call(card.scryfall_data.id),
-                    faces,
+    // The head with its more options menu, or without it. The menu's popout goes by its id, so
+    // while the Cards layer covers the page only the layer's head carries the menu.
+    let head_with = move |menu: Option<Element>| -> Element {
+        rsx! {
+            if let Some(facts) = facts.clone() {
+                DeckHead { name: name.clone(), byline: byline.clone(), facts, menu }
+                if split {
+                    DeckViewSwitch { shown, on_pick: move |view| on_view.call(view) }
+                    FeaturedStrip {
+                        cards: strip.clone(),
+                        loaded,
+                        deal_key: stack_entries,
+                        on_tap: move |card: Card| open_featured.call(card.scryfall_data.id),
+                        faces,
+                    }
                 }
-            }
-        } else {
-            components::DeckHeadGhost {
-                phone: split,
-                featured: split,
-                switch: split.then(|| rsx! {
-                    DeckViewSwitchGhost { shown }
-                }),
+            } else {
+                components::DeckHeadGhost {
+                    phone: split,
+                    featured: split,
+                    switch: split.then(|| rsx! {
+                        DeckViewSwitchGhost { shown }
+                    }),
+                }
             }
         }
     };
@@ -420,7 +424,7 @@ pub(crate) fn DeckPageBody(
             "inert": profile_covered.then_some(""),
             onmousemove: move |e| hover_stack.track(e.client_coordinates().x),
             DeckPage {
-                head: head.clone(),
+                head: head_with(head_menu.clone().filter(|_| !profile_covered)),
                 split,
                 featured: (!split).then(|| featured_row.clone()),
                 controls: (!split).then(|| controls.clone()),
@@ -485,7 +489,7 @@ pub(crate) fn DeckPageBody(
                     empty: loaded && shown_boards.main && no_main,
                     actions,
                     host,
-                    head,
+                    head: head_with(head_menu.clone()),
                     controls,
                     on_close: move |()| on_leave.call(()),
                     on_hint: cards_hint.unwrap_or_else(|| Callback::new(|()| {})),
