@@ -649,11 +649,11 @@ fn welcome(ask_to_verify: bool) -> HintContent {
             key(home::THIS_WEEK),
             text(" charts your swipes by day, and "),
             key(home::EXPLORE),
-            text(" has the day's guide and what's new"),
+            text(" has what's new"),
         ]),
         bullet(vec![
             icon_key(KeyIcon::Person),
-            text(" Account has your email, password and Log out, and "),
+            text(" Account has your email and password, and "),
             icon_key(KeyIcon::Cog),
             text(" Settings sets your theme and which cards show"),
         ]),
@@ -757,8 +757,8 @@ mod tests {
                 "The hand up top deals your last deck, a suggested commander, the featured card and more. Pick one to hold it, pick it again for a closer look",
                 "Activity counts your swipes and Playstyle shows the colors your decks lean on",
                 "Recent decks shows your latest three. Create deck starts one; the Decks page in the nav has the full list",
-                "This week charts your swipes by day, and Explore has the day's guide and what's new",
-                "person Account has your email, password and Log out, and cog Settings sets your theme and which cards show",
+                "This week charts your swipes by day, and Explore has what's new",
+                "person Account has your email and password, and cog Settings sets your theme and which cards show",
                 "Verify your email in Account to lift the deck and card limits",
             ]
         );
