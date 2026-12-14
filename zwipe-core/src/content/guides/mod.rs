@@ -417,7 +417,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Sorting"),
             Block::P(
-                "Sort by `Name`, `Mana value`, `Power`, `Toughness`, `Rarity`, `Release Date`, `Price (USD)`, `Price (EUR)`, `Price (TIX)`, `Popularity (EDHREC)`, or `Random`. Sorting only reorders. Each screen keeps its own filter and sort for the session.",
+                "Sort by `Name`, `Mana value`, `Power`, `Toughness`, `Rarity`, `Release date`, `Price (USD)`, `Price (EUR)`, `Price (TIX)`, `Popularity (EDHREC)`, or `Random`. Sorting only reorders. Each screen keeps its own filter and sort for the session.",
             ),
             Block::H2("Defaults and Reset"),
             Block::P(

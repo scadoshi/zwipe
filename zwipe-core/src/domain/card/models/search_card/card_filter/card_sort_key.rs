@@ -181,7 +181,7 @@ impl std::fmt::Display for CardSortKey {
             Self::Power => write!(f, "Power"),
             Self::Toughness => write!(f, "Toughness"),
             Self::Rarity => write!(f, "Rarity"),
-            Self::ReleasedAt => write!(f, "Release Date"),
+            Self::ReleasedAt => write!(f, "Release date"),
             Self::PriceUsd => write!(f, "Price (USD)"),
             Self::PriceEur => write!(f, "Price (EUR)"),
             Self::PriceTix => write!(f, "Price (TIX)"),
