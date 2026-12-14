@@ -64,6 +64,22 @@
     white-space: nowrap;
 }
 
+/* A labeled row hangs its label in one shared column, so the chips of rows
+   stacked one over the other start on one line, and a wrapped line starts
+   under the chips, never under the label. A longer label pushes its own
+   chips on, nothing else. */
+.chip-row:has(> .chip-row-label) {
+    --chip-label-w: 3.5rem;
+    padding-left: var(--chip-label-w);
+    box-sizing: border-box;
+}
+
+.chip-row > .chip-row-label {
+    flex: none;
+    min-width: calc(var(--chip-label-w) - var(--space-2));
+    margin-left: calc(-1 * var(--chip-label-w));
+}
+
 /* A sort row's rule and its two order chips, one unit that wraps whole. */
 .sort-direction {
     display: inline-flex;

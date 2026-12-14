@@ -494,10 +494,6 @@
     text-align: left;
 }
 
-.import-body > .chip-row > .chip-row-label {
-    min-width: 2.75rem;
-}
-
 .import-hint {
     margin: 0;
     line-height: 1.5;
