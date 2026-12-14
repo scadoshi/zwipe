@@ -8,8 +8,8 @@ pub use components::keys::{
     TYPING_TAGS, guard_js, guard_js_through, guard_js_with_modifiers, hint_guard_js, modal_hint_js,
     press_first_js,
 };
+pub use components::keys::{Shortcut, swipe_screen_shortcut};
 pub use components::swipe_stack::SWIPE_LETTERS;
-use components::swipe_stack::{Swipe, swipe_key};
 pub use components::{ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels};
 use zwipe_ui::shortcuts::{
     self, Editable, FILTER_NAME_ROW, FLIP_ROW, IMAGE_ROW, ListLayout, ScreenKeys, SheetGroup,
@@ -20,57 +20,6 @@ pub use zwipe_ui::shortcuts::{
     CardKey, DeckAction, FlowKey, GLOBAL_KEYS, GlobalKey, HINT_KEY, QUICK_ADD_KEY, SEND_TO_KEY,
     UNDO_COMBO, card_key, deck_action_key, flow_key, global_key, undo_letter,
 };
-
-/// What a key does on a swipe screen (Add, Remove, Commander swipe): the same action as its
-/// swipe or dock button.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Shortcut {
-    /// A swipe in this direction: right adds, left skips, up maybeboards, down undoes.
-    Swipe(Swipe),
-    /// Opens Printings for the card on top.
-    Printings,
-    /// Opens Send to for the card on top.
-    SendTo,
-    /// Shows or hides the card details.
-    Details,
-    /// Lifts the card on top, as the dock's Image button does.
-    Image,
-    /// Flips the card on top to its other face, for a card with two.
-    Flip,
-    /// Opens the filter.
-    Filter,
-    /// Opens the filter at its Text section, the name field focused.
-    FilterByName,
-    /// Deals the pile again.
-    Refresh,
-    /// Turns Synergy on or off.
-    Synergy,
-}
-
-/// The shortcut `key` (a `KeyboardEvent.key`) stands for on a swipe screen. Letters answer in
-/// either case, so Caps Lock doesn't turn them off, except `H`, which opens the shortcuts sheet.
-#[must_use]
-pub fn swipe_screen_shortcut(key: &str) -> Option<Shortcut> {
-    match card_key(key) {
-        Some(CardKey::Filter) => return Some(Shortcut::Filter),
-        Some(CardKey::FilterByName) => return Some(Shortcut::FilterByName),
-        Some(CardKey::Flip) => return Some(Shortcut::Flip),
-        Some(CardKey::Details) => return Some(Shortcut::Details),
-        None => {}
-    }
-    if let Some(swipe) = swipe_key(key) {
-        return Some(Shortcut::Swipe(swipe));
-    }
-    let shortcut = match key {
-        "p" => Shortcut::Printings,
-        "i" | "I" => Shortcut::Image,
-        shortcuts::SEND_TO_KEY => Shortcut::SendTo,
-        "r" | "R" => Shortcut::Refresh,
-        "s" | "S" => Shortcut::Synergy,
-        _ => return None,
-    };
-    Some(shortcut)
-}
 
 /// A screen that offers the shortcuts sheet, which decides the keys the sheet lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -275,6 +224,7 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
 #[cfg(test)]
 mod tests {
     use zwipe_ui::deck_cards::{cursor, keys as hover_keys};
+    use components::swipe_stack::Swipe;
     use zwipe_ui::shortcuts::{PRINTINGS_SHEET_ROWS, THEME_SHEET_ROWS};
 
     use super::*;

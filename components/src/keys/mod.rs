@@ -8,6 +8,7 @@ mod page_keys;
 mod sheet_enter;
 mod sheet_focus;
 mod shortcuts_sheet;
+mod swipe_shortcut;
 
 pub use guard::{
     DICTIONARY, KEYED_MODAL, MODAL_HINT_BUTTON, MODAL_SELECTORS, OVERLAY_SELECTORS, PRESSED_KEY,
@@ -25,3 +26,4 @@ pub use shortcuts_sheet::{
     shortcuts_action, use_global_keys, use_offer_shortcuts, use_shortcuts_action,
     use_shortcuts_root,
 };
+pub use swipe_shortcut::{Shortcut, swipe_screen_shortcut};
