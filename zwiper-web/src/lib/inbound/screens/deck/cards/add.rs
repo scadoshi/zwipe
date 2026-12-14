@@ -23,9 +23,9 @@ use components::swipe_stack::{
 };
 use components::{
     CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow,
-    LoadFailed, Mounted, PileEnd, PrintingsFace, RootModel, next_card_face, open_on_shown_face,
-    reset_image_ease, spawn_write, spawn_write_in_order, use_back_online, use_details_eye,
-    use_mounted,
+    LoadFailed, Mounted, PileEnd, PrintingsFace, RootModel, TOAST_NORMAL, next_card_face,
+    open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order, use_back_online,
+    use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -327,15 +327,21 @@ impl Driver {
         });
     }
 
-    /// Posts a skip. Quiet: it fires on every left swipe, and the skip already shows.
+    /// Posts a skip. The skip already shows, so only a refused one says anything.
     fn skip_card(self, deck_id: Uuid, oracle_id: Uuid) {
-        let authed = self.authed;
+        let Self { authed, toasts, .. } = self;
         spawn_write_in_order(oracle_id, async move {
-            let _skipped = authed
+            let skipped = authed
                 .run_quiet("skip_card", |c, s| async move {
                     c.skip_deck_card(deck_id, oracle_id, &s).await
                 })
                 .await;
+            if skipped.is_none() {
+                toasts.error(
+                    add_cards::SKIP_NOT_SAVED.to_owned(),
+                    ToastOptions::default().duration(TOAST_NORMAL),
+                );
+            }
         });
     }
 
