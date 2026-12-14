@@ -50,6 +50,8 @@ use zwipe_core::http::contracts::changelog::HttpChangelog;
 pub use zwipe_ui::changelog::Filter;
 use zwipe_ui::changelog::{Listed, Tag, listed, minors, months, visible, years};
 
+use crate::entry_ease::{EntryEase, EntryPhase};
+
 /// The label of the chip that goes back to [`Filter::Latest`].
 const LATEST_LABEL: &str = "Latest";
 
@@ -307,7 +309,9 @@ pub fn ChangelogReleases(
     }
     // Every listed release keeps its slot, shown or not, so a filter change
     // toggles cards in place.
-    let show = |item: &Listed<'_>| shown.iter().any(|s| ptr::eq(s.release, item.release));
+    // A release past the first page grows in as Show more reveals it, so what sits below slides
+    // down instead of jumping.
+    let place = |item: &Listed<'_>| shown.iter().position(|s| ptr::eq(s.release, item.release));
     // Included in each release's key so switching filters remounts the visible
     // releases, replaying their ease-in animation.
     let filter_key = format!("{current:?}");
@@ -315,16 +319,23 @@ pub fn ChangelogReleases(
     rsx! {
         div { class: "changelog-releases",
             for (item , release) in listed.iter().map(|item| (item, item.release)) {
-                if show(item) {
-                    Release {
+                if let Some(place) = place(item) {
+                    EntryEase {
                         key: "{filter_key}-{release.version}",
-                        set: collapse,
-                        version: release.version.clone(),
-                        date: (!release.date.is_empty()).then(|| release.date.clone()),
-                        tags: item.tags.clone(),
-                        entries: release.entries.clone(),
-                        link: link_versions,
-                        h2: version_h2,
+                        phase: if page_size.is_some_and(|page| place >= page) {
+                            EntryPhase::Entering
+                        } else {
+                            EntryPhase::Settled
+                        },
+                        Release {
+                            set: collapse,
+                            version: release.version.clone(),
+                            date: (!release.date.is_empty()).then(|| release.date.clone()),
+                            tags: item.tags.clone(),
+                            entries: release.entries.clone(),
+                            link: link_versions,
+                            h2: version_h2,
+                        }
                     }
                 }
             }
