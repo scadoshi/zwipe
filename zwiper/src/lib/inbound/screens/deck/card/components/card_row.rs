@@ -135,8 +135,8 @@ pub(crate) fn CardRow(
             show_classification: true,
             describe_tag,
             on_examples,
-            // The deck page's rows, the one place that keeps the shared faces, carry Send to.
-            send_to: deck_faces.is_some(),
+            // Every opened row offers Send to, as the web's rows and its key do.
+            send_to: true,
             flagged,
             on_toggle_flag,
         }

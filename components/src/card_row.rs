@@ -99,7 +99,7 @@ pub fn CardRow(
     #[props(default)]
     on_toggle_flag: Option<EventHandler<()>>,
     /// A Send to button among the opened row's icons, where the client provides
-    /// [`crate::SendTo`]: the deck page's rows have one.
+    /// [`crate::SendTo`]: every host's rows have one.
     #[props(default)]
     send_to: bool,
     on_toggle_mvp: Option<EventHandler<()>>,

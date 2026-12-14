@@ -180,6 +180,8 @@ pub fn CardRow(
                 show_classification: true,
                 describe_tag,
                 on_examples,
+                // Every opened row offers Send to, as its key does.
+                send_to: true,
             }
         }
     }
