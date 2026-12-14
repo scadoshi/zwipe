@@ -6225,6 +6225,12 @@ h3.group-heading {
     height: var(--button-h);
 }
 
+/* A heading's ? lights while its hint is open, as every other ? does. */
+.group-head .info-button.hint-lit {
+    background-color: var(--color-warning);
+    color: var(--bg-primary);
+}
+
 .group-head .deck-fold-accessory:has(> .info-button) {
     display: inline-flex;
     align-items: center;
@@ -6242,7 +6248,7 @@ h3.group-heading {
         background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
     }
 
-    .group-head :is(.btn-icon, .btn-action, .info-button):hover {
+    .group-head :is(.btn-icon, .btn-action, .info-button):not(.hint-lit):hover {
         background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
 }
