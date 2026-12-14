@@ -145,11 +145,51 @@ fn blocks(sheet: &str) -> Vec<(usize, String, Vec<String>)> {
     found
 }
 
+/// Whether `selector` matches because something is hovered: a `:hover` outside every `:not(..)`.
+/// One only inside `:not(..)` leaves a hovered element out of a look, so it lights nothing.
+fn looks_on_hover(selector: &str) -> bool {
+    let mut outside = String::with_capacity(selector.len());
+    let mut rest = selector;
+    while let Some(start) = rest.find(":not(") {
+        let (before, after) = rest.split_at(start);
+        outside.push_str(before);
+        let mut depth = 0usize;
+        let mut end = after.len();
+        for (at, ch) in after.char_indices() {
+            match ch {
+                '(' => depth = depth.saturating_add(1),
+                ')' => {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 {
+                        end = at.saturating_add(1);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        rest = after.get(end..).unwrap_or_default();
+    }
+    outside.push_str(rest);
+    outside.contains(":hover")
+}
+
+#[test]
+fn a_hover_only_inside_not_lights_nothing() {
+    assert!(looks_on_hover(".card:hover"));
+    assert!(looks_on_hover(".card:not(.lifted):hover"));
+    assert!(looks_on_hover(":where(.hand) .card:hover:not(:focus)"));
+    assert!(!looks_on_hover(
+        ".card:focus-within:where(:not(.lifted, :hover, [data-pressed]))"
+    ));
+    assert!(!looks_on_hover(".card:not(:is(:hover, .x))"));
+}
+
 #[test]
 fn every_hover_look_waits_for_a_device_that_hovers() {
     for (name, sheet) in SHEETS {
         for (line, selector, around) in blocks(sheet) {
-            if !selector.contains(":hover") || selector.starts_with('@') {
+            if !looks_on_hover(&selector) || selector.starts_with('@') {
                 continue;
             }
             let gated = around
