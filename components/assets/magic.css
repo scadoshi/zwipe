@@ -7210,17 +7210,20 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 }
 
 /* In a panel as narrow as a 320 phone's, the split bar gives up some of its
-   room and a name wraps inside its chip, so every name reads whole. */
+   room and a name wraps inside its chip between words, never inside one; a
+   single word too long for the chip ends in an ellipsis. */
 @container (max-width: 22rem) {
     .outcome-table {
         --outcome-split-width: max(6.5rem, 2 * var(--data-bar-width) + 2px);
     }
 
     .outcome-table tbody th > :is(.chip, .stat-chip) {
+        max-width: 100%;
+        overflow: hidden;
         white-space: normal;
-        overflow-wrap: anywhere;
-        word-break: break-word;
-        text-overflow: clip;
+        overflow-wrap: normal;
+        word-break: normal;
+        text-overflow: ellipsis;
         text-align: start;
     }
 }
