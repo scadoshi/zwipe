@@ -465,6 +465,9 @@
   flex: 0 0 auto;
   width: auto;
   margin: 0;
+  /* The line keeps the ×'s height while nothing is picked, so the first
+     pick brings it in without dropping the chips under the label. */
+  min-height: var(--button-h, 2.25rem);
 }
 
 .filter-group > .label-row .label-xs {
@@ -689,9 +692,11 @@
   position: relative;
 }
 
-/* A section's clear sits in its trigger right after the name and chevron. */
+/* A section's clear sits in its trigger right after the name and chevron.
+   It takes no height of its own, sitting within the trigger's padding, so
+   the first pick in a section moves nothing below the name. */
 .accordion-trigger > .section-clear {
-  margin: 0;
+  margin: calc(-1 * var(--space-3)) 0;
 }
 
 .accordion-expand-icon {
