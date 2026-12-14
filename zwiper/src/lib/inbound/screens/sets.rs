@@ -246,7 +246,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         };
         rsx! {
             div { class: "screen-content content-enter card-page-list",
-                ScreenTitle { title }
+                // The header carries no title here, so the page's title holds the set hint's ?.
+                ScreenTitle { title, on_hint: move |()| hint_open.set(true) }
                 if let Some(row) = facts {
                     SetFacts { row }
                 }
