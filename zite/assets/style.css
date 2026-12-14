@@ -9,6 +9,16 @@
     /* The page column every page shares: 1400px at most, wider than a
        reading column for a page of a few panels, narrower than the window. */
     --zite-page-max: 87.5rem;
+    /* The side gutter every page shares: 1.5rem, and on a phone the web
+       app's 1rem, so a long set name and its ? share a line and a release's
+       tags fit beside its date. */
+    --zite-gutter: var(--space-5);
+}
+
+@media (max-width: 30rem) {
+    :root {
+        --zite-gutter: var(--space-4);
+    }
 }
 
 /* ==================
@@ -220,7 +230,7 @@ body {
     max-width: var(--zite-page-max);
     margin: 0 auto;
     /* The same 1rem off the footer as the nav's margin leaves at the top. */
-    padding: 0 var(--space-5) var(--space-4);
+    padding: 0 var(--zite-gutter) var(--space-4);
 }
 
 /* ==================
@@ -834,16 +844,6 @@ h2.panel-title {
     font-size: 0.9rem;
 }
 
-/* The changelog is the shared components::Changelog, styled in magic.css and
-   drawn the same as in the web app and the app. On a phone its page keeps the
-   web app's 1rem gutter, so a release's tags fit beside its date. */
-@media (max-width: 30rem) {
-    .page:has(> .changelog) {
-        padding-left: var(--space-4);
-        padding-right: var(--space-4);
-    }
-}
-
 /* Below the web app's 900px breakpoint the changelog page's scrollbar hides as
    the web app's does, so it spans the window less the same gutter. */
 @media (max-width: 899px) {
@@ -1381,7 +1381,7 @@ nav .card-search-label.nav-icon svg {
    as the feed pages' is: the panels lose their card (fill, edge, shadow,
    corners) and sections are set off by their heading and spacing. */
 .page:has(.guide-index-head, .guide-content, .changelog) {
-    max-width: calc(var(--reading-max) + 2 * var(--space-5));
+    max-width: calc(var(--reading-max) + 2 * var(--zite-gutter));
     margin-inline: auto;
     font-size: 0.875rem;
 }
@@ -1625,15 +1625,6 @@ nav > .zite-nav-back .app-nav-back-icon {
    it closed, as the web app's swipe screens start right under the header. */
 .page.zite-sets:has(> .zite-set-swipe) {
     margin-top: calc(-1 * var(--space-4));
-}
-
-/* On a phone the Sets pages keep the web app's 1rem gutter, so a long set
-   name and its ? share one line as they do there. */
-@media (max-width: 30rem) {
-    .page.zite-sets {
-        padding-left: var(--space-4);
-        padding-right: var(--space-4);
-    }
 }
 
 /* A set's facts sit under its title, half the title's margin below it. */

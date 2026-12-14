@@ -20,7 +20,7 @@ const STYLE_ROWS: &[Row] = &[
     (
         "",
         ".page:has(.guide-index-head, .guide-content, .changelog)",
-        Want::Has("max-width: calc(var(--reading-max) + 2 * var(--space-5));"),
+        Want::Has("max-width: calc(var(--reading-max) + 2 * var(--zite-gutter));"),
         "the guides and the changelog read in the reading column",
     ),
     (
