@@ -16,7 +16,7 @@ use components::icons::{DockIcon, SEND, ShareIcon};
 use components::{
     CardColumn, CardDetailsPanel, CardDetailsPanelSkeleton, CardImageGhost, CardPageDockGhost,
     CardResultsGrid, CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS,
-    LoadFailed, SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion, StatsPlace, USER_PLUS,
+    LoadFailed, OpenFocus, SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion, StatsPlace, USER_PLUS,
     focus_card_search, prints_sideways, use_details_eye, use_hover_tilt, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
@@ -336,6 +336,8 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                         card: card.clone(),
                         on_printings: move |()| printings_open.set(true),
                         on_examples,
+                        // The eye opens it alone, so the keyboard goes into it and back.
+                        focus: OpenFocus::Sheet,
                     }
                 }
                 PrintingSheet {

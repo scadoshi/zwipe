@@ -19,7 +19,9 @@ use crate::{
 /// own class keeps `card-details-drawer` in it. The shown face follows `face` when the host
 /// passes one. The drawer carries the card's id as its `data-card`, so the keys that act on a
 /// card find the one it shows. `edge` is the edge it runs along, the right unless given.
-/// Swapping to another card or face while it is open crossfades (`use_drawer_swap`).
+/// Swapping to another card or face while it is open crossfades (`use_drawer_swap`). The focus
+/// stays where it is as it opens, beside a list a cursor walks, unless `focus` asks the drawer to
+/// take it, as one opened alone from a button does, giving it back as it closes.
 #[component]
 pub fn CardDetailsSheet(
     open: Signal<bool>,
@@ -35,6 +37,7 @@ pub fn CardDetailsSheet(
     #[props(default)] on_examples: Option<Callback<String>>,
     #[props(default)] edge: DrawerEdge,
     #[props(default)] edit: Option<CardEdit>,
+    #[props(default = OpenFocus::Kept)] focus: OpenFocus,
 ) -> Element {
     let layer = use_overlay_back(open);
     use_drawer_swap();
@@ -64,7 +67,7 @@ pub fn CardDetailsSheet(
                 let mut open = open;
                 open.set(false);
             },
-            focus: OpenFocus::Kept,
+            focus,
             // A browse drawer: the page beside it stays in use, undimmed.
             dim: SheetDim::Never,
             edge,

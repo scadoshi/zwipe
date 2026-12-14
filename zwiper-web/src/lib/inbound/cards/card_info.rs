@@ -1,6 +1,6 @@
 //! A swipe card's full details in the drawer behind the dock's eye.
 
-use components::{CardDetailsSheet as SharedDetailsSheet, CardStatsFolds};
+use components::{CardDetailsSheet as SharedDetailsSheet, CardStatsFolds, OpenFocus};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 
@@ -25,8 +25,8 @@ pub(crate) const THROUGH_DRAWER_KEYS: [&str; 2] = ["v", "V"];
 /// card's stats, every fold shut at first, fetched as the drawer opens. With
 /// `on_examples` an Oracle tag opens its example cards. `class` names the drawer, and a
 /// host that adds its own class keeps `card-details-drawer` in it. Swapping
-/// to another card or face while open crossfades. Mount it at
-/// the screen root beside the printing sheet.
+/// to another card or face while open crossfades. `focus` says whether it takes the focus as it
+/// opens (see the shared sheet). Mount it at the screen root beside the printing sheet.
 #[component]
 pub fn CardDetailsSheet(
     open: Signal<bool>,
@@ -39,6 +39,7 @@ pub fn CardDetailsSheet(
     #[props(default)] face: Option<usize>,
     #[props(default)] on_face_change: Option<EventHandler<usize>>,
     #[props(default)] on_examples: Option<Callback<String>>,
+    #[props(default = OpenFocus::Kept)] focus: OpenFocus,
 ) -> Element {
     let describe_tag = use_describe_tag();
     let stats_card = card.clone();
@@ -60,6 +61,7 @@ pub fn CardDetailsSheet(
             on_face_change,
             describe_tag: Some(describe_tag),
             on_examples,
+            focus,
         }
     }
 }
