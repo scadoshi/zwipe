@@ -309,18 +309,18 @@ pub fn BarChart(
             match layout {
                 Layout::Vertical => rsx! {
                     div { style: "display:flex;justify-content:center;align-items:flex-end;gap:var(--space-1);height:6rem;",
-                        for (index, bar) in bars.iter().enumerate() {
+                        for bar in bars.iter() {
                             div { style: "{column}display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:0.15rem;",
                                 if bar.count > 0 {
                                     span {
                                         class: "chart-ride",
-                                        style: format!("font-size:0.75rem;color:var(--text-primary);opacity:0.9;line-height:1;{}{}", ride_from(bar.pct), bar_delay(index)),
+                                        style: format!("font-size:0.75rem;color:var(--text-primary);opacity:0.9;line-height:1;{}", ride_from(bar.pct)),
                                         "{number::with_separators(bar.count)}{count_suffix}"
                                     }
                                 }
                                 div {
                                     class: if bar.tone == Some(Tone::Pass) { "chart-bar chart-bar-up chart-bar-pass" } else { "chart-bar chart-bar-up" },
-                                    style: format!("width:100%;height:{}%;{};border-radius:0.15rem 0.15rem 0 0;{}", bar.pct, column_fill(bar.tone), bar_delay(index)),
+                                    style: format!("width:100%;height:{}%;{};border-radius:0.15rem 0.15rem 0 0;", bar.pct, column_fill(bar.tone)),
                                 }
                             }
                         }
@@ -588,10 +588,12 @@ pub(crate) fn bar_delay(index: usize) -> String {
 }
 
 /// The inline start of a column's value as it rides its bar up: down by the
-/// bar's height, a `pct` share of the 6rem chart, which the `.chart-ride`
-/// entrance eases to nothing on the bar's own clock.
+/// bar's drawn height, a `pct` share of the 6rem chart, capped at the room the
+/// value and its gap leave a full column, which the `.chart-ride` entrance
+/// eases to nothing on the bar's own clock. The columns start together, so
+/// every value rides on one clock.
 fn ride_from(pct: u32) -> String {
-    format!("--ride-from:calc(6rem * {pct} / 100);")
+    format!("--ride-from:min(calc(6rem * {pct} / 100), calc(6rem - 1em - 0.15rem));")
 }
 
 /// Mana curve (nonland CMC histogram), rendered flat.
@@ -601,18 +603,18 @@ pub fn ManaCurve(mana_curve_bars: [(usize, u32); 7], hint: Option<Element>) -> E
         div { style: "display:flex;flex-direction:column;gap:var(--space-1);padding:0 var(--space-3);",
             ChartLabel { text: "Mana curve", hint }
             div { style: "display:flex;align-items:flex-end;gap:var(--space-1);height:6rem;",
-                for (index, (count, pct)) in mana_curve_bars.iter().enumerate() {
+                for (count, pct) in mana_curve_bars.iter() {
                     div { style: "flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:0.15rem;",
                         if *count > 0 {
                             span {
                                 class: "chart-ride",
-                                style: format!("font-size:0.6rem;color:var(--text-primary);opacity:0.9;line-height:1;{}{}", ride_from(*pct), bar_delay(index)),
+                                style: format!("font-size:0.6rem;color:var(--text-primary);opacity:0.9;line-height:1;{}", ride_from(*pct)),
                                 "{count}"
                             }
                         }
                         div {
                             class: "chart-bar chart-bar-up",
-                            style: format!("width:100%;height:{pct}%;{};border-radius:0.15rem 0.15rem 0 0;{}", column_fill(None), bar_delay(index)),
+                            style: format!("width:100%;height:{pct}%;{};border-radius:0.15rem 0.15rem 0 0;", column_fill(None)),
                         }
                     }
                 }
