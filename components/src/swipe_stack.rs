@@ -360,6 +360,9 @@ impl Drag {
 /// dynamic swipe ([`use_dynamic_swipe`](crate::use_dynamic_swipe)) unless
 /// motion is reduced: it moves and turns with the finger and flies off as
 /// thrown, and keys and buttons throw it from rest.
+///
+/// A host that clips the stack can pass `lift_target` and render [`StackLift`] outside the clip
+/// with the same signal. Otherwise the stack renders the lifted card beside the pile.
 #[component]
 pub fn SwipeStack(
     cards: Vec<Card>,
@@ -372,13 +375,15 @@ pub fn SwipeStack(
     #[props(default)] ghost: bool,
     #[props(default)] hold: bool,
     #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
+    #[props(default)] lift_target: Option<Signal<Option<(ScryfallData, usize)>>>,
 ) -> Element {
     let mut drag: Signal<Option<Drag>> = use_signal(|| None);
     use_hook(|| {
         document::eval(DRAG_CAPTURE_JS);
     });
     let mut taps = use_signal(DoubleTap::new);
-    let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
+    let local_lift = use_signal(|| None);
+    let mut lifted = lift_target.unwrap_or(local_lift);
     crate::use_card_lift();
     crate::use_hover_tilt();
     // The cards whose image has loaded and decoded, failed, or has no art,
@@ -666,14 +671,16 @@ pub fn SwipeStack(
                 }
             }
         }
-        StackLift { card: lifted }
+        if lift_target.is_none() {
+            StackLift { card: lifted }
+        }
     }
 }
 
 /// The top card lifted off the stack, over the page, filling most of it. A clear tap beside it,
 /// Esc or back sets it down onto the stack, and the stack clears `card` once it has.
 #[component]
-fn StackLift(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
+pub fn StackLift(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
     let mut dismissing = use_signal(|| false);
     let reopen = crate::use_lift_reopen(card, dismissing);
     let mut open = use_signal(|| false);

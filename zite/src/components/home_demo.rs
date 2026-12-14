@@ -618,6 +618,7 @@ fn DemoScreen(
     // No catalog to fetch, so the pickers' lists stay empty and the rest of the filter works.
     let catalog = use_signal(Catalog::default);
     let control = use_swipe_control();
+    let lifted = use_signal(|| None);
     let mut say = move |word: &str| {
         let count = said.peek().as_ref().map_or(0, |(n, _)| n.wrapping_add(1));
         said.set(Some((count, word.to_owned())));
@@ -805,6 +806,7 @@ fn DemoScreen(
                         div { class: "swipe-reveal",
                             SwipeStack {
                                 key: "{at:?}{dealt}",
+                                lift_target: lifted,
                                 cards: pile,
                                 allowed,
                                 control,
@@ -885,6 +887,7 @@ fn DemoScreen(
         }
         // The sheets the screen opens, under the screen's rules but outside its clip.
         div { class: "home-demo-layer",
+            swipe_stack::StackLift { card: lifted }
             if let Some(card) = top {
                 CardDetailsSheet {
                     on_image: move |_| control.lift(),
