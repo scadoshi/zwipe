@@ -291,15 +291,22 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
   const drop = (S, pop, at, way) => {
     const opening = way === 'open', up = pop.classList.contains('popout-up');
     const src = S.source;
-    if (opening) {
+    // The target can't take the focus while the popout is still hidden, so it tries again on the
+    // next frame and once the drop has run.
+    const focusIn = () => {
       const target = S.focus && pop.querySelector(S.focus);
-      if (target) target.focus({ preventScroll: true });
+      if (target && !pop.contains(document.activeElement)) target.focus({ preventScroll: true });
+    };
+    if (opening) {
+      focusIn();
+      requestAnimationFrame(focusIn);
     } else if (src && src.isConnected && pop.contains(document.activeElement)) {
       src.focus({ preventScroll: true });
     }
     const done = () => {
       if (S.end === done) S.end = null;
-      if (!opening) pop.classList.remove('popout-closing', 'popout-placed');
+      if (opening) focusIn();
+      else pop.classList.remove('popout-closing', 'popout-placed');
     };
     if (reduced() || (opening && !(at && at.r))) { done(); return; }
     if (!opening) pop.classList.add('popout-closing');
