@@ -4380,7 +4380,7 @@ html.keyboard-up .swipe-dock-pair {
    as wide as the screen less the page's padding, the label and the name or
    countdown centered side by side, fading in as the card arrives. The
    label keeps one line; a name wraps to a second and then cuts off. The
-   piled chips fade out as the cards start to gather; fanned back, they fade
+   piled chips hide as the cards start to gather; fanned back, they fade
    in over the cards' last stretch, so none pops. */
 :where(.home-hand[data-rows="2"]) .home-hand-labels {
     transition:
@@ -4422,8 +4422,15 @@ html.keyboard-up .swipe-dock-pair {
         visibility 0s linear 100ms;
 }
 
+/* The piled chips go at once: fading, they slid into each other for the
+   first frames of the gather on a narrow phone. */
 .home-hand:where([data-rows="2"])[data-selected] > .home-hand-card:not(.lifted) > .home-hand-labels {
     opacity: 0;
+    transition:
+        transform 240ms var(--lift-ease),
+        z-index var(--lift-z-time, 240ms) linear(0.5, 0.5 100%, 1 100%),
+        opacity 0s,
+        visibility 0s;
 }
 
 .home-hand:where([data-rows="2"])[data-selected] > .home-hand-card.lifted > .home-hand-labels {
