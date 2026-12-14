@@ -78,8 +78,11 @@ pub fn ColorBars(bars: Vec<Bar>) -> Element {
     }
 }
 
-/// [`ColorBars`] while its counts load: a row per color then colorless, each a ghost pip tinted
-/// in the row's fill, an empty track and a ghost count, the loaded bars' size so the swap stays
+/// The ghost bars' widths, in percent, white to green then colorless: a typical spread.
+const COLOR_GHOST_WIDTHS: [u32; 6] = [55, 40, 30, 65, 45, 20];
+
+/// [`ColorBars`] while its counts load: a row per color then colorless, each a ghost pip and a
+/// ghost bar tinted in the row's fill and a ghost count, the loaded bars' size so the swap stays
 /// in place.
 #[component]
 pub fn ColorBarsGhost() -> Element {
@@ -89,10 +92,12 @@ pub fn ColorBarsGhost() -> Element {
         .chain(iter::once(COLORLESS_FILL.to_owned()));
     rsx! {
         div { class: "color-bars",
-            for (i, fill) in fills.enumerate() {
+            for (i, (fill, width)) in fills.zip(COLOR_GHOST_WIDTHS).enumerate() {
                 div { key: "{i}", class: "color-bar-row",
                     div { class: "skeleton-bar color-bar-pip-ghost skeleton-tinted", style: "--tone: {fill};" }
-                    div { class: "skeleton-bar color-bar-track" }
+                    div { class: "skeleton-bar color-bar-track",
+                        div { class: "color-bar-fill-ghost", style: "width: {width}%; --tone: {fill};" }
+                    }
                     div { class: "skeleton-bar color-bar-count-ghost" }
                 }
             }

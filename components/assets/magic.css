@@ -717,6 +717,14 @@
     padding: 0;
 }
 
+/* A pip's ghost: the pip's square, neutral. */
+.identity-pip-ghost {
+    display: inline-block;
+    width: 1.55rem;
+    height: 1.55rem;
+    border-radius: calc(1.55rem * 14 / 36 * var(--corner-scale, 1));
+}
+
 /* ---- Mana pips: every `i.ms.ms-cost` ---- */
 
 /* Pips draw in the five `--mana-*` colors each theme block sets from its own
@@ -2921,6 +2929,14 @@ h2.changelog-version {
 .skeleton-bar.color-bar-track {
     height: var(--color-bar-thickness, 0.9rem);
     border-radius: calc(var(--color-bar-thickness, 0.9rem) / 6);
+}
+
+/* A ghost bar keeps its color: the row's mana fill, faint, as the role
+   table's ghost bars are. */
+.color-bar-fill-ghost {
+    height: 100%;
+    border-radius: inherit;
+    background-color: color-mix(in srgb, var(--tone) 30%, transparent);
 }
 
 .color-bar-count-ghost {

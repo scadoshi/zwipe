@@ -30,8 +30,14 @@ const GHOST_SPLIT: Split = Split {
 /// A ghost row's removed bar, a typical share.
 const GHOST_REMOVED: u32 = 25;
 
-/// The Totals chart's ghost columns, as tall as a typical spread of outcomes.
-const TOTALS_GHOST_HEIGHTS: [u8; 4] = [70, 100, 20, 35];
+/// The Totals chart's ghost columns, as tall as a typical spread of outcomes, each in its
+/// outcome's fill as the loaded column: Added, Skipped (a skip's gray), Maybeboard, Removed.
+const TOTALS_GHOST_COLUMNS: [(u8, &str); 4] = [
+    (70, "var(--color-success)"),
+    (100, "var(--chart-pass-fill, var(--text-primary))"),
+    (20, "var(--color-maybe)"),
+    (35, "var(--color-error)"),
+];
 
 /// The Totals chart's ghost labels, as wide as the four outcomes' labels.
 const TOTALS_GHOST_LABELS: [u16; 4] = [5, 7, 10, 7];
@@ -46,9 +52,9 @@ pub fn ActivityTotalsGhost() -> Element {
                 span { class: "chart-title ghost-box", {model::TOTALS} }
             }
             div { class: "activity-ghost-bars",
-                for (i, pct) in TOTALS_GHOST_HEIGHTS.into_iter().enumerate() {
+                for (i, (pct, fill)) in TOTALS_GHOST_COLUMNS.into_iter().enumerate() {
                     div { key: "{i}", class: "activity-ghost-column",
-                        div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;" }
+                        div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;--ghost-fill:{fill};" }
                     }
                 }
             }
@@ -482,7 +488,7 @@ mod tests {
         assert!(!html.contains("home-section-head"), "{html}");
         assert_eq!(
             html.matches("activity-ghost-column").count(),
-            TOTALS_GHOST_HEIGHTS.len(),
+            TOTALS_GHOST_COLUMNS.len(),
             "{html}"
         );
         assert!(!html.contains("deck-fold folded"), "{html}");

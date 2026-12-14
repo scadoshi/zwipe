@@ -7,6 +7,8 @@
 
 use dioxus::prelude::*;
 
+use crate::GhostText;
+
 /// One row of a [`ChipTable`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChipTableRow {
@@ -116,7 +118,7 @@ pub struct ChipTableGhostRow {
 }
 
 /// A [`ChipTable`], all ghost: the first column's `name` and each of `columns`' names as bars as
-/// wide as the words, then `rows`, each as tall as a loaded row. `class` joins the table's
+/// wide as the words, then `rows`, each a chip's box as wide as its name, as tall as a loaded row. `class` joins the table's
 /// classes, as the loaded table's does.
 #[component]
 pub fn ChipTableGhost(
@@ -139,7 +141,10 @@ pub fn ChipTableGhost(
             tbody {
                 for (i , row) in rows.into_iter().enumerate() {
                     tr { key: "{i}",
-                        th { scope: "row", class: "data-table-ghost-label", {table_ghost(row.chars)} }
+                        // The loaded name is a chip, so its ghost is the chip's own box.
+                        th { scope: "row", class: "data-table-ghost-label",
+                            span { class: "chip ghost-box", GhostText { chars: row.chars } }
+                        }
                         for (j , cell) in row.cells.into_iter().enumerate() {
                             td { key: "{j}", class: "data-table-bar", {cell} }
                         }

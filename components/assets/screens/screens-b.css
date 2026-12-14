@@ -1387,9 +1387,11 @@
     align-items: flex-end;
 }
 
-.activity-ghost-bar {
+/* Each column ghosts faint in its outcome's fill, as the role table's bars do. */
+.skeleton-bar.activity-ghost-bar {
     width: 100%;
     border-radius: 0.15rem 0.15rem 0 0;
+    background-color: color-mix(in srgb, var(--ghost-fill, var(--text-primary)) 22%, transparent);
 }
 
 .activity-ghost-labels {

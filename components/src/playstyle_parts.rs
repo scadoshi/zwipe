@@ -106,8 +106,8 @@ pub fn ProfileSectionGhost(section: model::Section) -> Element {
     }
 }
 
-/// [`SummaryRows`] while Playstyle loads, each label above its value: the deck count, then a
-/// two-color top identity and a top color, their pips faint in their colors before the count.
+/// [`SummaryRows`] while Playstyle loads, each label above its value: the deck count, then the
+/// top identity and the top color, each one neutral pip before the count.
 #[component]
 pub fn SummaryGhost() -> Element {
     rsx! {
@@ -116,18 +116,12 @@ pub fn SummaryGhost() -> Element {
                 span { class: "settings-row-label", {label_ghost(model::SUMMARY_DECKS)} }
                 span { class: "info-row-value", GhostText { chars: 2 } }
             }
-            for (label, pips) in [
-                (model::SUMMARY_TOP_COLORS, &[Color::White, Color::Blue][..]),
-                (model::SUMMARY_TOP_COLOR, &[Color::White][..]),
-            ] {
+            for label in [model::SUMMARY_TOP_COLORS, model::SUMMARY_TOP_COLOR] {
                 div { key: "{label}", class: "settings-row info-row-stacked",
                     span { class: "settings-row-label", {label_ghost(label)} }
                     span { class: "info-row-value identity-pips",
-                        for &color in pips {
-                            span { key: "{color:?}", class: "ghost-box",
-                                i { class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost" }
-                            }
-                        }
+                        // One neutral pip: the colors aren't known until they load.
+                        span { class: "ghost-box identity-pip-ghost" }
                         GhostText { chars: 2 }
                     }
                 }
@@ -470,7 +464,7 @@ mod tests {
     }
 
     #[test]
-    fn the_tag_table_ghosts_every_bar_in_its_own_color_and_no_chips() {
+    fn the_tag_table_ghosts_every_bar_in_its_own_color_and_each_name_as_a_chip() {
         let mut dom = VirtualDom::new(|| rsx! { TagTableGhost {} });
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
@@ -486,7 +480,11 @@ mod tests {
                 "a {tone} ghost bar in every row: {html}"
             );
         }
-        assert!(!html.contains("stat-chip"), "no chip ghosts: {html}");
+        assert_eq!(
+            html.matches(r#"class="chip ghost-box""#).count(),
+            TAG_TABLE_ROWS,
+            "each tag's name ghosts as its chip: {html}"
+        );
     }
 
     fn row(
@@ -618,7 +616,12 @@ mod tests {
             "{html}"
         );
         assert_eq!(html.matches("identity-pips").count(), 2, "{html}");
-        assert_eq!(html.matches("ms-cost").count(), 3, "{html}");
+        assert_eq!(
+            html.matches("identity-pip-ghost").count(),
+            2,
+            "one neutral pip a row: {html}"
+        );
+        assert!(!html.contains("ms-cost"), "no colored pip: {html}");
         assert!(!html.contains(model::SUMMARY_DECKS), "no words: {html}");
     }
 
