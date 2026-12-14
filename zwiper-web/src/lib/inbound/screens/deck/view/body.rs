@@ -49,8 +49,9 @@ use crate::inbound::cards::otag::{OtagDescribe, OtagExamples, OtagExamplesHost, 
 use crate::inbound::cards::stack_view::{CardsViewSwitch, use_stacks_dealing};
 use crate::outbound::timer;
 
-/// The Profile below the side column breakpoint, the page the Cards layer covers.
-const PROFILE_ROOT: &str = ".deck-profile-page";
+/// The Profile's body below the side column breakpoint, under the head and the switch: the part
+/// that enters again when the Cards layer closes over it.
+const PROFILE_ROOT: &str = ".deck-profile-body";
 
 /// How long the featured cards wait for their images before they deal anyway.
 const FEATURED_WAIT: Duration = Duration::from_secs(4);
@@ -462,11 +463,18 @@ pub(crate) fn DeckPageBody(
                 }),
                 // Below the breakpoint, the side column's order: the stats and the Profile two
                 // across where they fit, then Warnings.
+                // The head and the switch hold still when the Profile comes back from under the
+                // Cards; only this body enters again. The page's own entrance carries it the
+                // first time.
                 profile: split.then(|| rsx! {
-                    div { class: "deck-stats",
-                        DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
+                    div {
+                        class: if profile_back > 0 { "content-enter deck-profile-body" } else { "deck-profile-body" },
+                        style: "display: flex; flex-direction: column; gap: var(--panel-gap);",
+                        div { class: "deck-stats",
+                            DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
+                        }
+                        {warnings.clone()}
                     }
-                    {warnings.clone()}
                 }),
             }
         }
