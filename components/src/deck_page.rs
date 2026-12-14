@@ -29,8 +29,8 @@ use zwipe_ui::screens::deck_cards;
 use crate::card_face_buttons::use_label_flip;
 use crate::icons::{DockIcon, FOLD, UNFOLD};
 use crate::{
-    Button, ButtonVariant, Chip, ChipGhostItem, ChipRowGhost, FlipControls, FlippableCardImage,
-    GroupTitle, HeadingLevel, ScreenHintButton,
+    Chip, ChipGhostItem, ChipRowGhost, FlipControls, FlippableCardImage, GroupTitle, HeadingLevel,
+    ScreenHintButton,
 };
 
 /// The line under an empty card list.
@@ -597,13 +597,14 @@ pub fn DeckControls(
                 }
             }
             if let Some(on_fold_all) = on_fold_all {
-                Button {
-                    variant: ButtonVariant::Action,
-                    class: "btn-icon deck-fold-all",
+                // Icon only, so its name is also its hover title, as the dock's buttons are.
+                button {
+                    r#type: "button",
+                    class: "btn-action btn-icon deck-fold-all",
+                    title: if all_folded { "Open every group" } else { "Shut every group" },
+                    "aria-label": if all_folded { "Open every group" } else { "Shut every group" },
                     onclick: move |_| on_fold_all.call(()),
                     DockIcon { path: if all_folded { UNFOLD } else { FOLD } }
-
-                    span { class: "sr-only", if all_folded { "Open every group" } else { "Shut every group" } }
                 }
             }
         }
