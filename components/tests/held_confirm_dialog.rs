@@ -48,8 +48,8 @@ fn button<'html>(html: &'html str, text: &str) -> &'html str {
 }
 
 #[test]
-fn clear_maybeboard_opens_disabled_at_three_with_cancel_free() -> std::io::Result<()> {
-    let html = render(open_clear_maybeboard)?;
+fn clear_maybeboard_opens_disabled_at_three_with_cancel_free() {
+    let html = render(open_clear_maybeboard).unwrap();
     let clear = button(&html, "Clear maybeboard (3)");
     assert!(
         clear.contains(r#"class="alert-dialog-action-danger""#),
@@ -60,5 +60,4 @@ fn clear_maybeboard_opens_disabled_at_three_with_cancel_free() -> std::io::Resul
     assert!(cancel.contains(r#"class="alert-dialog-cancel""#), "{html}");
     assert!(!cancel.contains("disabled"), "{cancel}");
     assert!(html.contains("All 7 commanders"), "{html}");
-    Ok(())
 }
