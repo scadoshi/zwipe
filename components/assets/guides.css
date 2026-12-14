@@ -426,31 +426,6 @@
     margin-bottom: 0;
 }
 
-/* Where the window is wide enough for every tag on one line beside it, the
-   search and the tags share that line: the tags keep their own width and
-   the search takes what they leave. */
-@media (min-width: 82rem) {
-    .guide-filter.guide-filter-rows {
-        flex-direction: row;
-        align-items: center;
-        gap: var(--space-2) var(--space-5);
-    }
-
-    .guide-filter-rows > .chip-row:first-child {
-        flex: 1 1 14rem;
-        min-width: 0;
-    }
-
-    .guide-filter-rows > .guide-filter-tags {
-        flex: none;
-        align-items: center;
-    }
-
-    .guide-filter-rows .guide-filter-chips {
-        flex-wrap: nowrap;
-    }
-}
-
 /* The label stays at the head while the chips wrap beside it, so a second
    line of chips starts under the first chip and not under the label. */
 .guide-filter-tags {
