@@ -175,6 +175,7 @@ pub fn Changelog(
     let selection = use_signal(|| Filter::Latest);
     // Every release starts open; a header or Collapse all shuts them.
     let collapse = use_collapse_set();
+    let revealed: Revealed = use_signal(|| None);
     rsx! {
         div { class: "changelog",
             div { class: "changelog-head",
@@ -186,7 +187,13 @@ pub fn Changelog(
                 if let Some(version) = version {
                     span { class: "stat-chip", "{version}" }
                 }
-                ChangelogCollapseAll { data: data.clone(), selection, set: collapse }
+                ChangelogCollapseAll {
+                    data: data.clone(),
+                    selection,
+                    set: collapse,
+                    page_size,
+                    revealed,
+                }
             }
             ChangelogFilters { data: data.clone(), selection, anchor }
             ChangelogReleases {
@@ -195,6 +202,7 @@ pub fn Changelog(
                 collapse,
                 link_versions,
                 page_size,
+                revealed,
                 version_h2: title_h1,
             }
         }
@@ -249,25 +257,49 @@ pub fn ChangelogFilters(
     }
 }
 
-/// The versions `selection` shows, newest first, past any page cap, so
-/// Collapse all covers the ones a "Show more" has yet to reveal.
-fn collapse_keys(data: &HttpChangelog, selection: &Filter) -> Vec<String> {
+/// How far "Show more" has opened a capped release list: the selection it was pressed under and
+/// how many releases that selection then shows. `None`, or a different selection, is one page.
+pub type Revealed = Signal<Option<(Filter, usize)>>;
+
+/// How many releases a list capped at `page_size` shows for `selection`: one page, or what a
+/// "Show more" under that same selection revealed. `None` when the list has no cap.
+fn page_cap(
+    page_size: Option<usize>,
+    revealed: Option<&(Filter, usize)>,
+    selection: &Filter,
+) -> Option<usize> {
+    page_size.map(|page| match revealed {
+        Some((filter, count)) if filter == selection => *count,
+        Some(_) | None => page,
+    })
+}
+
+/// The versions on screen for `selection`, newest first: the ones it shows, cut to `cap`. Collapse
+/// all covers these, so its key reads Expand all exactly when every release on screen is shut.
+fn collapse_keys(data: &HttpChangelog, selection: &Filter, cap: Option<usize>) -> Vec<String> {
     visible(&listed(data), selection)
         .iter()
+        .take(cap.unwrap_or(usize::MAX))
         .map(|item| item.release.version.clone())
         .collect()
 }
 
 /// The Collapse all icon for a changelog, for the caller to put at the right
 /// end of its Changelog title row. `set` is the one the caller hands
-/// [`ChangelogReleases`]; it covers every release `selection` shows.
+/// [`ChangelogReleases`]; it covers every release on screen, so pass the same `page_size` and
+/// `revealed` too.
 #[component]
 pub fn ChangelogCollapseAll(
     #[props(default = HttpChangelog::current())] data: HttpChangelog,
     selection: Signal<Filter>,
     set: CollapseSet,
+    #[props(default)] page_size: Option<usize>,
+    #[props(default)] revealed: Option<Revealed>,
 ) -> Element {
-    let keys = collapse_keys(&data, &selection());
+    let current = selection();
+    let revealed = revealed.and_then(|revealed| revealed());
+    let cap = page_cap(page_size, revealed.as_ref(), &current);
+    let keys = collapse_keys(&data, &current, cap);
     rsx! {
         if !keys.is_empty() {
             CollapseAll { set, keys }
@@ -284,7 +316,9 @@ pub fn ChangelogCollapseAll(
 /// or opens them all.
 /// `page_size` caps the list at that many releases, with a "Show more"
 /// button under it that reveals that many more; a new selection starts
-/// back at one page. `None` shows every release.
+/// back at one page. `None` shows every release. `revealed` holds how far Show more has gone,
+/// shared with [`ChangelogCollapseAll`]; without it the list keeps its own. Releases Show more
+/// reveals while every one on screen is shut come in shut too.
 #[component]
 pub fn ChangelogReleases(
     #[props(default = HttpChangelog::current())] data: HttpChangelog,
@@ -292,18 +326,28 @@ pub fn ChangelogReleases(
     collapse: CollapseSet,
     #[props(default)] link_versions: bool,
     #[props(default)] page_size: Option<usize>,
+    #[props(default)] revealed: Option<Revealed>,
     #[props(default)] version_h2: bool,
 ) -> Element {
-    // The selection the reveal was made under, and how many it reveals.
-    let mut revealed = use_signal(|| None::<(Filter, usize)>);
+    let own: Revealed = use_signal(|| None);
+    let mut revealed = revealed.unwrap_or(own);
     let listed = listed(&data);
     let current = selection();
     let mut shown = visible(&listed, &current);
-    let cap = page_size.map(|page| match revealed() {
-        Some((filter, count)) if filter == current => count,
-        _ => page,
-    });
+    let cap = page_cap(page_size, revealed().as_ref(), &current);
     let more = cap.filter(|&cap| shown.len() > cap);
+    // The releases on screen, and the next page's, for Show more to shut as it reveals them while
+    // every one on screen is shut.
+    let version = |item: &Listed<'_>| item.release.version.clone();
+    let on_screen: Vec<String> = shown
+        .iter()
+        .take(cap.unwrap_or(usize::MAX))
+        .map(version)
+        .collect();
+    let next_page: Vec<String> = match (cap, page_size) {
+        (Some(cap), Some(page)) => shown.iter().skip(cap).take(page).map(version).collect(),
+        (Some(_) | None, _) => Vec::new(),
+    };
     if let Some(cap) = cap {
         shown.truncate(cap);
     }
@@ -342,7 +386,13 @@ pub fn ChangelogReleases(
             if let (Some(cap), Some(page)) = (more, page_size) {
                 button {
                     class: "chip changelog-more",
-                    onclick: move |_| revealed.set(Some((current.clone(), cap.saturating_add(page)))),
+                    onclick: move |_| {
+                        let mut set = collapse;
+                        if set.all_shut(on_screen.iter().map(String::as_str)) {
+                            set.collapse_all(next_page.iter().map(String::as_str));
+                        }
+                        revealed.set(Some((current.clone(), cap.saturating_add(page))));
+                    },
                     "Show more"
                 }
             }
@@ -498,11 +548,29 @@ mod tests {
     #[test]
     fn collapse_all_covers_every_release_the_selection_shows() {
         let data = two_years();
-        assert_eq!(collapse_keys(&data, &Filter::Latest), ["1.16.0", "1.15.1"]);
         assert_eq!(
-            collapse_keys(&data, &year("2026")),
+            collapse_keys(&data, &Filter::Latest, None),
+            ["1.16.0", "1.15.1"]
+        );
+        assert_eq!(
+            collapse_keys(&data, &year("2026"), None),
             ["1.14.2", "1.14.1", "1.14.0"]
         );
+    }
+
+    #[test]
+    fn collapse_all_covers_only_the_releases_on_screen() {
+        let data = two_years();
+        let cap = page_cap(Some(2), None, &year("2026"));
+        assert_eq!(collapse_keys(&data, &year("2026"), cap), ["1.14.2", "1.14.1"]);
+    }
+
+    #[test]
+    fn a_reveal_holds_only_under_its_own_selection() {
+        let revealed = (year("2026"), 4);
+        assert_eq!(page_cap(Some(2), Some(&revealed), &year("2026")), Some(4));
+        assert_eq!(page_cap(Some(2), Some(&revealed), &Filter::Latest), Some(2));
+        assert_eq!(page_cap(None, Some(&revealed), &year("2026")), None);
     }
 
     #[test]

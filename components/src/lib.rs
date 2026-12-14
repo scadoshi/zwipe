@@ -248,6 +248,7 @@ pub use card_stats_widget::{
 pub use change_fields::{ChangeFields, change_focus};
 pub use changelog::{
     Changelog, ChangelogCollapseAll, ChangelogFilters, ChangelogReleases, Filter as ChangelogFilter,
+    Revealed as ChangelogRevealed,
 };
 pub use charts::{
     Bar, BarChart, BarOrientation, ChartLabel, ColorChart, DeckCharts, DrawOdds, LabelCase,
