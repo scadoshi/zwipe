@@ -5,12 +5,14 @@
 //! differs from the app's), with every guide link staying in the web app. Each page names its
 //! zwipe.net twin as canonical, so search engines credit zwipe.net.
 
+use components::hint::ContentHintDialog;
 use components::{GuideArticle, GuideIndex, GuideMissing};
 use dioxus::prelude::*;
 use zwipe_core::content::Surface;
 use zwipe_core::content::guides::find;
 use zwipe_core::domain::site::WEB_BASE;
 use zwipe_ui::guides;
+use zwipe_ui::hint::guide_index;
 
 use crate::inbound::chrome::shortcuts::ShortcutsScreen;
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
@@ -60,13 +62,15 @@ const DROP_CANONICAL_JS: &str =
 #[component]
 pub fn Guides() -> Element {
     use_canonical(&canonical("/guides/"));
+    let mut hint_open = use_signal(|| false);
     rsx! {
         // The shell draws the shared page title, as every other nav page's.
-        ScreenFrame { title: "Guides",
+        ScreenFrame { title: guide_index::TITLE.to_owned(), on_hint: move |()| hint_open.set(true),
             div { class: "screen-content content-enter",
                 div { class: "web-guides", GuideIndex { href: guide_href, surface: Surface::Web, host_titled: true } }
             }
         }
+        ContentHintDialog { open: hint_open, content: guide_index::content() }
     }
 }
 
