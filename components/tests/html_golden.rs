@@ -307,7 +307,7 @@ fn deck_charts_with_role_tags() {
     );
 }
 
-/// Eight roles: six show and two fold behind See more, in the role grid and
+/// Eight roles: six show and two fold behind Show more, in the role grid and
 /// in the oracle tag grid under it.
 #[test]
 fn deck_charts_fold_past_six_rows() {
@@ -345,7 +345,7 @@ fn deck_charts_fold_past_six_rows() {
     );
 }
 
-/// Seven buckets: the stepper, six rows, then the seventh behind See more.
+/// Seven buckets: the stepper, six rows, then the seventh behind Show more.
 #[test]
 fn draw_odds_fold_past_six_rows() {
     golden(
