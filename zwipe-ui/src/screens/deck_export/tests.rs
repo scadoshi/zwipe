@@ -193,5 +193,5 @@ fn the_copy_matches_the_app() {
     assert_eq!((COPY, COPIED), ("Copy", "Copied"));
     assert_eq!(COPIED_MS, 1500);
     let boards: Vec<&str> = Board::ALL.into_iter().map(Board::label).collect();
-    assert_eq!(boards, ["Deck", "Maybe", "Side"]);
+    assert_eq!(boards, ["Main", "Maybe", "Side"]);
 }

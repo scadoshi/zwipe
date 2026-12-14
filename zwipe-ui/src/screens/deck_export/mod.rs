@@ -52,7 +52,7 @@ impl Board {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Deck => "Deck",
+            Self::Deck => "Main",
             Self::Maybe => "Maybe",
             Self::Side => "Side",
         }
