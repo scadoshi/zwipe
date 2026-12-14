@@ -474,6 +474,7 @@
 /* In a group the label sits on the left edge, so its × takes its room: a
    lone chip sharing the label's line starts after it, never under it. */
 .filter-group > .label-row > .clear-x {
+  flex-shrink: 0;
   margin-right: 0;
 }
 
