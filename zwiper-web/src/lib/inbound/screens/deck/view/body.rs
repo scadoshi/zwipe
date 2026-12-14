@@ -494,8 +494,10 @@ pub(crate) fn DeckPageBody(
                     on_hint: cards_hint.unwrap_or_else(|| Callback::new(|()| {})),
                     leaving: layer.leaving(),
                     on_animation_end: move |name: String| layer.ended(&name),
-                    // The layer's dock: the caller's lead, the filter, then the caller's tail.
+                    // The layer's dock: the deck's own (Edit), the caller's lead, the filter,
+                    // then the caller's tail, the build loop as one dock.
                     dock: rsx! {
+                        {dock_tail}
                         {dock_lead}
                         DockFilter {
                             label: "Filter",
