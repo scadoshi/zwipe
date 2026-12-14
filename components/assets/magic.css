@@ -1240,6 +1240,13 @@ button.set-chip:focus-visible {
     border-color: transparent;
 }
 
+/* On a light theme the facts' 12px words move halfway to the text color, so
+   they hold 4.5:1 on their tint where the muted and accent inks alone fall
+   short. */
+[class*="-light"] .set-row-chips > .stat-chip {
+    color: color-mix(in srgb, var(--tone-ink, var(--tone)) 50%, var(--text-primary));
+}
+
 /* On the set page the facts sit under the title on the content's left edge. */
 .screen-content > .set-row-chips {
     align-self: flex-start;
@@ -2711,6 +2718,25 @@ h2.changelog-version {
 }
 
 /* ---- ColorBars (components::ColorBars) ---- */
+
+/* A theme whose white mana is its page color names an ink for it; there a
+   white bar would read as an empty track, so the bars' white moves a fifth
+   of the way to that ink, a cream that shows on the page. Set where the
+   theme's colors are, so the mix reads that theme's values. */
+[class*="theme-"] {
+    --mana-white-bar: color-mix(in srgb, var(--mana-white) 80%, var(--mana-white-ink, var(--mana-white)));
+}
+
+.color-bars,
+.home-colors-bar {
+    --mana-white: var(--mana-white-bar);
+}
+
+/* The colorless chip's ring and glyph on a light theme take the muted text
+   color, which holds 3:1 on the page where mana-font's pale gray doesn't. */
+[class*="-light"] .chip:has(i.ms.ms-cost.ms-c) {
+    --pip-fill: var(--ink-text-muted, var(--text-muted));
+}
 
 /* The pips and fills read `--mana-white` through `--mana-green`, so the bars
    follow the pip style like every other pip. The panel's own padding is the

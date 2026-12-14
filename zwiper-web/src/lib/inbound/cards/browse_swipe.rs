@@ -133,8 +133,8 @@ pub fn BrowseSwipe(
                     }
                 }
             }
-            // Past the last card the details hold their ghost, so the page keeps its layout around
-            // the pile's end.
+            // Past the last card the details keep their place unseen, so the page keeps its
+            // layout around the pile's end without a skeleton that reads as still loading.
             if let Some(card) = current.clone().filter(|_| docked()) {
                 div { class: "web-swipe-details",
                     components::Remount { id: "{card.scryfall_data.id}",
@@ -153,7 +153,12 @@ pub fn BrowseSwipe(
                     }
                 }
             } else if ended && docked() {
-                div { class: "web-swipe-details", SwipeDetailsGhost { leads: false } }
+                div {
+                    class: "web-swipe-details",
+                    style: "visibility: hidden;",
+                    "aria-hidden": "true",
+                    SwipeDetailsGhost { leads: false }
+                }
             }
         }
         BrowseSwipeKeys { control, card_on_top, on_undo: back_one, on_key }
