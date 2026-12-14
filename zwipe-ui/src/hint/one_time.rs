@@ -687,7 +687,10 @@ mod tests {
     #[test]
     fn the_maybeboard_s_swipe_is_titled_maybeboard() {
         assert_eq!(SwipeSelectMode::StartsDeck.title(), "Maybeboard");
-        assert_eq!(SwipeSelectMode::Picking("partner").title(), "Swipe select");
+        assert_eq!(
+            SwipeSelectMode::Picking("partner").title(),
+            "Pick a partner"
+        );
         assert_eq!(
             SwipeSelectMode::Suggested { has_filter: true }.title(),
             "Suggested commanders"
@@ -798,7 +801,7 @@ mod tests {
             plain(content_for(OneTimeHint::DeckCards).unwrap()),
             [
                 "Pick a row for details, quantity and printings",
-                "Group by groups the rows and Boards picks main, maybe or side",
+                "Group groups the rows and Boards picks main, maybe or side",
                 "In the bar, plus adds, minus removes, funnel filters and undo undoes",
                 "star marks up to three MVPs, and suggestions lean toward their roles",
             ]
@@ -963,7 +966,7 @@ mod tests {
             SwipeSelectMode::Picking(Slot::Partner.noun(None)),
             DeckLayout::Narrow,
         );
-        assert_eq!(picking.title, "Swipe select");
+        assert_eq!(picking.title, "Pick a partner");
         assert_eq!(picking.blocks[0].plain(), "Swipe right picks that partner");
         let suggested = swipe_select(
             SwipeSelectMode::Suggested { has_filter: true },

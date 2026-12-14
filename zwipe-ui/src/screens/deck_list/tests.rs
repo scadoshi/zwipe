@@ -369,7 +369,7 @@ fn the_copy_matches_the_app() {
             "All",
             "Tags",
             "Couldn't load decks",
-            "No decks",
+            "No decks yet",
             "No decks match"
         ]
     );

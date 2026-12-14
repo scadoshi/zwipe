@@ -657,13 +657,18 @@ mod tests {
     fn the_rate_topics_speak_of_shares_as_the_app_does() {
         let roles = HintTopic::RoleRates.content().plain();
         assert!(
-            roles.starts_with("Your share for each card role."),
+            roles.starts_with(
+                "Swipes splits the cards dealt to you under each role into Added, Skipped and Maybeboard"
+            ),
             "{roles}"
         );
         assert!(roles.contains("A gray role has none yet"), "{roles}");
         assert!(!roles.contains("dealt at least 10 times"), "{roles}");
         let tags = HintTopic::TagRates.content().plain();
-        assert!(tags.contains("with your own share"), "{tags}");
+        assert!(
+            tags.contains("is the share of added cards you later took out"),
+            "{tags}"
+        );
         assert!(!tags.contains("rate"), "{tags}");
     }
 
