@@ -392,12 +392,25 @@ pub fn ChangelogReleases(
                             set.collapse_all(next_page.iter().map(String::as_str));
                         }
                         revealed.set(Some((current.clone(), cap.saturating_add(page))));
+                        // The button sits after the releases it reveals, so focus left on it, or
+                        // dropped with it, would Tab past them.
+                        if let Some(first) = next_page.first() {
+                            document::eval(&focus_revealed_js(&anchor_id(first)));
+                        }
                     },
                     "Show more"
                 }
             }
         }
     }
+}
+
+/// Script that waits for the release with anchor `id` to mount, then focuses its first key (the
+/// caret, then the version link), so the next Tab walks on through what Show more revealed.
+fn focus_revealed_js(id: &str) -> String {
+    format!(
+        "(() => {{ let tries = 0; const go = () => {{ const key = document.getElementById('{id}')?.querySelector('button, a[href]'); if (key) {{ key.focus({{ preventScroll: true }}); return; }} if (++tries < 20) requestAnimationFrame(go); }}; requestAnimationFrame(go); }})();"
+    )
 }
 
 /// One release of the feed: a header that opens and shuts the notes through
@@ -501,6 +514,13 @@ mod tests {
                 ("1.14.0", "Nov 2, 2026"),
             ],
         )
+    }
+
+    #[test]
+    fn show_more_focuses_the_first_revealed_releases_key() {
+        let js = focus_revealed_js(&anchor_id("1.27.0"));
+        assert!(js.contains("document.getElementById('v1-27-0')"), "{js}");
+        assert!(js.contains("querySelector('button, a[href]')"), "{js}");
     }
 
     fn year(year: &str) -> Filter {
