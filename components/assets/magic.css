@@ -6485,7 +6485,8 @@ h3.group-heading {
     container: card-search / inline-size;
     flex: 0 1000 calc(var(--card-search-glass, 2.2rem) + var(--space-2) + 120px);
     min-width: var(--card-search-glass, 2.2rem);
-    height: 2rem;
+    /* The 36px of the box inside it and the nav's icon squares beside it. */
+    height: 2.25rem;
     align-self: center;
     /* Half the nav's gap from the item before it, so the search fits the
        narrowest unfolded nav. */
@@ -6549,7 +6550,7 @@ nav:has(> .card-search-nav) > .nav-panel {
 
 /* The ✕ is as wide as the bar is tall, a square like every other ✕. */
 .card-search-nav .input-clear-btn {
-    --clear-size: 2rem;
+    --clear-size: 2.25rem;
 }
 
 /* Where the nav leaves the box too little room for its placeholder, the
