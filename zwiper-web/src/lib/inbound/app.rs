@@ -329,7 +329,8 @@ fn back_after_escape<T>(closed: bool, back: Option<T>) -> Option<T> {
 /// Escape and Enter, and the kit's theme sheet handles its arrows and
 /// Enter, so this one steps aside. Otherwise Escape in a text field only
 /// leaves the field, except a name field (`.match-field`: the card search's box, Quick add, a
-/// filter picker), whose own Escape closes its matches and keeps the text and the cursor there,
+/// filter picker) with its matches open, whose Escape closes them and keeps the text and the
+/// cursor there; a second Escape leaves it with its text kept,
 /// and in an open sheet a name field with its matches shut or an empty field (the theme
 /// search, the Filter drawer's Name contains as `/` opens it), whose Escape the
 /// kit's sheet takes to close; anywhere else it sends `true` to the root, which closes
@@ -360,8 +361,8 @@ document.addEventListener('keydown', (e) => {
     const focus = document.activeElement;
     const inField = focus && focus.closest('input, textarea, select, [contenteditable="true"]');
     if (e.key === 'Escape') {
-        // A name field keeps the cursor through Escape: its own Escape closes its matches. Once
-        // they are shut, Escape in a sheet goes on to the sheet.
+        // A name field's first Escape closes its matches and keeps the cursor. Once they are shut,
+        // Escape leaves the field with its text, or in a sheet goes on to the sheet.
         const nameField = inField && focus.matches('.match-field');
         let matches = inField && focus.parentElement && focus.parentElement.querySelector(':scope > .match-pane');
         for (let up = focus && focus.parentElement, depth = 0; nameField && !matches && up && depth < 4; up = up.parentElement, depth += 1) {
@@ -370,7 +371,7 @@ document.addEventListener('keydown', (e) => {
         if (inField && focus.closest('.bottom-sheet.show') && !matches && (nameField || !(focus.value || '').trim())) return;
         e.preventDefault();
         if (inField) {
-            if (!focus.closest('.card-search') && !matches && !nameField) focus.blur();
+            if (!focus.closest('.card-search') && !matches) focus.blur();
             return;
         }
         setTimeout(() => dioxus.send(true), 0);

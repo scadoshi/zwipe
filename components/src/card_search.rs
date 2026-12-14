@@ -277,15 +277,11 @@ pub fn CardSearchBar(
                                 on_action.call(Action::Show(query));
                                 return;
                             }
-                            let empty = model.peek().query().is_empty();
-                            if !empty {
-                                on_action.call(Action::Clear);
-                            }
-                            if escape_lets_go(empty, header()) {
-                                let_go.call(());
-                                document::eval(&label_focus_js(&esc_box_id));
-                                document::eval(HAND_BACK_JS);
-                            }
+                            // With the matches shut, Escape leaves the box and keeps its text,
+                            // as in every name field.
+                            let_go.call(());
+                            document::eval(&label_focus_js(&esc_box_id));
+                            document::eval(HAND_BACK_JS);
                             return;
                         }
                         BoxKey::Pass => return,
@@ -451,7 +447,7 @@ enum BoxKey {
     HandBack,
     /// A step through the chips or an Enter, for the model.
     Act(Action),
-    /// Escape: empties the box, and lets it go where [`escape_lets_go`] says.
+    /// Escape: closes open matches, or else lets the box go with its text kept.
     Escape,
     /// Any other key, left to the box.
     Pass,
@@ -471,13 +467,6 @@ fn box_key(key: &Key, no_chips: bool) -> BoxKey {
         Key::Escape => BoxKey::Escape,
         _ => BoxKey::Pass,
     }
-}
-
-/// Whether Escape lets the box go: on an empty box, and always in the header, where it gives the
-/// header back. A nav box with text keeps the cursor once Escape empties it, so the next letter
-/// starts a new search.
-fn escape_lets_go(empty: bool, header: bool) -> bool {
-    empty || header
 }
 
 /// Sizes the nav box with id `box_id` for focus: [`NAV_GROWN_PX`] when the nav has that much
@@ -613,17 +602,6 @@ mod tests {
         assert!(js.contains("room < 320"), "{js}");
         assert!(js.contains("room >= 240"), "{js}");
         assert!(js.contains("card-search-covers"), "{js}");
-    }
-
-    #[test]
-    fn escape_lets_an_empty_box_go_and_always_gives_the_header_back() {
-        assert!(escape_lets_go(true, false), "an empty nav box");
-        assert!(
-            !escape_lets_go(false, false),
-            "a nav box with text keeps the cursor"
-        );
-        assert!(escape_lets_go(false, true), "the header's box with text");
-        assert!(escape_lets_go(true, true), "the header's empty box");
     }
 
     #[test]
