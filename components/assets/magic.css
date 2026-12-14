@@ -565,15 +565,23 @@
        so the bottom row of buttons keeps its whole shadow. */
     padding-bottom: var(--space-2);
     margin-bottom: calc(-1 * var(--space-2));
-    /* Held visible for the whole close, as long as the row takes to shut. */
-    transition: content-visibility 0.22s allow-discrete;
 }
 
 /* A shut row skips laying out and painting its detail, which keeps a long
    list quick to regroup. The detail stays in the DOM, so its buttons still
-   answer a script's click. */
-.card-row-collapse:not(.open) > .card-row-collapse-inner {
-    content-visibility: hidden;
+   answer a script's click. It is held visible for the whole close, as long
+   as the row takes to shut. Only engines that also size to keywords
+   (Chromium) get it: WebKit does not hold content-visibility through a
+   transition, so there the detail would vanish at once and the row snap
+   shut. */
+@supports (interpolate-size: allow-keywords) {
+    .card-row-collapse-inner {
+        transition: content-visibility 0.22s allow-discrete;
+    }
+
+    .card-row-collapse:not(.open) > .card-row-collapse-inner {
+        content-visibility: hidden;
+    }
 }
 
 /* The expanded detail sits a step under the row's name line, set off by space alone. */
