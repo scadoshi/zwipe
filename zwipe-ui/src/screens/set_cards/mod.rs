@@ -415,6 +415,15 @@ impl State {
         }
     }
 
+    /// How many cards the first page holds, when the catalog's count for the set says so: its
+    /// card ghosts lay out that many, so the page is as tall loading as loaded. `None` under a
+    /// filter, which leaves an unknown share of them.
+    #[must_use]
+    pub fn first_page_count(&self) -> Option<usize> {
+        let set = self.set.as_ref().filter(|_| self.filter.is_empty())?;
+        usize::try_from(set.card_count.min(PAGE_SIZE)).ok()
+    }
+
     /// Every card loaded so far, in the page's order.
     #[must_use]
     pub fn cards(&self) -> &[Card] {

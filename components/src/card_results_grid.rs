@@ -72,10 +72,18 @@ const GHOST_CARDS: usize = 8;
 const SUMMARY_GHOST_CHARS: usize = 24;
 
 /// [`CardResultsGrid`] while its cards load: one row of card ghosts in the same grid, as many as
-/// it has columns, with no text, so nothing moves when the cards land. With `summary`, a ghost
-/// line stands in for the summary over them. The screen's own title stands over both.
+/// it has columns, with no text, so nothing moves when the cards land. When the page knows how
+/// many cards are coming, `count` lays out that many instead, every row of them. With `summary`,
+/// a ghost line stands in for the summary over them. The screen's own title stands over both.
 #[component]
-pub fn CardResultsGridGhost(#[props(default)] summary: bool) -> Element {
+pub fn CardResultsGridGhost(
+    #[props(default)] summary: bool,
+    #[props(default)] count: Option<usize>,
+) -> Element {
+    let (ghosts, class) = match count {
+        Some(count) => (count, "deck-stacks card-list-results card-list-ghost card-list-ghost-counted"),
+        None => (GHOST_CARDS, "deck-stacks card-list-results card-list-ghost"),
+    };
     rsx! {
         if summary {
             p { class: "group-heading card-results-summary",
@@ -86,9 +94,9 @@ pub fn CardResultsGridGhost(#[props(default)] summary: bool) -> Element {
             }
         }
         div {
-            class: "deck-stacks card-list-results card-list-ghost",
+            class,
             "aria-busy": "true",
-            for i in 0..GHOST_CARDS {
+            for i in 0..ghosts {
                 div { key: "{i}", CardSkeleton {} }
             }
         }

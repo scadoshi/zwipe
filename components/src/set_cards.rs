@@ -24,6 +24,9 @@ pub fn SetCardsGrid(
     on_action: EventHandler<Action>,
     on_clear: EventHandler<()>,
     #[props(default)] faces: HashMap<Uuid, usize>,
+    /// How many cards the first page holds, when known, for the ghost to lay out.
+    #[props(default)]
+    ghosts: Option<usize>,
 ) -> Element {
     match status {
         Status::Loaded => rsx! {
@@ -43,7 +46,7 @@ pub fn SetCardsGrid(
                 ListEnd {}
             }
         },
-        Status::Loading => rsx! { CardResultsGridGhost {} },
+        Status::Loading => rsx! { CardResultsGridGhost { count: ghosts } },
         Status::Failed => rsx! {
             LoadFailed {
                 message: set_cards::LOAD_FAILED,

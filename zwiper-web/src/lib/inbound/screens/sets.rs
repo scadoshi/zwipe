@@ -288,6 +288,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let title = state.title();
     let facts = state.facts();
     let status = state.status();
+    let ghosts = state.first_page_count();
     let cards = state.cards().to_vec();
     let has_more = state.has_more();
     let page_failed = state.page_failed();
@@ -328,6 +329,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 page_failed,
                 message,
                 message_class: "web-card-message",
+                ghosts,
                 on_action: dispatch,
                 on_clear: move |()| {
                     filter.set(CardQueryBuilder::new());
