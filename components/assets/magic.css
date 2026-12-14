@@ -7921,3 +7921,10 @@ button.outcome-split:focus-visible {
 .deck-head-name-tail > :is(button, .more-menu) + :is(button, .more-menu) {
     margin-left: 2px;
 }
+
+/* The clone name box clips instead of ending in an ellipsis: it rests
+   scrolled to its end, so the ellipsis would cover the " (clone)" that
+   marks the name as a copy. */
+#clone_name {
+    text-overflow: clip;
+}

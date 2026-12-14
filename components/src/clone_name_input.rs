@@ -5,8 +5,10 @@ use orangui::TextInput;
 use zwipe_core::domain::deck::deck_name;
 use zwipe_ui::screens::deck_view;
 
-/// Scrolls the clone name box to its text's end unless it has focus.
-const SHOW_END_JS: &str = "requestAnimationFrame(() => { const box = document.getElementById('clone_name'); if (box && document.activeElement !== box) box.scrollLeft = box.scrollWidth; });";
+/// Scrolls the clone name box to its text's end unless it has focus, and again each time it loses
+/// focus, so the waiting box always reads the name's end, " (clone)" included. The box clips
+/// rather than ending in an ellipsis (its CSS), which would cover that end.
+const SHOW_END_JS: &str = "requestAnimationFrame(() => { const box = document.getElementById('clone_name'); if (!box) return; const end = () => { box.scrollLeft = box.scrollWidth; }; if (!box.dataset.showsEnd) { box.dataset.showsEnd = '1'; box.addEventListener('blur', () => requestAnimationFrame(end)); } if (document.activeElement !== box) end(); });";
 
 /// The clone dialog's new name field under its label, with its line under it: the name judged as
 /// Create judges one, or that the user already has a deck called `taken`. Its own component so it
