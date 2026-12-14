@@ -459,7 +459,7 @@ fn search_pool(cards: &[Card], synergy: usize, filter: &CardQueryBuilder) -> Vec
         .collect();
     let sort = filter
         .sort()
-        .or((!filter.synergy()).then_some(CardSortKey::EdhrecRank));
+        .or_else(|| (!filter.synergy()).then_some(CardSortKey::EdhrecRank));
     if let Some(key) = sort {
         let direction = filter.direction();
         hits.sort_by(|(_, a), (_, b)| key.compare_in(&a.scryfall_data, &b.scryfall_data, direction));
@@ -898,7 +898,7 @@ fn DemoScreen(
                     validate: at == Source::Search,
                     deck_format: (at == Source::Search).then_some(Format::Commander),
                     reset: match at {
-                        Source::Search => ResetRule::AddSearch(context.clone()),
+                        Source::Search => ResetRule::AddSearch(context),
                         Source::Maybeboard => ResetRule::AddMaybeboard,
                     },
                     ..SheetConfig::default()
