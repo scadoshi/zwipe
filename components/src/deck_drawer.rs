@@ -12,7 +12,7 @@ use crate::deck_stats::{StatTopic, charted, hint};
 use crate::icons::DockIcon;
 use crate::{
     ColorBarsGhost, ColorChart, DeckCharts, DockCountGhost, DrawerEdge, DrawerSheet, GhostText,
-    ManaCurve, ScreenHintButton, SheetDim, Skeleton, SkeletonBar,
+    ManaCurve, ScreenHintButton, SheetDim, Skeleton, SkeletonBar, use_overlay_back,
 };
 
 /// A bar chart: the opener's icon where the deck has no count to show.
@@ -70,12 +70,15 @@ pub fn DeckDrawerBody(drawer: DeckDrawer, #[props(default = true)] titled: bool)
 #[component]
 pub fn DeckDrawerSheet(open: Signal<bool>, drawer: ReadSignal<Option<DeckDrawer>>) -> Element {
     let mut close = open;
+    // Escape and the back gesture close it before they leave the screen.
+    let layer = use_overlay_back(open);
     let Some(drawer) = drawer() else {
         return rsx! {};
     };
     rsx! {
         DrawerSheet {
             open,
+            layer: layer(),
             title: drawer.title(),
             on_close: move |()| close.set(false),
             class: "deck-drawer-sheet",
