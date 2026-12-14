@@ -466,6 +466,14 @@ button {
         flex-wrap: nowrap;
         white-space: nowrap;
     }
+
+    /* A command zone's Filter and Swipe chips wrap under its label inside
+       the label column, so its field starts on the same edge as the rest. */
+    .deck-form .form-field > .label-row:has(> .tag-chip) {
+        width: 13rem;
+        flex-wrap: wrap;
+        row-gap: var(--space-2);
+    }
 }
 
 /* The land target's stepper starts at the field's left edge. */
