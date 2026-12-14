@@ -121,8 +121,12 @@ impl Driver {
                     self.dispatch(action);
                 });
             }
-            // Config sends no theme change: the menu's palette owns the theme.
-            Effect::ShowTheme(_) | Effect::ThemeSaved(_) => {}
+            // Config sends no theme change: the menu's palette owns the theme. The Themes sheet
+            // is the menu's too, which drives a model of its own.
+            Effect::ShowTheme(_)
+            | Effect::ThemeSaved(_)
+            | Effect::OpenSheet(Sheet::Themes)
+            | Effect::CloseSheet(Sheet::Themes) => {}
             Effect::ShowGameColors(style) => game_colors.set(style),
             Effect::GameColorsSaved(style) => {
                 game_colors.set(style);
@@ -136,8 +140,6 @@ impl Driver {
             }
             Effect::FoilEffectSaved(value) => keep_in_session(session, |s| s.foil_effect = value),
             Effect::SwipeStyleSaved(value) => keep_in_session(session, |s| s.swipe_style = value),
-            // The Themes sheet is the menu's, which drives a model of its own.
-            Effect::OpenSheet(Sheet::Themes) | Effect::CloseSheet(Sheet::Themes) => {}
             Effect::Navigate(Destination::Previous) => navigator.go_back(),
             Effect::Toast(raised) => ui_toast::raise(toast, raised),
         }
@@ -233,7 +235,7 @@ pub fn Config() -> Element {
             .read()
             .ub_franchises
             .ready()
-            .map(|offered| {
+            .map_or_default(|offered| {
                 offered
                     .iter()
                     .map(|franchise| Exception {
@@ -242,8 +244,7 @@ pub fn Config() -> Element {
                         picked: state.exceptions().contains(&franchise.slug),
                     })
                     .collect()
-            })
-            .unwrap_or_default(),
+            }),
     };
     let loaded = match state.status() {
         Status::Loading => Loaded::Waiting,

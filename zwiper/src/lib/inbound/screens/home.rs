@@ -556,9 +556,7 @@ fn route(destination: Destination) -> Option<Router> {
 
 /// A destination's address for its link, empty where the app has no route.
 fn href(destination: Destination) -> String {
-    route(destination)
-        .map(|to| to.to_string())
-        .unwrap_or_default()
+    route(destination).map_or_default(|to| to.to_string())
 }
 
 /// The model's scope for the app's stored one.

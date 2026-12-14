@@ -71,9 +71,10 @@ impl SearchHost for AppSearch {
 pub(crate) fn HeaderSearch() -> Element {
     let search = use_app_search();
     let route: Router = use_route();
-    let page_query = match route {
-        Router::Search { q, .. } => Some(q),
-        _ => None,
+    let page_query = if let Router::Search { q, .. } = route {
+        Some(q)
+    } else {
+        None
     };
     use_page_query(search, page_query);
     let input_id = use_hook(|| header_search_id(Uuid::new_v4()));

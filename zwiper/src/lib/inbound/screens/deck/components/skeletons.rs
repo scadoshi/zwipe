@@ -1,7 +1,5 @@
 //! Loading skeletons for the deck screens.
 
-// The export screen draws its row ghost under these names.
-pub(crate) use components::{ChipGhostItem as ChipGhost, ChipRowGhost};
 use components::{PlainSectionGhost, ProfileSectionGhost};
 use dioxus::prelude::*;
 use zwipe_ui::screens::playstyle::Section;

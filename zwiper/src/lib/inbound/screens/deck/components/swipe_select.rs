@@ -157,27 +157,7 @@ impl Driver {
                 });
             }
             Effect::AddMaybeboardCard { ticket, oracle_id } => {
-                let client = self.client;
-                spawn_in_order(oracle_id, async move {
-                    let reply = match self.fresh().await {
-                        Ok(session) => {
-                            client()
-                                .add_commander_maybeboard_card(oracle_id, &session)
-                                .await
-                        }
-                        Err(e) => Err(e),
-                    };
-                    // A failure names the card and brings it back on top, which the model's
-                    // answer to the failure says, in place of the generic toast.
-                    match reply {
-                        Ok(()) => self.dispatch(Action::Landed { ticket }),
-                        Err(e) => {
-                            tracing::warn!("add to commander maybeboard failed: {e}");
-                            self.report("add_commander_maybeboard", &e);
-                            self.dispatch(Action::Failed { ticket });
-                        }
-                    }
-                });
+                self.add_maybeboard_card(ticket, oracle_id);
             }
             Effect::RemoveMaybeboardCard { ticket, oracle_id } => {
                 let client = self.client;
@@ -215,6 +195,30 @@ impl Driver {
             }
             Effect::Quiet(toast) => swipe_confirm::quietly(self.session, self.said, &toast),
         }
+    }
+
+    /// Saves `oracle_id` to the commander maybeboard. A failure names the card and brings it back
+    /// on top, which the model's answer to the failure says, in place of the generic toast.
+    fn add_maybeboard_card(self, ticket: Ticket, oracle_id: Uuid) {
+        let client = self.client;
+        spawn_in_order(oracle_id, async move {
+            let reply = match self.fresh().await {
+                Ok(session) => {
+                    client()
+                        .add_commander_maybeboard_card(oracle_id, &session)
+                        .await
+                }
+                Err(e) => Err(e),
+            };
+            match reply {
+                Ok(()) => self.dispatch(Action::Landed { ticket }),
+                Err(e) => {
+                    tracing::warn!("add to commander maybeboard failed: {e}");
+                    self.report("add_commander_maybeboard", &e);
+                    self.dispatch(Action::Failed { ticket });
+                }
+            }
+        });
     }
 
     /// Runs a page search and answers with [`Action::Found`], or with

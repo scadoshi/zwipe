@@ -39,7 +39,7 @@ pub fn QuickAdd(
                             "const el = document.querySelector('.screen-content'); if (el) el.scrollTo({ top: 0, behavior: 'smooth' });",
                         );
                     },
-                    on_input: move |typed| oninput(typed),
+                    on_input: oninput,
                 }
             }
 
