@@ -38,7 +38,7 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_cards::{
     self, Action, Destination, Effect, Op, Place, StackGroup, State,
 };
-use zwipe_ui::screens::deck_view::MoreItem;
+use zwipe_ui::screens::deck_view::{self, MoreItem};
 use zwipe_ui::send_to::{self, SendUndo};
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
 
@@ -1599,9 +1599,16 @@ pub fn View(deck_id: Uuid) -> Element {
             }
 
             // The screen's actions as one floating icon bar at the bottom right:
-            // add and remove, then the filter (with its reset while a filter is
-            // on) and undo.
+            // edit, add and remove, then the filter (with its reset while a
+            // filter is on) and undo, the deck's build loop as on the Profile.
             div { class: "action-dock action-dock-right",
+                DockAction {
+                    label: deck_view::EDIT,
+                    icon: icons::PENCIL,
+                    onclick: move |()| {
+                        navigator.push(Router::EditDeck { deck_id });
+                    },
+                }
                 DockAction {
                     label: deck_cards::ADD,
                     icon: icons::PLUS,
