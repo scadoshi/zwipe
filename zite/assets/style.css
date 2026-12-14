@@ -561,6 +561,7 @@ code {
    browser, so nothing under it moves. */
 .home-demo-frame {
     width: 100%;
+    overflow-x: clip;
     height: calc(100svh - var(--nav-height, 4.25rem) - var(--control-h, 2.5rem) - 2 * var(--space-2));
     min-height: 40rem;
     max-height: 56rem;
@@ -571,7 +572,9 @@ code {
     --demo-side: min(24rem, calc((100% - 30rem) / 2 - 2rem));
     position: relative;
     height: 100%;
-    overflow: hidden;
+    /* Clips a card thrown past the sides and top, and leaves the floating
+       dock's shadow room to fade out under the screen's bottom edge. */
+    clip-path: inset(0 0 -3rem 0);
 }
 
 .home-demo-screen .web-deck-drawer {

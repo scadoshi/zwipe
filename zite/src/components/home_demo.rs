@@ -1,10 +1,9 @@
 //! Home's demo under the hero: the web app's wide Add cards screen, built from the same
 //! components, that a visitor works with their own hands. The top card swipes by drag, by the
-//! dock's buttons and, once the visitor has pressed or focused inside the demo, by the arrow
-//! keys; the Deck drawer's charts take each added card, the details follow the card on top, the
+//! dock's buttons and by the arrow keys; the Deck drawer's charts take each added card, the details follow the card on top, the
 //! From chips switch to the cards swiped up, the eye opens the details below the breakpoint and
-//! Send to opens its popup over a few made-up decks. Everything stays on the page: nothing is
-//! fetched, sent or saved. Play runs the scripted swipes from the first card for anyone who would
+//! the filter narrows the cards on hand. The swipe screen's letter keys answer as on the web
+//! while the demo is on screen. Everything stays on the page: nothing is fetched, sent or saved. Play runs the scripted swipes from the first card for anyone who would
 //! rather watch, and any press or key of the visitor's own stops it and hands the screen back.
 //! Start over and the dock's Refresh deal the cards again.
 //!
@@ -19,15 +18,17 @@ use components::icons::{BoltIcon, DockIcon, REFRESH};
 use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
+use components::keys::{Shortcut, swipe_screen_shortcut, use_page_keys, use_undo_key};
 use components::{
-    ADD_LABELS, CardDetailsPanel, CardDetailsSheet, CardGhost, CardStatsFolds, CardStatsSource,
-    DeckDrawerBody, DockEye, DockFilter, FromRow, PileEnd, SCREENS_CSS, ScreenHint, SendTo,
-    SendToPopup, use_details_eye, use_stat_hints,
+    ADD_LABELS, CardDetailsPanel, CardDetailsSheet, CardFilterPanel, CardGhost, CardStatsFolds,
+    CardStatsSource, DeckDrawerBody, DockEye, DockFilter, FILTER_CSS, FromRow, PileEnd,
+    SCREENS_CSS, ScreenHint, open_at_name, swipe_stack, use_details_eye, use_stat_hints,
 };
 use dioxus::prelude::*;
 use serde::Deserialize;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::card_role::CardRole;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -40,8 +41,9 @@ use zwipe_ui::deck_signals::DeckFill;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::add_cards::{self, Source};
 use zwipe_ui::screens::card_lookup::CardStats;
-use zwipe_ui::send_to::Target;
+use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::stack::Direction;
+use zwipe_ui::stores::catalog::{Catalog, Kind};
 
 /// A demo deck: its commander and ten of its synergy cards, best first.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -72,15 +74,6 @@ const MAYBE_SWIPES: [Swipe; 3] = [Swipe::Left, Swipe::Right, Swipe::Down];
 
 /// The deck's name in the drawer's title.
 const DECK_NAME: &str = "Satya Blink";
-
-/// The deck the demo builds, and the made-up decks Send to lists beside it, most recently
-/// changed first.
-const SEND_DECKS: [(u128, &str); 4] = [
-    (1, DECK_NAME),
-    (2, "Atraxa Counters"),
-    (3, "Urza Artifacts"),
-    (4, "Edgar Vampires"),
-];
 
 /// The main board the swipes add to before the first one: 83 cards, with the commander 84 of
 /// 100.
@@ -129,10 +122,9 @@ fn base_roles() -> [(&'static str, usize); 7] {
 /// The demo's script, in the page. A first message carries how many decks there are, and it
 /// answers with the one to show, `?c=` or random.
 ///
-/// It then watches for the visitor taking hold of the demo: a press or focus inside it turns the
-/// arrow keys on (`keys-on`), and a press outside it or the demo scrolling mostly out of sight
-/// turns them off (`keys-off`), so the keys never swipe a demo nobody is using and the page
-/// keeps its arrow-key scrolling.
+/// It then tells the page when the demo's keys should answer (`keys-on`, `keys-off`): while
+/// most of the demo is on screen or focus is inside it, so the keys never act on a demo out of
+/// sight and the rest of the page keeps its arrow-key scrolling.
 ///
 /// On `play` it waits for the screen the page has just dealt again, then drags the top card
 /// nine times (add, skip, maybe) with pointer events, the gesture a mouse makes, so the stack's
@@ -163,7 +155,7 @@ const check = () => {
   const share = box.height ? seen / box.height : 0;
   if (share >= 0.5 || seen >= innerHeight * 0.5) { half = true; if (wake) { wake(); wake = null; } }
   else if (share < 0.2) { half = false; }
-  if (share < 0.3 && seen < innerHeight * 0.3) setKeys(false);
+  setKeys(share >= 0.6 || seen >= innerHeight * 0.6 || demo.contains(document.activeElement));
 };
 addEventListener('scroll', check, { passive: true });
 addEventListener('resize', check);
@@ -173,11 +165,9 @@ let run = 0, playing = false;
 const stop = () => { if (playing) { playing = false; run += 1; dioxus.send('stopped'); } };
 document.addEventListener('pointerdown', (e) => {
   if (!e.isTrusted) return;
-  const inside = demo.contains(e.target);
-  setKeys(inside);
-  if (inside && e.target.closest('.home-demo-frame')) stop();
+  if (e.target.closest && e.target.closest('.home-demo-frame')) stop();
 }, true);
-document.addEventListener('focusin', (e) => { if (demo.contains(e.target)) setKeys(true); });
+document.addEventListener('focusin', check);
 document.addEventListener('keydown', (e) => {
   if (e.isTrusted && !['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) stop();
 }, true);
@@ -230,7 +220,7 @@ while (true) {
 /// The app's screen rules, which zite does not load, scoped to the demo's screen so nothing else
 /// on the site takes them: every `@keyframes` lifted out, since a scope cannot hold one, the
 /// font `@import` dropped (the site loads the mana font itself) and the rest inside
-/// `@scope (.home-demo-screen)`.
+/// `@scope (.home-demo-screen, .home-demo-layer)`, the screen and the layer its sheets open in.
 static DEMO_CSS: LazyLock<String> = LazyLock::new(|| scoped_css(SCREENS_CSS));
 
 /// `css` with its comments dropped, its `@keyframes` blocks first, its `@import`s gone and the
@@ -274,7 +264,7 @@ fn scoped_css(css: &str) -> String {
         keyframes.push('\n');
         rest = from.get(end..).unwrap_or_default();
     }
-    format!("{keyframes}\n@scope (.home-demo-screen) {{\n{scoped}\n}}\n")
+    format!("{keyframes}\n@scope (.home-demo-screen, .home-demo-layer) {{\n{scoped}\n}}\n")
 }
 
 /// The byte just past the brace that closes the first block in `css`.
@@ -404,6 +394,7 @@ fn DemoStyle() -> Element {
     let css = DEMO_CSS.as_str();
     rsx! {
         document::Style { {css} }
+        document::Style { {FILTER_CSS} }
     }
 }
 
@@ -417,8 +408,8 @@ struct Taken {
 }
 
 /// What became of the deck's cards after `taken`, in order: each card's last swipe decides.
-/// Search holds the cards never swiped, Maybe the ones last swiped up, and the drawer the ones
-/// last swiped right, in the order they were added.
+/// Search holds the cards Search deals that were never swiped, Maybe the ones last swiped up, and
+/// the drawer the ones last swiped right, in the order they were added.
 #[derive(Debug, Clone, PartialEq, Default)]
 struct Piles {
     search: Vec<usize>,
@@ -427,10 +418,14 @@ struct Piles {
 }
 
 impl Piles {
-    /// The piles for `count` cards after `taken`.
-    fn after(count: usize, taken: &[Taken]) -> Self {
+    /// The piles for `count` cards after `taken`, Search dealing `pool`.
+    fn after(count: usize, pool: &[usize], taken: &[Taken]) -> Self {
         let last = |card: usize| taken.iter().rev().find(|t| t.card == card).map(|t| t.swipe);
-        let search = (0..count).filter(|&card| last(card).is_none()).collect();
+        let search = pool
+            .iter()
+            .copied()
+            .filter(|&card| last(card).is_none())
+            .collect();
         let maybe = (0..count)
             .filter(|&card| last(card) == Some(Swipe::Up))
             .collect();
@@ -457,6 +452,20 @@ impl Piles {
     }
 }
 
+/// The cards Search deals under `filter`: the places of `cards` the filter lets through, in
+/// order. This is the demo's one card source; a live search would answer here instead.
+fn search_pool(cards: &[Card], filter: &CardQueryBuilder) -> Vec<usize> {
+    let Ok(criteria) = filter.build_criteria() else {
+        return (0..cards.len()).collect();
+    };
+    cards
+        .iter()
+        .enumerate()
+        .filter(|(_, card)| criteria.matches(card))
+        .map(|(at, _)| at)
+        .collect()
+}
+
 /// The From chip's word for `swipe` on `from`'s pile, as Add says it.
 fn word_for(swipe: Swipe, from: Source) -> &'static str {
     confirm::chip_word(match (swipe, from) {
@@ -476,19 +485,32 @@ fn undid_word(swipe: Swipe) -> &'static str {
     })
 }
 
-/// The arrow keys and the swipe letters on `control`, routed as Add routes them. Mounted only
-/// while the visitor has hold of the demo, so the page keeps its keys otherwise.
+/// The web Add screen's keys on the demo: the arrows and `hjkl` swipe, `u` undoes, and the
+/// letters do what their dock buttons do, through the swipe screens' shared key map. Mounted
+/// only while the demo is on screen or holds focus, so the page keeps its keys otherwise.
 #[component]
-fn DemoKeys(control: SwipeControl, card_on_top: Callback<(), bool>, on_undo: Callback<()>) -> Element {
+fn DemoKeys(
+    control: SwipeControl,
+    card_on_top: Callback<(), bool>,
+    on_undo: Callback<()>,
+    on_key: Callback<Shortcut>,
+) -> Element {
     use_swipe_keys_or_undo(control, SEARCH_SWIPES.to_vec(), card_on_top, on_undo);
+    use_undo_key(on_undo);
+    use_page_keys(Callback::new(move |key: String| {
+        if let Some(shortcut) = swipe_screen_shortcut(&key) {
+            on_key.call(shortcut);
+        }
+    }));
     rsx! {}
 }
 
 /// Add cards on a wide window for `deck`: the Deck drawer at the left, From and the stack in the
 /// middle, the top card's details at the right and the swipe dock at the bottom right. Every
 /// swipe is the visitor's (or Play's) and stays on the page; an add joins the drawer's charts and
-/// down undoes. `keys` mounts the arrow keys. `swiped` is set once anything is swiped, and
-/// `on_refresh` is the dock's Refresh, which deals again.
+/// down undoes. The filter narrows the cards Search deals ([`search_pool`]). `keys` mounts the
+/// keys. `swiped` is set once anything is swiped, and `on_refresh` is the dock's Refresh, which
+/// deals again.
 #[component]
 fn DemoScreen(
     deck: DemoDeck,
@@ -500,6 +522,10 @@ fn DemoScreen(
     let mut source = use_signal(|| Source::Search);
     let mut said = use_signal(|| None::<(u32, String)>);
     let mut entering = use_signal(|| None::<Direction>);
+    let mut filter = use_signal(CardQueryBuilder::default);
+    let mut filter_open = use_signal(|| false);
+    // No catalog to fetch, so the pickers' lists stay empty and the rest of the filter works.
+    let catalog = use_signal(Catalog::default);
     let control = use_swipe_control();
     let mut say = move |word: &str| {
         let count = said.peek().as_ref().map_or(0, |(n, _)| n.wrapping_add(1));
@@ -522,22 +548,13 @@ fn DemoScreen(
     let topic = use_signal(|| None::<HintTopic>);
     use_context_provider(|| topic);
     use_stat_hints();
-    let send_open = use_signal(|| false);
-    let send_card = use_signal(|| None::<Card>);
-    let send_picked = use_signal(|| false);
-    // The demo plays a signed-in screen, so its Send to buttons show as they do in the app.
-    let send_signed_in = use_signal(|| true);
-    use_context_provider(|| SendTo {
-        open: send_open,
-        card: send_card,
-        picked: send_picked,
-        signed_in: send_signed_in.into(),
-    });
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details);
 
     let count = deck.cards.len();
-    let piles = use_memo(move || Piles::after(count, &taken.read()));
+    let cards = deck.cards.clone();
+    let pool = use_memo(move || search_pool(&cards, &filter.read()));
+    let piles = use_memo(move || Piles::after(count, &pool.read(), &taken.read()));
     let card_on_top = Callback::new(move |()| !piles.peek().of(*source.peek()).is_empty());
     let undo = Callback::new(move |()| {
         let from = *source.peek();
@@ -548,6 +565,21 @@ fn DemoScreen(
         let back = taken.write().remove(at);
         entering.set(back.swipe.exit());
         say(undid_word(back.swipe));
+    });
+    let on_key = Callback::new(move |shortcut: Shortcut| match shortcut {
+        Shortcut::Details => {
+            if card_on_top.call(()) {
+                eye.press();
+            }
+        }
+        Shortcut::Image => control.lift(),
+        Shortcut::Flip => swipe_stack::flip_top_card(),
+        Shortcut::Filter => filter_open.set(true),
+        Shortcut::FilterByName => open_at_name(filter_open),
+        Shortcut::Refresh => on_refresh.call(()),
+        // The swipes come through the swipe keys; the demo has no Printings or Send to, and
+        // Synergy stays on.
+        Shortcut::Swipe(_) | Shortcut::Printings | Shortcut::SendTo | Shortcut::Synergy => {}
     });
 
     let at = source();
@@ -567,6 +599,7 @@ fn DemoScreen(
     let next = pile.get(1).cloned();
     let card_shown = top.is_some();
     let can_undo = taken.read().iter().any(|t| t.from == at);
+    let dot = at == Source::Search && *filter.read() != CardQueryBuilder::default();
     let allowed = match at {
         Source::Search => SEARCH_SWIPES.to_vec(),
         Source::Maybeboard => MAYBE_SWIPES.to_vec(),
@@ -575,17 +608,10 @@ fn DemoScreen(
         Source::Search => ADD_LABELS.buttons(),
         Source::Maybeboard => ADD_LABELS.without_up().buttons(),
     };
-    let targets: Vec<Target> = SEND_DECKS
-        .iter()
-        .map(|&(id, name)| Target {
-            id: Uuid::from_u128(id),
-            name: name.to_owned(),
-        })
-        .collect();
 
     rsx! {
         if keys {
-            DemoKeys { control, card_on_top, on_undo: undo }
+            DemoKeys { control, card_on_top, on_undo: undo, on_key }
         }
         div { class: "home-demo-screen",
             div { class: "web-deck-drawer",
@@ -667,7 +693,11 @@ fn DemoScreen(
                                 BoltIcon {}
                             }
                         }
-                        DockFilter { label: add_cards::FILTER, dot: false, onclick: |()| {} }
+                        DockFilter {
+                            label: add_cards::FILTER,
+                            dot,
+                            onclick: move |()| filter_open.set(true),
+                        }
                         button {
                             class: "action-dock-btn",
                             r#type: "button",
@@ -680,21 +710,29 @@ fn DemoScreen(
                 }
             }
         }
-        if let Some(card) = top {
-            CardDetailsSheet {
-                on_image: move |_| control.lift(),
-                open: show_details,
-                card,
+        // The sheets the screen opens, under the screen's rules but outside its clip.
+        div { class: "home-demo-layer",
+            if let Some(card) = top {
+                CardDetailsSheet {
+                    on_image: move |_| control.lift(),
+                    open: show_details,
+                    card,
+                }
             }
-        }
-        SendToPopup {
-            open: send_open,
-            decks: Some(targets),
-            current: Some(Uuid::from_u128(1)),
-            on_send: move |_| {
-                let mut open = send_open;
-                open.set(false);
-            },
+            CardFilterPanel {
+                open: filter_open,
+                filter,
+                config: SheetConfig {
+                    show_format: true,
+                    ..SheetConfig::default()
+                },
+                on_apply: move |applied: CardQueryBuilder| {
+                    filter.set(applied);
+                    entering.set(None);
+                },
+                catalog,
+                on_need: |_: &'static [Kind]| {},
+            }
         }
     }
 }
