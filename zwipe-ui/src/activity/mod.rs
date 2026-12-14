@@ -304,6 +304,13 @@ pub fn has_outcomes(outcomes: &HttpSwipeOutcomes) -> bool {
     outcomes.added > 0 || outcomes.skipped > 0 || outcomes.maybed > 0 || outcomes.removed > 0
 }
 
+/// Orders Most skipped by the skips each row shows, most first. The server picks the cards by
+/// how much more the user skips them than other players do; the list reads by its own count.
+/// Ties keep the server's order.
+pub fn order_passes(activity: &mut HttpActivity) {
+    activity.passes.sort_by_key(|pass| Reverse(pass.skipped));
+}
+
 /// Whether the activity has anything to draw: a day, an outcome, a rate or a pass.
 #[must_use]
 pub fn has_anything(activity: &HttpActivity) -> bool {

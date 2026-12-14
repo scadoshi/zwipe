@@ -84,7 +84,10 @@ pub fn Activity() -> Element {
                 .try_run("load_activity", |c, s| async move { c.activity(&s).await })
                 .await
             {
-                Ok(found) => activity.set(Some(found)),
+                Ok(mut found) => {
+                    zwipe_ui::activity::order_passes(&mut found);
+                    activity.set(Some(found));
+                }
                 Err(_) => load_failed.set(true),
             }
             is_loading.set(false);

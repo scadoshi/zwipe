@@ -185,8 +185,12 @@ impl State {
                 effects.push(Effect::FetchActivity(self.generation.next_ticket()));
                 return effects;
             }
-            Action::Loaded { ticket, activity } => {
+            Action::Loaded {
+                ticket,
+                mut activity,
+            } => {
                 if self.generation.is_current(ticket) {
+                    activity::order_passes(&mut activity);
                     self.load = if activity::has_anything(&activity) {
                         Load::Loaded(activity)
                     } else {

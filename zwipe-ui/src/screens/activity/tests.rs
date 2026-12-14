@@ -175,6 +175,24 @@ fn a_busy_account_loads_every_section() {
 }
 
 #[test]
+fn most_skipped_reads_by_its_skips_most_first() {
+    let mut found = busy();
+    found.passes = vec![
+        pass("Arcane Signet", 1),
+        pass("Sol Ring", 12),
+        pass("Mind Stone", 12),
+    ];
+    let state = landed(found);
+    let order: Vec<u32> = state.passes().iter().map(|p| p.skipped).collect();
+    assert_eq!(order, [12, 12, 1]);
+    assert_eq!(
+        state.passes()[0].card.scryfall_data.name,
+        "Sol Ring",
+        "a tie keeps the server's order"
+    );
+}
+
+#[test]
 fn an_account_with_nothing_is_empty() {
     let state = landed(nothing());
     assert_eq!(state.status(), Status::Empty);
