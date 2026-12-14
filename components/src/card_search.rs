@@ -240,7 +240,7 @@ pub fn CardSearchBar(
             },
             label: "Clear the search".to_string(),
             input {
-                class: "input card-search-input",
+                class: "input card-search-input match-field",
                 id: "{input_id}",
                 r#type: "text",
                 placeholder: model::PLACEHOLDER,
@@ -268,6 +268,15 @@ pub fn CardSearchBar(
                         BoxKey::Escape => {
                             event.prevent_default();
                             event.stop_propagation();
+                            // Open matches close first, keeping the text and the cursor.
+                            let (query, open) = {
+                                let state = model.peek();
+                                (state.query().to_owned(), state.status() != Status::Idle)
+                            };
+                            if open && !query.is_empty() {
+                                on_action.call(Action::Show(query));
+                                return;
+                            }
                             let empty = model.peek().query().is_empty();
                             if !empty {
                                 on_action.call(Action::Clear);

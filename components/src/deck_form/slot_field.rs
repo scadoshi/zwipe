@@ -90,7 +90,7 @@ pub(super) fn SlotField(
                     on_clear: move |()| {
                         on_action.call(if has_query { Action::ClearSearch(slot) } else { Action::ClearSlot(slot) });
                     },
-                    input { class: "input",
+                    input { class: "input match-field",
                         id,
                         r#type: "text",
                         value: "{display}",

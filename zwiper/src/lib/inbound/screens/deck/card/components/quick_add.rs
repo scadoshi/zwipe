@@ -29,6 +29,7 @@ pub fn QuickAdd(
                 CompactField {
                     id: "quick-add",
                     label: deck_cards::QUICK_ADD,
+                    class: "input input-compact match-field",
                     value: query,
                     clear_label: "Clear the search",
                     on_clear: move |()| onclear(()),

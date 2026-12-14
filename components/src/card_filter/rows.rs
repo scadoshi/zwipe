@@ -786,7 +786,7 @@ fn Picker(
             filled: !query().is_empty(),
             on_clear: move |()| dismiss(),
             input {
-                class: "input input-compact",
+                class: "input input-compact match-field",
                 style: "flex: 1; margin-bottom: 0;",
                 "aria-label": field.placeholder(),
                 value: query(),

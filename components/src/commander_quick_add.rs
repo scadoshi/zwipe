@@ -28,6 +28,7 @@ pub fn CommanderQuickAdd(
                 CompactField {
                     id,
                     label: QUICK_ADD,
+                    class: "input input-compact match-field",
                     value: query,
                     clear_label: "Clear the search",
                     on_input: move |typed| on_type.call(typed),

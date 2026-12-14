@@ -172,6 +172,7 @@ pub(crate) fn QuickAdd(
                 CompactField {
                     id: QUICK_ADD_ID,
                     label: "Quick add",
+                    class: "input input-compact match-field",
                     value: query(),
                     clear_label: "Clear the search",
                     on_clear: move |()| {
@@ -202,10 +203,10 @@ pub(crate) fn QuickAdd(
                                 add(card);
                             }
                         }
+                        // Escape closes the matches and keeps the text and the cursor.
                         Key::Escape => {
                             results.set(Vec::new());
                             show.set(false);
-                            document::eval(&BLUR_JS.replace("__ID__", QUICK_ADD_ID));
                         }
                         _ => {}
                     },
