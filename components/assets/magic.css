@@ -6282,6 +6282,11 @@ h3.group-heading {
     transition: background-color 0.2s ease;
 }
 
+/* A group starts after a break: a wider gap than the one between items. */
+.more-menu-item.more-menu-break {
+    margin-top: var(--space-3);
+}
+
 @media (hover: hover) {
     .more-menu-item:not(:disabled):hover {
         background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
