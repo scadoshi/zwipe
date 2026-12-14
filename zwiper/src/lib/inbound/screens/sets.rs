@@ -2,6 +2,7 @@
 //!
 //! The Sets page lists every set newest first by year, from the app's catalog cache, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter; a card tapped opens swipe mode (`?swipe=1`) on it to go through the set one card at a time, Back returning to the grid, where the dock carries Send to and the details eye. A set's page is open signed out too, Send to asking for a login. Back to it finds its cards, filter and place as they were.
 
+use components::hint::ContentHintDialog;
 use components::results_place::{self, use_results_scroll};
 use components::{
     DockFilter, ScreenTitle, SendTo, SetCardsGrid, SetFacts, SetList, Toasts, use_kept, use_toast,
@@ -13,6 +14,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::filter;
+use zwipe_ui::hint::set_page as set_hint;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::screens::set_cards::{self, Destination};
 use zwipe_ui::screens::set_list::{self, Catalog};
@@ -191,6 +193,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     // The filter in the sheet starts from the one applied, which a kept page brings back.
     let mut filter = use_signal(|| driver.model.peek().filter().clone());
     let mut filter_open = use_signal(|| false);
+    let mut hint_open = use_signal(|| false);
 
     let state = driver.model.read();
     let title = state.title();
@@ -210,6 +213,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let filtered = filter::shows_dot(state.filter());
     drop(state);
 
+    // Swiping, the set's name heads the header bar, as a browse of search results does.
+    let header_title = swiping.then(|| title.clone());
     let body = if swiping {
         rsx! {
             h1 { class: "sr-only", "{title}" }
@@ -269,8 +274,13 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { back: move |()| navigator.go_back() }
+            ScreenHeader {
+                back: move |()| navigator.go_back(),
+                title: header_title,
+                on_hint: move |()| hint_open.set(true),
+            }
             {body}
         }
+        ContentHintDialog { open: hint_open, content: set_hint::content() }
     }
 }
