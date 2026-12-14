@@ -208,7 +208,8 @@ pub fn SettingsLists(
                     }
                     div { class: "settings-row-chips",
                         if ghost || shown.exceptions.is_empty() {
-                            for franchise in universe::selectable_franchises() {
+                            // The server's order, so each ghost sits where its chip lands.
+                            for franchise in universe::selectable_franchise_views() {
                                 ChipGhost { key: "{franchise.slug}", label: franchise.name }
                             }
                         } else {
