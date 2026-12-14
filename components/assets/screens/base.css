@@ -803,6 +803,18 @@ button {
     flex: none;
 }
 
+/* Under 360 the title gives up its right-hand pad and the ?'s gap, so a
+   short title such as Activity fits whole beside its ?. */
+@media (max-width: 359px) {
+    .header-title {
+        padding-inline-end: 0;
+    }
+
+    .header-title > .info-button {
+        margin-left: 0;
+    }
+}
+
 /* The card page (CardColumn): its title is the card's name, so two lines are
    held for it in every state and a longer name stops at two; a name that
    lands after the loading title moves nothing. The card is as wide as its
