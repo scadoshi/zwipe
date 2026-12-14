@@ -67,7 +67,18 @@ pub fn Fold(open: bool, #[props(default)] subgrid: bool, children: Element) -> E
 /// scrolled out of view keeps its Show less key still on screen as it closes. Under
 /// `prefers-reduced-motion` it leaves the switch instant.
 const SUBGRID_FOLD_JS: &str = r"if (!window.__zwipeSubgridFold) {
-  const MS = 250, heights = new WeakMap();
+  const MS = 250, heights = new WeakMap(), shutting = new WeakMap();
+  // CSS's ease, cubic-bezier(0.25, 0.1, 0.25, 1), solved for x by Newton's method.
+  const ease = (x) => {
+    const bez = (t, a, b) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+    let t = x;
+    for (let i = 0; i < 8; i++) {
+      const dx = 3 * 0.25 * (1 - t) ** 2 + 6 * (0.25 - 0.25) * t * (1 - t) + 3 * (1 - 0.25) * t * t;
+      t -= (bez(t, 0.25, 0.25) - x) / (dx || 1);
+      t = Math.min(1, Math.max(0, t));
+    }
+    return bez(t, 0.1, 1);
+  };
   const scroller = (el) => {
     for (let p = el.parentElement; p; p = p.parentElement) {
       const y = getComputedStyle(p).overflowY;
@@ -75,57 +86,76 @@ const SUBGRID_FOLD_JS: &str = r"if (!window.__zwipeSubgridFold) {
     }
     return document.scrollingElement;
   };
-  // Where the key stood as it was pressed, before the page could lay out short and clamp its
-  // scroll.
-  let pressed = null;
+  const foldOf = (key) => key.previousElementSibling?.querySelector(':scope > .chart-fold.subgrid.open') ?? null;
+  // Holds a fold at height `h` with its rows at their open height `full` inside.
+  const pin = (el, h, full) => {
+    el.style.height = h + 'px';
+    el.style.overflow = 'hidden';
+    const inner = el.querySelector(':scope > .chart-fold-inner');
+    if (inner) inner.style.minHeight = full + 'px';
+  };
+  const unpin = (el) => {
+    el.style.height = el.style.overflow = '';
+    const inner = el.querySelector(':scope > .chart-fold-inner');
+    if (inner) inner.style.minHeight = '';
+  };
+  // Pressing Show less pins the open fold at its height before the page changes, so the rows
+  // never lay out shut and clamp the scroll before the fold starts to close.
   document.addEventListener('click', (e) => {
     const key = e.target instanceof Element ? e.target.closest('.chart-see-more') : null;
-    pressed = key ? { key, top: key.getBoundingClientRect().top } : null;
+    const el = key && foldOf(key);
+    if (!el || shutting.has(el)) return;
+    const h = heights.get(el) || el.getBoundingClientRect().height;
+    pin(el, h, h);
   }, true);
-  // A fold shut from inside its rows, its top above the view, keeps its Show less key where it
-  // is on screen while the rows close above it, so the reader keeps their place.
-  const hold = (el, run) => {
-    const grid = el.parentElement, key = grid?.nextElementSibling;
-    if (!key || !key.matches('.chart-see-more')) return;
-    const box = scroller(el), view = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
-    if (el.getBoundingClientRect().top >= view) return;
-    const at = pressed?.key === key ? pressed.top : key.getBoundingClientRect().top;
-    pressed = null;
-    let going = true;
-    const end = () => { going = false; requestAnimationFrame(step); };
-    run.finished.then(end, () => { going = false; });
-    const step = () => {
-      const drift = key.getBoundingClientRect().top - at;
-      if (drift) box.scrollTop += drift;
-      if (going) requestAnimationFrame(step);
+  // Closes a fold from `from` to nothing on its own clock. When its top is above the view, the
+  // page scrolls up by what the fold loses in the same frame, so its Show less key stays where
+  // it is on screen and the reader keeps their place; the browser's own scroll anchoring is off
+  // meanwhile, so it does not move the page a second time.
+  const shut = (el, from, full) => {
+    pin(el, from, full);
+    const key = el.parentElement?.nextElementSibling, box = scroller(el);
+    const top = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
+    const keep = !!key?.matches('.chart-see-more') && el.getBoundingClientRect().top < top;
+    if (keep) box.style.overflowAnchor = 'none';
+    const y0 = box.scrollTop, t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const run = { done: false, full };
+    shutting.set(el, run);
+    const frame = (now) => {
+      if (run.done) {
+        if (keep) box.style.overflowAnchor = '';
+        return;
+      }
+      const p = still ? 1 : Math.min(1, (now - t0) / MS), h = from * (1 - ease(p));
+      el.style.height = h + 'px';
+      if (keep) box.scrollTop = y0 - (from - h);
+      if (p < 1) { requestAnimationFrame(frame); return; }
+      run.done = true;
+      shutting.delete(el);
+      unpin(el);
+      if (keep) box.style.overflowAnchor = '';
     };
-    requestAnimationFrame(step);
+    requestAnimationFrame(frame);
   };
   const watch = new MutationObserver((records) => {
     for (const r of records) {
       const el = r.target;
       if (!(el instanceof HTMLElement) || !el.matches('.chart-fold.subgrid')) continue;
-      const inner = el.querySelector(':scope > .chart-fold-inner');
-      const from = heights.get(el) ?? 0;
-      for (const a of el.getAnimations().concat(inner ? inner.getAnimations() : [])) if (a.id === 'fold') a.cancel();
-      const open = el.classList.contains('open');
-      // Shutting, nothing is measured before the animation holds the old height, so the page
-      // never lays out short and drops its scroll to the end. Under reduced motion the fold
-      // shuts after one frame, still holding its key in place.
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const timing = { duration: still ? 1 : MS, easing: 'ease', id: 'fold' };
+      const open = el.classList.contains('open'), run = shutting.get(el);
+      const from = run ? parseFloat(el.style.height) || 0 : heights.get(el) ?? 0;
+      const full = run ? run.full : from;
+      if (run) { run.done = true; shutting.delete(el); }
+      for (const a of el.getAnimations()) if (a.id === 'fold') a.cancel();
       if (!open) {
         heights.set(el, 0);
-        if (!from) continue;
-        const run = el.animate([{ height: from + 'px', overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }], timing);
-        if (inner) inner.animate([{ minHeight: from + 'px' }, { minHeight: from + 'px' }], timing);
-        hold(el, run);
+        if (from) shut(el, from, full); else unpin(el);
         continue;
       }
+      unpin(el);
       const to = el.getBoundingClientRect().height;
       heights.set(el, to);
-      if (from === to || still) continue;
-      el.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], timing);
+      if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
+      el.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: MS, easing: 'ease', id: 'fold' });
     }
   });
   const seen = new WeakSet();
