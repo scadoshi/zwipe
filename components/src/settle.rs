@@ -77,7 +77,6 @@ const SETTLE_JS: &str = r"
   window.__zwSettle = true;
   const MS = __MS__, WATCH = __WATCH__, JUMP = __JUMP__, FAR = __FAR__, KEYS = __KEYS__;
   const ENTRANCES = new Set('__ENTRANCES__'.split(', '));
-  const ENTERING = [...ENTRANCES].map((n) => '.' + n).join(', ');
   const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = () => getComputedStyle(document.documentElement).getPropertyValue('--ease-enter').trim() || 'ease-out';
   const KEYED = '[data-row], [data-fold], [data-settle-key]';
@@ -171,7 +170,9 @@ const SETTLE_JS: &str = r"
       width: old.rect.width + 'px', height: old.rect.height + 'px', margin: '0',
       pointerEvents: 'none', boxSizing: 'border-box', translate: 'none', animation: 'none',
     });
-    for (const entering of copy.querySelectorAll(ENTERING)) entering.style.animation = 'none';
+    // Nothing inside the copy runs an entrance again, which would blank it (the app's rows and
+    // their art fade in on mount).
+    for (const inner of copy.querySelectorAll('*')) inner.style.animation = 'none';
     old.scope.appendChild(copy);
     copy.animate([{ opacity: 1 }, { opacity: 0 }], timing)
       .finished.then(() => copy.remove(), () => copy.remove());
