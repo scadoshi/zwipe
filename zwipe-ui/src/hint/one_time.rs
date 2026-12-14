@@ -196,6 +196,8 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 ]),
                 bullet(vec![
                     text("In the bar, "),
+                    icon_key(KeyIcon::Edit),
+                    text(" edits the deck, "),
                     icon_key(KeyIcon::Plus),
                     text(" adds, "),
                     icon_key(KeyIcon::Minus),
@@ -802,7 +804,7 @@ mod tests {
             [
                 "Pick a row for details, quantity and printings",
                 "Group groups the rows and Boards picks main, maybe or side",
-                "In the bar, plus adds, minus removes, funnel filters and undo undoes",
+                "In the bar, pencil edits the deck, plus adds, minus removes, funnel filters and undo undoes",
                 "star marks up to three MVPs, and suggestions lean toward their roles",
             ]
         );
