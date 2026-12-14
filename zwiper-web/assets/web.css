@@ -2088,9 +2088,11 @@ body {
         padding-inline: 0;
     }
 
-    /* The guides index is a grid of boxes, not a text page, so it takes the
-       page width a list page does. A guide itself keeps the reading column. */
-    .web-guides:has(> .guide-list) {
+    /* The guides index is a grid of boxes, not a text page, and a guide with
+       screenshots is two columns, its text in the wider one: both take the
+       page width a list page does. A guide of text alone keeps the reading
+       column. */
+    .web-guides:has(> .guide-list, .guide-with-gallery) {
         max-width: var(--web-page-max);
     }
 }

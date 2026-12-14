@@ -1042,11 +1042,10 @@ button.set-chip:focus-visible {
     mask: var(--set-icon) 0 0 / 100% 100% no-repeat;
 }
 
-/* The rule over each guide row after the first, over the related guides, between releases and between the privacy policy's sections: a line the width of the window, as the kit's feed draws one. A shadow adds
-   no scrollable overflow, where a 100vw box would. */
+/* The rule over each guide row after the first and over the related guides: a line the width of the window, as the kit's feed draws one. A shadow adds
+   no scrollable overflow, where a 100vw box would. Releases and the privacy policy's sections part by their gap alone. */
 .guide-card + .guide-card::before,
-.guide-related::before,
-.changelog-release + .changelog-release::before {
+.guide-related::before {
     content: "";
     position: absolute;
     top: 0;
