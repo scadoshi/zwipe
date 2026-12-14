@@ -28,6 +28,13 @@
 //! its host, which lifts the card as it lifts any other ([`crate::CardLift`]) with the card's
 //! chips over the lift ([`HandLiftLabel`]) and its button under it ([`HandLiftGo`]).
 //!
+//! The arrow keys and `h` `j` `k` `l` move the keyboard through the hand from anywhere on the
+//! page but a field ([`HAND_KEYS_JS`]): left and right to the card before or after, up and down
+//! to the other row, or before and after in one row, stopping at the ends. The card they land on
+//! is held as a keyboard holds it, Enter lifts it, and focus comes back to it once the lift sets
+//! down by a key ([`HAND_REFOCUS`]). Escape puts a card the keyboard holds back and takes focus
+//! out of the hand; a card a press holds goes back with focus left on it.
+//!
 //! A mouse can also pick a card up and drag it about the window, and let go it springs back into
 //! its slot without selecting it ([`DRAG_JS`]). A hand of more than [`TWO_ROW_HAND`] cards shows
 //! only its first [`TWO_ROW_HAND`] in two rows. The look is the `.home-hand*` rules in `magic.css`.
@@ -44,8 +51,10 @@ use zwipe_ui::screens::home::{
     gather_head, gather_rows, one_row_fit, one_row_strip, two_row_bounds, two_row_labels,
     two_row_place, two_row_top, two_row_turn_step,
 };
+use zwipe_ui::shortcuts::{HAND_KEYS, HandKey, hand_key};
 
 use crate::card_tilt::use_card_tilt;
+use crate::keys::use_scoped_keys;
 use crate::sleep::sleep_ms;
 
 /// How often the featured card's countdown ticks, in milliseconds.
@@ -647,6 +656,77 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
 }
 window.__zwipeHandMotion();";
 
+/// Moves the keyboard through the hand, installed once per page as `window.__zwipeHandKeys`, which
+/// takes a [`HandKey`]'s name ([`step_name`]). It moves focus to the next card's link, so the card
+/// is held as a keyboard's focus holds it ([`HOVER_JS`]) and comes out as [`MOTION_JS`] moves a
+/// held card. It starts from the card focus is on, else the card a mouse holds, else from outside
+/// the hand: `previous` lands on the last card and every other move on the first. `previous` and
+/// `next` walk the hand's shown cards in order and stop at its ends. In two rows `up` and `down`
+/// go to the other row's card at the same share of the way along, and stop at the top and bottom
+/// rows; in one row they are `previous` and `next`. Nothing moves while a card is lifted over the
+/// page or dragged.
+///
+/// It also marks the card Enter or Space was pressed on (`data-back`), so focus comes back to it
+/// once the lift that opened sets down ([`HAND_REFOCUS`]). A press anywhere, or focus reaching a
+/// card, clears the mark, so a lift closed by a click leaves focus where the browser does.
+const HAND_KEYS_JS: &str = r"if (!window.__zwipeHandKeys) {
+  const clear = () => { for (const li of document.querySelectorAll('ul.home-hand > .home-hand-card[data-back]')) delete li.dataset.back; };
+  document.addEventListener('keydown', (e) => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || !(e.target instanceof Element) || !e.target.matches('ul.home-hand > .home-hand-card > .home-hand-link')) return;
+    clear();
+    e.target.parentElement.dataset.back = '';
+  }, true);
+  document.addEventListener('pointerdown', clear, true);
+  document.addEventListener('focusin', (e) => {
+    if (e.target instanceof Element && e.target.matches('.home-hand-link')) clear();
+  });
+  const rowOf = (hand, li) => parseFloat(li.style.getPropertyValue(hand.hasAttribute('data-split') ? '--row-split' : '--row-two')) || 0;
+  window.__zwipeHandKeys = (step) => {
+    const hand = document.querySelector('ul.home-hand');
+    if (!hand || document.querySelector('.card-lift') || hand.querySelector(':scope > [data-drag]')) return;
+    const list = [...hand.children].filter((li) => li.classList.contains('home-hand-card') && li.querySelector(':scope > .home-hand-link')?.getClientRects().length);
+    if (!list.length) return;
+    let from = list.findIndex((li) => li.contains(document.activeElement));
+    if (from < 0) from = list.indexOf(window.__zwipeHandHover?.li);
+    let to = from;
+    if (from < 0) {
+      to = step === 'previous' ? list.length - 1 : 0;
+    } else if (hand.dataset.rows === '2' && (step === 'up' || step === 'down')) {
+      const row = rowOf(hand, list[from]);
+      const here = list.filter((li) => rowOf(hand, li) === row);
+      const there = list.filter((li) => rowOf(hand, li) === row + (step === 'up' ? -1 : 1));
+      if (there.length) {
+        const at = here.indexOf(list[from]);
+        const k = here.length > 1 ? Math.round(at * (there.length - 1) / (here.length - 1)) : Math.floor((there.length - 1) / 2);
+        to = list.indexOf(there[k]);
+      }
+    } else {
+      to = Math.max(0, Math.min(list.length - 1, from + (step === 'previous' || step === 'up' ? -1 : 1)));
+    }
+    if (to !== from) list[to].querySelector(':scope > .home-hand-link')?.focus();
+  };
+}";
+
+/// Where focus goes once a card lifted from the hand by Enter or Space sets down: back to that
+/// card's link, which holds it again ([`HAND_KEYS_JS`]). Nothing matches once a press has come
+/// since.
+pub const HAND_REFOCUS: &str = "ul.home-hand > .home-hand-card[data-back] > .home-hand-link";
+
+/// Lets go of a card a keyboard holds: focus leaves the hand, so [`HOVER_JS`] and [`MOTION_JS`]
+/// put the card back.
+const LET_GO_JS: &str =
+    "if (document.activeElement?.closest('ul.home-hand')) document.activeElement.blur();";
+
+/// The name [`HAND_KEYS_JS`] reads `key` by.
+fn step_name(key: HandKey) -> &'static str {
+    match key {
+        HandKey::Previous => "previous",
+        HandKey::Next => "next",
+        HandKey::Up => "up",
+        HandKey::Down => "down",
+    }
+}
+
 /// Lets go of the card a mouse or a keyboard holds without telling the hand, which has already
 /// let go of it. See [`HOVER_JS`].
 const UNHOVER_JS: &str = "if (window.__zwipeHandHover) window.__zwipeHandHover.li = null;";
@@ -868,7 +948,19 @@ pub fn HomeHand(
     use_hook(|| {
         document::eval(DRAG_JS);
         document::eval(AWAY_JS);
+        document::eval(HAND_KEYS_JS);
     });
+    // Anywhere on the page, since the keys are the hand's alone while it shows; a field, a sheet
+    // or a dialog keeps them.
+    use_scoped_keys(
+        "body",
+        &HAND_KEYS,
+        Callback::new(|key: String| {
+            if let Some(key) = hand_key(&key) {
+                document::eval(&format!("window.__zwipeHandKeys?.('{}');", step_name(key)));
+            }
+        }),
+    );
     // The card a press holds. It stays lifted and shows its button, and in two rows gathers the
     // hand.
     let mut pick: Signal<Option<Pick>> = use_signal(|| None);
@@ -950,7 +1042,15 @@ pub fn HomeHand(
                             on_inspect.call(card.clone());
                         }
                     },
-                    onrelease: move |()| pick.set(None),
+                    // A card a press holds goes back and keeps focus; one focus holds goes back
+                    // as focus leaves the hand.
+                    onrelease: move |()| {
+                        if pick.peek().is_some() {
+                            pick.set(None);
+                        } else {
+                            document::eval(LET_GO_JS);
+                        }
+                    },
                     ongo: move |destination: Destination| {
                         pick.set(None);
                         on_go.call(destination);

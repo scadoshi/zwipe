@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::{DateTime, Utc};
-use components::{HandLiftGo, HandLiftLabel, HomePage};
+use components::{HAND_REFOCUS, HandLiftGo, HandLiftLabel, HomePage};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -36,6 +36,8 @@ use crate::inbound::cards::image_preview::ImagePreview;
 use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
+use crate::inbound::chrome::shortcuts::ShortcutsScreen;
+use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
 use crate::inbound::session::settings_sync;
@@ -612,6 +614,7 @@ pub fn Home() -> Element {
         newest_set: use_hook(|| CopyValue::new(None)),
     };
     let mut hint: Signal<Option<HintTopic>> = use_context();
+    use_offer_shortcuts(ShortcutsScreen::Home);
 
     use_hook(move || {
         for effect in opening {
@@ -699,6 +702,7 @@ pub fn Home() -> Element {
         }
         ImagePreview {
             card: lifted,
+            refocus: HAND_REFOCUS,
             above: inspected().map(|card| rsx! {
                 HandLiftLabel { card, on_flavor_expired: check_flavor }
             }),

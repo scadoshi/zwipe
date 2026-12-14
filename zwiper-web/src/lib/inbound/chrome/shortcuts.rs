@@ -105,6 +105,8 @@ pub enum ShortcutsScreen {
     /// A browse pile's swipe mode, a set's or the card search results': Next and Back one, and
     /// the keys that read the card on top.
     BrowseSwipe,
+    /// Home: the keys that move through its hand and lift a card, and `/` for the card search.
+    Home,
 }
 
 /// What a card key does on a grid of cards (the card search's results, a set's cards), to the
@@ -207,6 +209,7 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
         ShortcutsScreen::DeckList => shortcuts::deck_list_groups(),
         ShortcutsScreen::SetCards => shortcuts::set_cards_groups(),
         ShortcutsScreen::BrowseSwipe => shortcuts::browse_swipe_groups(),
+        ShortcutsScreen::Home => shortcuts::home_groups(),
     }
 }
 
@@ -234,7 +237,7 @@ pub fn sheet_rows(screen: &ShortcutsScreen) -> Vec<SheetRow> {
 }
 
 /// Whether `screen`'s own keys use `j` and `k` (the swipes, the deck page's and the card rows'
-/// cursor, the examples' down swipe), so they don't scroll the page there.
+/// cursor, the examples' down swipe, Home's hand), so they don't scroll the page there.
 #[must_use]
 pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
     match screen {
@@ -247,7 +250,8 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
         | ShortcutsScreen::SetCards
         | ShortcutsScreen::BrowseSwipe
         | ShortcutsScreen::Sets
-        | ShortcutsScreen::DeckList => true,
+        | ShortcutsScreen::DeckList
+        | ShortcutsScreen::Home => true,
         ShortcutsScreen::EditDeck | ShortcutsScreen::CardPage => false,
     }
 }

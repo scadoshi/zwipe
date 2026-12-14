@@ -84,6 +84,46 @@ pub fn flow_key(key: &str) -> Option<FlowKey> {
     }
 }
 
+/// Where a key moves the keyboard through Home's hand: to the card before or after the one it is
+/// on, or to a card in the row above or below, which in a hand of one row is the card before or
+/// after. The ends stop it: nothing wraps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum HandKey {
+    /// To the card before, `←` and `h`.
+    Previous,
+    /// To the card after, `→` and `l`.
+    Next,
+    /// To the row above, `↑` and `k`.
+    Up,
+    /// To the row below, `↓` and `j`.
+    Down,
+}
+
+/// Every key Home's hand answers ([`hand_key`]), for the browser's listener.
+pub const HAND_KEYS: [&str; 8] = [
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "h",
+    "l",
+    "k",
+    "j",
+];
+
+/// The hand move `key` stands for. A capital letter is no move, so Shift+H still opens the
+/// shortcuts sheet.
+#[must_use]
+pub fn hand_key(key: &str) -> Option<HandKey> {
+    match key {
+        "ArrowLeft" | "h" => Some(HandKey::Previous),
+        "ArrowRight" | "l" => Some(HandKey::Next),
+        "ArrowUp" | "k" => Some(HandKey::Up),
+        "ArrowDown" | "j" => Some(HandKey::Down),
+        _ => None,
+    }
+}
+
 /// What a key does while a card is lifted up close. The lift answers these keys itself, whatever
 /// screen it opened from, and the screen behind it never hears them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -289,6 +329,26 @@ pub fn deck_list_groups() -> Vec<SheetGroup> {
     sheet_groups(ScreenKeys {
         page: vec![CARD_SEARCH_ROW],
         ..row_list_keys(["Move between decks", "First or last deck", "Open the deck"])
+    })
+}
+
+/// Home's groups: the hand's moves, Esc putting the held card back and Enter lifting it under
+/// Navigation, and `/` for the card search under Page. The hand keeps `j` and `k`.
+#[must_use]
+pub fn home_groups() -> Vec<SheetGroup> {
+    const ACROSS: &str = "Previous or next card";
+    const ROWS: &str = "Row above or below; in one row, previous or next";
+    sheet_groups(ScreenKeys {
+        moves: vec![
+            (&["←", "→"], ACROSS),
+            (&["h", "l"], ACROSS),
+            (&["↑", "↓"], ROWS),
+            (&["k", "j"], ROWS),
+            (&["Esc"], "Put the card back"),
+        ],
+        open: Some((&["Enter"], "Lift the card")),
+        page: vec![CARD_SEARCH_ROW],
+        ..ScreenKeys::default()
     })
 }
 
@@ -850,6 +910,33 @@ mod tests {
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
+    }
+
+    #[test]
+    fn home_lists_the_hand_s_moves_its_esc_and_its_enter() {
+        assert_eq!(
+            outline(&home_groups()),
+            vec![
+                (
+                    "Navigation",
+                    vec!["←", "h", "↑", "k", "Esc", "gg", "Shift+G", "Enter"]
+                ),
+                ("Page", vec!["/", "t", "?", "Shift+H", "Esc"]),
+                ("In themes", vec!["↑", "h", "gg", "Enter"]),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_hand_answers_its_arrows_and_lowercase_vim_letters() {
+        for key in HAND_KEYS {
+            assert!(hand_key(key).is_some(), "{key}");
+        }
+        assert_eq!(hand_key("h"), hand_key("ArrowLeft"));
+        assert_eq!(hand_key("j"), Some(HandKey::Down));
+        for key in ["H", "L", "J", "K", "Enter", "Escape"] {
+            assert_eq!(hand_key(key), None, "{key}");
+        }
     }
 
     #[test]

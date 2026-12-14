@@ -303,7 +303,7 @@ pub use held_confirm_dialog::HeldConfirmDialog;
 pub use home_colors::{ColorsEmpty, HomeColors};
 pub use home_counts::HomeCounts;
 pub use home_explore::HomeExplore;
-pub use home_hand::{HandLiftGo, HandLiftLabel, HomeHand};
+pub use home_hand::{HAND_REFOCUS, HandLiftGo, HandLiftLabel, HomeHand};
 pub use home_page::HomePage;
 pub use home_recent_decks::HomeRecentDecks;
 pub use home_week::HomeWeek;
