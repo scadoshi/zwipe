@@ -5597,11 +5597,13 @@ footer.site-footer .site-footer-note {
     min-width: 0;
 }
 
-/* The keyboard's ring on a row head: the same ring as a group header's,
-   drawn on a layer of its own above the copies a flip or meld crossfades
-   (drawer_swap, z-index 3), so the fading art never paints over it. The
-   head is positioned without a z-index, so it makes no stacking context
-   and its own art still fades under the copies. */
+/* The keyboard's ring on a row head traces the whole row panel: its outer
+   edge, its radius and its squircle corners, open details included. It is
+   the row's own inset edge, out in the row's padding, where the copies a
+   flip or meld crossfades (drawer_swap) never reach, since they lie over the
+   art and the details inside it. The head is positioned without a z-index,
+   so it makes no stacking context and its own art still fades under the
+   copies. */
 .card-row-compact {
     position: relative;
 }
@@ -5610,14 +5612,8 @@ footer.site-footer .site-footer-note {
     outline: none;
 }
 
-.card-row-compact:focus-visible::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border: 2px solid var(--accent-primary);
-    border-radius: var(--panel-radius);
-    z-index: 4;
-    pointer-events: none;
+.card-row:has(> .card-row-compact:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--accent-primary);
 }
 
 /* The keyboard's ring on a fold's toggle, out in the head's padding. */

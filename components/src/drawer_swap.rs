@@ -471,30 +471,16 @@ mod tests {
         );
     }
 
-    /// The z-index the script gives a ghost copy.
-    fn ghost_layer() -> u32 {
-        let (_, rest) = SWAP_JS.split_once("zIndex: '").unwrap();
-        let (layer, _) = rest.split_once('\'').unwrap();
-        layer.parse().unwrap()
-    }
-
     #[test]
-    fn a_row_s_keyboard_ring_stays_over_its_ghost_copies() {
+    fn a_row_s_keyboard_ring_is_the_row_s_own_edge_clear_of_its_ghost_copies() {
         let (_, rule) = crate::MAGIC_CSS
-            .split_once(".card-row-compact:focus-visible::after {")
-            .unwrap_or_else(|| panic!("the row's ring is a layer of its own"));
+            .split_once(".card-row:has(> .card-row-compact:focus-visible) {")
+            .unwrap_or_else(|| panic!("the row's ring is drawn on the row"));
         let (rule, _) = rule.split_once('}').unwrap();
-        let (_, layer) = rule
-            .split_once("z-index:")
-            .unwrap_or_else(|| panic!("{rule}"));
-        let (layer, _) = layer.split_once(';').unwrap();
-        let layer: u32 = layer.trim().parse().unwrap();
         assert!(
-            layer > ghost_layer(),
-            "the ring ({layer}) over the ghosts ({}): {rule}",
-            ghost_layer()
+            rule.contains("box-shadow: inset 0 0 0 2px var(--accent-primary)"),
+            "the ring is the row's inset edge, in its padding, where no copy lies: {rule}"
         );
-        assert!(rule.contains("pointer-events: none"), "{rule}");
     }
 
     #[test]
