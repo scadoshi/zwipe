@@ -21,13 +21,15 @@ const FOIL_MARK: &str =
 const ETCHED_MARK: &str = "M8.5 12.5l4-4M8.5 16.5l7-7M11.5 17.5l4-4";
 
 /// The toggle for `finish`, named for it and pressed while `on`; a press hands `next` to
-/// `on_choose`. Draws nothing for the nonfoil, which is both toggles off.
+/// `on_choose`. A `disabled` one holds its place for a printing not sold in it. Draws nothing for
+/// the nonfoil, which is both toggles off.
 #[component]
 pub(crate) fn FinishToggle(
     finish: CardFinish,
     on: bool,
     next: CardFinish,
     on_choose: Callback<CardFinish>,
+    #[props(default)] disabled: bool,
 ) -> Element {
     let (action, mark) = match finish {
         CardFinish::Foil => (data_action::FOIL, FOIL_MARK),
@@ -43,6 +45,7 @@ pub(crate) fn FinishToggle(
             "aria-label": label,
             "aria-pressed": on,
             title: label,
+            disabled,
             onclick: move |_| on_choose.call(next),
             onkeydown: keep_enter_here,
             svg {

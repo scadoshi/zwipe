@@ -552,6 +552,14 @@ fn a_printing_shows_a_toggle_for_each_shiny_finish_it_can_switch_to() {
 }
 
 #[test]
+fn the_sheet_keeps_every_toggle_any_printing_shows() {
+    let all = finished_printings();
+    assert_eq!(sheet_toggles(&all), [CardFinish::Foil], "only the first switches, to foil");
+    let one_finish = all.get(1..).unwrap_or_default();
+    assert!(sheet_toggles(one_finish).is_empty(), "single-finish printings switch to nothing");
+}
+
+#[test]
 fn a_toggle_turns_on_alone_and_turns_off_to_nonfoil() {
     use CardFinish::{Etched, Foil, Nonfoil};
     let all = [Nonfoil, Foil, Etched];

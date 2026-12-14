@@ -439,6 +439,7 @@ pub fn PrintingSheet(
                                     steps: PrintingSteps { index, count },
                                     printing: visible,
                                     finish: FinishChoice::offered(picks_copy, shown_finish, choose),
+                                    offered: model::sheet_toggles(&all),
                                     printing_face,
                                     turns,
                                     lift: can_lift.then_some(lift),
@@ -583,6 +584,7 @@ fn CoverFlowSheet(
                                         steps: PrintingSteps { index, count },
                                         printing: card,
                                         finish: FinishChoice::offered(picks_copy, finish, on_choose),
+                                        offered: model::sheet_toggles(&printings),
                                         printing_face,
                                         turns: printing_face.turn != FaceTurn::None,
                                         lift: can_lift.then_some(on_lift),
@@ -668,7 +670,9 @@ impl FinishChoice {
 /// with the place of the printing in view between them (`7 of 9`), where `steps` has more than
 /// one printing; then at the right a dock with the Foil and Etched toggles
 /// ([`model::finish_toggles`]) of `printing`, the printing in view, where the sheet picks a copy
-/// (`finish`), one choice with nonfoil as both off, before Image where `lift` is given and Flip
+/// (`finish`), one choice with nonfoil as both off, along with any of `offered`
+/// ([`model::sheet_toggles`]) it lacks, disabled so the dock holds still as the sheet steps, before
+/// Image where `lift` is given and Flip
 /// or Meld where the printings `turns`; then the pick alone in its dock, named `pick_label` and
 /// grayed until `changed`, where the sheet picks (`pick`). `class` places the row. A dock with
 /// nothing in it is left out, and the row draws nothing when every one would be.
@@ -678,6 +682,7 @@ pub fn PrintingDock(
     #[props(default)] steps: Option<PrintingSteps>,
     #[props(default)] printing: Option<Card>,
     #[props(default)] finish: Option<FinishChoice>,
+    #[props(default)] offered: Vec<CardFinish>,
     printing_face: PrintingFace,
     turns: bool,
     lift: Option<Callback<()>>,
@@ -690,7 +695,11 @@ pub fn PrintingDock(
         .as_ref()
         .map_or_default(|p| CardFinish::sold(&p.scryfall_data));
     let toggles = model::finish_toggles(&sold);
-    let finish = finish.filter(|_| !toggles.is_empty());
+    let kept: Vec<CardFinish> = [CardFinish::Foil, CardFinish::Etched]
+        .into_iter()
+        .filter(|f| toggles.contains(f) || offered.contains(f))
+        .collect();
+    let finish = finish.filter(|_| !kept.is_empty());
     let looks = lift.is_some() || turns;
     let steps = steps.filter(|s| s.count > 1);
     if steps.is_none() && finish.is_none() && !looks && pick.is_none() {
@@ -704,13 +713,14 @@ pub fn PrintingDock(
             if finish.is_some() || looks {
                 div { class: "action-dock",
                     if let Some(choice) = finish {
-                        for f in toggles {
+                        for f in kept {
                             FinishToggle {
                                 key: "{f}",
                                 finish: f,
-                                on: f == choice.finish,
+                                on: f == choice.finish && toggles.contains(&f),
                                 next: model::toggle_finish(choice.finish, f, &sold),
                                 on_choose: choice.on_choose,
+                                disabled: !toggles.contains(&f),
                             }
                         }
                         if looks {

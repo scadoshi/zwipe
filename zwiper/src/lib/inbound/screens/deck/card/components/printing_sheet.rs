@@ -267,6 +267,7 @@ pub(crate) fn PrintingSheet(
                     steps: several.then_some(PrintingSteps { index, count: printings_count }),
                     printing: visible_card,
                     finish: FinishChoice::offered(picks_copy, shown_finish, choose),
+                    offered: model::sheet_toggles(&printings),
                     printing_face,
                     turns,
                     lift: can_lift.then_some(lift),

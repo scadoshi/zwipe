@@ -426,6 +426,21 @@ pub fn finish_toggles(sold: &[CardFinish]) -> Vec<CardFinish> {
         .collect()
 }
 
+/// The finish toggles a sheet stepping through `printings` keeps in its dock on every step: each
+/// one any of them shows ([`finish_toggles`]), Foil before Etched. A printing without one shows
+/// it disabled, so the dock's buttons hold their places as the sheet steps.
+#[must_use]
+pub fn sheet_toggles(printings: &[Card]) -> Vec<CardFinish> {
+    let shown: Vec<CardFinish> = printings
+        .iter()
+        .flat_map(|p| finish_toggles(&CardFinish::sold(&p.scryfall_data)))
+        .collect();
+    [CardFinish::Foil, CardFinish::Etched]
+        .into_iter()
+        .filter(|f| shown.contains(f))
+        .collect()
+}
+
 /// The finish a press on the `pressed` toggle leaves, from `current`, on a printing `sold` in
 /// those finishes. An off toggle turns on, turning the other off. The on toggle turns off to the
 /// nonfoil, or, on a printing with no nonfoil, to the other toggle, so one of the pair stays on.
