@@ -36,6 +36,8 @@ fn blocks() -> Vec<Block> {
         let colors = rest[open + 1..close]
             .split(';')
             .filter_map(|decl| {
+                // A comment above a declaration lands in its piece; the declaration follows it.
+                let decl = decl.rsplit("*/").next().unwrap_or(decl);
                 let (var, value) = decl.trim().split_once(':')?;
                 Some((
                     var.trim().strip_prefix("--")?.to_owned(),
@@ -94,11 +96,14 @@ fn cap() -> f64 {
 fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
     let tones = ["success", "warning", "error"];
     let blocks = blocks();
-    assert_eq!(
-        blocks.len(),
-        components::theme_classes().len(),
-        "every theme block"
-    );
+    let mut read: Vec<&str> = blocks
+        .iter()
+        .filter_map(|(name, _)| name.strip_prefix('.'))
+        .collect();
+    read.sort_unstable();
+    let mut themes = components::theme_classes();
+    themes.sort_unstable();
+    assert_eq!(read, themes, "every theme block, beside the :root default");
     let mut bad = Vec::new();
     for (name, colors) in &blocks {
         let color = |var: &str| {
