@@ -34,7 +34,7 @@ pub const PRIVACY_INTRO_HTML: &str = r#"<p>Zwipe is a <a href="https://magic.wiz
 pub const PRIVACY_POLICY_HTML: &str = r#"<h2>Data we collect</h2>
 <ul>
 <li><strong>Account data</strong>: email address, username, and a hashed password (never stored in plaintext). When you change your email, the new address is kept as pending until you confirm it from that address, for up to 24 hours.</li>
-<li><strong>Deck data</strong>: the decks and card selections you create within the app, including cards you skip or remove per deck so they stop being suggested for that deck (you can clear this anytime from the deck's More menu).</li>
+<li><strong>Deck data</strong>: the decks and card selections you create within the app, including cards you skip or remove per deck so they stop being suggested for that deck (you can clear this anytime with Clear skips in the deck's ··· menu).</li>
 <li><strong>Session data</strong>: authentication tokens stored securely on your device.</li>
 <li><strong>Usage activity</strong>: how you interact with the app, including swiping, searches, and card decisions (adds, skips, maybes, removals). This is kept both in aggregate and per account, so the app can improve overall and personalize your experience.</li>
 <li><strong>Diagnostics</strong>: anonymous error and crash reports, covering what went wrong, which screen it happened on, the app version, and the platform. These are not linked to your account.</li>
