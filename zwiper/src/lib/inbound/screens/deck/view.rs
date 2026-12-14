@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use ::components::screen_return::{ScreenReturns, replay_entrances, use_screen_returns};
+use ::components::screen_return::{ScreenReturns, use_screen_returns};
 use components::icons::EditIcon;
 use components::{
     DeckFacts, DeckFold, DeckHead, DeckMoreActions, DeckStats, DeckViewSwitch, HeldConfirmDialog,
@@ -584,16 +584,11 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // The Cards layer stays up until its closing animation ends.
     let cards_layer = use_layer_presence(DeckView::of_route(view) == DeckView::Cards);
     // While the Cards cover the Profile it is gone, and it comes back as if entered fresh
-    // (screen_return): its entrances run again and its featured row deals again.
+    // (screen_return): its featured row deals again, and its entrances, off while covered
+    // (`profile-covered` in magic.css), start in the frame it shows.
     let profile_covered = cards_layer.shown();
     let profile_returns = use_screen_returns(profile_covered);
     use_context_provider(|| ScreenReturns(profile_returns));
-    let profile_back = profile_returns();
-    use_effect(use_reactive!(|profile_back| {
-        if profile_back > 0 {
-            replay_entrances(".deck-profile-screen");
-        }
-    }));
     // The deck as shown, kept for the next visit to it.
     use_effect(move || {
         let model = driver.model.read();
