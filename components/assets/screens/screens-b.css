@@ -432,7 +432,8 @@
 }
 
 /* The overlay takes a drawer's header: its "?" sits in the row right
-   after the title, filled as a drawer's, not in a page header's corner. */
+   after the title, filled as a drawer's, not in a page header's corner, a
+   square of the standard button height. */
 .examples-overlay > .sheet-header > .page-header-corner {
     position: relative;
     inset: auto;
@@ -440,8 +441,8 @@
     opacity: 1;
     padding: 0;
     border: none;
-    min-width: 1.75rem;
-    height: 1.75rem;
+    min-width: var(--button-h, 2.25rem);
+    height: var(--button-h, 2.25rem);
     border-radius: var(--chip-radius);
 }
 

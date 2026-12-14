@@ -1474,6 +1474,10 @@ body {
     .swipe-select-screen.web-swipe-select > .page-header :is(.page-header-support, .page-header-corner) {
         opacity: 1;
     }
+
+    .swipe-select-screen.web-swipe-select > .page-header .page-header-corner {
+        min-width: var(--button-h, 2.25rem);
+    }
 }
 
 /* ---- The card's details on a wide window ----
