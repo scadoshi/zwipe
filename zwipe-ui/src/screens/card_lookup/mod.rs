@@ -709,13 +709,22 @@ impl State {
     }
 
     /// The screen's title, for the browser tab and the folded nav: the card's name when one
-    /// shows, the [`several_title`] heading when several share a name, else [`SCREEN_TITLE`].
+    /// shows, the [`several_title`] heading when several share a name, the name the route's slug
+    /// spells while it loads, so the title barely moves when the card lands, else
+    /// [`SCREEN_TITLE`].
     #[must_use]
     pub fn screen_title(&self) -> String {
         match &self.shown {
             Shown::One(card) => card.scryfall_data.name.clone(),
             Shown::Several(_) => self.title().unwrap_or_else(|| SCREEN_TITLE.to_owned()),
-            Shown::Loading | Shown::NotFound | Shown::Failed => SCREEN_TITLE.to_owned(),
+            Shown::Loading => self
+                .open
+                .as_ref()
+                .and_then(|open| match open {
+                    Open::Named { slug } | Open::Printing { slug, .. } => name_from_slug(slug),
+                })
+                .unwrap_or_else(|| SCREEN_TITLE.to_owned()),
+            Shown::NotFound | Shown::Failed => SCREEN_TITLE.to_owned(),
         }
     }
 
@@ -724,6 +733,31 @@ impl State {
     pub fn message(&self) -> Option<&'static str> {
         (self.shown == Shown::NotFound).then_some(NOT_FOUND)
     }
+}
+
+/// Words a card name keeps lowercase after its first word.
+const LOWER_WORDS: [&str; 12] = [
+    "a", "an", "and", "as", "at", "for", "from", "in", "of", "on", "the", "to",
+];
+
+/// The name `slug` most likely spells, for the title while its card loads: its words capitalized,
+/// short joining words after the first left lowercase. `None` for an empty slug.
+fn name_from_slug(slug: &str) -> Option<String> {
+    let words: Vec<String> = slug
+        .split('-')
+        .filter(|word| !word.is_empty())
+        .enumerate()
+        .map(|(i, word)| {
+            if i > 0 && LOWER_WORDS.contains(&word) {
+                return word.to_owned();
+            }
+            let mut chars = word.chars();
+            chars.next().map_or_else(String::new, |first| {
+                first.to_uppercase().chain(chars).collect()
+            })
+        })
+        .collect();
+    (!words.is_empty()).then(|| words.join(" "))
 }
 
 /// The cards the name `slug` opens, in the server's order: its playable ones (search's playable

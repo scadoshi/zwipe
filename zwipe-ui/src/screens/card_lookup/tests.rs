@@ -69,7 +69,11 @@ fn the_copy_matches_the_app() {
 #[test]
 fn the_screen_is_titled_by_its_card_or_the_name_its_cards_share() {
     let (mut state, ticket, _) = by_name("gather-the-townsfolk", false, true);
-    assert_eq!(state.screen_title(), SCREEN_TITLE, "while it loads");
+    assert_eq!(
+        state.screen_title(),
+        "Gather the Townsfolk",
+        "while it loads, the name its slug spells"
+    );
     let _ = state.update(Action::Named {
         ticket,
         cards: vec![card("Gather the Townsfolk"), card("Gather, the Townsfolk")],
