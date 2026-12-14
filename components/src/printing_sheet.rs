@@ -3,7 +3,7 @@
 //! The printings are the cover flow: the selected one large in the middle and up to ten on each
 //! side stacked behind it, moved by the step buttons, a sideways scroll, a drag or swipe, or a tap
 //! on a side card. From the kit's modal width it fills a large modal, with Enter, a click on the
-//! middle card or `Select` picking it. Below that width it is the shared side drawer, Enter saving.
+//! middle card or `Save` picking it. Below that width it is the shared side drawer, Enter saving.
 //! Under the flow both forms show which printing it is as a card's details read
 //! ([`PrintingInfo`]): its set, then its number and artist, then its prices. Either form takes
 //! focus as it opens, so the arrow keys, `h`, `l` and Enter work at once, and hands focus back as
@@ -150,13 +150,13 @@ enum Step {
 }
 
 /// The printings of `card` from the [`PrintingsSource`] in context, opening on the one shown. With
-/// an `on_save`, the sheet picks: Select or Enter hands it the showing printing and closes, and
+/// an `on_save`, the sheet picks: Save or Enter hands it the showing printing and closes, and
 /// leaving with a different printing showing calls `on_unchanged`. Without one it only browses: no
-/// Select or Save, and Enter does nothing.
+/// Save, and Enter does nothing.
 ///
 /// Every printing shows `face`, the face `card`'s row is on, or where the host gives none the face
 /// its details drawer handed over ([`PrintingsFace`](crate::PrintingsFace)), and its melded card
-/// where the half is melded. The Flip or Meld button in Select's dock and `v` turn them all together
+/// where the half is melded. The Flip or Meld button in Save's dock and `v` turn them all together
 /// ([`PrintingFace`]); a pick is still the printing itself.
 ///
 /// With an `on_image`, the dock has an Image button and `i` does the same: it hands the host the
@@ -444,7 +444,7 @@ pub fn PrintingSheet(
                                     turns,
                                     lift: can_lift.then_some(lift),
                                     pick: (!read_only).then_some(save),
-                                    pick_label: "Save",
+                                    pick_label: model::SAVE,
                                     changed,
                                 }
                             }
@@ -461,9 +461,9 @@ pub fn PrintingSheet(
 /// to its new place as the selection moves, and the step buttons at the
 /// bottom left step one printing. `on_select` picks the centered
 /// printing; it does nothing while it is the one the sheet opened on, as
-/// the `Select` button shows. `read_only` leaves out `Select`. The flow
+/// the `Save` button shows. `read_only` leaves out `Save`. The flow
 /// draws `shown`, the printings as `printing_face` turns them, and its
-/// Flip or Meld button sits left of `Select`.
+/// Flip or Meld button sits left of `Save`.
 #[component]
 fn CoverFlowSheet(
     // The card's name, which the screen reader label carries.
@@ -589,7 +589,7 @@ fn CoverFlowSheet(
                                         turns: printing_face.turn != FaceTurn::None,
                                         lift: can_lift.then_some(on_lift),
                                         pick: (!read_only).then_some(on_select),
-                                        pick_label: "Select",
+                                        pick_label: model::SAVE,
                                         changed,
                                     }
                                 }
