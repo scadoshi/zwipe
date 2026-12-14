@@ -7957,6 +7957,10 @@ button.outcome-split:focus-visible {
 }
 
 .chip-row.deck-page-switch > * {
+    /* The kit's chips transition every property, visibility too, which would
+       keep the switch hidden a frame as the Profile comes back from under
+       the Cards. */
+    transition-property: background-color, color, border-color, box-shadow, filter;
     flex: 1 1 0;
     justify-content: center;
     min-width: 0;
