@@ -6220,9 +6220,9 @@ h3.group-heading {
 
 /* Beside a deck's name the dots are the size of its `?`. */
 .deck-head-name-tail > .more-menu-button {
-    --control-h: 1.75rem;
-    width: 1.75rem;
-    height: 1.75rem;
+    --control-h: var(--button-h);
+    width: var(--button-h);
+    height: var(--button-h);
 }
 
 /* The menu's layer takes no room in its header. */
@@ -7189,6 +7189,20 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 
 .outcome-table thead .data-table-bar:not(:last-child) {
     width: calc(var(--outcome-split-width) + 2px);
+}
+
+/* In a panel as narrow as a 320 phone's, the split bar gives up some of its
+   room and a name wraps inside its chip, so every name reads whole. */
+@container (max-width: 22rem) {
+    .outcome-table {
+        --outcome-split-width: max(6.5rem, 2 * var(--data-bar-width) + 2px);
+    }
+
+    .outcome-table tbody th > :is(.chip, .stat-chip) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-overflow: clip;
+    }
 }
 
 /* Removed stands a gap off the split bar, so it never reads as the bar's
