@@ -64,6 +64,15 @@
     white-space: nowrap;
 }
 
+/* A thin upright rule in a chip row, setting the order chips apart from the
+   sort keys before them. */
+.chip-row-rule {
+    align-self: stretch;
+    width: 1px;
+    margin: var(--space-1) var(--space-1);
+    background-color: var(--border-secondary);
+}
+
 .chip-bubble,
 .chip-bubble-error {
     display: inline-flex;

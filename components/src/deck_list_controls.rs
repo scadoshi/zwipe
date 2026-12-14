@@ -8,7 +8,7 @@ use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_ui::deck::list::{GroupBy, Show, Sort, SortBy};
 use zwipe_ui::screens::deck_list::{self, Action};
 
-use crate::{Chip, FoldCaret};
+use crate::{Chip, FoldCaret, SortDirectionChips};
 
 /// The controls for `group_by`, `sort` (offering `sort_keys`), `show` and the decks' `tags`, the
 /// tag row open while `tags_open`. `settle` marks each row for the page's settle; `tags_fold_class`
@@ -63,7 +63,7 @@ pub fn DeckListControls(
                 }
             }
         }
-        // The key chips pick, the last chip turns the order around.
+        // The key chips pick, the two after the rule pick the order.
         div { class: "chip-row", "data-settle": settle,
             span { class: "chip-row-label", {deck_list::SORT} }
             for by in sort_keys {
@@ -74,11 +74,7 @@ pub fn DeckListControls(
                     "{by.label()}"
                 }
             }
-            Chip {
-                selected: false,
-                onclick: move |_| on_action.call(Action::FlipSortDirection),
-                "{sort.direction}"
-            }
+            SortDirectionChips { direction: sort.direction, on_pick: move |_| on_action.call(Action::FlipSortDirection) }
         }
         // The colors carry their own meaning, so the row needs no label.
         div { class: "chip-row", "data-settle": settle,
@@ -109,6 +105,8 @@ pub fn DeckListControls(
         }
         if !tags.is_empty() {
             div { class: if tags_open { "collapsible open" } else { "collapsible" },
+                // Shut, its chips leave the Tab order.
+                inert: (!tags_open).then_some(true),
                 div { class: "collapsible-inner",
                     div { class: "chip-row", "data-settle": settle,
                         for (key, label) in tags {

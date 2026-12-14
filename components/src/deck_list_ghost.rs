@@ -11,7 +11,7 @@ use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_ui::deck::list::{GroupBy, Sort, SortBy};
 use zwipe_ui::screens::deck_list;
 
-use crate::{ChipGhostItem, ChipRowGhost};
+use crate::{ChipGhostItem, ChipRowGhost, sort_direction_ghosts};
 
 /// A row's chips after its name line: the format, the commander's name, the count toward the
 /// target in the bare chip's tone, then the price, each as `(tone class, words as wide as a
@@ -47,7 +47,7 @@ pub fn DeckListControlsGhost(group_by: GroupBy, sort: Sort) -> Element {
             chips: SortBy::ALL
                 .into_iter()
                 .map(|by| ChipGhostItem::words(by.label(), by == sort.by))
-                .chain(iter::once(ChipGhostItem::Text(sort.direction.to_string())))
+                .chain(sort_direction_ghosts(sort.direction))
                 .collect::<Vec<_>>(),
         }
         ChipRowGhost {

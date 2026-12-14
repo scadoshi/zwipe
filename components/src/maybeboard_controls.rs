@@ -1,8 +1,6 @@
 //! The Commanders lists' Show and Sort rows, drawn under each list's heading, and the two lists
 //! while they load.
 
-use std::iter;
-
 use dioxus::prelude::*;
 use zwipe_ui::commander::deal::LIST_PAGE_ROWS;
 use zwipe_ui::commander::maybeboard::{Sort, SortBy};
@@ -13,6 +11,7 @@ use zwipe_ui::screens::suggested_commanders::LIST_TITLE;
 
 use crate::{
     CardRowGhost, Chip, ChipGhost, ChipGhostItem, ChipRowGhost, PlainSectionGhost, QuickAddGhost,
+    SortDirectionChips, sort_direction_ghosts,
 };
 
 /// The Commanders lists' section classes: card rows that enter as a list's do, laid out as a card
@@ -44,7 +43,7 @@ pub fn MaybeboardGhost(art: bool, sort: Sort) -> Element {
                 chips: SortBy::ALL
                     .into_iter()
                     .map(|by| ChipGhostItem::words(by.label(), sort.by == by))
-                    .chain(iter::once(ChipGhostItem::Text(sort.direction.to_string())))
+                    .chain(sort_direction_ghosts(sort.direction))
                     .collect::<Vec<_>>(),
             }
             for i in 0..MAYBEBOARD_GHOST_ROWS {
@@ -104,11 +103,7 @@ pub fn SortRow(sort: Sort, on_sort: EventHandler<Sort>) -> Element {
                     "{by.label()}"
                 }
             }
-            Chip {
-                selected: false,
-                onclick: move |_| on_sort.call(Sort { direction: sort.direction.flipped(), ..sort }),
-                "{sort.direction}"
-            }
+            SortDirectionChips { direction: sort.direction, on_pick: move |direction| on_sort.call(Sort { direction, ..sort }) }
         }
     }
 }
@@ -147,12 +142,17 @@ mod tests {
         });
         let at = |label: &str| html.find(&format!(">{label}<")).unwrap_or(usize::MAX);
         let mut order: Vec<usize> = SortBy::ALL.iter().map(|by| at(by.label())).collect();
+        order.push(at(&SortDirection::Ascending.to_string()));
         order.push(at(&SortDirection::Descending.to_string()));
         assert!(
-            order.is_sorted() && order[4] < usize::MAX,
-            "keys, then the direction: {html}"
+            order.is_sorted() && order[5] < usize::MAX,
+            "keys, then both directions: {html}"
         );
-        assert_eq!(html.matches("chip selected").count(), 1, "{html}");
+        assert_eq!(html.matches("chip selected").count(), 2, "{html}");
+        assert!(
+            html.contains(&format!("chip selected\">{}<", SortDirection::Descending)),
+            "{html}"
+        );
         assert!(
             html.contains(&format!("chip selected\">{}<", SortBy::Name.label())),
             "{html}"
