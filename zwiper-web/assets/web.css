@@ -1537,6 +1537,16 @@ body {
     }
 }
 
+/* Once the window holds the card with the panel's room on both sides, the
+   card stands in the middle of the window, under the nav's own middle. */
+@media (min-width: 82rem) {
+    .web-main .web-cards-swipe.screen-content,
+    .web-swipe-select-body,
+    .web-examples-body {
+        padding-left: calc(var(--web-dock-panel-width) + 2rem);
+    }
+}
+
 /* ---- The card page's stats on a wide window ----
 
    From 1280px (media.rs's STATS_COLUMN_PX), where two docked panels and the
