@@ -321,21 +321,30 @@ code {
     color: var(--logo);
 }
 
-/* The loading outcome pages' ghost of the title and its one line. */
-.outcome-ghost-title {
-    display: block;
+/* The loading outcome pages' ghosts: the title, its one line and the button,
+   each the height of what it stands for and sitting where it will, so the
+   page does not move when the outcome arrives. A text bar is its font size,
+   centered in its 1.6 line; the gaps add the heading's and paragraph's own
+   margins to those half-leadings. Two classes, to win over the kit's
+   text-line height for bare bars. */
+.skeleton-bar.outcome-ghost-title {
     width: 11rem;
     height: 1.3125rem;
+    margin: calc(1.3125rem * 0.3) 0 calc(1.3125rem * 0.3 + var(--space-3) + 0.9rem * 0.3);
 }
 
-.outcome-ghost-button {
-    display: block;
-}
-
-.outcome-ghost-line {
-    display: block;
+.skeleton-bar.outcome-ghost-line {
     width: min(100%, 22rem);
-    height: 0.875rem;
+    height: 0.9rem;
+    margin: 0 0 calc(0.9rem * 0.3 + var(--space-5));
+}
+
+/* The button's own size: its 1rem label's line plus the padding, and the
+   width of Open the app. */
+.skeleton-bar.outcome-ghost-button {
+    flex: 0 0 auto;
+    width: 11.7rem;
+    height: calc(1rem * 1.6 + 2 * var(--space-4));
 }
 
 /* ==================
@@ -918,11 +927,6 @@ h2.panel-title {
     padding: var(--space-4);
     font-size: 1rem;
     text-decoration: none;
-}
-
-.outcome-ghost-button {
-    width: 100%;
-    height: 3.25rem;
 }
 
 /* The account link pages (reset, verify, confirm email): the outcome in the
