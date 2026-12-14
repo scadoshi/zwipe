@@ -171,7 +171,7 @@ pub fn Shell() -> Element {
         div { class: "web-shell",
             // First in the tab order, shown only while focused: moves the focus past the nav.
             a {
-                class: "skip-link",
+                class: "skip-link btn-action",
                 href: "#content",
                 onclick: move |e: MouseEvent| {
                     e.prevent_default();
