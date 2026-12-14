@@ -11,7 +11,7 @@ use dioxus::prelude::*;
 /// How far apart the matches ease in, in milliseconds.
 const STAGGER_MS: usize = 40;
 
-/// The keys on a focused match, installed once per page: ↓ and ↑ move to the next and previous
+/// The keys on a focused match, and the pane's side of its field, installed once per page: ↓ and ↑ move to the next and previous
 /// match (↑ from the first goes back to the field), and Escape goes back to the field and hands it
 /// the Escape, so the host's own Escape closes the pane; the field keeps the focus. Enter presses
 /// the focused match as any button's does. The listener runs on the window in the capture phase,
@@ -40,6 +40,27 @@ const KEYS_JS: &str = r"(() => {
     const next = e.key === 'ArrowDown' ? all[i + 1] : i > 0 ? all[i - 1] : field;
     if (next) { next.focus(); if (next !== field) next.scrollIntoView({ block: 'nearest' }); }
   }, true);
+  // A pane that would run under the on-screen keyboard (the visual viewport's foot) opens above
+  // its field instead when there is more room above.
+  const view = window.visualViewport;
+  const place = () => {
+    for (const pane of document.querySelectorAll('.match-pane')) {
+      pane.classList.remove('match-pane-up');
+      if (!view) continue;
+      const foot = view.offsetTop + view.height;
+      const r = pane.getBoundingClientRect();
+      if (r.bottom <= foot - 4) continue;
+      const host = pane.offsetParent;
+      const top = host ? host.getBoundingClientRect().top : r.top;
+      if (top - view.offsetTop > foot - r.top) pane.classList.add('match-pane-up');
+    }
+  };
+  let queued = false;
+  const later = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; place(); }); };
+  new MutationObserver((records) => {
+    for (const r of records) for (const n of r.addedNodes) if (n instanceof Element && (n.matches('.match-pane, .match-btn') || n.querySelector('.match-pane'))) { later(); return; }
+  }).observe(document.body, { childList: true, subtree: true });
+  if (view) { view.addEventListener('resize', later); view.addEventListener('scroll', later); }
 })();";
 
 /// The pane the matches float in. `class` names the host's place for it; `on_focus_out` hears

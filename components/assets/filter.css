@@ -829,6 +829,13 @@
     box-shadow: var(--shadow-md);
 }
 
+/* Where the on-screen keyboard leaves no room under the field, the pane
+   opens above it (match_pane.rs places it). */
+.match-pane.match-pane-up {
+    top: auto;
+    bottom: calc(100% + var(--space-1));
+}
+
 /* The entrance fills backwards only, so once in, a button lets go of its
    transform and its hover lift shows. */
 /* A name too long for the pane wraps inside it, at any width. */
