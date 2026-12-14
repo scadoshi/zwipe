@@ -7374,10 +7374,20 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 
 /* The removed bar: a faint track, the fill a share of the room the
    percent leaves, then the percent in the text color. */
+/* The removed bar: a track the share fills, then the figure beside it at a
+   fixed width, so every row's track is the same length and its fill reads
+   as the share at any width. */
 .outcome-removed-bar {
     display: flex;
     align-items: center;
     height: 1.15rem;
+}
+
+.outcome-removed-track {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
     overflow: hidden;
     border-radius: 4px;
     background-color: color-mix(in srgb, var(--tone) 14%, transparent);
@@ -7385,7 +7395,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 
 .outcome-removed-fill {
     flex: none;
-    width: calc((100% - 2.25rem) * var(--share) / 100);
+    width: calc(var(--share) * 1%);
     min-width: 2px;
     height: 100%;
     border-radius: 4px;
@@ -7393,9 +7403,12 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 }
 
 .outcome-removed-value {
-    padding: 0 var(--space-1);
+    flex: none;
+    width: 2.5rem;
+    padding-left: var(--space-1);
     font-size: 0.75rem;
     line-height: 1.15rem;
+    text-align: right;
     color: var(--text-primary);
 }
 
@@ -7480,13 +7493,13 @@ button.outcome-split:focus-visible {
    the split's segments on no track, the removed fill on its track. The key
    is a bar on its text line. */
 .skeleton-bar.outcome-split,
-.skeleton-bar.outcome-removed-bar {
+.skeleton-bar.outcome-removed-track {
     height: 1.15rem;
     border-radius: 4px;
     background-color: transparent;
 }
 
-.skeleton-bar.outcome-removed-bar {
+.skeleton-bar.outcome-removed-track {
     background-color: color-mix(in srgb, var(--tone) 14%, transparent);
 }
 

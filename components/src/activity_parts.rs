@@ -111,8 +111,11 @@ pub fn ActivityRatesGhost(section: model::Section) -> Element {
                     }
                 },
                 rsx! {
-                    span { class: "skeleton-bar outcome-removed-bar {tone(RateKind::Removed)}",
-                        span { class: "outcome-removed-fill", style: "--share: {GHOST_REMOVED};" }
+                    span { class: "outcome-removed-bar {tone(RateKind::Removed)}",
+                        span { class: "skeleton-bar outcome-removed-track",
+                            span { class: "outcome-removed-fill", style: "--share: {GHOST_REMOVED};" }
+                        }
+                        span { class: "outcome-removed-value" }
                     }
                 },
             ],
@@ -339,11 +342,17 @@ fn RemovedBar(removed: Option<u32>, ontoggle: EventHandler<MouseEvent>) -> Eleme
         span {
             class: "outcome-removed-bar {tone(RateKind::Removed)}",
             onclick: move |evt| ontoggle.call(evt),
-            if let Some(pct) = removed {
-                if pct > 0 {
+            // The share fills its track, and the figure sits beside the track, so the fill
+            // reads as the share of the bar at every width.
+            span { class: "outcome-removed-track",
+                if let Some(pct) = removed.filter(|pct| *pct > 0) {
                     span { class: "outcome-removed-fill", style: "--share: {pct};" }
                 }
-                span { class: "outcome-removed-value", "{pct}%" }
+            }
+            span { class: "outcome-removed-value",
+                if let Some(pct) = removed {
+                    "{pct}%"
+                }
             }
         }
     }
@@ -383,7 +392,7 @@ mod tests {
             "as many rows as the table holds: {html}"
         );
         assert_eq!(
-            html.matches("skeleton-bar outcome-removed-bar").count(),
+            html.matches("skeleton-bar outcome-removed-track").count(),
             activity::TAG_ROWS,
             "each row ghosts its removed bar: {html}"
         );
@@ -430,7 +439,12 @@ mod tests {
             "{html}"
         );
         assert_eq!(
-            html.matches("outcome-removed-value").count(),
+            html.matches(r#"class="outcome-removed-value">25%<"#).count(),
+            1,
+            "{html}"
+        );
+        assert_eq!(
+            html.matches(r#"class="outcome-removed-value"></span>"#).count(),
             1,
             "nothing added, no removed share: {html}"
         );
