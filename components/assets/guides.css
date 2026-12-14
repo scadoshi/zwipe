@@ -64,6 +64,45 @@
     animation: none;
 }
 
+/* A gallery's step lays the new shot over the one before it in one cell, so
+   the new one fades in over the old, never through an empty frame. The old
+   shot holds still, already shown, and the new one shows no ghost of its
+   own while it loads over it; once the new one is ready and has faded in,
+   the old one goes. */
+.media-stack {
+    display: grid;
+    width: 100%;
+    justify-items: center;
+    align-items: center;
+}
+
+.media-stack > .media-frame {
+    grid-area: 1 / 1;
+}
+
+.media-frame.media-leaving > img {
+    opacity: 1;
+    animation: none;
+}
+
+.media-frame:is(.media-leaving, .media-arriving) > .media-frame-sk {
+    display: none;
+}
+
+.media-frame.media-arriving {
+    z-index: 1;
+}
+
+.media-stack:has(> .media-arriving > img[data-ready]) > .media-leaving {
+    animation: media-gone 0.01s linear 0.25s forwards;
+}
+
+@keyframes media-gone {
+    to {
+        visibility: hidden;
+    }
+}
+
 @keyframes gallery-fade-in {
     from {
         opacity: 0;

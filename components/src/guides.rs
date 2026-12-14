@@ -7,6 +7,9 @@
 //! on; the screenshots load from zwipe.net on both. The pages are flat, on the page color: no
 //! panels, and a list's rows set off by rules.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 use orangui::{GalleryFooter, GalleryFrame, HintKey};
 use zwipe_core::content::Surface;
@@ -106,18 +109,37 @@ fn GuideGallery(shots: Vec<Shot>) -> Element {
         }),
     );
     let i = index().min(total.saturating_sub(1));
+    // The shot shown before this one, kept under it while it fades in: (shown, before it).
+    let trail = use_hook(|| Rc::new(Cell::new((i, None::<usize>))));
+    let (was, _) = trail.get();
+    if was != i {
+        trail.set((i, Some(was)));
+    }
+    let before = trail.get().1.and_then(|b| shots.get(b).map(|shot| (b, *shot)));
     let Some(&Shot { file, alt, caption }) = shots.get(i) else {
         return rsx! {};
     };
     let src = image_url(file);
     rsx! {
         GalleryFrame { index, total, noun: "screenshot", class: "guide-gallery-body",
-            MediaFrame { key: "{i}", size: image_size(file).into(),
-                img {
-                    src: "{src}",
-                    alt: "{alt}",
-                    loading: "lazy",
-                    draggable: false,
+            div { class: "media-stack",
+                if let Some((b, Shot { file: b_file, alt: b_alt, .. })) = before {
+                    MediaFrame { key: "{b}", size: image_size(b_file).into(), class: "media-leaving",
+                        img {
+                            src: "{image_url(b_file)}",
+                            alt: "{b_alt}",
+                            "aria-hidden": "true",
+                            draggable: false,
+                        }
+                    }
+                }
+                MediaFrame { key: "{i}", size: image_size(file).into(), class: before.map(|_| "media-arriving".to_owned()),
+                    img {
+                        src: "{src}",
+                        alt: "{alt}",
+                        loading: "lazy",
+                        draggable: false,
+                    }
                 }
             }
         }
