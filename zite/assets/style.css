@@ -1518,6 +1518,42 @@ nav .card-search-label.nav-icon svg {
     }
 }
 
+/* The arrow wears the web app's Back square (its .app-nav-back rules reach
+   zite only inside a screen's scope): 36px, the text color at 6% that
+   deepens to 14% under a mouse, its 20px chevron stroked. */
+nav > .zite-nav-back {
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    margin: 0;
+    border-radius: var(--chip-radius);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    nav > .zite-nav-back:hover {
+        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    }
+}
+
+nav > .zite-nav-back .app-nav-back-icon {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 /* Swipe mode's title sits on the web app's line, the nav's 1rem gap under
    it closed, as the web app's swipe screens start right under the header. */
 .page.zite-sets:has(> .zite-set-swipe) {
