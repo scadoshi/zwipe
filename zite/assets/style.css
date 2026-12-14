@@ -1539,6 +1539,16 @@ nav .card-search-label.nav-icon svg {
     width: 100%;
 }
 
+/* The folded menu's panel is its own stacking context under the card search
+   square (z 2), so a sheet opened from the menu (Theme) would draw under the
+   square and leave it tappable. While the menu is open the panel stacks over
+   the square, so its sheet covers the whole nav. */
+@media (max-width: 60rem) {
+    nav > .nav-panel:is(.nav-panel-open, :has(.bottom-sheet.show)) {
+        z-index: 3;
+    }
+}
+
 /* Swipe mode's back arrow rides in the nav right of the Z mark, as the web
    app's header carries it; at the fold it takes the mark's corner, and the
    card search chip starts clear of it instead of the mark. The hidden mark
