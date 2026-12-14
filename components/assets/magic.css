@@ -5719,13 +5719,15 @@ footer.site-footer {
     }
 }
 
+/* The fine print is small, so it takes the muted text color whole, which
+   holds 4.5:1 in every theme, rather than a faded subtle one. */
 footer.site-footer .site-footer-note {
     max-width: none;
     margin: var(--space-3) 0 0;
     font-size: 0.7rem;
     line-height: 1.5;
-    color: var(--text-subtle);
-    opacity: 0.75;
+    color: var(--ink-text-muted, var(--text-muted));
+    opacity: 1;
 }
 
 /* The accent marks the note's links, with no underline; they take the
