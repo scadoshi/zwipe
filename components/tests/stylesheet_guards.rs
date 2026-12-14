@@ -713,7 +713,7 @@ const SCREENS_B_ROWS: &[Row] = &[
         "",
         ".settings-row-muted > .settings-row-chips",
         Want::Lacks("pointer-events"),
-        "710f1eb65: a grayed row's chips still answer to the pointer",
+        "710f1eb65: a grayed row's chips are disabled buttons, so they refuse taps themselves and need no pointer-events block",
     ),
     (
         "",
