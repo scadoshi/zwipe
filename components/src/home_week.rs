@@ -44,7 +44,13 @@ fn chart(totals: WeekTotals) -> Element {
     let details: Vec<(usize, String)> = bars
         .iter()
         .enumerate()
-        .filter_map(|(index, bar)| Some((index, bar.detail.clone()?)))
+        .filter_map(|(index, bar)| {
+            let detail = bar.detail.as_deref()?;
+            // The hovered day's letter already shows which day; its name stays in the label read
+            // aloud, not in the line.
+            let shown = detail.split_once(": ").map_or(detail, |(_, rest)| rest);
+            Some((index, shown.to_owned()))
+        })
         .collect();
     rsx! {
         div { class: "home-week-body",
