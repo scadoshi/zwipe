@@ -101,7 +101,7 @@ pub fn DeckList() -> Element {
         }
     });
 
-    let on_create = move |_: ()| {
+    let on_create = move |(): ()| {
         let at_limit = session.peek().as_ref().is_some_and(|s| {
             s.user.email_verified_at.is_none()
                 && decks

@@ -105,9 +105,10 @@ fn header_media() -> String {
 pub fn NavSearch() -> Element {
     let search = use_web_search();
     let route: Route = use_route();
-    let page_query = match route {
-        Route::Search { q, .. } => Some(q),
-        _ => None,
+    let page_query = if let Route::Search { q, .. } = route {
+        Some(q)
+    } else {
+        None
     };
     use_page_query(search, page_query);
     rsx! {

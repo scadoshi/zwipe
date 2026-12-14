@@ -105,6 +105,10 @@ impl Driver {
     }
 
     /// Performs one effect, feeding any answer back through [`Self::dispatch`].
+    #[expect(
+        clippy::too_many_lines,
+        reason = "a flat dispatch with one short arm per effect; the work lives in the methods it calls"
+    )]
     fn perform(self, effect: Effect) {
         let Self {
             navigator,

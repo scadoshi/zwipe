@@ -220,21 +220,16 @@ pub fn Config() -> Element {
     // Served, not compiled, and already sorted by the server. The row's chips stay ghosts while
     // the list loads or after it failed.
     let picks = ub_exceptions.read();
-    let exceptions: Vec<Exception> = franchises
-        .0
-        .read()
-        .loaded()
-        .map(|offered| {
-            offered
-                .iter()
-                .map(|franchise| Exception {
-                    slug: franchise.slug.clone(),
-                    name: franchise.name.clone(),
-                    picked: picks.shown().contains(&franchise.slug),
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let exceptions: Vec<Exception> = franchises.0.read().loaded().map_or_default(|offered| {
+        offered
+            .iter()
+            .map(|franchise| Exception {
+                slug: franchise.slug.clone(),
+                name: franchise.name.clone(),
+                picked: picks.shown().contains(&franchise.slug),
+            })
+            .collect()
+    });
     drop(picks);
     let shown = Shown {
         game_colors: game_colors(),

@@ -488,7 +488,7 @@ pub(crate) fn DeckPageBody(
                     empty: loaded && shown_boards.main && no_main,
                     actions,
                     host,
-                    head: head_with(head_menu.clone()),
+                    head: head_with(head_menu),
                     controls,
                     on_close: move |()| on_leave.call(()),
                     on_hint: cards_hint.unwrap_or_else(|| Callback::new(|()| {})),

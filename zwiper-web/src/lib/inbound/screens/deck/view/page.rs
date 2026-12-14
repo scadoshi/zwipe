@@ -260,7 +260,7 @@ pub fn DeckWidePage(
                         clear_skips: ask_clear,
                         delete: ask_delete,
                         profile_ready: profile_loaded,
-                        buy_ready: buy_ready,
+                        buy_ready,
                         export_ready: has_cards,
                     }
                     .items(),
