@@ -507,6 +507,436 @@ code {
     }
 }
 
+/* ==================
+        demo
+ ==================== */
+
+/* The deck that builds itself: the stage pins under the nav while the page
+   scrolls the demo's height, and the scroll script moves the cards and sets
+   --syn and --tag (0 to 1) for the later beats' reveals. Three columns on a
+   wide window: the deck's stats, the card, the card's details. */
+.home-demo {
+    position: relative;
+    height: 700svh;
+}
+
+.home-demo-stage {
+    position: sticky;
+    top: var(--nav-height, 4.25rem);
+    height: calc(100svh - var(--nav-height, 4.25rem));
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-5) clamp(1.5rem, 4vw, 4rem);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.home-demo-line {
+    margin: 0;
+    text-align: center;
+    font-size: 1.25rem;
+}
+
+.home-demo-grid {
+    display: grid;
+    grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr) minmax(17rem, 22rem);
+    gap: 2.5rem;
+    align-items: center;
+    min-height: 0;
+}
+
+/* The panels are the app's windows: the kit's panel with an edge and its
+   shadow. */
+.home-demo .panel-card {
+    border: 1px solid var(--border-secondary);
+    box-shadow: var(--shadow-md);
+    gap: var(--space-4);
+}
+
+.home-demo-label {
+    margin: 0 0 var(--space-2);
+    font-size: 0.8rem;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.home-demo-commander {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+}
+
+.home-demo-commander img {
+    width: 3.25rem;
+    height: 3.25rem;
+    flex: none;
+    object-fit: cover;
+    object-position: 50% 22%;
+    border-radius: var(--chip-radius);
+}
+
+.home-demo-commander b {
+    display: block;
+    font-size: 0.95rem;
+}
+
+.home-demo-commander span {
+    font-size: 0.8rem;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.home-demo-count {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.home-demo-count b {
+    font-size: 2.2rem;
+    line-height: 1;
+}
+
+.home-demo-count span {
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.home-demo-meter {
+    height: 6px;
+    margin-top: var(--space-2);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    overflow: hidden;
+}
+
+.home-demo-meter i {
+    display: block;
+    height: 100%;
+    background: var(--accent-primary);
+    transition: width 160ms ease-out;
+}
+
+.home-demo-curve {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    align-items: end;
+    height: 4.5rem;
+}
+
+.home-demo-curve span {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    height: 100%;
+    gap: 4px;
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.home-demo-curve i {
+    align-self: end;
+    display: block;
+    border-radius: 3px 3px 0 0;
+    background: color-mix(in srgb, var(--text-primary) 32%, transparent);
+    transition: height 160ms ease-out;
+}
+
+.home-demo-curve span.bump i {
+    background: var(--accent-primary);
+}
+
+.home-demo-price {
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.home-demo-center {
+    position: relative;
+    display: grid;
+    height: 100%;
+    min-height: 0;
+}
+
+/* The three beats share the middle; the stage's beat says which shows. */
+.home-demo-beat {
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: var(--space-3);
+    min-height: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+}
+
+.home-demo-stage[data-beat="0"] .home-demo-beat-swipe,
+.home-demo-stage[data-beat="1"] .home-demo-beat-synergy,
+.home-demo-stage[data-beat="2"] .home-demo-beat-tags {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.35s ease;
+}
+
+.home-demo-pile {
+    position: relative;
+    width: min(20rem, 70%);
+    max-height: 100%;
+    aspect-ratio: 488 / 680;
+}
+
+.home-demo-card {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.home-demo-card:first-child {
+    opacity: 1;
+}
+
+.home-demo-card img,
+.home-demo-tag-card {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 4.75% / 3.5%;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+
+/* What the swipe does, in its action's color, only while the card moves. */
+.home-demo-stamp {
+    --c: var(--color-success);
+    position: absolute;
+    top: 12%;
+    left: 50%;
+    padding: var(--space-1) var(--space-3);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--c);
+    border: 2px solid var(--c);
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--bg-primary) 78%, transparent);
+    opacity: 0;
+    transform: translateX(-50%) rotate(-8deg) scale(var(--s, 1));
+    white-space: nowrap;
+}
+
+.home-demo-stamp[data-play="add"]::after {
+    content: "Add";
+}
+
+.home-demo-stamp[data-play="skip"] {
+    --c: var(--ink-text-muted, var(--text-muted));
+}
+
+.home-demo-stamp[data-play="skip"]::after {
+    content: "Skip";
+}
+
+.home-demo-stamp[data-play="maybe"] {
+    --c: var(--color-maybe, var(--color-warning));
+}
+
+.home-demo-stamp[data-play="maybe"]::after {
+    content: "Maybe";
+}
+
+.home-demo-step {
+    font-size: 0.75rem;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-variant-numeric: tabular-nums;
+}
+
+.home-demo-sum {
+    display: none;
+    margin: 0;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Synergy: the commander's cards in the order they are served, each row
+   arriving in turn as the scroll goes. */
+.home-demo-ranked {
+    display: grid;
+    gap: var(--space-2);
+    width: min(30rem, 100%);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-demo-ranked li {
+    display: grid;
+    grid-template-columns: 1.75rem 3rem minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    margin: 0;
+    font-size: 0.9rem;
+    opacity: clamp(0, calc(var(--syn, 0) * 12 - var(--k)), 1);
+    transform: translateX(calc((1 - clamp(0, calc(var(--syn, 0) * 12 - var(--k)), 1)) * 1.5rem));
+}
+
+.home-demo-place {
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.home-demo-ranked img {
+    width: 3rem;
+    height: 2.2rem;
+    object-fit: cover;
+    border-radius: var(--chip-radius);
+}
+
+.home-demo-ranked-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Roles: one card, its role, and the role's plain definition easing in. */
+.home-demo-tag-card {
+    width: auto;
+    height: auto;
+    max-width: min(16rem, 60%);
+    max-height: 55%;
+}
+
+.home-demo-definition {
+    max-width: 26rem;
+    margin: 0;
+    text-align: center;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    opacity: var(--tag, 0);
+    transform: translateY(calc((1 - var(--tag, 0)) * 0.75rem));
+}
+
+.home-demo .tag {
+    padding: var(--space-1) var(--space-2);
+    font-size: 0.75rem;
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+}
+
+.home-demo .tag.home-demo-role {
+    color: var(--bg-primary);
+    background: var(--accent-primary);
+}
+
+.home-demo-side {
+    align-self: center;
+}
+
+.home-demo-name {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    align-items: baseline;
+}
+
+.home-demo-name b {
+    font-size: 1.15rem;
+    line-height: 1.3;
+}
+
+.home-demo-cost {
+    flex: none;
+    margin: 0;
+}
+
+.home-demo-type {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.home-demo-text {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+
+.home-demo-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.home-demo-meta {
+    display: flex;
+    gap: var(--space-5);
+    font-size: 0.85rem;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-variant-numeric: tabular-nums;
+}
+
+.home-demo-meta b {
+    color: var(--text-primary);
+}
+
+/* A phone: the card alone in the middle with the deck's count and price
+   under it; the side panels stay out. */
+@media (max-width: 56rem) {
+    .home-demo {
+        height: 600svh;
+    }
+
+    .home-demo-stage {
+        padding: var(--space-4);
+    }
+
+    .home-demo-grid {
+        grid-template-columns: minmax(0, 1fr);
+        height: 100%;
+    }
+
+    .home-demo-deck,
+    .home-demo-side {
+        display: none;
+    }
+
+    .home-demo-pile {
+        width: min(17rem, 78%);
+    }
+
+    .home-demo-sum {
+        display: block;
+    }
+}
+
+/* Reduced motion: nothing pins or moves; the beats stand one after another
+   in flow, each at rest. */
+.home-demo[data-still] {
+    height: auto;
+}
+
+.home-demo[data-still] .home-demo-stage {
+    position: relative;
+    top: 0;
+    height: auto;
+    --syn: 1;
+    --tag: 1;
+}
+
+.home-demo[data-still] .home-demo-line {
+    display: none;
+}
+
+.home-demo[data-still] .home-demo-center {
+    gap: var(--space-6, 3rem);
+}
+
+.home-demo[data-still] .home-demo-beat {
+    grid-area: auto;
+    opacity: 1;
+    visibility: visible;
+}
+
 /* The counts as one plain line: the number in the text color, bold, before
    what it counts. On a phone each figure wraps whole. */
 .home-counts-line {

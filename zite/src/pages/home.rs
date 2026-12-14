@@ -4,7 +4,7 @@ use components::{
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
-use crate::components::{CountsLine, FeaturedFlavor, PageMeta, dismiss_flavor_overlay};
+use crate::components::{CountsLine, FeaturedFlavor, HomeDemo, PageMeta, dismiss_flavor_overlay};
 use crate::{APP_BASE, Footer, Nav, STORES};
 
 const LOGO_ASCII: &str = zwipe_core::domain::logo::ZWIPE;
@@ -185,6 +185,7 @@ pub fn Home() -> Element {
         Nav {}
         main { id: "content", class: "site-main",
             HomeSplash {}
+            HomeDemo {}
             // The featured flavor card, lifted: drag to turn it, flick to toss it, tap beside it
             // to set it down. Lives at the top level, outside `content-enter`.
             if let Some(sd) = flavor_overlay() {
@@ -196,34 +197,6 @@ pub fn Home() -> Element {
                 }
             }
             div { class: "page content-enter",
-                // The three core sells: swiping, synergy-ordered serving, and tags.
-                // Hosting basics (accounts, sync, import) are assumed service table
-                // stakes, not pitched.
-                section { class: "home-step", h2 { "Swipe to build" }
-                    ul { class: "about-bullets",
-                        li { "Right to add a card" }
-                        li { "Left to skip it" }
-                        li { "Up to save it to your maybeboard" }
-                        li { "Down to undo" }
-                        li { "Removing cards works the same way, swipe by swipe" }
-                        li { "Swipe-pick your commander, partner, background, or signature spell" }
-                    }
-                }
-                section { class: "home-step", h2 { "Served in synergy order" }
-                    ul { class: "about-bullets",
-                        li { "Most synergistic cards show first based on your selected commander" }
-                        li { "The order learns from swipes: crowd favorites rise as players build" }
-                        li { "Only cards legal in your format and colors" }
-                    }
-                }
-                section { class: "home-step", h2 { "Know what every card does" }
-                    ul { class: "about-bullets",
-                        li { "Every card labeled by role: ramp, removal, counterspell, tokens, and more" }
-                        li { "Filter your feed by what a card does" }
-                        li { "Open any tag for a plain-language definition" }
-                        li { "Built on Scryfall's community-maintained tags" }
-                    }
-                }
                 FeaturedFlavor { overlay: flavor_overlay }
                 Testimonials {}
             }
