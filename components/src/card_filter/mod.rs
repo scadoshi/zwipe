@@ -305,8 +305,19 @@ pub fn CardFilterPanel(
                                     }
                                 },
                                 "{section.title()}"
+                                // The host's key opens its own hint; its press and keys
+                                // stay with it, so it never folds the section.
                                 if let Some(info) = info {
-                                    {info}
+                                    span {
+                                        class: "accordion-trigger-key",
+                                        onclick: move |e| e.stop_propagation(),
+                                        onkeydown: move |e: Event<KeyboardData>| {
+                                            if e.key() == Key::Enter || e.key() == Key::Character(" ".into()) {
+                                                e.stop_propagation();
+                                            }
+                                        },
+                                        {info}
+                                    }
                                 }
                                 svg {
                                     class: "accordion-expand-icon",

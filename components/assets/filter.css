@@ -681,6 +681,11 @@
   margin-block: calc(-1 * var(--space-3));
 }
 
+.accordion-trigger-key {
+  display: inline-flex;
+  align-items: center;
+}
+
 .accordion-expand-icon {
   width: 20px;
   height: 20px;
