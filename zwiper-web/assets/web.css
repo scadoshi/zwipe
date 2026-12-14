@@ -155,11 +155,6 @@ body {
     overflow-y: auto;
 }
 
-/* Home's inspected hand card holds the screen still under its veil. */
-.web-main > .web-scroll-screen:has(.home-hand[data-inspect]) {
-    overflow-y: hidden;
-}
-
 .web-scroll-screen > .screen-content,
 .web-scroll-screen > .screen-content.card-swipe {
     order: 1;
@@ -482,6 +477,10 @@ body {
         height: 2.25rem;
         --card-search-open-shift: calc(-1 * (2.25rem + var(--space-2)));
         --card-search-drop-top: var(--web-nav-h, var(--app-nav-h));
+    }
+
+    .web-app-nav .card-search-nav .input-clear-btn {
+        --clear-size: 2.25rem;
     }
 
     .web-app-nav .card-search-nav:not(.card-search-header) {

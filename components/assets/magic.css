@@ -6046,7 +6046,7 @@ h3.group-heading {
 .deck-group > .deck-fold-body > .deck-fold-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--panel-gap);
+    gap: calc(var(--panel-gap) * 0.8);
 }
 
 .deck-group > .deck-fold-body {
@@ -6406,6 +6406,11 @@ nav:has(> .card-search-nav) > .nav-panel {
 
 .card-search-nav .input-clear-wrap {
     height: 100%;
+}
+
+/* The ✕ is as wide as the bar is tall, a square like every other ✕. */
+.card-search-nav .input-clear-btn {
+    --clear-size: 2rem;
 }
 
 /* Where the nav leaves the box too little room for its placeholder, the
