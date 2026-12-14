@@ -61,9 +61,10 @@ const DROP_CANONICAL_JS: &str =
 pub fn Guides() -> Element {
     use_canonical(&canonical("/guides/"));
     rsx! {
-        ScreenFrame { title: "Guides", titled: true,
+        // The shell draws the shared page title, as every other nav page's.
+        ScreenFrame { title: "Guides",
             div { class: "screen-content content-enter",
-                div { class: "web-guides", GuideIndex { href: guide_href, surface: Surface::Web } }
+                div { class: "web-guides", GuideIndex { href: guide_href, surface: Surface::Web, host_titled: true } }
             }
         }
     }

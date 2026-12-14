@@ -212,7 +212,7 @@ fn replace_search_js(search: &str) -> String {
 /// The guides index: the page's heading (left to the header bar where that
 /// carries it, [`TitleInHeader`](crate::TitleInHeader)), the filter row, and a row per
 /// guide that passes it, each linking to `href` of its slug. With none, a
-/// line saying so and a chip that clears the filter.
+/// line saying so and a button that clears the filter.
 ///
 /// The filter lives in the page address's query ([`IndexFilter`]): the index
 /// opens on the one there, so Back from a guide and a shared link both show
@@ -222,6 +222,9 @@ fn replace_search_js(search: &str) -> String {
 pub fn GuideIndex(
     href: Callback<&'static str, String>,
     #[props(default)] surface: Surface,
+    /// Leaves the "Guides" h1 to the host, which draws the shared page title above the index.
+    #[props(default)]
+    host_titled: bool,
 ) -> Element {
     let mut selected = use_signal(|| Option::<&'static str>::None);
     let mut query = use_signal(String::new);
@@ -252,7 +255,7 @@ pub fn GuideIndex(
     });
     let hits = guides::hits(selected(), &query(), surface);
     let typed = query().trim().to_owned();
-    let in_header = use_title_in_header();
+    let in_header = use_title_in_header() || host_titled;
     rsx! {
         div { class: "guide-index-head",
             if !in_header {
