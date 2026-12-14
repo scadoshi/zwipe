@@ -189,7 +189,14 @@ pub fn SettingsLists(
                     }
                 }
                 if ghost && app_icon.is_some() {
-                    SettingRow { label: config::APP_ICON, topic: HintTopic::AppIcon, ghost, crate::IconButtonGhost {} }
+                    // The row's shape with a picked icon: its theme's name, the moon, the pencil.
+                    SettingRow { label: config::APP_ICON, topic: HintTopic::AppIcon, ghost,
+                        div { class: "settings-row-value",
+                            crate::GhostText { chars: APP_ICON_NAME_CHARS }
+                            crate::IconButtonGhost {}
+                            crate::IconButtonGhost {}
+                        }
+                    }
                 } else {
                     {app_icon}
                 }
@@ -232,6 +239,9 @@ pub fn SettingsLists(
         }
     }
 }
+
+/// The App icon row's theme name ghost, in characters: a short theme name such as Gruvbox.
+const APP_ICON_NAME_CHARS: u16 = 7;
 
 /// Text that hides behind a ghost box while `ghost`, the rows loading.
 #[component]
