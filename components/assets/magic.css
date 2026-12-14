@@ -27,6 +27,18 @@
     --chip-radius: min(var(--panel-radius), calc(var(--chip-h) * 14 / 36 * var(--corner-scale, 1)));
 }
 
+/* A card's action buttons (an opened row's and the details' action rows,
+   Flip under the card) are buttons, not chips: they stand the standard
+   button height, an icon button a square of it, each rounding to it. */
+:is(.card-action-btn, .card-face-buttons > .card-flip-button) {
+    min-height: var(--button-h, 2.25rem);
+    --chip-radius: min(var(--panel-radius), calc(var(--button-h, 2.25rem) * 14 / 36 * var(--corner-scale, 1)));
+}
+
+.card-action-btn.card-action-icon {
+    min-width: var(--button-h, 2.25rem);
+}
+
 /* The app's own controls that can be pressed cast the kit's control shadow,
    as the kit's do: a button, a link, a role=button or a label that stands
    in for one (the phone nav's search square), never a span of the same
