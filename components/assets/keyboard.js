@@ -1,7 +1,8 @@
 // The on-screen keyboard. While a text field has focus and the viewport has
 // shrunk under it (Android shrinks the page, iOS the visual viewport), the
 // root carries `keyboard-up`, which hides the floating docks, and the field
-// scrolls into view if it sits under the keyboard or the header. The
+// scrolls into view if it sits under the keyboard or the header; in a
+// drawer it scrolls inside the drawer, which holds still. The
 // viewport's height with nothing focused is the reference, taken afresh
 // whenever no field has focus, so a rotation resets it. When the keyboard
 // goes down, the screen's content scrolls back to where it was when the
@@ -28,9 +29,42 @@
     // keyboard, until no field has focus.
     let held = null;
 
+    // The box a field in a drawer scrolls in: its nearest ancestor inside the
+    // drawer that scrolls, else null.
+    const scrollerIn = (field, sheet) => {
+        for (let el = field.parentElement; el && sheet.contains(el); el = el.parentElement) {
+            const y = getComputedStyle(el).overflowY;
+            if ((y === "auto" || y === "scroll") && el.scrollHeight > el.clientHeight) return el;
+        }
+        return null;
+    };
+
+    // A field in a drawer scrolls inside the drawer only, near the top of
+    // what shows of it, so its matches have room under it. The drawer holds
+    // still: while the keyboard is up, any scroll the focus gave the page is
+    // taken back, which keeps its top out from under the status bar.
+    const revealInSheet = (field, sheet) => {
+        const up = height() < resting - KEYBOARD_PX;
+        if (up && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
+        const box = scrollerIn(field, sheet);
+        if (!box) return;
+        const top = viewport ? viewport.offsetTop : 0;
+        const shown = box.getBoundingClientRect();
+        const from = Math.max(shown.top, top);
+        const to = Math.min(shown.bottom, top + height() - 8);
+        const rect = field.getBoundingClientRect();
+        if (rect.top >= from + 8 && rect.bottom <= to) return;
+        box.scrollBy({ top: rect.top - from - 16, behavior: "smooth" });
+    };
+
     const reveal = () => {
         const field = focusedField();
         if (!field) return;
+        const sheet = field.closest(".bottom-sheet");
+        if (sheet) {
+            revealInSheet(field, sheet);
+            return;
+        }
         const top = viewport ? viewport.offsetTop : 0;
         const rect = field.getBoundingClientRect();
         if (rect.top < top + HEADER_PX || rect.bottom > top + height() - 8) {
