@@ -936,29 +936,8 @@ code {
     }
 }
 
-/* Reduced motion: nothing pins or moves; the beats stand one after another
-   in flow, each at rest. */
-.home-demo[data-still] .home-demo-stage {
-    height: auto;
-    --syn: 1;
-    --tag: 1;
-}
-
-.home-demo[data-still] .home-demo-line {
-    display: none;
-}
-
-.home-demo[data-still] .home-demo-center {
-    gap: var(--space-6, 3rem);
-}
-
-.home-demo[data-still] .home-demo-beat {
-    grid-area: auto;
-    opacity: 1;
-    visibility: visible;
-}
-
-/* The pile at rest holds the card left on top after the swipes. */
+/* Reduced motion: nothing moves; the demo stands at the end of its swipes,
+   the finished deck with the card left on top. */
 .home-demo[data-still] .home-demo-card {
     opacity: 0;
 }

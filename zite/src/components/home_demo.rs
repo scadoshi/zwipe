@@ -9,7 +9,7 @@
 //! site (`home_demo.json`), so nothing waits on a session or the network. A small script keeps
 //! the clock: it moves the cards itself, every frame a function of the time played alone, and
 //! tells the page only when the swipe or the beat changes, which redraws the stats and details.
-//! With reduced motion nothing moves: the finished deck and the three beats stand in flow.
+//! With reduced motion nothing moves: the demo stands at the end of its swipes.
 
 use std::sync::LazyLock;
 
@@ -155,7 +155,7 @@ struct Frame(usize, bool, bool, bool, usize, bool);
 /// throws it. It moves the cards and the synergy and role reveals through CSS variables every
 /// frame, and sends a [`Frame`] when it changes. A first message carries the deck to show, `?c=`
 /// or random; a later `replay` message starts it over. Under reduced motion it sends one still
-/// frame and stops.
+/// marker and moves nothing.
 const PLAY_JS: &str = r"
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -250,7 +250,7 @@ pub(crate) fn HomeDemo() -> Element {
         }
         while let Ok(next) = play.recv::<serde_json::Value>().await {
             // The still frame comes as a marker: the reduced-motion page shows the finished deck
-            // and every beat at rest.
+            // at rest.
             if next.get(0).and_then(serde_json::Value::as_i64) == Some(-1) {
                 still.set(true);
                 frame.set(Frame(
