@@ -1,5 +1,5 @@
 //! A card list's Show more under its panel, which Suggested and the Maybeboard share on the app and
-//! the web: a chip in a bare box while the list offers more.
+//! the web: an action button in a bare box while the list offers more.
 
 use components::ListMore;
 use dioxus::prelude::*;
@@ -11,13 +11,13 @@ fn render(app: fn() -> Element) -> String {
 }
 
 #[test]
-fn it_shows_as_a_chip_in_a_bare_box_while_the_list_offers_more() {
+fn it_shows_as_an_action_button_in_a_bare_box_while_the_list_offers_more() {
     fn app() -> Element {
         rsx! { ListMore { offers: true, leaves: true, onclick: |()| true } }
     }
     let html = render(app);
     assert!(
-        html.contains(r#"<div class="card-list-more"><div><button type="button" class="chip">Show more</button></div></div>"#),
+        html.contains(r#"<div class="card-list-more"><div><button type="button" class="btn-action">Show more</button></div></div>"#),
         "{html}"
     );
 }

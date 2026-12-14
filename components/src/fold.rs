@@ -1,5 +1,5 @@
 //! The fold under a long chart: the rows past the first few ease open from a
-//! See more chip and shut again from See less. Shared by the deck charts so
+//! Show more chip and shut again from Show less. Shared by the deck charts so
 //! the app and the shared deck page fold the same way.
 
 use dioxus::prelude::*;
@@ -7,11 +7,11 @@ use dioxus::prelude::*;
 /// How many rows a chart shows before the rest fold away.
 pub const FOLD_AT: usize = 6;
 
-/// The See more chip's text while the fold is shut.
-pub const SEE_MORE: &str = "See more";
+/// The Show more chip's text while the fold is shut.
+pub const SEE_MORE: &str = "Show more";
 
-/// The See more chip's text while the fold is open.
-pub const SEE_LESS: &str = "See less";
+/// The Show more chip's text while the fold is open.
+pub const SEE_LESS: &str = "Show less";
 
 /// `items` split at `fold_at`: the rows always shown, then the rows behind
 /// the fold, `None` when nothing needs folding. With `fold_at` rows or fewer
@@ -49,8 +49,8 @@ pub fn Fold(open: bool, #[props(default)] subgrid: bool, children: Element) -> E
     }
 }
 
-/// The chip under a folded chart: a centered `btn-action` reading See more
-/// while the fold is shut and See less while it is open.
+/// The chip under a folded chart: a centered `btn-action` reading Show more
+/// while the fold is shut and Show less while it is open.
 #[component]
 pub fn SeeMore(open: bool, on_toggle: Callback<()>) -> Element {
     let text = if open { SEE_LESS } else { SEE_MORE };

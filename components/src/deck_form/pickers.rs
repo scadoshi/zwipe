@@ -260,7 +260,7 @@ fn PickerDrawer(
                     if let Some(on_dictionary) = on_dictionary {
                         button {
                             r#type: "button",
-                            class: "tag-chip",
+                            class: "btn-action",
                             onclick: move |_| on_dictionary.call(()),
                             "Browse"
                         }

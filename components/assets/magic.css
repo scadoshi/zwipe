@@ -6182,8 +6182,8 @@ h3.group-heading {
 /* A heading's ? is the size of the page title's, wherever it sits. */
 .group-head .info-button {
     align-self: center;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: var(--button-h);
+    height: var(--button-h);
 }
 
 .group-head .deck-fold-accessory:has(> .info-button) {

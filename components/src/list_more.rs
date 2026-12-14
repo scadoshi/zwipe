@@ -32,7 +32,7 @@ pub fn ListMore(offers: bool, leaves: bool, onclick: Callback<(), bool>) -> Elem
             div {
                 button {
                     r#type: "button",
-                    class: "chip",
+                    class: "btn-action",
                     onclick: move |_| {
                         if onclick.call(()) && leaves {
                             leaving.set(true);

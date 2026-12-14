@@ -269,7 +269,7 @@ fn LabelRow(
             label { class: "label-xs", "{shown}" }
             if let Some(field) = dictionary {
                 button {
-                    class: "chip-xs",
+                    class: "btn-action",
                     onclick: move |_| {
                         if let Some(handler) = on_dictionary {
                             handler.call(field);
