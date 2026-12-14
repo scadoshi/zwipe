@@ -68,6 +68,12 @@
     --deck-list-gap: var(--space-3);
 }
 
+/* The Tags fold chip and the tags it keeps in view while folded are items of
+   the Show row. */
+.deck-tags-fold {
+    display: contents;
+}
+
 .deck-list-stack .chip-row {
     row-gap: var(--deck-list-gap);
     margin-bottom: var(--deck-list-gap);

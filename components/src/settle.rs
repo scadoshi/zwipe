@@ -64,7 +64,7 @@ const ENTRANCES: &str = "row-enter, content-enter, content-enter-delayed, chip-i
 /// list's Tags fold. A watch over a fold slides the rows under it from where
 /// they were while the fold's own height transition still moves them, which
 /// jitters.
-pub const NOT_TRIGGERS: &str = ".deck-fold-all, .web-deck-tags-fold";
+pub const NOT_TRIGGERS: &str = ".deck-fold-all, .deck-tags-fold";
 
 /// The keys that start a watch outside a text field, as `KeyboardEvent.key`:
 /// the deck page's undo, board moves, star and quantity steps.

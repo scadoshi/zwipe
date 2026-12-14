@@ -212,11 +212,11 @@ mod tests {
     #[test]
     fn the_kept_pick_sits_in_the_fold_class_span() {
         let html = render(Case {
-            tags_fold_class: Some("web-deck-tags-fold"),
+            tags_fold_class: Some("deck-tags-fold"),
             ..case()
         });
         let span = html
-            .find(r#"<span class="web-deck-tags-fold">"#)
+            .find(r#"<span class="deck-tags-fold">"#)
             .expect("the span");
         let fold = html.find("collapsible").expect("the tag fold");
         let kept = html.find(">Ramp<").expect("the kept pick");

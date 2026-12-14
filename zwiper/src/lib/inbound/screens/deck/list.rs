@@ -15,7 +15,7 @@
 use std::collections::HashSet;
 
 use components::icons::{self};
-use components::{DeckGroups, DeckListControls, DockAction, LoadFailed};
+use components::{DeckGroups, DeckListControls, DockAction, LoadFailed, use_settle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -148,6 +148,7 @@ fn route(destination: Destination) -> Router {
 /// Screen displaying all user's decks with navigation to view/edit.
 #[component]
 pub fn DeckList() -> Element {
+    use_settle();
     let sort_memory: DeckSortMemory = use_context();
     let driver = Driver {
         model: use_signal(|| State::with_sort(*sort_memory.0.peek())),
@@ -214,7 +215,8 @@ pub fn DeckList() -> Element {
                 OneTimeHintDialog { open: decks_hint_open, hint: OneTimeHint::DeckList }
 
                 div { class: "screen-content",
-                div { class: "flex-col deck-list-stack",
+                // The decks settle into place on a sort, a regroup or a filter.
+                div { class: "flex-col deck-list-stack", "data-settle-scope": "",
                     // Same wrapper as the deck cards and maybeboard screens,
                     // so the console starts at the same distance from the
                     // header on all three.
@@ -235,6 +237,8 @@ pub fn DeckList() -> Element {
                             show,
                             tags: tags_present,
                             tags_open,
+                            settle: true,
+                            tags_fold_class: "deck-tags-fold",
                             on_action: move |action| driver.dispatch(action),
                         }
                     }

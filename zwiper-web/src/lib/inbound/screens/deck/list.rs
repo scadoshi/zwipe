@@ -156,7 +156,7 @@ pub fn DeckList() -> Element {
                             tags: tags_present,
                             tags_open: tags_open(),
                             settle: true,
-                            tags_fold_class: "web-deck-tags-fold",
+                            tags_fold_class: "deck-tags-fold",
                             on_action: move |action| match action {
                                 Action::PickGroupBy(option) => group_by.set(option),
                                 Action::PickSort(by) => {
@@ -238,7 +238,7 @@ mod tests {
             .map(str::trim)
             .collect();
         assert!(
-            skipped.contains(&".web-deck-tags-fold"),
+            skipped.contains(&".deck-tags-fold"),
             "the settle's non-triggers {skipped:?} leave out the Tags fold"
         );
     }

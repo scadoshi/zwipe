@@ -1876,17 +1876,12 @@ body {
 
 /* ---- Deck list ---- */
 
-/* The app's column below the breakpoint. The Tags fold chip and the tags it
-   keeps in view while folded are items of the Show row. */
+/* The app's column below the breakpoint. */
 .web-deck-list {
     max-width: 40rem;
     width: 100%;
     padding: 0 var(--space-4);
     box-sizing: border-box;
-}
-
-.web-deck-tags-fold {
-    display: contents;
 }
 
 @media (min-width: 900px) {
