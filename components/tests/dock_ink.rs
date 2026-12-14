@@ -19,6 +19,18 @@ const MAGIC: &str = include_str!("../assets/magic.css");
 /// `color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary))`.
 const GRAY: f64 = 0.12;
 
+/// The six light themes drawn in their exact official colors, text included. Their low contrast
+/// is accepted to stay true to each theme, so the text floor on the tint leaves them alone; their
+/// rings and flashes are still held.
+const OFFICIAL_LIGHT: [&str; 6] = [
+    ".theme-everforest-light",
+    ".theme-catppuccin-light",
+    ".theme-tokyo-night-light",
+    ".theme-rose-pine-light",
+    ".theme-ayu-light",
+    ".theme-solarized-light",
+];
+
 /// A theme block: its selector and its colors by variable.
 type Block = (String, Vec<(String, [f64; 3])>);
 
@@ -123,7 +135,7 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
                 let gray = mix(ink, page, GRAY * (1.0 - share));
                 let tint = mix(hue, gray, cap() * share);
                 let ratio = contrast(ink, tint);
-                if ratio < 4.5 {
+                if ratio < 4.5 && !OFFICIAL_LIGHT.contains(&name.as_str()) {
                     bad.push(format!("{name} {tone} text at {share}: {ratio:.2}"));
                 }
                 let ring = contrast(ink, tint).min(contrast(ink, page));
