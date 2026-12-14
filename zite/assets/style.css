@@ -396,21 +396,29 @@ code {
     margin: 0;
 }
 
-/* The line and the counts stand on the card wall, so each glyph carries a
-   faint halo in the page color: over a busy card the counts measured under
-   4.5:1 without it. The mark carries none. */
-.home-intro-hero :is(.tagline, .home-counts-line) {
+/* The hero's lines stand on the card wall, so every glyph carries a halo in
+   the page color: tight layers that settle the pixels right around each
+   stroke on the page color, then a soft one so no edge shows. Over a busy
+   card the counts, the accent words and the chips measured about 3:1 with a
+   thin one. The mark carries none. */
+.home-intro-hero :is(.tagline, .home-counts-line, .hero-chip, .link-btn) {
     text-shadow:
-        0 0 0.2rem var(--bg-primary),
-        0 0 0.5rem color-mix(in srgb, var(--bg-primary) 70%, transparent);
+        0 0 1px var(--bg-primary),
+        0 0 2px var(--bg-primary),
+        0 0 3px var(--bg-primary),
+        0 0 6px var(--bg-primary),
+        0 0 12px color-mix(in srgb, var(--bg-primary) 60%, transparent);
 }
 
 .home-intro-hero .hero-chips {
     margin: 0;
 }
 
+/* What each count counts reads in the text color here, as the muted gray
+   fell under 4.5:1 over the wall even with the halo. */
 .home-intro-hero .home-counts-line {
     margin: var(--space-2) 0 0;
+    color: var(--text-primary);
 }
 
 /* The entrance and the dissolve. The line, the buttons and the counts wait
