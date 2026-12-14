@@ -7485,7 +7485,9 @@ button.outcome-split:focus-visible {
 }
 
 /* The logo alone on the blank page, centered, until the header comes in. It
-   dissipates: it blurs and fades. */
+   shows at once and decodes in; it leaves by fizzling back to blank, the
+   glyphs' own way out, and the fade only takes the last of the noise. Under
+   reduced motion the art shows whole and fades. */
 .opening-logo {
     position: fixed;
     inset: 0;
@@ -7493,7 +7495,17 @@ button.outcome-split:focus-visible {
     display: grid;
     place-content: center;
     pointer-events: none;
-    transition: opacity 0.9s ease, filter 0.9s ease, visibility 0s linear 0.9s;
+    transition: opacity 0.15s ease 0.35s, visibility 0s linear 0.5s;
+}
+
+.opening[data-logo="show"] .opening-logo {
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .opening-logo {
+        transition: opacity 0.9s ease, visibility 0s linear 0.9s;
+    }
 }
 
 .opening-logo > .logo {
@@ -7510,7 +7522,6 @@ button.outcome-split:focus-visible {
 .opening[data-logo="gone"] .opening-logo {
     opacity: 0;
     visibility: hidden;
-    filter: blur(8px);
 }
 
 /* A ball of cards seen from inside, fixed behind the page. The eye sits behind

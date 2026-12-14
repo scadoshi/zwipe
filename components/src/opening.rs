@@ -1,6 +1,7 @@
 //! The opening sequence of the signed-out entry: the logo alone on a blank
 //! page, then the cards swoop in to form a sphere behind the screen, then the
-//! header appears, the logo dissipates and the pane eases in.
+//! header appears, the logo fizzles out and the pane eases in. The logo decodes in out of noise
+//! as it appears and runs the same waves back to blank as it leaves.
 //!
 //! [`OpeningState`] is the whole sequence as a pure machine; [`Opening`] is
 //! the provider and the layer that runs it. The layer is a ball of cards in
@@ -16,9 +17,9 @@
 use std::time::Duration;
 
 use dioxus::prelude::*;
+use orangui_core::decode;
 use zwipe_core::domain::logo;
 
-use crate::Decode;
 use crate::opening_art::ART;
 use crate::swipe_stack::sleep;
 
@@ -512,7 +513,12 @@ pub fn Opening(children: Element) -> Element {
             div { class: "opening-logo", "aria-hidden": "true",
                 // The ghost holds the art's full size while it decodes, so the logo never drifts.
                 div { class: "logo opening-logo-ghost", {logo::ZWIPE} }
-                div { class: "logo", Decode { text: logo::ZWIPE } }
+                div { class: "logo",
+                    Mark {
+                        shown: known && now.logo_shown(),
+                        still: now.motion() == Motion::Fade,
+                    }
+                }
             }
             div {
                 class: "opening-sphere",
@@ -540,6 +546,53 @@ pub fn Opening(children: Element) -> Element {
             {children}
         }
     }
+}
+
+/// The opening's logo. It is blank until `shown`, then decodes in out of noise, left to right,
+/// and once `shown` goes false it fizzles: the same two waves run the other way, the art turning
+/// to noise and the noise clearing, as a [`crate::Decode`] does inside a splash. A pass that is
+/// overtaken stops where it is and the next one carries on from there. `still` (reduced motion)
+/// skips both passes: the art shows whole and the stylesheet fades it.
+#[component]
+fn Mark(shown: bool, still: bool) -> Element {
+    let mut art = use_signal(|| decode::blank(logo::ZWIPE));
+    // Whether the logo has decoded in, so only a logo that was on the page fizzles.
+    let mut entered = use_signal(|| false);
+    // Bumped by every pass, so a running pass sees it has been overtaken.
+    let mut pass = use_signal(|| 0_u32);
+    use_effect(use_reactive!(|shown, still| {
+        let mine = pass.peek().wrapping_add(1);
+        pass.set(mine);
+        if still {
+            art.set(logo::ZWIPE.to_string());
+            return;
+        }
+        let (ms, frame_at): (u32, fn(&str, usize, usize) -> String) = if shown {
+            entered.set(true);
+            (decode::DURATION_MS, decode::entry_frame)
+        } else if *entered.peek() {
+            (decode::EXIT_MS, decode::exit_frame)
+        } else {
+            return;
+        };
+        spawn(async move {
+            let frames = decode::frames(u64::from(ms));
+            let tick = Duration::from_millis(u64::from(decode::TICK_MS));
+            for frame in 1..=frames {
+                sleep(tick).await;
+                if *pass.peek() != mine {
+                    return;
+                }
+                art.set(frame_at(logo::ZWIPE, frame, frames));
+            }
+            art.set(if shown {
+                logo::ZWIPE.to_string()
+            } else {
+                decode::blank(logo::ZWIPE)
+            });
+        });
+    }));
+    rsx! { "{art}" }
 }
 
 #[cfg(test)]
