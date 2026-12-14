@@ -10,6 +10,7 @@ use dioxus::prelude::*;
 use zwipe_core::domain::deck::Board;
 
 use crate::copy_room::can_add_copy;
+use crate::step_glyph::{StepGlyph, StepSign};
 use crate::{FlagButton, StarButton};
 
 /// A deck card's editing actions, for a host that lays them out with its
@@ -74,7 +75,8 @@ pub(crate) fn CardStepper(qty: i32, on_qty_change: EventHandler<i32>) -> Element
                     evt.stop_propagation();
                     on_qty_change.call(-1);
                 },
-                "-"
+                "aria-label": "One fewer",
+                StepGlyph { sign: StepSign::Minus }
             }
             span { class: "card-action-count", "{qty}" }
             button {
@@ -84,7 +86,8 @@ pub(crate) fn CardStepper(qty: i32, on_qty_change: EventHandler<i32>) -> Element
                     evt.stop_propagation();
                     on_qty_change.call(1);
                 },
-                "+"
+                "aria-label": "One more",
+                StepGlyph { sign: StepSign::Plus }
             }
         }
     }

@@ -24,6 +24,7 @@ use crate::color_bars::{ColorBars, mana_var};
 use crate::fold::{FOLD_AT, Fold, SeeMore, fold_split};
 use crate::kept::{KeptChips, use_kept_if};
 use crate::role_tags::{OtagDef, RoleTags};
+use crate::step_glyph::{StepGlyph, StepSign};
 
 /// A chart's title, a sentence-case h3 centered over each flattened chart
 /// block, one level under the fold or section heading that holds the chart.
@@ -646,7 +647,8 @@ pub fn DrawOdds(
                     class: "stepper-btn",
                     disabled: turn() == 0,
                     onclick: move |_| { let t = turn(); if t > 0 { turn.set(t - 1); stepped.set(true); } },
-                    "-"
+                    "aria-label": "Earlier turn",
+                    StepGlyph { sign: StepSign::Minus }
                 }
                 div { class: "chart-label",
                     h3 { class: "chart-title", "{heading}" }
@@ -656,7 +658,8 @@ pub fn DrawOdds(
                     class: "stepper-btn",
                     disabled: turn() >= MAX_TURN,
                     onclick: move |_| { let t = turn(); if t < MAX_TURN { turn.set(t + 1); stepped.set(true); } },
-                    "+"
+                    "aria-label": "Later turn",
+                    StepGlyph { sign: StepSign::Plus }
                 }
             }
             for (index, (label, pct)) in shown_rows.iter().copied().enumerate() {

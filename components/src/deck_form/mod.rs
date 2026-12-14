@@ -20,6 +20,7 @@ pub use self::pickers::DeckFormPickers;
 pub use self::skeleton::DeckFormSkeleton;
 use self::slot_field::SlotField;
 use crate::hint::{HintButton, open_topic};
+use crate::step_glyph::{StepGlyph, StepSign};
 use crate::{ClearWrap, ClearX, Pressable, TagChoice, TagSelector, TextInput};
 
 /// One option button: a squircle in the neutral fill, the accent fill while `on`.
@@ -210,7 +211,7 @@ pub fn DeckFields(
                             r#type: "button",
                             "aria-label": "Fewer lands",
                             onclick: move |_| on_action.call(Action::StepLand(Step::Down)),
-                            "\u{2212}"
+                            StepGlyph { sign: StepSign::Minus }
                         }
                         span {
                             class: if model::land_target_is_placeholder(values.land_target, format) { "land-value text-muted" } else { "land-value" },
@@ -221,7 +222,7 @@ pub fn DeckFields(
                             r#type: "button",
                             "aria-label": "More lands",
                             onclick: move |_| on_action.call(Action::StepLand(Step::Up)),
-                            "+"
+                            StepGlyph { sign: StepSign::Plus }
                         }
                     }
                 }

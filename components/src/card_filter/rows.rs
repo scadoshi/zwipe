@@ -14,6 +14,7 @@ use zwipe_ui::stores::catalog::Catalog;
 use zwipe_ui::toast::Toast;
 
 use super::raise;
+use crate::step_glyph::{StepGlyph, StepSign};
 use crate::{Chip, ClearWrap, ClearX};
 
 /// Whether `field` is the box `/` focuses as its section opens ([`super::open_at_name`]).
@@ -361,9 +362,9 @@ fn StepperRow(mut draft: Signal<FilterDraft>, step: StepRow) -> Element {
                 .map_or_else(|| "-".to_owned(), |v| v.to_string());
             rsx! {
                 div { class: "stepper",
-                    button { class: "stepper-btn", onclick: move |_| stat.step_exact(&mut draft.write().draft, -1), "-" }
+                    button { class: "stepper-btn", onclick: move |_| stat.step_exact(&mut draft.write().draft, -1), "aria-label": "One fewer", StepGlyph { sign: StepSign::Minus } }
                     span { class: "stepper-value", "{shown}" }
-                    button { class: "stepper-btn", onclick: move |_| stat.step_exact(&mut draft.write().draft, 1), "+" }
+                    button { class: "stepper-btn", onclick: move |_| stat.step_exact(&mut draft.write().draft, 1), "aria-label": "One more", StepGlyph { sign: StepSign::Plus } }
                 }
             }
         }
@@ -394,9 +395,9 @@ fn StepperRow(mut draft: Signal<FilterDraft>, step: StepRow) -> Element {
 fn RangeStepper(mut draft: Signal<FilterDraft>, stat: Stat, end: End, shown: String) -> Element {
     rsx! {
         div { class: "stepper",
-            button { class: "stepper-btn", onclick: move |_| stat.step_range(&mut draft.write().draft, end, -1), "-" }
+            button { class: "stepper-btn", onclick: move |_| stat.step_range(&mut draft.write().draft, end, -1), "aria-label": "One fewer", StepGlyph { sign: StepSign::Minus } }
             span { class: "stepper-value", "{shown}" }
-            button { class: "stepper-btn", onclick: move |_| stat.step_range(&mut draft.write().draft, end, 1), "+" }
+            button { class: "stepper-btn", onclick: move |_| stat.step_range(&mut draft.write().draft, end, 1), "aria-label": "One more", StepGlyph { sign: StepSign::Plus } }
         }
     }
 }

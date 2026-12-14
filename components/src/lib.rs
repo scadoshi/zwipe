@@ -186,6 +186,7 @@ mod stack_push;
 mod stacks_ghost;
 mod staple_decks_chip;
 mod stats_strip_ghost;
+mod step_glyph;
 mod suggestion_reasons;
 mod swipe_labels;
 mod swipe_lean;

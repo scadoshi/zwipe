@@ -165,7 +165,7 @@ fn PickedYear(heading: String, on_action: EventHandler<Action>) -> Element {
             "aria-label": "Remove {heading}",
             onclick: move |_| on_action.call(Action::PickYear(year.clone())),
             "{heading}"
-            span { class: "set-year-x", "aria-hidden": "true", "\u{00d7}" }
+            span { class: "set-year-x", "aria-hidden": "true" }
         }
     }
 }
