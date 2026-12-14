@@ -40,8 +40,9 @@
     };
 
     // A field scrolls inside its own box only (a drawer's body, a screen's
-    // content), near the top of what shows of it, so its matches have room
-    // under it; in a screen it keeps clear of the header. The page itself
+    // content): in a drawer near the top of what shows of it, so its matches
+    // have room under it; in a screen just clear of the keyboard and the
+    // header. The page itself
     // holds still: while the keyboard is up, any scroll the focus gave the
     // window is taken back, which keeps a drawer's top and the header out
     // from under the status bar.
@@ -66,6 +67,13 @@
         const to = Math.min(shown.bottom, top + height() - 8);
         const rect = field.getBoundingClientRect();
         if (rect.top >= from + 8 && rect.bottom <= to) return;
+        // In a screen the content moves only as far as clears the field of the
+        // keyboard, so the rest of the screen keeps its place; its matches
+        // open above it when there is more room there.
+        if (!sheet && rect.top >= from + 8) {
+            box.scrollBy({ top: rect.bottom - to + 8, behavior: "smooth" });
+            return;
+        }
         box.scrollBy({ top: rect.top - from - 16, behavior: "smooth" });
     };
 

@@ -32,13 +32,6 @@ pub fn QuickAdd(
                     value: query,
                     clear_label: "Clear the search",
                     on_clear: move |()| onclear(()),
-                    // Scroll back to the top on focus so the bar and the
-                    // results that open under it are in view.
-                    on_focus: move |_| {
-                        let _ = document::eval(
-                            "const el = document.querySelector('.screen-content'); if (el) el.scrollTo({ top: 0, behavior: 'smooth' });",
-                        );
-                    },
                     on_input: oninput,
                 }
             }
