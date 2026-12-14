@@ -1457,7 +1457,7 @@
     width: 1.375rem;
     height: 1.375rem;
     border-radius: calc(1.375rem * 14 / 36 * var(--corner-scale, 1));
-    background-color: color-mix(in srgb, var(--color-warning) 16%, transparent);
+    background-color: color-mix(in srgb, var(--color-warning) 12%, transparent);
     color: var(--ink-color-warning, var(--color-warning));
     font-weight: 700;
     font-size: 0.875rem;

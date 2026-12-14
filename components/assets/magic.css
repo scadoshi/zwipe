@@ -7116,7 +7116,7 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 }
 
 .outcome-skipped {
-    --tone: color-mix(in srgb, var(--text-primary) 80%, transparent);
+    --tone: color-mix(in srgb, var(--text-primary) 90%, transparent);
 }
 
 .outcome-maybed {
@@ -7146,7 +7146,7 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
 }
 
 /* A segment's percent sits inside it in its fill's own ink: the page's
-   color on the skipped gray, which the gray's 80% share keeps at 4.5:1. */
+   color on the skipped gray, which the gray's 90% share keeps at 4.5:1. */
 .outcome-seg-value {
     display: block;
     padding: 0 var(--space-1);
