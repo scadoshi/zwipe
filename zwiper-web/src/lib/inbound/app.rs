@@ -331,9 +331,8 @@ fn back_after_escape<T>(closed: bool, back: Option<T>) -> Option<T> {
 /// leaves the field, except a name field (`.match-field`: the card search's box, Quick add, a
 /// filter picker) with its matches open, whose Escape closes them and keeps the text and the
 /// cursor there; a second Escape leaves it with its text kept,
-/// and in an open sheet a name field with its matches shut or an empty field (the theme
-/// search, the Filter drawer's Name contains as `/` opens it), whose Escape the
-/// kit's sheet takes to close; anywhere else it sends `true` to the root, which closes
+/// and in an open sheet any field with no matches open (the theme search, the Filter drawer's
+/// Name contains, filled or not), whose Escape the kit's sheet takes to close; anywhere else it sends `true` to the root, which closes
 /// the top overlay unless it is the deck's Cards layer ([`EscKeeps`]), or,
 /// with nothing to close on a deck's Add, Remove or Edit, goes back as the
 /// screen's Back button does. Enter with nothing focused submits the page's form when it has exactly
@@ -368,7 +367,7 @@ document.addEventListener('keydown', (e) => {
         for (let up = focus && focus.parentElement, depth = 0; nameField && !matches && up && depth < 4; up = up.parentElement, depth += 1) {
             if (up.querySelector('.match-pane, .card-search-results')) matches = up.querySelectorAll('input, textarea').length === 1;
         }
-        if (inField && focus.closest('.bottom-sheet.show') && !matches && (nameField || !(focus.value || '').trim())) return;
+        if (inField && focus.closest('.bottom-sheet.show') && !matches) return;
         e.preventDefault();
         if (inField) {
             if (!focus.closest('.card-search') && !matches) focus.blur();
