@@ -329,8 +329,9 @@ fn back_after_escape<T>(closed: bool, back: Option<T>) -> Option<T> {
 /// Escape and Enter, and the kit's theme sheet handles its arrows and
 /// Enter, so this one steps aside. Otherwise Escape in a text field only
 /// leaves the field, except the card search's box, whose own Escape empties it
-/// and keeps the cursor there, and an empty theme search, whose Escape the kit's
-/// sheet takes to close; anywhere else it sends `true` to the root, which closes
+/// and keeps the cursor there, and an empty field in an open sheet (the theme
+/// search, the Filter drawer's Name contains as `/` opens it), whose Escape the
+/// kit's sheet takes to close; anywhere else it sends `true` to the root, which closes
 /// the top overlay unless it is the deck's Cards layer ([`EscKeeps`]), or,
 /// with nothing to close on a deck's Add, Remove or Edit, goes back as the
 /// screen's Back button does. Enter with nothing focused submits the page's form when it has exactly
@@ -353,7 +354,7 @@ document.addEventListener('keydown', (e) => {
     const focus = document.activeElement;
     const inField = focus && focus.closest('input, textarea, select, [contenteditable="true"]');
     if (e.key === 'Escape') {
-        if (inField && focus.matches('.theme-search') && !focus.value.trim()) return;
+        if (inField && focus.closest('.bottom-sheet.show') && !(focus.value || '').trim()) return;
         e.preventDefault();
         if (inField) {
             if (!focus.closest('.card-search')) focus.blur();
