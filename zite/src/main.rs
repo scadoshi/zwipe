@@ -22,8 +22,6 @@ pub use zwipe_core::domain::site::{API_BASE, APP_BASE, DISCORD_URL, SUPPORT_EMAI
 use crate::components::{NavCardSearch, use_demo_keep};
 
 const STYLE: Asset = asset!("/assets/style.css");
-/// The kit's input rules the card filter's sheet draws with, which zite
-/// otherwise does not load.
 const FAVICON: Asset = asset!("/assets/favicon.ico");
 const FAVICON_16: Asset = asset!("/assets/favicon-16x16.png");
 const FAVICON_32: Asset = asset!("/assets/favicon-32x32.png");

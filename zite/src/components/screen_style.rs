@@ -4,7 +4,7 @@
 
 use std::sync::LazyLock;
 
-use components::{DECK_PAGE_CSS, FILTER_CSS, SCREENS_CSS};
+use components::{APP_CSS, DECK_PAGE_CSS, FILTER_CSS, SCREENS_CSS};
 use dioxus::prelude::*;
 
 /// Where the screen rules apply: Home's demo screen and the layer its sheets open in, and a Sets
@@ -15,6 +15,30 @@ const SCOPE: &str = ".home-demo-screen, .home-demo-layer, .zite-screen, .zite-la
 /// hold one, the font `@import` dropped (the site loads the mana font itself) and the rest inside
 /// the scope.
 static SCOPED_CSS: LazyLock<String> = LazyLock::new(|| scoped_css(SCREENS_CSS, SCOPE));
+
+/// Where the kit's field rules start and end in [`APP_CSS`]: its Inputs section, up to its Labels
+/// section.
+const KIT_INPUTS_START: &str = "/* ---- Inputs ---- */";
+/// See [`KIT_INPUTS_START`].
+const KIT_INPUTS_END: &str = "/* ---- Labels";
+
+/// The kit's field rules (`.input`, the 36px `.input-compact` and the fields in a sheet), which
+/// the apps take from [`APP_CSS`] and zite, loading none of it, otherwise lacks, so the card
+/// filter's text fields would draw as the browser's. Nested under `:where(SCOPE)` rather than
+/// `@scope`: a scoped rule beats an unscoped one of equal weight wherever it loads, and the
+/// filter's own field rules (`.input-narrow`) must still override these as they do in the apps.
+static KIT_INPUTS_CSS: LazyLock<String> = LazyLock::new(|| kit_inputs_css(APP_CSS, SCOPE));
+
+/// The Inputs section of the kit's `css`, nested under `:where(scope)`; empty when the section's
+/// markers are missing.
+fn kit_inputs_css(css: &str, scope: &str) -> String {
+    let section = css
+        .find(KIT_INPUTS_START)
+        .and_then(|start| css.get(start..))
+        .and_then(|from| from.find(KIT_INPUTS_END).and_then(|end| from.get(..end)))
+        .unwrap_or_default();
+    format!(":where({scope}) {{\n{section}\n}}\n")
+}
 
 /// The deck page's card rules (the Stacks grid the Sets pages' cards sit in, and the details
 /// drawer with no scrim), scoped to the Sets pages only.
@@ -86,12 +110,15 @@ fn block_end(css: &str) -> Option<usize> {
     None
 }
 
-/// The scoped screen rules ([`SCOPED_CSS`]) and the card filter's, in a component of their own
-/// that never redraws, since a style element's content can't change once it is in.
+/// The kit's field rules ([`KIT_INPUTS_CSS`]), the scoped screen rules ([`SCOPED_CSS`]) and the
+/// card filter's, in the apps' order, in a component of their own that never redraws, since a
+/// style element's content can't change once it is in.
 #[component]
 pub(crate) fn ScreenStyle() -> Element {
+    let inputs = KIT_INPUTS_CSS.as_str();
     let css = SCOPED_CSS.as_str();
     rsx! {
+        document::Style { {inputs} }
         document::Style { {css} }
         document::Style { {FILTER_CSS} }
     }
@@ -118,5 +145,15 @@ mod tests {
         assert!(out.find("@keyframes spin").unwrap() < scope_at, "{out}");
         assert!(!out.contains("@import") && !out.contains("a note"), "{out}");
         assert!(out.get(scope_at..).unwrap().contains(".a { color: red; }"), "{out}");
+    }
+
+    #[test]
+    fn the_kit_s_field_rules_are_found_and_nested_under_the_scope() {
+        let out = kit_inputs_css(APP_CSS, ".s");
+        assert!(out.starts_with(":where(.s) {"), "{out}");
+        for rule in [".input {", ".input-compact {", ".input:focus {"] {
+            assert!(out.contains(rule), "missing {rule} in {out}");
+        }
+        assert!(!out.contains(".label {") && !out.contains(".hint-"), "{out}");
     }
 }
