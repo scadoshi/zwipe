@@ -1,71 +1,45 @@
-//! Home's self-playing demo under the intro: a deck builds itself. Once the section is half on
-//! screen it plays on its own clock through three beats, one line of text each, and pauses while
-//! it is scrolled away. First the cards are swiped in the middle (add, skip, maybe) while the
-//! deck's stats tick at the left and the card on top's details change at the right, as on the
-//! wide swipe screen. Then the commander's cards line up in synergy order, and last a card shows
-//! its role with the role's plain definition. At the end a Replay button starts it over.
+//! Home's self-playing demo under the hero: the web app's wide Add cards screen, built from the
+//! same components, swiping a deck together on its own. Once the section is half on screen a
+//! small script drags the top card nine times (add, skip, maybe) with the real swipe gesture, so
+//! the card moves, the dock's button for its way fills as the drag nears the commit distance and
+//! flashes as the card goes, the Deck drawer's charts take each added card and the details follow
+//! the card on top. It pauses while scrolled away and ends on a Replay button. With reduced
+//! motion nothing moves: the screen stands at the end of its swipes.
 //!
-//! The deck is a commander from a short demo list with ten of its synergy cards, baked into the
-//! site (`home_demo.json`), so nothing waits on a session or the network. A small script keeps
-//! the clock: it moves the cards itself, every frame a function of the time played alone, and
-//! tells the page only when the swipe or the beat changes, which redraws the stats and details.
-//! With reduced motion nothing moves: the demo stands at the end of its swipes.
+//! The decks are a commander with ten of its synergy cards each, baked into the site as the
+//! server sends them (`home_demo.json`), so nothing waits on a session or the network. The deck
+//! they join is a fixed 84 of 100 whose charts the demo carries as figures.
 
+use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 
-use components::{ColorBars, OracleText};
+use components::icons::{BoltIcon, DockIcon, REFRESH};
+use components::swipe_stack::{Swipe, SwipeDock, SwipeStack, use_swipe_control};
+use components::{
+    ADD_LABELS, CardDetailsPanel, CardStatsFolds, CardStatsSource, DeckDrawerBody, DockFilter,
+    FromRow, SCREENS_CSS, ScreenHint, SendTo,
+};
 use dioxus::prelude::*;
 use serde::Deserialize;
-use zwipe_core::domain::card::scryfall_data::colors::Color;
-use zwipe_ui::colors::Bar;
-
-/// One card of a demo deck, as Scryfall prints it.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-struct DemoCard {
-    name: String,
-    /// The mana cost in Scryfall's `{1}{U}` notation.
-    cost: String,
-    /// The mana value.
-    cmc: f64,
-    #[serde(rename = "type")]
-    type_line: String,
-    text: String,
-    /// Color letters, `W` through `G`.
-    colors: Vec<String>,
-    /// The price in dollars, as Scryfall writes it.
-    usd: String,
-    /// Scryfall's normal image.
-    img: String,
-    /// The card's role in the deck, tagged by hand.
-    #[serde(default)]
-    role: String,
-}
-
-impl DemoCard {
-    /// The curve's column for the card: its mana value, with 7 and up in the last.
-    fn curve_slot(&self) -> usize {
-        (0..CURVE_SLOTS)
-            .find(|slot| {
-                u8::try_from(*slot).map_or(true, |slot| f64::from(slot) >= self.cmc.round())
-            })
-            .unwrap_or(CURVE_SLOTS.saturating_sub(1))
-    }
-
-    fn price(&self) -> f64 {
-        self.usd.parse().unwrap_or(0.0)
-    }
-
-    /// Scryfall's art crop of the card.
-    fn art(&self) -> String {
-        self.img.replace("/normal/", "/art_crop/")
-    }
-}
+use uuid::Uuid;
+use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
+use zwipe_core::domain::card::card_role::CardRole;
+use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
+use zwipe_core::domain::deck::deck_metrics;
+use zwipe_core::domain::deck::{Board, DeckCard, DeckEntry, DeckMetrics, Format, Quantity};
+use zwipe_core::http::contracts::card::HttpCardStats;
+use zwipe_ui::confirm;
+use zwipe_ui::deck::drawer::{DeckDrawer, Totals, Verb, ZoneCard};
+use zwipe_ui::deck_signals::DeckFill;
+use zwipe_ui::screens::add_cards::{self, Source};
+use zwipe_ui::screens::card_lookup::CardStats;
 
 /// A demo deck: its commander and ten of its synergy cards, best first.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 struct DemoDeck {
-    commander: DemoCard,
-    cards: Vec<DemoCard>,
+    commander: Card,
+    cards: Vec<Card>,
 }
 
 /// The demo decks in [`SHOWN`], empty if the file does not parse, when the demo leaves itself out.
@@ -73,168 +47,229 @@ static DECKS: LazyLock<Vec<DemoDeck>> = LazyLock::new(|| {
     serde_json::from_str::<Vec<DemoDeck>>(include_str!("../home_demo.json"))
         .unwrap_or_default()
         .into_iter()
-        .filter(|deck| SHOWN.contains(&deck.commander.name.as_str()))
+        .filter(|deck| SHOWN.contains(&deck.commander.scryfall_data.name.as_str()))
         .collect()
 });
-
-/// What each of the demo's nine swipes does; the tenth card stays on top.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Play {
-    Add,
-    Skip,
-    Maybe,
-}
-
-const SWIPES: [Play; 9] = [
-    Play::Add,
-    Play::Add,
-    Play::Add,
-    Play::Skip,
-    Play::Add,
-    Play::Maybe,
-    Play::Add,
-    Play::Add,
-    Play::Skip,
-];
-
-/// The deck the swipes add to: 84 of 100 cards already in, their curve, and their price.
-const BASE_COUNT: usize = 84;
-const BASE_CURVE: [u32; CURVE_SLOTS] = [2, 9, 12, 11, 8, 5, 3, 2];
-const BASE_PRICE: f64 = 186.4;
-
-/// Mana values 0 through 6, then 7 and up.
-const CURVE_SLOTS: usize = 8;
-
-/// The plain definitions of the roles the demo decks tag, in the words of the oracle tag
-/// dictionary.
-const ROLE_DEFINITIONS: [(&str, &str); 6] = [
-    (
-        "Draw",
-        "Draws you one or more cards from a spell or ability.",
-    ),
-    (
-        "Ramp",
-        "Increases the mana you have available this turn or in future turns.",
-    ),
-    (
-        "Removal",
-        "Destroys, exiles, returns to hand, or otherwise neutralizes a permanent.",
-    ),
-    (
-        "Blink",
-        "Exiles a permanent and returns it to the battlefield, retriggering its enter-the-battlefield abilities.",
-    ),
-    (
-        "Anthem",
-        "A static effect that boosts your creatures' power and toughness.",
-    ),
-    (
-        "Protection",
-        "Keeps permanents or players safe from removal, often with hexproof, indestructible, or ward.",
-    ),
-];
-
-/// Each beat's one line.
-const BEAT_LINES: [&str; 3] = [
-    "Swipe to build",
-    "Served in synergy order",
-    "Know what every card does",
-];
-
-/// Where the demo is, as the script reports it: the swipe under way, whether it has landed,
-/// whether the next card is up, whether every swipe is done, the beat, and whether the whole
-/// demo has played.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
-struct Frame(usize, bool, bool, bool, usize, bool);
-
-/// The play script. The demo runs on its own clock once the section is half on screen, pauses
-/// when less than a fifth of it shows, and resumes where it stopped. In milliseconds: the first
-/// card holds 600, nine swipes take 900 each, the swiped deck holds 700, the synergy beat runs
-/// 4200 (its rows arrive over the first 1800) and the role beat 4200 (the definition eases in
-/// from 500 to 1300), about 18 seconds in all. Each swipe holds the card for its first 28%, then
-/// throws it. It moves the cards and the synergy and role reveals through CSS variables every
-/// frame, and sends a [`Frame`] when it changes. A first message carries the deck to show, `?c=`
-/// or random; a later `replay` message starts it over. Under reduced motion it sends one still
-/// marker and moves nothing.
-const PLAY_JS: &str = r"
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const decks = await dioxus.recv();
-const c = new URLSearchParams(location.search).get('c');
-dioxus.send([c != null && +c >= 0 && +c < decks ? +c : Math.floor(Math.random() * decks), false, false, false, 0, false]);
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) { dioxus.send([-1]); return; }
-const SW = ['add', 'add', 'add', 'skip', 'add', 'maybe', 'add', 'add', 'skip'];
-const DIR = { add: [1, 0], skip: [-1, 0], maybe: [0, -1] };
-const LEAD = 600, SWIPE = 900, HOLD = 700, SYN = 4200, TAG = 4200;
-const SWIPES_END = LEAD + SW.length * SWIPE, SYN_AT = SWIPES_END + HOLD, TAG_AT = SYN_AT + SYN, END = TAG_AT + TAG;
-let demo = null;
-while (!(demo = document.querySelector('.home-demo'))) await new Promise((r) => requestAnimationFrame(r));
-let elapsed = 0, seen = false, ticking = false, before = 0, last = '';
-const draw = () => {
-  const stage = demo.querySelector('.home-demo-stage');
-  if (!stage) return;
-  const q = clamp((elapsed - LEAD) / (SWIPES_END - LEAD)), n = SW.length, x = q * n, i = Math.min(n - 1, Math.floor(x)), f = q >= 1 ? 1 : x - i;
-  const m = ease(clamp((f - 0.28) / 0.5));
-  const pile = stage.querySelector('.home-demo-pile');
-  const W = pile ? pile.offsetWidth : 300;
-  stage.querySelectorAll('.home-demo-card').forEach((el, j) => {
-    const st = el.querySelector('.home-demo-stamp');
-    if (j < i || (j === i && q >= 1)) { el.style.opacity = 0; el.style.transform = ''; return; }
-    if (j === i) {
-      const [dx, dy] = DIR[SW[j]];
-      el.style.opacity = 1 - smooth(0.62, 1, m);
-      el.style.transform = `translate(${dx * m * W * 1.25}px, ${dy * m * W * 0.9}px) rotate(${dx * m * 16}deg)`;
-      st.dataset.play = SW[j];
-      st.style.opacity = smooth(0.02, 0.22, m);
-      st.style.setProperty('--s', 0.8 + 0.2 * smooth(0.02, 0.3, m));
-      return;
-    }
-    st.style.opacity = 0;
-    if (j === i + 1) { el.style.opacity = 1; el.style.transform = `translateY(${(1 - m) * 10}px) scale(${0.94 + 0.06 * m})`; return; }
-    el.style.opacity = 0; el.style.transform = 'scale(.94)';
-  });
-  stage.style.setProperty('--syn', clamp((elapsed - SYN_AT) / 1800).toFixed(3));
-  stage.style.setProperty('--tag', clamp((elapsed - TAG_AT - 500) / 800).toFixed(3));
-  const beat = elapsed < SYN_AT ? 0 : elapsed < TAG_AT ? 1 : 2;
-  const key = [i, m >= 0.6, m >= 0.5, q >= 1, beat, elapsed >= END];
-  const s = key.join();
-  if (s !== last) { last = s; dioxus.send(key); }
-};
-const tick = (now) => {
-  if (!seen || elapsed >= END) { ticking = false; return; }
-  elapsed = Math.min(END, elapsed + Math.min(100, now - before));
-  before = now;
-  draw();
-  requestAnimationFrame(tick);
-};
-const play = () => {
-  if (ticking || !seen || elapsed >= END) return;
-  ticking = true;
-  before = performance.now();
-  requestAnimationFrame(tick);
-};
-new IntersectionObserver(([entry]) => {
-  const half = entry.intersectionRatio >= 0.5 || entry.intersectionRect.height >= innerHeight * 0.5;
-  if (half) { seen = true; play(); } else if (entry.intersectionRatio < 0.2) { seen = false; }
-}, { threshold: [0, 0.2, 0.5, 0.75, 1] }).observe(demo);
-addEventListener('resize', draw);
-draw();
-while (true) {
-  if ((await dioxus.recv()) === 'replay') { elapsed = 0; draw(); play(); }
-}
-";
 
 /// The demos the home page picks from. The other decks in `home_demo.json` wait for their turn;
 /// a name added here joins the random pick.
 const SHOWN: [&str; 1] = ["Satya, Aetherflux Genius"];
 
+/// What each of the demo's nine swipes does; the tenth card stays on top. The play script
+/// carries the same list as directions.
+const SWIPES: [Swipe; 9] = [
+    Swipe::Right,
+    Swipe::Right,
+    Swipe::Right,
+    Swipe::Left,
+    Swipe::Right,
+    Swipe::Up,
+    Swipe::Right,
+    Swipe::Right,
+    Swipe::Left,
+];
+
+/// The swipes the screen takes, as Add's Search pile does.
+const ALLOWED: [Swipe; 4] = [Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down];
+
+/// The deck's name in the drawer's title.
+const DECK_NAME: &str = "Satya Blink";
+
+/// The main board the swipes add to before the first one: 83 cards, with the commander 84 of
+/// 100.
+const BASE_MAIN: usize = 83;
+
+/// Its lands.
+const BASE_LANDS: usize = 33;
+
+/// Its nonland mana values: 0 through 5, then 6 and up.
+const BASE_CURVE: [usize; 7] = [1, 7, 12, 11, 9, 6, 4];
+
+/// Its cards by type, in the charts' order.
+const BASE_TYPES: [(&str, usize); 6] = [
+    ("lands", 33),
+    ("creatures", 24),
+    ("artifacts", 10),
+    ("enchantments", 5),
+    ("instants", 7),
+    ("sorceries", 4),
+];
+
+/// Its cards by color identity, a card counting in each of its colors.
+const BASE_COLORS: [(&str, usize); 4] = [
+    ("white", 27),
+    ("blue", 29),
+    ("red", 26),
+    ("colorless", 14),
+];
+
+/// Its price in dollars, the commander left out.
+const BASE_PRICE: f64 = 186.4;
+
+/// Its cards by role.
+fn base_roles() -> [(&'static str, usize); 7] {
+    [
+        (CardRole::Ramp.to_short_name(), 12),
+        (CardRole::Draw.to_short_name(), 10),
+        (CardRole::Removal.to_short_name(), 8),
+        (CardRole::Blink.to_short_name(), 7),
+        (CardRole::Tokens.to_short_name(), 6),
+        (CardRole::Protection.to_short_name(), 5),
+        (CardRole::Evasion.to_short_name(), 4),
+    ]
+}
+
+/// The play script. Once the section is half on screen it drags the screen's top card nine times
+/// with pointer events, the gesture a mouse makes, so the stack's own swipe takes each one: a
+/// press, 26 frames' drag along the swipe's way over 380 milliseconds, a release, then 650 before
+/// the next. It waits while less than a fifth of the section shows and starts a swipe only while
+/// half of it does, then tells the page `done`. A first message carries how many decks there
+/// are, and it answers with the one to show, `?c=` or random; a later `replay` message plays the
+/// swipes again on the screen the page has just put back. Under reduced motion it sends `still`
+/// and moves nothing. A synthetic press has no pointer to capture, so the card's capture calls
+/// are stubbed on the card it drags.
+const PLAY_JS: &str = r"
+const decks = await dioxus.recv();
+const c = new URLSearchParams(location.search).get('c');
+dioxus.send(c != null && +c >= 0 && +c < decks ? +c : Math.floor(Math.random() * decks));
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { dioxus.send('still'); return; }
+const SW = ['right', 'right', 'right', 'left', 'right', 'up', 'right', 'right', 'left'];
+const DIR = { right: [1, 0], left: [-1, 0], up: [0, -1] };
+const LEAD = 700, DRAG = 380, GAP = 650, REACH = 170;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+let demo = null;
+while (!(demo = document.querySelector('.home-demo'))) await frame();
+let half = false, wake = null;
+new IntersectionObserver(([entry]) => {
+  const now = entry.intersectionRatio >= 0.5 || entry.intersectionRect.height >= innerHeight * 0.5;
+  if (now) { half = true; if (wake) { wake(); wake = null; } } else if (entry.intersectionRatio < 0.2) { half = false; }
+}, { threshold: [0, 0.2, 0.5, 0.75, 1] }).observe(demo);
+const shown = () => (half ? Promise.resolve() : new Promise((r) => { wake = r; }));
+const drag = async (way) => {
+  const el = demo.querySelector('.home-demo-screen .swipe-stack-card.top');
+  if (!el) return;
+  el.setPointerCapture = () => {};
+  el.releasePointerCapture = () => {};
+  const box = el.getBoundingClientRect();
+  const x0 = box.left + box.width / 2, y0 = box.top + box.height * 0.6;
+  const [dx, dy] = DIR[way];
+  const fire = (type, x, y) => el.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, cancelable: true, composed: true, pointerId: 41, pointerType: 'mouse',
+    isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y,
+  }));
+  fire('pointerdown', x0, y0);
+  const t0 = performance.now();
+  let x = x0, y = y0;
+  for (let t = 0; t < 1;) {
+    await frame();
+    t = Math.min(1, (performance.now() - t0) / DRAG);
+    const e = t * t * (3 - 2 * t);
+    x = x0 + dx * REACH * e;
+    y = y0 + dy * REACH * e - Math.abs(dx) * 14 * Math.sin(Math.PI * e);
+    fire('pointermove', x, y);
+  }
+  fire('pointerup', x, y);
+};
+let run = 0;
+const play = async (mine) => {
+  await shown();
+  await sleep(LEAD);
+  for (const way of SW) {
+    await shown();
+    if (mine !== run) return;
+    await drag(way);
+    await sleep(GAP);
+  }
+  if (mine === run) dioxus.send('done');
+};
+play(run);
+while (true) {
+  if ((await dioxus.recv()) === 'replay') {
+    run += 1;
+    await frame();
+    await frame();
+    await sleep(300);
+    play(run);
+  }
+}
+";
+
+/// The app's screen rules, which zite does not load, scoped to the demo's screen so nothing else
+/// on the site takes them: every `@keyframes` lifted out, since a scope cannot hold one, the
+/// font `@import` dropped (the site loads the mana font itself) and the rest inside
+/// `@scope (.home-demo-screen)`.
+static DEMO_CSS: LazyLock<String> = LazyLock::new(|| scoped_css(SCREENS_CSS));
+
+/// `css` with its comments dropped, its `@keyframes` blocks first, its `@import`s gone and the
+/// rest inside the demo screen's scope.
+fn scoped_css(css: &str) -> String {
+    let mut plain = String::with_capacity(css.len());
+    let mut rest = css;
+    while let Some(open) = rest.find("/*") {
+        plain.push_str(rest.get(..open).unwrap_or_default());
+        let after = rest.get(open..).unwrap_or_default();
+        rest = after
+            .find("*/")
+            .and_then(|close| after.get(close.saturating_add(2)..))
+            .unwrap_or_default();
+    }
+    plain.push_str(rest);
+
+    let mut keyframes = String::new();
+    let mut scoped = String::with_capacity(plain.len());
+    let mut rest = plain.as_str();
+    loop {
+        let next = [rest.find("@keyframes"), rest.find("@import")]
+            .into_iter()
+            .flatten()
+            .min();
+        let Some(at) = next else {
+            scoped.push_str(rest);
+            break;
+        };
+        scoped.push_str(rest.get(..at).unwrap_or_default());
+        let from = rest.get(at..).unwrap_or_default();
+        if from.starts_with("@import") {
+            rest = from
+                .find(';')
+                .and_then(|end| from.get(end.saturating_add(1)..))
+                .unwrap_or_default();
+            continue;
+        }
+        let end = block_end(from).unwrap_or(from.len());
+        keyframes.push_str(from.get(..end).unwrap_or_default());
+        keyframes.push('\n');
+        rest = from.get(end..).unwrap_or_default();
+    }
+    format!("{keyframes}\n@scope (.home-demo-screen) {{\n{scoped}\n}}\n")
+}
+
+/// The byte just past the brace that closes the first block in `css`.
+fn block_end(css: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    for (at, ch) in css.char_indices() {
+        match ch {
+            '{' => depth = depth.saturating_add(1),
+            '}' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(at.saturating_add(1));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 /// The demo, or nothing if the baked decks are missing.
 #[component]
 pub(crate) fn HomeDemo() -> Element {
     let mut deck_at = use_signal(|| 0usize);
-    let mut frame = use_signal(Frame::default);
     let mut still = use_signal(|| false);
+    let mut played = use_signal(|| false);
+    let mut run = use_signal(|| 0u32);
     let mut script = use_signal(|| None::<document::Eval>);
     use_future(move || async move {
         if DECKS.is_empty() {
@@ -245,229 +280,177 @@ pub(crate) fn HomeDemo() -> Element {
             return;
         }
         script.set(Some(play));
-        if let Ok(first) = play.recv::<Frame>().await {
-            deck_at.set(first.0);
+        if let Ok(first) = play.recv::<usize>().await {
+            deck_at.set(first);
         }
-        while let Ok(next) = play.recv::<serde_json::Value>().await {
-            // The still frame comes as a marker: the reduced-motion page shows the finished deck
-            // at rest.
-            if next.get(0).and_then(serde_json::Value::as_i64) == Some(-1) {
-                still.set(true);
-                frame.set(Frame(
-                    SWIPES.len().saturating_sub(1),
-                    true,
-                    true,
-                    true,
-                    0,
-                    true,
-                ));
-                continue;
-            }
-            if let Ok(next) = serde_json::from_value::<Frame>(next) {
-                frame.set(next);
+        while let Ok(said) = play.recv::<String>().await {
+            match said.as_str() {
+                "still" => {
+                    still.set(true);
+                    played.set(true);
+                }
+                "done" => played.set(true),
+                _ => {}
             }
         }
     });
     let Some(deck) = DECKS.get(deck_at()).or_else(|| DECKS.first()) else {
         return rsx! {};
     };
-    let Frame(at, landed, next_up, ended, beat, played) = frame();
-    let done = |j: usize| j < at || (j == at && landed) || ended;
-    let added: Vec<&DemoCard> = deck
-        .cards
-        .iter()
-        .zip(SWIPES)
-        .enumerate()
-        .filter(|(j, (_, play))| *play == Play::Add && done(*j))
-        .map(|(_, (card, _))| card)
-        .collect();
-    let mut curve = BASE_CURVE;
-    for card in &added {
-        if let Some(slot) = curve.get_mut(card.curve_slot()) {
-            *slot = slot.saturating_add(1);
-        }
-    }
-    // The column of the card added last lights while that card is still the latest news.
-    let latest = (0..SWIPES.len())
-        .rev()
-        .find(|j| SWIPES.get(*j) == Some(&Play::Add) && done(*j));
-    let bump = latest
-        .filter(|j| *j == at || j.saturating_add(1) == at)
-        .and_then(|j| deck.cards.get(j))
-        .map(DemoCard::curve_slot);
-    let tallest = curve.iter().copied().max().unwrap_or(1).max(1);
-    let columns: Vec<(String, u32, bool)> = curve
-        .iter()
-        .enumerate()
-        .map(|(slot, height)| {
-            let label = if slot.saturating_add(1) == CURVE_SLOTS {
-                "7+".to_owned()
-            } else {
-                slot.to_string()
-            };
-            let pct = height.saturating_mul(100).checked_div(tallest).unwrap_or(0);
-            (label, pct, bump == Some(slot))
-        })
-        .collect();
-    let count = BASE_COUNT.saturating_add(added.len());
-    let price = BASE_PRICE + added.iter().map(|card| card.price()).sum::<f64>();
-    let bars = color_bars(&deck.commander, &added);
-    let top_at = if ended {
-        SWIPES.len()
-    } else {
-        at.saturating_add(usize::from(next_up))
-    }
-    .min(deck.cards.len().saturating_sub(1));
-    // The role beat's card: the deck's first card with a role the dictionary defines. The
-    // details panel shows the same card for the whole beat.
-    let featured = deck.cards.iter().enumerate().find_map(|(place, card)| {
-        ROLE_DEFINITIONS
-            .iter()
-            .find(|(role, _)| *role == card.role)
-            .map(|(_, definition)| (place, card.clone(), *definition))
-    });
-    let top_at = match (&featured, beat) {
-        (Some((place, _, _)), 2) => *place,
-        _ => top_at,
-    };
-    let top = deck.cards.get(top_at).cloned();
-    let rank = top_at.saturating_add(1);
-    let short = deck
-        .commander
-        .name
-        .split(',')
-        .next()
-        .unwrap_or_default()
-        .to_owned();
-    let step = if ended {
-        format!("{} swipes, {count} / 100", SWIPES.len())
-    } else {
-        format!("Swipe {} of {}", at.saturating_add(1), SWIPES.len())
-    };
-    let cards = deck.cards.clone();
-    let commander = deck.commander.clone();
-    let line = BEAT_LINES.get(beat).copied().unwrap_or_default();
+    let deck = deck.clone();
+    let css = DEMO_CSS.as_str();
 
     rsx! {
+        document::Style { {css} }
         section {
             class: "home-demo",
             "data-still": still().then_some("true"),
-            "data-played": played.then_some("true"),
+            "data-played": played().then_some("true"),
             "aria-label": "How swiping builds a deck",
-            div { class: "home-demo-stage", "data-beat": "{beat}",
-                h2 { class: "home-demo-line", "{line}" }
-                div { class: "home-demo-grid",
-                    div { class: "panel-card home-demo-deck",
-                        h3 { class: "panel-title", "Deck" }
-                        div { class: "home-demo-commander",
-                            img { src: commander.art(), alt: "" }
-                            div {
-                                b { "{commander.name}" }
-                                span { "Commander" }
-                            }
+            h2 { class: "home-demo-line", "Swipe to build" }
+            // The screen shows the app; it takes no input, so the script's swipes are the only
+            // ones. Keyed on the run, so Replay puts the first card back on top.
+            div { class: "home-demo-frame", "inert": "true",
+                for run in [run()] {
+                    DemoScreen { key: "{run}", deck: deck.clone(), still: still() }
+                }
+            }
+            div { class: "home-demo-foot",
+                button {
+                    class: "btn-action home-demo-replay",
+                    r#type: "button",
+                    onclick: move |_| {
+                        played.set(false);
+                        run += 1;
+                        if let Some(play) = script() {
+                            // A closed script means the demo can't move, so the button does
+                            // nothing more.
+                            let _ = play.send("replay");
                         }
-                        div {
-                            p { class: "home-demo-label", "Cards" }
-                            div { class: "home-demo-count",
-                                b { "{count}" }
-                                span { "/ 100" }
-                            }
-                            div { class: "home-demo-meter",
-                                i { style: "width: {count}%;" }
-                            }
-                        }
-                        div {
-                            p { class: "home-demo-label", "Curve" }
-                            div { class: "home-demo-curve",
-                                for (label , pct , lit) in columns {
-                                    span { key: "{label}", class: if lit { "bump" } else { "" },
-                                        i { style: "height: {pct}%;" }
-                                        "{label}"
-                                    }
-                                }
-                            }
-                        }
-                        div { class: "home-demo-colors",
-                            p { class: "home-demo-label", "Colors" }
-                            ColorBars { bars }
-                        }
-                        div { class: "home-demo-price-w",
-                            p { class: "home-demo-label", "Price" }
-                            div { class: "home-demo-price", "${price:.2}" }
-                        }
+                    },
+                    "Replay"
+                }
+            }
+        }
+    }
+}
+
+/// Add cards on a wide window for `deck`: the Deck drawer at the left, From and the stack in the
+/// middle, the top card's details at the right and the swipe dock at the bottom right. Each swipe
+/// moves the stack on by one; an add joins the drawer's charts. With `still` the screen opens
+/// with every swipe made.
+#[component]
+fn DemoScreen(deck: DemoDeck, still: bool) -> Element {
+    let mut swiped = use_signal(|| if still { SWIPES.len() } else { 0 });
+    let mut said = use_signal(|| None::<(u32, String)>);
+    let control = use_swipe_control();
+    // The details' stats come from a source that answers at once with no figures; their folds
+    // start shut, so the screen shows the fold headings as the app does.
+    let mut stats = use_signal(HashMap::<Uuid, CardStats>::new);
+    use_context_provider(|| CardStatsSource {
+        results: stats,
+        request: Callback::new(move |id: Uuid| {
+            stats
+                .write()
+                .insert(id, CardStats::Loaded(HttpCardStats::default()));
+        }),
+    });
+    let hint: Signal<Option<Callback<()>>> = use_signal(|| Some(Callback::new(|()| {})));
+    use_context_provider(|| ScreenHint(hint.into()));
+    let send_open = use_signal(|| false);
+    let send_card = use_signal(|| None::<Card>);
+    let send_picked = use_signal(|| false);
+    use_context_provider(|| SendTo {
+        open: send_open,
+        card: send_card,
+        picked: send_picked,
+    });
+
+    let made = swiped().min(SWIPES.len());
+    let added: Vec<Card> = deck
+        .cards
+        .iter()
+        .zip(SWIPES)
+        .take(made)
+        .filter(|(_, swipe)| *swipe == Swipe::Right)
+        .map(|(card, _)| card.clone())
+        .collect();
+    let drawer = drawer_of(&deck.commander, &added);
+    let pile: Vec<Card> = deck.cards.iter().skip(made).cloned().collect();
+    let top = pile.first().cloned();
+    let next = pile.get(1).cloned();
+    let card_on_top = top.is_some();
+
+    rsx! {
+        div { class: "home-demo-screen",
+            div { class: "web-deck-drawer",
+                DeckDrawerBody { drawer }
+            }
+            div { class: "web-cards-swipe-main",
+                div { class: "form-container",
+                    FromRow {
+                        picked: Source::Search,
+                        on_pick: |_: Source| {},
+                        said: said(),
+                        at_end: false,
                     }
-                    div { class: "home-demo-center",
-                        div { class: "home-demo-beat home-demo-beat-swipe",
-                            div { class: "home-demo-pile",
-                                for (layer , card) in cards.iter().rev().enumerate().collect::<Vec<_>>().into_iter().rev() {
-                                    div {
-                                        key: "{card.name}",
-                                        class: "home-demo-card",
-                                        style: "z-index: {layer};",
-                                        img { src: "{card.img}", alt: "{card.name}", draggable: false }
-                                        span { class: "home-demo-stamp", "aria-hidden": "true" }
-                                    }
-                                }
-                            }
-                            span { class: "home-demo-step", "{step}" }
-                            p { class: "home-demo-sum", "{count} / 100 cards, ${price:.0}" }
-                        }
-                        div { class: "home-demo-beat home-demo-beat-synergy",
-                            ol { class: "home-demo-ranked",
-                                for (place , card) in cards.iter().enumerate() {
-                                    li { key: "{card.name}", style: "--k: {place};",
-                                        span { class: "home-demo-place", {place.saturating_add(1).to_string()} }
-                                        img { src: card.art(), alt: "" }
-                                        span { class: "home-demo-ranked-name", "{card.name}" }
-                                        span { class: "tag", "{card.role}" }
-                                    }
-                                }
-                            }
-                        }
-                        div { class: "home-demo-beat home-demo-beat-tags",
-                            if let Some((_, card, definition)) = featured {
-                                img { class: "home-demo-tag-card", src: "{card.img}", alt: "{card.name}" }
-                                div { class: "home-demo-tag-chips",
-                                    span { class: "tag home-demo-role", "{card.role}" }
-                                }
-                                p { class: "home-demo-definition", "{definition}" }
-                            }
-                        }
-                    }
-                    div { class: "home-demo-side",
-                        if let Some(card) = top {
-                            div { class: "panel-card home-demo-details",
-                                h3 { class: "panel-title", "Card details" }
-                                div { class: "home-demo-name",
-                                    b { "{card.name}" }
-                                    OracleText { text: card.cost.clone(), class: "home-demo-cost".to_owned() }
-                                }
-                                p { class: "home-demo-type", "{card.type_line}" }
-                                OracleText { text: card.text.clone(), class: "home-demo-text".to_owned() }
-                                div { class: "home-demo-tags",
-                                    span { class: "tag home-demo-role", "{card.role}" }
-                                    span { class: "tag", "#{rank} synergy for {short}" }
-                                }
-                                div { class: "home-demo-meta",
-                                    span { "Price " b { "${card.price():.2}" } }
-                                    span { "Mana value " b { "{card.cmc}" } }
-                                }
-                            }
+                    div { class: "swipe-reveal",
+                        SwipeStack {
+                            cards: pile,
+                            allowed: ALLOWED.to_vec(),
+                            control,
+                            on_swipe: move |(swipe, _): (Swipe, Card)| {
+                                let word = confirm::chip_word(match swipe {
+                                    Swipe::Right => add_cards::ADDED_TO_DECK,
+                                    Swipe::Up => add_cards::ADDED_TO_MAYBEBOARD,
+                                    Swipe::Left | Swipe::Down => add_cards::SKIPPED,
+                                });
+                                let count = said.peek().as_ref().map_or(0, |(n, _)| n.wrapping_add(1));
+                                said.set(Some((count, word.to_owned())));
+                                swiped += 1;
+                            },
                         }
                     }
                 }
-                div { class: "home-demo-foot",
-                    button {
-                        class: "btn-action home-demo-replay",
-                        r#type: "button",
-                        onclick: move |_| {
-                            if let Some(play) = script() {
-                                // A closed script means the demo can't move, so the button does
-                                // nothing.
-                                let _ = play.send("replay");
+            }
+            div { class: "web-swipe-details",
+                if let Some(card) = top {
+                    CardDetailsPanel {
+                        key: "{card.scryfall_data.id}",
+                        card: card.clone(),
+                        on_printings: |()| {},
+                        on_image: |()| {},
+                        body_end: rsx! {
+                            div { class: "card-details-stats",
+                                CardStatsFolds { card, next }
                             }
                         },
-                        "Replay"
+                    }
+                }
+            }
+            div { class: "swipe-bottom-row",
+                SwipeDock {
+                    control,
+                    buttons: ADD_LABELS.buttons(),
+                    right_tone: ADD_LABELS.right_tone,
+                    card_on_top,
+                    can_undo: made > 0,
+                    on_undo: |()| {},
+                    div { class: "action-dock",
+                        button {
+                            class: "action-dock-btn action-dock-on",
+                            r#type: "button",
+                            "aria-label": add_cards::SYNERGY,
+                            "aria-pressed": "true",
+                            BoltIcon {}
+                        }
+                        DockFilter { label: add_cards::FILTER, dot: false, onclick: |()| {} }
+                        button {
+                            class: "action-dock-btn",
+                            r#type: "button",
+                            "aria-label": add_cards::REFRESH,
+                            DockIcon { path: REFRESH }
+                        }
                     }
                 }
             }
@@ -475,53 +458,86 @@ pub(crate) fn HomeDemo() -> Element {
     }
 }
 
-/// The deck's color bars: the commander's colors and colorless, each starting from a deck's
-/// worth and growing with every card added in it.
-fn color_bars(commander: &DemoCard, added: &[&DemoCard]) -> Vec<Bar> {
-    let colors: Vec<Color> = commander
-        .colors
-        .iter()
-        .filter_map(|letter| Color::try_from(letter.as_str()).ok())
-        .collect();
-    let mut rows: Vec<(Option<Color>, u32)> = [
-        Color::White,
-        Color::Blue,
-        Color::Black,
-        Color::Red,
-        Color::Green,
-    ]
-    .into_iter()
-    .filter(|color| colors.contains(color))
-    .map(|color| (Some(color), 24))
-    .chain([(None, 14)])
-    .collect();
-    for card in added {
-        let shades: Vec<Option<Color>> = if card.colors.is_empty() {
-            vec![None]
-        } else {
-            card.colors
-                .iter()
-                .filter_map(|letter| Color::try_from(letter.as_str()).ok())
-                .map(Some)
-                .collect()
-        };
-        for shade in shades {
-            if let Some(row) = rows.iter_mut().find(|(color, _)| *color == shade) {
-                row.1 = row.1.saturating_add(1);
-            }
+/// The Deck drawer for the demo deck led by `commander` once `added` have joined it: the fixed
+/// base deck's figures with the added cards' own on top.
+fn drawer_of(commander: &Card, added: &[Card]) -> DeckDrawer {
+    let entries: Vec<DeckEntry> = added.iter().map(entry_of).collect();
+    let mut metrics = DeckMetrics::from_entries(&entries);
+    metrics.total_cards = metrics.total_cards.saturating_add(BASE_MAIN);
+    metrics.land_count = metrics.land_count.saturating_add(BASE_LANDS);
+    metrics.nonland_count = metrics
+        .nonland_count
+        .saturating_add(BASE_MAIN.saturating_sub(BASE_LANDS));
+    for (slot, base) in metrics.cmc_histogram.iter_mut().zip(BASE_CURVE) {
+        *slot = slot.saturating_add(base);
+    }
+    metrics.type_counts = merged(&BASE_TYPES, &metrics.type_counts);
+    metrics.color_counts = merged(&BASE_COLORS, &metrics.color_counts);
+    let mut roles = merged(&base_roles(), &metrics.card_role_counts);
+    roles.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
+    metrics.card_role_counts = roles;
+    metrics.card_role_tags = BTreeMap::new();
+
+    let cards = i64::try_from(metrics.total_cards.saturating_add(1)).unwrap_or(i64::MAX);
+    let lands = i32::try_from(metrics.land_count).unwrap_or(i32::MAX);
+    let price = BASE_PRICE
+        + [commander]
+            .into_iter()
+            .chain(added)
+            .filter_map(|card| deck_metrics::card_price(&card.scryfall_data, PriceCurrency::Usd))
+            .sum::<f64>();
+    let format = Some(Format::Commander);
+    let totals = Totals {
+        format,
+        cards,
+        lands,
+        land_target: None,
+        price,
+        budget: None,
+        currency: PriceCurrency::Usd,
+    };
+    DeckDrawer {
+        verb: Verb::AddTo,
+        name: DECK_NAME.to_owned(),
+        targets: totals.line(),
+        fill: DeckFill::new(format, cards),
+        zone: vec![ZoneCard {
+            card: commander.clone(),
+            role: "Commander",
+        }],
+        metrics,
+    }
+}
+
+/// `card` as one copy on the main board.
+fn entry_of(card: &Card) -> DeckEntry {
+    let sd = &card.scryfall_data;
+    DeckEntry {
+        card: card.clone(),
+        deck_card: DeckCard {
+            deck_id: Uuid::nil(),
+            scryfall_data_id: sd.id,
+            oracle_id: sd.oracle_id.unwrap_or_default(),
+            quantity: Quantity::one(),
+            board: Board::Deck,
+            mvp_at: None,
+            flagged: false,
+            finish: CardFinish::default(),
+        },
+    }
+}
+
+/// `base`'s counts with `more`'s added by label, in `base`'s order, labels only `more` has after.
+fn merged(
+    base: &[(&'static str, usize)],
+    more: &[(&'static str, usize)],
+) -> Vec<(&'static str, usize)> {
+    let mut counts: Vec<(&'static str, usize)> = base.to_vec();
+    for (label, count) in more {
+        match counts.iter_mut().find(|(have, _)| have == label) {
+            Some(row) => row.1 = row.1.saturating_add(*count),
+            None => counts.push((label, *count)),
         }
     }
-    let largest = rows
-        .iter()
-        .map(|(_, count)| *count)
-        .max()
-        .unwrap_or(1)
-        .max(1);
-    rows.into_iter()
-        .map(|(color, count)| Bar {
-            color,
-            count,
-            pct: count.saturating_mul(100) / largest,
-        })
-        .collect()
+    counts
 }

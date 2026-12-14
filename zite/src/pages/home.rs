@@ -63,12 +63,13 @@ fn Testimonials() -> Element {
         section { class: "home-players",
             h2 {
                 "Deck builder testimonials"
-                a {
-                    class: "rating-tag",
-                    href: APP_STORE_URL,
-                    "aria-label": "4.8 out of 5 stars on the App Store",
-                    span { class: "rating-stars", "★★★★★" }
-                    span { class: "rating-score", "4.8" }
+                // A link, so a raised button like the hero's Web app.
+                span { class: "rating-link",
+                    LinkButton { href: APP_STORE_URL,
+                        span { class: "sr-only", "4.8 out of 5 stars on the App Store" }
+                        span { class: "rating-stars", "aria-hidden": "true", "★★★★★" }
+                        span { class: "rating-score", "aria-hidden": "true", "4.8" }
+                    }
                 }
             }
             div { class: "home-players-quotes",
@@ -77,8 +78,13 @@ fn Testimonials() -> Element {
                         blockquote { "“{quote}”" }
                         figcaption {
                             "{handle}"
+                            // A shipped feature keeps the changelog's green; any other note is a
+                            // plain read-only chip.
                             if let Some(tag) = shipped {
-                                span { class: "shipped-tag", "{tag}" }
+                                span {
+                                    class: if tag.starts_with("Shipped") { "shipped-tag" } else { "stat-chip stat-chip-muted quote-chip" },
+                                    "{tag}"
+                                }
                             }
                         }
                     }
@@ -88,13 +94,12 @@ fn Testimonials() -> Element {
     }
 }
 
-/// The first screen and the scroll that follows it. The card sphere animates in behind the ZWIPE
-/// mark, alone in the middle of the screen. As the page scrolls, the screen holds still while
-/// the sphere dissipates, the mark rises and the hero comes in under it: the one line that says
-/// what Zwipe is, Free and No ads, the ways in and the counts. The scroll drives all of it from
-/// the stylesheet; with reduced motion, or a browser without scroll-driven animation, the screen
-/// shows everything at once in normal flow. The sphere is contained to this screen, so the
-/// sections under it read on the page color.
+/// The first screen and the hero it turns into. The card sphere animates in behind the ZWIPE
+/// mark, larger, in the middle of the screen. One short scroll carries the mark up to its place
+/// under the nav, a compact block with the one line that says what Zwipe is, Free and No ads,
+/// the ways in and the counts, while the sphere dissipates and the demo comes in right under it.
+/// The scroll drives all of it from the stylesheet; with reduced motion, or a browser without
+/// scroll-driven animation, the compact hero shows over the sphere at once.
 #[component]
 fn HomeSplash() -> Element {
     rsx! {
@@ -122,8 +127,8 @@ fn HomeSplash() -> Element {
                         // chips and the buttons.
                         div { class: "hero-chips",
                             div { class: "hero-chip-group",
-                                span { class: "hero-chip chip-value", "Free" }
-                                span { class: "hero-chip chip-value", "No ads" }
+                                span { class: "hero-chip stat-chip stat-chip-muted", "Free" }
+                                span { class: "hero-chip stat-chip stat-chip-muted", "No ads" }
                             }
                             div { class: "hero-chip-group",
                                 LinkButton { href: "{APP_BASE}", "Web app" }
