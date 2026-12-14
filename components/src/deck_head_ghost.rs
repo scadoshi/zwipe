@@ -42,7 +42,7 @@ const WIDE_TITLE_CHARS: u16 = 24;
 /// format's size, the format, the commander's name, the price and the warnings, each a tone and
 /// a width in characters.
 const FACT_GHOSTS: [(&str, u16); 5] = [
-    ("stat-chip stat-chip-warning", 8),
+    ("stat-chip stat-chip-warning", 12),
     ("stat-chip", 9),
     ("stat-chip stat-chip-zone", 24),
     ("stat-chip stat-chip-money", 7),
