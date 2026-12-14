@@ -58,7 +58,11 @@ fn the_year_chips_follow_the_search() {
         "Guides' field: {html}"
     );
     assert!(
-        ahead(row, r#"for="set-search">Search</label>"#, r#"id="set-search""#),
+        ahead(
+            row,
+            r#"for="set-search">Search</label>"#,
+            r#"id="set-search""#
+        ),
         "the label names the box: {row}"
     );
     assert!(!row.contains("placeholder"), "{row}");
@@ -205,7 +209,11 @@ fn the_ghost_draws_the_controls_and_one_year_as_shapes_with_no_words() {
         "each ghost row's facts are empty chips: {html}"
     );
     assert!(ahead(&html, "set-filter", "tag-chip-ghost"), "{html}");
+    // The Search label's ghost holds its word only to take the label's width; the box hides it.
+    let label = r#"<span class="chip-row-label ghost-box">Search</span>"#;
+    assert!(html.contains(label), "the label as a shape: {html}");
     let text = html
+        .replacen(label, "", 1)
         .split('>')
         .filter_map(|part| part.split('<').next())
         .collect::<String>();
@@ -297,8 +305,8 @@ fn with_an_href_a_row_is_a_link_to_its_set_and_without_one_a_button() {
         "{linked}"
     );
     assert!(
-        linked.contains(r#"<span class="stat-chip stat-chip-warning">Previews</span>"#),
-        "Previews keeps its yellow as a tinted chip: {linked}"
+        linked.contains(r#"<span class="stat-chip">Previews</span>"#),
+        "Previews is an info chip: {linked}"
     );
     assert!(ahead(&linked, ">Previews<", ">DFT<"), "{linked}");
     let plain = render(|| rows(false));
