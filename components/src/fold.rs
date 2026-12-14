@@ -75,6 +75,13 @@ const SUBGRID_FOLD_JS: &str = r"if (!window.__zwipeSubgridFold) {
     }
     return document.scrollingElement;
   };
+  // Where the key stood as it was pressed, before the page could lay out short and clamp its
+  // scroll.
+  let pressed = null;
+  document.addEventListener('click', (e) => {
+    const key = e.target instanceof Element ? e.target.closest('.chart-see-more') : null;
+    pressed = key ? { key, top: key.getBoundingClientRect().top } : null;
+  }, true);
   // A fold shut from inside its rows, its top above the view, keeps its Show less key where it
   // is on screen while the rows close above it, so the reader keeps their place.
   const hold = (el, run) => {
@@ -82,7 +89,8 @@ const SUBGRID_FOLD_JS: &str = r"if (!window.__zwipeSubgridFold) {
     if (!key || !key.matches('.chart-see-more')) return;
     const box = scroller(el), view = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
     if (el.getBoundingClientRect().top >= view) return;
-    const at = key.getBoundingClientRect().top;
+    const at = pressed?.key === key ? pressed.top : key.getBoundingClientRect().top;
+    pressed = null;
     let going = true;
     const end = () => { going = false; requestAnimationFrame(step); };
     run.finished.then(end, () => { going = false; });
