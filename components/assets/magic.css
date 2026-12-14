@@ -3828,16 +3828,24 @@ html.keyboard-up .swipe-dock-pair {
    around it, a hovered one included. In one row the selected card's bottom
    sits 1.5rem over its slot's (--go-rise); in two rows a gathered hand
    moves the box with the card (--gather-x, --gather-y resolve against the
-   slot's size as the card's do). Hidden it takes no focus or pointer; it comes in
-   as the card lifts and leaves at once when the card is put back. */
+   slot's size as the card's do), and a parted one-row hand moves it across
+   with the card by its --give, on the card's clock. Hidden it takes no focus
+   or pointer; it comes in as the card lifts and leaves at once when the card
+   is put back. */
 .home-hand-go {
     --go-rise: -1.5rem;
     position: absolute;
     inset: 0;
     z-index: calc(var(--lift-z, 0) + 2);
-    transform: translate(var(--gather-x, 0px), calc(var(--gather-y, 0px) + var(--go-rise)));
+    transform: translate(calc(var(--gather-x, 0px) + var(--give, 0px)), calc(var(--gather-y, 0px) + var(--go-rise)));
     visibility: hidden;
     pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :where(.home-hand[data-rows="1"]) > .home-hand-card > .home-hand-go {
+        transition: transform var(--lift-ms) var(--hand-ease);
+    }
 }
 
 /* The kit's gray is see-through, and this button lies over its neighbors'
