@@ -34,6 +34,7 @@ use crate::{
 /// one of these; multi-faced cards (DFCs, split, etc.) yield one per face.
 #[derive(Clone, PartialEq)]
 struct FaceRules {
+    name: String,
     type_line: String,
     mana_cost: String,
     stats: Option<String>,
@@ -70,6 +71,7 @@ fn build_rules(card: &Card) -> Option<Vec<FaceRules>> {
         let per_face: Vec<FaceRules> = faces
             .iter()
             .map(|f| FaceRules {
+                name: f.name.clone(),
                 type_line: f.type_line.clone().unwrap_or_default(),
                 mana_cost: f.mana_cost.clone(),
                 stats: stats_line(
@@ -93,6 +95,7 @@ fn build_rules(card: &Card) -> Option<Vec<FaceRules>> {
         return None;
     }
     Some(vec![FaceRules {
+        name: sd.name.clone(),
         type_line,
         mana_cost: sd.mana_cost.clone().unwrap_or_default(),
         stats: stats_line(
@@ -105,14 +108,45 @@ fn build_rules(card: &Card) -> Option<Vec<FaceRules>> {
     }])
 }
 
+/// The layouts that print both halves on one face (split, aftermath and adventure cards), whose
+/// details show the halves together as the card does, with no Flip.
+const HALVES_TOGETHER_LAYOUTS: &[&str] = &["split", "adventure"];
+
+/// Whether `card` prints its halves on one face, so its details show them together.
+fn halves_together(card: &Card) -> bool {
+    HALVES_TOGETHER_LAYOUTS.contains(&card.scryfall_data.layout.as_str())
+}
+
 /// Number of rules faces a card renders as in [`CardDetails`]: 1 for a normal
-/// card, >1 for DFC/split cards (shown one at a time behind Flip), 0 when there's
-/// nothing to show. Hosts that place their own Flip control outside the component
-/// (e.g. an eyeball sheet putting it in a footer bar) use this to decide whether
-/// to render it.
+/// card or one whose halves print on one face, >1 for a DFC or flip card (shown
+/// one at a time behind Flip), 0 when there's nothing to show. Hosts that place
+/// their own Flip control outside the component (e.g. an eyeball sheet putting
+/// it in a footer bar) use this to decide whether to render it.
 #[must_use]
 pub fn card_face_count(card: &Card) -> usize {
-    build_rules(card).map_or(0, |f| f.len())
+    build_rules(card).map_or(0, |f| if halves_together(card) { 1 } else { f.len() })
+}
+
+/// A card's halves printed on one face, one after the other as the card shows them: each
+/// half's name, then its cost and type line (the card's rarity on the first only), then its
+/// rules text.
+#[component]
+fn Halves(faces: Vec<FaceRules>, rarity: String) -> Element {
+    rsx! {
+        for (i, half) in faces.into_iter().enumerate() {
+            div { key: "{i}", class: "card-details-half",
+                p { class: "card-details-half-name", "{half.name}" }
+                KindChips {
+                    type_line: half.type_line,
+                    rarity: if i == 0 { rarity.clone() } else { String::new() },
+                    cost: Some(half.mana_cost),
+                }
+                if !half.oracle.is_empty() {
+                    OracleText { text: half.oracle, class: "card-detail-oracle card-details-oracle".to_string() }
+                }
+            }
+        }
+    }
 }
 
 /// The face Flip turns `card` to from `face`, the front after the last, or `None` for a card
@@ -197,10 +231,12 @@ pub(crate) fn KindChips(
             if !type_line.is_empty() {
                 span { class: "detail-chip detail-chip-type", "{type_line}" }
             }
-            span {
-                class: "detail-chip detail-chip-rarity",
-                "data-rarity": rarity.to_lowercase(),
-                "{rarity}"
+            if !rarity.is_empty() {
+                span {
+                    class: "detail-chip detail-chip-rarity",
+                    "data-rarity": rarity.to_lowercase(),
+                    "{rarity}"
+                }
             }
         }
     }
@@ -342,20 +378,32 @@ pub fn CardDetails(
     let prices = zwipe_ui::card::info::prices_for(sd, use_copy_finish(sd));
 
     let faces = build_rules(&card);
+    let together = halves_together(&card);
     // A multi-faced card shows one face at a time behind Flip, so a long
     // two-face card can't overflow a non-scrolling host.
-    let face_count = faces.as_ref().map_or(0, Vec::len);
+    let face_count = card_face_count(&card);
     let face_idx = use_signal(|| 0usize);
     let cur = face
         .unwrap_or_else(|| *face_idx.read())
         .min(face_count.saturating_sub(1));
-    let current_face = faces.as_ref().and_then(|f| f.get(cur)).cloned();
-    let stats = current_face.as_ref().and_then(|f| f.stats.clone());
+    let halves = faces.clone().filter(|_| together);
+    let current_face = faces
+        .as_ref()
+        .filter(|_| !together)
+        .and_then(|f| f.get(cur))
+        .cloned();
+    let stats = match &halves {
+        Some(halves) => halves.iter().find_map(|f| f.stats.clone()),
+        None => current_face.as_ref().and_then(|f| f.stats.clone()),
+    };
 
     let show_flip_btn = face_count > 1;
 
     rsx! {
         div { class: "card-row-detail card-details-row",
+            if let Some(faces) = halves {
+                Halves { faces, rarity: rarity.clone() }
+            }
             if let Some(face) = current_face {
                 KindChips {
                     type_line: face.type_line,
@@ -494,15 +542,22 @@ pub fn CardDetailsPanel(
     };
 
     let faces = build_rules(shown_card);
+    let together = halves_together(shown_card);
     let meld_line = melded
         .as_ref()
         .and_then(|_| meld.partner())
         .map(|p| format!("Melds with {p}"));
-    let face_count = faces.as_ref().map_or(0, Vec::len);
+    let face_count = card_face_count(shown_card);
     let internal_face = use_signal(|| 0usize);
     let face_idx = face.unwrap_or(internal_face);
     let cur = face_idx().min(face_count.saturating_sub(1));
-    let current_face = faces.as_ref().and_then(|f| f.get(cur)).cloned();
+    // Halves printed on one face show together, each with its own cost, so the title has none.
+    let halves = faces.clone().filter(|_| together);
+    let current_face = faces
+        .as_ref()
+        .filter(|_| !together)
+        .and_then(|f| f.get(cur))
+        .cloned();
     // A flip or meld crossfades the panel where it stands beside the card.
     crate::drawer_swap::use_drawer_swap();
     // Printings opens on the face shown here.
@@ -511,7 +566,10 @@ pub fn CardDetailsPanel(
     let cost = current_face
         .as_ref()
         .map_or_default(|f| f.mana_cost.clone());
-    let stats = current_face.as_ref().and_then(|f| f.stats.clone());
+    let stats = match &halves {
+        Some(halves) => halves.iter().find_map(|f| f.stats.clone()),
+        None => current_face.as_ref().and_then(|f| f.stats.clone()),
+    };
     let show_flip_btn = face_count > 1 && show_flip;
     let show_meld = meld.available();
     let class = match class {
@@ -592,10 +650,14 @@ pub fn CardDetailsPanel(
                     }
                 }
             },
-            KindChips {
-                type_line: current_face.as_ref().map_or_default(|f| f.type_line.clone()),
-                rarity,
-                face: face_mark(cur, melded.is_some()),
+            if let Some(faces) = halves {
+                Halves { faces, rarity }
+            } else {
+                KindChips {
+                    type_line: current_face.as_ref().map_or_default(|f| f.type_line.clone()),
+                    rarity,
+                    face: face_mark(cur, melded.is_some()),
+                }
             }
             if let Some(line) = meld_line {
                 p { class: "card-details-meld", "{line}" }
@@ -614,11 +676,11 @@ pub fn CardDetailsPanel(
 
 /// The mana cost of `card`'s shown face (`face`), drawn as the panel's head
 /// draws it, for a host that titles the card in its own bar beside the name.
-/// Nothing for a card without a cost.
+/// Nothing for a card without a cost, or one whose halves print on one face (each half shows its own).
 #[component]
 pub fn CardDetailsCost(card: Card, face: Signal<usize>) -> Element {
-    let faces = build_rules(&card);
-    let face_count = faces.as_ref().map_or(0, Vec::len);
+    let faces = build_rules(&card).filter(|_| !halves_together(&card));
+    let face_count = card_face_count(&card);
     let cur = face().min(face_count.saturating_sub(1));
     let cost = faces
         .as_ref()

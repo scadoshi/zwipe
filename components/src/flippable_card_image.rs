@@ -324,6 +324,9 @@ pub fn FlippableCardImage(
     let total = view.face_count();
     // Clamp so a stale/over-large `initial_face` still resolves to a real face.
     let cur = face_idx().min(total.saturating_sub(1));
+    // A flip card (Kamigawa) prints its second half upside down on its one face, so the image
+    // turns half a turn while its details show that half.
+    let turned = view.layout == "flip" && face_idx() == 1;
     let alt = face_name(view, cur);
     let failed = *failed_here.read();
     let image_url = face_image(view, cur, size, failed);
@@ -377,7 +380,7 @@ pub fn FlippableCardImage(
             // Inner box shrink-wraps the image so the flip button anchors to the
             // image's own top-right corner, not the letterboxed wrapper, so there is
             // no layout shift between DFC and single-faced cards.
-            div { class: "flip-face",
+            div { class: if turned { "flip-face flip-turned" } else { "flip-face" },
                 if let Some([up, down]) = sides {
                     {two_sided(turn, Some(&face_mark), image.draw(up, None), image.draw(down, None))}
                 } else if let Some(url) = image_url {

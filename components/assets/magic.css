@@ -1765,6 +1765,20 @@ button.set-chip:focus-visible {
     margin-bottom: var(--space-4);
 }
 
+/* A card whose halves print on one face (split, adventure) shows them one
+   after the other, each under its name, a rule between them. */
+.card-details-half + .card-details-half {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-muted);
+}
+
+.card-details-half-name {
+    margin: 0 0 var(--space-2);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
 /* A drawer titled with a card's or a deck's name wraps a long name inside
    the title, breaking a word only when it can't fit. */
 :is(.card-details-drawer, .deck-drawer-sheet) > .sheet-header > .sheet-title {
@@ -2063,6 +2077,22 @@ button.set-chip:focus-visible {
 
 .flippable-card-wrapper img.img-loaded {
     opacity: 1;
+}
+
+/* A flip card showing its second half: the image turns half a turn, as the
+   printed card does, its Flip and Meld staying put. */
+.flippable-card-wrapper .flip-face > img {
+    transition: opacity 250ms ease, rotate 0.4s ease-out;
+}
+
+.flippable-card-wrapper .flip-face.flip-turned > img {
+    rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flippable-card-wrapper .flip-face > img {
+        transition: opacity 250ms ease;
+    }
 }
 
 /* The image's ghost: a transparent stand-in at the image's own size (the
