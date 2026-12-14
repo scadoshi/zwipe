@@ -967,7 +967,7 @@
 
 .privacy-content ul {
     padding-left: var(--space-5);
-    list-style: square;
+    list-style: disc;
 }
 
 .privacy-content li::marker {

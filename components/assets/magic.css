@@ -2781,11 +2781,11 @@ h2.changelog-version {
     background-color: color-mix(in srgb, var(--accent-primary) 12%, transparent);
 }
 
-/* The notes: a real list, small square bullets in the muted color. */
+/* The notes: a real list, small round dots in the muted color. */
 .changelog-notes {
     margin: var(--space-2) 0 0;
     padding-left: 1.25rem;
-    list-style: square;
+    list-style: disc;
     line-height: 1.6;
 }
 
