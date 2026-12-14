@@ -782,6 +782,9 @@ body {
    this margin and the foot, so the flow leaves the foot on screen. */
 .web-printing-body {
     --flow-reserve: 12.5rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
 }
 
 .web-printing-body > .cover-flow {
@@ -801,11 +804,13 @@ body {
 
 /* The foot at the sheet's bottom: the printing's details, then the row of
    docks across the foot, sitting in it rather than floating over the
-   sheet. */
+   sheet. The body fills the sheet, so a short flow leaves its room above
+   the foot, never under the docks. */
 .web-printing-foot {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+    margin-top: auto;
 }
 
 .web-printing-foot-row {
