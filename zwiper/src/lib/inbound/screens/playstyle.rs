@@ -532,6 +532,12 @@ pub fn Playstyle() -> Element {
                         }
                     } else if status == Status::Failed {
                         LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
+                    } else if status == Status::ColdStart {
+                        components::PlaystyleEmpty {
+                            on_create: move |()| {
+                                navigator().push(Router::CreateDeck);
+                            },
+                        }
                     } else if let Some(message) = message {
                         div { class: "message-empty",
                             span { class: "chip-note", {message} }

@@ -35,6 +35,9 @@ pub const LOAD_FAILED: &str = "Couldn't load your suggestions";
 /// The line in place of the screen when the user has no deck with cards to read from.
 pub const COLD_START: &str = "No playstyle yet";
 
+/// The line under [`COLD_START`].
+pub const COLD_START_LINE: &str = "Build a deck to see your playstyle.";
+
 /// The line in place of the list when the server suggested nothing.
 pub const NO_SUGGESTIONS: &str = "No suggestions right now";
 

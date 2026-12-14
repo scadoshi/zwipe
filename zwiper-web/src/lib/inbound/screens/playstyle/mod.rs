@@ -33,6 +33,7 @@ use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
 use crate::inbound::cards::row_keys::use_card_row_keys;
 use crate::inbound::cards::stack_view::use_row_faces;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
+use crate::inbound::router::Route;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
@@ -96,8 +97,10 @@ pub fn Playstyle() -> Element {
                         span { class: "chip-note", "Couldn't load your playstyle" }
                     }
                 } else if cold_start {
-                    div { class: "message-empty",
-                        span { class: "chip-note", "Build a deck to see your playstyle" }
+                    components::PlaystyleEmpty {
+                        on_create: move |()| {
+                            navigator().push(Route::CreateDeck {});
+                        },
                     }
                 } else {
                     // The lists settle into place when a Show, Type or Color chip filters them.
