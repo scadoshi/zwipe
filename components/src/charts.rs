@@ -279,11 +279,11 @@ pub fn BarChart(
         rsx! {
             div { class: "chart-chip-label", style: "padding:var(--space-1) 0;text-align:right;",
                 if bar.revealable {
-                    button { class: chip_class(bar), onclick: tap_chip(bar.key.clone()),
+                    button { class: chip_class(bar), title: chip_label(bar), onclick: tap_chip(bar.key.clone()),
                         "{chip_label(bar)}"
                     }
                 } else {
-                    span { class: "stat-chip stat-chip-muted", "{chip_label(bar)}" }
+                    span { class: "stat-chip stat-chip-muted", title: chip_label(bar), "{chip_label(bar)}" }
                 }
             }
             div { class: "chart-track",

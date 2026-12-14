@@ -4969,16 +4969,22 @@ html.keyboard-up .swipe-dock-pair {
         justify-self: stretch;
     }
 
-    /* A word or chip label wraps inside the shared column, and a chip hugs
-       its text up to the column's width. */
-    .deck-side .chart-row-label,
-    .deck-side .chart-chip-label > * {
+    /* A word label wraps inside the shared column. A chip hugs its text on
+       one line up to the column's width, and a longer name ends in an
+       ellipsis, its full name in the chip's title, so every row stays one
+       chip tall. */
+    .deck-side .chart-row-label {
         white-space: normal;
         overflow-wrap: anywhere;
     }
 
     .deck-side .chart-chip-label > * {
         max-width: 100%;
+        box-sizing: border-box;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        vertical-align: middle;
     }
 
     /* Color and fulfillment rows take the same columns, the mana pip at the
