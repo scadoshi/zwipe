@@ -323,7 +323,11 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
       pop.classList.remove('popout-morphing');
       if (opening) place(S, pop, false);
       if (pop.fitLater) { pop.fitLater = false; fitRows(pop, pop.querySelector(S.body + ' > .panel-body')); }
-      if (!opening) { pop.classList.remove('popout-closing', 'popout-placed'); if (S.source) land(S.source); }
+      if (!opening) {
+        pop.classList.remove('popout-closing', 'popout-placed');
+        if (S.source) { land(S.source); if (S.refocus && S.source.isConnected) S.source.focus({ preventScroll: true }); }
+        S.refocus = false;
+      }
       if (S.end === end) S.end = null;
     };
     S.end = end;
@@ -381,6 +385,15 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     const at = place(S, pop, true);
     pop.classList.add('popout-placed');
     if (S.drop) { drop(S, pop, at, 'open'); return; }
+    // The source hides as the popout grows out of it, which would drop its focus on the page, so
+    // the focus goes to the target first and again as the popout shows and once it has grown.
+    const focusIn = () => {
+      const target = S.focus && pop.querySelector(S.focus);
+      if (target && !pop.contains(document.activeElement)) target.focus({ preventScroll: true });
+    };
+    focusIn();
+    requestAnimationFrame(focusIn);
+    setTimeout(focusIn, MS + FRAME);
     if (!at || !at.r || reduced()) { if (S.source) S.source.classList.add('popout-source'); return; }
     const copy = face(S, pop, S.source, at.up);
     S.source.classList.add('popout-source');
@@ -392,10 +405,13 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     if (S.end) S.end();
     if (S.drop) { drop(S, pop, null, 'close'); return; }
     const src = S.source;
+    // The focus goes back to the source once it shows again, when it was in the popout.
+    S.refocus = pop.contains(document.activeElement);
     const shown = src && src.isConnected && (() => { const r = src.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; })();
     if (!shown || reduced()) {
       pop.classList.remove('popout-placed');
-      if (src) land(src);
+      if (src) { land(src); if (S.refocus && src.isConnected) src.focus({ preventScroll: true }); }
+      S.refocus = false;
       return;
     }
     pop.classList.add('popout-closing');
