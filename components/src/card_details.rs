@@ -129,7 +129,7 @@ pub fn card_face_count(card: &Card) -> usize {
 
 /// A card's halves printed on one face, one after the other as the card shows them: each
 /// half's name, then its cost and type line (the card's rarity on the first only), then its
-/// rules text.
+/// rules text and its power and toughness, if it has them.
 #[component]
 fn Halves(faces: Vec<FaceRules>, rarity: String) -> Element {
     rsx! {
@@ -143,6 +143,13 @@ fn Halves(faces: Vec<FaceRules>, rarity: String) -> Element {
                 }
                 if !half.oracle.is_empty() {
                     OracleText { text: half.oracle, class: "card-detail-oracle card-details-oracle".to_string() }
+                }
+                // A half's power and toughness stay with it (the adventure's creature), not
+                // with the card's prices after the last half.
+                if let Some(stats) = half.stats {
+                    div { class: "card-details-facts",
+                        span { class: "detail-chip detail-chip-pt", "{stats}" }
+                    }
                 }
             }
         }
@@ -392,10 +399,8 @@ pub fn CardDetails(
         .filter(|_| !together)
         .and_then(|f| f.get(cur))
         .cloned();
-    let stats = match &halves {
-        Some(halves) => halves.iter().find_map(|f| f.stats.clone()),
-        None => current_face.as_ref().and_then(|f| f.stats.clone()),
-    };
+    // Halves shown together carry their own stats.
+    let stats = current_face.as_ref().and_then(|f| f.stats.clone());
 
     let show_flip_btn = face_count > 1;
 
@@ -566,10 +571,8 @@ pub fn CardDetailsPanel(
     let cost = current_face
         .as_ref()
         .map_or_default(|f| f.mana_cost.clone());
-    let stats = match &halves {
-        Some(halves) => halves.iter().find_map(|f| f.stats.clone()),
-        None => current_face.as_ref().and_then(|f| f.stats.clone()),
-    };
+    // Halves shown together carry their own stats.
+    let stats = current_face.as_ref().and_then(|f| f.stats.clone());
     let show_flip_btn = face_count > 1 && show_flip;
     let show_meld = meld.available();
     let class = match class {
