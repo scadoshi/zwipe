@@ -80,9 +80,10 @@ pub struct PrintingsSource {
 
 /// The open drawer's body, which takes the keys below the kit's modal width.
 /// Keeps the focus in the Printings sheet when the control holding it turns disabled (Foil on a
-/// printing sold only nonfoil, an end's step arrow): the browser drops it to the page, so the
-/// sheet's body takes it back and the arrow keys keep stepping. Installed once per page.
-const KEEP_FOCUS_JS: &str = "(() => { if (window.__zwipePrintingFocus) return; window.__zwipePrintingFocus = true; new MutationObserver((records) => { const a = document.activeElement; if (a && a !== document.body && !a.disabled) return; for (const r of records) { const t = r.target; if (!(t instanceof Element) || !t.disabled) continue; const body = t.closest('.web-printing-body, .web-flow-body'); if (body) { body.focus({ preventScroll: true }); return; } } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['disabled'] }); })();";
+/// printing sold only nonfoil, an end's step arrow): the browser drops it to the page, so an
+/// enabled button beside it in its dock takes it (the other step arrow), else the sheet's body,
+/// and the arrow keys keep stepping. Installed once per page.
+const KEEP_FOCUS_JS: &str = "(() => { if (window.__zwipePrintingFocus) return; window.__zwipePrintingFocus = true; new MutationObserver((records) => { const a = document.activeElement; if (a && a !== document.body && !a.disabled) return; for (const r of records) { const t = r.target; if (!(t instanceof Element) || !t.disabled) continue; const body = t.closest('.web-printing-body, .web-flow-body'); if (!body) continue; const dock = t.closest('.action-dock'); const next = dock && [...dock.querySelectorAll('button')].find((b) => b !== t && !b.disabled); (next || body).focus({ preventScroll: true }); return; } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['disabled'] }); })();";
 
 const NARROW_BODY: &str = ".bottom-sheet.web-printing-sheet.show .web-printing-body";
 
@@ -155,7 +156,7 @@ enum Step {
 }
 
 /// The printings of `card` from the [`PrintingsSource`] in context, opening on the one shown. With
-/// an `on_save`, the sheet picks: Save or Enter hands it the showing printing and closes, and
+/// an `on_save`, the sheet picks: Save (✓) hands it the showing printing and closes, and
 /// leaving with a different printing showing calls `on_unchanged`. Without one it only browses: no
 /// Save, and Enter does nothing.
 ///
@@ -411,12 +412,9 @@ pub fn PrintingSheet(
                         e.prevent_default();
                         step(Step::Forward);
                     }
-                    // Enter's own press would land on the Printings button once focus
-                    // goes back to it, opening the sheet again.
-                    Some(FlowKey::Select) => {
-                        e.prevent_default();
-                        save.call(());
-                    }
+                    // Only the ✓ button saves: Enter on the body does nothing, so a press
+                    // that lands here after a step button disables never picks.
+                    Some(FlowKey::Select) => e.prevent_default(),
                     Some(FlowKey::Flip) => {
                         e.prevent_default();
                         printing_face.turn();
@@ -556,12 +554,8 @@ fn CoverFlowSheet(
                                 e.prevent_default();
                                 step(Step::Forward);
                             }
-                            Some(FlowKey::Select) => {
-                                e.prevent_default();
-                                if !read_only {
-                                    on_select.call(());
-                                }
-                            }
+                            // Only the ✓ button saves, as in the drawer.
+                            Some(FlowKey::Select) => e.prevent_default(),
                             Some(FlowKey::Flip) => {
                                 e.prevent_default();
                                 printing_face.turn();

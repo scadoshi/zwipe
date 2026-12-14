@@ -550,7 +550,6 @@ mod tests {
                 "Previous or next printing",
                 FLIP_ROW,
                 IMAGE_ROW,
-                "Pick the printing",
                 "Move between themes",
                 "Move between themes",
                 "First or last theme",

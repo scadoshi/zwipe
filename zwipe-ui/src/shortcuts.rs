@@ -152,12 +152,11 @@ pub const IN_PRINTINGS: &str = "In printings";
 
 /// The Printings sheet's own rows ([`flow_key`]), listed under [`IN_PRINTINGS`] on every screen
 /// with keys that act on a card.
-pub const PRINTINGS_SHEET_ROWS: [SheetRow; 5] = [
+pub const PRINTINGS_SHEET_ROWS: [SheetRow; 4] = [
     (&["←", "→"], "Previous or next printing"),
     (&["h", "l"], "Previous or next printing"),
     (&["v"], FLIP_ROW),
     (&["i"], IMAGE_ROW),
-    (&["Enter"], "Pick the printing"),
 ];
 
 /// What a key does on any page.
@@ -856,7 +855,7 @@ mod tests {
                         "u", "f", "/", "q", "a", "r", "e", "t", "?", "Shift+H", "Esc"
                     ]
                 ),
-                ("In printings", vec!["←", "h", "v", "i", "Enter"]),
+                ("In printings", vec!["←", "h", "v", "i"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
@@ -891,7 +890,7 @@ mod tests {
                 ),
                 ("Card", vec!["p", "i", "v", "d"]),
                 ("Page", vec!["f", "/", "t", "?", "Shift+H", "Esc"]),
-                ("In printings", vec!["←", "h", "v", "i", "Enter"]),
+                ("In printings", vec!["←", "h", "v", "i"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
@@ -925,7 +924,7 @@ mod tests {
                 ("Navigation", vec!["gg", "Shift+G", "j", "k"]),
                 ("Card", vec!["p", "Shift+P"]),
                 ("Page", vec!["/", "t", "?", "Shift+H", "Esc"]),
-                ("In printings", vec!["←", "h", "v", "i", "Enter"]),
+                ("In printings", vec!["←", "h", "v", "i"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
@@ -1005,7 +1004,7 @@ mod tests {
                 ),
                 ("Card", vec!["p", "Shift+P", "i", "v", "d"]),
                 ("Page", vec!["/", "t", "?", "Shift+H", "Esc"]),
-                ("In printings", vec!["←", "h", "v", "i", "Enter"]),
+                ("In printings", vec!["←", "h", "v", "i"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
