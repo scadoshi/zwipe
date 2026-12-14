@@ -73,6 +73,16 @@
         }
     };
     new MutationObserver(reset).observe(document.documentElement, { childList: true, subtree: true });
+
+    // A header control taking focus (Tab back up to Back or the menu) brings the header back in
+    // full, so the focus never sits above the window; the next scroll down slides it away again.
+    document.addEventListener("focusin", (event) => {
+        const nav = event.target instanceof Element && event.target.closest(".web-shell > .web-app-nav");
+        if (!nav || !offset.get(nav)) return;
+        offset.set(nav, 0);
+        nav.style.transform = "";
+        nav.style.overflow = "";
+    });
     // A window widened past the fold shows the header in the flow again.
     phone.addEventListener("change", reset);
 })();
