@@ -329,7 +329,7 @@ pub use leave_prompt::{LeaveCopy, LeavePrompt};
 pub use list_more::{ListMore, ends_list_more_leave};
 pub use load_failed::LoadFailed;
 pub use no_match::{CLEAR_FILTERS, NoMatch};
-pub use sort_direction_chips::{SortDirectionChips, sort_direction_ghosts};
+pub use sort_direction_chips::{SortDirectionChips, SortDirectionGhost};
 pub use logout_dialog::LogoutDialog;
 pub use long_value::LongValue;
 pub use match_pane::{MatchButton, MatchNote, MatchPane};

@@ -11,15 +11,15 @@ use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_ui::deck::list::{GroupBy, Sort, SortBy};
 use zwipe_ui::screens::deck_list;
 
-use crate::{ChipGhostItem, ChipRowGhost, sort_direction_ghosts};
+use crate::{ChipGhostItem, ChipRowGhost, SortDirectionGhost};
 
 /// A row's chips after its name line: the format, the commander's name, the count toward the
-/// target in the bare chip's tone, then the price, each as `(tone class, words as wide as a
+/// target in the warning tone a deck still short of its size wears, then the price, each as `(tone class, words as wide as a
 /// loaded chip's)`, so they wrap where a loaded row's do.
 const ROW_CHIPS: [(&str, &str); 4] = [
     ("", "Commander"),
     ("stat-chip-zone", "Atraxa, Praetors' Voice"),
-    ("", "100/100 cards"),
+    ("stat-chip-warning", "100/100 cards"),
     ("stat-chip-money", "$000.00"),
 ];
 
@@ -47,12 +47,14 @@ pub fn DeckListControlsGhost(group_by: GroupBy, sort: Sort) -> Element {
             chips: SortBy::ALL
                 .into_iter()
                 .map(|by| ChipGhostItem::words(by.label(), by == sort.by))
-                .chain(sort_direction_ghosts(sort.direction))
                 .collect::<Vec<_>>(),
+            trailing: rsx! { SortDirectionGhost { direction: sort.direction } },
         }
+        // The Tags fold ends the color row, its arrow's room held by a wide space.
         ChipRowGhost {
             chips: iter::once(ChipGhostItem::words(deck_list::SHOW_ALL, true))
                 .chain(Color::all().into_iter().map(ChipGhostItem::Pip))
+                .chain(iter::once(ChipGhostItem::words(format!("\u{2003}{}", deck_list::TAGS), false)))
                 .collect::<Vec<_>>(),
         }
     }

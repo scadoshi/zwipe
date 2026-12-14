@@ -11,7 +11,7 @@ use zwipe_ui::screens::suggested_commanders::LIST_TITLE;
 
 use crate::{
     CardRowGhost, Chip, ChipGhost, ChipGhostItem, ChipRowGhost, PlainSectionGhost, QuickAddGhost,
-    SortDirectionChips, sort_direction_ghosts,
+    SortDirectionChips, SortDirectionGhost,
 };
 
 /// The Commanders lists' section classes: card rows that enter as a list's do, laid out as a card
@@ -43,8 +43,8 @@ pub fn MaybeboardGhost(art: bool, sort: Sort) -> Element {
                 chips: SortBy::ALL
                     .into_iter()
                     .map(|by| ChipGhostItem::words(by.label(), sort.by == by))
-                    .chain(sort_direction_ghosts(sort.direction))
                     .collect::<Vec<_>>(),
+                trailing: rsx! { SortDirectionGhost { direction: sort.direction } },
             }
             for i in 0..MAYBEBOARD_GHOST_ROWS {
                 CardRowGhost { key: "{i}" }

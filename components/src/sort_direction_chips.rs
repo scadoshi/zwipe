@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 use zwipe_core::domain::card::search_card::card_filter::sort_direction::SortDirection;
 
-use crate::{Chip, ChipGhostItem};
+use crate::{Chip, ChipGhost};
 
 /// Both directions, in the order the chips show them.
 const DIRECTIONS: [SortDirection; 2] = [SortDirection::Ascending, SortDirection::Descending];
@@ -35,9 +35,16 @@ pub fn SortDirectionChips(
     }
 }
 
-/// The ghosts of [`SortDirectionChips`], `direction` lit, to chain after a sort row's key ghosts.
-pub fn sort_direction_ghosts(direction: SortDirection) -> impl Iterator<Item = ChipGhostItem> {
-    DIRECTIONS
-        .into_iter()
-        .map(move |option| ChipGhostItem::words(option.to_string(), direction == option))
+/// [`SortDirectionChips`] while its screen loads, `direction` lit: the same rule and the two chips'
+/// ghosts in one unit, for a sort row ghost's `trailing`, so they sit where the loaded ones do.
+#[component]
+pub fn SortDirectionGhost(direction: SortDirection) -> Element {
+    rsx! {
+        span { class: "sort-direction",
+            span { class: "chip-row-rule", "aria-hidden": "true" }
+            for option in DIRECTIONS {
+                ChipGhost { key: "{option}", label: option.to_string(), selected: direction == option }
+            }
+        }
+    }
 }
