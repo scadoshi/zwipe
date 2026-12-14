@@ -21,11 +21,16 @@
                 setTimeout(function () {
                     if (root.classList.contains("hydrated")) return;
                     root.classList.add("hydrated", "late");
-                    document.querySelectorAll("[data-art]").forEach(function (el) {
-                        el.childNodes.forEach(function (n) {
-                            if (n.nodeType === 3 && n.data.length && !n.data.trim()) n.data = el.dataset.art;
+                    var draw = function () {
+                        document.querySelectorAll("[data-art]").forEach(function (el) {
+                            el.childNodes.forEach(function (n) {
+                                if (n.nodeType === 3 && n.data.length && !n.data.trim()) n.data = el.dataset.art;
+                            });
                         });
-                    });
+                    };
+                    // A page still arriving draws its logos once it has them all.
+                    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw);
+                    else draw();
                 }, 3000);
             })();
         </script>
