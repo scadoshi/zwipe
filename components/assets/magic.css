@@ -7051,7 +7051,7 @@ nav:has(> .card-search-header:has(.card-search-slot:focus-within)) > :not(.card-
    (Repeatable creature tokens) takes on one line with the row's padding,
    and a fifth of the panel at most, so in a wide panel the names get room
    too. It never drops under 3rem, a column name's width: on a phone the
-   name column gives way instead and a long name wraps inside its chip. */
+   name column gives way instead and a long name ends in an ellipsis. */
 .tag-data-table {
     --data-bar-width: clamp(3rem, (100cqw - 17rem) / 3, 20cqw);
     table-layout: fixed;
@@ -7067,9 +7067,16 @@ nav:has(> .card-search-header:has(.card-search-slot:focus-within)) > :not(.card-
     width: calc(var(--data-bar-width) + 1px + var(--space-4));
 }
 
-/* A narrow name column breaks a word too long for it inside the chip. */
-.tag-data-table tbody th .chip {
-    overflow-wrap: anywhere;
+/* A name stays one line in its chip at every width, a long one ending in an
+   ellipsis as the charts' chips do, so every row is one chip tall. */
+.tag-data-table tbody th > :is(.chip, .stat-chip) {
+    display: inline-block;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    vertical-align: middle;
 }
 
 /* Playstyle's Summary figures (SummaryRows) sit side by side on one line at

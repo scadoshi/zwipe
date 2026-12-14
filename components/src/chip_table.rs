@@ -69,11 +69,13 @@ pub fn ChipTable(
                                 if row.revealable {
                                     button {
                                         class: if is_open(&row.key) { "chip selected" } else { "chip" },
+                                        // The full name, which a long one's ellipsis cuts.
+                                        title: "{row.label}",
                                         onclick: tap(row.key.clone()),
                                         "{row.label}"
                                     }
                                 } else {
-                                    span { class: "stat-chip stat-chip-muted", "{row.label}" }
+                                    span { class: "stat-chip stat-chip-muted", title: "{row.label}", "{row.label}" }
                                 }
                             }
                             for (i , cell) in row.cells.into_iter().enumerate() {
@@ -216,9 +218,9 @@ mod tests {
         );
         assert_eq!(html.matches(r#"class="cell""#).count(), 2, "{html}");
         assert_eq!(html.matches(r#"colspan="3""#).count(), 2, "{html}");
-        assert!(html.contains(r#"class="chip">A</button>"#), "{html}");
+        assert!(html.contains(r#"class="chip" title="A">A</button>"#), "{html}");
         assert!(
-            html.contains(r#"<span class="stat-chip stat-chip-muted">B</span>"#),
+            html.contains(r#"<span class="stat-chip stat-chip-muted" title="B">B</span>"#),
             "{html}"
         );
         assert!(!html.contains("keyword-reveal open"), "{html}");
