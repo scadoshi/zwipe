@@ -78,7 +78,8 @@ if (!window.__zwipeDeckTrack) {
         const at = document.activeElement;
         if (at && at.closest && at.closest(stops)) { window.__zwipeDeckInput = 'mouse'; at.blur(); }
     }, true);
-    const find = (id) => [...document.querySelectorAll(stops)].find((s) => spot(s) === id);
+    // A bare card id (Back to a grid) matches its card's stop in any group.
+    const find = (id) => { const all = [...document.querySelectorAll(stops)]; return all.find((s) => spot(s) === id) || all.find((s) => s.getAttribute('data-row') === id); };
     const box = (s) => (s && getComputedStyle(s).display === 'contents' && s.firstElementChild) || s;
     const live = (el) => el && box(el).offsetParent !== null && !el.closest('[inert]') ? el : null;
     window.__zwipeDeckFocus = (id, held) => {

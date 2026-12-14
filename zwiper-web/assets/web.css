@@ -2332,3 +2332,9 @@ html,
 .web-scroll-screen {
     scroll-padding-bottom: calc(var(--button-h, 2.25rem) + 2 * var(--corner-gap, 1rem));
 }
+
+/* The swipe screen's column takes the focus as it opens, for the next Tab's
+   sake, and draws no ring for it. */
+.web-cards-swipe-main:focus {
+    outline: none;
+}
