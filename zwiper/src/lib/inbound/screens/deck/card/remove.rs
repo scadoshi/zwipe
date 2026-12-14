@@ -210,6 +210,7 @@ impl Driver {
             }
             Effect::Toast(raised) => ui_toast::raise(toast, raised),
             Effect::Confirm(said) => swipe_confirm::confirm(self.session, toast, self.said, said),
+            Effect::Quiet(said) => swipe_confirm::quietly(self.session, self.said, &said),
         }
     }
 

@@ -57,6 +57,9 @@ pub const REMOVED: &str = "Removed from deck";
 /// The toast for an up swipe that moves the card to the maybeboard.
 pub const MOVED_TO_MAYBEBOARD: &str = "Moved to maybeboard";
 
+/// The quiet chip's word once the server turns a move down: the swipe's own word gives way to it.
+pub const NOT_MOVED: &str = "Not moved";
+
 /// The toast for an up swipe that moves a maybeboard card to the mainboard.
 pub use crate::screens::deck_cards::MOVED_TO_MAINBOARD;
 
@@ -368,6 +371,8 @@ pub enum Effect {
     /// confirmations setting says: this toast's words in the screen's chip,
     /// the toast itself, or nothing.
     Confirm(Toast),
+    /// Words for the screen's chip alone, when the setting shows the chip: no toast is raised.
+    Quiet(Toast),
 }
 
 /// Which of an action's effects raise a toast, for [`keep_one`].
@@ -388,7 +393,8 @@ fn toast_line(effect: &Effect) -> Option<Line<'_>> {
         | Effect::PruneUndo { .. }
         | Effect::Enter(_)
         | Effect::Navigate(_)
-        | Effect::Replace(_) => None,
+        | Effect::Replace(_)
+        | Effect::Quiet(_) => None,
     }
 }
 
@@ -414,7 +420,8 @@ impl Effect {
             | Self::Navigate(_)
             | Self::Replace(_)
             | Self::Toast(_)
-            | Self::Confirm(_) => false,
+            | Self::Confirm(_)
+            | Self::Quiet(_) => false,
         }
     }
 }
@@ -955,7 +962,36 @@ impl State {
                 }
                 Vec::new()
             }
-            Some(Pending::Move { .. } | Pending::Restar { .. }) => Vec::new(),
+            // The move never happened: the row goes back to its board with its star, the swipe
+            // leaves the history and the card comes back to the stack.
+            Some(Pending::Move {
+                card_id,
+                from,
+                starred,
+                ..
+            }) => {
+                if let Some(entry) = self
+                    .entries
+                    .iter_mut()
+                    .find(|e| e.card.scryfall_data.id == card_id)
+                {
+                    if let Some(board) = from {
+                        entry.deck_card.board = board;
+                    }
+                    if starred.is_some() {
+                        entry.deck_card.mvp_at = starred;
+                    }
+                }
+                let mut dropped = false;
+                self.stack.retain_history(|action| {
+                    let failed = !dropped
+                        && matches!(action, RemoveAction::MoveBoard { card, .. } if card.scryfall_data.id == card_id);
+                    dropped |= failed;
+                    !failed
+                });
+                vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_MOVED))]
+            }
+            Some(Pending::Restar { .. }) => Vec::new(),
         };
         self.reconcile();
         effects.extend(self.resync(true));

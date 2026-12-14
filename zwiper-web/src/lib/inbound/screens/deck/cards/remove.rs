@@ -203,6 +203,7 @@ impl Driver {
             }
             Effect::Toast(raised) => toast::raise(toasts, &raised),
             Effect::Confirm(said) => confirm_out_loud(confirm, said),
+            Effect::Quiet(said) => confirm.quietly_as(&said.text, said.chip),
         }
     }
 
