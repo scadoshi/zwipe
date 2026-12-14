@@ -32,6 +32,9 @@ pub fn fold_split<T>(items: &[T], fold_at: usize) -> (&[T], Option<&[T]>) {
 /// Inside a grid of chart rows, `subgrid` makes the fold and its inner span
 /// and share the grid's columns, so the rows behind it line up with the rows
 /// before it and size the columns while shut.
+///
+/// A subgrid fold eases its height from a script ([`SUBGRID_FOLD_JS`]) instead, since the iOS web view
+/// drew its grid rows at full height in one frame.
 #[component]
 pub fn Fold(open: bool, #[props(default)] subgrid: bool, children: Element) -> Element {
     let class = match (open, subgrid) {
@@ -43,11 +46,91 @@ pub fn Fold(open: bool, #[props(default)] subgrid: bool, children: Element) -> E
     // A shut fold is inert, as every fold is: Tab and screen readers pass
     // over its rows, and its charts' entrance waits for it to open.
     rsx! {
-        div { class, inert: (!open).then_some(true),
+        div {
+            class,
+            inert: (!open).then_some(true),
+            onmounted: move |_| {
+                if subgrid {
+                    document::eval(SUBGRID_FOLD_JS);
+                }
+            },
             div { class: "chart-fold-inner", {children} }
         }
     }
 }
+
+/// Eases every subgrid fold between its shut and open heights, installed once per page as
+/// `window.__zwipeSubgridFold`, which takes in every fold it has not met and runs as each mounts. Each
+/// fold's rows switch at once in the stylesheet; as its `open` class changes, the script runs the
+/// fold's height from the old value to the new over 250 ms, the same ease as the other folds, and
+/// holds the rows open while a shutting fold closes over them. A fold shut while its top is
+/// scrolled out of view keeps its Show less key still on screen as it closes. Under
+/// `prefers-reduced-motion` it leaves the switch instant.
+const SUBGRID_FOLD_JS: &str = r"if (!window.__zwipeSubgridFold) {
+  const MS = 250, heights = new WeakMap();
+  const scroller = (el) => {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const y = getComputedStyle(p).overflowY;
+      if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+    }
+    return document.scrollingElement;
+  };
+  // A fold shut from inside its rows, its top above the view, keeps its Show less key where it
+  // is on screen while the rows close above it, so the reader keeps their place.
+  const hold = (el, run) => {
+    const grid = el.parentElement, key = grid?.nextElementSibling;
+    if (!key || !key.matches('.chart-see-more')) return;
+    const box = scroller(el), view = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
+    if (el.getBoundingClientRect().top >= view) return;
+    const at = key.getBoundingClientRect().top;
+    let going = true;
+    const end = () => { going = false; requestAnimationFrame(step); };
+    run.finished.then(end, () => { going = false; });
+    const step = () => {
+      const drift = key.getBoundingClientRect().top - at;
+      if (drift) box.scrollTop += drift;
+      if (going) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  const watch = new MutationObserver((records) => {
+    for (const r of records) {
+      const el = r.target;
+      if (!(el instanceof HTMLElement) || !el.matches('.chart-fold.subgrid')) continue;
+      const inner = el.querySelector(':scope > .chart-fold-inner');
+      const from = heights.get(el) ?? 0;
+      for (const a of el.getAnimations().concat(inner ? inner.getAnimations() : [])) if (a.id === 'fold') a.cancel();
+      const open = el.classList.contains('open');
+      // Shutting, nothing is measured before the animation holds the old height, so the page
+      // never lays out short and drops its scroll to the end. Under reduced motion the fold
+      // shuts after one frame, still holding its key in place.
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const timing = { duration: still ? 1 : MS, easing: 'ease', id: 'fold' };
+      if (!open) {
+        heights.set(el, 0);
+        if (!from) continue;
+        const run = el.animate([{ height: from + 'px', overflow: 'hidden' }, { height: '0px', overflow: 'hidden' }], timing);
+        if (inner) inner.animate([{ minHeight: from + 'px' }, { minHeight: from + 'px' }], timing);
+        hold(el, run);
+        continue;
+      }
+      const to = el.getBoundingClientRect().height;
+      heights.set(el, to);
+      if (from === to || still) continue;
+      el.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], timing);
+    }
+  });
+  const seen = new WeakSet();
+  window.__zwipeSubgridFold = () => {
+    for (const el of document.querySelectorAll('.chart-fold.subgrid')) {
+      if (seen.has(el)) continue;
+      seen.add(el);
+      heights.set(el, el.classList.contains('open') ? el.getBoundingClientRect().height : 0);
+      watch.observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+  };
+}
+window.__zwipeSubgridFold();";
 
 /// The chip under a folded chart: a centered `btn-action` reading Show more
 /// while the fold is shut and Show less while it is open.

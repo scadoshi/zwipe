@@ -186,10 +186,12 @@
 
 /* Inside a grid of chart rows: the fold and its inner span the row grid and
    share its columns, so the folded rows line up with the shown ones and size
-   the chip column while shut. */
+   the chip column while shut. Its rows switch at once and fold.rs eases its
+   height, since iOS WebKit drew its rows at full height in one frame. */
 .chart-fold.subgrid {
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
+    transition: opacity 0.25s ease;
 }
 
 .chart-fold.subgrid > .chart-fold-inner {
