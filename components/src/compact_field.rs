@@ -10,8 +10,17 @@ use crate::ClearWrap;
 /// reader calls the field where the short label alone does not say. Each edit goes to `on_input`,
 /// and the field's keys and focus to `on_key` and `on_focus`.
 ///
-/// The box draws `value`. With `unbound` it does not: the field's text is the page's own, and
-/// `value` only says whether the `×` shows. `class` replaces the box's classes.
+/// The box takes `value` when it changes other than by typing. With `unbound` it never does: the
+/// page writes the field itself, and `value` only says whether the `×` shows. `class` replaces
+/// the box's classes.
+/// Sets the text of the field with id `id` to the text the app sends next, unless it holds it.
+/// It waits at the script's top level: the app closes an eval's channel once the script returns.
+pub(crate) fn write_field_js(id: &str) -> String {
+    format!(
+        "const text = await dioxus.recv(); const el = document.getElementById({id:?}); if (el && el.value !== text) el.value = text;"
+    )
+}
+
 #[component]
 pub fn CompactField(
     #[props(into)] id: String,
@@ -28,14 +37,19 @@ pub fn CompactField(
 ) -> Element {
     let filled = !value.is_empty();
     let for_id = id.clone();
-    // An unbound box carries no value attribute at all. A bound one writes it only when `value`
-    // changes: written on every draw, a draw for anything else (results landing) would put back
-    // an older value over keys typed since, as the app's renderer lags the typist.
-    let bound = if unbound {
-        Vec::new()
-    } else {
-        vec![Attribute::new("value", value, None, /* volatile */ false)]
-    };
+    // The field's text is the DOM's: no draw writes it, so a draw of an older value can't take
+    // keys back out of it while the app's renderer lags the typist. `shown` is the text the field
+    // holds as far as this knows, and a bound field is written only when `value` moves away from
+    // it another way (a clear, an add that empties it, an opening with text).
+    let mut shown = use_signal(String::new);
+    let write_id = id.clone();
+    use_effect(use_reactive!(|value, unbound| {
+        if !unbound && *shown.peek() != value {
+            shown.set(value.clone());
+            let field = document::eval(&write_field_js(&write_id));
+            let _ = field.send(value);
+        }
+    }));
     rsx! {
         label { class: "chip-row-label", r#for: for_id, {label} }
         ClearWrap { filled, on_clear, label: clear_label,
@@ -47,7 +61,11 @@ pub fn CompactField(
                 autocapitalize: "none",
                 autocorrect: "off",
                 spellcheck: "false",
-                oninput: move |event| on_input.call(event.value()),
+                oninput: move |event| {
+                    let typed = event.value();
+                    shown.set(typed.clone());
+                    on_input.call(typed);
+                },
                 onkeydown: move |event| {
                     if let Some(on_key) = on_key {
                         on_key.call(event);
@@ -58,7 +76,6 @@ pub fn CompactField(
                         on_focus.call(event);
                     }
                 },
-                ..bound,
             }
         }
     }

@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 
 use crate::icons::CHECK;
 use crate::keys::{SHEET_ENTER_OR_CLOSE, focus_by_id, use_page_keys};
+use crate::compact_field::write_field_js;
 use crate::{CompactField, DockAction, DrawerSheet};
 
 /// The picker, open on `open`: a [`DrawerSheet`] sliding in from the right, its title bar's × and
@@ -85,14 +86,6 @@ const ENTER_TEXT_JS: &str = "if (!window.__zwipeEnterText) { window.__zwipeEnter
 fn field_value_js(id: &str) -> String {
     format!(
         "(() => {{ const el = document.getElementById({id:?}); if (!el) {{ dioxus.send(null); return; }} const text = el.dataset.enterText ?? el.value; delete el.dataset.enterText; dioxus.send(text); }})();"
-    )
-}
-
-/// Sets the text of the field with id `id` to the text the app sends next, unless it holds it.
-/// It waits at the script's top level: the app closes an eval's channel once the script returns.
-fn write_field_js(id: &str) -> String {
-    format!(
-        "const text = await dioxus.recv(); const el = document.getElementById({id:?}); if (el && el.value !== text) el.value = text;"
     )
 }
 
