@@ -12,7 +12,7 @@ use dioxus::prelude::*;
 use orangui::{OpenFocus, Pull, SheetHandle, use_sheet_drag_toward, use_sheet_entry};
 
 use crate::media::{KIT_MODAL_PX, use_min_width};
-use crate::{ActionDock, Button, ButtonVariant, DockPlace, SheetDim, SheetFrame, SheetWide};
+use crate::{ActionDock, DockPlace, SheetDim, SheetFrame, SheetWide};
 
 /// The edge a drawer at every width runs along and slides in from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -211,9 +211,11 @@ pub fn DrawerSheet(
                         span { class: "sheet-title", "{title}" {title_trailing} }
                     }
                     if let Some(on_hint) = on_hint {
-                        Button {
-                            variant: ButtonVariant::Action,
-                            class: "page-header-corner",
+                        // The kit's Button takes no label, and a lone "?" needs one.
+                        button {
+                            class: "btn-action page-header-corner",
+                            r#type: "button",
+                            "aria-label": "What is this?",
                             onclick: move |_| on_hint.call(()),
                             "?"
                         }

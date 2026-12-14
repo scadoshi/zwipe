@@ -25,8 +25,8 @@ use crate::keys::{self, ShortcutsList, use_offer_shortcuts, use_page_keys};
 use crate::media::use_wide;
 use crate::swipe_stack::{self, Swipe, SwipeDock, SwipeStack, use_browse_keys, use_swipe_control};
 use crate::{
-    Button, ButtonVariant, CardDetailsPanel, CardDetailsPanelSkeleton, CardDetailsSheet,
-    CardStatsFolds, PrintingSheet, use_kept, use_overlay_back,
+    CardDetailsPanel, CardDetailsPanelSkeleton, CardDetailsSheet, CardStatsFolds, PrintingSheet,
+    use_kept, use_overlay_back,
 };
 
 /// One page of a tag's examples the screen asks its host for: the tag's slug, how many examples
@@ -255,9 +255,11 @@ pub fn OracleTagExamples(
                     "\u{00d7}"
                 }
                 span { class: "sheet-title", "{title}" }
-                Button {
-                    variant: ButtonVariant::Action,
-                    class: "page-header-corner",
+                // The kit's Button takes no label, and a lone "?" needs one.
+                button {
+                    class: "btn-action page-header-corner",
+                    r#type: "button",
+                    "aria-label": "What is this?",
                     onclick: move |_| hint_again.set(true),
                     "?"
                 }
