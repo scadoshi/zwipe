@@ -1095,11 +1095,11 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Opening it"),
             Block::P(
-                "In the Oracle tags picker (Tags on the deck's edit form), press Dictionary next to Search; the picker's `?` has a Dictionary button too. On the filter sheet, the `Roles and tags` section has one for Oracle tags to include and one for those to exclude.",
+                "In the Oracle tags picker (Tags on the deck's edit form), press Browse next to Search; the picker's `?` has a Browse button too. On the filter sheet, the `Roles and tags` section has one for Oracle tags to include and one for those to exclude.",
             ),
             Block::H2("Browse by letter"),
             Block::P(
-                "An A to Z rail runs across the top, plus # for tags that start with a number. Select a letter to list its tags alphabetically.",
+                "An A to Z rail sits at the top, plus # for tags that start with a number. Select a letter to list its tags alphabetically.",
             ),
             Block::Image {
                 file: "oracle-tag-dictionary/01-by-letter.webp",
