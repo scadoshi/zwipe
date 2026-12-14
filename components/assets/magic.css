@@ -6287,10 +6287,8 @@ h3.group-heading {
 /* A destructive item is the error ink on a faint error tint that deepens
    under the pointer and the press, never the filled red. The kit's
    destructive confirm is the same tint, so the color holds from the menu to
-   the dialog. A small button that removes something, such as a deck
-   warning's Remove, wears the same tint. */
-.more-menu-item-danger,
-.btn-xs.btn-danger-soft {
+   the dialog. */
+.more-menu-item-danger {
     background-color: color-mix(in srgb, var(--color-error) 16%, var(--bg-primary));
     color: var(--ink-color-error, var(--color-error));
 }
@@ -6302,14 +6300,12 @@ h3.group-heading {
 }
 
 @media (hover: hover) {
-    .more-menu-item-danger:not(:disabled):hover,
-    .btn-xs.btn-danger-soft:not(:disabled):hover {
+    .more-menu-item-danger:not(:disabled):hover {
         background-color: color-mix(in srgb, var(--color-error) 24%, var(--bg-primary));
     }
 }
 
-.more-menu-item-danger:not(:disabled):active,
-.btn-xs.btn-danger-soft:not(:disabled):active {
+.more-menu-item-danger:not(:disabled):active {
     background-color: color-mix(in srgb, var(--color-error) 30%, var(--bg-primary));
 }
 

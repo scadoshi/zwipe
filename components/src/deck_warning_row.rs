@@ -6,12 +6,9 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
-use zwipe_ui::deck::warning::{self, Fix};
+use zwipe_ui::deck::warning;
 
 use crate::{Button, ButtonVariant, Chip};
-
-/// The small button's destructive tone at low strength: error ink on a faint error tint.
-const FIX_DANGER: &str = "btn-danger-soft";
 
 /// What a [`DeckWarningRow`] holds, which picks its marker and its text's ink.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,16 +40,12 @@ pub fn DeckWarningRow(kind: WarningRowKind, text: String, children: Element) -> 
     }
 }
 
-/// One of a warning's fix buttons: the plain small button, or the soft destructive one when
-/// `fix` takes something out of the deck.
+/// One of a warning's fix buttons: the plain small button for every fix, the ones that take a
+/// card out included, since red is kept for a destructive confirm.
 #[component]
-pub fn DeckWarningFix(fix: Fix, label: String, onclick: EventHandler<MouseEvent>) -> Element {
-    let class = match fix {
-        Fix::ClearCommander | Fix::Remove { .. } => Some(FIX_DANGER.to_owned()),
-        Fix::BelowMinimum | Fix::Quantity { .. } => None,
-    };
+pub fn DeckWarningFix(label: String, onclick: EventHandler<MouseEvent>) -> Element {
     rsx! {
-        Button { variant: ButtonVariant::Small, class, onclick, "{label}" }
+        Button { variant: ButtonVariant::Small, onclick, "{label}" }
     }
 }
 
@@ -145,18 +138,14 @@ mod tests {
     }
 
     #[test]
-    fn a_fix_that_takes_something_out_is_the_soft_danger_button() {
+    fn every_fix_is_the_plain_small_button() {
         let html = render(|| {
             rsx! {
-                DeckWarningFix { fix: Fix::ClearCommander, label: "Clear", onclick: |_| {} }
-                DeckWarningFix { fix: Fix::BelowMinimum, label: "Add cards", onclick: |_| {} }
+                DeckWarningFix { label: "Remove", onclick: |_| {} }
+                DeckWarningFix { label: "Add cards", onclick: |_| {} }
             }
         });
-        assert!(html.contains(r#"class="btn-xs btn-danger-soft""#), "{html}");
-        assert!(html.contains(r#"class="btn-xs""#), "{html}");
-        assert!(
-            !html.contains("border-warning"),
-            "no warning outline: {html}"
-        );
+        assert_eq!(html.matches(r#"class="btn-xs""#).count(), 2, "{html}");
+        assert!(!html.contains("danger"), "no red fix: {html}");
     }
 }

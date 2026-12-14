@@ -116,7 +116,6 @@ pub fn WarningsBody(
                                         for (j, label) in warning::labels(fix).into_iter().enumerate() {
                                             DeckWarningFix {
                                                 key: "{j}",
-                                                fix,
                                                 label,
                                                 onclick: move |_| match fix {
                                                     Fix::BelowMinimum if j == 0 => {

@@ -77,7 +77,6 @@ pub(crate) fn DeckWarnings(
                                         span { class: "deck-warning-fixes",
                                             for (label, action) in deck_view::fix_buttons(&warning) {
                                                 DeckWarningFix {
-                                                    fix,
                                                     label,
                                                     onclick: move |_| ondispatch.call(action.clone()),
                                                 }
@@ -86,7 +85,6 @@ pub(crate) fn DeckWarnings(
                                     } else {
                                         for (label, action) in deck_view::fix_buttons(&warning) {
                                             DeckWarningFix {
-                                                fix,
                                                 label,
                                                 onclick: move |_| ondispatch.call(action.clone()),
                                             }
