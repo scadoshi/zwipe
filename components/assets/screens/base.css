@@ -696,10 +696,11 @@ button {
 
 /* The screen's title (ScreenTitle): 21px bold in the text color, on the
    content's own left edge even where the column centers its children, a
-   section's gap under the nav and over the content. The ? follows it. */
+   section's gap under the nav and over the content. The ? follows it in the
+   line, so a title that wraps keeps it right after its last word. */
 .screen-title {
-    display: flex;
-    align-items: center;
+    display: block;
+    align-content: center;
     align-self: stretch;
     min-height: 2.25rem;
     margin: var(--space-5) 0;
@@ -713,6 +714,16 @@ button {
    sits inside the content. */
 .screen-title + .screen-content {
     padding-top: 0;
+}
+
+.screen-title > .screen-title-text,
+.with-hint > h1 {
+    display: inline;
+}
+
+.screen-title > .info-button,
+.with-hint > .info-button {
+    vertical-align: middle;
 }
 
 /* A fact chip after the title and its `?`. */
@@ -738,10 +749,9 @@ button {
 }
 
 /* A screen's own h1 (a deck's head, the card search's results) with the
-   screen's ? right after it. */
+   screen's ? right after its last word, however it wraps. */
 .with-hint {
-    display: flex;
-    align-items: center;
+    display: block;
 }
 
 .screen-title-text {
@@ -804,6 +814,7 @@ button {
 }
 
 :is(.card-page, .web-scroll-screen:has(> .web-card-page)) > .screen-title {
+    display: flex;
     align-items: flex-start;
     min-height: var(--card-title-h);
 }

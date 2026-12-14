@@ -259,7 +259,8 @@
     font-size: 0.85rem;
 }
 
-.guide-title {
+.guide-title,
+.with-hint:has(> .guide-title) {
     margin-top: var(--space-1);
 }
 
