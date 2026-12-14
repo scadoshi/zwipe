@@ -18,30 +18,39 @@ use components::icons::{BoltIcon, DockIcon, REFRESH};
 use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
-use components::keys::{Shortcut, swipe_screen_shortcut, use_page_keys, use_undo_key};
+use components::hint::{ContentHintDialog, guide_for_one_time};
+use components::keys::{
+    Shortcut, ShortcutsList, swipe_screen_shortcut, use_global_keys, use_offer_shortcuts,
+    use_page_keys, use_undo_key,
+};
 use components::{
     ADD_LABELS, CardDetailsPanel, CardDetailsSheet, CardFilterPanel, CardGhost, CardStatsFolds,
     CardStatsSource, DeckDrawerBody, DockEye, DockFilter, FILTER_CSS, FromRow, PileEnd,
-    SCREENS_CSS, ScreenHint, open_at_name, swipe_stack, use_details_eye, use_stat_hints,
+    SCREENS_CSS, ScreenHint, open_at_name, swipe_stack, use_details_eye, use_stat_hints, use_wide,
 };
 use dioxus::prelude::*;
 use serde::Deserialize;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
+use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::card_role::CardRole;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::deck_metrics;
 use zwipe_core::domain::deck::{Board, DeckCard, DeckEntry, DeckMetrics, Format, Quantity};
+use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::card::HttpCardStats;
 use zwipe_ui::confirm;
 use zwipe_ui::deck::drawer::{DeckDrawer, Totals, Verb, ZoneCard};
 use zwipe_ui::deck_signals::DeckFill;
-use zwipe_ui::hint::HintTopic;
+use zwipe_ui::filter::AddContext;
+use zwipe_ui::filter::draft::ResetRule;
+use zwipe_ui::hint::{HintTopic, one_time};
 use zwipe_ui::screens::add_cards::{self, Source};
 use zwipe_ui::screens::card_lookup::CardStats;
 use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::shortcuts::{self, FILTER_NAME_ROW, FLIP_ROW, IMAGE_ROW, IN_PRINTINGS, ScreenKeys, UNDO_COMBO};
 use zwipe_ui::stack::Direction;
 use zwipe_ui::stores::catalog::{Catalog, Kind};
 
@@ -58,6 +67,19 @@ static DECKS: LazyLock<Vec<DemoDeck>> = LazyLock::new(|| {
         .unwrap_or_default()
         .into_iter()
         .filter(|deck| SHOWN.contains(&deck.commander.scryfall_data.name.as_str()))
+        .collect()
+});
+
+/// Every card baked into `home_demo.json`, each once, commanders left out: what Search deals with
+/// Synergy off, where the filter's commander colors and legality pick from them.
+static EVERY_CARD: LazyLock<Vec<Card>> = LazyLock::new(|| {
+    let decks = serde_json::from_str::<Vec<DemoDeck>>(include_str!("../home_demo.json"))
+        .unwrap_or_default();
+    let mut seen = std::collections::HashSet::new();
+    decks
+        .into_iter()
+        .flat_map(|deck| deck.cards)
+        .filter(|card| seen.insert(card.scryfall_data.name.clone()))
         .collect()
 });
 
@@ -452,18 +474,90 @@ impl Piles {
     }
 }
 
-/// The cards Search deals under `filter`: the places of `cards` the filter lets through, in
-/// order. This is the demo's one card source; a live search would answer here instead.
-fn search_pool(cards: &[Card], filter: &CardQueryBuilder) -> Vec<usize> {
-    let Ok(criteria) = filter.build_criteria() else {
-        return (0..cards.len()).collect();
+/// The cards Search deals under `filter`: the places of `cards` the filter lets through. With
+/// Synergy on, only the first `synergy` of them, the commander's synergy cards, best first unless
+/// the filter sorts them; with it off, every card in the filter's order, most played first when
+/// it sets none, as Add's search sorts. This is the demo's one card source; a live search would
+/// answer here instead.
+fn search_pool(cards: &[Card], synergy: usize, filter: &CardQueryBuilder) -> Vec<usize> {
+    let reach = if filter.synergy() {
+        synergy.min(cards.len())
+    } else {
+        cards.len()
     };
-    cards
+    let Ok(criteria) = filter.build_criteria() else {
+        return (0..reach).collect();
+    };
+    let mut hits: Vec<(usize, &Card)> = cards
         .iter()
+        .take(reach)
         .enumerate()
         .filter(|(_, card)| criteria.matches(card))
-        .map(|(at, _)| at)
-        .collect()
+        .collect();
+    let sort = filter
+        .sort()
+        .or((!filter.synergy()).then_some(CardSortKey::EdhrecRank));
+    if let Some(key) = sort {
+        let direction = filter.direction();
+        hits.sort_by(|(_, a), (_, b)| key.compare_in(&a.scryfall_data, &b.scryfall_data, direction));
+    }
+    hits.into_iter().map(|(at, _)| at).collect()
+}
+
+/// The deck facts the demo's filter starts from, as Add reads them off a Commander deck led by
+/// `commander`: its format, its colors and a commander for Synergy.
+fn context_of(commander: &Card) -> AddContext {
+    AddContext {
+        format: Some(Format::Commander),
+        colors: Some(commander.scryfall_data.color_identity.clone()),
+        has_commander: true,
+        lands_at_target: false,
+    }
+}
+
+/// The filter Add opens with for `context`: the deck's legality and colors, Synergy on.
+fn seeded_filter(context: &AddContext) -> CardQueryBuilder {
+    let mut filter = CardQueryBuilder::default();
+    context.apply_deck_context(&mut filter);
+    filter.set_synergy(true);
+    filter
+}
+
+/// The keys the shortcuts sheet lists on the demo: the web Add screen's, less Printings and Send
+/// to, which the demo has none of. Synergy's `s` and the up swipe only on Search, and `d` only
+/// where the details are not already beside the card (`wide`).
+fn demo_shortcuts(on_search: bool, wide: bool) -> ShortcutsList {
+    let labels = if on_search {
+        ADD_LABELS
+    } else {
+        ADD_LABELS.without_up()
+    };
+    let swipe = [
+        Some((&["→", "l"][..], labels.right)),
+        Some((&["←", "h"][..], labels.left)),
+        labels.up.map(|up| (&["↑", "k"][..], up)),
+        Some((&["↓", "j", "u", UNDO_COMBO][..], labels.down)),
+    ];
+    let details = (!wide).then_some((&["d"][..], "Card details"));
+    let card = details
+        .into_iter()
+        .chain([(&["i"][..], IMAGE_ROW), (&["v"][..], FLIP_ROW)]);
+    let synergy = on_search.then_some((&["s"][..], "Synergy on or off"));
+    let page = [(&["f"][..], "Filter"), FILTER_NAME_ROW, (&["r"][..], "Refresh")]
+        .into_iter()
+        .chain(synergy);
+    let mut groups = shortcuts::sheet_groups(ScreenKeys {
+        swipe: swipe.into_iter().flatten().collect(),
+        card: card.collect(),
+        page: page.collect(),
+        ..ScreenKeys::default()
+    });
+    groups.retain(|group| group.title != IN_PRINTINGS);
+    ShortcutsList {
+        groups,
+        note: None,
+        claims_steps: true,
+    }
 }
 
 /// The From chip's word for `swipe` on `from`'s pile, as Add says it.
@@ -486,15 +580,20 @@ fn undid_word(swipe: Swipe) -> &'static str {
 }
 
 /// The web Add screen's keys on the demo: the arrows and `hjkl` swipe, `u` undoes, and the
-/// letters do what their dock buttons do, through the swipe screens' shared key map. Mounted
-/// only while the demo is on screen or holds focus, so the page keeps its keys otherwise.
+/// letters do what their dock buttons do, through the swipe screens' shared key map; `?` opens
+/// the screen's hint (`on_hint`) and Shift+H the shortcuts sheet with the demo's keys (`list`).
+/// Mounted only while the demo is on screen or holds focus, so the page keeps its keys otherwise.
 #[component]
 fn DemoKeys(
     control: SwipeControl,
     card_on_top: Callback<(), bool>,
     on_undo: Callback<()>,
     on_key: Callback<Shortcut>,
+    on_hint: Callback<()>,
+    list: ShortcutsList,
 ) -> Element {
+    use_global_keys(Some(on_hint));
+    use_offer_shortcuts(list);
     use_swipe_keys_or_undo(control, SEARCH_SWIPES.to_vec(), card_on_top, on_undo);
     use_undo_key(on_undo);
     use_page_keys(Callback::new(move |key: String| {
@@ -522,7 +621,9 @@ fn DemoScreen(
     let mut source = use_signal(|| Source::Search);
     let mut said = use_signal(|| None::<(u32, String)>);
     let mut entering = use_signal(|| None::<Direction>);
-    let mut filter = use_signal(CardQueryBuilder::default);
+    let context = context_of(&deck.commander);
+    let start = seeded_filter(&context);
+    let mut filter = use_signal(move || start);
     let mut filter_open = use_signal(|| false);
     // No catalog to fetch, so the pickers' lists stay empty and the rest of the filter works.
     let catalog = use_signal(Catalog::default);
@@ -542,8 +643,11 @@ fn DemoScreen(
                 .insert(id, CardStats::Loaded(HttpCardStats::default()));
         }),
     });
-    let hint: Signal<Option<Callback<()>>> = use_signal(|| Some(Callback::new(|()| {})));
+    let mut hint_open = use_signal(|| false);
+    let on_hint = use_callback(move |()| hint_open.set(true));
+    let hint: Signal<Option<Callback<()>>> = use_signal(move || Some(on_hint));
     use_context_provider(|| ScreenHint(hint.into()));
+    let wide = use_wide();
     // The charts' `?` buttons, as the app draws them.
     let topic = use_signal(|| None::<HintTopic>);
     use_context_provider(|| topic);
@@ -551,9 +655,25 @@ fn DemoScreen(
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details);
 
-    let count = deck.cards.len();
-    let cards = deck.cards.clone();
-    let pool = use_memo(move || search_pool(&cards, &filter.read()));
+    // The deck's synergy cards first, then every other baked card, for Synergy off.
+    let synergy_count = deck.cards.len();
+    let all_cards: Vec<Card> = {
+        let commander = deck.commander.scryfall_data.name.as_str();
+        let mut all = deck.cards.clone();
+        let extra: Vec<Card> = EVERY_CARD
+            .iter()
+            .filter(|card| {
+                let name = card.scryfall_data.name.as_str();
+                name != commander && !all.iter().any(|have| have.scryfall_data.name == name)
+            })
+            .cloned()
+            .collect();
+        all.extend(extra);
+        all
+    };
+    let count = all_cards.len();
+    let cards = all_cards.clone();
+    let pool = use_memo(move || search_pool(&cards, synergy_count, &filter.read()));
     let piles = use_memo(move || Piles::after(count, &pool.read(), &taken.read()));
     let card_on_top = Callback::new(move |()| !piles.peek().of(*source.peek()).is_empty());
     let undo = Callback::new(move |()| {
@@ -566,6 +686,14 @@ fn DemoScreen(
         entering.set(back.swipe.exit());
         say(undid_word(back.swipe));
     });
+    // Synergy on or off, from its dock button or `s`: only on Search, where the button shows.
+    let mut toggle_synergy = move || {
+        if *source.peek() == Source::Search {
+            let on = filter.peek().synergy();
+            filter.write().set_synergy(!on);
+            entering.set(None);
+        }
+    };
     let on_key = Callback::new(move |shortcut: Shortcut| match shortcut {
         Shortcut::Details => {
             if card_on_top.call(()) {
@@ -577,9 +705,9 @@ fn DemoScreen(
         Shortcut::Filter => filter_open.set(true),
         Shortcut::FilterByName => open_at_name(filter_open),
         Shortcut::Refresh => on_refresh.call(()),
-        // The swipes come through the swipe keys; the demo has no Printings or Send to, and
-        // Synergy stays on.
-        Shortcut::Swipe(_) | Shortcut::Printings | Shortcut::SendTo | Shortcut::Synergy => {}
+        Shortcut::Synergy => toggle_synergy(),
+        // The swipes come through the swipe keys; the demo has no Printings or Send to.
+        Shortcut::Swipe(_) | Shortcut::Printings | Shortcut::SendTo => {}
     });
 
     let at = source();
@@ -587,7 +715,7 @@ fn DemoScreen(
     let cards_of = |places: &[usize]| -> Vec<Card> {
         places
             .iter()
-            .filter_map(|&card| deck.cards.get(card).cloned())
+            .filter_map(|&card| all_cards.get(card).cloned())
             .collect()
     };
     let pile = cards_of(piles.of(at));
@@ -599,7 +727,8 @@ fn DemoScreen(
     let next = pile.get(1).cloned();
     let card_shown = top.is_some();
     let can_undo = taken.read().iter().any(|t| t.from == at);
-    let dot = at == Source::Search && *filter.read() != CardQueryBuilder::default();
+    let dot = at == Source::Search && context.shows_dot(&filter.read());
+    let synergy_on = filter.read().synergy();
     let allowed = match at {
         Source::Search => SEARCH_SWIPES.to_vec(),
         Source::Maybeboard => MAYBE_SWIPES.to_vec(),
@@ -611,7 +740,14 @@ fn DemoScreen(
 
     rsx! {
         if keys {
-            DemoKeys { control, card_on_top, on_undo: undo, on_key }
+            DemoKeys {
+                control,
+                card_on_top,
+                on_undo: undo,
+                on_key,
+                on_hint,
+                list: demo_shortcuts(at == Source::Search, wide()),
+            }
         }
         div { class: "home-demo-screen",
             div { class: "web-deck-drawer",
@@ -686,10 +822,11 @@ fn DemoScreen(
                     div { class: "action-dock",
                         if at == Source::Search {
                             button {
-                                class: "action-dock-btn action-dock-on",
+                                class: if synergy_on { "action-dock-btn action-dock-on" } else { "action-dock-btn" },
                                 r#type: "button",
                                 "aria-label": add_cards::SYNERGY,
-                                "aria-pressed": "true",
+                                "aria-pressed": "{synergy_on}",
+                                onclick: move |_| toggle_synergy(),
                                 BoltIcon {}
                             }
                         }
@@ -724,6 +861,12 @@ fn DemoScreen(
                 filter,
                 config: SheetConfig {
                     show_format: true,
+                    validate: at == Source::Search,
+                    deck_format: (at == Source::Search).then_some(Format::Commander),
+                    reset: match at {
+                        Source::Search => ResetRule::AddSearch(context.clone()),
+                        Source::Maybeboard => ResetRule::AddMaybeboard,
+                    },
                     ..SheetConfig::default()
                 },
                 on_apply: move |applied: CardQueryBuilder| {
@@ -732,6 +875,13 @@ fn DemoScreen(
                 },
                 catalog,
                 on_need: |_: &'static [Kind]| {},
+            }
+            if let Some(content) = one_time::content_for(OneTimeHint::AddDeckCards) {
+                ContentHintDialog {
+                    open: hint_open,
+                    content,
+                    actions: guide_for_one_time(OneTimeHint::AddDeckCards),
+                }
             }
         }
     }
