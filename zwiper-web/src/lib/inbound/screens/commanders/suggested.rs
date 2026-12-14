@@ -2,7 +2,7 @@
 //! Swipe and Clear skips, its Show row over the list at every width. The
 //! screen's one filter narrows it.
 
-use components::LoadFailed;
+use components::{LoadFailed, PlainSection};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_ui::screens::suggested_commanders as suggested;
@@ -28,7 +28,10 @@ pub(super) fn SuggestedPanel(list: Suggestions, expanded_card: Signal<Option<Uui
                 if list.is_loading() {
                     components::SuggestedGhost { art: show_row_art() }
                 } else if list.load_failed() {
-                    LoadFailed { message: suggested::LOAD_FAILED, on_retry: move |()| list.retry() }
+                    // The heading stays over the error, so the list keeps its place and name.
+                    PlainSection { title: LIST_TITLE,
+                        LoadFailed { message: suggested::LOAD_FAILED, on_retry: move |()| list.retry() }
+                    }
                 } else {
                     SuggestedSection {
                         list,

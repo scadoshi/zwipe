@@ -141,8 +141,9 @@ pub(crate) fn use_held() -> Held {
         load_out.set(true);
         let ticket = loads.write().next_ticket();
         spawn(async move {
+            // Quiet: the list says it failed inline, with Retry, so a toast would only repeat it.
             let reply = authed
-                .try_run("load_suggestions", |c, s| async move {
+                .try_run_quiet("load_suggestions", |c, s| async move {
                     c.commander_suggestions(HELD_LIMIT, &s).await
                 })
                 .await;
