@@ -6,7 +6,7 @@ use dioxus::prelude::*;
 use zwipe_ui::filter::chips as filter_chips;
 use zwipe_ui::filter::draft::FilterDraft;
 use zwipe_ui::filter::fields::{End, Stat, TextField};
-use zwipe_ui::filter::picker::{PickerField, Sources};
+use zwipe_ui::filter::picker::{self, PickerField, Sources};
 use zwipe_ui::filter::sections::{
     self, ChipSet, Clear, ModeChip, NumberField, Row, Section, StepRow,
 };
@@ -15,7 +15,7 @@ use zwipe_ui::toast::Toast;
 
 use super::raise;
 use crate::step_glyph::{StepGlyph, StepSign};
-use crate::{Chip, ClearWrap, ClearX, MatchButton, MatchPane};
+use crate::{Chip, ClearWrap, ClearX, MatchButton, MatchNote, MatchPane};
 
 /// Whether `field` is the box `/` focuses as its section opens ([`super::open_at_name`]).
 fn takes_name_focus(field: TextField) -> bool {
@@ -715,19 +715,19 @@ fn Picker(
     // The pills and their clear as last drawn with the results closed. Not
     // a signal: it is written while rendering.
     let mut closed_row = use_hook(|| CopyValue::new((Vec::new(), None)));
-    let (picked, results) = {
+    let (picked, results, more) = {
         let d = draft.read();
         let catalog = catalog.read();
-        let results = if open() {
-            field.results(&d.draft, &query(), &sources, &catalog)
+        let (results, more) = if open() {
+            field.results_and_more(&d.draft, &query(), &sources, &catalog)
         } else {
-            Vec::new()
+            (Vec::new(), false)
         };
         let labeled = |values: Vec<String>| -> Vec<(String, String)> {
             let pair = |value: String| (field.label(&catalog, &value), value);
             values.into_iter().map(pair).collect()
         };
-        (labeled(field.picked(&d.draft)), labeled(results))
+        (labeled(field.picked(&d.draft)), labeled(results), more)
     };
     if results.is_empty() {
         closed_row.set((picked.clone(), clear));
@@ -849,6 +849,9 @@ fn Picker(
                             index: i,
                             on_pick: move |()| toggle(value.clone()),
                         }
+                    }
+                    if more {
+                        MatchNote { {picker::MORE_MATCHES} }
                     }
                 }
             }

@@ -18,6 +18,9 @@ const WIDE_CAP: usize = 8;
 /// Results shown for artists and sets.
 const NARROW_CAP: usize = 5;
 
+/// The note under a picker's matches when its cap left more out.
+pub const MORE_MATCHES: &str = "Keep typing for more";
+
 /// A searchable picker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PickerField {
@@ -158,12 +161,41 @@ impl PickerField {
     }
 
     /// The results for `query`: nothing for an empty query, else matches from the source minus taken values, capped. The card roles answer an empty query with every role, and match on a role's name while giving its slug.
+    #[must_use]
     pub fn results(
         self,
         b: &CardQueryBuilder,
         query: &str,
         sources: &Sources,
         catalog: &Catalog,
+    ) -> Vec<String> {
+        self.matches(b, query, sources, catalog, self.cap())
+    }
+
+    /// [`Self::results`], and whether the cap left more matches out.
+    #[must_use]
+    pub fn results_and_more(
+        self,
+        b: &CardQueryBuilder,
+        query: &str,
+        sources: &Sources,
+        catalog: &Catalog,
+    ) -> (Vec<String>, bool) {
+        let cap = self.cap();
+        let mut found = self.matches(b, query, sources, catalog, cap.saturating_add(1));
+        let more = found.len() > cap;
+        found.truncate(cap);
+        (found, more)
+    }
+
+    /// Up to `cap` matches for `query`, as [`Self::results`] finds them.
+    fn matches(
+        self,
+        b: &CardQueryBuilder,
+        query: &str,
+        sources: &Sources,
+        catalog: &Catalog,
+        cap: usize,
     ) -> Vec<String> {
         let taken = self.taken(b);
         if self.lists_on_focus() {
@@ -184,7 +216,7 @@ impl PickerField {
                 .into_iter()
                 .map(|t| t.slug)
                 .filter(|slug| !taken.contains(slug))
-                .take(self.cap())
+                .take(cap)
                 .collect();
         };
         let source = sources.list(kind).or_else(|| catalog.words(kind));
@@ -193,7 +225,7 @@ impl PickerField {
             .unwrap_or_default()
             .iter()
             .filter(|v| v.to_lowercase().contains(&query) && !taken.contains(v))
-            .take(self.cap())
+            .take(cap)
             .cloned()
             .collect()
     }
@@ -419,6 +451,12 @@ mod tests {
                 .len(),
             5
         );
+        let (shown, more) =
+            artist.results_and_more(&b, "artist", &Sources::Catalog, &catalog);
+        assert_eq!(shown.len(), 5);
+        assert!(more, "nine artists match, five show");
+        let (_, more) = artist.results_and_more(&b, "artist 8", &Sources::Catalog, &catalog);
+        assert!(!more, "one match leaves nothing out");
         assert_eq!(Sources::Catalog.needs().len(), 7);
         assert_eq!(Sources::deck(&[]).needs().len(), 2);
     }
