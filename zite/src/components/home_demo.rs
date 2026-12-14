@@ -17,7 +17,7 @@ use components::icons::{BoltIcon, DockIcon, REFRESH};
 use components::swipe_stack::{Swipe, SwipeDock, SwipeStack, use_swipe_control};
 use components::{
     ADD_LABELS, CardDetailsPanel, CardStatsFolds, CardStatsSource, DeckDrawerBody, DockFilter,
-    FromRow, SCREENS_CSS, ScreenHint, SendTo,
+    FromRow, SCREENS_CSS, ScreenHint, SendTo, use_stat_hints,
 };
 use dioxus::prelude::*;
 use serde::Deserialize;
@@ -32,6 +32,7 @@ use zwipe_core::http::contracts::card::HttpCardStats;
 use zwipe_ui::confirm;
 use zwipe_ui::deck::drawer::{DeckDrawer, Totals, Verb, ZoneCard};
 use zwipe_ui::deck_signals::DeckFill;
+use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::add_cards::{self, Source};
 use zwipe_ui::screens::card_lookup::CardStats;
 
@@ -363,7 +364,10 @@ fn DemoStyle() -> Element {
 #[component]
 fn DemoScreen(deck: DemoDeck, still: bool) -> Element {
     let mut swiped = use_signal(|| if still { SWIPES.len() } else { 0 });
-    let mut said = use_signal(|| None::<(u32, String)>);
+    // The last swipe's word; a still screen ends on the last swipe, a skip.
+    let mut said = use_signal(|| {
+        still.then(|| (0, confirm::chip_word(add_cards::SKIPPED).to_owned()))
+    });
     let control = use_swipe_control();
     // The details' stats come from a source that answers at once with no figures; their folds
     // start shut, so the screen shows the fold headings as the app does.
@@ -378,6 +382,10 @@ fn DemoScreen(deck: DemoDeck, still: bool) -> Element {
     });
     let hint: Signal<Option<Callback<()>>> = use_signal(|| Some(Callback::new(|()| {})));
     use_context_provider(|| ScreenHint(hint.into()));
+    // The charts' `?` buttons, as the app draws them; the screen takes no clicks.
+    let topic = use_signal(|| None::<HintTopic>);
+    use_context_provider(|| topic);
+    use_stat_hints();
     let send_open = use_signal(|| false);
     let send_card = use_signal(|| None::<Card>);
     let send_picked = use_signal(|| false);
