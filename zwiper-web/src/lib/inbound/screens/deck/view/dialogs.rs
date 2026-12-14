@@ -221,7 +221,7 @@ pub fn DeckDialogsHost(
         }
         HeldConfirmDialog {
             open: delete_open,
-            title: "Delete deck",
+            title: deck_view::Dialog::Delete.title().to_string(),
             cancel: "Cancel",
             confirm: "Delete",
             on_confirm: delete,

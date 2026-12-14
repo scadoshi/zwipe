@@ -210,7 +210,7 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
         }
         AlertDialog {
             open: show_confirm,
-            title: "Change password",
+            title: "Change password?",
             actions: vec![
                 DialogAction::Dismiss("Cancel".into()),
                 DialogAction::Confirm {

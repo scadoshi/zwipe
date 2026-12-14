@@ -195,9 +195,9 @@ impl Dialog {
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
-            Self::ConfirmPassword => "Change password",
-            Self::DeleteAccount => "Delete account",
-            Self::CancelChange => "Cancel email change",
+            Self::ConfirmPassword => "Change password?",
+            Self::DeleteAccount => "Delete account?",
+            Self::CancelChange => "Cancel email change?",
         }
     }
 

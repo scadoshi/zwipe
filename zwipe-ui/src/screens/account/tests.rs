@@ -858,7 +858,7 @@ fn the_copy_matches_the_app() {
             Dialog::ConfirmPassword.confirm()
         ),
         (
-            "Change password",
+            "Change password?",
             "Changing your password will log you out on all other devices.",
             "Confirm"
         )
@@ -874,7 +874,7 @@ fn the_copy_matches_the_app() {
             Dialog::DeleteAccount.confirm()
         ),
         (
-            "Delete account",
+            "Delete account?",
             "This will permanently delete your account, all decks, and all card data. This can't be undone.",
             "Delete"
         )
@@ -1104,7 +1104,7 @@ fn the_cancel_copy_reads_as_the_app_s() {
             Dialog::CancelChange.confirm()
         ),
         (
-            "Cancel email change",
+            "Cancel email change?",
             "Your email stays as it is. The link sent to the new address stops working.",
             "Cancel change"
         )

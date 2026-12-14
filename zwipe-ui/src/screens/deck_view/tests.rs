@@ -907,7 +907,7 @@ fn the_copy_matches_the_app() {
             Dialog::Delete
         ]
         .map(Dialog::title),
-        ["Clone deck", "Share deck", "Clear skips?", "Delete deck"]
+        ["Clone deck", "Share deck", "Clear skips?", "Delete deck?"]
     );
     assert_eq!([CLOSE, CANCEL], ["Close", "Cancel"]);
     assert_eq!(

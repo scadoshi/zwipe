@@ -233,7 +233,7 @@ impl Dialog {
             Self::Clone => "Clone deck",
             Self::Share => "Share deck",
             Self::ClearSkips => "Clear skips?",
-            Self::Delete => "Delete deck",
+            Self::Delete => "Delete deck?",
         }
     }
 }
