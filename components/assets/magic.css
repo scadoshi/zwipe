@@ -7635,22 +7635,22 @@ button.outcome-split:focus-visible {
 }
 
 /* Without room for both on one row the swipes' dock stacks over the other,
-   the two one width with their buttons spread across it, and the screen
-   keeps room for both. The pair takes one width on every swipe screen,
-   room for Add's labeled dock, and keeps its own gap off the right edge,
-   where the bottom row's padding puts it. Pile chips left in the row stay
-   at its foot. */
+   each row as wide as its buttons at the regular gap, at the right, and the
+   screen keeps room for both. The pair keeps its own gap off the right
+   edge, where the bottom row's padding puts it. Pile chips left in the row
+   stay at its foot. */
 @media (max-width: 899px) {
     .swipe-dock-pair {
-        --web-dock-stack-w: 23.5rem;
         flex-direction: column;
-        width: min(var(--web-dock-stack-w), calc(100vw - 2rem));
+        width: max-content;
+        max-width: calc(100vw - 2rem);
+        align-items: flex-end;
         box-sizing: border-box;
     }
 
     .swipe-dock-pair > .action-dock {
         width: auto;
-        justify-content: space-around;
+        justify-content: flex-start;
     }
 
     .swipe-bottom-row:has(> .swipe-dock-pair) {
@@ -7666,18 +7666,8 @@ button.outcome-split:focus-visible {
     }
 }
 
-/* A phone keeps the arrows only, and each row of the stacked pair is as
-   wide as its buttons, at the right, as the app's dock is. */
+/* A phone keeps the arrows only. */
 @media (max-width: 599px) {
-    .swipe-dock-pair {
-        width: max-content;
-        align-items: flex-end;
-    }
-
-    .swipe-dock-pair > .action-dock {
-        justify-content: flex-start;
-    }
-
     .swipe-dock-label {
         display: none;
     }
