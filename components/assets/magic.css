@@ -1682,6 +1682,11 @@ button.set-chip:focus-visible {
     gap: var(--space-1);
 }
 
+/* Its - and + are icon buttons: squares of the standard button height. */
+.card-action-stepper > .card-action-btn {
+    min-width: var(--button-h, 2.25rem);
+}
+
 /* A stepper button's minus or plus: strokes in the button's text color,
    centered in it, a little under its text size. */
 .step-glyph {
