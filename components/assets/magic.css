@@ -6553,7 +6553,8 @@ h3.group-heading {
     :where(.home-hand[data-rows="1"]) > .home-hand-card::before,
     .home-hand-card[data-drag] > .home-hand-link,
     :where(.home-hand[data-rows="2"]) .home-hand-labels,
-    .home-hand:where([data-rows="2"])[data-selected] > .home-hand-card > .home-hand-labels {
+    .home-hand:where([data-rows="2"])[data-selected] > .home-hand-card > .home-hand-labels,
+    .home-hand:where([data-rows="2"])[data-selected] > .home-hand-card:not(.lifted) > .home-hand-labels {
         transition: none;
     }
 
