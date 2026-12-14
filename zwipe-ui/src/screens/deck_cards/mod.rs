@@ -2445,19 +2445,20 @@ impl State {
     }
 
     /// The Stacks view's stacks for `display`, the List's sections in its order and under its fold
-    /// keys: the tokens, the maybeboard and sideboard, the command zone, then the main board's
-    /// groups and lands, each left out where the List leaves it out. `live` sorts the tokens as
-    /// [`State::tokens`] does.
+    /// keys: the command zone, the main board's groups and lands, then the maybeboard, sideboard
+    /// and tokens in the order of their chips, each left out where the List leaves it out. `live`
+    /// sorts the tokens as [`State::tokens`] does.
     #[must_use]
     pub fn stack_groups(&self, display: &Display, live: &CardQueryBuilder) -> Vec<StackGroup> {
-        let mut out: Vec<StackGroup> = self.token_stack(live).into_iter().collect();
-        out.extend(self.board_stacks(display));
+        let mut out: Vec<StackGroup> = Vec::new();
         if self.shown.command_zone {
             out.extend(self.zone_stacks(display));
         }
         if self.board_on(Board::Deck) {
             out.extend(self.main_stacks(display));
         }
+        out.extend(self.board_stacks(display));
+        out.extend(self.token_stack(live));
         out
     }
 

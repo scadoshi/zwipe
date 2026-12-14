@@ -238,10 +238,10 @@ impl StackDetails {
     }
 }
 
-/// The deck's sections from `listed`, each with its rows, in the deck page's order: tokens, the
-/// maybeboard and sideboard, the commander and partner under the format's header, the background
-/// and the signature spell each under its own, then the main board's groups and its lands. A main
-/// board header counts copies by `meta`; the others count cards.
+/// The deck's sections from `listed`, each with its rows, in the deck page's order: the commander
+/// and partner under the format's header, the background and the signature spell each under its
+/// own, the main board's groups and its lands, then the maybeboard, sideboard and tokens in the
+/// order of their chips. A main board header counts copies by `meta`; the others count cards.
 #[must_use]
 pub fn deck_sections<S: BuildHasher>(
     listed: Listed,
@@ -258,25 +258,8 @@ pub fn deck_sections<S: BuildHasher>(
         ..
     } = listed;
     let mut sections: Vec<(DeckSection, Vec<RowInfo>)> = Vec::new();
-    if !tokens.is_empty() {
-        let rows = tokens
-            .iter()
-            .map(|card| RowInfo {
-                card: card.clone(),
-                qty: 1,
-                kind: RowKind::Token,
-            })
-            .collect();
-        sections.push((
-            DeckSection {
-                key: "Tokens".to_owned(),
-                title: format!("Tokens ({})", tokens.len()),
-                pips: None,
-                cards: tokens,
-            },
-            rows,
-        ));
-    }
+    sections.extend(zone_sections(zone, format));
+    sections.extend(main_sections(groups, lands, meta));
     for (board, title, on_board) in [
         (Board::Maybeboard, "Maybeboard", maybe),
         (Board::Sideboard, "Sideboard", side),
@@ -302,8 +285,25 @@ pub fn deck_sections<S: BuildHasher>(
             rows,
         ));
     }
-    sections.extend(zone_sections(zone, format));
-    sections.extend(main_sections(groups, lands, meta));
+    if !tokens.is_empty() {
+        let rows = tokens
+            .iter()
+            .map(|card| RowInfo {
+                card: card.clone(),
+                qty: 1,
+                kind: RowKind::Token,
+            })
+            .collect();
+        sections.push((
+            DeckSection {
+                key: "Tokens".to_owned(),
+                title: format!("Tokens ({})", tokens.len()),
+                pips: None,
+                cards: tokens,
+            },
+            rows,
+        ));
+    }
     sections
 }
 

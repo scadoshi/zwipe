@@ -1359,90 +1359,6 @@ pub fn View(deck_id: Uuid) -> Element {
                             }
                         }
                     } else {
-                    // Token list
-                    if show_tokens {
-                        if let Some(tokens) = tokens {
-                            if !tokens.is_empty() {
-                                GroupFold {
-                                    class: "row-enter",
-                                    title: deck_cards::tokens_title(tokens.len()),
-                                    open: tokens_expanded,
-                                    on_toggle: toggle_section(deck_cards::TOKENS_KEY),
-                                    accessory: tail(deck_cards::TOKENS_KEY),
-                                    for token in tokens.iter() {
-                                        CardRow {
-                                            group: Some(deck_cards::TOKENS_KEY.to_owned()),
-                                            card: token.clone(),
-                                            qty: 1,
-                                            expanded_card,
-                                            preview_card,
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Maybeboard section
-                    if show_maybe && !display.maybe.is_empty() {
-                        GroupFold {
-                            class: "row-enter",
-                            title: deck_cards::maybeboard_title(display.maybe.len()),
-                            open: maybe_expanded,
-                            on_toggle: toggle_section(deck_cards::MAYBEBOARD_KEY),
-                            accessory: tail(deck_cards::MAYBEBOARD_KEY),
-                            for entry in display.maybe.iter() {
-                                {
-                                    let card_id = entry.card.scryfall_data.id;
-                                    let qty = *entry.deck_card.quantity;
-                                    rsx! {
-                                        CardRow {
-                                            group: Some(deck_cards::MAYBEBOARD_KEY.to_owned()),
-                                            card: entry.card.clone(),
-                                            qty,
-                                            expanded_card,
-                                            preview_card,
-                                            on_qty_change: move |delta: i32| driver.dispatch(Action::ChangeQuantity { card_id, delta }),
-                                            on_move_to: move |board: Board| driver.dispatch(Action::MoveTo { card_id, board }),
-                                            current_board: Some(Board::Maybeboard),
-                                            on_printing: move |card: Card| open_printings(card, None),
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Sideboard section
-                    if show_side && !display.side.is_empty() {
-                        GroupFold {
-                            class: "row-enter",
-                            title: deck_cards::sideboard_title(display.side.len()),
-                            open: side_expanded,
-                            on_toggle: toggle_section(deck_cards::SIDEBOARD_KEY),
-                            accessory: tail(deck_cards::SIDEBOARD_KEY),
-                            for entry in display.side.iter() {
-                                {
-                                    let card_id = entry.card.scryfall_data.id;
-                                    let qty = *entry.deck_card.quantity;
-                                    rsx! {
-                                        CardRow {
-                                            group: Some(deck_cards::SIDEBOARD_KEY.to_owned()),
-                                            card: entry.card.clone(),
-                                            qty,
-                                            expanded_card,
-                                            preview_card,
-                                            on_qty_change: move |delta: i32| driver.dispatch(Action::ChangeQuantity { card_id, delta }),
-                                            on_move_to: move |board: Board| driver.dispatch(Action::MoveTo { card_id, board }),
-                                            current_board: Some(Board::Sideboard),
-                                            on_printing: move |card: Card| open_printings(card, None),
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     if show_command_zone {
                         // Pinned commander/oathbreaker group (includes partner if present)
                         if displayed_commander.is_some() || has_partner {
@@ -1580,6 +1496,90 @@ pub fn View(deck_id: Uuid) -> Element {
                                             on_printing: move |card: Card| open_printings(card, None),
                                             mvp: Some(is_mvp),
                                             on_toggle_mvp: move |()| driver.dispatch(Action::ToggleMvp { card_id, now: chrono::Utc::now() }),
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Maybeboard section
+                    if show_maybe && !display.maybe.is_empty() {
+                        GroupFold {
+                            class: "row-enter",
+                            title: deck_cards::maybeboard_title(display.maybe.len()),
+                            open: maybe_expanded,
+                            on_toggle: toggle_section(deck_cards::MAYBEBOARD_KEY),
+                            accessory: tail(deck_cards::MAYBEBOARD_KEY),
+                            for entry in display.maybe.iter() {
+                                {
+                                    let card_id = entry.card.scryfall_data.id;
+                                    let qty = *entry.deck_card.quantity;
+                                    rsx! {
+                                        CardRow {
+                                            group: Some(deck_cards::MAYBEBOARD_KEY.to_owned()),
+                                            card: entry.card.clone(),
+                                            qty,
+                                            expanded_card,
+                                            preview_card,
+                                            on_qty_change: move |delta: i32| driver.dispatch(Action::ChangeQuantity { card_id, delta }),
+                                            on_move_to: move |board: Board| driver.dispatch(Action::MoveTo { card_id, board }),
+                                            current_board: Some(Board::Maybeboard),
+                                            on_printing: move |card: Card| open_printings(card, None),
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Sideboard section
+                    if show_side && !display.side.is_empty() {
+                        GroupFold {
+                            class: "row-enter",
+                            title: deck_cards::sideboard_title(display.side.len()),
+                            open: side_expanded,
+                            on_toggle: toggle_section(deck_cards::SIDEBOARD_KEY),
+                            accessory: tail(deck_cards::SIDEBOARD_KEY),
+                            for entry in display.side.iter() {
+                                {
+                                    let card_id = entry.card.scryfall_data.id;
+                                    let qty = *entry.deck_card.quantity;
+                                    rsx! {
+                                        CardRow {
+                                            group: Some(deck_cards::SIDEBOARD_KEY.to_owned()),
+                                            card: entry.card.clone(),
+                                            qty,
+                                            expanded_card,
+                                            preview_card,
+                                            on_qty_change: move |delta: i32| driver.dispatch(Action::ChangeQuantity { card_id, delta }),
+                                            on_move_to: move |board: Board| driver.dispatch(Action::MoveTo { card_id, board }),
+                                            current_board: Some(Board::Sideboard),
+                                            on_printing: move |card: Card| open_printings(card, None),
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Token list
+                    if show_tokens {
+                        if let Some(tokens) = tokens {
+                            if !tokens.is_empty() {
+                                GroupFold {
+                                    class: "row-enter",
+                                    title: deck_cards::tokens_title(tokens.len()),
+                                    open: tokens_expanded,
+                                    on_toggle: toggle_section(deck_cards::TOKENS_KEY),
+                                    accessory: tail(deck_cards::TOKENS_KEY),
+                                    for token in tokens.iter() {
+                                        CardRow {
+                                            group: Some(deck_cards::TOKENS_KEY.to_owned()),
+                                            card: token.clone(),
+                                            qty: 1,
+                                            expanded_card,
+                                            preview_card,
                                         }
                                     }
                                 }

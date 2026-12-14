@@ -1817,16 +1817,6 @@ fn the_stacks_follow_the_lists_sections_with_their_fold_keys() {
         stacks,
         [
             (
-                MAYBEBOARD_KEY.to_owned(),
-                maybeboard_title(1),
-                vec![("Maybe".to_owned(), 1, RowKind::Board(Board::Maybeboard))]
-            ),
-            (
-                SIDEBOARD_KEY.to_owned(),
-                sideboard_title(1),
-                vec![("Side".to_owned(), 1, RowKind::Board(Board::Sideboard))]
-            ),
-            (
                 "Artifacts".to_owned(),
                 group_title("Artifacts", 1),
                 vec![("Sol Ring".to_owned(), 1, main)]
@@ -1835,6 +1825,16 @@ fn the_stacks_follow_the_lists_sections_with_their_fold_keys() {
                 LANDS_KEY.to_owned(),
                 lands_title(1),
                 vec![("Forest".to_owned(), 1, main)]
+            ),
+            (
+                MAYBEBOARD_KEY.to_owned(),
+                maybeboard_title(1),
+                vec![("Maybe".to_owned(), 1, RowKind::Board(Board::Maybeboard))]
+            ),
+            (
+                SIDEBOARD_KEY.to_owned(),
+                sideboard_title(1),
+                vec![("Side".to_owned(), 1, RowKind::Board(Board::Sideboard))]
             ),
         ]
     );
@@ -1854,7 +1854,7 @@ fn a_board_shown_off_leaves_its_stacks_out() {
 }
 
 #[test]
-fn the_command_zone_stacks_after_the_boards_with_its_slots() {
+fn the_command_zone_stacks_first_with_its_slots() {
     let cards = library();
     let mut profile = deck_profile("D");
     profile.format = Some(Format::Oathbreaker);
@@ -1906,7 +1906,7 @@ fn the_command_zone_stacks_after_the_boards_with_its_slots() {
 }
 
 #[test]
-fn tokens_stack_first_while_shown() {
+fn tokens_stack_last_while_shown() {
     let (mut state, _, _, tokens_ticket) = loading(blank());
     let _ = state.update(Action::TokensLoaded {
         ticket: tokens_ticket,
@@ -1915,7 +1915,7 @@ fn tokens_stack_first_while_shown() {
     let _ = state.update(Action::ToggleTokens);
     let stacks = stacks_of(&state);
     assert_eq!(
-        stacks.first().cloned(),
+        stacks.last().cloned(),
         Some((
             TOKENS_KEY.to_owned(),
             tokens_title(1),
