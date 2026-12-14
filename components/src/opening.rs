@@ -23,8 +23,16 @@ use zwipe_core::domain::logo;
 use crate::opening_art::ART;
 use crate::swipe_stack::sleep;
 
-/// How long the page waits for the cards before the header and screen come in without them.
-const CAP: Duration = Duration::from_millis(1200);
+/// How long the logo holds the page before the header and screen come in, cards landed or not.
+/// It starts with the decode, so the decode ([`DECODE_MS`]) has finished first, and with the
+/// fizzle ([`FIZZLE_MS`]) the logo is gone about 1.2 seconds in.
+const CAP: Duration = Duration::from_millis(650);
+
+/// How long the opening logo takes to decode in.
+const DECODE_MS: u32 = 600;
+
+/// How long the opening logo takes to fizzle out.
+const FIZZLE_MS: u32 = 400;
 
 /// How long the swoop takes to land the last card, after which the header comes in.
 const SWOOP: Duration = Duration::from_millis(1600);
@@ -569,9 +577,9 @@ fn Mark(shown: bool, still: bool) -> Element {
         }
         let (ms, frame_at): (u32, fn(&str, usize, usize) -> String) = if shown {
             entered.set(true);
-            (decode::DURATION_MS, decode::entry_frame)
+            (DECODE_MS, decode::entry_frame)
         } else if *entered.peek() {
-            (decode::EXIT_MS, decode::exit_frame)
+            (FIZZLE_MS, decode::exit_frame)
         } else {
             return;
         };
