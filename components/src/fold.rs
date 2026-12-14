@@ -62,8 +62,8 @@ pub fn Fold(open: bool, #[props(default)] subgrid: bool, children: Element) -> E
 /// `window.__zwipeFold`, which takes in every fold it has not met and runs as each mounts. Each
 /// fold's rows switch at once in the stylesheet; as its `open` class changes, the script runs the
 /// fold's height from the old value to the new over 250 ms, the same ease as the other folds, and
-/// holds the rows open while a shutting fold closes over them. A fold shut while its top is
-/// scrolled out of view keeps its Show less key still on screen as it closes. Under
+/// holds the rows open while a shutting fold closes over them. A fold shut with its Show less
+/// key on screen keeps the key still as it closes, as far as the page can scroll. Under
 /// `prefers-reduced-motion` it leaves the switch instant.
 const FOLD_JS: &str = r"if (!window.__zwipeFold) {
   const MS = 250, heights = new WeakMap(), shutting = new WeakMap();
@@ -113,15 +113,16 @@ const FOLD_JS: &str = r"if (!window.__zwipeFold) {
     const h = heights.get(el) || el.getBoundingClientRect().height;
     pin(el, h, h);
   }, true);
-  // Closes a fold from `from` to nothing on its own clock. When its top is above the view, the
-  // page scrolls up by what the fold loses in the same frame, so its Show less key stays where
-  // it is on screen and the reader keeps their place; the browser's own scroll anchoring is off
+  // Closes a fold from `from` to nothing on its own clock. While its Show less key is on screen,
+  // the page scrolls up by what the fold loses in the same frame, so the key stays under the
+  // finger and the reader keeps their place; the browser's own scroll anchoring is off
   // meanwhile, so it does not move the page a second time.
   const shut = (el, from, full) => {
     pin(el, from, full);
     const key = keyOf(el), box = scroller(el);
-    const top = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
-    const keep = !!key && el.getBoundingClientRect().top < top;
+    const view = box === document.scrollingElement ? { top: 0, bottom: innerHeight } : box.getBoundingClientRect();
+    const at = key?.getBoundingClientRect().top ?? -1;
+    const keep = box.scrollTop > 0 && at >= view.top && at < view.bottom;
     if (keep) box.style.overflowAnchor = 'none';
     const y0 = box.scrollTop, t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const run = { done: false, full };
