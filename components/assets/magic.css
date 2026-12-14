@@ -7116,11 +7116,16 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 
 /* A bar cell (.data-table-bar) holds a DataBar: a thin bar in its column's
    color, its fill the value's share of the column's most, growing in as a
-   chart's bar does, with the value inside in the text color, 1px either
-   side so bars stand 2px apart. */
+   chart's bar does, with the value inside in the text color, 4px either
+   side so bars stand 8px apart and each reads against its own track, never
+   as one stacked bar with its neighbors. */
+.data-table {
+    --bar-pad: 4px;
+}
+
 .data-table .data-table-bar {
-    padding-left: 1px;
-    padding-right: 1px;
+    padding-left: var(--bar-pad);
+    padding-right: var(--bar-pad);
 }
 
 /* A profile table (Card roles, Oracle tags) reads its panel's width, not the
@@ -7142,14 +7147,14 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     table-layout: fixed;
 }
 
-/* A fixed table's column width takes in the cell's padding: a bar's 1px
-   either side, and the last cell's edge padding in place of its right 1px. */
+/* A fixed table's column width takes in the cell's padding: a bar's pad
+   either side, and the last cell's edge padding in place of its right pad. */
 .tag-data-table thead .data-table-bar {
-    width: calc(var(--data-bar-width) + 2px);
+    width: calc(var(--data-bar-width) + 2 * var(--bar-pad));
 }
 
 .tag-data-table thead .data-table-bar:last-child {
-    width: calc(var(--data-bar-width) + 1px + var(--space-4));
+    width: calc(var(--data-bar-width) + var(--bar-pad) + var(--space-4));
 }
 
 /* A name stays one line in its chip at every width, a long one ending in an
@@ -7262,11 +7267,11 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
    keeps 8rem, the room three segments need to read, and the name column
    gives way: a long name wraps inside its chip. */
 .outcome-table {
-    --outcome-split-width: max(8rem, 2 * var(--data-bar-width) + 2px);
+    --outcome-split-width: max(8rem, 2 * var(--data-bar-width) + 2 * var(--bar-pad));
 }
 
 .outcome-table thead .data-table-bar:not(:last-child) {
-    width: calc(var(--outcome-split-width) + 2px);
+    width: calc(var(--outcome-split-width) + 2 * var(--bar-pad));
 }
 
 /* In a panel as narrow as a 320 phone's, the split bar gives up some of its
@@ -7274,7 +7279,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
    single word too long for the chip ends in an ellipsis. */
 @container (max-width: 22rem) {
     .outcome-table {
-        --outcome-split-width: max(6.5rem, 2 * var(--data-bar-width) + 2px);
+        --outcome-split-width: max(6.5rem, 2 * var(--data-bar-width) + 2 * var(--bar-pad));
     }
 
     .outcome-table tbody th > :is(.chip, .stat-chip) {
