@@ -148,10 +148,12 @@ body {
    the window and ends with a little room; a screen with a floating dock or a
    swipe screen's bottom row leaves enough to scroll its last row clear of
    it, the kit's soft 5rem. There is no bar at a screen's end; a wide
-   window ends every screen with the site footer (see Footer). */
+   window ends every screen with the site footer (see Footer). The bar's
+   gutter stays reserved, so a list that stops scrolling moves nothing. */
 .web-main > .web-scroll-screen {
     overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-gutter: stable;
 }
 
 .web-scroll-screen > .screen-content,
