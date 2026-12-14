@@ -1445,8 +1445,11 @@
     line-height: 1;
 }
 
+/* The text gives way before the buttons do, so they stay beside it however narrow the column
+   and however many lines it takes. */
 .deck-warning-text {
-    flex: 1 1 18rem;
+    flex: 1 1 0;
+    min-width: 0;
     color: var(--text-primary);
 }
 
