@@ -116,12 +116,6 @@ pub const STACK_LIMIT_NEAR: &str =
 /// The toast when Search has nothing to serve without a filter.
 pub const TRY_A_FILTER: &str = "Try a filter to start swiping";
 
-/// The toast when the Synergy toggle turns synergy on.
-pub const SYNERGY_ON: &str = "Synergy on";
-
-/// The toast when the Synergy toggle turns synergy off.
-pub const SYNERGY_OFF: &str = "Synergy off";
-
 /// The toast when the search falls back to the full pool while synergy warms up.
 pub const SYNERGY_WARMING: &str = "Synergy warming up; showing all cards for now";
 
@@ -130,9 +124,6 @@ pub const SYNERGY_SPENT: &str = "That's every synergy pick. Showing cards like y
 
 /// The toast for Refresh on Search with a filter that can't search.
 pub const FILTER_EMPTY: &str = "Filter is empty";
-
-/// The toast for Refresh on Search.
-pub const STACK_REFRESHED: &str = "Stack refreshed";
 
 /// The toast for Refresh on Maybeboard.
 pub const MAYBEBOARD_REFRESHED: &str = "Maybeboard refreshed";
@@ -573,7 +564,7 @@ enum Pending {
     Deck,
     /// Refresh's fetch of the deck for its maybeboard.
     Maybeboard,
-    /// A search from the top; its ticket starts a new stack. `snapshot` is the filter as sent, recorded once it lands. A `refresh` says [`STACK_REFRESHED`] once it lands and leaves an empty reply to the ghost; any other search explains an empty reply.
+    /// A search from the top; its ticket starts a new stack. `snapshot` is the filter as sent, recorded once it lands. A `refresh` leaves an empty reply to the ghost; any other search explains one.
     Search {
         snapshot: Box<CardQueryBuilder>,
         refresh: bool,
@@ -717,12 +708,8 @@ impl State {
             Action::ToggleSynergy => {
                 let on = !self.filter.synergy();
                 self.filter.set_synergy(on);
-                let said = if on { SYNERGY_ON } else { SYNERGY_OFF };
-                vec![
-                    Effect::SetFilter(self.filter.clone()),
-                    Effect::Rerun,
-                    Effect::Toast(Toast::quick(ToastKind::Info, said)),
-                ]
+                // The lit dock button says which, so no toast does.
+                vec![Effect::SetFilter(self.filter.clone()), Effect::Rerun]
             }
             Action::Swipe(direction) => {
                 self.revealing = None;
@@ -903,15 +890,14 @@ impl State {
                 if self.epoch != Some(ticket) {
                     return Vec::new();
                 }
-                let warming = !page.synergy_applied;
-                let warned = self.warm(warming);
+                // Only a search that asked for synergy can be waiting on it.
+                let warned = self.warm(snapshot.synergy() && !page.synergy_applied);
                 self.related = add::related_ids(&page);
                 self.related_announced = false;
                 let served: Vec<Card> = page.cards.into_iter().filter(|c| !self.holds(c)).collect();
                 let mut effects = Vec::new();
-                if refresh {
-                    effects.push(quick(ToastKind::Info, STACK_REFRESHED));
-                } else if served.is_empty() {
+                // A refresh shows in the stack itself, so only an empty search explains itself.
+                if !refresh && served.is_empty() {
                     let synergy = snapshot.synergy();
                     // The ghost card says No cards match, so no toast repeats it.
                     effects.push(Effect::PileEnd {
@@ -933,7 +919,7 @@ impl State {
                 if self.epoch != Some(epoch) {
                     return Vec::new();
                 }
-                let warned = self.warm(!page.synergy_applied);
+                let warned = self.warm(synergy && !page.synergy_applied);
                 self.related.extend(add::related_ids(&page));
                 let stacked: HashSet<Uuid> = self
                     .stack

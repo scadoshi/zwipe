@@ -1226,32 +1226,18 @@ fn switching_back_to_search_takes_its_fresh_default() {
 }
 
 #[test]
-fn synergy_toggles_reruns_and_says_the_new_mode() {
+fn synergy_toggles_and_reruns_with_no_toast_the_dock_button_already_says() {
     let (mut state, _) = with_deck(&commander_deck(&[]));
     let effects = state.update(Action::ToggleSynergy);
-    let [
-        Effect::SetFilter(filter),
-        Effect::Rerun,
-        Effect::Toast(said),
-    ] = effects.as_slice()
-    else {
+    let [Effect::SetFilter(filter), Effect::Rerun] = effects.as_slice() else {
         panic!("{effects:?}");
     };
     assert!(!filter.synergy());
-    assert_eq!(said.text, SYNERGY_OFF);
-    assert_eq!(said, &Toast::quick(ToastKind::Info, SYNERGY_OFF));
-
     let effects = state.update(Action::ToggleSynergy);
-    let [
-        Effect::SetFilter(filter),
-        Effect::Rerun,
-        Effect::Toast(said),
-    ] = effects.as_slice()
-    else {
+    let [Effect::SetFilter(filter), Effect::Rerun] = effects.as_slice() else {
         panic!("{effects:?}");
     };
     assert!(filter.synergy());
-    assert_eq!(said.text, SYNERGY_ON);
 }
 
 #[test]
@@ -1267,8 +1253,8 @@ fn refresh_searches_again_without_explaining_an_empty_reply() {
     });
     assert_eq!(
         toasts(&effects),
-        [Toast::quick(ToastKind::Info, STACK_REFRESHED)],
-        "the refresh landed, and an empty reply is not explained"
+        [],
+        "the stack shows the refresh, and an empty reply is not explained"
     );
 
     let (mut pile, _) = with_deck(&pile_deck());
@@ -1276,17 +1262,6 @@ fn refresh_searches_again_without_explaining_an_empty_reply() {
         toasts(&pile.update(Action::Refresh)),
         [Toast::quick(ToastKind::Warning, FILTER_EMPTY)]
     );
-}
-
-#[test]
-fn a_failed_refresh_never_says_stack_refreshed() {
-    let mut state = serving(&[card("A")]);
-    let sent = state.update(Action::Refresh);
-    let failed = state.update(Action::Failed {
-        ticket: ticket_of(&sent),
-    });
-    let said: Vec<Toast> = toasts(&sent).into_iter().chain(toasts(&failed)).collect();
-    assert!(!said.iter().any(|t| t.text == STACK_REFRESHED), "{said:?}");
 }
 
 #[test]
@@ -1370,7 +1345,6 @@ fn the_copy_matches_the_app() {
             ALREADY_CHANGED,
             TRY_A_FILTER,
             FILTER_EMPTY,
-            STACK_REFRESHED,
             MAYBEBOARD_REFRESHED,
         ],
         [
@@ -1387,7 +1361,6 @@ fn the_copy_matches_the_app() {
             "Already changed",
             "Try a filter to start swiping",
             "Filter is empty",
-            "Stack refreshed",
             "Maybeboard refreshed",
         ]
     );

@@ -85,7 +85,7 @@ pub fn CardOverlaysHost(
                 card,
                 open,
                 on_save: on_printing_save,
-                saved_message,
+                saved_message: Some(saved_message),
             }
         }
     }

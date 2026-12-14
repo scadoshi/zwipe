@@ -22,7 +22,7 @@ use crate::inbound::chrome::authed::use_authed;
 
 /// The printings of `card`, opening on the one shown, fetched for the signed-in session. With an
 /// `on_save`, the sheet picks: Select or Enter hands it the showing printing and toasts
-/// `saved_message`, and leaving with a different printing showing toasts `Printing unchanged`.
+/// `saved_message`, if any (none where the screen shows the swap itself), and leaving with a different printing showing toasts `Printing unchanged`.
 /// Without one it only browses: no Select, Enter does nothing, and nothing toasts. The printings
 /// open on `face`, the face `card`'s row shows, or without one on the face its details drawer
 /// handed over. With an `on_save_copy` in place of `on_save` it picks a deck entry's copy, with
@@ -34,7 +34,7 @@ pub fn PrintingSheet(
     #[props(default)] on_save: Option<EventHandler<Card>>,
     #[props(default)] on_save_copy: Option<EventHandler<PickedCopy>>,
     #[props(default)] finish: Option<CardFinish>,
-    #[props(default = "Printing saved")] saved_message: &'static str,
+    #[props(default = Some("Printing saved"))] saved_message: Option<&'static str>,
     #[props(default)] face: Option<usize>,
 ) -> Element {
     use_printings_source();
@@ -42,7 +42,11 @@ pub fn PrintingSheet(
     let on_save = on_save.map(|on_save| toasting(on_save, toast, saved_message));
     let on_save_copy =
         on_save_copy.map(|on_save_copy| toasting(on_save_copy, toast, saved_message));
-    let on_unchanged = toasting(EventHandler::new(|()| {}), toast, "Printing unchanged");
+    let on_unchanged = toasting(
+        EventHandler::new(|()| {}),
+        toast,
+        Some("Printing unchanged"),
+    );
     // The printing in view lifted up close from the sheet's Image button or `i`; the sheet stays
     // on it, and takes the keys again once the card is down.
     let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
@@ -65,18 +69,20 @@ pub fn PrintingSheet(
     }
 }
 
-/// `handler`, then a quick toast of `message`.
+/// `handler`, then a quick toast of `message` when there is one.
 fn toasting<T: 'static>(
     handler: EventHandler<T>,
     toast: Toasts,
-    message: &'static str,
+    message: Option<&'static str>,
 ) -> EventHandler<T> {
     EventHandler::new(move |value: T| {
         handler.call(value);
-        toast.info(
-            message.to_string(),
-            ToastOptions::default().duration(TOAST_QUICK),
-        );
+        if let Some(message) = message {
+            toast.info(
+                message.to_string(),
+                ToastOptions::default().duration(TOAST_QUICK),
+            );
+        }
     })
 }
 

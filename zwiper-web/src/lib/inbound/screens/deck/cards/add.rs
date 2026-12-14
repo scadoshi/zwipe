@@ -901,7 +901,8 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                     key: "{card.scryfall_data.id}",
                     card,
                     open: printing_open,
-                    saved_message: add_cards::PRINTING_SWAPPED,
+                    // The top card shows the swap.
+                    saved_message: None,
                     on_save: move |picked: Card| {
                         driver.dispatch(Action::SwapPrinting(Box::new(picked)));
                         show_details.set(false);

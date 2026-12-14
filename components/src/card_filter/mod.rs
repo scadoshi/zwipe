@@ -210,16 +210,15 @@ pub fn CardFilterPanel(
     let mut apply_outcome = move |outcome: ApplyOutcome| match outcome {
         ApplyOutcome::Disabled => {}
         ApplyOutcome::Refused(t) => raise(on_toast, t),
+        // The screen shows the filtered result and the filter button's badge, so no toast does.
         ApplyOutcome::Applied {
-            filter: applied,
-            toast: t,
+            filter: applied, ..
         } => {
             let applied = *applied;
             let config = draft.peek().config.clone();
             draft.set(FilterDraft::new(&applied, config));
             bump(epoch);
             on_apply.call(applied);
-            raise(on_toast, t);
             armed.set(false);
             set_open(None);
             open.set(false);

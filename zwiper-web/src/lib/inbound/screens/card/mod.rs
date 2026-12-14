@@ -14,10 +14,10 @@
 use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, SEND, ShareIcon};
 use components::{
-    CardColumn, CardDetailsPanel, CardDetailsPanelSkeleton, CardImageGhost, CardPageDockGhost, CardResultsGrid,
-    CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS, LoadFailed,
-    SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion, StatsPlace, USER_PLUS, focus_card_search,
-    use_details_eye, use_hover_tilt, use_min_width, use_wide,
+    CardColumn, CardDetailsPanel, CardDetailsPanelSkeleton, CardImageGhost, CardPageDockGhost,
+    CardResultsGrid, CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS,
+    LoadFailed, SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion, StatsPlace, USER_PLUS,
+    focus_card_search, use_details_eye, use_hover_tilt, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -28,7 +28,6 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::image_uris::ImageSize;
 use zwipe_ui::hint::card_page as hint_copy;
-use zwipe_ui::screens::add_cards::PRINTING_SWAPPED;
 use zwipe_ui::screens::card_lookup::{self, Action, Ask, Destination, Effect, Open, State, Status};
 use zwipe_ui::telemetry::vocabulary::Screen;
 
@@ -313,7 +312,8 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                     card,
                     open: printings_open,
                     on_save: move |picked: Card| dispatch(Action::PickPrinting(Box::new(picked))),
-                    saved_message: PRINTING_SWAPPED,
+                    // The card on the page shows the swap.
+                    saved_message: None,
                 }
             }
         }
