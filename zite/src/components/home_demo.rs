@@ -5,7 +5,7 @@
 //! the filter narrows the cards on hand. The swipe screen's letter keys answer as on the web
 //! while the demo is on screen. Everything stays on the page: nothing is fetched, sent or saved. Play runs the scripted swipes from the first card for anyone who would
 //! rather watch, and any press or key of the visitor's own stops it and hands the screen back.
-//! Start over and the dock's Refresh deal the cards again.
+//! Start over deals the cards again; the dock's Refresh deals the pile again and keeps the deck.
 //!
 //! The decks are a commander with ten of its synergy cards each, baked into the site as the
 //! server sends them (`home_demo.json`), so nothing waits on a session or the network. The deck
@@ -40,7 +40,7 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_core::domain::deck::deck_metrics;
 use zwipe_core::domain::deck::{Board, DeckCard, DeckEntry, DeckMetrics, Format, Quantity};
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_core::http::contracts::card::HttpCardStats;
+use zwipe_core::http::contracts::card::{HttpCardStats, HttpCardSwipes, HttpCommanderPicks};
 use zwipe_ui::confirm;
 use zwipe_ui::deck::drawer::{DeckDrawer, Totals, Verb, ZoneCard};
 use zwipe_ui::deck_signals::DeckFill;
@@ -154,7 +154,8 @@ fn base_roles() -> [(&'static str, usize); 7] {
 /// milliseconds, a release, then 650 before the next. It waits while less than a fifth of the
 /// demo shows and goes on once half of it does, then tells the page `done`. Any press inside the
 /// screen or any key of the visitor's own (a trusted event, never its own synthetic ones) stops
-/// it at once: a drag under way is let go where it started, so the card springs back, and it
+/// it at once. The press is heard on the window, as the swipe stack's own window listener stops a
+/// press on the top card from reaching the document: a drag under way is let go where it started, so the card springs back, and it
 /// tells the page `stopped`. So does `stop`. A synthetic press has no pointer to capture, so the
 /// card's capture calls are stubbed on the card it drags.
 const DEMO_JS: &str = r"
@@ -185,7 +186,7 @@ const poll = setInterval(() => (demo.isConnected ? check() : clearInterval(poll)
 check();
 let run = 0, playing = false;
 const stop = () => { if (playing) { playing = false; run += 1; dioxus.send('stopped'); } };
-document.addEventListener('pointerdown', (e) => {
+addEventListener('pointerdown', (e) => {
   if (!e.isTrusted) return;
   if (e.target.closest && e.target.closest('.home-demo-frame')) stop();
 }, true);
@@ -372,10 +373,7 @@ pub(crate) fn HomeDemo() -> Element {
                         deck: deck.clone(),
                         keys: keys(),
                         swiped,
-                        on_refresh: move |()| {
-                            tell("stop");
-                            deal();
-                        },
+                        on_refresh: move |()| tell("stop"),
                     }
                 }
             }
@@ -608,8 +606,8 @@ fn DemoKeys(
 /// middle, the top card's details at the right and the swipe dock at the bottom right. Every
 /// swipe is the visitor's (or Play's) and stays on the page; an add joins the drawer's charts and
 /// down undoes. The filter narrows the cards Search deals ([`search_pool`]). `keys` mounts the
-/// keys. `swiped` is set once anything is swiped, and `on_refresh` is the dock's Refresh, which
-/// deals again.
+/// keys. `swiped` is set once anything is swiped. The dock's Refresh deals the pile again and keeps
+/// the deck, as Add's does, and tells the page through `on_refresh`.
 #[component]
 fn DemoScreen(
     deck: DemoDeck,
@@ -618,6 +616,10 @@ fn DemoScreen(
     on_refresh: EventHandler<()>,
 ) -> Element {
     let mut taken = use_signal(Vec::<Taken>::new);
+    // Undo reaches back only to the last Refresh, as Add's does.
+    let mut undo_floor = use_signal(|| 0usize);
+    // Bumped by Refresh, so the stack deals its pile in again.
+    let mut dealt = use_signal(|| 0u32);
     let mut source = use_signal(|| Source::Search);
     let mut said = use_signal(|| None::<(u32, String)>);
     let mut entering = use_signal(|| None::<Direction>);
@@ -632,7 +634,8 @@ fn DemoScreen(
         let count = said.peek().as_ref().map_or(0, |(n, _)| n.wrapping_add(1));
         said.set(Some((count, word.to_owned())));
     };
-    // The details' stats come from a source that answers at once with no figures; their folds
+    // The details' stats are the visitor's own: every card's counts from the demo's swipes, kept
+    // up to date below, and zero for a card asked about that the demo doesn't deal. Their folds
     // start shut, so the screen shows the fold headings as the app does.
     let mut stats = use_signal(HashMap::<Uuid, CardStats>::new);
     use_context_provider(|| CardStatsSource {
@@ -640,7 +643,7 @@ fn DemoScreen(
         request: Callback::new(move |id: Uuid| {
             stats
                 .write()
-                .insert(id, CardStats::Loaded(HttpCardStats::default()));
+                .insert(id, CardStats::Loaded(stats_of(None, &[], false)));
         }),
     });
     let mut hint_open = use_signal(|| false);
@@ -675,10 +678,35 @@ fn DemoScreen(
     let cards = all_cards.clone();
     let pool = use_memo(move || search_pool(&cards, synergy_count, &filter.read()));
     let piles = use_memo(move || Piles::after(count, &pool.read(), &taken.read()));
+    let oracle_ids: Vec<Option<Uuid>> = all_cards
+        .iter()
+        .map(|card| card.scryfall_data.oracle_id)
+        .collect();
+    use_effect(move || {
+        let taken = taken.read();
+        let added = piles.read().added.clone();
+        let figures: HashMap<Uuid, CardStats> = oracle_ids
+            .iter()
+            .enumerate()
+            .filter_map(|(card, id)| {
+                let stats = stats_of(Some(card), &taken, added.contains(&card));
+                id.map(|id| (id, CardStats::Loaded(stats)))
+            })
+            .collect();
+        stats.set(figures);
+    });
     let card_on_top = Callback::new(move |()| !piles.peek().of(*source.peek()).is_empty());
     let undo = Callback::new(move |()| {
         let from = *source.peek();
-        let at = taken.peek().iter().rposition(|t| t.from == from);
+        let floor = *undo_floor.peek();
+        let at = taken
+            .peek()
+            .iter()
+            .enumerate()
+            .skip(floor)
+            .rev()
+            .find(|(_, t)| t.from == from)
+            .map(|(at, _)| at);
         let Some(at) = at else {
             return;
         };
@@ -694,6 +722,13 @@ fn DemoScreen(
             entering.set(None);
         }
     };
+    let refresh = Callback::new(move |()| {
+        let reached = taken.peek().len();
+        undo_floor.set(reached);
+        dealt.with_mut(|n| *n = n.wrapping_add(1));
+        entering.set(None);
+        on_refresh.call(());
+    });
     let on_key = Callback::new(move |shortcut: Shortcut| match shortcut {
         Shortcut::Details => {
             if card_on_top.call(()) {
@@ -704,7 +739,7 @@ fn DemoScreen(
         Shortcut::Flip => swipe_stack::flip_top_card(),
         Shortcut::Filter => filter_open.set(true),
         Shortcut::FilterByName => open_at_name(filter_open),
-        Shortcut::Refresh => on_refresh.call(()),
+        Shortcut::Refresh => refresh.call(()),
         Shortcut::Synergy => toggle_synergy(),
         // The swipes come through the swipe keys; the demo has no Printings or Send to.
         Shortcut::Swipe(_) | Shortcut::Printings | Shortcut::SendTo => {}
@@ -726,7 +761,11 @@ fn DemoScreen(
     let top = pile.first().cloned();
     let next = pile.get(1).cloned();
     let card_shown = top.is_some();
-    let can_undo = taken.read().iter().any(|t| t.from == at);
+    let can_undo = taken
+        .read()
+        .iter()
+        .skip(undo_floor())
+        .any(|t| t.from == at);
     let dot = at == Source::Search && context.shows_dot(&filter.read());
     let synergy_on = filter.read().synergy();
     let allowed = match at {
@@ -768,7 +807,7 @@ fn DemoScreen(
                     if card_shown {
                         div { class: "swipe-reveal",
                             SwipeStack {
-                                key: "{at:?}",
+                                key: "{at:?}{dealt}",
                                 cards: pile,
                                 allowed,
                                 control,
@@ -839,7 +878,7 @@ fn DemoScreen(
                             class: "action-dock-btn",
                             r#type: "button",
                             "aria-label": add_cards::REFRESH,
-                            onclick: move |_| on_refresh.call(()),
+                            onclick: move |_| refresh.call(()),
                             DockIcon { path: REFRESH }
                         }
                         DockEye { eye, disabled: !card_shown }
@@ -884,6 +923,30 @@ fn DemoScreen(
                 }
             }
         }
+    }
+}
+
+/// The stats the demo's details show for the card at place `card`: its swipes in `taken`, and one
+/// deck when it is `in_deck`, the visitor's. No place (a card the demo doesn't deal) and no swipes
+/// read as zero.
+fn stats_of(card: Option<usize>, taken: &[Taken], in_deck: bool) -> HttpCardStats {
+    let mut swipes = HttpCardSwipes::default();
+    for t in taken.iter().filter(|t| Some(t.card) == card) {
+        swipes.shown = swipes.shown.saturating_add(1);
+        let kind = match t.swipe {
+            Swipe::Right => &mut swipes.added,
+            Swipe::Left => &mut swipes.skipped,
+            Swipe::Up => &mut swipes.maybed,
+            Swipe::Down => continue,
+        };
+        *kind = kind.saturating_add(1);
+    }
+    HttpCardStats {
+        in_decks: Some(u64::from(in_deck)),
+        mvp_decks: Some(0),
+        swipes: Some(swipes),
+        decks_led: Some(0),
+        commander_picks: Some(HttpCommanderPicks::default()),
     }
 }
 
