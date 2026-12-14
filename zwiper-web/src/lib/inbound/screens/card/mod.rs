@@ -380,7 +380,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
 
     rsx! {
         ScreenFrame { title, titled, named, on_hint: move |()| hint_open.set(true), {body} }
-        ContentHintDialog { open: hint_open, content: hint_copy::content(signed_in()) }
+        ContentHintDialog { open: hint_open, content: hint_copy::content(signed_in(), /* eye */ !docked()) }
         OtagExamplesHost { examples }
         if signed_in() {
             SendToHost { send_to }

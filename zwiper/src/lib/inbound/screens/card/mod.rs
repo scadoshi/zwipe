@@ -292,7 +292,7 @@ fn CardScreen(open: Open) -> Element {
             ScreenHeader { back: move |()| navigator.go_back(), title: header_title, on_hint }
             {body}
         }
-        ContentHintDialog { open: hint_open, content: hint_copy::content(true) }
+        ContentHintDialog { open: hint_open, content: hint_copy::content(true, /* eye */ true) }
         if otag_examples_open() {
             OracleTagExamples { open: otag_examples_open, slug: otag_examples_slug() }
         }
