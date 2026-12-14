@@ -547,8 +547,8 @@ window.__zwipeHandHover.tell = (index) => dioxus.send(index);";
 /// when it wears `lifted`, holds focus or the mouse holds it ([`HOVER_JS`]). A card being dragged
 /// ([`DRAG_JS`]) is held until it lands, the hand parted at it the whole way, and its change of
 /// place in the stack waits for it to be clear however long that takes, even standing still.
-/// Under `prefers-reduced-motion` the card switches between its place and the front with no slide, and
-/// in two rows nothing here moves.
+/// Under `prefers-reduced-motion` the card switches between its place and the front, and the hand
+/// between closed and parted, with no slide; in two rows nothing here moves.
 const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
   const CLEAR = 0.85, GAP = 3, STEP = 2, EDGE = 2, OUT_REM = 1.5, CHIP_REM = 0.8;
   const states = new WeakMap(), seen = new WeakSet();
@@ -685,7 +685,7 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
           want.setAttribute('data-over', '');
         }
       }
-      part(hand, null);
+      part(hand, want);
       return;
     }
     if (m.cur !== want) {
@@ -758,6 +758,8 @@ const HAND_KEYS_JS: &str = r"if (!window.__zwipeHandKeys) {
     if (!list.length) return;
     let from = list.findIndex((li) => li.contains(document.activeElement));
     if (from < 0) from = list.indexOf(window.__zwipeHandHover?.li);
+    const back = from < 0 ? list.indexOf(window.__zwipeHandLast) : -1;
+    if (back >= 0) from = back;
     let to = from;
     if (from < 0) {
       to = step === 'previous' ? list.length - 1 : 0;
@@ -773,7 +775,7 @@ const HAND_KEYS_JS: &str = r"if (!window.__zwipeHandKeys) {
     } else {
       to = Math.max(0, Math.min(list.length - 1, from + (step === 'previous' || step === 'up' ? -1 : 1)));
     }
-    if (to !== from) list[to].querySelector(':scope > .home-hand-link')?.focus();
+    if (to !== from || back >= 0) list[to].querySelector(':scope > .home-hand-link')?.focus();
   };
 }";
 
@@ -783,9 +785,10 @@ const HAND_KEYS_JS: &str = r"if (!window.__zwipeHandKeys) {
 pub const HAND_REFOCUS: &str = "ul.home-hand > .home-hand-card[data-back] > .home-hand-link";
 
 /// Lets go of a card a keyboard holds: focus leaves the hand, so [`HOVER_JS`] and [`MOTION_JS`]
-/// put the card back.
-const LET_GO_JS: &str =
-    "if (document.activeElement?.closest('ul.home-hand')) document.activeElement.blur();";
+/// put the card back. The card is remembered as `window.__zwipeHandLast`, so the next key
+/// ([`HAND_KEYS_JS`]) moves on from it rather than from the hand's first card.
+const LET_GO_JS: &str = "{ const li = document.activeElement?.closest('ul.home-hand > .home-hand-card'); \
+     if (li) { window.__zwipeHandLast = li; document.activeElement.blur(); } }";
 
 /// The name [`HAND_KEYS_JS`] reads `key` by.
 fn step_name(key: HandKey) -> &'static str {
