@@ -35,6 +35,15 @@ pub const TITLE: &str = "Swipe select";
 /// The suggestions' full name, for the first-visit hint's title.
 pub const SUGGESTED_TITLE: &str = "Suggested commanders";
 
+/// The quiet chip's word once the server turns a save to the commander maybeboard down.
+pub const NOT_SAVED: &str = "Not saved";
+
+/// The error toast once the server turns a save of `card_name` to the commander maybeboard down.
+#[must_use]
+pub fn save_failed(card_name: &str) -> String {
+    format!("Couldn't save {card_name}")
+}
+
 /// The overlay's title while it picks a card for a command zone slot, from the slot's noun
 /// ([`Mode::noun`]); [`TITLE`] for a noun it doesn't know.
 #[must_use]

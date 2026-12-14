@@ -63,7 +63,10 @@ impl WordTone {
             "Added" | "Main" | "Picked" => Self::Add,
             "Removed" => Self::Remove,
             "Maybe" => Self::Maybe,
-            add_cards::NOT_ADDED | add_cards::NOT_SKIPPED | remove_cards::NOT_MOVED => Self::Failed,
+            add_cards::NOT_ADDED
+            | add_cards::NOT_SKIPPED
+            | remove_cards::NOT_MOVED
+            | swipe_select::NOT_SAVED => Self::Failed,
             _ => Self::Plain,
         }
     }

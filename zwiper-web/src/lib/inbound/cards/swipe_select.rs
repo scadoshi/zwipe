@@ -61,7 +61,9 @@ use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Generation;
 use zwipe_ui::hint::SwipeSelectMode;
 use zwipe_ui::screens::add_cards::Source;
-use zwipe_ui::screens::swipe_select::{LOAD_FAILED, empty_pile_line, filter_lit};
+use zwipe_ui::screens::swipe_select::{
+    LOAD_FAILED, NOT_SAVED, empty_pile_line, filter_lit, save_failed,
+};
 use zwipe_ui::stack::{CardStack, Direction, NO_CARDS_LEFT, StackAction};
 use zwipe_ui::telemetry::vocabulary::component;
 use zwipe_ui::timing::{LOAD_MORE_AT, MAYBEBOARD_TOAST, PAGE_SIZE};
@@ -1009,12 +1011,31 @@ fn SwipeSelectBody(
                 ran_out();
             }
             spawn_write_in_order(oracle_id, async move {
+                // A failure says which card it was and brings that card back on top for another
+                // try, in place of the generic toast.
                 let saved = authed
-                    .try_run("add_commander_maybeboard", |c, s| async move {
+                    .try_run_field("add_commander_maybeboard", |_| true, |c, s| async move {
                         c.add_commander_maybeboard_card(oracle_id, &s).await
                     })
                     .await
                     .is_ok();
+                if !saved && mounted.get() {
+                    let mut dropped = false;
+                    let mut s = stack.write();
+                    s.retain_swiped(|swiped, action| {
+                        let failed = !dropped
+                            && swiped.scryfall_data.id == card.scryfall_data.id
+                            && *action == SelectSwipe::Maybe(oracle_id);
+                        dropped |= failed;
+                        !failed
+                    });
+                    if dropped {
+                        s.insert_current(card.clone());
+                    }
+                    drop(s);
+                    toast.error(save_failed(&card.scryfall_data.name), ToastOptions::default());
+                    confirm.quietly_as(NOT_SAVED, None);
+                }
                 if saved && let Some(stores) = stores {
                     stores.maybeboard_written();
                 }
