@@ -157,16 +157,24 @@ fn YearControls(
     }
 }
 
-/// A picked year's chip on the page: a button that takes the year off.
+/// Hands the focus on when the picked-year chip labeled `__LABEL__` goes while it holds it: to the
+/// next picked chip, else the one before, else the Year button, once the page has redrawn.
+const FOCUS_AFTER_REMOVE_JS: &str = "(() => { const chips = [...document.querySelectorAll('.tag-chip.picked[aria-label^=\"Remove \"]')]; const at = chips.findIndex((c) => c.getAttribute('aria-label') === __LABEL__); if (at < 0 || document.activeElement !== chips[at]) return; const next = chips[at + 1] || chips[at - 1]; const label = next ? next.getAttribute('aria-label') : null; requestAnimationFrame(() => requestAnimationFrame(() => { const to = (label && [...document.querySelectorAll('.tag-chip.picked')].find((c) => c.getAttribute('aria-label') === label)) || document.querySelector('.set-year-open'); if (to) to.focus({ preventScroll: true }); })); })()";
+
+/// A picked year's chip on the page: a button that takes the year off, handing the focus on.
 #[component]
 fn PickedYear(heading: String, on_action: EventHandler<Action>) -> Element {
     let year = heading.clone();
+    let label = format!("Remove {heading}");
     rsx! {
         button {
             r#type: "button",
             class: "tag-chip picked",
-            "aria-label": "Remove {heading}",
-            onclick: move |_| on_action.call(Action::PickYear(year.clone())),
+            "aria-label": "{label}",
+            onclick: move |_| {
+                document::eval(&FOCUS_AFTER_REMOVE_JS.replace("__LABEL__", &format!("{label:?}")));
+                on_action.call(Action::PickYear(year.clone()));
+            },
             "{heading}"
             span { class: "set-year-x", "aria-hidden": "true" }
         }
