@@ -198,19 +198,28 @@ body {
     width: 100%;
 }
 
-/* Off screen until a keyboard lands on it, then pinned top left over the nav. */
+/* Off screen until a keyboard lands on it, then pinned top left over the
+   nav, as on the web. It is the kit's raised button (.btn-action), its gray
+   mixed over the page color so the logo under it never shows through. */
 .skip-link {
     position: absolute;
     top: 0.5rem;
     left: 0.5rem;
     z-index: 1000;
-    padding: var(--space-2) var(--space-3);
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--chip-radius);
+    display: inline-flex;
+    --fill: color-mix(in srgb, var(--text-primary) var(--gray-rest), var(--bg-primary));
     text-decoration: none;
     transform: translateY(calc(-100% - 1rem));
+}
+
+@media (hover: hover) {
+    a.skip-link.btn-action:hover {
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary));
+    }
+}
+
+a.skip-link.btn-action:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), var(--bg-primary));
 }
 
 .skip-link:focus {

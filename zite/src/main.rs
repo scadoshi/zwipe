@@ -366,7 +366,7 @@ pub fn Nav(#[props(default)] back: Option<Callback<()>>) -> Element {
     let mut hovering = use_signal(|| false);
     rsx! {
         // First in the tab order, shown only while focused.
-        a { class: "skip-link", href: "#content", "Skip to content" }
+        a { class: "skip-link btn-action", href: "#content", "Skip to content" }
         NavBar {
             open,
             brand: rsx! {
