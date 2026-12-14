@@ -7236,7 +7236,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 }
 
 .outcome-skipped {
-    --tone: color-mix(in srgb, var(--text-primary) 90%, transparent);
+    --tone: var(--text-muted);
 }
 
 .outcome-maybed {
@@ -7266,7 +7266,8 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 }
 
 /* A segment's percent sits inside it in its fill's own ink: the page's
-   color on the skipped gray, which the gray's 90% share keeps at 4.5:1. */
+   color on Skipped's muted fill, which the muted text color keeps at 4.5:1
+   against the page. */
 .outcome-seg-value {
     display: block;
     padding: 0 var(--space-1);
@@ -7287,6 +7288,18 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 
 .outcome-removed {
     --seg-ink: var(--on-color-error);
+}
+
+/* Achromatopsia draws Added, Skipped and Maybeboard in near grays, so
+   Skipped is drawn hollow there, an outline with the text color inside, in
+   the split, the key and the heatmap's key alike. */
+:is(.theme-achromatopsia-dark, .theme-achromatopsia-light) :is(.outcome-seg.outcome-skipped, .outcome-skipped > .home-week-swatch) {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 2px var(--text-muted);
+}
+
+:is(.theme-achromatopsia-dark, .theme-achromatopsia-light) .outcome-seg.outcome-skipped {
+    --seg-ink: var(--text-primary);
 }
 
 /* Three figures and a percent sign need 2rem with their padding; a
