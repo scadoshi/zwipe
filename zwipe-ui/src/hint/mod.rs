@@ -15,6 +15,7 @@ pub mod card_page;
 pub mod guide;
 pub mod one_time;
 pub mod search_results;
+pub mod set_page;
 pub mod shared_deck;
 pub mod topics;
 

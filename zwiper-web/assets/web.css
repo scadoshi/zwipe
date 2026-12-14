@@ -297,6 +297,19 @@ body {
     display: contents;
 }
 
+/* A set's facts sit under its title on the title's own left edge, half the
+   title's bottom margin below it, and the grid follows. */
+.web-scroll-screen > .web-set-facts {
+    width: 100%;
+    margin-top: calc(-1 * var(--space-3));
+    padding-inline: var(--space-4);
+    box-sizing: border-box;
+}
+
+.web-set-facts > .set-row-chips {
+    margin: 0;
+}
+
 /* The results grid pads its own column; its title starts on its edge. */
 .web-card-list > .screen-title {
     padding-inline: 0;
@@ -304,7 +317,8 @@ body {
 
 @media (min-width: 900px) {
     /* The screen's title starts on the page column's edge. */
-    .web-scroll-screen > .screen-title {
+    .web-scroll-screen > .screen-title,
+    .web-scroll-screen > .web-set-facts {
         width: 100%;
         max-width: var(--web-page-max);
         margin-inline: auto;

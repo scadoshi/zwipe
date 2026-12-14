@@ -2,6 +2,7 @@
 //!
 //! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, keyed as the card search's results are (the same card grid, `f` and `/` opening the filter), with the dock's funnel opening the card filter; a card tapped, or Enter on the cursor's, opens swipe mode (`?swipe=<card id>`, the address following the card on screen) on it to go through the set one card at a time, and Back, the header's too, finds the set's grid with the cursor on the last card seen, from a shared swipe link as well. Swipe mode draws as Add does: the stats column at the left from its width up, the card, its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to asking for a login. Back to it finds its cards, filter and place as they were.
 
+use components::hint::ContentHintDialog;
 use components::deck_cursor::use_row_list_cursor;
 use components::keys::use_page_keys;
 use components::results_place::{self, use_results_scroll};
@@ -16,6 +17,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::hint::set_page as set_hint;
 use zwipe_ui::screens::set_cards::{self, Destination};
 use zwipe_ui::screens::set_list::{self, Catalog};
 use zwipe_ui::telemetry::vocabulary::Screen;
@@ -279,6 +281,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         driver.send_to,
     );
 
+    let mut hint_open = use_signal(|| false);
     let state = driver.model.read();
     let title = state.title();
     let facts = state.facts();
@@ -332,12 +335,11 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             }
         };
         rsx! {
-            div { class: "screen-content content-enter web-card-list",
-                if let Some(row) = facts {
-                    SetFacts { row }
-                }
-                {shown}
+            // The facts sit under the title, on its left edge at every width.
+            if let Some(row) = facts {
+                div { class: "web-set-facts", SetFacts { row } }
             }
+            div { class: "screen-content content-enter web-card-list", {shown} }
             CardGridKeys {
                 grid,
                 screen: ShortcutsScreen::SetCards,
@@ -381,8 +383,10 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             title,
             named: true,
             on_back: swiping.then(|| Callback::new(move |()| driver.back_to_grid())),
+            on_hint: move |()| hint_open.set(true),
             {body}
         }
+        ContentHintDialog { open: hint_open, content: set_hint::content() }
         SendToHost { send_to: driver.send_to }
     }
 }
