@@ -7209,7 +7209,9 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     .outcome-table tbody th > :is(.chip, .stat-chip) {
         white-space: normal;
         overflow-wrap: anywhere;
+        word-break: break-word;
         text-overflow: clip;
+        text-align: start;
     }
 }
 
