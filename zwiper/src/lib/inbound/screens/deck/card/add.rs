@@ -156,7 +156,12 @@ impl Driver {
                 deck_id,
                 query,
             } => self.load_more(ticket, deck_id, query),
-            Effect::SkipCard { deck_id, oracle_id } => self.skip_card(deck_id, oracle_id),
+            Effect::SkipCard {
+                ticket,
+                deck_id,
+                oracle_id,
+                ..
+            } => self.skip_card(ticket, deck_id, oracle_id),
             Effect::UnskipCard { deck_id, oracle_id } => self.unskip_card(deck_id, oracle_id),
             Effect::AddCard {
                 ticket,
@@ -310,17 +315,22 @@ impl Driver {
     }
 
     /// Posts a skip quietly.
-    fn skip_card(self, deck_id: Uuid, oracle_id: Uuid) {
+    fn skip_card(self, ticket: Ticket, deck_id: Uuid, oracle_id: Uuid) {
         let Self { authed, .. } = self;
         spawn_in_order(oracle_id, async move {
             // Quiet: fires on every left swipe; a per-swipe toast on a
-            // bad connection would bury the screen, and the visual
-            // skip already happened.
-            let _ = authed
+            // bad connection would bury the screen. A refused skip puts
+            // the card back with a Not skipped chip.
+            let skipped = authed
                 .run_quiet("skip_card", |c, s| async move {
                     c.skip_deck_card(deck_id, oracle_id, &s).await
                 })
                 .await;
+            self.dispatch(if skipped.is_some() {
+                Action::Landed { ticket }
+            } else {
+                Action::Failed { ticket }
+            });
         });
     }
 

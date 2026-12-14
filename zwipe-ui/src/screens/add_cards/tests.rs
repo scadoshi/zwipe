@@ -923,6 +923,24 @@ fn undoing_a_landed_add_deletes_it_with_its_log_entry() {
 }
 
 #[test]
+fn a_refused_skip_takes_back_its_undo_and_puts_the_card_back() {
+    let mut state = serving(&[card("A"), card("B")]);
+    let effects = state.update(Action::Swipe(Direction::Left));
+    let Some(Effect::SkipCard { ticket, .. }) = effects.first() else {
+        panic!("{effects:?}");
+    };
+    assert!(state.can_undo());
+    let failed = state.update(Action::Failed { ticket: *ticket });
+    assert_eq!(
+        failed,
+        [Effect::Quiet(Toast::quick(ToastKind::Error, NOT_SKIPPED))],
+        "the chip says so; the client toasts the error"
+    );
+    assert!(!state.can_undo(), "nothing to undo");
+    assert_eq!(top(&state).as_deref(), Some("A"), "the card is back on top");
+}
+
+#[test]
 fn a_refused_add_takes_back_its_count_and_its_undo_and_puts_the_card_back() {
     let mut state = serving(&[card("A"), card("B")]);
     let before = state.fill();

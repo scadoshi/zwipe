@@ -63,7 +63,7 @@ impl WordTone {
             "Added" | "Main" | "Picked" => Self::Add,
             "Removed" => Self::Remove,
             "Maybe" => Self::Maybe,
-            add_cards::NOT_ADDED | remove_cards::NOT_MOVED => Self::Failed,
+            add_cards::NOT_ADDED | add_cards::NOT_SKIPPED | remove_cards::NOT_MOVED => Self::Failed,
             _ => Self::Plain,
         }
     }
@@ -96,6 +96,7 @@ mod tests {
             ("Skipped", WordTone::Plain),
             ("Undid", WordTone::Plain),
             (add_cards::NOT_ADDED, WordTone::Failed),
+            (add_cards::NOT_SKIPPED, WordTone::Failed),
             (remove_cards::NOT_MOVED, WordTone::Failed),
         ] {
             assert_eq!(WordTone::of(word), tone, "{word}");

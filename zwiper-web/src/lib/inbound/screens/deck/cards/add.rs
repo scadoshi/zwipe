@@ -197,7 +197,12 @@ impl Driver {
                 deck_id,
                 query,
             } => self.load_more(ticket, deck_id, query),
-            Effect::SkipCard { deck_id, oracle_id } => self.skip_card(deck_id, oracle_id),
+            Effect::SkipCard {
+                ticket,
+                deck_id,
+                oracle_id,
+                card_name,
+            } => self.skip_card(ticket, deck_id, oracle_id, &card_name),
             Effect::UnskipCard { deck_id, oracle_id } => self.unskip_card(deck_id, oracle_id),
             Effect::AddCard {
                 ticket,
@@ -327,9 +332,11 @@ impl Driver {
         });
     }
 
-    /// Posts a skip. The skip already shows, so only a refused one says anything.
-    fn skip_card(self, deck_id: Uuid, oracle_id: Uuid) {
+    /// Posts a skip. The skip already shows, so only a refused one says anything: a toast naming
+    /// the card, and the model puts the card back.
+    fn skip_card(self, ticket: Ticket, deck_id: Uuid, oracle_id: Uuid, card_name: &str) {
         let Self { authed, toasts, .. } = self;
+        let failed = add_cards::skip_failed(card_name);
         spawn_write_in_order(oracle_id, async move {
             let skipped = authed
                 .run_quiet("skip_card", |c, s| async move {
@@ -337,10 +344,10 @@ impl Driver {
                 })
                 .await;
             if skipped.is_none() {
-                toasts.error(
-                    add_cards::SKIP_NOT_SAVED.to_owned(),
-                    ToastOptions::default().duration(TOAST_NORMAL),
-                );
+                toasts.error(failed, ToastOptions::default().duration(TOAST_NORMAL));
+                self.dispatch(Action::Failed { ticket });
+            } else {
+                self.dispatch(Action::Landed { ticket });
             }
         });
     }

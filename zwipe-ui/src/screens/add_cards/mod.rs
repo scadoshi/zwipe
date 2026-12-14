@@ -86,8 +86,14 @@ pub fn add_failed(card_name: &str, board: Board) -> String {
     }
 }
 
-/// The toast once the server turns a skip down: the card left the stack, but it will come back.
-pub const SKIP_NOT_SAVED: &str = "Couldn't save the skip";
+/// The quiet chip's word once the server turns a skip down: the card is back on top.
+pub const NOT_SKIPPED: &str = "Not skipped";
+
+/// The error toast once the server turns a skip of `card_name` down: "Couldn't skip Sol Ring".
+#[must_use]
+pub fn skip_failed(card_name: &str) -> String {
+    format!("Couldn't skip {card_name}")
+}
 
 /// The toast for a right swipe on Maybeboard.
 pub use crate::screens::deck_cards::MOVED_TO_MAINBOARD;
@@ -380,12 +386,17 @@ pub enum Effect {
         /// The query.
         query: CardQuery,
     },
-    /// Posts a skip quietly, with no reply.
+    /// Posts a skip quietly and answers with [`Action::Landed`], or with [`Action::Failed`] after
+    /// an error toast naming the card ([`skip_failed`]).
     SkipCard {
+        /// The reply's ticket.
+        ticket: Ticket,
         /// The deck.
         deck_id: Uuid,
         /// The skipped card's oracle ID.
         oracle_id: Uuid,
+        /// The skipped card's name, for the toast if the skip fails.
+        card_name: String,
     },
     /// Deletes a skip, with no reply.
     UnskipCard {
@@ -584,6 +595,8 @@ enum Pending {
     Page { epoch: Ticket, synergy: bool },
     /// An add to `board`.
     Add { card: Box<Card>, board: Board },
+    /// A skip of a Search card.
+    Skip { card: Box<Card> },
     /// A move from the maybeboard to the deck. `undone` holds the card once its undo was
     /// pressed while the move was out: the move's answer then moves it back, once.
     Promote {
@@ -1199,6 +1212,24 @@ impl State {
                 }
                 vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))]
             }
+            Some(Pending::Skip { card }) => {
+                let card_id = card.scryfall_data.id;
+                let mut dropped = false;
+                self.stack.retain_swiped(|swiped, action| {
+                    let failed = !dropped
+                        && swiped.scryfall_data.id == card_id
+                        && matches!(action, AddAction::Skip);
+                    dropped |= failed;
+                    !failed
+                });
+                // The card comes back on top, as a failed add's does. Undone while it was out, it
+                // is back already and nothing is said.
+                if !dropped {
+                    return Vec::new();
+                }
+                self.stack.insert_current(*card);
+                vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_SKIPPED))]
+            }
             // Undone while it was out, and it never went through: the card is on the
             // maybeboard still, where the undo already shows it, so nothing is sent.
             Some(Pending::Promote {
@@ -1288,12 +1319,21 @@ impl State {
 
     /// Skips the Search card on top for a week.
     fn skip(&mut self) -> Vec<Effect> {
-        let (Some(deck_id), Some(card)) = (self.deck_id, self.stack.current()) else {
+        let (Some(deck_id), Some(card)) = (self.deck_id, self.stack.current().cloned()) else {
             return Vec::new();
         };
         let mut effects = Vec::new();
         if let Some(oracle_id) = card.scryfall_data.oracle_id {
-            effects.push(Effect::SkipCard { deck_id, oracle_id });
+            let card_name = card.scryfall_data.name.clone();
+            let ticket = self.wait(Pending::Skip {
+                card: Box::new(card),
+            });
+            effects.push(Effect::SkipCard {
+                ticket,
+                deck_id,
+                oracle_id,
+                card_name,
+            });
         }
         self.stack.record(AddAction::Skip);
         effects.push(confirm(ToastKind::Info, SKIPPED));
