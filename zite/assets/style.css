@@ -59,7 +59,6 @@ html {
 
 html,
 body {
-    background-color: var(--bg-primary);
     color: var(--text-primary);
     font-family: "JetBrains Mono", monospace;
     font-weight: 400;
@@ -146,6 +145,17 @@ a:not([class]) {
 
 html:has(> body[class*="theme-"][class*="-light"]) {
     color-scheme: light;
+}
+
+/* The theme classes sit on the body, so the root takes the page color the
+   body's theme gives (`--page-edge`, which the shell's script and the app
+   copy over): the scrollbar's gutter and an overscroll show the theme. */
+html {
+    background-color: var(--page-edge, var(--bg-primary));
+}
+
+body {
+    background-color: var(--bg-primary);
 }
 
 /* ==================
@@ -572,7 +582,10 @@ code {
     width: calc(var(--demo-side) + 2 * var(--space-2));
     padding: var(--panel-pad) var(--panel-pad) 0;
     box-sizing: border-box;
-    overflow: hidden;
+    /* Scrolls inside itself, as the web app's stats column does. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
     background-color: var(--bg-primary);
 }
 
@@ -684,6 +697,15 @@ code {
     .home-demo-screen .web-cards-swipe-main {
         margin-left: max(var(--space-4), calc((100% - var(--demo-side) - 30rem) / 2 - 1rem));
     }
+
+    /* Play and Start over stay centered under the card, which leaves the
+       window's middle here. */
+    .home-demo-foot {
+        --demo-side: min(24rem, calc(100% - 30rem - 4rem));
+        justify-self: start;
+        width: min(30rem, 100%);
+        margin-left: max(var(--space-4), calc((100% - var(--demo-side) - 30rem) / 2 - 1rem));
+    }
 }
 
 @media (max-width: 56.24rem) {
@@ -708,6 +730,12 @@ code {
     .home-demo-screen .swipe-bottom-row {
         left: var(--space-2);
         justify-content: center;
+    }
+
+    .home-demo-foot {
+        justify-self: center;
+        width: auto;
+        margin-left: 0;
     }
 
     /* The demo's dock has room for one row at every width, so the two

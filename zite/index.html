@@ -97,6 +97,10 @@
                         var dark = stored.is_dark || darkOnly.indexOf(name) !== -1;
                         document.body.className = "theme-" + name + "-" + (dark ? "dark" : "light");
                     }
+                    // The root wears the body's page color, so the scrollbar's gutter and an
+                    // overscroll show the theme rather than the default dark.
+                    var edge = getComputedStyle(document.body).getPropertyValue("--bg-primary").trim();
+                    if (edge) document.documentElement.style.setProperty("--page-edge", edge);
                 } catch (e) {}
                 try {
                     // zite's pip_store: "classic", or the earlier "natural" a stored choice may

@@ -241,13 +241,15 @@ fn App() -> Element {
     });
 
     // Apply the theme class to <body> so CSS variable lookups (e.g.
-    // body { background-color: var(--bg-primary) }) resolve.
+    // body { background-color: var(--bg-primary) }) resolve, and copy the
+    // page color onto the root, whose background shows in the scrollbar's
+    // gutter and on overscroll.
     use_effect(move || {
         let class = theme.read().css_class();
         spawn(async move {
             // Swap only the theme class, leaving any other class on the body.
             let _ = document::eval(&format!(
-                "Array.from(document.body.classList).forEach(c => /^theme-.+-(dark|light)$/.test(c) && document.body.classList.remove(c)); document.body.classList.add('{class}');"
+                "Array.from(document.body.classList).forEach(c => /^theme-.+-(dark|light)$/.test(c) && document.body.classList.remove(c)); document.body.classList.add('{class}'); const edge = getComputedStyle(document.body).getPropertyValue('--bg-primary').trim(); if (edge) document.documentElement.style.setProperty('--page-edge', edge);"
             ))
             .await;
         });
