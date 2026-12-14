@@ -74,7 +74,7 @@ html:has(.card-swipe) body,
 
 body {
     background-color: var(--page-edge, var(--bg-primary));
-    color: var(--text-primary);
+    color: var(--page-text, var(--text-primary));
     font-family: "JetBrains Mono", monospace;
     font-weight: 400;
     line-height: 1.6;

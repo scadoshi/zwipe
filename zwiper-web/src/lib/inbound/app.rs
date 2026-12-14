@@ -393,11 +393,10 @@ const FIND_KEYS_JS: &str = r#"window.addEventListener('keydown', (e) => {
 }, true);
 "#;
 
-/// Copies the shell's page color onto html as `--page-edge`, which html and
-/// body paint: html sits above the themed shell, and themes.css's `:root`
-/// defaults outweigh a theme class there, so it reads the theme's color from
-/// the shell.
-const ROOT_THEME_JS: &str = "(() => { const shell = document.querySelector('.app-shell'); if (!shell) return; const css = getComputedStyle(shell); const root = document.documentElement.style; root.setProperty('--page-edge', css.getPropertyValue('--bg-primary').trim()); })()";
+/// Copies the shell's page and text colors onto html as `--page-edge` and `--page-text`, which
+/// html and body wear: html sits above the themed shell, and themes.css's `:root` defaults
+/// outweigh a theme class there, so it reads the theme's colors from the shell.
+const ROOT_THEME_JS: &str = "(() => { const shell = document.querySelector('.app-shell'); if (!shell) return; const css = getComputedStyle(shell); const root = document.documentElement.style; root.setProperty('--page-edge', css.getPropertyValue('--bg-primary').trim()); root.setProperty('--page-text', css.getPropertyValue('--text-primary').trim()); })()";
 
 /// The themed element every screen sits in. A theme change wipes over it.
 #[component]
