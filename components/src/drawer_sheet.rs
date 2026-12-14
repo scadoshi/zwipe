@@ -200,13 +200,6 @@ pub fn DrawerSheet(
                     // The title bar has nothing to scroll (`touch-action: none` on a drawer), so
                     // it pulls at once, whichever way; the sheet's arm below then stands aside.
                     onpointerdown: move |evt| drag.start(&evt),
-                    button {
-                        class: "sheet-close",
-                        "aria-label": "Close",
-                        onpointerdown: move |evt| evt.stop_propagation(),
-                        onclick: move |_| on_close.call(()),
-                        "\u{00d7}"
-                    }
                     if !title.is_empty() || title_trailing.is_some() {
                         span { class: "sheet-title", "{title}" {title_trailing} }
                     }
@@ -219,6 +212,15 @@ pub fn DrawerSheet(
                             onclick: move |_| on_hint.call(()),
                             "?"
                         }
+                    }
+                    // Last in the markup as on the line, so Tab reaches the ? first; CSS keeps it
+                    // at the bar's right end.
+                    button {
+                        class: "sheet-close",
+                        "aria-label": "Close",
+                        onpointerdown: move |evt| evt.stop_propagation(),
+                        onclick: move |_| on_close.call(()),
+                        "\u{00d7}"
                     }
                 }
                 div { class: "sheet-content",

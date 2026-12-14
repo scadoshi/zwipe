@@ -248,12 +248,6 @@ pub fn OracleTagExamples(
             // The container header: the tag's name and its ? on the left, the close x alone on
             // the right.
             div { class: "sheet-header", style: "position: relative;",
-                button {
-                    class: "sheet-close",
-                    "aria-label": "Close",
-                    onclick: move |_| open.set(false),
-                    "\u{00d7}"
-                }
                 span { class: "sheet-title", "{title}" }
                 // The kit's Button takes no label, and a lone "?" needs one.
                 button {
@@ -262,6 +256,13 @@ pub fn OracleTagExamples(
                     "aria-label": "What is this?",
                     onclick: move |_| hint_again.set(true),
                     "?"
+                }
+                // Last in the markup as on the line, so Tab reaches the ? first.
+                button {
+                    class: "sheet-close",
+                    "aria-label": "Close",
+                    onclick: move |_| open.set(false),
+                    "\u{00d7}"
                 }
             }
             div { class: "screen-content card-swipe content-enter web-examples-body",
