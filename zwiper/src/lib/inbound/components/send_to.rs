@@ -7,6 +7,7 @@ use components::{SendTo, SendToPopup, TOAST_NORMAL, TOAST_QUICK, ToastOptions, u
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_client::ClientError;
+use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::Board;
 use zwipe_ui::send_to::{self, Target};
@@ -25,8 +26,15 @@ pub(crate) fn use_send_to() -> SendTo {
         open: use_signal(|| false),
         card: use_signal(|| None::<Card>),
         picked: use_signal(|| false),
+        signed_in: use_signed_in().into(),
     };
     use_context_provider(|| send_to)
+}
+
+/// Whether the session holds an unexpired login, as it changes.
+fn use_signed_in() -> Memo<bool> {
+    let session: Signal<Option<Session>> = use_context();
+    use_memo(move || session.read().as_ref().is_some_and(|s| !s.is_expired()))
 }
 
 /// The Send to popup for `send_to`, beside the screens it serves.

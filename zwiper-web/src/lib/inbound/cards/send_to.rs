@@ -26,8 +26,15 @@ pub fn use_send_to() -> SendTo {
         open: use_signal(|| false),
         card: use_signal(|| None::<Card>),
         picked: use_signal(|| false),
+        signed_in: use_signed_in().into(),
     };
     use_context_provider(|| send_to)
+}
+
+/// Whether the session holds an unexpired login, as it changes.
+fn use_signed_in() -> Memo<bool> {
+    let session: Signal<Option<Session>> = use_context();
+    use_memo(move || session.read().as_ref().is_some_and(|s| !s.is_expired()))
 }
 
 /// The Send to popup for `send_to`, beside the pages it serves.

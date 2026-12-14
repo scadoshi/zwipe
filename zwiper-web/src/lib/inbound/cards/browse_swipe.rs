@@ -9,7 +9,7 @@ use components::swipe_stack::{
 };
 use components::{
     CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost, DockEye,
-    SEND_TO_ACTION, SwipePile, use_details_eye, use_wide,
+    SEND_TO_ACTION, SendTo, SwipePile, use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
@@ -65,6 +65,8 @@ pub fn BrowseSwipe(
     let docked = use_wide();
     let mut printing_open = use_signal(|| false);
     let control = use_swipe_control();
+    // Signed out there are no decks to send to, so the dock leaves Send to out.
+    let send_offered = try_use_context::<SendTo>().is_some_and(SendTo::offered);
 
     let current = view.current();
     let next = view.window.get(1).cloned();
@@ -165,7 +167,7 @@ pub fn BrowseSwipe(
             tail: rsx! {
                 if ghost {
                     DockButtonGhost {}
-                } else {
+                } else if send_offered {
                     button {
                         class: "action-dock-btn",
                         "aria-label": zwipe_ui::send_to::TITLE,

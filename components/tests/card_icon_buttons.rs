@@ -204,6 +204,7 @@ fn send_to_is_the_paper_plane_named_send_to() {
             open: Signal::new(false),
             card: Signal::new(None),
             picked: Signal::new(false),
+            signed_in: Signal::new(true).into(),
         });
         let card: zwipe_core::domain::card::Card =
             serde_json::from_str(include_str!("../../zwipe-ui/src/test_support/card.json"))

@@ -3,8 +3,8 @@
 //! dock (or the button, outside a dock) turns into a small popup that leads with the boards as
 //! chips and wraps the decks under them as chips, most recently changed first. A tap on a deck sends
 //! the card and closes the popup. The client provides [`SendTo`] above its signed-in screens and
-//! does the fetching and the write; where it isn't provided, as on zwipe.net, the button draws
-//! nothing.
+//! does the fetching and the write; where it isn't provided, as on zwipe.net, or the user is
+//! signed out, the button draws nothing.
 //!
 //! The copy sent is in the printing's default finish, its nonfoil where it has one: a finish is
 //! chosen only on Printings. A deck that already holds the card keeps its copy as it is.
@@ -30,9 +30,18 @@ pub struct SendTo {
     /// Whether the card is a printing picked over its default, which the sent toast names by
     /// its set.
     pub picked: Signal<bool>,
+    /// Whether the user is signed in. Signed out there are no decks to send to, so every Send to
+    /// button hides.
+    pub signed_in: ReadSignal<bool>,
 }
 
 impl SendTo {
+    /// Whether a Send to button shows: only while the user is signed in.
+    #[must_use]
+    pub fn offered(self) -> bool {
+        (self.signed_in)()
+    }
+
     /// Opens the popup to send `card`, as its Send to button does.
     pub fn open_for(self, card: Card) {
         self.open_with(card, /* picked */ false);
@@ -44,6 +53,7 @@ impl SendTo {
             mut open,
             card: mut sending,
             picked: mut naming,
+            ..
         } = self;
         sending.set(Some(card));
         naming.set(picked);
@@ -71,10 +81,10 @@ pub const SEND_TO_ACTION: &str = "send-to";
 
 /// The Send to button for `card`, in a row of the card's actions: the kit's paper plane, named
 /// [`TITLE`] for a screen reader and a tooltip. Draws nothing where the client has not provided
-/// [`SendTo`].
+/// [`SendTo`], or while the user is signed out.
 #[component]
 pub fn SendToButton(card: Card) -> Element {
-    let Some(send_to) = try_use_context::<SendTo>() else {
+    let Some(send_to) = try_use_context::<SendTo>().filter(|s| s.offered()) else {
         return rsx! {};
     };
     rsx! {

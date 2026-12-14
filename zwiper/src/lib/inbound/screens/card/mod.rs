@@ -215,12 +215,15 @@ fn CardScreen(open: Open) -> Element {
                     FlippableCardImage { sd, size: ImageSize::Large, sheen: SheenMotion::Drift }
                 }
                 div { class: "action-dock action-dock-right",
-                    button {
-                        class: "action-dock-btn",
-                        "aria-label": "Send to",
-                        "data-action": SEND_TO_ACTION,
-                        onclick: move |_| dispatch(Action::SendTo { signed_in: signed_in() }),
-                        DockIcon { path: SEND }
+                    // Signed out there are no decks to send to, so the dock leaves Send to out.
+                    if signed_in() {
+                        button {
+                            class: "action-dock-btn",
+                            "aria-label": "Send to",
+                            "data-action": SEND_TO_ACTION,
+                            onclick: move |_| dispatch(Action::SendTo { signed_in: true }),
+                            DockIcon { path: SEND }
+                        }
                     }
                     button {
                         class: "action-dock-btn",

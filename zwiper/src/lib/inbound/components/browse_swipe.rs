@@ -2,7 +2,7 @@
 
 use components::icons::{DockIcon, EyeIcon, SEND};
 use components::swipe_stack::{Swipe, SwipeDock, use_swipe_control};
-use components::{DockButtonGhost, SEND_TO_ACTION, SwipePile};
+use components::{DockButtonGhost, SEND_TO_ACTION, SendTo, SwipePile};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::stack::browse::{self, Pile};
@@ -58,6 +58,8 @@ pub fn BrowseSwipe(
     let control = use_swipe_control();
     let current = view.current();
     let no_card = current.is_none();
+    // Signed out there are no decks to send to, so the dock leaves Send to out.
+    let send_offered = try_use_context::<SendTo>().is_some_and(SendTo::offered);
     // While a page is out with no card to show, the dock is a ghost too.
     let ghost = view.pile == Pile::Loading;
     let swipe_config = SwipeConfig::new(
@@ -105,15 +107,17 @@ pub fn BrowseSwipe(
                         DockButtonGhost {}
                         DockButtonGhost {}
                     } else {
-                        button {
-                            class: "action-dock-btn",
-                            "aria-label": zwipe_ui::send_to::TITLE,
-                            "data-action": SEND_TO_ACTION,
-                            disabled: no_card,
-                            onclick: move |_| on_send_to.call(()),
-                            DockIcon { path: SEND }
+                        if send_offered {
+                            button {
+                                class: "action-dock-btn",
+                                "aria-label": zwipe_ui::send_to::TITLE,
+                                "data-action": SEND_TO_ACTION,
+                                disabled: no_card,
+                                onclick: move |_| on_send_to.call(()),
+                                DockIcon { path: SEND }
+                            }
                         }
-                        button {
+                                                button {
                             class: "action-dock-btn",
                             "aria-label": "Card details",
                             disabled: no_card,

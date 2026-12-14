@@ -47,6 +47,7 @@ fn the_add_names_no_finish() {
             open: use_signal(|| false),
             card: use_signal(|| None),
             picked: use_signal(|| false),
+            signed_in: use_signal(|| true).into(),
         };
         let sent = card();
         use_hook(|| send_to.open_with(sent.clone(), /* picked */ true));

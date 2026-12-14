@@ -1,7 +1,7 @@
 //! Send to shows in a card's details panel wherever the panel shows on a page that offers it:
 //! the drawers and the wide panes beside Add, Remove, the swipe screens and the Oracle tag
 //! examples, all one shared panel. A page that doesn't provide Send to, as zwipe.net doesn't,
-//! shows none.
+//! shows none, and neither does one whose user is signed out.
 
 #![expect(
     clippy::unwrap_used,
@@ -38,6 +38,7 @@ fn a_wide_pane_s_panel_offers_send_to_where_the_page_does() {
             open: Signal::new(false),
             card: Signal::new(None),
             picked: Signal::new(false),
+            signed_in: Signal::new(true).into(),
         });
         rsx! { CardDetailsPanel { card: card() } }
     });
@@ -54,12 +55,27 @@ fn a_page_without_send_to_shows_none() {
 }
 
 #[test]
+fn a_signed_out_page_shows_no_send_to() {
+    let html = render(|| {
+        use_context_provider(|| SendTo {
+            open: Signal::new(false),
+            card: Signal::new(None),
+            picked: Signal::new(false),
+            signed_in: Signal::new(false).into(),
+        });
+        rsx! { CardDetailsPanel { card: card() } }
+    });
+    assert!(!html.contains(r#"data-action="send-to""#), "{html}");
+}
+
+#[test]
 fn send_to_sits_with_the_icons_ahead_of_printings() {
     let html = render(|| {
         use_context_provider(|| SendTo {
             open: Signal::new(false),
             card: Signal::new(None),
             picked: Signal::new(false),
+            signed_in: Signal::new(true).into(),
         });
         rsx! { CardDetailsPanel { card: card(), on_printings: move |()| {} } }
     });

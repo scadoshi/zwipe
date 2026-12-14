@@ -45,6 +45,7 @@ fn open_row() -> Element {
         open: Signal::new(false),
         card: Signal::new(None),
         picked: Signal::new(false),
+        signed_in: Signal::new(true).into(),
     });
     let card = card();
     let expanded: Signal<Option<Uuid>> = use_signal(|| Some(card.scryfall_data.id));
@@ -77,6 +78,7 @@ fn open_maybeboard_row() -> Element {
         open: Signal::new(false),
         card: Signal::new(None),
         picked: Signal::new(false),
+        signed_in: Signal::new(true).into(),
     });
     let card = card();
     let expanded: Signal<Option<Uuid>> = use_signal(|| Some(card.scryfall_data.id));
@@ -119,6 +121,7 @@ fn drawer_panel() -> Element {
         open: Signal::new(false),
         card: Signal::new(None),
         picked: Signal::new(false),
+        signed_in: Signal::new(true).into(),
     });
     rsx! {
         CardDetailsPanel {
