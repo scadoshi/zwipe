@@ -26,12 +26,14 @@ use uuid::Uuid;
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::scryfall_data::image_uris::ImageSize;
 use zwipe_ui::hint::card_page as hint_copy;
 use zwipe_ui::screens::card_lookup::{self, Action, Ask, Destination, Effect, Open, State, Status};
 use zwipe_ui::telemetry::vocabulary::Screen;
 
 use crate::inbound::cards::card_info::CardDetailsSheet;
+use crate::inbound::cards::image_preview::ImagePreview;
 use crate::inbound::cards::otag::{
     OtagDescribe, OtagExamplesHost, OtagExamplesOpen, use_otag_reveals,
 };
@@ -187,6 +189,17 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     let send_to = use_send_to();
     let model = use_signal(State::new);
     let mut printings_open = use_signal(|| false);
+    // The face the card shows, which the image, its docked details, `v` and `i` share; a new card
+    // opens on its front.
+    let mut face = use_signal(|| 0usize);
+    let shown_card = use_memo(move || model.read().card().cloned());
+    let shown_id = use_memo(move || shown_card.read().as_ref().map(|c| c.scryfall_data.id));
+    use_effect(move || {
+        let _ = shown_id();
+        face.set(0);
+    });
+    // The card lifted up close by `i`.
+    let lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     // The card's details: the drawer the eye opens below the wide layout; on a wide window the
     // docked panel, always shown, as on the swipe screens.
     let show_details = use_signal(|| false);
@@ -240,12 +253,17 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
             rsx! {
                 div { class: "screen-content content-enter web-cards-swipe web-card-page",
                     CardPageKeys {
+                        card: shown_card,
+                        face,
+                        lifted,
                         on_printings: move |()| printings_open.set(true),
                         on_send_to: move |()| dispatch(Action::SendTo { signed_in: signed_in() }),
                     }
+                    ImagePreview { card: lifted }
                     CardColumn { class: "web-cards-swipe-main",
                         FlippableCardImage {
                             sd,
+                            face: Some(face),
                             size: ImageSize::Large,
                             sheen: SheenMotion::Drift,
                             class: HOVER_TILT_CLASS.to_owned(),
@@ -260,6 +278,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                         div { class: "web-swipe-details",
                             CardDetailsPanel {
                                 card: card.clone(),
+                                face: Some(face),
                                 send_to: false,
                                 page_heading: true,
                                 describe_tag,
@@ -370,15 +389,38 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
 }
 
 /// The keys of a card page showing one card, while it is mounted: `p` opens its Printings,
-/// Shift+P its Send to and `/` puts the cursor in the card search, and Shift+H lists them.
+/// Shift+P its Send to, `/` puts the cursor in the card search, `v` turns `card` to its next
+/// `face` and `i` lifts the face shown up close into `lifted`, and Shift+H lists them.
 #[component]
-fn CardPageKeys(on_printings: EventHandler<()>, on_send_to: EventHandler<()>) -> Element {
+fn CardPageKeys(
+    card: Memo<Option<Card>>,
+    face: Signal<usize>,
+    lifted: Signal<Option<(ScryfallData, usize)>>,
+    on_printings: EventHandler<()>,
+    on_send_to: EventHandler<()>,
+) -> Element {
     use_offer_shortcuts(ShortcutsScreen::CardPage);
+    let (mut face, mut lifted) = (face, lifted);
     components::keys::use_page_keys(Callback::new(move |key: String| {
         match card_page_key(&key) {
             Some(CardPageKey::Printings) => on_printings.call(()),
             Some(CardPageKey::SendTo) => on_send_to.call(()),
             Some(CardPageKey::Search) => focus_card_search(),
+            Some(CardPageKey::Flip) => {
+                let next = card
+                    .peek()
+                    .as_ref()
+                    .and_then(|c| components::next_card_face(c, *face.peek()));
+                if let Some(next) = next {
+                    face.set(next);
+                }
+            }
+            Some(CardPageKey::Image) => {
+                let shown = card.peek().as_ref().map(|c| c.scryfall_data.clone());
+                if let Some(sd) = shown {
+                    lifted.set(Some((sd, *face.peek())));
+                }
+            }
             None => {}
         }
     }));

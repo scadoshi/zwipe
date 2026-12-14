@@ -142,6 +142,8 @@ pub fn card_grid_key(key: &str) -> Option<CardGridKey> {
         CardPageKey::Printings => Some(CardGridKey::Printings),
         CardPageKey::SendTo => Some(CardGridKey::SendTo),
         CardPageKey::Search => None,
+        CardPageKey::Flip => Some(CardGridKey::Flip),
+        CardPageKey::Image => Some(CardGridKey::Image),
     }
 }
 
@@ -154,6 +156,10 @@ pub enum CardPageKey {
     SendTo,
     /// Puts the cursor in the card search box that shows.
     Search,
+    /// Turns the card to its next face.
+    Flip,
+    /// Lifts the card's image up close.
+    Image,
 }
 
 /// The card page key `key` (a `KeyboardEvent.key`) stands for: `p` Printings, Shift+P (`P`) Send
@@ -164,6 +170,8 @@ pub fn card_page_key(key: &str) -> Option<CardPageKey> {
         shortcuts::PRINTINGS_KEY => Some(CardPageKey::Printings),
         shortcuts::SEND_TO_KEY => Some(CardPageKey::SendTo),
         shortcuts::CARD_SEARCH_KEY => Some(CardPageKey::Search),
+        "i" | "I" => Some(CardPageKey::Image),
+        _ if card_key(key) == Some(CardKey::Flip) => Some(CardPageKey::Flip),
         _ => None,
     }
 }
@@ -817,11 +825,13 @@ mod tests {
     }
 
     #[test]
-    fn the_card_page_answers_p_with_printings_shift_p_with_send_to_and_slash_with_the_search() {
+    fn the_card_page_answers_p_shift_p_slash_v_and_i() {
         assert_eq!(card_page_key("p"), Some(CardPageKey::Printings));
         assert_eq!(card_page_key("P"), Some(CardPageKey::SendTo));
         assert_eq!(card_page_key("/"), Some(CardPageKey::Search));
-        for key in ["i", "d", "v", "S"] {
+        assert_eq!(card_page_key("v"), Some(CardPageKey::Flip));
+        assert_eq!(card_page_key("i"), Some(CardPageKey::Image));
+        for key in ["d", "S"] {
             assert_eq!(card_page_key(key), None, "{key}");
         }
     }
