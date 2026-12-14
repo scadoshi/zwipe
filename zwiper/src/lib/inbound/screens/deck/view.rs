@@ -671,7 +671,9 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // Snapshot the model once per render.
     let state = driver.model.read();
     let failed = state.status() == deck_view::Status::Failed;
-    let profile = state.profile().cloned();
+    // The head waits for the deck as well as its profile, so its price and warnings chips are
+    // there when it first shows and the switch under them never drops a line after.
+    let profile = state.profile().filter(|_| !state.deck_loading()).cloned();
     let commander = state.commander().cloned();
     let card_count = state.card_count();
     let metrics = state.metrics().cloned();
