@@ -88,8 +88,15 @@ fn the_side_column_stays_in_view_and_never_draws_a_rule_or_a_panel() {
 #[test]
 fn the_side_column_breakpoint_is_the_one_the_page_switches_at() {
     assert_eq!(components::DECK_SIDE_PX, 75 * 16, "75rem");
+    let grid = "    .deck-page:has(> .deck-columns) {\n        display: grid;\n        \
+                grid-template-columns: minmax(0, 1fr) 25rem;";
+    let opens_two_columns = components::MAGIC_CSS
+        .split("\n@media ")
+        .skip(1)
+        .filter(|block| block.contains(grid))
+        .all(|block| block.starts_with("(min-width: 75rem) {\n"));
     assert!(
-        components::MAGIC_CSS.contains("@media (min-width: 75rem) {\n    .deck-columns {"),
+        opens_two_columns && components::MAGIC_CSS.contains(grid),
         "the stylesheet's two columns start where the page stops switching"
     );
 }
