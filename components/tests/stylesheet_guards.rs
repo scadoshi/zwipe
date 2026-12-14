@@ -202,9 +202,15 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".tag-data-table tbody th .chip",
-        Want::Has("overflow-wrap: anywhere;"),
-        "966dbd852: only a word too long for the cell breaks, so the table never overflows",
+        ".tag-data-table tbody th > :is(.chip, .stat-chip)",
+        Want::Has("max-width: 100%;"),
+        "143255656: a name's chip stays inside its cell, so the table never overflows",
+    ),
+    (
+        "",
+        ".tag-data-table tbody th > :is(.chip, .stat-chip)",
+        Want::Has("text-overflow: ellipsis;"),
+        "143255656: a long name ends in an ellipsis on one line instead",
     ),
     (
         "",
@@ -531,15 +537,21 @@ const FILTER_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".input-clear-wrap:has(> #quick-add, > #commander-maybeboard-search) > .input-clear-btn",
+        ".input-clear-wrap:is(:has(> #quick-add, > #commander-maybeboard-search), .quick-add-ghost) > .input-clear-btn",
         Want::Has("width: var(--clear-size);"),
         "4f84a1c21: the x keeps its room, so Quick add holds its width when it appears",
     ),
     (
         "",
         ":not(.tag-chip) > .input-clear-btn.clear-x",
-        Want::Has("--chip-radius: calc(var(--clear-size) * 14 / 36 * var(--corner-scale, 1));"),
-        "Control corners: a 28px clear scales the 14px corner",
+        Want::Has("--clear-size: var(--button-h, 2.25rem);"),
+        "Control corners: a label's clear is the standard button height",
+    ),
+    (
+        "",
+        ":not(.tag-chip) > .input-clear-btn.clear-x",
+        Want::Lacks("--chip-radius"),
+        "Control corners: so it keeps the standard corner, never one scaled down",
     ),
     (
         "@media (max-width: 59.99rem) {",
@@ -693,9 +705,15 @@ const SCREENS_B_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".settings-row-muted > :is(.settings-row-label, .settings-row-chips)",
+        ".settings-row-muted > .settings-row-label",
         Want::Lacks("pointer-events"),
         "710f1eb65: a grayed row's ? still opens its hint",
+    ),
+    (
+        "",
+        ".settings-row-muted > .settings-row-chips",
+        Want::Lacks("pointer-events"),
+        "710f1eb65: a grayed row's chips still answer to the pointer",
     ),
     (
         "",
