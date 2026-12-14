@@ -16,6 +16,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
+use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
@@ -1649,6 +1650,7 @@ pub fn View(deck_id: Uuid) -> Element {
                 config: SheetConfig {
                     show_format: true,
                     sources: Sources::deck(driver.model.read().filter_cards()),
+                    default_sort: Some(CardSortKey::Name),
                     ..SheetConfig::default()
                 },
                 // Apply reruns the filter and collapses the expanded card.

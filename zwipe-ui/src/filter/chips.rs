@@ -10,6 +10,7 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_core::domain::deck::Format;
 
 use crate::filter::fields::{self, Exclude, MatchGroup, RangeGroup, SideGroup};
+use crate::filter::draft::FilterDraft;
 use crate::filter::sections::{self, ChipSet, Modes};
 
 /// The colorless chip's value.
@@ -133,6 +134,28 @@ pub fn is_selected(set: ChipSet, b: &CardQueryBuilder, value: &str) -> bool {
         ChipSet::SortOrder => false,
         ChipSet::Config(toggle) => toggle.get(b) == tri(value),
     }
+}
+
+/// Whether the chip for `value` shows selected in the sheet's `draft`: as [`is_selected`], with the
+/// host's default Sort by key ([`SheetConfig::default_sort`](crate::filter::draft::SheetConfig::default_sort)) picked while the draft holds none.
+#[must_use]
+pub fn is_lit(set: ChipSet, draft: &FilterDraft, value: &str) -> bool {
+    if set == ChipSet::SortBy && draft.draft.sort().is_none() {
+        return draft
+            .config
+            .default_sort
+            .is_some_and(|k| k.to_string() == value);
+    }
+    is_selected(set, &draft.draft, value)
+}
+
+/// A tap on the chip for `value` in the sheet's `draft`, as [`tap`]. A tap on the default Sort by
+/// key while the draft holds none changes nothing, as that is already the order.
+pub fn tap_draft(set: ChipSet, draft: &mut FilterDraft, value: &str) {
+    if set == ChipSet::SortBy && draft.draft.sort().is_none() && is_lit(set, draft, value) {
+        return;
+    }
+    tap(set, &mut draft.draft, &draft.modes, value);
 }
 
 /// A tap on the chip for `value`. A multi-choice row toggles the value in or out, writing includes in the mode `modes` shows. Colorless and the colors of the Colors row replace each other. A single-choice row picks it, and a second tap on the picked one unsets it, except Currency, which always holds one. The sort order chip flips the direction. A value the row does not offer changes nothing.
@@ -508,5 +531,21 @@ mod tests {
             tap(set, &mut b, &modes, "nonsense");
             assert_eq!(b, CardQueryBuilder::default(), "{set:?}");
         }
+    }
+
+    #[test]
+    fn the_host_s_default_sort_key_shows_picked_until_another_is() {
+        let mut d = FilterDraft::new(
+            &CardQueryBuilder::default(),
+            crate::filter::draft::SheetConfig {
+                default_sort: Some(CardSortKey::Name),
+                ..crate::filter::draft::SheetConfig::default()
+            },
+        );
+        assert!(is_lit(ChipSet::SortBy, &d, "Name"));
+        tap_draft(ChipSet::SortBy, &mut d, "Name");
+        assert_eq!(d.draft.sort(), None, "a tap on the default leaves the order as it is");
+        tap_draft(ChipSet::SortBy, &mut d, "Rarity");
+        assert!(is_lit(ChipSet::SortBy, &d, "Rarity") && !is_lit(ChipSet::SortBy, &d, "Name"));
     }
 }

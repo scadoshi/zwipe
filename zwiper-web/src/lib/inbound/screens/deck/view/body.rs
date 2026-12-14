@@ -26,6 +26,7 @@ use components::{
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
@@ -549,7 +550,7 @@ pub(crate) fn DeckPageBody(
         CardFilterPanel {
             open: filter_open,
             filter,
-            config: SheetConfig { show_format: true, sources, ..SheetConfig::default() },
+            config: SheetConfig { show_format: true, sources, default_sort: Some(CardSortKey::Name), ..SheetConfig::default() },
             on_apply: move |next: CardQueryBuilder| {
                 filter.set(next);
                 selected.set(None);

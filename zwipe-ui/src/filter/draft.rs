@@ -7,6 +7,7 @@
 //! a toast, and whether the sheet stays open or hands back a filter.
 
 use chrono::{DateTime, Utc};
+use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::deck::Format;
 use zwipe_core::domain::user::hints::OneTimeHint;
@@ -46,6 +47,10 @@ pub struct SheetConfig {
     /// The deck's format on a deck's swipe pile: "Is legal in" holding only
     /// it is the default, not a filter. `None` elsewhere.
     pub deck_format: Option<Format>,
+    /// The Sort by key the host orders by while the filter holds none, which its chip shows as
+    /// picked: Name on a deck's cards, popularity on Commanders. `None` where the order has no
+    /// key of its own (synergy, the deck's order, a set's numbers).
+    pub default_sort: Option<CardSortKey>,
 }
 
 /// What opening the sheet asks of the client.

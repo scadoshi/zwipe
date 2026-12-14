@@ -315,7 +315,7 @@ fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet) -> Element {
         let options = filter_chips::options(set, &d.draft);
         let selected = options
             .iter()
-            .map(|o| filter_chips::is_selected(set, &d.draft, &o.value))
+            .map(|o| filter_chips::is_lit(set, &d, &o.value))
             .collect();
         (options, selected)
     };
@@ -338,7 +338,7 @@ fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet) -> Element {
                                 selected: on,
                                 onclick: move |_| {
                                     let d = &mut *draft.write();
-                                    filter_chips::tap(set, &mut d.draft, &d.modes, &value);
+                                    filter_chips::tap_draft(set, d, &value);
                                 },
                                 if let Some(symbol) = option.symbol.as_ref() {
                                     i { class: "ms ms-{symbol} ms-cost", "aria-hidden": "true" }
