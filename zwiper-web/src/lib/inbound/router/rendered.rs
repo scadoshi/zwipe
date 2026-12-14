@@ -371,7 +371,7 @@ async fn the_not_found_page_names_itself_once() {
         },
     );
     assert_eq!(html.matches("<h1").count(), 1, "{html}");
-    assert!(html.contains("<h1 class=\"panel-title\">Page not found</h1>"));
+    assert!(html.contains("<h1 class=\"screen-title-text\">Page not found</h1>"));
 }
 
 #[tokio::test]
@@ -399,7 +399,8 @@ async fn a_phone_s_header_carries_a_section_s_title_and_its_page_holds_no_title_
 }
 
 #[tokio::test]
-async fn a_card_s_page_keeps_its_title_on_the_page_and_the_header_s_middle_empty() {
+async fn a_phone_s_card_page_spends_no_row_on_its_title() {
+    // Off the browser the window reads as a phone's, where the header bar carries the card's name.
     let html = page(
         true,
         Route::CardNamed {
@@ -408,8 +409,7 @@ async fn a_card_s_page_keeps_its_title_on_the_page_and_the_header_s_middle_empty
             printing: None,
         },
     );
-    assert!(html.contains(r#"class="screen-title""#), "{html}");
-    assert!(!html.contains("header-title"), "{html}");
+    assert!(!html.contains(r#"class="screen-title""#), "{html}");
 }
 
 #[tokio::test]
