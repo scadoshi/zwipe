@@ -28,12 +28,13 @@ pub fn CompactField(
 ) -> Element {
     let filled = !value.is_empty();
     let for_id = id.clone();
-    // An unbound box carries no value attribute at all: the page writes that attribute again on
-    // every draw, set or not, which would empty the box under the typist.
+    // An unbound box carries no value attribute at all. A bound one writes it only when `value`
+    // changes: written on every draw, a draw for anything else (results landing) would put back
+    // an older value over keys typed since, as the app's renderer lags the typist.
     let bound = if unbound {
         Vec::new()
     } else {
-        vec![Attribute::new("value", value, None, /* volatile */ true)]
+        vec![Attribute::new("value", value, None, /* volatile */ false)]
     };
     rsx! {
         label { class: "chip-row-label", r#for: for_id, {label} }
