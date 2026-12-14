@@ -527,6 +527,12 @@
     visibility: visible;
 }
 
+/* Send to grows to the room it has, so a dozen decks show without a scroll
+   that nothing hints at. */
+.popout:has(> .send-to-body) {
+    max-height: min(var(--popout-room, 70vh), 40rem, var(--popout-fit, 100vh));
+}
+
 /* Hidden at once, chips and all: the kit's chips transition every
    property, visibility too, which would keep them drawn for their 0.2s
    after the popout hides. */
