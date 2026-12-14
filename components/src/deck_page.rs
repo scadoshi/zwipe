@@ -260,9 +260,35 @@ pub fn DeckPage(
     }
 }
 
+/// Puts focus on the picked view's chip in the switch now in front, once it is: each view draws
+/// its own switch, so the pressed chip leaves with the view it named. A switch counts while it is
+/// drawn, not leaving and not under an inert or hidden view. `__LABEL__` is the picked chip's
+/// label. Tries each frame for about half a second and stops once the chip has held focus three frames.
+const SWITCH_FOCUS_JS: &str = r"(() => {
+    const want = __LABEL__;
+    let tries = 0;
+    let held = 0;
+    const go = () => {
+        const shown = [...document.querySelectorAll('.deck-page-switch')].filter((s) => s.offsetParent
+            && !s.closest('.leaving, [inert]') && getComputedStyle(s).visibility !== 'hidden');
+        const host = shown[shown.length - 1];
+        const chip = host && [...host.querySelectorAll('button.chip.selected')].find((b) => b.textContent.trim() === want);
+        if (chip && document.activeElement === chip) {
+            held += 1;
+            if (held >= 3) return;
+        } else if (chip) {
+            chip.focus({ preventScroll: true });
+        }
+        tries += 1;
+        if (tries < 30) requestAnimationFrame(go);
+    };
+    requestAnimationFrame(go);
+})()";
+
 /// The switch between a deck's two views below the page's side column breakpoint: a chip row of
 /// Cards and Profile with no label, `shown` selected. A tap on the other chip calls `on_pick`
-/// with its view; the selected one does nothing.
+/// with its view, and focus stays on that chip in the view it opens; the selected one does
+/// nothing.
 #[component]
 pub fn DeckViewSwitch(shown: DeckView, on_pick: EventHandler<DeckView>) -> Element {
     rsx! {
@@ -274,6 +300,8 @@ pub fn DeckViewSwitch(shown: DeckView, on_pick: EventHandler<DeckView>) -> Eleme
                     onclick: move |_| {
                         if shown != choice {
                             on_pick.call(choice);
+                            let label = format!("{:?}", choice.label());
+                            document::eval(&SWITCH_FOCUS_JS.replace("__LABEL__", &label));
                         }
                     },
                     {choice.label()}
