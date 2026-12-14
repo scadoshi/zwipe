@@ -491,6 +491,13 @@ img.card-ghost {
     max-width: 100%;
 }
 
+/* The stack casts one shadow, the top card's. The cards under it sit in the
+   same box, so their shadows would pile into one heavy halo, which a light
+   theme shows as a banded box. A card flying off keeps its own. */
+.swipe-stack-card:not(.top, .swipe-stack-exiting) .flippable-card-wrapper.card-image img {
+    box-shadow: none;
+}
+
 /* Printing carousel + single-printing view */
 .flippable-card-wrapper.carousel-card-image img {
     max-height: 45vh;
