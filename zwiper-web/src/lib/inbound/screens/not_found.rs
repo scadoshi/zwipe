@@ -5,6 +5,7 @@
 use components::ScreenTitle;
 use dioxus::prelude::*;
 
+use crate::inbound::router::Route;
 use crate::inbound::shell::ScreenFrame;
 
 /// A path no route matches, said as zite says it.
@@ -18,20 +19,30 @@ pub fn NotFound(segments: Vec<String>) -> Element {
                 DeadEnd {
                     title: "Page not found",
                     line: "Nothing lives at this address. It may have moved with a site update, or the link may be incomplete.",
+                    onward: Some(("Go to Home", Route::Home {})),
                 }
             }
         }
     }
 }
 
-/// A dead end: `title` as the page's h1 and one `line` of copy under it, centered. The nav
-/// over it is the way on.
+/// A dead end: `title` as the page's h1, one `line` of copy under it on the title's left edge,
+/// and `onward`, a link on to another page, under that. The nav over it is a way on too.
 #[component]
-pub(crate) fn DeadEnd(title: &'static str, line: &'static str) -> Element {
+pub(crate) fn DeadEnd(
+    title: &'static str,
+    line: &'static str,
+    #[props(default)] onward: Option<(&'static str, Route)>,
+) -> Element {
     rsx! {
         div { class: "web-dead-end content-enter",
             ScreenTitle { title }
             p { class: "web-dead-end-line", "{line}" }
+            if let Some((label, to)) = onward {
+                p { class: "web-dead-end-line web-dead-end-onward",
+                    Link { to, "{label}" }
+                }
+            }
         }
     }
 }

@@ -737,6 +737,10 @@ body {
     color: var(--text-primary);
 }
 
+.web-dead-end-onward {
+    margin-top: var(--space-4);
+}
+
 /* ---- Image preview ----
 
    The open card is as large as zwipe.net's at every width: up to 28rem
@@ -2090,10 +2094,9 @@ body {
         box-sizing: border-box;
     }
 
+    /* The line keeps the title's left edge, as every page's text does. */
     .web-dead-end-line {
         max-width: var(--reading-max);
-        margin-inline: auto;
-        padding-inline: 0;
     }
 
     /* The guides index is a grid of boxes, not a text page, and a guide with
