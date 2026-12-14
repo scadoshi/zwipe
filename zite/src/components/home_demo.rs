@@ -389,10 +389,13 @@ fn DemoScreen(deck: DemoDeck, still: bool) -> Element {
     let send_open = use_signal(|| false);
     let send_card = use_signal(|| None::<Card>);
     let send_picked = use_signal(|| false);
+    // The demo plays a signed-in screen, so its Send to buttons show as they do in the app.
+    let send_signed_in = use_signal(|| true);
     use_context_provider(|| SendTo {
         open: send_open,
         card: send_card,
         picked: send_picked,
+        signed_in: send_signed_in.into(),
     });
 
     let made = swiped().min(SWIPES.len());
