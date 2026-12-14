@@ -5,12 +5,14 @@
 //! inline with their actions as on the phone, the hover preview pinned to
 //! the side the cursor is not on; and the side column beside the cards holds
 //! Warnings with their fixes, the Profile and the stats. The head's more
-//! options menu holds Import and Export, then Clear skips and Delete deck.
-//! The dock floats add, remove, the filter and undo, then Edit, Clone and
-//! Share.
+//! options menu holds Share and Buy, then Clone, Import and Export, then
+//! Clear skips and Delete deck. The dock floats Edit, then add, remove, the
+//! filter and undo.
 
-use components::icons::{CloneIcon, DockIcon, EditIcon, MINUS, PLUS, ShareIcon, UNDO};
-use components::{DeckFacts, DeckRowHost, MoreMenu, MoreMenuItem, PickedCopy, use_stack_details};
+use components::icons::{DockIcon, EditIcon, MINUS, PLUS, UNDO};
+use components::{
+    DeckFacts, DeckMoreActions, DeckRowHost, MoreMenu, PickedCopy, use_stack_details,
+};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -21,7 +23,7 @@ use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::deck_cards::stacks::Reveal;
 use zwipe_ui::filter::picker::Sources;
-use zwipe_ui::screens::deck_view::{self, EDIT, MoreItem};
+use zwipe_ui::screens::deck_view::{self, EDIT};
 use zwipe_ui::{buy, deck_cards};
 
 use super::body::DeckPageBody;
@@ -60,7 +62,7 @@ pub fn DeckWidePage(
     on_view: Callback<DeckView>,
     on_leave: Callback<()>,
     profile_dock: Element,
-    // Whether the deck's profile has loaded, which the Cards layer's Clone and Share wait for.
+    // Whether the deck's profile has loaded, which the menu's Share and Clone wait for.
     profile_loaded: bool,
 ) -> Element {
     let navigator = use_navigator();
@@ -72,6 +74,11 @@ pub fn DeckWidePage(
     } = dialogs;
     let ask_clear = use_callback(move |()| clear.set(true));
     let ask_delete = use_callback(move |()| delete.set(true));
+    let ask_clone = use_callback(move |()| clone.set(true));
+    let ask_share = use_callback(move |()| share.set(true));
+    // The deck's store dialog, from the menu's Buy.
+    let mut buy_open = use_signal(|| false);
+    let ask_buy = use_callback(move |()| buy_open.set(true));
     // Quiet: the deck view's own profile fetch raises the one toast.
     // Before the editor, whose `i` opens the image preview.
     let overlays = use_kept_card_overlays("deck view printing");
@@ -200,6 +207,7 @@ pub fn DeckWidePage(
             .live_warnings(&d.deck_profile, &d.entries, &entries.read())
     });
     let deck_buy = held_deck.as_ref().map(buy::deck_links);
+    let buy_ready = deck_buy.is_some();
     let has_cards = metrics.is_some();
     let shown = currency();
     let unpriced = UnpricedEntry {
@@ -243,13 +251,19 @@ pub fn DeckWidePage(
             head_menu: rsx! {
                 MoreMenu {
                     id: "deck-more",
-                    items: vec![
-                        MoreMenuItem::new(MoreItem::ImportCards.label(), ask_import),
-                        MoreMenuItem::new(MoreItem::ExportCards.label(), ask_export)
-                            .disabled(!has_cards),
-                        MoreMenuItem::danger(MoreItem::ClearSkips.label(), ask_clear).after_break(),
-                        MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete),
-                    ],
+                    items: DeckMoreActions {
+                        share: ask_share,
+                        buy: ask_buy,
+                        clone: ask_clone,
+                        import: ask_import,
+                        export: ask_export,
+                        clear_skips: ask_clear,
+                        delete: ask_delete,
+                        profile_ready: profile_loaded,
+                        buy_ready: buy_ready,
+                        export_ready: has_cards,
+                    }
+                    .items(),
                 }
             },
             facts,
@@ -280,8 +294,8 @@ pub fn DeckWidePage(
             stats,
             metrics,
             land_target,
-            buy_pending: held_deck.is_none(),
             deck_buy,
+            buy_open: Some(buy_open),
             actions: Some(ed.edit_actions()),
             host: row_host,
             drawer_host: DeckRowHost { on_view_printing: None, ..row_host },
@@ -343,7 +357,7 @@ pub fn DeckWidePage(
                     DockIcon { path: MINUS }
                 }
             },
-            // The deck's own: edit, clone and share, in the wide page's deck dock.
+            // The deck's own: edit, in the wide page's deck dock.
             dock_tail: rsx! {
                 button {
                     class: "action-dock-btn",
@@ -352,20 +366,6 @@ pub fn DeckWidePage(
                         navigator.push(Route::EditDeck { deck_id });
                     },
                     EditIcon {}
-                }
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": MoreItem::CloneDeck.short_label(),
-                    disabled: !profile_loaded,
-                    onclick: move |_| clone.set(true),
-                    CloneIcon {}
-                }
-                button {
-                    class: "action-dock-btn",
-                    "aria-label": MoreItem::ShareDeck.short_label(),
-                    disabled: !profile_loaded,
-                    onclick: move |_| share.set(true),
-                    ShareIcon {}
                 }
             },
             extra: rsx! {

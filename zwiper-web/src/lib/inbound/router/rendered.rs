@@ -433,8 +433,8 @@ async fn a_phone_draws_the_shared_deck_page() {
 }
 
 #[tokio::test]
-async fn clone_and_share_wait_for_the_deck() {
-    // Clone and Share are the Profile's dock buttons.
+async fn the_profile_dock_holds_edit_alone() {
+    // Share, Buy and Clone are in the head's more options menu, not the dock.
     let html = page(
         true,
         Route::ViewDeck {
@@ -442,10 +442,10 @@ async fn clone_and_share_wait_for_the_deck() {
             view: Some(DeckView::Profile),
         },
     );
-    for label in ["Clone", "Share"] {
+    for label in ["Clone", "Share", "Buy"] {
         assert!(
-            html.contains(&format!("aria-label=\"{label}\" disabled=true")),
-            "{label} stays off until the deck has loaded"
+            !html.contains(&format!("aria-label=\"{label}\"")),
+            "{label} is off the dock: {html}"
         );
     }
     assert!(

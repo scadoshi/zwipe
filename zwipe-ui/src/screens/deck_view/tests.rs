@@ -499,7 +499,7 @@ fn the_action_bar_and_more_items_go_where_the_app_goes() {
 }
 
 #[test]
-fn export_and_the_cart_wait_for_a_card() {
+fn export_and_buy_wait_for_a_card() {
     let profile = deck_profile("Empty");
     let mut state = loaded(&profile, deck(profile.clone(), Vec::new()));
     for item in MoreItem::ALL {
@@ -511,7 +511,7 @@ fn export_and_the_cart_wait_for_a_card() {
 }
 
 #[test]
-fn the_dock_cart_offers_both_stores_with_the_deck_filled_in() {
+fn buy_deck_offers_both_stores_with_the_deck_filled_in() {
     let (profile, built) = two_cards("Krenko");
     let state = loaded(&profile, built);
     let (tcg, ck) = state.buy_links().unwrap();
@@ -880,10 +880,10 @@ fn the_copy_matches_the_app() {
     assert_eq!(
         MoreItem::ALL.map(MoreItem::label),
         [
+            "Share deck",
+            "Clone deck",
             "Import cards",
             "Export cards",
-            "Clone deck",
-            "Share deck",
             "Clear skips",
             "Delete deck"
         ]
@@ -956,24 +956,6 @@ fn every_short_label_drops_the_deck_or_cards_word() {
             "{item:?}: {short}"
         );
     }
-}
-
-#[test]
-fn the_dock_reads_edit_clone_share_then_buy_and_holds_only_actions() {
-    assert_eq!(
-        dock(true),
-        [
-            DockItem::Edit,
-            DockItem::Clone,
-            DockItem::Share,
-            DockItem::Buy
-        ]
-    );
-    assert_eq!(
-        dock(false),
-        [DockItem::Edit, DockItem::Clone, DockItem::Share],
-        "no cart without a store link"
-    );
 }
 
 #[test]

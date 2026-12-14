@@ -33,30 +33,6 @@ pub const EDIT: &str = "Edit";
 /// The button that opens the deck's cards.
 pub const CARDS: &str = "Cards";
 
-/// One place in the deck profile's action dock below the breakpoint.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DockItem {
-    /// Opens Edit deck, as an icon.
-    Edit,
-    /// Opens the Clone dialog, as an icon.
-    Clone,
-    /// Opens the Share dialog, as an icon.
-    Share,
-    /// Opens the deck's store dialog, as a cart icon.
-    Buy,
-}
-
-/// The deck profile's dock, left to right: the deck's own icons, the cart only with a store to
-/// buy from. The switch under the head, not the dock, moves to the Cards.
-#[must_use]
-pub fn dock(buy: bool) -> Vec<DockItem> {
-    let mut items = vec![DockItem::Edit, DockItem::Clone, DockItem::Share];
-    if buy {
-        items.push(DockItem::Buy);
-    }
-    items
-}
-
 /// The button that closes the Share dialog.
 pub const CLOSE: &str = "Close";
 
@@ -170,8 +146,8 @@ impl Section {
     }
 }
 
-/// One of the deck's actions: Clone and Share in the dock, and Import, Export, Clear skips and
-/// Delete deck in the head's more options menu.
+/// One of the deck's actions in the head's more options menu. Buy deck sits there too, between
+/// Share and Clone, opening the client's store dialog rather than a model dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MoreItem {
     /// Opens Import.
@@ -191,10 +167,10 @@ pub enum MoreItem {
 impl MoreItem {
     /// Every item, top to bottom.
     pub const ALL: [Self; 6] = [
+        Self::ShareDeck,
+        Self::CloneDeck,
         Self::ImportCards,
         Self::ExportCards,
-        Self::CloneDeck,
-        Self::ShareDeck,
         Self::ClearSkips,
         Self::DeleteDeck,
     ];
@@ -1210,7 +1186,7 @@ impl State {
 
     /// The Buy row's link for `retailer`, while [`Self::buy_links`] has them.
     /// The store dialog's links for the deck, `TCGplayer` then `Card Kingdom`, once it has a
-    /// card: what the dock's cart offers.
+    /// card: what the more options menu's Buy deck offers.
     #[must_use]
     pub fn store_links(&self) -> Option<Vec<crate::buy::BuyLink>> {
         self.buy_links()

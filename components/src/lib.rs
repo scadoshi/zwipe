@@ -95,6 +95,7 @@ mod deck_hover_keys;
 mod deck_list_controls;
 mod deck_list_empty;
 mod deck_list_ghost;
+mod deck_more_menu;
 mod deck_page;
 mod deck_stats;
 mod deck_warning_row;
@@ -273,6 +274,7 @@ pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
 pub use deck_list_controls::DeckListControls;
 pub use deck_list_empty::DeckListEmpty;
 pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost, DeckRowsGhost};
+pub use deck_more_menu::DeckMoreActions;
 pub use deck_page::{
     DeckBand, DeckControls, DeckControlsGhost, DeckFacts, DeckFeatured, DeckFold, DeckHead,
     DeckPage, DeckSection, DeckViewSwitch, DeckViewSwitchGhost, FeaturedCard, GroupFold, NO_CARDS,

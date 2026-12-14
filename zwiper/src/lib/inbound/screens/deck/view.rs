@@ -6,10 +6,10 @@
 use std::collections::HashSet;
 
 use ::components::screen_return::{ScreenReturns, replay_entrances, use_screen_returns};
-use components::icons::{CloneIcon, DockIcon, EditIcon, ShareIcon};
+use components::icons::EditIcon;
 use components::{
-    CART, DeckFacts, DeckFold, DeckHead, DeckStats, DeckViewSwitch, HeldConfirmDialog, LoadFailed,
-    MoreMenu, MoreMenuItem, ProfileRows, ScreenHint, ScreenTitle, StoreDialog, TOAST_NORMAL,
+    DeckFacts, DeckFold, DeckHead, DeckMoreActions, DeckStats, DeckViewSwitch, HeldConfirmDialog,
+    LoadFailed, MoreMenu, ProfileRows, ScreenHint, ScreenTitle, StoreDialog, TOAST_NORMAL,
     ToastOptions, Toasts, use_back_online, use_layer_presence, use_overlay_back_action, use_toast,
 };
 use dioxus::prelude::*;
@@ -27,7 +27,7 @@ use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_view::{
-    self, Action, Destination, Dialog, DockItem, Drawer, Effect, MoreItem, Section, State,
+    self, Action, Destination, Dialog, Drawer, Effect, MoreItem, Section, State,
 };
 use zwipe_ui::write_repeat::{Unconfirmed, Verdict, WriteKey};
 
@@ -481,6 +481,10 @@ pub struct OpenOnCards(pub Signal<Option<Uuid>>);
 pub struct DeckMenu {
     /// Opens a menu item's dialog or drawer.
     pub pick: Callback<MoreItem>,
+    /// Opens the deck's store dialog, the menu's Buy deck.
+    pub buy: Callback<()>,
+    /// Whether the deck has store links yet, which it has once it loads with a card.
+    pub buy_ready: Memo<bool>,
     /// How many imports have landed since the deck opened.
     pub imported: Signal<u32>,
 }
@@ -571,8 +575,14 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let open_on_cards = use_signal(|| None::<Uuid>);
     use_context_provider(|| OpenOnCards(open_on_cards));
     let mut imported = use_signal(|| 0_u32);
+    // The deck's store dialog, from the head's Buy deck.
+    let mut deck_buy_open = use_signal(|| false);
+    let buy_ready = use_memo(move || driver.model.read().store_links().is_some());
+    let ask_buy = use_callback(move |()| deck_buy_open.set(true));
     use_context_provider(|| DeckMenu {
         pick: Callback::new(move |item: MoreItem| driver.dispatch(Action::More(item))),
+        buy: ask_buy,
+        buy_ready,
         imported,
     });
     use_effect(move || {
@@ -611,8 +621,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     });
     let describe_tag = use_callback(move |slug: String| cache.describe(&slug));
     let mut otag_examples_open = components::use_kept("otag-examples open", || false);
-    // The deck's store dialog, from the dock's cart.
-    let mut deck_buy_open = use_signal(|| false);
     let mut otag_examples_slug = components::use_kept("otag-examples slug", String::new);
     let open_examples = use_callback(move |slug: String| {
         otag_examples_slug.set(slug);
@@ -657,6 +665,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let ask_export = use_callback(move |()| driver.dispatch(Action::More(MoreItem::ExportCards)));
     let ask_clear = use_callback(move |()| driver.dispatch(Action::More(MoreItem::ClearSkips)));
     let ask_delete = use_callback(move |()| driver.dispatch(Action::More(MoreItem::DeleteDeck)));
+    let ask_clone = use_callback(move |()| driver.dispatch(Action::More(MoreItem::CloneDeck)));
+    let ask_share = use_callback(move |()| driver.dispatch(Action::More(MoreItem::ShareDeck)));
 
     // Snapshot the model once per render.
     let state = driver.model.read();
@@ -667,8 +677,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let metrics = state.metrics().cloned();
     let sections = state.sections();
     let stats_loading = state.stats_loading();
-    // Until the deck and its cards land the cart is a ghost holding its place in the dock.
-    let dock_ghost = (profile.is_none() && !failed) || stats_loading;
     let warnings = state.warnings().to_vec();
     let unpriced = state.unpriced_cards();
     let currency = state.currency();
@@ -678,8 +686,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         .into_iter()
         .filter(|item| state.is_enabled(*item))
         .collect();
-    let clone_on = more_enabled.contains(&MoreItem::CloneDeck);
-    let share_on = more_enabled.contains(&MoreItem::ShareDeck);
     let store_links = state.store_links();
     let share_url = state.share_url();
     let share_body = state.share_body();
@@ -711,17 +717,19 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     menu: rsx! {
                                         MoreMenu {
                                             id: "deck-more",
-                                            items: vec![
-                                                MoreMenuItem::new(MoreItem::ImportCards.label(), ask_import)
-                                                    .disabled(!more_enabled.contains(&MoreItem::ImportCards)),
-                                                MoreMenuItem::new(MoreItem::ExportCards.label(), ask_export)
-                                                    .disabled(!more_enabled.contains(&MoreItem::ExportCards)),
-                                                MoreMenuItem::danger(MoreItem::ClearSkips.label(), ask_clear)
-                                                    .disabled(!more_enabled.contains(&MoreItem::ClearSkips))
-                                                    .after_break(),
-                                                MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete)
-                                                    .disabled(!more_enabled.contains(&MoreItem::DeleteDeck)),
-                                            ],
+                                            items: DeckMoreActions {
+                                                share: ask_share,
+                                                buy: ask_buy,
+                                                clone: ask_clone,
+                                                import: ask_import,
+                                                export: ask_export,
+                                                clear_skips: ask_clear,
+                                                delete: ask_delete,
+                                                profile_ready: more_enabled.contains(&MoreItem::ShareDeck),
+                                                buy_ready: store_links.is_some(),
+                                                export_ready: more_enabled.contains(&MoreItem::ExportCards),
+                                            }
+                                            .items(),
                                         }
                                     },
                                 }
@@ -790,49 +798,17 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                     }
                 }
 
-            // The deck's own actions float at the bottom right.
+            // The deck's own action floats at the bottom right; Share, Buy and Clone are in the
+            // head's menu.
             if !failed {
                 div {
                     class: "action-dock action-dock-right content-enter-delayed",
                     "inert": profile_covered.then_some(""),
-                    for item in deck_view::dock(store_links.is_some() || dock_ghost) {
-                        match item {
-                            DockItem::Edit => rsx! {
-                                button {
-                                    class: "action-dock-btn",
-                                    "aria-label": deck_view::EDIT,
-                                    onclick: move |_| driver.dispatch(Action::Edit),
-                                    EditIcon {}
-                                }
-                            },
-                            DockItem::Clone => rsx! {
-                                button {
-                                    class: "action-dock-btn",
-                                    "aria-label": MoreItem::CloneDeck.short_label(),
-                                    disabled: !clone_on,
-                                    onclick: move |_| driver.dispatch(Action::More(MoreItem::CloneDeck)),
-                                    CloneIcon {}
-                                }
-                            },
-                            DockItem::Share => rsx! {
-                                button {
-                                    class: "action-dock-btn",
-                                    "aria-label": MoreItem::ShareDeck.short_label(),
-                                    disabled: !share_on,
-                                    onclick: move |_| driver.dispatch(Action::More(MoreItem::ShareDeck)),
-                                    ShareIcon {}
-                                }
-                            },
-                            DockItem::Buy => rsx! {
-                                button {
-                                    class: if dock_ghost { "action-dock-btn ghost-box" } else { "action-dock-btn" },
-                                    "aria-label": buy::CART_LABEL,
-                                    disabled: dock_ghost,
-                                    onclick: move |_| deck_buy_open.set(true),
-                                    DockIcon { path: CART }
-                                }
-                            },
-                        }
+                    button {
+                        class: "action-dock-btn",
+                        "aria-label": deck_view::EDIT,
+                        onclick: move |_| driver.dispatch(Action::Edit),
+                        EditIcon {}
                     }
                 }
             }

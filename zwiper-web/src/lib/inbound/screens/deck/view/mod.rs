@@ -1,8 +1,8 @@
 //! The deck view, the deck page both sites share (`page`). On a wide window
 //! its name and facts run across the top, over the featured cards and the
 //! cards as bands beside a side column of Warnings, the Profile and the
-//! stats, with Import, Export, Clear skips and Delete deck in the head's more
-//! options menu. Below the deck page's side column breakpoint it is the app's: the
+//! stats, with Share, Buy, Clone, Import, Export, Clear skips and Delete deck
+//! in the head's more options menu. Below the deck page's side column breakpoint it is the app's: the
 //! deck opens on its cards, a layer over its Profile, and a switch under the
 //! head moves to the Profile (`?view=profile`) and back. A deck the server
 //! no longer has leaves for Decks, as the app's model does with
@@ -17,7 +17,7 @@ pub mod sections;
 
 use std::iter;
 
-use components::icons::{CloneIcon, EditIcon, ShareIcon};
+use components::icons::EditIcon;
 use components::{
     LoadFailed, TOAST_NORMAL, TOAST_QUICK, spawn_write, use_back_online, use_mounted,
 };
@@ -32,7 +32,7 @@ use zwipe_core::domain::deck::{DeckEntry, DeckProfile};
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck::view::DeckView;
-use zwipe_ui::screens::deck_view::{EDIT, LOAD_FAILED, MoreItem, delete_body};
+use zwipe_ui::screens::deck_view::{EDIT, LOAD_FAILED, delete_body};
 use zwipe_ui::stores::undo::UndoAction;
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen, component};
 use zwipe_ui::write_repeat::{Unconfirmed, Verdict, WriteKey};
@@ -93,8 +93,6 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         hint_open.set(true);
     });
     let dialogs = use_deck_dialogs();
-    let mut clone_open = dialogs.clone;
-    let mut share_open = dialogs.share;
     let examples = use_otag_reveals("deck-view");
     let overlays = use_card_overlays();
     let mut currency = use_signal(|| PriceCurrency::Usd);
@@ -344,7 +342,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
                             profile_loaded,
                             on_view,
                             on_leave,
-                            // The deck's own actions, before the cart.
+                            // The deck's own action; Share, Buy and Clone are in the head's menu.
                             profile_dock: rsx! {
                                 button {
                                     class: "action-dock-btn",
@@ -353,20 +351,6 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                         navigator.push(Route::EditDeck { deck_id });
                                     },
                                     EditIcon {}
-                                }
-                                button {
-                                    class: "action-dock-btn",
-                                    "aria-label": MoreItem::CloneDeck.short_label(),
-                                    disabled: !profile_loaded,
-                                    onclick: move |_| clone_open.set(true),
-                                    CloneIcon {}
-                                }
-                                button {
-                                    class: "action-dock-btn",
-                                    "aria-label": MoreItem::ShareDeck.short_label(),
-                                    disabled: !profile_loaded,
-                                    onclick: move |_| share_open.set(true),
-                                    ShareIcon {}
                                 }
                             },
                         }

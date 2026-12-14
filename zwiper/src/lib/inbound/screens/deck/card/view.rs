@@ -3,9 +3,9 @@ use std::collections::{HashMap, HashSet};
 use ::components::featured_strip::FeaturedStrip;
 use components::icons::{self};
 use components::{
-    Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckFacts, DeckHead,
+    Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckFacts, DeckHead, DeckMoreActions,
     DeckRowHost, DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog,
-    GroupFold, MoreMenu, MoreMenuItem, PickedCopy, ScreenHint, TailPlace, Toasts, group_tail,
+    GroupFold, MoreMenu, PickedCopy, ScreenHint, TailPlace, Toasts, group_tail,
     use_group_buy, use_settle, use_stack_details, use_stack_details_sync, use_toast,
 };
 use dioxus::core::spawn_forever;
@@ -793,6 +793,14 @@ pub fn View(deck_id: Uuid) -> Element {
     let ask_export = use_callback(move |()| pick(MoreItem::ExportCards));
     let ask_clear = use_callback(move |()| pick(MoreItem::ClearSkips));
     let ask_delete = use_callback(move |()| pick(MoreItem::DeleteDeck));
+    let ask_clone = use_callback(move |()| pick(MoreItem::CloneDeck));
+    let ask_share = use_callback(move |()| pick(MoreItem::ShareDeck));
+    let ask_buy = use_callback(move |()| {
+        if let Some(menu) = menu {
+            menu.buy.call(());
+        }
+    });
+    let buy_ready = menu.is_some_and(|m| (m.buy_ready)());
     // The view as it stands is kept as the screen goes, for Back to bring it back.
     use_effect(move || {
         let place = driver.model.read().place();
@@ -1160,14 +1168,19 @@ pub fn View(deck_id: Uuid) -> Element {
                                 menu: menu.is_some().then(|| rsx! {
                                     MoreMenu {
                                         id: "deck-cards-more",
-                                        items: vec![
-                                            MoreMenuItem::new(MoreItem::ImportCards.label(), ask_import),
-                                            MoreMenuItem::new(MoreItem::ExportCards.label(), ask_export)
-                                                .disabled(!has_cards),
-                                            MoreMenuItem::danger(MoreItem::ClearSkips.label(), ask_clear)
-                                                .after_break(),
-                                            MoreMenuItem::danger(MoreItem::DeleteDeck.label(), ask_delete),
-                                        ],
+                                        items: DeckMoreActions {
+                                            share: ask_share,
+                                            buy: ask_buy,
+                                            clone: ask_clone,
+                                            import: ask_import,
+                                            export: ask_export,
+                                            clear_skips: ask_clear,
+                                            delete: ask_delete,
+                                            profile_ready: true,
+                                            buy_ready,
+                                            export_ready: has_cards,
+                                        }
+                                        .items(),
                                     }
                                 }),
                             }

@@ -67,10 +67,10 @@ fn building_a_deck() -> Vec<Block> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DeckLayout {
     /// The app, and the web below its breakpoint: the dock holds the pencil,
-    /// clone and share, then the `Cards` pill.
+    /// and the `Cards` pill opens the cards.
     Narrow,
-    /// The wide web page: one dock holds add and remove, the filter and
-    /// undo, then edit, clone and share.
+    /// The wide web page: the docks hold edit, then add and remove, the
+    /// filter and undo.
     Wide,
 }
 
@@ -105,12 +105,6 @@ pub fn first_deck(layout: DeckLayout) -> HintContent {
                 icon_key(KeyIcon::Edit),
                 text(" changes the name, format, command zone, tags and targets"),
             ]),
-            bullet(vec![
-                icon_key(KeyIcon::Clone),
-                text(" clones the deck and "),
-                icon_key(KeyIcon::Share),
-                text(" shares a link to it"),
-            ]),
         ]
     } else {
         vec![
@@ -120,19 +114,12 @@ pub fn first_deck(layout: DeckLayout) -> HintContent {
                 icon_key(KeyIcon::Edit),
                 text(" changes the name, format, command zone, tags and targets"),
             ]),
-            bullet(vec![
-                text("Beside it, "),
-                icon_key(KeyIcon::Clone),
-                text(" clones the deck and "),
-                icon_key(KeyIcon::Share),
-                text(" shares a link"),
-            ]),
         ]
     };
     blocks.extend([
         bullet(vec![
             icon_key(KeyIcon::More),
-            text(" beside the name imports, exports and deletes"),
+            text(" beside the name shares, buys, clones, imports, exports and deletes"),
         ]),
         bullet(vec![text(
             "Warnings flag rule problems, each with a quick fix",
@@ -779,8 +766,7 @@ mod tests {
             [
                 "Cards browses, adds and removes cards",
                 "In the dock, pencil changes the name, format, command zone, tags and targets",
-                "Beside it, clone clones the deck and share shares a link",
-                "more beside the name imports, exports and deletes",
+                "more beside the name shares, buys, clones, imports, exports and deletes",
                 "Warnings flag rule problems, each with a quick fix",
             ]
         );
@@ -877,7 +863,7 @@ mod tests {
         );
         assert_eq!(
             deck.blocks[2].plain(),
-            "Beside it, clone clones the deck and share shares a link"
+            "more beside the name shares, buys, clones, imports, exports and deletes"
         );
         let export = content_for(OneTimeHint::Export).unwrap();
         assert_eq!(

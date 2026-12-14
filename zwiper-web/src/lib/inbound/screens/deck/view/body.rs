@@ -117,6 +117,9 @@ pub(crate) fn DeckPageBody(
     deck_buy: Option<Vec<BuyLink>>,
     // Whether the store links are still on their way, the cart a ghost meanwhile.
     #[props(default)] buy_pending: bool,
+    // What opens the deck's store dialog when the caller offers it elsewhere, as the owner's more
+    // options menu does; the docks then carry no cart. `None` puts the cart in the docks.
+    #[props(default)] buy_open: Option<Signal<bool>>,
     // The rows' edits; `None` for a shared deck, which edits nothing.
     actions: Option<DeckEditActions>,
     // The rows' buttons in the List, and in the Stacks drawer.
@@ -175,8 +178,10 @@ pub(crate) fn DeckPageBody(
     let layer = use_layer_presence(split && cards_open);
     // The store dialog a group's cart opens, in the List or the stacks.
     let group_buy = use_group_buy();
-    // The deck's store dialog, from the dock's cart.
-    let mut deck_buy_open = use_signal(|| false);
+    // The deck's store dialog, from the dock's cart or the caller's own opener.
+    let dock_buy_open = use_signal(|| false);
+    let mut deck_buy_open = buy_open.unwrap_or(dock_buy_open);
+    let dock_cart = buy_open.is_none() && (deck_buy.is_some() || buy_pending || !loaded);
     let all_rows = listing.rows.clone();
     let listed_ids = use_memo(use_reactive!(|all_rows| all_rows
         .iter()
@@ -505,7 +510,7 @@ pub(crate) fn DeckPageBody(
                 // The Profile's dock, actions alone: the caller's buttons, then the cart.
                 div { class: "action-dock action-dock-right content-enter-delayed",
                     {profile_dock}
-                    if deck_buy.is_some() || buy_pending || !loaded {
+                    if dock_cart {
                         CartDockButton { loaded: deck_buy.is_some(), onclick: move |()| deck_buy_open.set(true) }
                     }
                 }
@@ -518,7 +523,7 @@ pub(crate) fn DeckPageBody(
             div { class: "swipe-dock-pair",
                 div { class: "action-dock",
                     {dock_tail}
-                    if deck_buy.is_some() || buy_pending || !loaded {
+                    if dock_cart {
                         CartDockButton { loaded: deck_buy.is_some(), onclick: move |()| deck_buy_open.set(true) }
                     }
                 }
