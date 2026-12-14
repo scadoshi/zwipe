@@ -115,6 +115,7 @@ pub fn Reset(token: String) -> Element {
     use_future(move || {
         let token = check_token.clone();
         async move {
+            api::in_browser().await;
             if token.is_empty() {
                 return;
             }

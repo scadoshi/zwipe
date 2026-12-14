@@ -29,13 +29,15 @@ fn looks_whole(user: &str, tag: &str) -> bool {
 
 #[component]
 pub fn Unsubscribe(user: String, tag: String) -> Element {
-    let mut stage = use_signal(|| {
-        if looks_whole(&user, &tag) {
-            Stage::Confirm
-        } else {
-            Stage::DeadLink
+    // The served page is one shell for every link, drawn asking, so the browser's first render
+    // asks too; a link cut short turns dead once the app is up.
+    let mut stage = use_signal(|| Stage::Confirm);
+    let whole = looks_whole(&user, &tag);
+    use_effect(use_reactive!(|whole| {
+        if !whole {
+            stage.set(Stage::DeadLink);
         }
-    });
+    }));
 
     let unsubscribe = move |_| {
         let (user, tag) = (user.clone(), tag.clone());

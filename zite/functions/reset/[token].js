@@ -1,3 +1,5 @@
-// Cloudflare Pages Function for /reset/:token on zwipe.net: the same shell as
-// /verify/:token.
-export { onRequest } from "../verify/[token].js";
+// Cloudflare Pages Function for /reset/:token on zwipe.net: the Reset password
+// page's prerendered shell, with a 200.
+import { serveShell } from "../_shell.js";
+
+export const onRequest = serveShell("/reset/_shell/");

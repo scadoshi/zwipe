@@ -4,6 +4,7 @@ Disallow: /deck/
 Disallow: /verify/
 Disallow: /confirm-email/
 Disallow: /reset/
+Disallow: /unsubscribe/
 Disallow: /sets/_shell/
 
 # Link-preview bots fetch a shared deck to draw the card its link unfurls
@@ -21,6 +22,7 @@ Allow: /
 Disallow: /verify/
 Disallow: /confirm-email/
 Disallow: /reset/
+Disallow: /unsubscribe/
 Disallow: /sets/_shell/
 
 Sitemap: https://zwipe.net/sitemap.xml

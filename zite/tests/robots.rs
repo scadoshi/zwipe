@@ -93,7 +93,12 @@ fn preview_bots_fetch_shared_decks_and_nothing_private() {
     for bot in PREVIEW_BOTS {
         assert!(allowed(bot, "/deck/abc"), "{bot} on /deck/");
         assert!(allowed(bot, "/"), "{bot} on /");
-        for private in ["/verify/x", "/confirm-email/x", "/reset/x"] {
+        for private in [
+            "/verify/x",
+            "/confirm-email/x",
+            "/reset/x",
+            "/unsubscribe/x/y",
+        ] {
             assert!(!allowed(bot, private), "{bot} on {private}");
         }
     }

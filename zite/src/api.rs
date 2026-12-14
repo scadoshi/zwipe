@@ -24,6 +24,14 @@ pub(crate) fn client() -> ZwipeClient {
         .clone()
 }
 
+/// Returns in the browser and never anywhere else. The build prerenders each per-token page once
+/// for every link, so its render on the server holds its request back here instead of sending a
+/// stand-in token to the API.
+pub(crate) async fn in_browser() {
+    #[cfg(not(target_arch = "wasm32"))]
+    std::future::pending::<()>().await;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

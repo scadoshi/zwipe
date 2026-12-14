@@ -57,3 +57,37 @@ fn every_set_page_answers_with_the_shell_and_a_200() {
         "the prerendered Sets list is in the sitemap"
     );
 }
+
+#[test]
+fn every_per_token_page_answers_with_its_own_shell_and_a_200() {
+    const SHELL: &str = include_str!("../functions/_shell.js");
+    const MAIN: &str = include_str!("../src/main.rs");
+    const ROBOTS: &str = include_str!("../public/robots.txt");
+    assert!(SHELL.contains("status: 200"), "the shell answers with a 200");
+    for (function, shell) in [
+        (include_str!("../functions/verify/[token].js"), "/verify/_shell/"),
+        (
+            include_str!("../functions/confirm-email/[token].js"),
+            "/confirm-email/_shell/",
+        ),
+        (include_str!("../functions/reset/[token].js"), "/reset/_shell/"),
+        (
+            include_str!("../functions/unsubscribe/[[path]].js"),
+            "/unsubscribe/_shell/_shell/",
+        ),
+    ] {
+        assert!(
+            function.contains(&format!(r#"serveShell("{shell}")"#)),
+            "{shell}'s function serves it"
+        );
+        assert!(
+            MAIN.contains(&format!(r#""{shell}","#)),
+            "the build prerenders {shell}"
+        );
+        let private = shell.split('/').nth(1).unwrap_or_default();
+        assert!(
+            ROBOTS.contains(&format!("Disallow: /{private}/")),
+            "search stays out of {shell}"
+        );
+    }
+}

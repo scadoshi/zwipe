@@ -147,8 +147,21 @@ const NOT_FOUND_PATH: &str = "/404/";
 #[cfg(any(feature = "server", test))]
 const SET_SHELL_PATH: &str = "/sets/_shell/";
 
+/// The paths the per-token pages' shells are prerendered at, a stand-in for each token. The
+/// Functions beside each page (`functions/verify/[token].js` and its neighbors) serve them for
+/// every link; keep the two in step. Each page's first render draws nothing of its token, so the
+/// browser hydrates any link onto its page's shell.
+#[cfg(any(feature = "server", test))]
+const TOKEN_SHELL_PATHS: [&str; 4] = [
+    "/verify/_shell/",
+    "/confirm-email/_shell/",
+    "/reset/_shell/",
+    "/unsubscribe/_shell/_shell/",
+];
+
 /// Every path the SSG prerenders: each route with no dynamic segments, each guide, the set page's
-/// shell at [`SET_SHELL_PATH`] and the not-found page at [`NOT_FOUND_PATH`].
+/// shell at [`SET_SHELL_PATH`], the per-token pages' shells at [`TOKEN_SHELL_PATHS`] and the
+/// not-found page at [`NOT_FOUND_PATH`].
 #[cfg(any(feature = "server", test))]
 fn prerendered_paths() -> Vec<String> {
     let mut paths: Vec<String> = Route::static_routes()
@@ -157,15 +170,16 @@ fn prerendered_paths() -> Vec<String> {
         .collect();
     paths.extend(pages::guide_slugs().map(|slug| format!("/guides/{slug}/")));
     paths.push(SET_SHELL_PATH.to_owned());
+    paths.extend(TOKEN_SHELL_PATHS.map(str::to_owned));
     paths.push(NOT_FOUND_PATH.to_owned());
     paths
 }
 
 /// Endpoint hit by `dx build --ssg` to enumerate routes to prerender ([`prerendered_paths`]).
 /// `Route::static_routes()` returns every route with no dynamic segments,
-/// so `/verify/:token`, `/confirm-email/:token`, `/reset/:token` and `/unsubscribe/:user/:tag` are excluded
-/// automatically, which is right: their content is per-token, and Pages Functions serve them the
-/// shell.
+/// so `/verify/:token`, `/confirm-email/:token`, `/reset/:token` and `/unsubscribe/:user/:tag` are
+/// excluded automatically: their content is per-token. Each is prerendered once at its shell path
+/// in [`TOKEN_SHELL_PATHS`], which its Pages Function serves for every link.
 ///
 /// The guides are the exception. `/guides/:slug` is one dynamic route over a
 /// fixed set of articles, so `static_routes()` drops all of them, and an
@@ -461,6 +475,34 @@ mod tests {
             ),
             "the shell draws a set page's grid: {:?}",
             SET_SHELL_PATH.parse::<Route>().map(|r| r.to_string())
+        );
+    }
+
+    #[test]
+    fn each_per_token_page_s_shell_is_prerendered_as_that_page() {
+        let paths = prerendered_paths();
+        for shell in TOKEN_SHELL_PATHS {
+            assert!(paths.iter().any(|p| p == shell), "{shell} in {paths:?}");
+        }
+        let routes: Vec<Result<Route, String>> = TOKEN_SHELL_PATHS
+            .iter()
+            .map(|shell| shell.parse::<Route>().map_err(|e| e.to_string()))
+            .collect();
+        assert!(
+            matches!(
+                routes.as_slice(),
+                [
+                    Ok(Route::Verify { .. }),
+                    Ok(Route::ConfirmEmail { .. }),
+                    Ok(Route::Reset { .. }),
+                    Ok(Route::Unsubscribe { .. }),
+                ]
+            ),
+            "{:?}",
+            routes
+                .iter()
+                .map(|r| r.as_ref().map(ToString::to_string))
+                .collect::<Vec<_>>()
         );
     }
 

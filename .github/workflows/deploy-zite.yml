@@ -224,9 +224,9 @@ jobs:
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: gcc
         # --ssg pre-renders every route returned from the app's static_routes
         # server function into target/dx/zite/release/web/public/<route>/index.html.
-        # The wasm bundle still hydrates after load. Dynamic routes
-        # (/verify/:token, /reset/:token) are excluded automatically and fall
-        # back to SPA hydration: Cloudflare serves index.html for them.
+        # The wasm bundle still hydrates after load. The per-token pages and
+        # a set's page are prerendered once each at a _shell path, which
+        # zite/functions serves for every link.
         #
         # --force-sequential is required: it builds the client first, then runs
         # the server + SSG step. Without it, the parallel client build finishes

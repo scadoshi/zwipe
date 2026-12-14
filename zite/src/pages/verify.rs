@@ -22,6 +22,7 @@ pub fn Verify(token: String) -> Element {
     let result: Resource<Result<(), Failure>> = use_resource(move || {
         let token = token.clone();
         async move {
+            api::in_browser().await;
             if token.is_empty() {
                 return Err(Failure::Other(
                     "This link is missing its code. Open it from the email again.".to_string(),
