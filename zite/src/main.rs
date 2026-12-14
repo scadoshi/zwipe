@@ -132,13 +132,23 @@ fn prerender_dir() -> std::io::Result<std::path::PathBuf> {
     Ok(dir.join("public"))
 }
 
+/// Whether the app has hydrated: false through the server's render and the browser's first, which
+/// must draw the same page, then true for the rest of the visit.
+#[derive(Clone, Copy)]
+pub(crate) struct Hydrated(pub(crate) Signal<bool>);
+
 /// The path the not-found page is prerendered at; the build moves its page to the top-level
 /// `404.html`, which Cloudflare Pages serves with a 404 for a path it has no file for.
 #[cfg(any(feature = "server", test))]
 const NOT_FOUND_PATH: &str = "/404/";
 
-/// Every path the SSG prerenders: each route with no dynamic segments, each guide, and the
-/// not-found page at [`NOT_FOUND_PATH`].
+/// The path the set page's shell is prerendered at. `functions/sets/[code].js` serves it for every
+/// `/sets/<code>`, naming the set's code in its title; keep the two in step.
+#[cfg(any(feature = "server", test))]
+const SET_SHELL_PATH: &str = "/sets/_shell/";
+
+/// Every path the SSG prerenders: each route with no dynamic segments, each guide, the set page's
+/// shell at [`SET_SHELL_PATH`] and the not-found page at [`NOT_FOUND_PATH`].
 #[cfg(any(feature = "server", test))]
 fn prerendered_paths() -> Vec<String> {
     let mut paths: Vec<String> = Route::static_routes()
@@ -146,6 +156,7 @@ fn prerendered_paths() -> Vec<String> {
         .map(ToString::to_string)
         .collect();
     paths.extend(pages::guide_slugs().map(|slug| format!("/guides/{slug}/")));
+    paths.push(SET_SHELL_PATH.to_owned());
     paths.push(NOT_FOUND_PATH.to_owned());
     paths
 }
@@ -215,9 +226,11 @@ fn App() -> Element {
             }
         });
     });
-    // `hydrated` on the document releases the hero's entrance, which the
-    // stylesheet holds until the app can run it.
+    // `hydrated` on the document tells the shell's script the app is up, and
+    // the context tells pages their first render is behind them.
+    let mut hydrated = use_context_provider(|| Hydrated(Signal::new(false))).0;
     use_effect(move || {
+        hydrated.set(true);
         spawn(async {
             let _ = document::eval("document.documentElement.classList.add('hydrated');").await;
         });
@@ -244,14 +257,14 @@ fn App() -> Element {
 
     // Apply the theme class to <body> so CSS variable lookups (e.g.
     // body { background-color: var(--bg-primary) }) resolve, and copy the
-    // page color onto the root, whose background shows in the scrollbar's
-    // gutter and on overscroll.
+    // page and border colors onto the root, whose background shows in the
+    // scrollbar's gutter and on overscroll and whose scrollbar is the page's.
     use_effect(move || {
         let class = theme.read().css_class();
         spawn(async move {
             // Swap only the theme class, leaving any other class on the body.
             let _ = document::eval(&format!(
-                "Array.from(document.body.classList).forEach(c => /^theme-.+-(dark|light)$/.test(c) && document.body.classList.remove(c)); document.body.classList.add('{class}'); const edge = getComputedStyle(document.body).getPropertyValue('--bg-primary').trim(); if (edge) document.documentElement.style.setProperty('--page-edge', edge);"
+                "Array.from(document.body.classList).forEach(c => /^theme-.+-(dark|light)$/.test(c) && document.body.classList.remove(c)); document.body.classList.add('{class}'); const themed = getComputedStyle(document.body); const edge = themed.getPropertyValue('--bg-primary').trim(); if (edge) document.documentElement.style.setProperty('--page-edge', edge); const thumb = themed.getPropertyValue('--border-secondary').trim(); if (thumb) document.documentElement.style.setProperty('--page-thumb', thumb);"
             ))
             .await;
         });
@@ -339,6 +352,8 @@ pub fn Nav(#[props(default)] back: Option<Callback<()>>) -> Element {
                     span {
                         class: "nav-logo",
                         "aria-hidden": "true",
+                        // Served blank for the decode; drawn from here without script.
+                        "data-art": Z_LOGO,
                         onmouseenter: move |_| hovering.set(true),
                         onmouseleave: move |_| hovering.set(false),
                         Decode { text: Z_LOGO, hover: hovering }
@@ -432,6 +447,20 @@ mod tests {
         assert!(
             paths.iter().any(|p| p == "/"),
             "the home page still prerenders"
+        );
+    }
+
+    #[test]
+    fn the_set_page_shell_is_prerendered_as_a_set_s_grid() {
+        let paths = prerendered_paths();
+        assert!(paths.iter().any(|p| p == SET_SHELL_PATH), "{paths:?}");
+        assert!(
+            matches!(
+                SET_SHELL_PATH.parse::<Route>(),
+                Ok(Route::SetCards { swipe: None, .. })
+            ),
+            "the shell draws a set page's grid: {:?}",
+            SET_SHELL_PATH.parse::<Route>().map(|r| r.to_string())
         );
     }
 

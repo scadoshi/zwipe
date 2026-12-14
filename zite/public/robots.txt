@@ -4,6 +4,7 @@ Disallow: /deck/
 Disallow: /verify/
 Disallow: /confirm-email/
 Disallow: /reset/
+Disallow: /sets/_shell/
 
 # Link-preview bots fetch a shared deck to draw the card its link unfurls
 # into; shared deck pages carry noindex, so search stays out of them.
@@ -20,5 +21,6 @@ Allow: /
 Disallow: /verify/
 Disallow: /confirm-email/
 Disallow: /reset/
+Disallow: /sets/_shell/
 
 Sitemap: https://zwipe.net/sitemap.xml

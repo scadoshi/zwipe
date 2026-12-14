@@ -37,9 +37,20 @@ fn the_router_s_redirects_answer_as_301s() {
 fn every_set_page_answers_with_the_shell_and_a_200() {
     const SET_FUNCTION: &str = include_str!("../functions/sets/[code].js");
     const SITEMAP: &str = include_str!("../public/sitemap.xml");
+    const MAIN: &str = include_str!("../src/main.rs");
+    const ROBOTS: &str = include_str!("../public/robots.txt");
     assert!(
-        SET_FUNCTION.contains(r#"export { onRequest } from "../verify/[token].js";"#),
-        "a set's page is served the shell, as the per-token pages are"
+        SET_FUNCTION.contains(r#"const SHELL = "/sets/_shell/";"#)
+            && SET_FUNCTION.contains("status: 200"),
+        "a set's page is served the prerendered set page shell with a 200"
+    );
+    assert!(
+        MAIN.contains(r#"const SET_SHELL_PATH: &str = "/sets/_shell/";"#),
+        "the build prerenders the shell where the function looks for it"
+    );
+    assert!(
+        ROBOTS.contains("Disallow: /sets/_shell/"),
+        "search stays out of the shell"
     );
     assert!(
         SITEMAP.contains("<loc>https://zwipe.net/sets/</loc>"),

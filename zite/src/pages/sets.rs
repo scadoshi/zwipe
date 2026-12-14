@@ -5,10 +5,11 @@
 //! nothing is written, and there is no Send to.
 
 use components::deck_cursor::use_row_list_cursor;
-use components::hint::{ContentHintDialog, guide_for_one_time};
+use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
-    CardFilterPanel, DockFilter, ScreenTitle, SetCardsGrid, SetFacts, SetList, focus_card_search, open_at_name,
+    CardFilterPanel, DockFilter, GhostText, InfoButton, ScreenTitle, SetCardsGrid, SetFacts,
+    SetList, focus_card_search, open_at_name,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -16,7 +17,7 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::filter;
 use zwipe_ui::filter::draft::SheetConfig;
-use zwipe_ui::hint::{one_time, set_page as set_hint};
+use zwipe_ui::hint::{HintTopic, one_time, set_page as set_hint};
 use zwipe_ui::screens::set_cards::{self, Destination};
 use zwipe_ui::screens::set_list::{self, Catalog as SetCatalog};
 use zwipe_ui::shortcuts::{self, CardKey};
@@ -29,7 +30,18 @@ use crate::components::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::components::card_grid::{CardGridHost, CardGridKeys, use_card_grid};
 use crate::components::card_sources::use_card_stats_source;
 use crate::components::{DeckPageStyle, PageMeta, ScreenStyle};
-use crate::{Footer, Nav, Route};
+use crate::{Footer, Hydrated, Nav, Route};
+
+/// The set page's title before it knows its set: the served page's, before the browser opens the
+/// route's code.
+const UNNAMED_TITLE: &str = "Magic sets";
+
+/// The title's ghost width in characters, about a set's name.
+const TITLE_GHOST_CHARS: u16 = 16;
+
+/// The fact chips' widths in characters while the catalog loads: a code, a date and a card count,
+/// as the Sets list's ghost rows draw them.
+const GHOST_FACTS: [u16; 3] = [3, 10, 9];
 
 /// Scrolls the window back to its top.
 const TO_TOP_JS: &str = "window.scrollTo(0, 0);";
@@ -219,6 +231,18 @@ impl Driver {
     }
 }
 
+/// The set's fact chips while the catalog loads, as empty chips.
+#[component]
+fn FactsGhost() -> Element {
+    rsx! {
+        div { class: "set-row-chips", "aria-hidden": "true",
+            for chars in GHOST_FACTS {
+                span { key: "{chars}", class: "stat-chip stat-chip-muted ghost-box", GhostText { chars } }
+            }
+        }
+    }
+}
+
 /// `/sets/<code>`, with `?swipe=<card id>` for swipe mode on that card (any other value: where the
 /// pile is).
 #[component]
@@ -232,7 +256,10 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     use_card_stats_source();
     use_set_chips();
     let dispatch = move |action: set_cards::Action| driver.dispatch(action);
-    let swiping = swipe.is_some();
+    // Swipe mode waits for the app to be up: the served page, prerendered once for every set, is
+    // the grid's, and the browser's first render has to match it to hydrate.
+    let hydrated = use_context::<Hydrated>().0;
+    let swiping = swipe.is_some() && hydrated();
 
     // Another set starts fresh. The browser asks; the server's render draws the ghost.
     use_effect(use_reactive!(|code| {
@@ -287,7 +314,12 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let mut hint_open = use_signal(|| false);
     let on_hint = use_callback(move |()| hint_open.set(true));
     use_global_keys(Some(on_hint));
+    // The filter's `?` hints, as the web app's: one by the sheet's title, one in Roles and tags.
+    let mut filter_hint_open = use_signal(|| false);
+    let topic = use_signal(|| None::<HintTopic>);
+    use_context_provider(|| topic);
     let state = driver.model.read();
+    // Empty until the route's code is open, which the served page never is.
     let title = state.title();
     let facts = state.facts();
     let status = state.status();
@@ -326,6 +358,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         rsx! {
             if let Some(row) = facts {
                 div { class: "zite-set-facts", SetFacts { row } }
+            } else if status == set_cards::Status::Loading {
+                div { class: "zite-set-facts", FactsGhost {} }
             }
             div { class: "zite-card-list",
                 SetCardsGrid {
@@ -374,7 +408,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         // takes no new props, so a new name draws a new one.
         PageMeta {
             key: "{title}",
-            title: title.clone(),
+            title: if title.is_empty() { UNNAMED_TITLE.to_owned() } else { title.clone() },
             description: "A Magic: The Gathering set's cards in collector number order, to browse and swipe through on Zwipe.",
             path,
         }
@@ -383,7 +417,14 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         Nav { back: swiping.then_some(back) }
         main { id: "content", class: "page zite-sets content-enter",
             div { class: if swiping { "zite-screen zite-set-swipe" } else { "zite-screen" },
-                ScreenTitle { title, on_hint }
+                if title.is_empty() {
+                    header { class: "screen-title",
+                        h1 { class: "screen-title-text", GhostText { chars: TITLE_GHOST_CHARS } }
+                        InfoButton { onclick: move |_| on_hint.call(()) }
+                    }
+                } else {
+                    ScreenTitle { title, on_hint }
+                }
                 {body}
             }
         }
@@ -402,8 +443,22 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     },
                     catalog: cache.0,
                     on_need: move |kinds: &'static [Kind]| cache.ensure(kinds),
+                    on_hint: move |()| filter_hint_open.set(true),
+                    oracle_tags_info: rsx! {
+                        HintButton { topic: HintTopic::FilterOracleTags }
+                    },
+                    hint: rsx! {
+                        if let Some(content) = one_time::content_for(OneTimeHint::Filter) {
+                            ContentHintDialog {
+                                open: filter_hint_open,
+                                content,
+                                actions: guide_for_one_time(OneTimeHint::Filter),
+                            }
+                        }
+                    },
                 }
             }
+            HintHost {}
             ContentHintDialog { open: hint_open, content: set_hint::content() }
         }
     }
