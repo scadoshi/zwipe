@@ -1078,6 +1078,16 @@ pub fn HomeHand(
                         class: "home-hand-card",
                         style: pose_style(index, count, &labels),
                         span { class: "home-hand-face skeleton-bar" }
+                        // The label chip each card wears, its words' room held, drawn as a ghost.
+                        span { class: "home-hand-labels",
+                            span { class: "home-hand-label-row",
+                                span { class: "stat-chip home-hand-chip ghost-box",
+                                    span { class: "home-hand-chip-short",
+                                        {"0".repeat(labels.get(index).copied().unwrap_or_default())}
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1647,7 +1657,11 @@ mod tests {
             "the ghost picks its layout as a full hand does: {html}"
         );
         assert!(!html.contains("<a "), "{html}");
-        assert!(!html.contains("stat-chip"), "{html}");
+        assert_eq!(
+            html.matches("stat-chip home-hand-chip ghost-box").count(),
+            home::LOADING_PLACES,
+            "each card's label chip ghosts, its words unseen: {html}"
+        );
     }
 
     #[test]
@@ -1662,7 +1676,11 @@ mod tests {
             html.contains("--strips-a: 2; --chars-a: 11; --strips-b: 0; --chars-b: 0;"),
             "the ghost makes the room the remembered labels take: {html}"
         );
-        assert!(!html.contains("stat-chip"), "{html}");
+        assert_eq!(
+            html.matches("stat-chip home-hand-chip ghost-box").count(),
+            3,
+            "{html}"
+        );
         assert!(!render(Hand::Remembered(Vec::new())).contains("home-hand"));
     }
 
