@@ -102,8 +102,8 @@ pub fn SendToButton(card: Card) -> Element {
 static LISTED: GlobalSignal<Option<usize>> = Signal::global(|| None);
 
 /// The popup, as the popout shell runs it: it opens out of the action dock when its button sits
-/// in one, else the button itself, lined up on the source's right edge. The close button, the
-/// click-away layer and a deck close it.
+/// in one, else the button itself, lined up on the source's right edge, with the focus on the
+/// picked board. The close button, the click-away layer and a deck close it.
 const POPUP: Popout = Popout {
     id: "send-to-popup",
     action: SEND_TO_ACTION,
@@ -112,7 +112,7 @@ const POPUP: Popout = Popout {
     closers: ".send-to-close, .send-to-backdrop, .send-to-list .chip:not(.send-to-ghost)",
     align: Align::End,
     drop: false,
-    focus: "",
+    focus: ".send-to-boards > .chip.selected",
 };
 
 /// Sizes the ghost chips to the deck list's height the last time it loaded, ahead of each
