@@ -262,7 +262,9 @@ h2 {
     font-weight: 700;
     letter-spacing: 0.06em;
     margin-bottom: var(--space-4);
-    color: var(--ink-accent-primary, var(--accent-primary));
+    /* The text color: the accent marks what can be pressed, and a heading
+       can't. */
+    color: var(--text-primary);
 }
 
 h3 {
@@ -270,7 +272,7 @@ h3 {
     font-weight: 700;
     letter-spacing: 0.05em;
     margin-bottom: var(--space-3);
-    color: var(--ink-accent-primary, var(--accent-primary));
+    color: var(--text-primary);
 }
 
 code {
@@ -1289,13 +1291,19 @@ nav .card-search-label.nav-icon svg {
  ==================== */
 
 /* The pages drawn by the shared guide and changelog components, and the
-   forms, lay out as the shared reading column on the page color, on the page
-   column's left edge: the panels lose their card (fill, edge, shadow,
+   forms, lay out as the shared reading column on the page color, centered
+   as the feed pages' is: the panels lose their card (fill, edge, shadow,
    corners) and sections are set off by their heading and spacing. */
 .page:has(.guide-index-head, .guide-content, .changelog) {
     max-width: calc(var(--reading-max) + 2 * var(--space-5));
-    margin-left: max(0px, calc((100% - var(--zite-page-max)) / 2));
+    margin-inline: auto;
     font-size: 0.875rem;
+}
+
+/* A guide with screenshots takes the page's width, its gallery beside the
+   text. */
+.page:has(.guide-with-gallery) {
+    max-width: var(--zite-page-max);
 }
 
 .page .panel-card,

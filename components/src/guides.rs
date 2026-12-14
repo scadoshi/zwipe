@@ -299,7 +299,7 @@ pub fn GuideIndex(
 
 /// One guide: its article (the title as the page's `h1`, its tags and
 /// its text), with its screenshots in an "In the app" gallery beside it
-/// when it has any (above it on a phone), then its related guides, each
+/// when it has any (after its title, tags and lead on a phone), then its related guides, each
 /// linking to `href` of its slug. Each tag links to `index`, the host's
 /// guides index, filtered to that tag. The text and screenshots are the ones
 /// `surface` shows (the app's unless told otherwise).

@@ -338,7 +338,8 @@
 /* The article and the sidecar gallery sit as grid siblings:
    prose in the wide track, one phone-shaped viewer (home gallery chrome,
    prev/next) in the narrow one, sticky so it rides along as the text
-   scrolls. Stacks on phones with the gallery first. */
+   scrolls. On a phone it is one column: the title, tags and lead, then the
+   gallery, then the rest of the text. */
 .guide-with-gallery {
     display: grid;
     /* Gallery left, prose right. */
@@ -378,9 +379,23 @@
 @media (max-width: 800px) {
     .guide-with-gallery {
         grid-template-columns: minmax(0, 1fr);
+        /* The article's own blocks join the column, so their margins space
+           them. */
+        gap: 0;
+    }
+    .guide-with-gallery > .guide-content {
+        display: contents;
+    }
+    .guide-with-gallery > .guide-content > * {
+        order: 2;
+    }
+    .guide-with-gallery > .guide-content > :is(.with-hint, .guide-title-tags, .guide-lead) {
+        order: 0;
     }
     .guide-gallery-col {
+        order: 1;
         position: static;
+        margin: var(--space-2) 0 var(--panel-gap);
     }
 }
 
