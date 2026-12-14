@@ -185,6 +185,21 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     }
     if (next) { next.focus(); next.scrollIntoView({ block: 'nearest' }); }
   }, true);
+  // Tab and Shift+Tab go round an open popout that holds the focus, never out to the page behind.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
+    const S = Object.values(P.all).find(out);
+    const pop = S && document.getElementById(S.id);
+    if (!pop || !pop.contains(document.activeElement)) return;
+    const stops = [...pop.querySelectorAll('button:not(:disabled), a[href], input, [tabindex]:not([tabindex="-1"])')].filter((b) => b.offsetParent !== null && b.tabIndex >= 0 && getComputedStyle(b).visibility !== 'hidden');
+    if (!stops.length) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const at = stops.indexOf(document.activeElement);
+    const next = at < 0 ? stops[0] : stops[(at + (e.shiftKey ? stops.length - 1 : 1)) % stops.length];
+    next.focus();
+    next.scrollIntoView({ block: 'nearest' });
+  }, true);
   // A body list that scrolls ends in the gap above its first row of chips that wouldn't show
   // whole, so it never stops on half a row. Measured in the list's own frame, scrolled or not.
   // Mid-morph the box is still growing, so the fit waits for the morph to end.
