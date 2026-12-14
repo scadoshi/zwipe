@@ -468,7 +468,14 @@ button {
     }
 }
 
+/* The land target's stepper starts at the field's left edge. */
+.deck-form .stepper {
+    justify-content: flex-start;
+}
+
 .deck-form .land-value {
+    min-width: 2rem;
+    text-align: center;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }

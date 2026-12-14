@@ -27,7 +27,7 @@ pub enum Step {
     Up,
 }
 
-/// The land target after pressing a stepper button. An unset target steps from the format's usual count, the "(default)" it shows, as a set one would; with no format either button lands on 0. It stays within 0 and [`MAX_LAND_TARGET`].
+/// The land target after pressing a stepper button. An unset target steps from the format's usual count as a set one would; with no format either button lands on 0. It stays within 0 and [`MAX_LAND_TARGET`].
 #[must_use]
 pub fn step_land_target(current: Option<i32>, format: Option<Format>, step: Step) -> i32 {
     let Some(v) = current.or_else(|| format.and_then(|f| f.default_land_target())) else {

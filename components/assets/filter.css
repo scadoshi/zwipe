@@ -321,7 +321,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-1);
+    gap: 2px;
 }
 
 .stepper-value {

@@ -205,20 +205,20 @@ pub fn DeckFields(
                             ClearX { label: "Clear the land target", onclick: move |()| on_action.call(Action::ClearLand) }
                         }
                     }
-                    div { class: "option-row",
+                    div { class: "stepper",
                         button {
-                            class: "tag-chip",
+                            class: "stepper-btn",
                             r#type: "button",
                             "aria-label": "Fewer lands",
                             onclick: move |_| on_action.call(Action::StepLand(Step::Down)),
                             StepGlyph { sign: StepSign::Minus }
                         }
                         span {
-                            class: if model::land_target_is_placeholder(values.land_target, format) { "land-value text-muted" } else { "land-value" },
-                            {model::land_target_label(values.land_target, format)}
+                            class: if model::land_target_is_placeholder(values.land_target) { "land-value text-muted" } else { "land-value" },
+                            {model::land_target_label(values.land_target)}
                         }
                         button {
-                            class: "tag-chip",
+                            class: "stepper-btn",
                             r#type: "button",
                             "aria-label": "More lands",
                             onclick: move |_| on_action.call(Action::StepLand(Step::Up)),
