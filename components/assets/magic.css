@@ -6746,7 +6746,7 @@ nav:has(.card-search-nav) .nav-links {
     transition: opacity 150ms ease-out;
 }
 
-nav.card-search-covers:has(.card-search-nav:has(.card-search-slot:focus-within)) .nav-links {
+nav.card-search-covers:has(.card-search-nav .card-search-slot:focus-within) .nav-links {
     opacity: 0;
     pointer-events: none;
 }
@@ -6846,7 +6846,7 @@ nav:has(> .card-search-header) > :not(.card-search-nav, .nav-panel) {
     transition: opacity 120ms ease-in;
 }
 
-nav:has(> .card-search-header:has(.card-search-slot:focus-within)) > :not(.card-search-nav, .nav-panel) {
+nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-search-nav, .nav-panel) {
     opacity: 0;
     pointer-events: none;
     transition: opacity 180ms ease-out;
@@ -6879,7 +6879,7 @@ nav:has(> .card-search-header:has(.card-search-slot:focus-within)) > :not(.card-
     .card-search-header .card-search-field,
     .card-search-header .card-search-slot:focus-within .card-search-field,
     nav:has(> .card-search-header) > :not(.card-search-nav, .nav-panel),
-    nav:has(> .card-search-header:has(.card-search-slot:focus-within)) > :not(.card-search-nav, .nav-panel) {
+    nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-search-nav, .nav-panel) {
         transition: none;
     }
 }
