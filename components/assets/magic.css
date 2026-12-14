@@ -3453,7 +3453,7 @@ html.keyboard-up .swipe-dock-pair {
 :where(.home-hand[data-rows="1"]) > .home-hand-card {
     --lift-ms: 260ms;
     --lift-z-time: 0s;
-    --hand-ease: var(--ease-enter);
+    --hand-ease: cubic-bezier(0.25, 0.5, 0.25, 1);
     --short-delay: 50ms;
 }
 
