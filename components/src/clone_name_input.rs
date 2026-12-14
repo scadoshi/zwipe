@@ -5,11 +5,20 @@ use orangui::TextInput;
 use zwipe_core::domain::deck::deck_name;
 use zwipe_ui::screens::deck_view;
 
+/// Scrolls the clone name box to its text's end unless it has focus.
+const SHOW_END_JS: &str = "requestAnimationFrame(() => { const box = document.getElementById('clone_name'); if (box && document.activeElement !== box) box.scrollLeft = box.scrollWidth; });";
+
 /// The clone dialog's new name field under its label, with its line under it: the name judged as
 /// Create judges one, or that the user already has a deck called `taken`. Its own component so it
 /// reads the name where the dialog host draws it.
 #[component]
 pub fn CloneNameInput(name: Signal<String>, taken: ReadSignal<Option<String>>) -> Element {
+    // The prefill ends in " (clone)", so a name too long for the box shows its end while the
+    // field waits; once it has focus, the caret keeps its own place.
+    use_effect(move || {
+        let _prefill = name();
+        document::eval(SHOW_END_JS);
+    });
     let error = deck_view::clone_name_error(&name(), taken().as_deref());
     rsx! {
         div { class: "form-plain dialog-field",
