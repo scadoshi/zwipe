@@ -17,6 +17,9 @@
     const KEYBOARD_PX = 120;
     // Room kept clear above a revealed field, for the header.
     const HEADER_PX = 64;
+    // How long after a field takes focus its screen is placed from the
+    // scroll it had before, while the keyboard and the browser settle.
+    const SETTLE_MS = 800;
     const FIELD =
         'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="range"]), textarea, select, [contenteditable="true"]';
     const height = () => (viewport ? viewport.height : window.innerHeight);
@@ -66,10 +69,19 @@
         const from = Math.max(shown.top, top + (sheet ? 0 : HEADER_PX));
         const to = Math.min(shown.bottom, top + height() - 8);
         const rect = field.getBoundingClientRect();
-        if (rect.top >= from + 8 && rect.bottom <= to) return;
         // In a screen the content moves only as far as clears the field of the
         // keyboard, so the rest of the screen keeps its place; its matches
-        // open above it when there is more room there.
+        // open above it when there is more room there. Just after the focus
+        // that is measured from the scroll before it, so the browser's own
+        // jump to the field (iOS centers it, header and all) is taken back.
+        if (!sheet && held && held.area === box && performance.now() - held.at < SETTLE_MS) {
+            const shift = box.scrollTop - held.top;
+            const bottom = rect.bottom + shift;
+            const want = held.top + Math.max(0, bottom - to + 8);
+            if (Math.abs(box.scrollTop - want) > 1) box.scrollTo({ top: want, behavior: "smooth" });
+            return;
+        }
+        if (rect.top >= from + 8 && rect.bottom <= to) return;
         if (!sheet && rect.top >= from + 8) {
             box.scrollBy({ top: rect.bottom - to + 8, behavior: "smooth" });
             return;
@@ -94,7 +106,7 @@
     document.addEventListener("focusin", () => {
         const field = focusedField();
         const area = field && !held ? field.closest(".screen-content") : null;
-        if (area) held = { area, top: area.scrollTop };
+        if (area) held = { area, top: area.scrollTop, at: performance.now() };
         update();
         // After the keyboard has come up and the page has settled.
         setTimeout(() => {
