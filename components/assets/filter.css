@@ -809,8 +809,17 @@
 
 /* The entrance fills backwards only, so once in, a button lets go of its
    transform and its hover lift shows. */
+/* A name too long for the pane wraps inside it, at any width. */
 .match-btn {
     font-family: inherit;
+    max-width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: var(--button-h, 2.25rem);
+    padding-block: var(--space-1);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
     animation: search-float-in 0.25s ease-out backwards;
 }
 
