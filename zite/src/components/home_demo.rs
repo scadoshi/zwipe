@@ -125,7 +125,9 @@ fn base_roles() -> [(&'static str, usize); 7] {
 /// with pointer events, the gesture a mouse makes, so the stack's own swipe takes each one: a
 /// press, 26 frames' drag along the swipe's way over 380 milliseconds, a release, then 650 before
 /// the next. It waits while less than a fifth of the section shows and starts a swipe only while
-/// half of it does, then tells the page `done`. A first message carries how many decks there
+/// half of it does and its reveal is well under way, looking again on a short timer as well as on
+/// scroll (a scripted jump's scroll event can come before the reveal has caught up), then tells
+/// the page `done`. A first message carries how many decks there
 /// are, and it answers with the one to show, `?c=` or random; a later `replay` message plays the
 /// swipes again on the screen the page has just put back. Under reduced motion it sends `still`
 /// and moves nothing. A synthetic press has no pointer to capture, so the card's capture calls
@@ -147,11 +149,12 @@ const check = () => {
   const box = demo.getBoundingClientRect();
   const seen = Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, 0));
   const share = box.height ? seen / box.height : 0;
-  const now = (share >= 0.5 || seen >= innerHeight * 0.5) && +getComputedStyle(demo).opacity >= 0.95;
+  const now = (share >= 0.5 || seen >= innerHeight * 0.5) && +getComputedStyle(demo).opacity >= 0.6;
   if (now) { half = true; if (wake) { wake(); wake = null; } } else if (share < 0.2) { half = false; }
 };
 addEventListener('scroll', check, { passive: true });
 addEventListener('resize', check);
+const poll = setInterval(() => (demo.isConnected ? check() : clearInterval(poll)), 250);
 check();
 const shown = () => (half ? Promise.resolve() : new Promise((r) => { wake = r; }));
 const drag = async (way) => {

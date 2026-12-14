@@ -94,6 +94,15 @@ fn Testimonials() -> Element {
     }
 }
 
+/// Scrolls the first screen through to the compact hero when a key moves focus into it while
+/// the sphere still covers it: the intro's top padding is the scroll the reveal runs over.
+const REVEAL_HERO_JS: &str = r"
+const intro = document.querySelector('.home-intro');
+const drop = intro ? parseFloat(getComputedStyle(intro).paddingTop) || 0 : 0;
+const keyed = document.activeElement && document.activeElement.matches(':focus-visible');
+if (keyed && scrollY < drop) scrollTo({ top: drop, behavior: 'instant' });
+";
+
 /// The first screen and the hero it turns into. The card sphere animates in behind the ZWIPE
 /// mark, larger, in the middle of the screen. One short scroll carries the mark up to its place
 /// under the nav, a compact block with the one line that says what Zwipe is, Free and No ads,
@@ -117,7 +126,11 @@ fn HomeSplash() -> Element {
                             Decode { text: LOGO_ASCII }
                         }
                     }
-                    div { class: "home-intro-hero",
+                    div {
+                        class: "home-intro-hero",
+                        onfocusin: move |_| {
+                            document::eval(REVEAL_HERO_JS);
+                        },
                         p { class: "tagline",
                             "The "
                             a { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
