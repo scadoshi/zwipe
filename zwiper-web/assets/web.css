@@ -735,9 +735,11 @@ body {
 
 /* ---- Not found: zite's dead end ---- */
 
+/* The screen content's own top padding plus this one put the title on the
+   line every page title shares. */
 .web-dead-end {
     align-self: stretch;
-    padding: var(--space-5) var(--space-4) 0;
+    padding: calc(var(--space-5) - var(--space-4)) var(--space-4) 0;
     text-align: left;
 }
 
