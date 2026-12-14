@@ -5,7 +5,9 @@
 use components::deck_cursor::use_row_list_cursor;
 use components::keys::use_page_keys;
 use components::results_place::{self, use_results_scroll};
-use components::{DockFilter, SendTo, SetCardsGrid, SetFacts, SetList, use_kept};
+use components::{
+    DockFilter, SendTo, SetCardsGrid, SetFacts, SetList, focus_card_search, use_kept,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -48,8 +50,11 @@ pub fn Sets() -> Element {
     // `f` opens the Year popout, as it opens the filter on the card screens; Shift+H lists it.
     use_offer_shortcuts(ShortcutsScreen::Sets);
     use_row_list_cursor("sets");
+    // This screen's keys sit over the nav search's, so `/` is passed on to it here.
     use_page_keys(Callback::new(move |key: String| {
-        if shortcuts::card_key(&key) == Some(shortcuts::CardKey::Filter) {
+        if key == zwipe_ui::shortcuts::CARD_SEARCH_KEY {
+            focus_card_search();
+        } else if shortcuts::card_key(&key) == Some(shortcuts::CardKey::Filter) {
             let mut years_open = years_open;
             years_open.set(true);
         }
