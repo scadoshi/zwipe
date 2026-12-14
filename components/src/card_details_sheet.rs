@@ -6,8 +6,8 @@ use zwipe_core::domain::card::Card;
 
 use crate::drawer_swap::use_drawer_swap;
 use crate::{
-    CardDetailsCost, CardDetailsPanel, CardEdit, DrawerEdge, DrawerSheet, OpenFocus, use_meld,
-    use_overlay_back,
+    CardDetailsCost, CardDetailsPanel, CardEdit, DrawerEdge, DrawerSheet, OpenFocus, SheetDim,
+    use_meld, use_overlay_back,
 };
 
 /// `card`'s details as a drawer, while `open`. Its foot carries `Flip` for a multi-faced
@@ -65,6 +65,8 @@ pub fn CardDetailsSheet(
                 open.set(false);
             },
             focus: OpenFocus::Kept,
+            // A browse drawer: the page beside it stays in use, undimmed.
+            dim: SheetDim::Never,
             edge,
             class,
             data_card: shown_id,

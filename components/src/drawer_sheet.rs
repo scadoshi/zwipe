@@ -143,7 +143,12 @@ pub fn DrawerSheet(
     let wide = use_min_width(KIT_MODAL_PX);
     let toward = edge.pull();
     // A sheet that dims the page at this width is modal; an undimmed drawer leaves the page in use.
-    let modal = (dim == SheetDim::Always || !wide()).then_some("true");
+    let modal = match dim {
+        SheetDim::Always => true,
+        SheetDim::Phone => !wide(),
+        SheetDim::Never => false,
+    }
+    .then_some("true");
     let close = use_callback(move |()| on_close.call(()));
     let drag = use_sheet_drag_toward(open, close, toward);
     let pulled = drag.class();
@@ -154,6 +159,7 @@ pub fn DrawerSheet(
     let dim_class = match dim {
         SheetDim::Always => "",
         SheetDim::Phone => " sheet-dim-phone",
+        SheetDim::Never => " sheet-dim-never",
     };
     rsx! {
         SheetFrame { wide: SheetWide::Drawer,

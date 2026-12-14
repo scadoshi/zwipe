@@ -606,16 +606,15 @@ body {
 
 /* ---- Drawers over the footer ----
 
-   A drawer that leaves the page in use ends the same gap above the footer
-   while it is in view, its dock with it (`--web-footer-lift`, which
-   footer_lift.rs keeps on the root). One that dims the page covers the
-   footer with the rest of it, so it keeps the window's foot as its floor:
-   every drawer that always dims, and on a phone the ones that dim there. */
+   A browse drawer, which leaves the page in use, ends the same gap above
+   the footer while it is in view, its dock with it (`--web-footer-lift`,
+   which footer_lift.rs keeps on the root). Every other drawer keeps the
+   window's foot as its floor, 12px in, wherever the page has scrolled. */
 :root {
     --sheet-drawer-floor: var(--web-footer-lift, 0px);
 }
 
-.sheet-form-drawer:has(> .sheet-backdrop:not(.sheet-dim-phone)) {
+.sheet-form-drawer:has(> .sheet-backdrop:not(.sheet-dim-never)) {
     --sheet-drawer-floor: 0px;
 }
 

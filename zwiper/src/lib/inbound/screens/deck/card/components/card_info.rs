@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use components::{
     CardDetailsCost, CardDetailsPanel, CardStatsFolds, DrawerSheet, GhostCard, OpenFocus,
-    share_face, use_meld, use_overlay_back, use_shared_face,
+    SheetDim, share_face, use_meld, use_overlay_back, use_shared_face,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -88,6 +88,8 @@ pub(crate) fn CardDetailsSheet(
                 open.set(false);
             },
             focus: OpenFocus::Kept,
+            // A browse drawer: the page beside it stays in use, undimmed.
+            dim: SheetDim::Never,
             class: "card-details-drawer",
             CardDetailsPanel {
                 card,
