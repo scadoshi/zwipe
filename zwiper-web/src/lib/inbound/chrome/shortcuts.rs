@@ -825,13 +825,13 @@ mod tests {
                 "{key} is no set swipe key: {rows:?}"
             );
         }
-        for key in ["p", "Shift+P", "i", "v", "d"] {
+        for key in ["p", "Shift+P", "i", "v", "d", "/"] {
             assert!(
                 rows.iter().any(|(keys, _)| keys.contains(&key)),
                 "{key}: {rows:?}"
             );
         }
-        for key in ["h", "j", "u", "p", "i", "v", "d", shortcuts::SEND_TO_KEY] {
+        for key in ["h", "j", "u", "p", "i", "v", "d", "/", shortcuts::SEND_TO_KEY] {
             assert!(swipe_screen_shortcut(key).is_some(), "{key} acts");
         }
         assert!(

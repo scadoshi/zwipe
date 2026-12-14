@@ -385,8 +385,9 @@ fn row_list_keys([moves, ends, open]: [&'static str; 3]) -> ScreenKeys {
 }
 
 /// A browse pile's swipe mode (a set's, the card search results'): its two swipes under Swipe, as its dock names them (Next on the left
-/// arrow and `h`, Back one on the down arrow, `j` and `u`), and the keys that read the card on
-/// top under Card. Up and right are no swipe here, as no drag goes up or right.
+/// arrow and `h`, Back one on the down arrow, `j` and `u`), the keys that read the card on
+/// top under Card, and `/` for the card search under Page, as on the card page. Up and right are
+/// no swipe here, as no drag goes up or right.
 #[must_use]
 pub fn browse_swipe_groups() -> Vec<SheetGroup> {
     sheet_groups(ScreenKeys {
@@ -395,6 +396,7 @@ pub fn browse_swipe_groups() -> Vec<SheetGroup> {
             (&["↓", "j", "u"], browse::BACK_ONE),
         ],
         card: card_read_rows_with_send_to(),
+        page: vec![CARD_SEARCH_ROW],
         ..ScreenKeys::default()
     })
 }

@@ -9,7 +9,7 @@ use components::swipe_stack::{
 };
 use components::{
     CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost, DockEye,
-    SEND_TO_ACTION, SendTo, SwipePile, use_details_eye, use_wide,
+    SEND_TO_ACTION, SendTo, SwipePile, focus_card_search, use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
@@ -77,7 +77,8 @@ pub fn BrowseSwipe(
     let ghost = view.pile == Pile::Loading && !view.can_back_one;
 
     // The swipe screen's keys, as on Add: the arrows and `hjkl` move through the cards, `i` lifts
-    // the card, `v` flips it, `d` shows its details, `p` its printings, Shift+P sends it.
+    // the card, `v` flips it, `d` shows its details, `p` its printings, Shift+P sends it, and `/`
+    // goes to the card search.
     let back_one = use_callback(move |()| on_back_one.call(()));
     let on_key = use_callback(move |key: String| {
         let on_top = card_on_top.call(());
@@ -87,13 +88,14 @@ pub fn BrowseSwipe(
             Some(Shortcut::Details) if on_top => eye.press(),
             Some(Shortcut::Printings) if on_top => printing_open.set(true),
             Some(Shortcut::SendTo) if on_top => on_send_to.call(()),
+            // No filter here, so `/` is the card search, as on the card page.
+            Some(Shortcut::FilterByName) => focus_card_search(),
             Some(
                 Shortcut::Swipe(_)
                 | Shortcut::Details
                 | Shortcut::Printings
                 | Shortcut::SendTo
                 | Shortcut::Filter
-                | Shortcut::FilterByName
                 | Shortcut::Refresh
                 | Shortcut::Synergy,
             )
