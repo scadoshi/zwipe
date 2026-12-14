@@ -5,13 +5,13 @@
 //! dumping its raw match log. Not prerendered: catch-all segments are
 //! dynamic, so `static_routes()` excludes it automatically.
 //!
-//! An inform-and-stop alert: deliberately a dead end, the nav is right there
-//! for anyone who wants to explore.
+//! An inform-and-stop alert: the title and its line, no button, since the nav
+//! is right there for anyone who wants to explore.
 
 use dioxus::prelude::*;
 
 use crate::components::{Outcome, PageMeta};
-use crate::{Footer, Nav, Route};
+use crate::{Footer, Nav};
 
 #[component]
 pub fn NotFound(segments: Vec<String>) -> Element {
@@ -25,11 +25,7 @@ pub fn NotFound(segments: Vec<String>) -> Element {
         document::Meta { name: "robots", content: "noindex" }
         Nav {}
         main { id: "content", class: "page content-enter",
-            Outcome {
-                title: "Page not found",
-                actions: rsx! {
-                    Link { class: "btn-action", to: Route::Home {}, "Home" }
-                },
+            Outcome { title: "Page not found",
                 p {
                     "Nothing lives at this address. It may have moved with a site update, or the link may be incomplete."
                 }
