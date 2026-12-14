@@ -1458,10 +1458,16 @@ nav .card-search-label.nav-icon svg {
    The screen starts 1rem under the nav and runs the page column, as the web
    app's does. */
 .zite-screen {
+    position: relative;
     display: flex;
     flex-direction: column;
     width: 100%;
-    padding-top: var(--space-4);
+}
+
+/* The entrance keeps no transform once it ends, so the floating docks stay
+   on the window rather than on the page. */
+.page.zite-sets.content-enter {
+    animation-fill-mode: backwards;
 }
 
 .zite-screen .screen-title {
@@ -1476,13 +1482,17 @@ nav .card-search-label.nav-icon svg {
    app's header carries it. */
 .zite-set-head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-2);
 }
 
 .zite-set-head > .screen-title {
     flex: 1 1 auto;
     min-width: 0;
+}
+
+.zite-set-head > .zite-set-back {
+    flex: 0 0 auto;
 }
 
 /* A set's facts sit under its title, half the title's margin below it. */
@@ -1522,8 +1532,8 @@ nav .card-search-label.nav-icon svg {
 /* Swipe mode: the card in the middle, its details docked at the right on a
    wide window, the dock at the bottom right. */
 .zite-swipe {
-    position: relative;
     display: flex;
+    align-items: flex-start;
     justify-content: center;
     min-height: calc(100svh - var(--nav-height, 4.25rem) - 6rem);
 }
@@ -1567,7 +1577,7 @@ nav .card-search-label.nav-icon svg {
 
 .zite-swipe .web-swipe-details {
     position: absolute;
-    top: 0;
+    top: var(--space-2);
     right: 0;
     z-index: 2;
     display: flex;
