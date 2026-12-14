@@ -127,6 +127,19 @@ pub(super) fn SectionRows(
                 on_dictionary,
             }
         });
+        // A paired row draws its label, its field, then the label's mode chip
+        // and ×; the field goes first in the page so Tab follows that line.
+        if pair.is_none()
+            && matches!(row, Row::Text(_))
+            && i.checked_sub(1).and_then(|p| rows.get(p)).copied().and_then(|r| match r {
+                Row::Label { text, .. } => pair_label(text),
+                Row::Text(_) | Row::Number(_) | Row::Chips(_) | Row::Stepper(_) | Row::Picker(_) => None,
+            }).is_some()
+            && out.len() >= 2
+            && let Some(field) = out.pop()
+        {
+            out.insert(out.len().saturating_sub(1), field);
+        }
         i = i.saturating_add(1);
     }
     rsx! {
