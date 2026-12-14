@@ -2276,3 +2276,13 @@ body {
 .web-card-page > .web-swipe-details .card-action-row > :is([data-action="flip"], [data-action="meld"]) {
     display: none;
 }
+
+/* A melded card's page names the two halves it is made from under the card,
+   each a link to its own page. */
+.card-meld-from {
+    margin: var(--space-3) 0 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--text-primary);
+}

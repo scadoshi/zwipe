@@ -250,6 +250,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     let body = match (status, card) {
         (Status::One, Some(card)) => {
             let sd = card.scryfall_data.clone();
+            let halves = meld_halves(&sd);
             rsx! {
                 div { class: "screen-content content-enter web-cards-swipe web-card-page",
                     CardPageKeys {
@@ -269,6 +270,14 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                             size: ImageSize::Large,
                             sheen: SheenMotion::Drift,
                             class: HOVER_TILT_CLASS.to_owned(),
+                        }
+                        if let [first, second] = halves.as_slice() {
+                            p { class: "card-meld-from",
+                                "Melded from "
+                                {half_link(first)}
+                                " and "
+                                {half_link(second)}
+                            }
                         }
                     }
                     if column() {
@@ -427,6 +436,38 @@ fn CardPageKeys(
         }
     }));
     rsx! {}
+}
+
+/// The two halves a melded card is made from, by name, read from its `all_parts`; empty for any
+/// other card.
+fn meld_halves(sd: &ScryfallData) -> Vec<String> {
+    let Some(parts) = sd.all_parts.as_deref() else {
+        return Vec::new();
+    };
+    let melded = parts
+        .iter()
+        .any(|part| part.component == "meld_result" && part.name == sd.name);
+    if !melded {
+        return Vec::new();
+    }
+    parts
+        .iter()
+        .filter(|part| part.component == "meld_part")
+        .map(|part| part.name.clone())
+        .collect()
+}
+
+/// A link to the card page of the meld half named `name`.
+fn half_link(name: &str) -> Element {
+    let Some(slug) = zwipe_core::domain::card::slug::card_slug(name) else {
+        return rsx! { "{name}" };
+    };
+    rsx! {
+        Link {
+            to: Route::CardNamed { slug: slug.to_string(), open: None, printing: None },
+            "{name}"
+        }
+    }
 }
 
 #[cfg(test)]
