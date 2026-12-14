@@ -28,8 +28,8 @@ pub enum AuthPress {
 }
 
 /// The column: `children` as the fields, the submit reading `submit_label` and off while `off`
-/// or until the form is `filled`, then `links`. Every press calls `on`; Enter in a field does
-/// only once the form is `filled`.
+/// or until the form is `filled`, then `links`. Every press calls `on`, and so does Enter in a
+/// field, filled or not, so an empty form says what it is missing.
 #[component]
 fn AuthForm(
     submit_label: &'static str,
@@ -46,9 +46,7 @@ fn AuthForm(
                 novalidate: true,
                 onsubmit: move |event| {
                     event.prevent_default();
-                    if filled {
-                        on.call(AuthPress::Submit);
-                    }
+                    on.call(AuthPress::Submit);
                 },
                 // The form's default button, which Enter in a field presses: first, so the
                 // visible one held off never swallows Enter.
@@ -155,6 +153,8 @@ pub struct RegisterErrors {
     pub email: Option<String>,
     /// Under the password.
     pub password: Option<String>,
+    /// Under the confirmation: that it differs from the password.
+    pub confirm: Option<String>,
     /// Under the confirmation, beside the submit: why the last registration failed.
     pub failure: Option<String>,
 }
@@ -217,7 +217,7 @@ pub fn RegisterForm(
                 autocomplete: "new-password",
                 label: register::Field::ConfirmPassword.label(),
                 input_type: "password",
-                error: line(errors.failure),
+                error: line(errors.confirm.or(errors.failure)),
             }
         }
     }

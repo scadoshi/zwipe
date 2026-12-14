@@ -163,6 +163,7 @@ pub fn Register() -> Element {
     let username_error = model.error(Field::Username);
     let email_error = model.error(Field::Email);
     let password_error = model.error(Field::Password);
+    let confirm_error = model.error(Field::ConfirmPassword);
     let failure = model.failure().map(str::to_owned);
     let sent_line = model.sent_line();
     drop(model);
@@ -187,6 +188,7 @@ pub fn Register() -> Element {
                             username: username_error,
                             email: email_error,
                             password: password_error,
+                            confirm: confirm_error,
                             failure,
                         },
                         off: is_loading || submit_held,

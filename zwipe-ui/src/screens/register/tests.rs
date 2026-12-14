@@ -130,16 +130,17 @@ fn a_short_confirmation_waits_until_a_submit() {
     let mut state = State::new();
     type_in(&mut state, Field::Password, GOOD);
     type_in(&mut state, Field::ConfirmPassword, "Abc");
-    assert_eq!(state.error(Field::Password), None, "still typing");
+    assert_eq!(state.error(Field::ConfirmPassword), None, "still typing");
+    assert_eq!(state.error(Field::Password), None, "the mismatch shows under the confirmation");
     type_in(&mut state, Field::ConfirmPassword, "Abcdef1?");
     assert_eq!(
-        state.error(Field::Password).as_deref(),
+        state.error(Field::ConfirmPassword).as_deref(),
         Some(PASSWORDS_DIFFER)
     );
     type_in(&mut state, Field::ConfirmPassword, "Abc");
     assert_eq!(state.update(Action::Submit), []);
     assert_eq!(
-        state.error(Field::Password).as_deref(),
+        state.error(Field::ConfirmPassword).as_deref(),
         Some(PASSWORDS_DIFFER),
         "judged after a submit"
     );

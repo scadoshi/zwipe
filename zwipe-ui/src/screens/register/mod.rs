@@ -247,7 +247,7 @@ impl State {
         }
     }
 
-    /// The line under `field`, while it holds text or once a submit was tried; an emptied field shows none until then. Only [`Field::Username`], [`Field::Email`] and [`Field::Password`] have one.
+    /// The line under `field`, while it holds text or once a submit was tried; an emptied field shows none until then. The password's line names a broken rule, and the confirmation's says the two differ.
     #[must_use]
     pub fn error(&self, field: Field) -> Option<String> {
         if !self.attempted && !self.holds_text(field) {
@@ -256,11 +256,19 @@ impl State {
         match field {
             Field::Username => account::username_error(&self.username),
             Field::Email => account::email_error(self.email.trim()),
-            Field::Password => {
-                account::password_error(self.password.read(), self.confirm.read(), self.attempted)
-            }
-            Field::ConfirmPassword => None,
+            Field::Password => self
+                .password_error()
+                .filter(|line| line.as_str() != account::PASSWORDS_DIFFER),
+            Field::ConfirmPassword => self
+                .password_error()
+                .filter(|line| line.as_str() == account::PASSWORDS_DIFFER),
         }
+    }
+
+    /// The password and its confirmation's one line, which [`Self::error`] draws under whichever
+    /// field it is about.
+    fn password_error(&self) -> Option<String> {
+        account::password_error(self.password.read(), self.confirm.read(), self.attempted)
     }
 
     /// Whether any field's error line is showing, which holds the submit button. The password's line names the first rule of zwipe-core's policy it breaks, so the button waits until the password meets them all.
@@ -308,13 +316,13 @@ impl State {
             && !self.confirm.is_empty()
     }
 
-    /// Whether `field` holds text now. [`Field::Password`]'s line covers the confirmation too.
+    /// Whether `field` holds text now. The password and its confirmation count as one.
     fn holds_text(&self, field: Field) -> bool {
         match field {
             Field::Username => !self.username.is_empty(),
             Field::Email => !self.email.is_empty(),
             Field::Password => !self.password.read().is_empty() || !self.confirm.read().is_empty(),
-            Field::ConfirmPassword => false,
+            Field::ConfirmPassword => self.holds_text(Field::Password),
         }
     }
 

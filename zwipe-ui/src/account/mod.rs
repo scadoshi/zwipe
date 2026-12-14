@@ -7,9 +7,7 @@ use zwipe_core::domain::auth::password;
 use zwipe_core::domain::user::{Email, InvalidUsername, Username};
 use zwipe_core::text::sentence_case;
 
-use crate::toast::{Toast, ToastKind};
-
-/// The toast for a Log in tap with a field left empty.
+/// The line under Log in for a tap with a field left empty.
 pub const MISSING_INPUTS: &str = "Enter your username or email and password";
 
 /// The one line under any address that does not parse, on every form.
@@ -81,7 +79,7 @@ pub struct PasswordChange {
 pub enum LoginGate {
     /// A request is already out: ignore the tap.
     Busy,
-    /// Nothing to send: raise [`missing_inputs_toast`].
+    /// Nothing to send: say [`MISSING_INPUTS`] under the form.
     MissingInputs,
     /// Send the request.
     Send,
@@ -101,19 +99,13 @@ pub fn login_gate(is_loading: bool, identifier: &str, password: &str) -> LoginGa
     }
 }
 
-/// [`MISSING_INPUTS`] as the app raises it: an error, up for [`NORMAL`](crate::toast::NORMAL).
-#[must_use]
-pub fn missing_inputs_toast() -> Toast {
-    Toast::normal(ToastKind::Error, MISSING_INPUTS)
-}
-
 /// Forgot password's check: [`EMAIL_REQUIRED`] when nothing but spaces is typed, else none. The address belongs to an existing account, so its form is the server's to judge: one accepted under older rules must still get a link.
 #[must_use]
 pub fn reset_email_error(raw: &str) -> Option<String> {
     raw.trim().is_empty().then(|| EMAIL_REQUIRED.to_owned())
 }
 
-/// The check of a new password and its confirmation, on Register, Change password and the website's reset form: [`PASSWORD_REQUIRED`] once a submit was tried with both empty, then the first rule of zwipe-core's password policy the password breaks (the check the server makes, judged as it is typed), then [`PASSWORDS_DIFFER`]. A confirmation still shorter than the password is not judged until a submit was tried, since mid-typing it cannot match yet.
+/// The check of a new password and its confirmation, on Register, Change password and the website's reset form: [`PASSWORD_REQUIRED`] once a submit was tried with both empty, then the first rule of zwipe-core's password policy the password breaks (the check the server makes, judged as it is typed), then [`PASSWORDS_DIFFER`]. A confirmation still shorter than the password, and so far the start of it, is not judged until a submit was tried, since mid-typing it cannot match yet; one that already strays from the password is judged at once.
 ///
 /// The clients hold a password the policy turns down, so changing the policy needs a migration plan first: a stricter one ships in the apps before the server enforces it. Login and an account's current password are never judged here.
 #[must_use]
@@ -126,7 +118,9 @@ pub fn password_error(password: &str, confirm: &str, attempted: bool) -> Option<
     {
         return Some(sentence_case(&rule.to_string()));
     }
-    let judged = attempted || confirm.chars().count() >= password.chars().count();
+    let judged = attempted
+        || confirm.chars().count() >= password.chars().count()
+        || !password.starts_with(confirm);
     (password != confirm && judged).then(|| PASSWORDS_DIFFER.to_owned())
 }
 
@@ -406,14 +400,6 @@ mod tests {
     fn login_applies_no_policy_and_a_password_of_spaces_still_sends() {
         assert_eq!(login_gate(false, "alice", "  "), LoginGate::Send);
         assert_eq!(login_gate(false, " alice ", "x"), LoginGate::Send);
-    }
-
-    #[test]
-    fn the_missing_inputs_toast_is_an_error_at_the_normal_band() {
-        assert_eq!(
-            missing_inputs_toast(),
-            Toast::new(ToastKind::Error, MISSING_INPUTS, crate::toast::NORMAL)
-        );
     }
 
     #[test]

@@ -1,6 +1,5 @@
 use super::*;
 use crate::account::MISSING_INPUTS;
-use crate::toast::{NORMAL, ToastKind};
 
 fn session() -> Box<Session> {
     Box::new(
@@ -76,18 +75,15 @@ fn submit_sends_the_identifier_as_typed() {
 }
 
 #[test]
-fn an_empty_field_raises_the_missing_inputs_toast() {
+fn an_empty_field_says_what_is_missing_under_the_form() {
     for (identifier, password) in [("", "pw"), ("   ", "pw"), ("scotty", "")] {
         let mut state = filled(identifier, password);
         assert_eq!(
             state.update(Action::Submit),
-            vec![Effect::Toast(Toast::new(
-                ToastKind::Error,
-                MISSING_INPUTS,
-                NORMAL
-            ))],
+            [],
             "identifier {identifier:?}, password {password:?}"
         );
+        assert_eq!(state.error(), Some(MISSING_INPUTS));
         assert!(!state.is_loading());
     }
 }
@@ -115,12 +111,8 @@ fn a_login_that_goes_through_hands_over_the_session_and_goes_home() {
     );
     assert!(!state.is_loading());
     assert_eq!(state.identifier(), "scotty", "the identifier stays");
-    let effects = state.update(Action::Submit);
-    assert_eq!(
-        effects,
-        vec![Effect::Toast(account::missing_inputs_toast())],
-        "the password was emptied"
-    );
+    assert_eq!(state.update(Action::Submit), [], "the password was emptied");
+    assert_eq!(state.error(), Some(MISSING_INPUTS));
 }
 
 #[test]
@@ -218,11 +210,8 @@ fn the_prefill_fills_the_identifier_and_empties_the_password() {
         ]
     );
     assert_eq!(state.identifier(), "newbie");
-    assert_eq!(
-        state.update(Action::Submit),
-        vec![Effect::Toast(account::missing_inputs_toast())],
-        "the password is empty"
-    );
+    assert_eq!(state.update(Action::Submit), [], "the password is empty");
+    assert_eq!(state.error(), Some(MISSING_INPUTS));
 }
 
 #[test]

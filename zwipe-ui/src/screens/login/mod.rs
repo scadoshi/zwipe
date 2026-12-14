@@ -228,7 +228,10 @@ impl State {
     fn submit(&mut self) -> Vec<Effect> {
         match account::login_gate(self.is_loading(), &self.identifier, self.password.read()) {
             LoginGate::Busy => Vec::new(),
-            LoginGate::MissingInputs => vec![Effect::Toast(account::missing_inputs_toast())],
+            LoginGate::MissingInputs => {
+                self.error = Some(account::MISSING_INPUTS.to_owned());
+                Vec::new()
+            }
             LoginGate::Send => {
                 let ticket = self.tickets.next_ticket();
                 self.sending = Some(ticket);
