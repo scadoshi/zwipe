@@ -200,9 +200,13 @@ async fn static_routes() -> ServerFnResult<Vec<String>> {
 /// aside.
 const ESCAPE_JS: &str = "document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('.alert-dialog[data-state=\"open\"]')) dioxus.send(true); });";
 
-/// Sends `true` on every Escape, for the nav to close its phone menu. Every
-/// page mounts its own nav, so the listener removes the one before it.
-const MENU_ESCAPE_JS: &str = "window.__zwipeMenuEscapeOff?.(); const onKey = (e) => { if (e.key === 'Escape') dioxus.send(true); }; document.addEventListener('keydown', onKey); window.__zwipeMenuEscapeOff = () => document.removeEventListener('keydown', onKey);";
+/// The phone menu's keys. Sends `true` on every Escape, for the nav to close
+/// the menu. While the menu is open, Tab and Shift+Tab cycle through its
+/// toggle and its shown items, as the web app's menu does, so focus never
+/// lands on the page hidden under it; an open sheet or dialog keeps its own
+/// Tab. Every page mounts its own nav, so the listener removes the one before
+/// it.
+const MENU_KEYS_JS: &str = r#"window.__zwipeMenuEscapeOff?.(); const onKey = (e) => { if (e.key === 'Escape') { dioxus.send(true); return; } if (e.key !== 'Tab' || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return; const panel = document.querySelector('.nav-panel-open'); const toggle = document.querySelector('.nav-toggle'); if (!panel || !toggle || document.querySelector('.alert-dialog[data-state="open"], .bottom-sheet.show')) return; const items = [toggle, ...panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.getClientRects().length > 0); const at = items.indexOf(document.activeElement); e.preventDefault(); const next = at < 0 ? (e.shiftKey ? items[items.length - 1] : items[0]) : items[(at + (e.shiftKey ? items.length - 1 : 1)) % items.length]; next.focus(); }; document.addEventListener('keydown', onKey); window.__zwipeMenuEscapeOff = () => document.removeEventListener('keydown', onKey);"#;
 
 /// Puts focus back on the phone menu's toggle once Escape closes the menu.
 const MENU_TOGGLE_FOCUS_JS: &str = "document.querySelector('.nav-toggle')?.focus();";
@@ -333,9 +337,10 @@ fn App() -> Element {
 pub fn Nav(#[props(default)] back: Option<Callback<()>>) -> Element {
     let (theme, shown) = use_theme_wipe(use_context::<Signal<ThemeConfig>>(), "body");
     let mut open = use_signal(|| false);
-    // Escape closes the phone menu and gives focus back to its toggle.
+    // Escape closes the phone menu and gives focus back to its toggle; Tab
+    // stays inside it while it is open.
     use_future(move || async move {
-        let mut keys = document::eval(MENU_ESCAPE_JS);
+        let mut keys = document::eval(MENU_KEYS_JS);
         while keys.recv::<bool>().await.is_ok() {
             if *open.peek() {
                 open.set(false);
@@ -449,6 +454,23 @@ pub fn Footer() -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_open_phone_menu_keeps_tab_inside_it() {
+        assert!(MENU_KEYS_JS.contains("e.key !== 'Tab'"), "{MENU_KEYS_JS}");
+        assert!(
+            MENU_KEYS_JS.contains("document.querySelector('.nav-panel-open')"),
+            "only while the menu is open: {MENU_KEYS_JS}"
+        );
+        assert!(
+            MENU_KEYS_JS.contains("const items = [toggle, ...panel.querySelectorAll("),
+            "the toggle leads the cycle: {MENU_KEYS_JS}"
+        );
+        assert!(
+            MENU_KEYS_JS.contains(".bottom-sheet.show"),
+            "an open sheet keeps its own Tab: {MENU_KEYS_JS}"
+        );
+    }
 
     #[test]
     fn the_not_found_page_is_prerendered_for_404_html() {
