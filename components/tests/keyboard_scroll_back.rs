@@ -12,7 +12,7 @@ fn the_keyboard_going_down_scrolls_the_content_back() {
         focus.contains("const area = field && !held ? field.closest(\".screen-content\") : null;"),
         "the first focus holds its screen content: {focus}"
     );
-    assert!(focus.contains("if (area) held = { area, top: area.scrollTop };"));
+    assert!(focus.contains("if (area) held = { area, top: area.scrollTop, at: performance.now() };"));
     let update = js
         .split_once("const update = () => {")
         .and_then(|(_, rest)| rest.split_once("};"))
