@@ -11,6 +11,7 @@
 use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
+use orangui_core::number;
 use zwipe_core::domain::card::{card_role, oracle_tag};
 use zwipe_core::domain::deck::deck_metrics::ManaBalanceRow;
 use zwipe_core::domain::deck::draw_odds;
@@ -269,7 +270,7 @@ pub fn BarChart(
                 div { class: "chart-track",
                     div { class: "chart-fill chart-bar", style: "width:{bar.pct}%;{bar_delay(index)}" }
                 }
-                span { class: "chart-row-count", style: count_style, "{bar.count}{count_suffix}" }
+                span { class: "chart-row-count", style: count_style, "{number::with_separators(bar.count)}{count_suffix}" }
             }
         }
     };
@@ -288,7 +289,7 @@ pub fn BarChart(
             div { class: "chart-track",
                 div { class: "chart-fill chart-bar", style: "width:{bar.pct}%;{bar_delay(index)}" }
             }
-            span { class: "chart-row-count", style: count_style, "{bar.count}{count_suffix}" }
+            span { class: "chart-row-count", style: count_style, "{number::with_separators(bar.count)}{count_suffix}" }
             // Mounted shut under every row so opening one is a class
             // change the reveal can ease, not a fresh node.
             div { class: reveal_class(bar), style: "grid-column:1 / -1;",
@@ -311,7 +312,7 @@ pub fn BarChart(
                         for (index, bar) in bars.iter().enumerate() {
                             div { style: "{column}display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:0.15rem;",
                                 if bar.count > 0 {
-                                    span { style: "font-size:0.6rem;color:var(--text-primary);opacity:0.85;line-height:1;", "{bar.count}{count_suffix}" }
+                                    span { style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;line-height:1;", "{number::with_separators(bar.count)}{count_suffix}" }
                                 }
                                 div {
                                     class: "chart-bar chart-bar-up",
