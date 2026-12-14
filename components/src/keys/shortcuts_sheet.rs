@@ -348,13 +348,14 @@ const onKey = (e) => {
             const r = b.getBoundingClientRect();
             return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
         });
-        // Where two copies of a title stand in one place (the deck page's), the one drawn on top.
+        // The one drawn on top, where two copies of a title stand in one place (the deck page's);
+        // one under the header or clipped by its scroller counts as not in view.
         const onTop = (b) => {
             const r = b.getBoundingClientRect();
             const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
             return !!hit && b.contains(hit);
         };
-        const shown = inView.find(onTop) || inView[0];
+        const shown = inView.find(onTop);
         if (shown) {
             shown.click();
             return;
