@@ -297,8 +297,11 @@ fn App() -> Element {
 }
 
 /// The site's top bar: the brand, the page links, the store buttons and the theme controls.
+///
+/// `back` puts the back arrow right of the Z mark, as the web app's header carries it; at the
+/// nav's fold the arrow takes the mark's corner.
 #[component]
-pub fn Nav() -> Element {
+pub fn Nav(#[props(default)] back: Option<Callback<()>>) -> Element {
     let (theme, shown) = use_theme_wipe(use_context::<Signal<ThemeConfig>>(), "body");
     let mut open = use_signal(|| false);
     // Escape closes the phone menu and gives focus back to its toggle.
@@ -337,6 +340,15 @@ pub fn Nav() -> Element {
                         onmouseenter: move |_| hovering.set(true),
                         onmouseleave: move |_| hovering.set(false),
                         Decode { text: Z_LOGO, hover: hovering }
+                    }
+                }
+                if let Some(back) = back {
+                    ::components::BackArrow {
+                        class: "zite-nav-back".to_owned(),
+                        onclick: move |()| {
+                            open.set(false);
+                            back.call(());
+                        },
                     }
                 }
                 NavCardSearch {}

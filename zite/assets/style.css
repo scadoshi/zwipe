@@ -1504,21 +1504,33 @@ nav .card-search-label.nav-icon svg {
     width: 100%;
 }
 
-/* The back arrow in swipe mode sits before the set's name, where the web
-   app's header carries it. */
-.zite-set-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+/* Swipe mode's back arrow rides in the nav right of the Z mark, as the web
+   app's header carries it; at the fold it takes the mark's corner, and the
+   card search chip starts clear of it instead of the mark. */
+@media (max-width: 60rem) {
+    nav:has(> .zite-nav-back) > .nav-brand:not(.zite-nav-back) {
+        display: none;
+    }
+
+    nav:has(> .zite-nav-back) .card-search-nav {
+        left: calc(var(--space-3) + 2.25rem + var(--space-2));
+        --card-search-open-shift: calc(-1 * (2.25rem + var(--space-2)));
+    }
 }
 
-.zite-set-head > .screen-title {
-    flex: 1 1 auto;
-    min-width: 0;
+/* Swipe mode's title sits on the web app's line, the nav's 1rem gap under
+   it closed, as the web app's swipe screens start right under the header. */
+.page.zite-sets:has(> .zite-set-swipe) {
+    margin-top: calc(-1 * var(--space-4));
 }
 
-.zite-set-head > .zite-set-back {
-    flex: 0 0 auto;
+/* On a phone the Sets pages keep the web app's 1rem gutter, so a long set
+   name and its ? share one line as they do there. */
+@media (max-width: 30rem) {
+    .page.zite-sets {
+        padding-left: var(--space-4);
+        padding-right: var(--space-4);
+    }
 }
 
 /* A set's facts sit under its title, half the title's margin below it. */

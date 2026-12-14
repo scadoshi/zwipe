@@ -8,7 +8,7 @@ use components::deck_cursor::use_row_list_cursor;
 use components::hint::{ContentHintDialog, guide_for_one_time};
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
-    BackArrow, CardFilterPanel, DockFilter, ScreenTitle, SetCardsGrid, SetFacts, SetList, focus_card_search, open_at_name,
+    CardFilterPanel, DockFilter, ScreenTitle, SetCardsGrid, SetFacts, SetList, focus_card_search, open_at_name,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -298,6 +298,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let model = driver.model;
     let card_on_top = use_callback(move |()| model.peek().current().is_some());
     let path = format!("/sets/{}", code.to_lowercase());
+    let back = use_callback(move |()| driver.back_to_grid());
 
     let body = if swiping {
         rsx! {
@@ -368,15 +369,10 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         }
         ScreenStyle {}
         DeckPageStyle {}
-        Nav {}
+        Nav { back: swiping.then_some(back) }
         main { id: "content", class: "page zite-sets content-enter",
             div { class: if swiping { "zite-screen zite-set-swipe" } else { "zite-screen" },
-                div { class: "zite-set-head",
-                    if swiping {
-                        BackArrow { class: "zite-set-back".to_owned(), onclick: move |()| driver.back_to_grid() }
-                    }
-                    ScreenTitle { title, on_hint }
-                }
+                ScreenTitle { title, on_hint }
                 {body}
             }
         }
