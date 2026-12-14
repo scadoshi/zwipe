@@ -347,12 +347,15 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 screen: ShortcutsScreen::SetCards,
                 cursor_at: seen,
                 on_page_key: move |key: String| match shortcuts::card_key(&key) {
+                    _ if status == set_cards::Status::Unknown => {}
                     Some(shortcuts::CardKey::Filter) => filter_open.set(true),
                     Some(shortcuts::CardKey::FilterByName) => components::open_at_name(filter_open),
                     Some(shortcuts::CardKey::Details | shortcuts::CardKey::Flip) | None => {}
                 },
             }
             CardGridHost { grid }
+            // An unknown set has nothing to filter, so it has no dock.
+            if status != set_cards::Status::Unknown {
             div { class: "action-dock action-dock-right",
                 DockFilter {
                     label: "Filter",
@@ -365,6 +368,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     },
                     reset_label: "Reset filter",
                 }
+            }
             }
             CardFilterPanel {
                 open: filter_open,
