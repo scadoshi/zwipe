@@ -1357,10 +1357,8 @@ nav .card-search-label.nav-icon svg {
     max-width: var(--zite-page-max);
 }
 
-.page .panel-card,
-.page .panel,
-.page .settings-list,
-.page .guide-card {
+/* Sheets on a page's layer keep their panels as the app draws them. */
+.page :is(.panel-card, .panel, .settings-list, .guide-card):where(:not(.zite-layer *)) {
     background: none;
     border: 0;
     border-radius: 0;
