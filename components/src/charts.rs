@@ -630,11 +630,10 @@ pub fn DrawOdds(
     // The stepper holds `turn` at MAX_TURN or below, so this never saturates.
     let draws = turn().saturating_add(7);
     // Turn 0 is the opening hand. The label holds the longest heading's
-    // width, so the stepper's buttons stay put as the turn steps; the figure
-    // space pads single digits.
+    // width, so the stepper's buttons stay put as the turn steps.
     let heading = match turn() {
         0 => "Odds of \u{2265}1 in opening hand".to_owned(),
-        t => format!("Odds of \u{2265}1 by turn {t:\u{2007}>2}"),
+        t => format!("Odds of \u{2265}1 by turn {t}"),
     };
     // Map each bucket to its odds in the loop header rather than a
     // `{ let …; rsx! }` block inside the `for` (which confuses Dioxus node
