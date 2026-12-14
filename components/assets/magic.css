@@ -841,7 +841,9 @@ i.ms.ms-cost:is(.ms-2w, .ms-2u, .ms-2b, .ms-2r, .ms-2g, .ms-cw, .ms-cu, .ms-cb, 
     --pip-fill: #beb9b2;
     --fill: transparent;
     border: 0;
-    padding: calc(var(--space-1) + 1px) calc(var(--space-2) + 1px);
+    /* No vertical padding: the chip stands at the one chip height, the pip
+       centered in it, as a word chip beside it does. */
+    padding: 0 calc(var(--space-2) + 1px);
     box-shadow: inset 0 0 0 1.5px var(--pip-fill);
 }
 
