@@ -207,9 +207,14 @@ body {
     left: 0.5rem;
     z-index: 1000;
     display: inline-flex;
-    --fill: color-mix(in srgb, var(--text-primary) var(--gray-rest), var(--bg-primary));
     text-decoration: none;
     transform: translateY(calc(-100% - 1rem));
+}
+
+/* Element and both classes, to outrank the kit's .btn-action fill, which
+   loads after this sheet. */
+a.skip-link.btn-action {
+    --fill: color-mix(in srgb, var(--text-primary) var(--gray-rest), var(--bg-primary));
 }
 
 @media (hover: hover) {
