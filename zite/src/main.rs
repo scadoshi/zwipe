@@ -204,9 +204,10 @@ const ESCAPE_JS: &str = "document.addEventListener('keydown', (e) => { if (e.key
 /// the menu. While the menu is open, Tab and Shift+Tab cycle through its
 /// toggle and its shown items (not a shut sheet's), skipping any that can't
 /// take focus, as the web app's menu does, so focus never lands on the page
-/// hidden under it; an open sheet or dialog keeps its own Tab. Every page
-/// mounts its own nav, so the listener removes the one before it.
-const MENU_KEYS_JS: &str = r#"window.__zwipeMenuEscapeOff?.(); const onKey = (e) => { if (e.key === 'Escape') { dioxus.send(true); return; } if (e.key !== 'Tab' || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return; const panel = document.querySelector('.nav-panel-open'); const toggle = document.querySelector('.nav-toggle'); if (!panel || !toggle || document.querySelector('.alert-dialog[data-state="open"], .bottom-sheet.show')) return; const items = [toggle, ...panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => !el.closest('[inert], .bottom-sheet:not(.show)') && el.checkVisibility({ visibilityProperty: true })); const at = items.indexOf(document.activeElement); e.preventDefault(); const step = e.shiftKey ? items.length - 1 : 1; let i = at < 0 ? (e.shiftKey ? items.length - 1 : 0) : (at + step) % items.length; for (let n = 0; n < items.length; n += 1) { items[i].focus(); if (document.activeElement === items[i]) return; i = (i + step) % items.length; } }; document.addEventListener('keydown', onKey); window.__zwipeMenuEscapeOff = () => document.removeEventListener('keydown', onKey);"#;
+/// hidden under it. An open sheet or dialog keeps its own Escape and Tab, so
+/// Escape on the theme sheet closes only the sheet. Every page mounts its own
+/// nav, so the listener removes the one before it.
+const MENU_KEYS_JS: &str = r#"window.__zwipeMenuEscapeOff?.(); const onKey = (e) => { if (document.querySelector('.alert-dialog[data-state="open"], .bottom-sheet.show')) return; if (e.key === 'Escape') { dioxus.send(true); return; } if (e.key !== 'Tab' || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return; const panel = document.querySelector('.nav-panel-open'); const toggle = document.querySelector('.nav-toggle'); if (!panel || !toggle) return; const items = [toggle, ...panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => !el.closest('[inert], .bottom-sheet:not(.show)') && el.checkVisibility({ visibilityProperty: true })); const at = items.indexOf(document.activeElement); e.preventDefault(); const step = e.shiftKey ? items.length - 1 : 1; let i = at < 0 ? (e.shiftKey ? items.length - 1 : 0) : (at + step) % items.length; for (let n = 0; n < items.length; n += 1) { items[i].focus(); if (document.activeElement === items[i]) return; i = (i + step) % items.length; } }; document.addEventListener('keydown', onKey); window.__zwipeMenuEscapeOff = () => document.removeEventListener('keydown', onKey);"#;
 
 /// Puts focus back on the phone menu's toggle once Escape closes the menu.
 const MENU_TOGGLE_FOCUS_JS: &str = "document.querySelector('.nav-toggle')?.focus();";
@@ -466,9 +467,11 @@ mod tests {
             MENU_KEYS_JS.contains("const items = [toggle, ...panel.querySelectorAll("),
             "the toggle leads the cycle: {MENU_KEYS_JS}"
         );
+        let sheet_check = MENU_KEYS_JS.find(".bottom-sheet.show");
+        let escape = MENU_KEYS_JS.find("e.key === 'Escape'");
         assert!(
-            MENU_KEYS_JS.contains(".bottom-sheet.show"),
-            "an open sheet keeps its own Tab: {MENU_KEYS_JS}"
+            sheet_check.is_some() && sheet_check < escape,
+            "an open sheet keeps its own Escape and Tab: {MENU_KEYS_JS}"
         );
     }
 
