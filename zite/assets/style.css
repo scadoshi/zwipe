@@ -277,7 +277,9 @@ h2 {
     color: var(--text-primary);
 }
 
-h3 {
+/* The shared Sets list's names keep the web's spacing. :where keeps this at
+   a bare h3's weight, so scoped h3 rules still win. */
+h3:where(:not(.set-row-text h3)) {
     font-size: 1rem;
     font-weight: 700;
     letter-spacing: 0.05em;
