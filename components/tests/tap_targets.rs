@@ -64,8 +64,10 @@ fn a_phone_s_card_action_reaches_half_of_each_gap_past_its_border() {
     assert!(!button.contains("height"), "a chip tall on a phone too: {button}");
     let reach = rule(MAGIC, media, ".card-action-btn::before {").expect("the reach rule");
     let (up, across) = value(reach, "inset")
-        .and_then(|inset| inset.split_once(") "))
-        .and_then(|(up, across)| Some((px(&format!("{up})"))?, px(across)?)))
+        .and_then(|inset| inset.split_once(") calc("))
+        .and_then(|(up, across)| {
+            Some((px(&format!("{up})"))?, px(&format!("calc({across}"))?))
+        })
         .expect("the reach, up and down then across");
     let row = rule(MAGIC, media, ".card-action-row {").expect("the row rule");
     let (lines, buttons) = value(row, "gap")
