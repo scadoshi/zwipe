@@ -1022,23 +1022,30 @@ body {
 /* ---- Large overlays (Oracle tag examples, the dictionary) ---- */
 
 /* Below the breakpoint these are the app's full-screen overlays. On a wide
-   window they are a large modal over a dimmed page. */
+   window they are a large modal over the dimmed, blurred page (its
+   backdrop, as a sheet's), starting under the header as a drawer does. */
 .web-examples-details {
     display: none;
+}
+
+@media (max-width: 899px) {
+    .examples-backdrop {
+        display: none;
+    }
 }
 
 @media (min-width: 900px) {
     /* The transform makes the modal the containing block of the fixed
        layers inside it, so they stay within the modal. */
     .screen.web-large-modal {
-        inset: 4vh max(2rem, calc(50vw - 38rem));
+        inset: var(--sheet-drawer-top, 5.4rem) max(2rem, calc(50vw - 38rem)) 4vh;
         width: auto;
         height: auto;
         transform: translateZ(0);
         border: 1px solid var(--border-primary);
         border-radius: var(--panel-radius);
         overflow: hidden;
-        box-shadow: 0 0 0 100vmax var(--bg-overlay), var(--shadow-lg);
+        box-shadow: var(--shadow-lg);
         animation: modal-enter var(--enter-duration) var(--ease-enter) backwards;
     }
 

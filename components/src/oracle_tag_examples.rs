@@ -209,7 +209,7 @@ pub fn OracleTagExamples(
         Swipe::Right | Swipe::Up => {}
     };
 
-    let (current, next, window, entering, past_end, empty) = {
+    let (current, next, window, entering, past_end, empty, has_history) = {
         let s = stack.read();
         (
             s.current().cloned(),
@@ -218,6 +218,7 @@ pub fn OracleTagExamples(
             s.entering(),
             !s.is_empty() && s.index() >= s.len(),
             s.is_empty(),
+            s.has_history(),
         )
     };
 
@@ -226,6 +227,13 @@ pub fn OracleTagExamples(
     let docked = use_wide();
 
     rsx! {
+        // On a wide window the modal sits over the page as a sheet does: the page dims and
+        // blurs behind it, and a click outside closes it.
+        div {
+            class: "sheet-backdrop show examples-backdrop",
+            style: layer().map(|z| format!("--overlay-z: {z};")),
+            onclick: move |_| open.set(false),
+        }
         div {
             class: "screen examples-overlay web-examples web-large-modal",
             style: layer().map(|z| format!("--overlay-z: {z};")),
@@ -311,6 +319,7 @@ pub fn OracleTagExamples(
                 buttons: vec![(Swipe::Left, "Next"), (Swipe::Down, "Back one")],
                 card_on_top: has_card,
                 on_undo: move |()| go_back.call(()),
+                can_undo: has_history || on_first.is_some(),
                 tail: rsx! {
                     DockEye { eye, disabled: !has_card }
                 },
