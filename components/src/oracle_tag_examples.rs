@@ -319,7 +319,7 @@ pub fn OracleTagExamples(
                 buttons: vec![(Swipe::Left, "Next"), (Swipe::Down, "Back one")],
                 card_on_top: has_card,
                 on_undo: move |()| go_back.call(()),
-                can_undo: has_history || on_first.is_some(),
+                can_undo: has_history,
                 tail: rsx! {
                     DockEye { eye, disabled: !has_card }
                 },
