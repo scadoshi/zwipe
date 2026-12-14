@@ -1342,14 +1342,15 @@ nav .card-search-label.nav-icon svg {
 /* Sections part by their heading and a 24px gap, with no rule between
    them: the kit's feed rule and the guide rows' are taken off, and each
    section after the first drops its top padding, so the gap is the one
-   above's bottom padding. */
-.feed-section + .feed-section::before,
+   above's bottom padding. The kit's site.css loads after this sheet, so the
+   feed's selectors carry .feed to outrank its rule. */
+.feed .feed-section + .feed-section::before,
 .page .guide-card + .guide-card::before,
 .page .guide-related::before {
     content: none;
 }
 
-.feed-section + .feed-section,
+.feed .feed-section + .feed-section,
 .page .guide-card + .guide-card,
 .page .guide-related {
     padding-top: 0;
