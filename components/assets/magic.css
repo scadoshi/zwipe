@@ -7285,6 +7285,15 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     width: calc(var(--data-bar-width) + var(--space-3) + var(--space-4));
 }
 
+/* Where a bar is at its 3rem least (a phone), the figure beside the track
+   would leave the track a sliver, so the column adds the figure's width and
+   the track keeps a full bar's length. The name column gives way. */
+@container (max-width: 28rem) {
+    .outcome-table thead .data-table-bar:last-child {
+        width: calc(var(--data-bar-width) + 2.5rem + var(--space-3) + var(--space-4));
+    }
+}
+
 /* Each outcome in its Totals column's color. */
 .outcome-added {
     --tone: var(--color-success);
